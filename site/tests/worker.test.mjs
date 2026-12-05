@@ -1,0 +1,145 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker.js';
+
+function fakeKV() {
+  const m = new Map();
+  return {
+    m,
+    get: async (k) => m.get(k) ?? null,
+    put: async (k, v) => {
+      if (new TextEncoder().encode(k).length > 512) throw new Error('KV PUT failed: 414 key too long');
+      m.set(k, v);
+    },
+  };
+}
+
+const post = (body, env, { form = false, headers = {} } = {}) =>
+  worker.fetch(
+    new Request('https://heybelfy.test/api/waitlist', {
+      method: 'POST',
+      headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json', ...headers },
+      body: form ? new URLSearchParams(body).toString() : JSON.stringify(body),
+    }),
+    env,
+  );
+
+test('good email is saved with use and createdAt', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'a@b.co', use: 'alarm' }, { WAITLIST });
+  assert.equal(res.status, 200);
+  const saved = JSON.parse(WAITLIST.m.get('a@b.co'));
+  assert.equal(saved.email, 'a@b.co');
+  assert.equal(saved.use, 'alarm');
+  assert.ok(!Number.isNaN(Date.parse(saved.createdAt)));
+});
+
+test('bad emails get 400 JSON and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  for (const email of ['', 'nope', 'a@b', 'a b@c.co', undefined, 'a@b.co'.padStart(260, 'x')]) {
+    const res = await post({ email }, { WAITLIST });
+    assert.equal(res.status, 400);
+    assert.match(res.headers.get('content-type'), /application\/json/);
+    assert.ok((await res.json()).error);
+  }
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('duplicate is not saved twice and the reply is identical to a new signup', async () => {
+  const WAITLIST = fakeKV();
+  const fresh = await post({ email: 'a@b.co', use: 'alarm' }, { WAITLIST });
+  const freshBody = await fresh.text();
+  const first = WAITLIST.m.get('a@b.co');
+  const res = await post({ email: 'A@B.co', use: 'study buddy' }, { WAITLIST });
+  assert.equal(res.status, fresh.status);
+  assert.equal(await res.text(), freshBody);
+  assert.equal(WAITLIST.m.size, 1);
+  assert.equal(WAITLIST.m.get('a@b.co'), first);
+});
+
+test('honeypot hit is ignored: looks fine, saves nothing', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'bot@b.co', website: 'http://spam' }, { WAITLIST });
+  assert.equal(res.status, 200);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('wrong method gets 405 and no listing endpoint', async () => {
+  const WAITLIST = fakeKV();
+  await post({ email: 'a@b.co' }, { WAITLIST });
+  const get = await worker.fetch(new Request('https://heybelfy.test/api/waitlist'), { WAITLIST });
+  assert.equal(get.status, 405);
+  assert.ok(!(await get.text()).includes('a@b.co'));
+  const put = await worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'PUT' }), { WAITLIST });
+  assert.equal(put.status, 405);
+});
+
+test('email is trimmed and lowercased', async () => {
+  const WAITLIST = fakeKV();
+  await post({ email: '  Mixed.Case@Example.COM ' }, { WAITLIST });
+  assert.ok(WAITLIST.m.has('mixed.case@example.com'));
+});
+
+test('form post saves and redirects to /?joined=1', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'f@b.co', use: 'routines' }, { WAITLIST }, { form: true });
+  assert.equal(res.status, 303);
+  assert.equal(new URL(res.headers.get('location'), 'https://heybelfy.test').pathname + new URL(res.headers.get('location'), 'https://heybelfy.test').search, '/?joined=1');
+  assert.ok(WAITLIST.m.has('f@b.co'));
+});
+
+test('unknown use value is not stored as typed', async () => {
+  const WAITLIST = fakeKV();
+  await post({ email: 'u@b.co', use: '<script>' }, { WAITLIST });
+  assert.equal(JSON.parse(WAITLIST.m.get('u@b.co')).use, '');
+});
+
+test('non-JSON, non-form bodies get 415 JSON, not a crash', async () => {
+  const WAITLIST = fakeKV();
+  const url = 'https://heybelfy.test/api/waitlist';
+  const plain = await worker.fetch(new Request(url, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'hi' }), { WAITLIST });
+  assert.equal(plain.status, 415);
+  assert.ok((await plain.json()).error);
+  const none = await worker.fetch(new Request(url, { method: 'POST' }), { WAITLIST });
+  assert.equal(none.status, 415);
+});
+
+test('non-ASCII emails are rejected before KV can choke on the key', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: '中'.repeat(240) + '@b.co' }, { WAITLIST });
+  assert.equal(res.status, 400);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('a bad email from a form redirects to /?error=email', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'nope' }, { WAITLIST }, { form: true });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/?error=email');
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('cross-site posts get 403, same-origin ones work', async () => {
+  const WAITLIST = fakeKV();
+  const bad = await post({ email: 'x@b.co' }, { WAITLIST }, { headers: { 'sec-fetch-site': 'cross-site' } });
+  assert.equal(bad.status, 403);
+  assert.equal(WAITLIST.m.size, 0);
+  const ok = await post({ email: 'x@b.co' }, { WAITLIST }, { headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal(ok.status, 200);
+});
+
+test('bodies over 4 KB get 413 before parsing', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'big@b.co' }, { WAITLIST }, { headers: { 'content-length': '5000' } });
+  assert.equal(res.status, 413);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('emails with < > " \' or doubled dots are rejected', async () => {
+  const WAITLIST = fakeKV();
+  for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', "a'b@c.co", 'a@b..co', 'a..b@c.co']) {
+    const res = await post({ email }, { WAITLIST });
+    assert.equal(res.status, 400, email);
+  }
+  assert.equal(WAITLIST.m.size, 0);
+});

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyBelfy: an alarm clock you have to get out of bed to pet</title>
+<meta name="description" content="Belfy is a floating baby-seal robot companion we are building in public. Join the waitlist.">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="brand">HeyBelfy</p>
+      <h1>An alarm clock you have to get out of bed to pet.</h1>
+      <p class="lede">Meet Belfy, a floating baby-seal robot we're building. One day she will wake you up with cute sounds and keep calling until you find her.</p>
+      <p class="lede">If you’re still using your phone as an alarm clock, you’re doing it wrong.</p>
+      <a class="button" href="#join">Join the waitlist</a>
+    </div>
+    <figure class="seal">
+      <svg viewBox="0 0 320 260" role="img" aria-labelledby="seal-title">
+        <title id="seal-title">A drawing of Belfy, a cute round baby seal with big eyes and two small fins, floating in the air</title>
+        <ellipse cx="160" cy="236" rx="80" ry="10" fill="#0b4f5c" opacity=".18"/>
+        <ellipse cx="62" cy="150" rx="30" ry="14" fill="#c9d3d8" transform="rotate(-25 62 150)"/>
+        <ellipse cx="258" cy="150" rx="30" ry="14" fill="#c9d3d8" transform="rotate(25 258 150)"/>
+        <ellipse cx="160" cy="130" rx="105" ry="92" fill="#e9eef0"/>
+        <ellipse cx="160" cy="160" rx="70" ry="52" fill="#fff"/>
+        <ellipse cx="118" cy="115" rx="18" ry="22" fill="#12333a"/>
+        <ellipse cx="202" cy="115" rx="18" ry="22" fill="#12333a"/>
+        <circle cx="123" cy="107" r="6" fill="#fff"/>
+        <circle cx="207" cy="107" r="6" fill="#fff"/>
+        <ellipse cx="160" cy="142" rx="10" ry="7" fill="#12333a"/>
+        <path d="M148 156 q12 10 24 0" fill="none" stroke="#12333a" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="92" cy="146" rx="12" ry="7" fill="#f4a9b0" opacity=".7"/>
+        <ellipse cx="228" cy="146" rx="12" ry="7" fill="#f4a9b0" opacity=".7"/>
+      </svg>
+      <figcaption class="concept-label">Concept — we’re building her in public</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How the alarm works</h2>
+    <ol class="steps">
+      <li><strong>Belfy will call you.</strong> At alarm time she'll make cute two-syllable sounds: “Bel!” “Fy!”</li>
+      <li><strong>You'll get up and find her.</strong> She'll float somewhere that isn't your bed, so you'll have to get out of it.</li>
+      <li><strong>Tap her head 3 times.</strong> She'll play an 8-bit win sound and wiggle her fins. Good morning!</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What else she’ll do</h2>
+    <ul class="cards">
+      <li><strong>Study and work buddy</strong> A calm little friend to focus beside, one day.</li>
+      <li><strong>Rubber duck for coders</strong> You'll explain your bug to her. She'll never judge. (She won't speak English.)</li>
+      <li><strong>Daily routine quests</strong> You'll turn your morning and evening routines into small quests.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Follow the build</h2>
+    <p>Belfy is a concept. She isn't built yet. We're two college students making a digital Belfy in a simulator first, then real hardware. Watch it happen:</p>
+    <ul class="links">
+      <li><a href="#">TikTok @heybelfy</a></li>
+      <li><a href="#">Instagram @heybelfy</a></li>
+      <li><a href="#">YouTube @heybelfy</a></li>
+    </ul>
+    <!-- TODO: replace the # links above with the real TikTok, Instagram and YouTube handles -->
+  </section>
+
+  <section id="join" class="join">
+    <h2>Join the waitlist</h2>
+    <p>Leave your email and we’ll tell you how the build is going. No spam, and there's nothing to buy.</p>
+    <form id="waitlist-form" action="/api/waitlist" method="post">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="use">What would you use Belfy for? <span class="optional">(optional)</span></label>
+      <select id="use" name="use">
+        <option value="">Pick one</option>
+        <option value="alarm">Alarm</option>
+        <option value="study buddy">Study buddy</option>
+        <option value="routines">Routines</option>
+        <option value="just a cute pet">Just a cute pet</option>
+      </select>
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="button" type="submit">Join the waitlist</button>
+      <p class="privacy">We only save your email and your answer. Want off the list? Email hello@heybelfy.com.</p>
+      <!-- TODO: swap hello@heybelfy.com once John has the domain and a real inbox -->
+      <p id="form-note" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+<footer>
+  <p>HeyBelfy is made by two college students. Belfy is a concept and doesn't exist yet.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+name = "heybelfy-waitlist"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# This worker only handles POST /api/waitlist. Host the static page (index.html,
+# style.css, app.js) separately and route heybelfy.example/api/* to this worker.
+# TODO: run `wrangler kv namespace create WAITLIST` and paste the real id below.
+[[kv_namespaces]]
+binding = "WAITLIST"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Later step: double opt-in email (confirm link) so nobody can sign up someone else.

@@ -1,0 +1,40 @@
+:root{--ink:#0b2f36;--teal:#0b6b7a;--teal-dark:#084f5b;--sea:#e6f6f7;--sand:#fbfdfd}
+*{box-sizing:border-box}
+body{margin:0;font:1.0625rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--sand)}
+main,footer{max-width:60rem;margin:0 auto;padding:0 1.25rem}
+section{padding:2.5rem 0}
+h1{font-size:2rem;line-height:1.15;margin:.25rem 0 1rem}
+h2{font-size:1.5rem;margin:0 0 1rem;color:var(--teal-dark)}
+.brand{font-weight:800;color:var(--teal);margin:0}
+.hero{display:grid;gap:1.5rem;align-items:center;padding-top:1.5rem}
+.seal{margin:0;background:linear-gradient(#cdeef0,#8fd3d9);border-radius:1.5rem;padding:1rem;text-align:center}
+.seal svg{width:100%;max-width:22rem;height:auto}
+.concept-label{display:inline-block;margin-top:.5rem;padding:.35rem .8rem;border-radius:2rem;background:#fff;color:var(--teal-dark);font-weight:700;font-size:.9rem}
+.button{display:inline-block;min-height:3rem;padding:.75rem 1.5rem;border:0;border-radius:2rem;background:var(--teal);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.button:hover{background:var(--teal-dark)}
+.button:disabled{opacity:.7;cursor:wait}
+a{color:var(--teal-dark)}
+:focus-visible{outline:3px solid #f5a623;outline-offset:3px}
+.steps{padding-left:1.25rem}
+.steps li{margin-bottom:.75rem}
+.cards,.links{list-style:none;padding:0;display:grid;gap:.75rem}
+.cards li{background:var(--sea);border-radius:1rem;padding:1rem}
+.cards strong{display:block}
+.links a{display:inline-block;min-height:2.75rem;padding:.6rem 0}
+.join{background:var(--sea);margin:0 -1.25rem;padding:2.5rem 1.25rem;border-radius:1.5rem}
+form{display:grid;gap:.5rem;max-width:26rem}
+label{font-weight:700;margin-top:.5rem}
+.optional{font-weight:400}
+input,select{min-height:3rem;padding:.5rem .75rem;border:2px solid var(--teal-dark);border-radius:.75rem;font:inherit;background:#fff;color:var(--ink);width:100%}
+.hp{position:absolute;left:-9999px}
+.privacy{font-size:.9rem;margin:.25rem 0 0}
+#form-note{min-height:1.5rem;margin:.5rem 0 0;font-weight:700}
+#form-note[data-state=ok]{color:#0a5c2e}
+#form-note[data-state=error]{color:#a11a1a}
+footer{padding-bottom:2rem;font-size:.9rem}
+@media(min-width:48rem){
+  h1{font-size:2.75rem}
+  .hero{grid-template-columns:1.1fr 1fr}
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .join{margin:0;padding:2.5rem}
+}
