@@ -1,0 +1,61 @@
+# Belfy's first room (HB-5)
+
+Belfy is a floating baby seal. Here she lives in a plain empty room and learns the very first
+skills of Level 1: move, turn, stop, stay away from walls, and reach the nest (the green circle).
+
+She learns by trying things and getting points (this is called reinforcement learning):
+- +10 points for landing softly on the nest (close and slow)
+- a few small points for getting closer to the nest
+- -1 point for bumping a wall
+- a tiny cost for every step, so she does not waste time
+
+## What is in here
+
+| Folder or file | What it is |
+|---|---|
+| `python/belfy_env.py` | The practice room as code. It has the floating rules (push, glide, slow down) and the points. |
+| `python/train.py` | Lets Belfy practice. Saves her brain to `models/belfy_ppo.zip`. |
+| `python/evaluate.py` | A test: 100 tries with random moves, then 100 tries with her trained brain. Also draws a picture of her paths. |
+| `python/tests/test_env.py` | Checks that the room follows its rules (walls, speed limit, drag, same seed gives same run). |
+| `godot/` | The same room in 3D, in the Godot game engine. You can fly Belfy yourself with the keyboard. |
+
+Safety rule: the speed limit (0.5 meters per second) and the walls are plain code in the room
+(`belfy_env.py` and `belfy.gd`). The learned brain can never switch them off.
+
+## Run the learning part (Windows or Mac)
+
+Install Python 3.10 or newer first. Then, in a terminal inside the `sim/python` folder:
+
+```
+python -m venv ../.venv
+```
+- Mac: `source ../.venv/bin/activate`
+- Windows: `..\.venv\Scripts\activate`
+
+```
+pip install -r requirements.txt
+python -m pytest        # the room's rule checks, all should pass
+python train.py         # practice, about a minute on a laptop
+python evaluate.py      # random vs trained, prints the scores
+```
+
+`requirements.txt` has the exact versions we used. `torch` there is the normal build; if you
+want the small CPU-only one, install it first with
+`pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+
+`evaluate.py` saves its path picture to `sim/runs/sim-paths.png`.
+
+## Run the Godot room
+
+1. Download Godot 4.3 (the normal one, not .NET) from https://godotengine.org/download
+2. Open Godot, press Import, pick `sim/godot/project.godot`, then press the Play button.
+3. Fly her: W / Up = forward, S / Down = back, A / Left = turn left, D / Right = turn right.
+   Land gently on the green nest. R moves the nest.
+
+Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
+If you change a number in one place, change it in the other too.
+
+## What is next
+
+- Level 2: add obstacles (boxes) to the room, so she learns to go around things.
+- Later: connect Godot to Python with Godot RL Agents, so the trained brain flies the 3D Belfy.

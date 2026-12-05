@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyBelfy Reality Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an honest engineering memo for two founders
+   IDEA a lab test card for a seal: how much each body can lift vs what her parts weigh
+   PICTURE seals drawn at true relative size, each with a lift bar split into skin and spare lift, the parts band marked
+   COLOUR deep sea #0b3d4f ground band, seal white/grey, coral #ff6b5b accent for "not enough"
+   TYPE Nunito (round, like Belfy) + Nunito Sans
+   LAYOUT laptop: title + verdict over the full-width lift figure; phone: title, figure rows stacked, then text */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071c25);--ink:light-dark(#0d2530,#e7f0f3);--sea:light-dark(#0b3d4f,#0b3d4f);--seal:light-dark(#e6ecef,#2a3f48);--skin:light-dark(#9fb3bc,#6f8791);--ok:light-dark(#1f8a70,#47c79f);--bad:#ff6b5b;--mute:light-dark(#4d6570,#a6bcc4);--rule:light-dark(#d8e2e6,#1d3843);--panel:light-dark(#f3f7f8,#0d2a35)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:900;text-wrap:balance;color:#fff;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:12px;text-wrap:balance}
+h3{font-size:18px;font-weight:800;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--sea);color:#d9ecf1}
+.top .lede{font-size:18px;color:#d9ecf1;margin-top:14px;max-width:62ch}
+.top .lede b{color:#fff}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px}
+.nav a{color:#9fd8e6;font-weight:700;text-decoration:none;padding:8px 0;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover,.nav a:focus-visible{color:#fff;text-decoration:underline}
+.fig{margin-top:26px;background:#0f4a5e;border-radius:18px;padding:18px clamp(12px,2vw,24px)}
+.fig .cap{color:#cfe6ee;font-size:14px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:220px minmax(0,1fr) 100px;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #1d5f75}
+.row:first-of-type{border-top:0}
+.who{display:flex;align-items:center;gap:10px;color:#fff}
+.who svg{flex:none}
+.who b{font-family:Nunito;font-size:16px;display:block;line-height:1.15}
+.who small{color:#a9cfdb;font-size:13px}
+.track{position:relative;height:34px;border-radius:8px;background:#0b3d4f}
+.seg{position:absolute;top:0;bottom:0;border-radius:8px}
+.seg.skin{left:0;background:var(--skin)}
+.need{position:absolute;top:-6px;bottom:-6px;background:rgba(255,255,255,.16);border-inline:2px dashed #fff}
+.left{font-family:Nunito;font-weight:900;font-size:20px;text-align:right;white-space:nowrap}
+.left small{display:block;font-size:12px;font-weight:700;color:#a9cfdb}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;color:#cfe6ee;font-size:14px;margin-top:12px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px}
+.card p{margin:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:Nunito;font-weight:800;font-size:14px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.big{font-family:Nunito;font-weight:900;font-size:clamp(28px,4vw,40px);color:var(--sea)}
+:root[data-theme=dark] .big{color:#7fd3e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:#7fd3e6}}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:16px}
+.split .card h3{display:flex;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:600px){
+  .row{grid-template-columns:minmax(0,1fr) 84px;grid-template-areas:"who left" "track track";gap:8px 10px}
+  .who{grid-area:who}.track{grid-area:track}.left{grid-area:left}
+  table{font-size:13px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}
+  .stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}
+  .stack td::before{content:attr(data-l);font-weight:700;color:var(--mute)}
+}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Belfy can float, but only if she's about 90 cm long</h1>
+    <p class="lede">Helium lifts about <b>1 gram per liter</b>. A cute 40 cm seal has <b>about 4 g</b> to spare after her skin, and her parts need <b>35 to 60 g</b>. The alarm idea is the strongest hook, and it doesn't need floating, so test it cheaply first. Reality check v1, 5 Dec 2026.</p>
+    <nav class="nav" aria-label="Sections">
+      <a href="#lift">Lift math</a><a href="#risks">Risks</a><a href="#prior">Who did it first</a><a href="#rl">Rules vs learning</a><a href="#plan">30-day plan</a><a href="#signals">Go signals</a>
+    </nav>
+    <div class="fig" id="lift" role="figure" aria-label="Lift budget for four Belfy body sizes">
+      <p class="cap">Each bar is the total lift of a helium Belfy. Grey is what her foil skin uses up. The white dashed zone is what her parts need (35-60 g).</p>
+      <div id="rows"></div>
+      <div class="key"><span><i style="background:var(--skin)"></i>Foil skin (about 40 g/m²)</span><span><i style="background:var(--ok)"></i>Spare lift for parts</span><span><i style="background:rgba(255,255,255,.3);outline:2px dashed #fff;outline-offset:-2px"></i>What parts need</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>A palm-size Belfy can't carry a brain</h2>
+      <p>Air weighs about 1.20 g per liter and helium about 0.17 g, so each liter of helium lifts about 1.04 g. Body size decides everything, and lift grows faster than skin as she gets bigger.</p>
+      <p>Two ways out: make her about 90 cm long, or keep the camera and brain in her nest and put only motors, speaker, touch and radio onboard.</p>
+    </div>
+    <div class="card">
+      <h3>What her parts weigh (about)</h3>
+      <div class="scroll"><table>
+        <tbody>
+          <tr><td>Tiny Wi-Fi board + camera</td><td class="n">4-8 g</td></tr>
+          <tr><td>Battery, 300 mAh</td><td class="n">7-9 g</td></tr>
+          <tr><td>2-3 motors + guarded props</td><td class="n">8-12 g</td></tr>
+          <tr><td>2 fin movers</td><td class="n">4-6 g</td></tr>
+          <tr><td>Speaker</td><td class="n">2-5 g</td></tr>
+          <tr><td>Distance sensors</td><td class="n">2-4 g</td></tr>
+          <tr><td>Wires, frame, trim weight</td><td class="n">8-15 g</td></tr>
+          <tr><th>Total</th><th class="n">35-60 g</th></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="wrap split">
+    <div class="card"><h3><span class="dot" style="background:var(--bad)"></span>Latex or silicone skin won't float</h3><p>Latex 0.2 mm thick is about 190 g/m². On a 90 cm body that's about 260 g of skin against 148 g of lift. It also leaks within a day. Use a foil gas bag with a light fabric cover for the soft look.</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--bad)"></span>Backflips are a stretch goal</h3><p>A blimp wants to stay upright, with the heavy parts at the bottom. Don't show or promise a flip.</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--ok)"></span>Fins and hovering are doable</h3><p>Helium fish toys with flapping tails have been sold for years. Fin wiggles, turning and slow gliding are realistic.</p></div>
+  </div>
+</section>
+
+<section class="band" id="risks" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Six other hard parts, and what to do</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Risk</th><th>Why it matters</th><th>What to do</th></tr></thead>
+      <tbody id="risk"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="prior">
+  <div class="wrap">
+    <h2>Others proved parts of this already</h2>
+    <div class="split" id="priorArt"></div>
+  </div>
+</section>
+
+<section class="band" id="rl" style="background:var(--panel)">
+  <div class="wrap cols">
+    <div>
+      <h2>Rules keep her safe, learning makes her charming</h2>
+      <p>Normal robots fly home with simple control math, not learning. Reinforcement learning is still great for content and for the fun parts, as long as it has to beat a simple rule-based Belfy on a number to stay.</p>
+    </div>
+    <div class="split" style="margin:0">
+      <div class="card"><h3>Rules (written code)</h3><p>Speed limit, stay away from faces, go home on low battery, stop button, the alarm itself.</p></div>
+      <div class="card"><h3>Learning (RL)</h3><p>Smooth flying in drafts, finding the nest, playful moves, choosing reactions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>Split "floating" from "alarm"</h2>
+      <p>The alarm works because of <b>distance</b>: you have to get up. A Belfy on a shelf across the room does that today with a speaker and a touch sensor. Floating is the wow and the brand.</p>
+    </div>
+    <div>
+      <p><span class="big">$20-40</span><br>A foil balloon and a kitchen scale give you real lift and leak numbers in two weeks, instead of in late 2027.</p>
+      <p><span class="big">5 people x 5 mornings</span><br>A stand-in alarm (a plush with a speaker, or a phone hidden across the room playing Belfy sounds) shows if people really get up and skip scrolling.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="plan" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>The next 30 days</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>When</th><th>What</th><th>Owner</th><th>Done when</th></tr></thead>
+      <tbody id="planRows"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="signals">
+  <div class="wrap split">
+    <div class="card"><h3><span class="dot" style="background:var(--ok)"></span>Go signals (set real targets together)</h3><p>300+ waitlist signups. 10%+ of profile visitors sign up. 6 of 10 interviewees bring up morning scrolling on their own. 3 of 5 alarm testers would keep using it.</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--bad)"></span>Change signals</h3><p>People love the character but not the alarm: lead with study buddy or pet. Big helium leaks: build a shelf or wheeled Belfy first.</p></div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>Numbers marked "about" are estimates to check with a scale. Lift: air about 1.204 g/L, helium about 0.166 g/L at 20 °C. Part weights from typical hobby listings. Skin weight = thickness x density (latex about 950 kg/m³). Battery life is a rough estimate to measure on the bench. Source file: docs/reality-check.md in the HeyBelfy repo.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const sizes=[
+    {n:"Desk size",d:"40 x 28 x 28 cm",L:.40,W:.28,H:.28},
+    {n:"Pillow size",d:"60 x 40 x 40 cm",L:.60,W:.40,H:.40},
+    {n:"Big seal",d:"90 x 55 x 55 cm",L:.90,W:.55,H:.55},
+    {n:"Huge seal",d:"120 x 70 x 70 cm",L:1.2,W:.7,H:.7}
+  ];
+  const lift=1.204-0.1664,p=1.6075,max=330;
+  const surf=(a,b,c)=>4*Math.PI*(((a*b)**p+(a*c)**p+(b*c)**p)/3)**(1/p);
+  const seal=(w)=>{const h=Math.round(w*.62);return `<svg width="${w}" height="${h}" viewBox="0 0 100 62" aria-hidden="true"><ellipse cx="50" cy="58" rx="34" ry="3" fill="#06303f"/><ellipse cx="50" cy="30" rx="46" ry="26" fill="#eef3f5"/><ellipse cx="50" cy="38" rx="40" ry="16" fill="#d7e1e6"/><path d="M14 40q-12 8-10 16q8-2 16-10z" fill="#c9d5db"/><path d="M86 40q12 8 10 16q-8-2-16-10z" fill="#c9d5db"/><circle cx="36" cy="26" r="7" fill="#12303b"/><circle cx="64" cy="26" r="7" fill="#12303b"/><circle cx="38" cy="24" r="2.2" fill="#fff"/><circle cx="66" cy="24" r="2.2" fill="#fff"/><ellipse cx="50" cy="35" rx="4" ry="2.6" fill="#12303b"/><circle cx="26" cy="36" r="4" fill="#ffb3b0"/><circle cx="74" cy="36" r="4" fill="#ffb3b0"/></svg>`};
+  document.getElementById("rows").innerHTML=sizes.map(s=>{
+    const a=s.L/2,b=s.W/2,c=s.H/2,v=4/3*Math.PI*a*b*c*1000,t=v*lift,sk=surf(a,b,c)*40,left=t-sk;
+    const pct=x=>(Math.max(0,x)/max*100).toFixed(2)+"%";
+    const enough=left>=60,some=left>=35;
+    const col=enough?"var(--ok)":some?"#f0b429":"var(--bad)";
+    return `<div class="row"><div class="who">${seal(Math.round(30+s.L*36))}<div><b>${s.n}</b><small>${s.d}, ${Math.round(v)} L</small></div></div>
+      <div class="track" title="${Math.round(t)} g total lift"><div class="seg" style="left:0;width:${pct(t)};background:${col}"></div><div class="seg skin" style="width:${pct(sk)}"></div><div class="need" style="left:${pct(sk+35)};width:${(25/max*100).toFixed(2)}%"></div></div>
+      <div class="left" style="color:${enough?'#8fe3c4':some?'#ffd479':'#ffa59b'}">${Math.round(left)} g<small>spare of ${Math.round(t)} g</small></div></div>`}).join("");
+
+  const risks=[
+    ["Battery life","Small battery, motors, camera and Wi-Fi give about 30-60 min of flying","She rests in the nest most of the day; the alarm only needs a few minutes"],
+    ["Drafts and ceiling fans","Room air can push her as fast as she can fly","Notice when she's being pushed, go home, never fly with the fan on (a rule)"],
+    ["Helium leaks","Foil loses lift over weeks, latex in a day","Measure it yourselves before planning Belfy Pods"],
+    ["Helium refills as a business","Shipping compressed gas has rules and costs; small cartridges hold little","Compare a party-tank top-up, a new sealed envelope, and pods. Don't promise pods yet"],
+    ["Safety","Props near faces, kids, pets that hunt her, a battery near a bed","Fully guarded props, soft landing when anything fails, a stop button on her body"],
+    ["Privacy and price","A camera in a bedroom; companion robots cost hundreds and some companies shut down","Camera optional and on-device with a shutter; prove demand before hardware"]
+  ];
+  document.getElementById("risk").innerHTML=risks.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+
+  const prior=[
+    ["Clocky","A rolling alarm clock that runs away so you have to get up. Proves people buy \"get out of bed\" alarms, and it's cheap. Belfy has to win on fun."],
+    ["Mission alarm apps","Apps like Alarmy make you scan or solve something to stop the alarm. Your difference: no phone at all."],
+    ["Air Swimmers","Helium RC fish with flapping tails, sold for years. Proves cheap finned floaters work, but they carry almost nothing and are over a meter long."],
+    ["Festo AirPenguin (2009)","Helium robot penguins that swim through the air with fins. The closest look-alike, built by an engineering company as a showpiece."]
+  ];
+  document.getElementById("priorArt").innerHTML=prior.map(p=>`<div class="card"><h3>${p[0]}</h3><p>${p[1]}</p></div>`).join("");
+
+  const plan=[
+    ["Sat 5 - Sun 6 Dec","Post the reels and trial reels; reserve @heybelfy handles and domain","Both","Posted; handles saved"],
+    ["Mon 7 Dec","Waitlist page live; pin a comment on each reel","John","Signup works on a phone"],
+    ["By Fri 11 Dec","Each fills their own workbook (01-04, 12-13, 18 first)","Both","Two filled copies"],
+    ["Sat 12 Dec","Compare workbooks; write 5 decisions in the log","Both","5 decisions written"],
+    ["12-26 Dec","Helium test: 36\" foil balloon, weigh lift on day 1, 3, 7, 14","Founder 2","A leak chart"],
+    ["12-26 Dec","10 interviews about mornings (ask before showing Belfy)","Founder 1","10 notes"],
+    ["12-26 Dec","Digital Belfy Level 1 devlog, then Level 2 with furniture","Both","Video + success numbers"],
+    ["27 Dec - 3 Jan","Stand-in alarm test: 5 people, 5 mornings","Both","Did they get up and skip the phone?"],
+    ["Sun 4 Jan","Go / change / pause meeting with the numbers","Both","A written decision"]
+  ];
+  document.getElementById("planRows").innerHTML=plan.map(r=>`<tr><td style="white-space:nowrap"><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
