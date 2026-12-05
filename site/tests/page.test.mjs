@@ -62,5 +62,5 @@ test('privacy line sits by the form', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around, /We only save your email and your answer\. Want off the list\? Email hello@heybelfy\.com\./);
+  assert.match(around.replace(/<[^>]+>/g, ''), /We only save your email and your answer\. Want off the list\? Email hello@heybelfy\.com\./);
 });
