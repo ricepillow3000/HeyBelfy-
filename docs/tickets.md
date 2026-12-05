@@ -11,3 +11,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-5 | First digital Belfy: blank room + learning to move | Trained Belfy reaches the goal far more often than random moves; Godot room opens |
 | HB-6 | Week-by-week roadmap: learn Godot while building Belfy | Every week is a Monday in order with Learn/Build/Done when/Post; test passes |
 | HB-7 | Week of 7 Dec: Godot editor tour, fly Belfy, change her color and the room | Screenshot of my changed room |
+| HB-8 | 90-day checklist with proof for every ticked box, plus a README | Progress count matches the boxes; ticked boxes point to real files |
