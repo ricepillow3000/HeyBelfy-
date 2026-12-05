@@ -1,0 +1,11 @@
+# HeyBelfy tickets
+
+Each ticket: a check that fails first (RED), then the fix (GREEN).
+
+| ID | What | Done when |
+|----|------|-----------|
+| HB-1 | Repo setup: my workflow, rules and auto-merge test | `python3 -m pytest .github/scripts` passes |
+| HB-2 | Reality check + 30-day plan | Every big claim has a number and a source; page published for my co-founder |
+| HB-3 | Workbook draft ideas (sections 01-18) | Every section has starter ideas marked as drafts for me to rewrite |
+| HB-4 | Waitlist landing page | Email signup works on a laptop and a phone, bad emails are refused, signups are saved; screenshots |
+| HB-5 | First digital Belfy: blank room + learning to move | Trained Belfy reaches the goal far more often than random moves; Godot room opens |
