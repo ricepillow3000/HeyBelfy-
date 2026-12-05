@@ -50,6 +50,14 @@ jobs:
             exit 1
           fi
 
+      - name: No em dashes in the commits
+        run: |
+          msgs=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/commits?per_page=100" --jq '.[].commit.message')
+          if grep -n $'\u2014\|\u2013' <<<"$msgs"; then
+            echo "::error::a commit message has an em dash; use a comma, a colon or a new sentence"
+            exit 1
+          fi
+
       - name: Merges flip a coin for the co-author line and none links a session
         run: python3 .github/scripts/test_automerge.py
 

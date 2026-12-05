@@ -27,3 +27,7 @@ John's own rule for every session in this repo (full version: the vault's `90-Sy
 - Every repo of mine, old and new: a repo I make later gets this rule in its first PR (CLAUDE.md, plus .claude/workflow.md copied from my vault) and the coin-flip auto-merge with its test (.github/scripts/test_automerge.py). Any session that finds one of my repos without them adds them in a small PR before other work. The git gate refuses a push to a ricepillow3000 repo whose .claude/workflow.md lacks this rule, and blocks a commit message that names a model or links Claude Code.
 - Team repos (like SwayForm): use this rule for my own commits there, but don't edit their files;
   ask me before changing anything that isn't mine.
+
+## How we write (John, 5 Dec 2026)
+
+Commits, PR notes, the README, the repo description, the waitlist page and every message to John: friendly and casual but still professional, short and simple, with as few technical words as possible, and no em dashes. Use a comma, a colon or a new sentence instead. A test checks for em dashes (`docs/tests/test_writing_style.py`), and the auto-merge refuses commits that have one.

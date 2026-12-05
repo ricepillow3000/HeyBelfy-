@@ -8,9 +8,9 @@ const css = read('style.css');
 const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
 
 test('says clearly Belfy is a concept, near the picture', () => {
-  assert.match(html, /Concept\s*[—-]\s*we(’|')re building her in public/i);
+  assert.match(html, /Concept:\s*we(’|')re building her in public/i);
   const svgAt = html.indexOf('<svg');
-  const labelAt = html.search(/Concept\s*[—-]\s*we(’|')re building her in public/i);
+  const labelAt = html.search(/Concept:\s*we(’|')re building her in public/i);
   assert.ok(svgAt > -1 && Math.abs(labelAt - svgAt) < 2500, 'label must sit next to the seal picture');
   assert.match(text, /not (built|real) yet|still being built|doesn(’|')t exist yet/i);
 });

@@ -14,3 +14,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-8 | 90-day checklist with proof for every ticked box, plus a README | Progress count matches the boxes; ticked boxes point to real files |
 | HB-9 | Auto-merge gate runs HeyBelfy's own checks, not the old website ones | Gate passes on GitHub |
 | HB-10 | Use our real domain heybelfy.com on the waitlist | Email is a tappable link; worker routed to heybelfy.com/api/* |
+| HB-11 | Friendly, simple writing with no em dashes everywhere | Test and auto-merge both catch an em dash |
