@@ -45,7 +45,7 @@ This is the main checklist. A box only gets an [x] when the proof file in the la
 
 | Tool | For | Get it |
 |---|---|---|
-| Godot 4.3 | Belfy's world | godotengine.org |
+| Godot 4.7 (4.7.2) | Belfy's world | godotengine.org |
 | Blender | Belfy's body | blender.org |
 | Python 3.11+ | Her brain | python.org |
 | VSCodium | Writing code | vscodium.com |
