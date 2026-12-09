@@ -15,3 +15,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-9 | Auto-merge gate runs HeyBelfy's own checks, not the old website ones | Gate passes on GitHub |
 | HB-10 | Use our real domain heybelfy.com on the waitlist | Email is a tappable link; worker routed to heybelfy.com/api/* |
 | HB-11 | Friendly, simple writing with no em dashes everywhere | Test and auto-merge both catch an em dash |
+| HB-12 | Room Size slider in Godot, Belfy shows up in the middle in the editor, docs say Godot 4.7.2 | Drag the slider: floor, walls, camera and nest all follow, and Belfy stops at the new walls; John checks it in Godot |

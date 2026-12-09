@@ -47,10 +47,12 @@ want the small CPU-only one, install it first with
 
 ## Run the Godot room
 
-1. Download Godot 4.3 (the normal one, not .NET) from https://godotengine.org/download
+1. Download Godot 4.7 (the normal one, not .NET; we use 4.7.2) from https://godotengine.org/download
 2. Open Godot, press Import, pick `sim/godot/project.godot`, then press the Play button.
 3. Fly her: W / Up = forward, S / Down = back, A / Left = turn left, D / Right = turn right.
    Land gently on the green nest. R moves the nest.
+4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
+   The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
 
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
 If you change a number in one place, change it in the other too.

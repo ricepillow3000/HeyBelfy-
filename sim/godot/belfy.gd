@@ -1,14 +1,15 @@
+@tool
 extends Node3D
 # Same floating model as ../python/belfy_env.py. Room coordinates match the
-# Python room: x and y run 0..4 (y is minus z in Godot). Keep the numbers in sync!
+# Python room: x and y run 0..room (y is minus z in Godot). Keep the numbers in sync!
 
-const ROOM := 4.0
 const RADIUS := 0.15
 const MAX_SPEED := 0.5 # SAFETY: hard cap, lives here and not in any brain
 const THRUST := 0.6
 const DRAG := 1.0
 const TURN_RATE := 2.0
 
+var room := 4.0 # set by main.gd from the Room Size slider
 var pos := Vector2(2, 2)
 var vel := Vector2.ZERO
 var heading := 0.0
@@ -19,6 +20,8 @@ var time := 0.0
 
 
 func _physics_process(dt: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	var turn := Input.get_axis("ui_right", "ui_left") + float(Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_D))
 	var push := float(Input.is_key_pressed(KEY_W) or Input.is_action_pressed("ui_up")) \
 		- float(Input.is_key_pressed(KEY_S) or Input.is_action_pressed("ui_down"))
@@ -32,8 +35,8 @@ func step(push: float, turn: float, dt: float) -> void:
 	vel = vel.limit_length(MAX_SPEED)
 	pos += vel * dt
 	for axis in 2:
-		if pos[axis] < RADIUS or pos[axis] > ROOM - RADIUS:
-			pos[axis] = clampf(pos[axis], RADIUS, ROOM - RADIUS)
+		if pos[axis] < RADIUS or pos[axis] > room - RADIUS:
+			pos[axis] = clampf(pos[axis], RADIUS, room - RADIUS)
 			vel[axis] = 0.0 # she stops against the wall
 	_show(dt)
 
