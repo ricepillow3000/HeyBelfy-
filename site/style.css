@@ -55,6 +55,11 @@ h1{font-size:clamp(1.3rem,4vw,1.75rem);margin:1.25rem 0 1rem;color:var(--white)}
 
 .letter{margin:.5rem;padding:1.25rem;background:var(--white);font-family:"Courier New",Courier,monospace;box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--white),inset 2px 2px var(--black),inset -2px -2px var(--light)}
 .letter h2{font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif}
+.letter mark{padding:0 .15em;color:var(--ink);background:color-mix(in srgb,var(--pink) 55%,var(--white));box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.founder{display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:.75rem;align-items:center;margin-top:.5rem;color:var(--ink);text-decoration:none;font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif}
+.founder strong{align-self:end}
+.founder span{grid-column:2;align-self:start;color:color-mix(in srgb,var(--ink) 72%,var(--white));font-size:.9rem}
+.founder-photo{grid-row:span 2;display:block;width:4rem;height:4rem;padding:2px;background:var(--silver);box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--white),inset 2px 2px var(--black),inset -2px -2px var(--silver)}
 mark{background:var(--pink);color:var(--ink);padding:0 .15em}
 .signed{color:var(--navy);margin-bottom:0}
 
