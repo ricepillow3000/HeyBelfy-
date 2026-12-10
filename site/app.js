@@ -39,3 +39,34 @@ form.addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+for (const win of document.querySelectorAll('.float')) {
+  const handle = win.querySelector('.window-bar') || win;
+  handle.addEventListener('pointerdown', (down) => {
+    if (down.pointerType !== 'mouse' || down.button !== 0 || getComputedStyle(win).position !== 'absolute') return;
+    const dx0 = parseFloat(win.style.getPropertyValue('--dx')) || 0;
+    const dy0 = parseFloat(win.style.getPropertyValue('--dy')) || 0;
+    const box = win.getBoundingClientRect();
+    const desk = win.closest('.desk').getBoundingClientRect();
+    const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    handle.setPointerCapture(down.pointerId);
+    win.classList.add('lifted');
+    const move = (e) => {
+      const dx = keep(dx0 + e.clientX - down.clientX, dx0 - box.left, dx0 + document.documentElement.clientWidth - box.right);
+      const dy = keep(dy0 + e.clientY - down.clientY, dy0 + desk.top - box.top, dy0 + desk.bottom - box.bottom);
+      win.style.setProperty('--dx', `${dx}px`);
+      win.style.setProperty('--dy', `${dy}px`);
+    };
+    const end = () => {
+      win.classList.remove('lifted');
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      handle.removeEventListener('lostpointercapture', end);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
+  });
+}

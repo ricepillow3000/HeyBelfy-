@@ -5,83 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeyBelfy: a floating seal companion who cheers you on</title>
 <meta name="description" content="Belfy is a floating baby-seal robot companion we are building in public: comfort, study buddy, check-ins and alarms, set up your own way. Join the waitlist.">
-<meta name="theme-color" content="#120C9E">
+<meta name="theme-color" content="#F4F5FA">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 </head>
 <body>
-<header class="hero-wrap">
-  <div class="hero">
-    <div class="hero-text">
-      <p class="brand">HeyBelfy</p>
-      <h1>A tiny floating companion who cheers you on</h1>
-      <p class="lede">Meet Belfy, a baby-seal robot we're building. Set her up your own way: a cozy comfort buddy, a study buddy, little check-ins, or an alarm you have to get out of bed to pet.</p>
-      <a class="button" href="#join">Join the waitlist</a>
+<header class="topbar">
+  <a class="wordmark-small" href="/">heybelfy</a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#ways">set her up</a>
+    <a href="#alarm">the alarm</a>
+    <a href="#build">the build</a>
+  </nav>
+  <a class="button button-soft button-small" href="#join">join the waitlist</a>
+</header>
+
+<main>
+  <div class="desk">
+    <span class="deco" aria-hidden="true" style="left:4%;top:3rem">^ω^</span>
+    <span class="deco" aria-hidden="true" style="left:20%;top:23rem">( ˘ᵕ˘ )</span>
+    <span class="deco" aria-hidden="true" style="right:26%;top:2rem">˙ᵕ˙</span>
+    <span class="deco" aria-hidden="true" style="right:5%;bottom:3rem">{ ^‿^ }</span>
+
+    <div class="sticker float" aria-hidden="true">
+      <span class="sticker-top">hello my name is</span>
+      <span class="sticker-name">belfy</span>
     </div>
-    <figure class="seal">
-      <figcaption class="concept-label">Concept: we’re building her in public</figcaption>
-      <svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 200 200" role="img" aria-label="Super cute cartoon Belfy the seal with big sparkly eyes and pink cheeks, peeking up from the bottom left corner of a bright blue gradient, waving a fin and casting a soft shadow"><style>.peek{animation:peek 4s cubic-bezier(.3,1.3,.5,1) infinite}
+
+    <div class="hero-copy">
+      <p class="wordmark">heybelfy</p>
+      <h1>a tiny floating companion who cheers you on</h1>
+      <p class="lede">Meet Belfy, a baby-seal robot we're building. Set her up your own way: a cozy comfort buddy, a study buddy, little check-ins, or an alarm you have to get out of bed to pet.</p>
+      <div class="actions">
+        <a class="button button-main" href="#join">join the waitlist</a>
+        <a class="button button-soft" href="#alarm">see the alarm</a>
+      </div>
+      <p class="fine">free to join, and there's nothing to buy</p>
+    </div>
+
+    <figure class="window float win-logo">
+      <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">belfy-peek.svg</span></div>
+      <div class="window-body logo-body">
+        <figcaption class="concept-label">Concept: we’re building her in public</figcaption>
+        <svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 200 200" role="img" aria-label="Super cute cartoon Belfy the seal with big sparkly eyes and pink cheeks, peeking up from the bottom left corner of a bright blue gradient, waving a fin and casting a soft shadow"><style>.peek{animation:peek 4s cubic-bezier(.3,1.3,.5,1) infinite}
 @keyframes peek{0%,10%{transform:translate(-70px,70px)}28%{transform:translate(6px,-6px)}36%{transform:translate(-14px,14px)}48%,100%{transform:translate(0,0)}}
 .fin{transform-box:fill-box;transform-origin:10% 60%;animation:wave .5s ease-in-out infinite alternate}
 @keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
 @keyframes blink{0%,72%,78%,100%{transform:scaleY(1)}75%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion:reduce){.peek,.fin,.blink{animation:none}}</style><defs><radialGradient id="avig" cx="92" cy="84" r="118" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#120C9E" stop-opacity="0"/><stop offset="1" stop-color="#120C9E" stop-opacity=".6"/></radialGradient><radialGradient id="acore" cx="108" cy="96" r="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5E86FF" stop-opacity=".7"/><stop offset="1" stop-color="#5E86FF" stop-opacity="0"/></radialGradient><linearGradient id="agloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".5"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><radialGradient id="abounce" cx="150" cy="200" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9DD8FF" stop-opacity=".35"/><stop offset="1" stop-color="#9DD8FF" stop-opacity="0"/></radialGradient><linearGradient id="arim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".75"/><stop offset=".35" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".8" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".25"/></linearGradient><filter id="asoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter><linearGradient id="aKL" gradientUnits="userSpaceOnUse" x1="-0.00" y1="100.00" x2="200.00" y2="100.00"><stop offset="0" stop-color="#0101C8"/><stop offset="0.0621" stop-color="#2335D2"/><stop offset="1" stop-color="#311FE2"/></linearGradient><radialGradient id="aKG0" gradientUnits="userSpaceOnUse" cx="107.63" cy="152.25" r="254.07" gradientTransform="translate(107.63 152.25) scale(1 0.58204) translate(-107.63 -152.25)"><stop offset="0" stop-color="#87A0FF" stop-opacity="0.6276"/><stop offset="1" stop-color="#87A0FF" stop-opacity="0"/></radialGradient><radialGradient id="aKG1" gradientUnits="userSpaceOnUse" cx="37.34" cy="46.77" r="297.92" gradientTransform="translate(37.34 46.77) scale(1 0.49970) translate(-37.34 -46.77)"><stop offset="0" stop-color="#9DFCE7" stop-opacity="0.4368"/><stop offset="1" stop-color="#9DFCE7" stop-opacity="0"/></radialGradient><filter id="aKF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12.782"/></filter><radialGradient id="afur" cx="45" cy="110" r="105" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset=".5" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#DCE4F1"></stop></radialGradient><filter id="ab" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter></defs><clipPath id="ac"><circle cx="100" cy="100" r="100"></circle></clipPath><g clip-path="url(#ac)"><rect x="0" y="0" width="200" height="200" fill="url(#aKL)"/><rect x="0" y="0" width="200" height="200" fill="url(#aKG0)"/><rect x="0" y="0" width="200" height="200" fill="url(#aKG1)"/><g filter="url(#aKF)" opacity="0.6246"><path fill-rule="evenodd" fill="#CFE2FA" d="M-200 -200H400V400H-200Z M0 100A100 100 0 1 0 200 100A100 100 0 1 0 0 100Z"/><path fill-rule="evenodd" fill="#CFE2FA" d="M-200 -200H400V400H-200Z M0 90.53254437869822A100 100 0 1 0 200 90.53254437869822A100 100 0 1 0 0 90.53254437869822Z"/></g><rect width="200" height="200" fill="url(#acore)"/><rect width="200" height="200" fill="url(#avig)"/><rect width="200" height="200" fill="url(#abounce)"/><ellipse cx="100" cy="22" rx="90" ry="58" fill="url(#agloss)" filter="url(#asoft)"/><circle cx="100" cy="100" r="98.6" fill="none" stroke="url(#arim)" stroke-width="1.6"/><g class="peek"><g filter="url(#ab)" opacity=".5" transform="translate(4.5 12)"><ellipse cx="63" cy="157" rx="70" ry="60" transform="rotate(-25 63 157)" fill="#23207A"></ellipse><ellipse cx="122" cy="178" rx="18" ry="8" fill="#23207A" transform="rotate(-20 122 178)"></ellipse></g><g class="fin"><ellipse cx="122" cy="178" rx="18" ry="9" fill="url(#afur)" transform="rotate(-20 122 178)"></ellipse></g><ellipse cx="63" cy="157" rx="70" ry="60" transform="rotate(-25 63 157)" fill="url(#afur)"></ellipse><g class="face" transform="translate(74 130) rotate(25.35)"><ellipse cx="-30.4" cy="25.6" rx="13" ry="8" fill="#FF9DB8"/><ellipse cx="30.4" cy="25.6" rx="13" ry="8" fill="#FF9DB8"/><g class="blink"><ellipse cx="-21.02" cy="0" rx="12" ry="15" fill="#141C33"/><ellipse cx="21.02" cy="0" rx="12" ry="15" fill="#141C33"/></g><ellipse cx="0" cy="18.9" rx="6" ry="4.3" fill="#141C33"/><path d="M-7.6 26 Q-3.8 32.5 0 27.5 Q3.8 32.5 7.6 26" stroke="#141C33" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="34.2" cy="136.35" r="2" fill="#FFFFFF" opacity=".8"/><circle cx="89.1" cy="162.35" r="2" fill="#FFFFFF" opacity=".8"/><circle cx="52.56" cy="114.44" r="5" fill="#FFFFFF"/><circle cx="57.1" cy="126.6" r="2.2" fill="#FFFFFF"/><circle cx="90.56" cy="132.44" r="5" fill="#FFFFFF"/><circle cx="95.1" cy="144.6" r="2.2" fill="#FFFFFF"/></g></g></svg>
+      </div>
     </figure>
   </div>
-</header>
-<main>
-  <section class="mission">
-    <h2>Small nudges that add up</h2>
-    <p>A tool helps you with your work. A companion helps you feel good while you do it. Belfy will be your accountability amplifier: small nudges that add up over time, like waking up on time or a little cheer while you study.</p>
+
+  <section class="window win-notes">
+    <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">notes.txt</span></div>
+    <div class="window-body letter">
+      <h2>small nudges that add up</h2>
+      <p>A tool helps you with your work. A companion helps you feel good while you do it.</p>
+      <p>Belfy will be your accountability amplifier: <mark>small nudges that add up over time</mark>, like waking up on time or a little cheer while you study.</p>
+      <p>We think a little friend on your desk can do what one more phone app can't.</p>
+      <p class="signed">the heybelfy team, two college students</p>
+    </div>
   </section>
 
-  <section>
-    <h2>Set her up your way</h2>
-    <p>No two Belfys will be the same. You pick what matters to you.</p>
-    <ul class="ways">
-      <li><strong>Comfort</strong> She'll notice when you're having a rough day and float over to keep you company.</li>
-      <li><strong>Study buddy</strong> She'll stay by your side while you focus and cheer when you finish a goal.</li>
-      <li><strong>Check-ins</strong> Every so often she'll come find you to see how you're doing.</li>
-      <li><strong>Routines</strong> You'll turn your mornings and evenings into small quests you can win.</li>
-    </ul>
+  <section id="ways" class="window win-settings">
+    <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">settings.app</span></div>
+    <div class="window-body">
+      <h2>set her up your way</h2>
+      <p>No two Belfys will be the same. You pick what matters to you. Try the switches: they show what you'll get to pick on Belfy.</p>
+      <div class="settings">
+        <label class="setting"><span><strong>Comfort</strong> She'll notice when you're having a rough day and float over to keep you company.</span><input type="checkbox" role="switch" aria-label="Comfort" checked></label>
+        <label class="setting"><span><strong>Study buddy</strong> She'll stay by your side while you focus and cheer when you finish a goal.</span><input type="checkbox" role="switch" aria-label="Study buddy" checked></label>
+        <label class="setting"><span><strong>Check-ins</strong> Every so often she'll come find you to see how you're doing.</span><input type="checkbox" role="switch" aria-label="Check-ins"></label>
+        <label class="setting"><span><strong>Routines</strong> You'll turn your mornings and evenings into small quests you can win.</span><input type="checkbox" role="switch" aria-label="Routines" checked></label>
+      </div>
+    </div>
   </section>
 
-  <section class="alarm">
-    <h2>Wake up with Belfy</h2>
-    <p class="slogan">An alarm clock you have to get out of bed to pet.</p>
-    <p>If you’re still using your phone as an alarm clock, you’re doing it wrong.</p>
-    <ol class="steps">
-      <li><strong>Belfy will call you.</strong> At alarm time she'll make cute two-syllable sounds: “Bel!” “Fy!”</li>
-      <li><strong>You'll get up and find her.</strong> She'll float somewhere that isn't your bed, so you'll have to get out of it.</li>
-      <li><strong>Tap her head 3 times.</strong> She'll play an 8-bit win sound and wiggle her fins to say good morning.</li>
-    </ol>
+  <section id="alarm" class="window win-alarm">
+    <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">alarm.app</span></div>
+    <div class="window-body">
+      <p class="clock" aria-hidden="true">7:00<span>am</span></p>
+      <h2>wake up with Belfy</h2>
+      <p class="slogan">An alarm clock you have to get out of bed to pet.</p>
+      <p>If you’re still using your phone as an alarm clock, you’re doing it wrong.</p>
+      <ol class="steps">
+        <li><strong>Belfy will call you.</strong> At alarm time she'll make cute two-syllable sounds: “Bel!” “Fy!”</li>
+        <li><strong>You'll get up and find her.</strong> She'll float somewhere that isn't your bed, so you'll have to get out of it.</li>
+        <li><strong>Tap her head 3 times.</strong> She'll play an 8-bit win sound and wiggle her fins to say good morning.</li>
+      </ol>
+    </div>
   </section>
 
-  <section>
-    <h2>Follow the build</h2>
-    <p>Belfy is a concept. She isn't built yet. We're two college students making a digital Belfy in a simulator first, then a robot you can hold. Join the waitlist and we'll send you updates as we go.</p>
+  <section id="build" class="window win-build">
+    <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">build-log.txt</span></div>
+    <div class="window-body">
+      <h2>follow the build</h2>
+      <p>Belfy is a concept. She isn't built yet. We're two college students making a digital Belfy in a simulator first, then a robot you can hold. Join the waitlist and we'll send you updates as we go.</p>
+    </div>
   </section>
 
-  <section id="join" class="join">
-    <h2>Join the waitlist</h2>
-    <p>Leave your email and we’ll tell you how the build is going. No spam, and there's nothing to buy.</p>
-    <form id="waitlist-form" action="/api/waitlist" method="post">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-      <label for="use">What would you use Belfy for? <span class="optional">(optional)</span></label>
-      <select id="use" name="use">
-        <option value="">Pick one</option>
-        <option value="alarm">Alarm</option>
-        <option value="study buddy">Study buddy</option>
-        <option value="routines">Routines</option>
-        <option value="just a cute pet">Just a cute pet</option>
-      </select>
-      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <button class="button" type="submit">Join the waitlist</button>
-      <p class="privacy">We only save your email and your answer. Want off the list? Email <a href="mailto:hello@heybelfy.com">hello@heybelfy.com</a>.</p>
-      <p id="form-note" role="status" aria-live="polite"></p>
-    </form>
+  <section id="join" class="window win-join">
+    <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span class="window-name">join.app</span></div>
+    <div class="window-body">
+      <h2>join the waitlist</h2>
+      <p>Leave your email and we’ll tell you how the build is going. No spam, and there's nothing to buy.</p>
+      <form id="waitlist-form" action="/api/waitlist" method="post">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <label for="use">What would you use Belfy for? <span class="optional">(optional)</span></label>
+        <select id="use" name="use">
+          <option value="">Pick one</option>
+          <option value="alarm">Alarm</option>
+          <option value="study buddy">Study buddy</option>
+          <option value="routines">Routines</option>
+          <option value="just a cute pet">Just a cute pet</option>
+        </select>
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button class="button button-main" type="submit">join the waitlist</button>
+        <p class="privacy">We only save your email and your answer. Want off the list? Email <a href="mailto:hello@heybelfy.com">hello@heybelfy.com</a>.</p>
+        <p id="form-note" role="status" aria-live="polite"></p>
+      </form>
+    </div>
   </section>
 </main>
 <footer>
