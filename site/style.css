@@ -30,7 +30,7 @@ svg.pixel,svg.pixel-word{image-rendering:pixelated}
 .hero-copy{position:relative;z-index:1;max-width:40rem;margin:0 auto}
 .wordmark{margin:0}
 .pixel-word{display:block;width:100%;max-width:38rem;height:auto;margin:0 auto}
-h1{font-size:clamp(1.3rem,4vw,1.75rem);margin:1.25rem 0 1rem;color:var(--white)}
+h1{font-size:clamp(1.3rem,4vw,1.75rem);margin:1.25rem 0 1rem;color:var(--white);text-wrap:balance}
 .lede{color:var(--ink);margin:0 auto 1.75rem;max-width:34rem}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem}
 .fine{font-size:.9rem;color:var(--ink);margin:1rem 0 0}
@@ -55,6 +55,10 @@ h1{font-size:clamp(1.3rem,4vw,1.75rem);margin:1.25rem 0 1rem;color:var(--white)}
 
 .letter{margin:.5rem;padding:1.25rem;background:var(--white);font-family:"Courier New",Courier,monospace;box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--white),inset 2px 2px var(--black),inset -2px -2px var(--light)}
 .letter h2{font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif}
+.readme{display:grid;grid-template-columns:max-content 1fr;gap:.6rem 1rem;margin:0}
+.readme dt{font-weight:700}
+.readme dd{margin:0;text-wrap:pretty}
+@media (max-width:40rem){.readme{grid-template-columns:1fr;gap:.15rem}.readme dd{margin-bottom:.6rem}}
 .letter mark{padding:0 .15em;color:var(--ink);background:color-mix(in srgb,var(--pink) 55%,var(--white));box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .founder{display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:.75rem;align-items:center;margin-top:.5rem;color:var(--ink);text-decoration:none;font-family:Tahoma,"MS Sans Serif",Verdana,sans-serif}
 .founder strong{align-self:end}
