@@ -81,7 +81,7 @@ test('each switch says its own name to screen readers', () => {
 });
 
 test('page styles never reach into the Belfy logo', () => {
-  const logoClasses = [...new Set([...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].flatMap((m) => [...m[0].matchAll(/class="([^"]+)"/g)].flatMap((c) => c[1].split(/\s+/))))];
+  const logoClasses = [...new Set([...html.matchAll(/<figure class="window float win-logo">[\s\S]*?(<svg[\s\S]*?<\/svg>)/g)].flatMap((m) => [...m[1].matchAll(/class="([^"]+)"/g)].flatMap((c) => c[1].split(/\s+/))))];
   for (const c of logoClasses) {
     assert.doesNotMatch(css, new RegExp(`\\.${c}(?![\\w-])`),`style.css styles .${c}, a class inside the logo: rename the page class so the logo looks the same everywhere`);
   }
