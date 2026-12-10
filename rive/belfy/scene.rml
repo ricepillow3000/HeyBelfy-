@@ -1,0 +1,516 @@
+<Rive version="1" kind="fragment">
+    <!-- Belfy, from brand/belfy-logo.svg (rive svg), then rigged by hand.
+         Layers: Peek, Blink, Wave run on their own. Hover and Mood read the
+         hover and down flags the listeners write. -->
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:60" styleId="0:5" width="200" height="200" name="Belfy" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Node name="Scene">
+            <Node name="Peek" id="0:20">
+                <!-- sparkles on the fur -->
+                <Shape x="95.1" y="144.6" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="4.4" height="4.4" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+                <Shape x="90.56" y="132.44" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="10" height="10" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+                <Shape x="57.1" y="126.6" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="4.4" height="4.4" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+                <Shape x="52.56" y="114.44" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="10" height="10" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+                <Shape x="89.1" y="162.35" opacity="0.8" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="4" height="4" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+                <Shape x="34.2" y="136.35" opacity="0.8" name="sparkle">
+                    <Ellipse originX="0.5" originY="0.5" width="4" height="4" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                </Shape>
+
+                <!-- face: tilted 25.35 degrees like the logo -->
+                <Node x="74" y="130" rotation="0.442441" name="Face">
+                    <Shape x="0" y="27.837" name="Mouth" id="0:26">
+                        <PointsPath name="Path">
+                            <CubicDetachedVertex x="-7.6" y="-1.83696" outRotation="1.04177" outDistance="5.01952"/>
+                            <CubicDetachedVertex x="0" y="-0.336956" inRotation="2.22067" inDistance="4.18675" outRotation="0.920926" outDistance="4.18675"/>
+                            <CubicDetachedVertex x="7.6" y="-1.83696" inRotation="2.09983" inDistance="5.01952"/>
+                        </PointsPath>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF141C33" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="0" y="18.9" name="Nose">
+                        <Ellipse originX="0.5" originY="0.5" width="12" height="8.6" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                    </Shape>
+                    <!-- Squint is the pout, Blink is the blink: two nodes so they never fight -->
+                    <Node name="Squint" id="0:23">
+                        <Node name="Blink" id="0:22">
+                            <Node name="HoverBlink" id="0:74">
+                                <Shape x="21.02" y="0" name="Eye">
+                                    <Ellipse originX="0.5" originY="0.5" width="24" height="30" name="Path"/>
+                                    <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                                </Shape>
+                                <Shape x="-21.02" y="0" name="Eye">
+                                    <Ellipse originX="0.5" originY="0.5" width="24" height="30" name="Path"/>
+                                    <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                                </Shape>
+                            </Node>
+                        </Node>
+                    </Node>
+                    <Shape x="30.4" y="25.6" name="CheekR" id="0:25">
+                        <Ellipse originX="0.5" originY="0.5" width="26" height="16" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                    </Shape>
+                    <Shape x="-30.4" y="25.6" name="CheekL" id="0:24">
+                        <Ellipse originX="0.5" originY="0.5" width="26" height="16" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                    </Shape>
+                </Node>
+
+                <!-- body -->
+                <Shape x="63" y="157" rotation="-0.436332" name="Body">
+                    <Ellipse originX="0.5" originY="0.5" width="140" height="120" name="Path"/>
+                    <Fill name="Fill">
+                        <RadialGradient startX="-18" startY="-47" endX="87" endY="-47" name="Gradient">
+                            <GradientStop colorValue="FFFFFFFF" position="0"/>
+                            <GradientStop colorValue="FFFFFFFF" position="0.5"/>
+                            <GradientStop colorValue="FFDCE4F1" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                </Shape>
+
+                <!-- fin: pivots near its left end, like the logo's transform-origin -->
+                <Node x="108.246" y="180.092" name="Fin" id="0:21">
+                    <Shape x="13.754" y="-2.092" rotation="-0.349066" name="FinShape">
+                        <Ellipse originX="0.5" originY="0.5" width="36" height="18" name="Path"/>
+                        <Fill name="Fill">
+                            <RadialGradient startX="-77" startY="-68" endX="28" endY="-68" name="Gradient">
+                                <GradientStop colorValue="FFFFFFFF" position="0"/>
+                                <GradientStop colorValue="FFFFFFFF" position="0.5"/>
+                                <GradientStop colorValue="FFDCE4F1" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <!-- soft shadow -->
+                <Node x="4.5" y="12" opacity="0.5" name="Shadow">
+                    <Shape x="122" y="178" rotation="-0.349066" name="FinShadow">
+                        <Ellipse originX="0.5" originY="0.5" width="36" height="16" name="Path"/>
+                        <Fill fillRule="clockwise" name="Fill">
+                            <SolidColor colorValue="FF23207A" name="Color"/>
+                            <Feather strength="8" name="Feather"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="63" y="157" rotation="-0.436332" name="BodyShadow">
+                        <Ellipse originX="0.5" originY="0.5" width="140" height="120" name="Path"/>
+                        <Fill fillRule="clockwise" name="Fill">
+                            <SolidColor colorValue="FF23207A" name="Color"/>
+                            <Feather strength="8" name="Feather"/>
+                        </Fill>
+                    </Shape>
+                </Node>
+            </Node>
+
+            <!-- the bubble -->
+            <Shape x="100" y="100" name="Rim">
+                <Ellipse originX="0.5" originY="0.5" width="197.2" height="197.2" name="Path"/>
+                <Stroke thickness="1.6" name="Stroke">
+                    <LinearGradient startX="-98.6" startY="-98.6" endX="-98.6" endY="98.6" name="Gradient">
+                        <GradientStop colorValue="BFFFFFFF" position="0"/>
+                        <GradientStop colorValue="00FFFFFF" position="0.35"/>
+                        <GradientStop colorValue="00FFFFFF" position="0.8"/>
+                        <GradientStop colorValue="40FFFFFF" position="1"/>
+                    </LinearGradient>
+                </Stroke>
+            </Shape>
+            <Shape x="100" y="22" name="Gloss">
+                <Ellipse originX="0.5" originY="0.5" width="180" height="116" name="Path"/>
+                <Fill fillRule="clockwise" name="Fill">
+                    <LinearGradient startX="-90" startY="-58" endX="-90" endY="58" name="Gradient">
+                        <GradientStop colorValue="80FFFFFF" position="0"/>
+                        <GradientStop colorValue="14FFFFFF" position="0.45"/>
+                        <GradientStop colorValue="00FFFFFF" position="1"/>
+                    </LinearGradient>
+                    <Feather strength="1.7" name="Feather"/>
+                </Fill>
+            </Shape>
+            <Shape x="100" y="100" name="Bounce">
+                <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
+                <Fill name="Fill">
+                    <RadialGradient startX="50" startY="100" endX="140" endY="100" name="Gradient">
+                        <GradientStop colorValue="599DD8FF" position="0"/>
+                        <GradientStop colorValue="009DD8FF" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape x="100" y="100" name="Vignette">
+                <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
+                <Fill name="Fill">
+                    <RadialGradient startX="-8" startY="-16" endX="110" endY="-16" name="Gradient">
+                        <GradientStop colorValue="00120C9E" position="0.55"/>
+                        <GradientStop colorValue="99120C9E" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape x="100" y="100" name="Core">
+                <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
+                <Fill name="Fill">
+                    <RadialGradient startX="8" startY="-4" endX="88" endY="-4" name="Gradient">
+                        <GradientStop colorValue="B35E86FF" position="0"/>
+                        <GradientStop colorValue="005E86FF" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <!-- inner glow: light blurred in from outside the circle -->
+            <Node opacity="0.6246" name="Glow">
+                <Shape x="100" y="100" name="GlowLow">
+                    <Ellipse originX="0.5" originY="0.5" width="290" height="290" name="Path"/>
+                    <Stroke thickness="90" name="Stroke">
+                        <SolidColor colorValue="FFCFE2FA" name="Color"/>
+                        <Feather strength="18" name="Feather"/>
+                    </Stroke>
+                </Shape>
+                <Shape x="100" y="90.5325" name="GlowHigh">
+                    <Ellipse originX="0.5" originY="0.5" width="290" height="290" name="Path"/>
+                    <Stroke thickness="90" name="Stroke">
+                        <SolidColor colorValue="FFCFE2FA" name="Color"/>
+                        <Feather strength="18" name="Feather"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+            <!-- the two stretched radial glows: round gradient in a squashed node -->
+            <Node x="37.34" y="46.77" scaleY="0.4997" name="MintSquash">
+                <Shape x="62.66" y="106.6" name="Mint">
+                    <Rectangle originX="0.5" originY="0.5" width="200" height="400.3" name="Path"/>
+                    <Fill name="Fill">
+                        <RadialGradient startX="-62.66" startY="-106.6" endX="235.26" endY="-106.6" name="Gradient">
+                            <GradientStop colorValue="6F9DFCE7" position="0"/>
+                            <GradientStop colorValue="009DFCE7" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+            <Node x="107.63" y="152.25" scaleY="0.58204" name="LavenderSquash">
+                <Shape x="-7.63" y="-89.77" name="Lavender">
+                    <Rectangle originX="0.5" originY="0.5" width="200" height="343.6" name="Path"/>
+                    <Fill name="Fill">
+                        <RadialGradient startX="7.63" startY="89.77" endX="261.7" endY="89.77" name="Gradient">
+                            <GradientStop colorValue="A087A0FF" position="0"/>
+                            <GradientStop colorValue="0087A0FF" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+            <!-- base blue; it is also the pointer target for the whole artboard -->
+            <Shape x="100" y="100" name="Base" id="0:27">
+                <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
+                <Fill name="Fill">
+                    <LinearGradient startX="-100" startY="0" endX="100" endY="0" name="Gradient">
+                        <GradientStop colorValue="FF0101C8" position="0"/>
+                        <GradientStop colorValue="FF2335D2" position="0.0621"/>
+                        <GradientStop colorValue="FF311FE2" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <ClippingShape sourceId="0:28" name="Clip"/>
+        </Node>
+        <Shape x="100" y="100" name="Circle" id="0:28">
+            <Ellipse originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
+        </Shape>
+
+        <StateMachine name="Belfy" id="0:7">
+            <StateMachineListenerSingle targetId="0:27" listenerTypeValue="enter" name="Enter" id="0:70">
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="true">
+                        <DataBindContext sourcePathIds="0:60-0:61" propertyKey="634" direction="true"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineListenerSingle targetId="0:27" listenerTypeValue="exit" name="Exit" id="0:71">
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="false">
+                        <DataBindContext sourcePathIds="0:60-0:61" propertyKey="634" direction="true"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="false">
+                        <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634" direction="true"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineListenerSingle targetId="0:27" listenerTypeValue="down" name="Down" id="0:72">
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="true">
+                        <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634" direction="true"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineListenerSingle targetId="0:27" listenerTypeValue="up" name="Up" id="0:73">
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="false">
+                        <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634" direction="true"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListenerSingle>
+
+            <!-- once on start: she peeks up from the bottom left -->
+            <StateMachineLayer name="Peek" id="0:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:40"/></EntryState>
+                <AnimationState x="200" animationId="0:30" id="0:40"/>
+            </StateMachineLayer>
+
+            <!-- every 4s she blinks -->
+            <StateMachineLayer name="Blink" id="0:9">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:41"/></EntryState>
+                <AnimationState x="200" animationId="0:31" id="0:41"/>
+            </StateMachineLayer>
+
+            <!-- the fin waves forever -->
+            <StateMachineLayer name="Wave" id="0:10">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:42"/></EntryState>
+                <AnimationState x="200" animationId="0:32" id="0:42"/>
+            </StateMachineLayer>
+
+            <!-- hover: one double blink per visit; it always finishes, then waits for the pointer to leave -->
+            <StateMachineLayer name="Hover" id="0:11">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:43"/></EntryState>
+                <AnimationState x="200" animationId="0:33" id="0:43">
+                    <StateTransition stateToId="0:44" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" animationId="0:34" id="0:44">
+                    <StateTransition stateToId="0:43" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- hold: Calm, then Hold (the 1.2s wait), then Pout. Letting go goes back to Calm. -->
+            <StateMachineLayer name="Mood" id="0:12">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:45"/></EntryState>
+                <AnimationState x="200" animationId="0:35" id="0:45">
+                    <StateTransition stateToId="0:46" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" animationId="0:36" id="0:46">
+                    <StateTransition stateToId="0:45" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:47" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="600" animationId="0:37" id="0:47">
+                    <StateTransition stateToId="0:45" duration="450" interpolationType="cubic" enableEarlyExit="true">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- peek: logo keyframes 0/10/28/36/48% of 4s, same curve; it ends at 1.92s and holds -->
+        <LinearAnimation duration="115" name="Peek" id="0:30">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-70" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-70" frame="24" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="6" frame="67" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-14" frame="86" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="115"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="70" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="70" frame="24" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-6" frame="67" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="14" frame="86" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.3" y1="1.3" x2="0.5" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="115"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- blink: 4s loop, eyes shut at 75% (3s) -->
+        <LinearAnimation loopValue="loop" duration="240" name="Blink" id="0:31">
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="173" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.1" frame="180" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="187" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- wave: -12 to 14 degrees in .5s, ease in out, back and forth -->
+        <LinearAnimation loopValue="pingPong" duration="30" name="Wave" id="0:32">
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.20944" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.244346" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- nothing: the Hover layer rests here -->
+        <LinearAnimation duration="1" name="HoverRest" id="0:33"/>
+
+        <!-- hover: two quick blinks -->
+        <LinearAnimation duration="26" name="DoubleBlink" id="0:34">
+            <KeyedObject objectId="0:74">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.1" frame="5" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="10" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="14" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.1" frame="19" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="24"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- calm: the rest face -->
+        <LinearAnimation duration="1" name="Calm" id="0:35">
+            <KeyedObject objectId="0:24">
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:25">
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:26">
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- hold: just the 1.2s wait, it changes nothing on the face -->
+        <LinearAnimation duration="72" name="Hold" id="0:36"/>
+
+        <!-- pout: cheeks 1.35x, eyes half height, smile flips; eased out over .5s -->
+        <LinearAnimation duration="30" name="Pout" id="0:37">
+            <KeyedObject objectId="0:24">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.35" frame="30"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.35" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:25">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.35" frame="30"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.35" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.5" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:26">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-1" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:63" name="Belfy" id="0:60">
+        <ViewModelPropertyBoolean name="hover" id="0:61"/>
+        <ViewModelPropertyBoolean name="down" id="0:62"/>
+        <ViewModelInstance exports="true" name="Default" id="0:63">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:61"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:62"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
