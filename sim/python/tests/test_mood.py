@@ -70,3 +70,8 @@ def test_a_save_from_the_future_counts_as_now():
 def test_clock_backwards_counts_as_zero_days():
     assert m.days_between(200.0, 100.0) == 0.0
     assert m.days_between(0.0, 86400.0) == 1.0
+
+
+def test_huge_or_deeply_nested_save_starts_fresh_not_crash():
+    for text in ('{"pout": 1' + "0" * 400 + ', "forgive": 15, "last_hi": 1}', "[" * 100000 + "]" * 100000):
+        assert m.load_state(text, now=1000.0)["pout"] == 0.0
