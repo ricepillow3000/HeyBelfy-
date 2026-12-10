@@ -9,7 +9,7 @@ John's own rule for every session in this repo (full version: the vault's `90-Sy
 - Every report shows proof: the failing and passing lines, the test run, the screenshots.
 - Fix the real cause. No workarounds, guesses, skipped or flaky tests. A wording change gets a check too.
 - Code that saves, loads, deletes or signs in always gets a fresh reviewer.
-- One small commit per change, signed as John, in his own first-person voice; the commits rule below decides the co-author line. One PR per ticket.
+- One commit per ticket (the check and the fix together, RED and GREEN in it), signed as John, in his own first-person voice; the commits rule below decides the co-author line. One PR per ticket.
 
 ## Commits (John, 2026-11-28, every repo and every session)
 
