@@ -55,8 +55,8 @@ test('no dead # links', () => {
 
 test('buttons press down to 0.97 and hover only on mouse devices', () => {
   assert.match(rule('.button:active'), /transform:\s*scale\(\.97\)/, 'add .button:active{transform:scale(.97)}');
-  assert.match(css, /@media\s*\(hover:\s*hover\)[^{]*\{\s*\.button:hover/, 'put .button:hover inside @media (hover:hover)');
-  for (const [, sel, body] of css.matchAll(/(\.button[\w-]*:hover[^{]*)\{([^}]*)\}/g)) {
+  assert.match(css, /@media\s*\(hover:\s*hover\)[^{]*\{\s*\.button(:not\(:disabled\))?:hover/, 'put .button:hover inside @media (hover:hover)');
+  for (const [, sel, body] of css.matchAll(/(\.button[\w-]*(?::not\([^)]*\))?:hover[^{]*)\{([^}]*)\}/g)) {
     if (/transform/.test(body)) assert.match(sel, /:not\(:active\)/, `${sel}: add :not(:active) so the hover lift never beats the .97 press`);
   }
   const rest = css.replace(/@media\s*\(hover:\s*hover\)\s*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '');

@@ -10,14 +10,15 @@ h1,h2{font-weight:700;line-height:1.2}
 h2{font-size:1.35rem;margin:0 0 .75rem;color:var(--navy)}
 svg.pixel,svg.pixel-word{image-rendering:pixelated}
 
-.button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1.6rem;border:0;border-radius:999px;font:inherit;font-size:1.05rem;color:var(--ink);text-decoration:none;background:var(--white);box-shadow:inset 0 .9rem 0 -.25rem rgba(255,255,255,.9),inset 0 -.35rem .5rem rgba(20,28,51,.18),0 0 0 1px rgba(20,28,51,.55),0 .25rem .6rem rgba(20,28,51,.35);transition:transform .12s ease-out}
-.button-main{font-weight:700;background:var(--pink);box-shadow:inset 0 1rem 0 -.3rem rgba(255,255,255,.5),inset 0 -.35rem .55rem rgba(20,28,51,.3),0 0 0 2px var(--black),0 .3rem .8rem rgba(255,157,184,.45)}
-.button-soft{background:var(--white)}
-.button:active{transform:scale(.97);box-shadow:inset 1px 1px .35rem rgba(20,28,51,.45),0 0 0 1px var(--black)}
-.button-main:active{box-shadow:inset 1px 1px .4rem rgba(20,28,51,.5),0 0 0 2px var(--black)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1.6rem;border:0;border-radius:0;font:inherit;font-size:1.05rem;color:var(--ink);text-decoration:none;background:var(--silver);box-shadow:inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light);transition:transform .12s ease-out}
+.button-main{font-weight:700;background:var(--pink);box-shadow:0 0 0 1px var(--black),inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light)}
+.button-soft{background:var(--silver)}
+.button:active{transform:scale(.97);box-shadow:inset 1px 1px var(--black),inset -1px -1px var(--white),inset 2px 2px var(--shade)}
+.button-main:active{box-shadow:0 0 0 1px var(--black),inset 1px 1px var(--black),inset -1px -1px var(--white),inset 2px 2px var(--shade)}
 .button:disabled{color:var(--shade);cursor:wait}
 @media (hover:hover){
-  .button:hover:not(:active){transform:translateY(-1px)}
+  .button:not(:disabled):hover{background:var(--white)}
+  .button-main:not(:disabled):hover{background:var(--pink-hover)}
   .task:hover,.start:hover{background:var(--hover)}
   .icons a:hover span{text-decoration:underline}
 }
@@ -101,21 +102,10 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 .win-ocean{max-width:16rem}
 .ocean{position:relative;height:7rem;margin:.4rem;overflow:hidden;background:var(--navy)}
 .ocean .sun{position:absolute;right:.75rem;top:.6rem}
-.ocean .swimmer{position:absolute;left:40%;bottom:1.6rem}
 .wave{position:absolute;left:0;width:20rem;height:2.5rem}
 .wave.back{bottom:.7rem}
 .wave.front{bottom:-.3rem}
 @keyframes waves{to{translate:-2.5rem 0}}
-@keyframes swim{0%{left:-3rem;translate:0 0}25%{translate:0 -.35rem}50%{translate:0 .2rem}75%{translate:0 -.3rem}100%{left:110%;translate:0 0}}
-.win-aero{max-width:18rem}
-.aero-box{margin:.4rem;line-height:0;box-shadow:inset 1px 1px 0 var(--shade)}
-.aero{display:block;width:100%;height:auto;overflow:hidden}
-.aero g{transform-box:fill-box;transform-origin:center}
-@keyframes rise{0%{translate:0 0;opacity:0}15%{opacity:1}100%{translate:0 -125px;opacity:0}}
-@keyframes bob{50%{translate:0 -6px}}
-@keyframes fish-swim{0%{translate:-70px 0}100%{translate:240px 0}}
-@keyframes drift{50%{translate:10px 0}}
-@keyframes flutter{50%{scale:.35 1}}
 @keyframes stick-on{from{opacity:0;scale:1.3;translate:0 -.6rem}}
 @keyframes wiggle{25%{rotate:4deg}60%{rotate:-3deg}85%{rotate:1deg}}
 @keyframes blink{0%,94%,100%{scale:1 1}96%{scale:1 .15}}
@@ -123,14 +113,8 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 @media (prefers-reduced-motion:no-preference){
   .stick{animation:stick-on .5s cubic-bezier(.34,1.56,.64,1) var(--enter-delay,.2s) backwards}
   .eye{animation:blink 6s var(--blink,0s) infinite}
-  .bubble{animation:rise 6s linear infinite both}
-  .buddy{animation:bob 3.6s ease-in-out infinite both}
-  .cloud{animation:drift 9s ease-in-out infinite both}
-  .butterfly{animation:flutter .5s steps(2) infinite}
-  .fish{animation:fish-swim 8s linear infinite both}
   .wave.back{animation:waves 2.4s steps(8) infinite}
   .wave.front{animation:waves 1.6s steps(8) infinite reverse}
-  .ocean .swimmer{animation:swim 9s steps(60) infinite}
   @media (hover:hover){.clip:hover{animation:wiggle .5s cubic-bezier(.34,1.56,.64,1)}}
   @supports (animation-timeline: view()){
     .window:not(.float){animation:pop linear both;animation-timeline:view();animation-range:entry 0% entry 30%}
@@ -153,7 +137,6 @@ footer .px-seal{display:block;margin:.75rem auto 0}
   .icons a{display:grid;justify-items:center;gap:.3rem;width:5.5rem;color:var(--white);text-decoration:none;font-size:.85rem}
   .icons a:focus-visible{outline-color:var(--white)}
   .toy{display:block}
-  .win-aero{left:1.5%;top:31rem;width:16rem;margin:0;--r:2deg}
   .win-ocean{right:2.5%;top:1rem;width:14rem;margin:0;--r:-2deg}
   .float{position:absolute;z-index:2;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .12s ease-out}
   .win-logo{right:2%;top:12.5rem;width:17rem;margin:0;--r:1deg}
