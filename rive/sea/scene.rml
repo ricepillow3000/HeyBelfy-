@@ -1,0 +1,393 @@
+<Rive version="1" kind="fragment">
+    <!-- The sea: the page's pixel seals and its ocean window, rebuilt in Rive.
+         Seal: 10 by 8 art pixels at 4 units each, same pixels as site/index.html,
+         with one art pixel of headroom above her for the hop.
+         Ocean: the 15rem by 7rem window, waves in 5 unit pixels, sun in 6.
+         Palette only: 141C33 25335C 6086F2 9FABCF FF9DB8 FFFFFF. -->
+
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:60" styleId="0:5" x="0" y="0" width="40" height="36" name="Seal" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- pivot at her feet, so the squish sits on the ground. Draw order: first is on top, so the white fur is last -->
+        <Node x="20" y="36" name="Seal" id="0:10">
+            <Node name="Hop" id="0:11">
+                <Node name="Squish" id="0:12">
+                    <!-- EyesIdle is the 6s blink, EyesPoke is the happy double blink: two nodes so they never fight -->
+                    <Node x="0" y="-20" name="EyesIdle" id="0:13">
+                        <Node name="EyesPoke" id="0:14">
+                            <Shape x="-12" y="-4" name="Eye">
+                                <Rectangle originX="0" originY="0" width="4" height="8" name="Path"/>
+                                <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                            </Shape>
+                            <Shape x="8" y="-4" name="Eye">
+                                <Rectangle originX="0" originY="0" width="4" height="8" name="Path"/>
+                                <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                            </Shape>
+                        </Node>
+                    </Node>
+                    <Shape name="Cheeks">
+                        <Rectangle x="-16" y="-16" originX="0" originY="0" width="4" height="4" name="Path"/>
+                        <Rectangle x="12" y="-16" originX="0" originY="0" width="4" height="4" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                    </Shape>
+                    <Shape name="Nose">
+                        <Rectangle x="-4" y="-16" originX="0" originY="0" width="8" height="4" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                    </Shape>
+                    <Shape name="Fur">
+                        <Rectangle x="-8" y="-32" originX="0" originY="0" width="16" height="28" name="Path"/>
+                        <Rectangle x="-16" y="-28" originX="0" originY="0" width="32" height="4" name="Path"/>
+                        <Rectangle x="-20" y="-16" originX="0" originY="0" width="40" height="8" name="Path"/>
+                        <Rectangle x="-20" y="-24" originX="0" originY="0" width="8" height="16" name="Path"/>
+                        <Rectangle x="12" y="-24" originX="0" originY="0" width="8" height="16" name="Path"/>
+                        <Rectangle x="-16" y="-28" originX="0" originY="0" width="4" height="24" name="Path"/>
+                        <Rectangle x="12" y="-28" originX="0" originY="0" width="4" height="24" name="Path"/>
+                        <Rectangle x="-16" y="-8" originX="0" originY="0" width="32" height="4" name="Path"/>
+                        <Rectangle x="-12" y="-8" originX="0" originY="0" width="8" height="8" name="Path"/>
+                        <Rectangle x="4" y="-8" originX="0" originY="0" width="8" height="8" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                    </Shape>
+                </Node>
+            </Node>
+        </Node>
+
+        <!-- the clock for blinkDelay: its x counts seconds while the Blink layer waits. Nothing is drawn -->
+        <Node name="Timer" id="0:15"/>
+
+        <StateMachine name="Seal" id="0:7">
+            <!-- still until the page writes blinkDelay (it starts at -1), then waits that many seconds, then blinks every 6s forever -->
+            <StateMachineLayer name="Blink" id="0:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:44"/></EntryState>
+                <AnimationState x="100" animationId="0:32" id="0:44">
+                    <StateTransition stateToId="0:40" duration="0">
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:60-0:61" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="300" animationId="0:30" id="0:40">
+                    <StateTransition stateToId="0:41" duration="0">
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual">
+                            <TransitionPropertyComponentComparator objectId="0:15" propertyKey="13"/>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:60-0:61" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="500" animationId="0:31" id="0:41"/>
+            </StateMachineLayer>
+
+            <!-- poke: squish, hop and a happy double blink once, then back to rest -->
+            <StateMachineLayer name="Poke" id="0:9">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:42"/></EntryState>
+                <AnimationState x="200" animationId="0:32" id="0:42">
+                    <StateTransition stateToId="0:43" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:60-0:62" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" animationId="0:33" id="0:43">
+                    <StateTransition stateToId="0:42" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- the wait before the first blink: 12s on the clock, x = seconds -->
+        <LinearAnimation fps="100" duration="1200" name="Delay" id="0:30">
+            <KeyedObject objectId="0:15">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="12" frame="1200"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- blink: 6s loop like the page, eyes shut to 0.15 at 96% -->
+        <LinearAnimation fps="100" loopValue="loop" duration="600" name="Blink" id="0:31">
+            <KeyedObject objectId="0:13">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="564" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.15" frame="576" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="600"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- nothing: the Poke layer rests here -->
+        <LinearAnimation fps="100" duration="1" name="Rest" id="0:32"/>
+
+        <!-- poke: 0.4s in held whole-pixel jumps. Crouch to 0.75, hop up 4, land crouched, stand. Two happy blinks while she is in the air -->
+        <LinearAnimation fps="100" duration="40" name="Poke" id="0:33">
+            <KeyedObject objectId="0:11">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-4" frame="16" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="28" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:12">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.75" frame="6" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="16" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.75" frame="28" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="34" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:14">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.25" frame="17" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="21" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.25" frame="23" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="27" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <Artboard defaultStateMachineId="0:107" viewModelId="0:160" styleId="0:105" clip="true" x="80" y="0" width="240" height="112" name="Ocean" id="0:102">
+        <LayoutComponentStyle name="Artboard Style" id="0:105"/>
+
+        <Fill name="Sea">
+            <SolidColor colorValue="FF25335C" name="Color"/>
+        </Fill>
+
+        <!-- draw order: first is on top. Splash, front wave, back wave, sun -->
+        <Node x="12" y="84" opacity="0" name="Splash" id="0:122">
+            <Shape name="Drops">
+                <Rectangle x="5" y="0" originX="0" originY="0" width="5" height="5" name="Path"/>
+                <Rectangle x="0" y="5" originX="0" originY="0" width="5" height="5" name="Path"/>
+                <Rectangle x="10" y="5" originX="0" originY="0" width="5" height="5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+            </Shape>
+        </Node>
+        <Node x="-75" y="77" name="Front" id="0:121">
+            <Shape name="Crest">
+                <Rectangle x="0" y="15" originX="0" originY="0" width="15" height="5" name="Path"/>
+                <Rectangle x="15" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="25" y="25" originX="0" originY="0" width="25" height="5" name="Path"/>
+                <Rectangle x="50" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="60" y="15" originX="0" originY="0" width="35" height="5" name="Path"/>
+                <Rectangle x="95" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="105" y="25" originX="0" originY="0" width="25" height="5" name="Path"/>
+                <Rectangle x="130" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="140" y="15" originX="0" originY="0" width="35" height="5" name="Path"/>
+                <Rectangle x="175" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="185" y="25" originX="0" originY="0" width="25" height="5" name="Path"/>
+                <Rectangle x="210" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="220" y="15" originX="0" originY="0" width="35" height="5" name="Path"/>
+                <Rectangle x="255" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="265" y="25" originX="0" originY="0" width="25" height="5" name="Path"/>
+                <Rectangle x="290" y="20" originX="0" originY="0" width="10" height="5" name="Path"/>
+                <Rectangle x="300" y="15" originX="0" originY="0" width="20" height="5" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+            </Shape>
+            <Shape name="Water">
+                <Rectangle x="0" y="20" originX="0" originY="0" width="15" height="20" name="Path"/>
+                <Rectangle x="15" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="25" y="30" originX="0" originY="0" width="25" height="10" name="Path"/>
+                <Rectangle x="50" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="60" y="20" originX="0" originY="0" width="35" height="20" name="Path"/>
+                <Rectangle x="95" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="105" y="30" originX="0" originY="0" width="25" height="10" name="Path"/>
+                <Rectangle x="130" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="140" y="20" originX="0" originY="0" width="35" height="20" name="Path"/>
+                <Rectangle x="175" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="185" y="30" originX="0" originY="0" width="25" height="10" name="Path"/>
+                <Rectangle x="210" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="220" y="20" originX="0" originY="0" width="35" height="20" name="Path"/>
+                <Rectangle x="255" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="265" y="30" originX="0" originY="0" width="25" height="10" name="Path"/>
+                <Rectangle x="290" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
+                <Rectangle x="300" y="20" originX="0" originY="0" width="20" height="20" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="E6FF9DB8" name="Color"/></Fill>
+            </Shape>
+        </Node>
+        <Node x="0" y="61" name="Back" id="0:120">
+            <Shape name="Water">
+                <Rectangle x="0" y="5" originX="0" originY="0" width="15" height="35" name="Path"/>
+                <Rectangle x="15" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="25" y="15" originX="0" originY="0" width="25" height="25" name="Path"/>
+                <Rectangle x="50" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="60" y="5" originX="0" originY="0" width="35" height="35" name="Path"/>
+                <Rectangle x="95" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="105" y="15" originX="0" originY="0" width="25" height="25" name="Path"/>
+                <Rectangle x="130" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="140" y="5" originX="0" originY="0" width="35" height="35" name="Path"/>
+                <Rectangle x="175" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="185" y="15" originX="0" originY="0" width="25" height="25" name="Path"/>
+                <Rectangle x="210" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="220" y="5" originX="0" originY="0" width="35" height="35" name="Path"/>
+                <Rectangle x="255" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="265" y="15" originX="0" originY="0" width="25" height="25" name="Path"/>
+                <Rectangle x="290" y="10" originX="0" originY="0" width="10" height="30" name="Path"/>
+                <Rectangle x="300" y="5" originX="0" originY="0" width="20" height="35" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="4CFFFFFF" name="Color"/></Fill>
+            </Shape>
+        </Node>
+        <Node x="204" y="10" name="Sun" id="0:123">
+            <Shape name="Sun">
+                <Rectangle x="0" y="6" originX="0" originY="0" width="6" height="12" name="Path"/>
+                <Rectangle x="6" y="0" originX="0" originY="0" width="12" height="24" name="Path"/>
+                <Rectangle x="18" y="6" originX="0" originY="0" width="6" height="12" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+            </Shape>
+        </Node>
+
+        <StateMachine name="Ocean" id="0:107">
+            <!-- back wave: 8 held steps every 2.4s, slides left -->
+            <StateMachineLayer name="WavesBack" id="0:108">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:140"/></EntryState>
+                <AnimationState x="200" animationId="0:130" id="0:140"/>
+            </StateMachineLayer>
+
+            <!-- front wave: 8 held steps every 1.6s, slides right -->
+            <StateMachineLayer name="WavesFront" id="0:109">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:141"/></EntryState>
+                <AnimationState x="200" animationId="0:131" id="0:141"/>
+            </StateMachineLayer>
+
+            <!-- poke: one splash runs along the front wave, then back to rest -->
+            <StateMachineLayer name="Poke" id="0:110">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="0:142"/></EntryState>
+                <AnimationState x="200" animationId="0:132" id="0:142">
+                    <StateTransition stateToId="0:143" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:160-0:161" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" animationId="0:133" id="0:143">
+                    <StateTransition stateToId="0:142" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- back wave: x 0 to -75 in 5 unit jumps, 30 frames (0.3s) each, 4.8s in all: one whole 80 unit pattern, so the loop has no jump -->
+        <LinearAnimation fps="100" loopValue="loop" duration="480" name="WavesBack" id="0:130">
+            <KeyedObject objectId="0:120">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-5" frame="30" interpolationType="hold"/>
+                    <KeyFrameDouble value="-10" frame="60" interpolationType="hold"/>
+                    <KeyFrameDouble value="-15" frame="90" interpolationType="hold"/>
+                    <KeyFrameDouble value="-20" frame="120" interpolationType="hold"/>
+                    <KeyFrameDouble value="-25" frame="150" interpolationType="hold"/>
+                    <KeyFrameDouble value="-30" frame="180" interpolationType="hold"/>
+                    <KeyFrameDouble value="-35" frame="210" interpolationType="hold"/>
+                    <KeyFrameDouble value="-40" frame="240" interpolationType="hold"/>
+                    <KeyFrameDouble value="-45" frame="270" interpolationType="hold"/>
+                    <KeyFrameDouble value="-50" frame="300" interpolationType="hold"/>
+                    <KeyFrameDouble value="-55" frame="330" interpolationType="hold"/>
+                    <KeyFrameDouble value="-60" frame="360" interpolationType="hold"/>
+                    <KeyFrameDouble value="-65" frame="390" interpolationType="hold"/>
+                    <KeyFrameDouble value="-70" frame="420" interpolationType="hold"/>
+                    <KeyFrameDouble value="-75" frame="450" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- front wave: x -75 to 0 in 5 unit jumps, 20 frames (0.2s) each, 3.2s in all, the other way -->
+        <LinearAnimation fps="100" loopValue="loop" duration="320" name="WavesFront" id="0:131">
+            <KeyedObject objectId="0:121">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-75" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-70" frame="20" interpolationType="hold"/>
+                    <KeyFrameDouble value="-65" frame="40" interpolationType="hold"/>
+                    <KeyFrameDouble value="-60" frame="60" interpolationType="hold"/>
+                    <KeyFrameDouble value="-55" frame="80" interpolationType="hold"/>
+                    <KeyFrameDouble value="-50" frame="100" interpolationType="hold"/>
+                    <KeyFrameDouble value="-45" frame="120" interpolationType="hold"/>
+                    <KeyFrameDouble value="-40" frame="140" interpolationType="hold"/>
+                    <KeyFrameDouble value="-35" frame="160" interpolationType="hold"/>
+                    <KeyFrameDouble value="-30" frame="180" interpolationType="hold"/>
+                    <KeyFrameDouble value="-25" frame="200" interpolationType="hold"/>
+                    <KeyFrameDouble value="-20" frame="220" interpolationType="hold"/>
+                    <KeyFrameDouble value="-15" frame="240" interpolationType="hold"/>
+                    <KeyFrameDouble value="-10" frame="260" interpolationType="hold"/>
+                    <KeyFrameDouble value="-5" frame="280" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="300" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- nothing: the Poke layer rests here -->
+        <LinearAnimation fps="100" duration="1" name="Rest" id="0:132"/>
+
+        <!-- splash: 0.8s, two small skips from the left to the right, fades in and out -->
+        <LinearAnimation fps="100" duration="80" name="Poke" id="0:133">
+            <KeyedObject objectId="0:122">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="12" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="212" frame="78" interpolationType="hold"/>
+                    <KeyFrameDouble value="12" frame="80"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="84" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="72" frame="20" interpolationType="linear"/>
+                    <KeyFrameDouble value="84" frame="40" interpolationType="linear"/>
+                    <KeyFrameDouble value="72" frame="60" interpolationType="linear"/>
+                    <KeyFrameDouble value="84" frame="78" interpolationType="hold"/>
+                    <KeyFrameDouble value="84" frame="80"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="6" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="68" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="78" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="80"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:63" name="Seal" id="0:60">
+        <ViewModelPropertyNumber name="blinkDelay" id="0:61"/>
+        <ViewModelPropertyTrigger name="poke" id="0:62"/>
+        <ViewModelInstance exports="true" name="Default" id="0:63">
+            <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:61"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:62"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ViewModel defaultInstanceId="0:162" name="Ocean" id="0:160">
+        <ViewModelPropertyTrigger name="poke" id="0:161"/>
+        <ViewModelInstance exports="true" name="Default" id="0:162">
+            <ViewModelInstanceTrigger viewModelPropertyId="0:161"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
