@@ -103,6 +103,7 @@ const grab = (stick) => {
     settle(stick, x, y);
     stick.classList.add('lifted');
     if (rig) rig.carried.value = true;
+    globalThis.belfySound?.carry();
   };
   const end = (e) => {
     if (!hold || e.pointerId !== hold.id) return;
@@ -113,6 +114,7 @@ const grab = (stick) => {
         rig.carried.value = false;
         rig.retape.trigger();
       }
+      globalThis.belfySound?.retape();
     }
     hold = null;
   };
@@ -130,6 +132,7 @@ const grab = (stick) => {
       else if (!hold.tugged) {
         hold.tugged = true;
         rig.side.value = e.clientX < hold.x ? -1 : 1;
+        globalThis.belfySound?.tug(rig.side.value);
         rig.tug.trigger();
       }
     }
@@ -250,6 +253,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
                 old.cleanup();
                 oldCanvas.remove();
               }
+              globalThis.belfySound?.rip();
               rip();
             });
           });
