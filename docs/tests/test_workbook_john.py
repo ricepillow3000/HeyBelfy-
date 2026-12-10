@@ -1,0 +1,24 @@
+import pathlib
+import re
+
+MINE = pathlib.Path(__file__).resolve().parents[1] / "workbook-john.md"
+
+
+def _section(text, n):
+    return text.split(f"## {n} ", 1)[1].split("\n## ", 1)[0]
+
+
+def test_my_answers_for_01_and_18_are_filled_in():
+    assert MINE.exists(), "put John's own answers in docs/workbook-john.md, apart from Claude's drafts"
+    text = MINE.read_text(encoding="utf-8")
+    eighteen = _section(text, "18")
+    for q in ("18.1", "18.2", "18.3", "18.4"):
+        line = next((l for l in eighteen.splitlines() if q in l), "")
+        assert line and "TBD" not in line, f"{q} should hold John's answer"
+    assert re.search(r"companion", _section(text, "01"), re.I), "01 should say Belfy is a companion"
+
+
+def test_my_answers_stay_cozy_not_medical():
+    text = MINE.read_text(encoding="utf-8")
+    assert not re.search(r"therap|anxiety|depress|diagnos|\btreats?\b|\bcures?\b|clinical", text, re.I), \
+        "keep it cozy: no medical claims"

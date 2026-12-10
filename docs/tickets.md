@@ -20,3 +20,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-14 | Refresh the waitlist page: new Peek4 logo, navy, white and pink glossy look, companion wording (comfort, study buddy, check-ins, alarms, set her up your way), no medical claims | site tests pass; laptop and phone screenshots for John before anything goes live |
 | HB-15 | Make the WAITLIST save box in Cloudflare and put its real id in wrangler.toml | The site check finds a real id, not the placeholder; the box shows up in Cloudflare |
 | HB-16 | Auto-merge runs on john/ branches, no claude in branch names | `python3 -m pytest .github/scripts` passes; a john/ PR merges itself on GitHub |
+| HB-17 | My own workbook answers, starting with 01 (vision) and 18 (founder alignment) | docs/workbook-john.md has my words for 01 and 18, no TBD left in 18, companion wording, no medical claims |
