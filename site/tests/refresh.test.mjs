@@ -19,8 +19,8 @@ test('the old teal look and the old seal drawing are gone', () => {
   }
 });
 
-test('the page uses the brand colors: navy edge, ink and cheek pink', () => {
-  for (const c of ['#120c9e', '#141c33', '#ff9db8']) {
+test('the page uses the brand colors: Belfy sea blue, ink and cheek pink', () => {
+  for (const c of ['#6086f2', '#141c33', '#ff9db8']) {
     assert.ok(css.toLowerCase().includes(c), `style.css should use brand color ${c}`);
   }
 });
