@@ -107,6 +107,15 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 .wave.front{bottom:-.3rem}
 @keyframes waves{to{translate:-2.5rem 0}}
 @keyframes swim{0%{left:-3rem;translate:0 0}25%{translate:0 -.35rem}50%{translate:0 .2rem}75%{translate:0 -.3rem}100%{left:110%;translate:0 0}}
+.win-aero{max-width:18rem}
+.aero-box{margin:.4rem;line-height:0;box-shadow:inset 1px 1px 0 var(--shade)}
+.aero{display:block;width:100%;height:auto;overflow:hidden}
+.aero g{transform-box:fill-box;transform-origin:center}
+@keyframes rise{0%{translate:0 0;opacity:0}15%{opacity:1}100%{translate:0 -125px;opacity:0}}
+@keyframes bob{50%{translate:0 -6px}}
+@keyframes fish-swim{0%{translate:-70px 0}100%{translate:240px 0}}
+@keyframes drift{50%{translate:10px 0}}
+@keyframes flutter{50%{scale:.35 1}}
 @keyframes stick-on{from{opacity:0;scale:1.3;translate:0 -.6rem}}
 @keyframes wiggle{25%{rotate:4deg}60%{rotate:-3deg}85%{rotate:1deg}}
 @keyframes blink{0%,94%,100%{scale:1 1}96%{scale:1 .15}}
@@ -114,6 +123,11 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 @media (prefers-reduced-motion:no-preference){
   .stick{animation:stick-on .5s cubic-bezier(.34,1.56,.64,1) var(--enter-delay,.2s) backwards}
   .eye{animation:blink 6s var(--blink,0s) infinite}
+  .bubble{animation:rise 6s linear infinite both}
+  .buddy{animation:bob 3.6s ease-in-out infinite both}
+  .cloud{animation:drift 9s ease-in-out infinite both}
+  .butterfly{animation:flutter .5s steps(2) infinite}
+  .fish{animation:fish-swim 8s linear infinite both}
   .wave.back{animation:waves 2.4s steps(8) infinite}
   .wave.front{animation:waves 1.6s steps(8) infinite reverse}
   .ocean .swimmer{animation:swim 9s steps(60) infinite}
@@ -139,6 +153,7 @@ footer .px-seal{display:block;margin:.75rem auto 0}
   .icons a{display:grid;justify-items:center;gap:.3rem;width:5.5rem;color:var(--white);text-decoration:none;font-size:.85rem}
   .icons a:focus-visible{outline-color:var(--white)}
   .toy{display:block}
+  .win-aero{left:1.5%;top:31rem;width:16rem;margin:0;--r:2deg}
   .win-ocean{right:2.5%;top:1rem;width:14rem;margin:0;--r:-2deg}
   .float{position:absolute;z-index:2;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .12s ease-out}
   .win-logo{right:2%;top:12.5rem;width:17rem;margin:0;--r:1deg}

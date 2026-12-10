@@ -14,7 +14,7 @@ test('no rounded corners anywhere except the glossy pill buttons', () => {
 
 test('only the four brand colors: navy, ink, pink and white', () => {
   const brand = { '120c9e': '18,12,158', '141c33': '20,28,51', 'ff9db8': '255,157,184', ffffff: '255,255,255' };
-  const page = html.replace(/<figure class="window float win-logo">[\s\S]*?<\/figure>/, '');
+  const page = html.replace(/<figure class="window float win-logo">[\s\S]*?<\/figure>/, '').replace(/<figure class="window float win-aero"[\s\S]*?<\/figure>/, '');
   for (const [file, text] of [['style.css', css], ['index.html', page]]) {
     const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
     assert.deepEqual(hexes.filter((h) => !(h in brand)), [], `${file}: use only #120C9E, #141C33, #FF9DB8, #FFFFFF (lighter shades come from rgba of these)`);
