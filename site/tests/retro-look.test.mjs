@@ -21,10 +21,13 @@ test('only the four brand colors: navy, ink, pink and white', () => {
     const rgbs = [...text.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
     assert.deepEqual(rgbs.filter((r) => !Object.values(brand).includes(r)), [], `${file}: rgba() must be a brand color with some see-through`);
   }
+  for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) {
+    assert.match(mix, /^color-mix\(in srgb,var\(--(navy|ink|pink|white)\) \d+%,var\(--(navy|ink|pink|white)\)\)$/, `${mix}: only mix brand colors`);
+  }
   assert.doesNotMatch(css, /%23(?!120C9E|141C33|FF9DB8|FFFFFF)[0-9a-f]{6}/i, 'the dot grid uses a brand color too');
 });
 
-test('windows are white with raised edges', () => {
+test('windows are a light navy tint with raised edges', () => {
   const win = rule('.window');
   assert.match(win, /inset -1px -1px/, 'give .window a dark bottom-right edge (inset -1px -1px)');
   assert.match(win, /inset 1px 1px/, 'give .window a light top-left edge (inset 1px 1px)');
@@ -70,4 +73,17 @@ test('boxes look pressed in, buttons sink when you press them', () => {
 
 test('old computer fonts, from the computer itself', () => {
   assert.match(rule('body'), /font:[^;]*(Tahoma|"MS Sans Serif")/, 'use Tahoma / MS Sans Serif');
+});
+
+test('keyboard focus shows on every background', () => {
+  assert.doesNotMatch(rule('.button-main'), /outline/, 'draw the pink button frame with box-shadow so the focus ring can show');
+  assert.match(css, /\.desk :focus-visible,\s*footer :focus-visible\{outline-color:var\(--white\)\}/, 'use a white focus ring on the navy desk and footer');
+});
+
+test('stickers leave the title bar buttons clear', () => {
+  for (const [s] of html.matchAll(/<span class="stick[^"]*" style="[^"]*"/g)) {
+    const right = s.match(/right:(-?[\d.]+)rem/)?.[1];
+    const top = s.match(/top:(-?[\d.]+)rem/)?.[1];
+    if (top !== undefined) assert.ok(Number(right) >= 4, `${s}: a top sticker sits right:4rem or more, off the _ box x buttons`);
+  }
 });
