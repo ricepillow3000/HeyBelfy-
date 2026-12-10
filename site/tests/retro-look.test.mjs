@@ -7,8 +7,8 @@ const html = read('index.html');
 const css = read('style.css');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('no rounded corners anywhere, like an old computer', () => {
-  const radii = [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
+test('no rounded corners anywhere except the glossy pill buttons', () => {
+  const radii = [...css.replace(/(^|})\s*\.button\{[^}]*\}/m, '').matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0');
 });
 

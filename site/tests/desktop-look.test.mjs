@@ -21,7 +21,7 @@ test('content sits in floating windows with three dots and a file name', () => {
 });
 
 test('the Belfy logo floats in its own window, with the concept line under it', () => {
-  const logoWin = windows.find((w) => w.includes('<svg'));
+  const logoWin = windows.find((w) => w.includes('win-logo'));
   assert.ok(logoWin, 'put the logo inside a window');
   assert.match(logoWin, /Concept:\s*we(’|')re building her in public/);
 });
