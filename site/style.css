@@ -122,7 +122,12 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 @keyframes wiggle{25%{rotate:4deg}60%{rotate:-3deg}85%{rotate:1deg}}
 @keyframes blink{0%,94%,100%{scale:1 1}96%{scale:1 .15}}
 @keyframes pop{from{opacity:0;scale:.94}}
+@keyframes enter{from{opacity:0;translate:0 8px}}
 @media (prefers-reduced-motion:no-preference){
+  .desk>*{animation:enter .45s ease-out calc(110ms + var(--i,0) * 16ms) backwards}
+  .desk>:nth-child(2){--i:1}.desk>:nth-child(3){--i:2}.desk>:nth-child(4){--i:3}.desk>:nth-child(5){--i:4}.desk>:nth-child(6){--i:5}.desk>:nth-child(7){--i:6}.desk>:nth-child(8){--i:7}.desk>:nth-child(9){--i:8}.desk>:nth-child(10){--i:9}.desk>:nth-child(11){--i:10}.desk>:nth-child(12){--i:11}.desk>:nth-child(13){--i:12}.desk>:nth-child(14){--i:13}.desk>:nth-child(15){--i:14}
+  .desk>.win-logo{animation-delay:0s}
+  .desk>.hero-copy{animation-delay:50ms}
   .stick{animation:stick-on .5s cubic-bezier(.34,1.56,.64,1) var(--enter-delay,.2s) backwards}
   .eye{animation:blink 6s var(--blink,0s) infinite}
   .wave.back{animation:waves 2.4s steps(8) infinite}
