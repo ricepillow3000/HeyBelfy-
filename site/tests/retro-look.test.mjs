@@ -128,3 +128,34 @@ test('stickers leave the title bar buttons clear', () => {
     if (top !== undefined) assert.ok(Number(right) >= 4, `${s}: a top sticker sits right:4rem or more, off the _ box x buttons`);
   }
 });
+
+test('the desk has a retro pixel dot grid like heyclicky, drawn by us in Belfy blues', () => {
+  const body = rule('body');
+  const img = body.match(/background-image:\s*url\("(data:image\/svg\+xml,[^"]+)"\)/)?.[1] ?? '';
+  assert.ok(img, 'give body a background-image that is an inline svg dot tile');
+  const tile = img.match(/width='(\d+)' height='(\d+)'/);
+  assert.ok(tile && tile[1] === tile[2] && +tile[1] >= 16 && +tile[1] <= 48, 'a square tile, 16 to 48 whole pixels, so the dots stay far apart');
+  assert.match(body, new RegExp(`background-size:\\s*${tile?.[1]}px ${tile?.[2]}px`), 'show the tile at exactly its own pixel size, so nothing is blurred or stretched');
+  assert.doesNotMatch(body, /image-rendering/, 'image-rendering on body passes down to every photo and clipping and makes them jagged: the svg tile and crispEdges already keep the dots sharp');
+  assert.match(img, /shape-rendering='crispEdges'/, 'sharp square pixels, no soft edges');
+  assert.doesNotMatch(body, /animation|transition/, 'the texture never moves');
+  assert.deepEqual([...new Set([...img.matchAll(/%3C(\w+)/g)].map((m) => m[1]))].sort(), ['circle', 'svg'], 'the tile holds only dots');
+  assert.ok([...img.matchAll(/fill='([^']*)'/g)].every((m) => /^%23(141C33|25335C|6086F2|9FABCF|FF9DB8|FFFFFF)$/.test(m[1])), 'every dot uses a Belfy palette color');
+  const dots = [...img.matchAll(/%3Ccircle cx='(\d+)' cy='(\d+)' r='([\d.]+)' fill='%23([0-9A-F]{6})' fill-opacity='([\d.]+)'/g)]
+    .map((m) => ({ x: +m[1], y: +m[2], r: +m[3], hex: m[4], a: +m[5] }));
+  assert.ok(dots.length >= 2, 'draw each dot with a light top-left pixel and a dark bottom-right pixel, like the raised edges on the windows');
+  assert.ok(dots.every((d) => d.r <= 2 && d.x + d.r < +tile[1] && d.y + d.r < +tile[1]), 'dots are whole pixel centers, at most 4 pixels across, inside the tile');
+  assert.ok(dots.some((d) => d.hex === 'FFFFFF') && dots.some((d) => d.hex === '25335C'), 'one light pixel dot and one navy one');
+  const lum = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  assert.ok(dots.reduce((n, d) => n + Math.PI * d.r ** 2, 0) <= .02 * tile[1] * tile[2], 'dots cover 2% of the tile or less, so text mostly sits on plain blue');
+  const chan = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  const over = (d) => [0, 2, 4].map((i) => chan('6086F2', i) * (1 - d.a) + chan(d.hex, i) * d.a);
+  const whiteLum = lum('FFFFFF'), inkLum = lum('141C33');
+  assert.ok(ratio(inkLum, lum('6086F2')) >= 4.5, 'small ink text like the free to join line needs 4.5:1 on the plain blue it sits on');
+  for (const d of dots) {
+    const c = over(d).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    assert.ok(ratio(whiteLum, lum(c)) >= 3, `the white heading stays 3:1 or better on a ${d.hex} dot (big text)`);
+    assert.ok(ratio(inkLum, lum(c)) >= 3.5, `a dot is a 3 pixel texture under the text, not its background: ink still stays 3.5:1 or better on a ${d.hex} dot`);
+  }
+});
