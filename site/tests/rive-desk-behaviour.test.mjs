@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createSound } from '../sound.js';
 import { FakeCtx, memory } from './fake-audio.mjs';
+import { table } from '../sound.js';
 
 const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
@@ -33,7 +34,7 @@ const node = (extra = {}) => {
 const origin = [90, 140];
 const sizes = { HarpPup: [420, 409], Swim: [420, 491], Rock: [420, 312], Scrap: [120, 56] };
 
-const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late = false, sound } = {}) => {
+const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late = false, sound, fail = {} } = {}) => {
   const fetched = [];
   const rives = [];
   const canvases = [];
@@ -95,6 +96,21 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     return s;
   });
   const hero = node({ querySelector: () => node() });
+  const figure = node({ className: 'window float win-ocean' });
+  const bar = node({ className: 'window-bar', up: figure });
+  const ocean = node({ className: 'ocean', up: figure, parentElement: figure, lastElementChild: { after(c) { c.up = ocean; } } });
+  const seals = [
+    ['left:24%;top:30rem;--blink:.4s', 'desk'],
+    ['right:24%;top:3.5rem;--blink:3.4s', 'desk'],
+    ['right:1rem;bottom:.8rem;--blink:1.3s'],
+    ['right:1rem;top:2.4rem;--blink:2.6s'],
+    ['position:static;--blink:1.9s'],
+    ['right:2rem;top:9rem'],
+  ].map(([style, where]) => node({
+    attrs: { class: 'px-seal', style },
+    style: { getPropertyValue: (name) => style.split(';').map((d) => d.split(':')).find(([k]) => k === name)?.[1] ?? '' },
+    getClientRects: () => (where === 'desk' && !wide ? [] : [{}]),
+  }));
   const observers = [];
   const desk = { getBoundingClientRect: () => ({ top: 0, bottom: 2000 }) };
   const sandbox = {
@@ -109,8 +125,10 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     getComputedStyle: (el) => ({ position: 'absolute', rotate: el.rotation ?? 'none' }),
     fetch: async (url) => {
       fetched.push(url);
+      if (fail[url] === 'abort') throw new TypeError('Failed to fetch');
+      if (fail[url] === '404') return { ok: false, arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { url: 'junk' }) };
       const buffer = Object.assign(new ArrayBuffer(8), { url });
-      return { arrayBuffer: async () => buffer };
+      return { ok: true, arrayBuffer: async () => buffer };
     },
     ResizeObserver: class { constructor(fn) { observers.push(fn); } observe() {} },
     rive: {
@@ -125,7 +143,9 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
           this.heardEvents = {};
           const watch = (name, v) => ({ get value() { return v; }, set value(x) { v = x; this.owner.log.push([name, x]); }, owner: this });
           const clipping = opts.buffer?.url === 'rive/clippings.riv';
-          this.models = clipping
+          this.models = opts.buffer?.url === 'rive/sea.riv'
+            ? { blinkDelay: watch('blinkDelay', -1) }
+            : clipping
             ? { carried: watch('carried', false), side: watch('side', 1) }
             : { held: { value: false }, ...(opts.artboard === 'Ball' && { spin: { value: 1 } }) };
           this.viewModelInstance = {
@@ -158,8 +178,8 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       documentElement: { clientWidth: 1600, scrollHeight: 3000 },
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
-      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
-      querySelectorAll: (sel) => (sel === 'svg.toy' ? svgs : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
+      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
+      querySelectorAll: (sel) => (sel === 'svg.toy' ? svgs : sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
       createElement: (tag) => {
         if (tag !== 'canvas') return node();
         const c = node({
@@ -192,6 +212,10 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
             },
           },
         });
+        for (const side of ['width', 'height']) {
+          let size = 300;
+          Object.defineProperty(c, side, { get: () => size, set(v) { size = v; c.writes = (c.writes ?? 0) + 1; } });
+        }
         canvases.push(c);
         return c;
       },
@@ -199,7 +223,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   };
   vm.runInNewContext(code, sandbox);
   const env = {
-    fetched, rives, canvases, scripts, observers, svgs, sandbox, sticks, pageCanvases, windowEvents,
+    fetched, rives, canvases, scripts, observers, svgs, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure,
     load() { for (const r of rives) if (!r.loaded) { r.loaded = true; r.opts.onLoad(); } },
     async start() {
       scripts[0]?.onload();
@@ -210,6 +234,8 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     toys: () => rives.filter((r) => r.opts.buffer?.url === 'rive/desk.riv'),
     clips: () => rives.filter((r) => r.opts.buffer?.url === 'rive/clippings.riv' && r.opts.artboard !== 'Scrap'),
     scraps: () => rives.filter((r) => r.opts.artboard === 'Scrap'),
+    seals: () => rives.filter((r) => r.opts.artboard === 'Seal'),
+    sea: () => rives.filter((r) => r.opts.buffer?.url === 'rive/sea.riv'),
     belfy: () => rives.find((r) => r.opts.stateMachine === 'Belfy'),
     hero,
   };
@@ -233,7 +259,7 @@ test('Belfy and every toy load their own file, state machine and artboard, shari
   const env = boot();
   const toys = await env.start();
   assert.equal(toys.length, 4);
-  assert.deepEqual(env.fetched, ['rive/desk.riv', 'rive/clippings.riv'], 'one fetch for every toy and one for every clipping');
+  assert.deepEqual(env.fetched, ['rive/desk.riv', 'rive/clippings.riv', 'rive/sea.riv'], 'one fetch for every toy, every clipping and every seal and the ocean');
   assert.ok(toys.every((t) => t.opts.buffer === toys[0].opts.buffer), 'the same bytes are shared');
   assert.deepEqual(toys.map((t) => [t.opts.artboard, t.opts.stateMachine]), ['Folder', 'Trash', 'Ball', 'Phone'].map((n) => [n, n]));
   assert.ok(toys.every((t) => t.opts.isTouchScrollEnabled === true));
@@ -334,7 +360,7 @@ test('a mouse press on a toy canvas still drags it like the svg did', async () =
 test('phones fetch only the clippings and reduced motion fetches and loads nothing', async () => {
   const phone = boot({ wide: false });
   await phone.start();
-  assert.deepEqual(phone.fetched, ['rive/clippings.riv'], 'the toys are hidden on phones, the clippings are not');
+  assert.deepEqual(phone.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'the toys are hidden on phones, the clippings, the seals in windows and the ocean are not');
   assert.equal(phone.toys().length, 0);
   assert.equal(phone.clips().length, 3);
   const calm = boot({ motion: false });
@@ -829,4 +855,193 @@ test('reduced motion and a clipping not yet loaded still carry and retape with s
     stick.fire('pointerup', {});
     assert.deepEqual(sound.calls, [['carry'], ['retape']], `motion ${motion}: moved and dropped with no player still sounds`);
   }
+});
+
+const bubble = (el, type = 'click') => { for (let n = el; n; n = n.up) n.fire(type, {}); };
+const pokes = (r) => r.log.filter(([n]) => n === 'poke').length;
+const styles = ['left:24%;top:30rem;--blink:.4s', 'right:24%;top:3.5rem;--blink:3.4s', 'right:1rem;bottom:.8rem;--blink:1.3s', 'right:1rem;top:2.4rem;--blink:2.6s', 'position:static;--blink:1.9s', 'right:2rem;top:9rem'];
+
+test('every seal that shows writes its blinkDelay from its --blink once, the moment it loads, 0 when it has none', async () => {
+  const env = boot();
+  env.scripts[0].onload();
+  await flush();
+  assert.deepEqual(env.sea().map((r) => r.log), Array(7).fill([]), 'nothing is written before the instance loads');
+  env.load();
+  const seals = env.seals();
+  assert.equal(seals.length, 6, 'one player per seal');
+  assert.deepEqual(seals.map((r) => r.log), [0.4, 3.4, 1.3, 2.6, 1.9, 0].map((v) => [['blinkDelay', v]]), 'each seal writes its own delay, once, 0 when --blink is missing');
+  for (const fn of env.observers) fn();
+  for (const r of seals) bubble(r.opts.canvas);
+  assert.deepEqual(seals.map((r) => r.log.filter(([n]) => n === 'blinkDelay').length), Array(6).fill(1), 'a resize or a poke never rewrites the delay');
+});
+
+test('every seal and the ocean share one fetch of sea.riv, each with its own artboard and state machine', async () => {
+  const env = boot();
+  await env.start();
+  assert.equal(env.fetched.filter((u) => u === 'rive/sea.riv').length, 1, 'one fetch of sea.riv');
+  const sea = env.sea();
+  assert.ok(sea.every((r) => r.opts.buffer === sea[0].opts.buffer && r.opts.isTouchScrollEnabled === true && r.opts.autoBind === true), 'shared bytes, a swipe still scrolls, the instance is bound');
+  assert.deepEqual(sea.map((r) => [r.opts.artboard, r.opts.stateMachine]), [...Array(6).fill(['Seal', 'Seal']), ['Ocean', 'Ocean']]);
+});
+
+test('a seal canvas takes its svg class and style, stays hidden until loaded, and only then does the svg step aside', async () => {
+  const env = boot();
+  env.scripts[0].onload();
+  await flush();
+  const cans = env.seals().map((r) => r.opts.canvas);
+  assert.ok(cans.every((c) => c.hidden === true), 'hidden until the file loaded');
+  assert.deepEqual(cans.map((c) => c.className), Array(6).fill('px-seal'));
+  assert.deepEqual(cans.map((c) => c.style.cssText), styles);
+  assert.deepEqual(env.svgSeals.map((s) => s.classList.added ?? []), Array(6).fill([]), 'the svgs stay until the file loaded');
+  env.load();
+  assert.ok(cans.every((c) => c.hidden === false));
+  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), Array(6).fill(['rive-on']));
+});
+
+test('the ocean canvas sits inside the water, the sea steps aside only after load, and the canvas is shown then', async () => {
+  const env = boot();
+  env.scripts[0].onload();
+  await flush();
+  const [ocean] = env.sea().slice(-1);
+  const canvas = ocean.opts.canvas;
+  assert.equal(canvas.up, env.ocean, 'the canvas goes inside the .ocean water, not the window');
+  assert.equal(canvas.hidden, true);
+  assert.deepEqual(env.ocean.classList.added, [], 'the css waves stay until the file loaded');
+  env.load();
+  assert.equal(canvas.hidden, false);
+  assert.deepEqual(env.ocean.classList.added, ['rive-on']);
+});
+
+test('a click pokes only the seal or the ocean water it landed on', async () => {
+  const env = boot();
+  await env.start();
+  const seals = env.seals();
+  const [ocean] = env.sea().slice(-1);
+  bubble(seals[2].opts.canvas);
+  assert.deepEqual(seals.map(pokes), [0, 0, 1, 0, 0, 0], 'only the clicked seal pokes');
+  assert.equal(pokes(ocean), 0);
+  bubble(ocean.opts.canvas);
+  bubble(ocean.opts.canvas);
+  assert.equal(pokes(ocean), 2, 'every click on the water splashes');
+  assert.deepEqual(seals.map(pokes), [0, 0, 1, 0, 0, 0]);
+});
+
+test('the ocean title bar never pokes: dragging the window is not a splash', async () => {
+  const env = boot();
+  await env.start();
+  for (const type of ['click', 'pointerdown', 'pointerup']) bubble(env.bar, type);
+  assert.equal(env.sea().reduce((n, r) => n + pokes(r), 0), 0, 'a click on the title bar, and the figure around it, pokes nothing');
+});
+
+test('seals and the ocean draw at true device pixels, and a resize or a new ratio keeps them crisp', async () => {
+  const env = boot({ dpr: 3 });
+  await env.start();
+  for (const r of env.sea()) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth * 3), Math.round(r.opts.canvas.offsetHeight * 3)]);
+  env.sandbox.devicePixelRatio = 1;
+  for (const fn of env.observers) fn();
+  for (const r of env.sea()) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth), Math.round(r.opts.canvas.offsetHeight)]);
+});
+
+test('seals that the css hides are skipped, windows and the footer still get theirs, and the ocean shows on every width', async () => {
+  const env = boot({ wide: false });
+  await env.start();
+  assert.deepEqual(env.seals().map((r) => r.opts.canvas.style.cssText), styles.slice(2));
+  assert.equal(env.sea().length, 5);
+  assert.equal(env.sea().at(-1).opts.artboard, 'Ocean');
+  assert.equal(env.fetched.filter((u) => u === 'rive/sea.riv').length, 1);
+});
+
+test('reduced motion fetches no sea.riv and leaves every svg and the css waves alone', async () => {
+  const env = boot({ motion: false });
+  await flush();
+  assert.deepEqual(env.fetched, []);
+  assert.equal(env.sea().length, 0);
+  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), Array(6).fill([]));
+  assert.deepEqual(env.ocean.classList.added, []);
+});
+
+test('a sea.riv that never arrives leaves the svg seals and the css ocean in place, with nothing shown or poked', async () => {
+  const env = boot();
+  env.scripts[0].onload();
+  await flush();
+  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), Array(6).fill([]));
+  assert.deepEqual(env.ocean.classList.added, []);
+  assert.ok(env.sea().every((r) => r.opts.canvas.hidden === true));
+  assert.ok(env.sea().every((r) => r.log.length === 0));
+});
+
+test('the seal and ocean sounds still fire from the new canvases, and not from the ocean title bar', async () => {
+  const env = boot();
+  await env.start();
+  const chain = (el) => { const out = []; for (let n = el; n; n = n.up) out.push(...(n.className?.split(' ') ?? [])); return out; };
+  const heard = (el, ev, pointerType) => table.filter(([e, sel, , args = () => []]) => e === ev && /^\.[\w-]+$/.test(sel) && chain(el).includes(sel.slice(1)) && args({ pointerType, button: 0 })).map((r) => r[2]);
+  const seal = env.seals()[2].opts.canvas;
+  const water = env.sea().at(-1).opts.canvas;
+  assert.deepEqual(heard(seal, 'pointerdown', 'mouse'), ['squeak']);
+  assert.deepEqual(heard(seal, 'click', 'touch'), ['squeak']);
+  assert.deepEqual(heard(water, 'pointerdown', 'mouse'), ['splash']);
+  assert.deepEqual(heard(water, 'click', 'touch'), ['splash']);
+  for (const [ev, pointerType] of [['pointerdown', 'mouse'], ['click', 'touch']]) assert.ok(!heard(env.bar, ev, pointerType).includes('splash'), 'the title bar is for dragging, it never splashes');
+});
+
+test('every player draws through the one shared offscreen WebGL context: Belfy, toys, clippings, scraps, seals and the ocean', async () => {
+  const env = boot();
+  await env.start();
+  rip(env.sticks[0]);
+  env.load();
+  assert.deepEqual([env.belfy(), ...env.toys(), ...env.clips(), ...env.scraps(), ...env.sea()].length, 1 + 4 + 3 + 1 + 7, 'every kind of player was made');
+  assert.deepEqual(env.rives.filter((r) => r.opts.useOffscreenRenderer !== true).map((r) => r.opts.artboard ?? r.opts.src), [], 'a player with its own context makes the browser drop the oldest ones');
+});
+
+const unhandled = async (run) => {
+  const seen = [];
+  const on = (reason) => seen.push(String(reason));
+  process.on('unhandledRejection', on);
+  try {
+    const env = boot(run);
+    await env.start();
+    await new Promise((done) => setImmediate(done));
+    return [env, seen];
+  } finally {
+    process.off('unhandledRejection', on);
+  }
+};
+
+test('a sea.riv that answers 404 or never arrives leaves the svgs and css waves, makes no canvas and throws nothing', async () => {
+  for (const kind of ['404', 'abort']) {
+    const [env, seen] = await unhandled({ fail: { 'rive/sea.riv': kind } });
+    assert.deepEqual(env.sea(), [], `${kind}: no seal or ocean player`);
+    assert.deepEqual(env.svgSeals.map((s) => s.classList.added), Array(6).fill([]));
+    assert.deepEqual(env.ocean.classList.added, []);
+    assert.equal(env.toys().length + env.clips().length, 7, `${kind}: the toys and clippings still load`);
+    assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
+  }
+});
+
+test('a desk.riv or clippings.riv that answers 404 or never arrives fails just as quietly, and the rest still loads', async () => {
+  for (const url of ['rive/desk.riv', 'rive/clippings.riv']) for (const kind of ['404', 'abort']) {
+    const [env, seen] = await unhandled({ fail: { [url]: kind } });
+    const lost = url === 'rive/desk.riv' ? env.toys() : env.clips();
+    assert.deepEqual(lost, [], `${url} ${kind}: its players are never made`);
+    assert.equal(env.belfy() !== undefined && env.sea().length, 7, `${url} ${kind}: Belfy and the sea still load`);
+    assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${url} ${kind}: a 404 page is never fed to a player`);
+    assert.deepEqual(seen, [], `${url} ${kind}: nothing is thrown`);
+  }
+});
+
+test('a resize notice that changes nothing never rewrites a canvas size, which would wipe the frame an idle player drew', async () => {
+  const env = boot();
+  await env.start();
+  const all = env.rives.map((r) => r.opts.canvas);
+  const before = all.map((c) => c.writes);
+  assert.ok(before.every((n) => n > 0), 'the first fit sizes every canvas');
+  for (const fn of env.observers) fn();
+  assert.deepEqual(all.map((c) => c.writes), before, 'the same size is not written again');
+  const sizes = env.rives.map((r) => r.sizes.length);
+  for (const fn of env.observers) fn();
+  assert.deepEqual(env.rives.map((r) => r.sizes.length), sizes, 'and the player is not told about a size that did not change');
+  env.sandbox.devicePixelRatio = 3;
+  for (const fn of env.observers) fn();
+  assert.ok(all.every((c, i) => c.writes > before[i]), 'a new pixel ratio still resizes every canvas');
+  assert.ok(env.rives.every((r, i) => r.sizes.length === sizes[i] + 1), 'and tells each player once');
 });
