@@ -161,11 +161,15 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       autoplay: true,
       autoBind: true,
       isTouchScrollEnabled: true,
+      useOffscreenRenderer: true,
       ...options,
       onLoad: () => {
         const fit = () => {
-          canvas.width = Math.round(canvas.offsetWidth * devicePixelRatio);
-          canvas.height = Math.round(canvas.offsetHeight * devicePixelRatio);
+          const width = Math.round(canvas.offsetWidth * devicePixelRatio);
+          const height = Math.round(canvas.offsetHeight * devicePixelRatio);
+          if (canvas.width === width && canvas.height === height) return;
+          canvas.width = width;
+          canvas.height = height;
           piece.resizeToCanvas();
         };
         canvas.hidden = false;
@@ -176,6 +180,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     });
     return piece;
   };
+  const riv = (url, use) => fetch(url).then((res) => res.ok && res.arrayBuffer()).then((buffer) => buffer && use(buffer), () => {});
   const startRive = () => {
     const player = document.createElement('script');
     player.src = 'vendor/rive/rive.js';
@@ -184,7 +189,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       rive.RuntimeLoader.setWasmFallbackUrl(null);
       play(heroLogo, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, () => hero.classList.add('rive-on'));
       if (matchMedia('(min-width: 80rem)').matches) {
-        fetch('rive/desk.riv').then((res) => res.arrayBuffer()).then((buffer) => {
+        riv('rive/desk.riv', (buffer) => {
           for (const svg of document.querySelectorAll('svg.toy')) {
             const scale = svg.width.baseVal.value / (svg.viewBox.baseVal.width * 4);
             const pad = 20 * scale;
@@ -217,7 +222,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       }
 
       const scraps = [];
-      fetch('rive/clippings.riv').then((res) => res.arrayBuffer()).then((buffer) => {
+      riv('rive/clippings.riv', (buffer) => {
         for (const [clip, arm] of clips) {
           const stick = clip.parentElement;
           const name = clip.getAttribute('src').slice(9, -4).replace(/(^|-)./g, (m) => m.slice(-1).toUpperCase());
@@ -258,6 +263,27 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
             });
           });
         }
+      });
+
+      const water = document.querySelector('.ocean');
+      riv('rive/sea.riv', (buffer) => {
+        const wake = (canvas, piece, old) => {
+          const poke = piece.viewModelInstance.trigger('poke');
+          canvas.addEventListener('click', () => poke.trigger());
+          old.classList.add('rive-on');
+        };
+        for (const svg of document.querySelectorAll('svg.px-seal')) {
+          if (!svg.getClientRects().length) continue;
+          const canvas = document.createElement('canvas');
+          canvas.className = svg.getAttribute('class');
+          canvas.style.cssText = svg.getAttribute('style');
+          play(svg, canvas, { buffer, artboard: 'Seal', stateMachine: 'Seal' }, (seal) => {
+            seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
+            wake(canvas, seal, svg);
+          });
+        }
+        const canvas = document.createElement('canvas');
+        play(water.lastElementChild, canvas, { buffer, artboard: 'Ocean', stateMachine: 'Ocean' }, (ocean) => wake(canvas, ocean, water));
       });
     };
     document.head.append(player);

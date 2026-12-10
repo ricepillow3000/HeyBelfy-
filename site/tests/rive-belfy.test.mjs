@@ -45,7 +45,7 @@ test('Belfy plays her Belfy state machine with moods, on a sharp canvas that res
   assert.match(js, /autoBind: true/, 'the moods need the view model bound');
   assert.match(js, /isTouchScrollEnabled: true/, 'without it the runtime blocks page scroll on a phone swipe');
   assert.match(js, /onLoad:/, 'swap the logo only once the file loaded');
-  assert.match(js, /canvas\.width = Math\.round\(canvas\.offsetWidth \* devicePixelRatio\)/, 'size from the unrotated box times devicePixelRatio, never getBoundingClientRect');
+  assert.match(js, /const width = Math\.round\(canvas\.offsetWidth \* devicePixelRatio\)/, 'size from the unrotated box times devicePixelRatio, never getBoundingClientRect');
   assert.match(js, /new ResizeObserver/, 'resize with the window');
   assert.match(js, /setAttribute\('aria-hidden', 'true'\)/, 'the canvas is decoration, the logo keeps the name');
 });

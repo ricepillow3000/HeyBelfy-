@@ -121,6 +121,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .desk>.px-seal{display:none}
 footer .px-seal{display:block;margin:.75rem auto 0}
 .eye{transform-box:fill-box;transform-origin:50% 50%}
+svg.px-seal.rive-on{display:none}
+canvas.px-seal{width:40px;height:36px;margin-top:-4px;animation:none}
+canvas.px-seal[hidden]{display:none}
 .credits{font-size:.8rem}
 .credits a{color:var(--ink)}
 .toy{display:none;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 rgba(20,28,51,.45))}
@@ -130,6 +133,8 @@ canvas.toy{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-
 .win-ocean{max-width:16rem}
 .ocean{position:relative;height:7rem;margin:.4rem;overflow:hidden;background:var(--navy)}
 .ocean .sun{position:absolute;right:.75rem;top:.6rem}
+.ocean>canvas{position:absolute;right:0;top:0;width:15rem;height:7rem}
+.ocean.rive-on>svg{display:none}
 .wave{position:absolute;left:0;width:20rem;height:2.5rem}
 .wave.back{bottom:.7rem}
 .wave.front{bottom:-.3rem}
