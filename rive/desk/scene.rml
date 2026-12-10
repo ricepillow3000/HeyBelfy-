@@ -103,7 +103,7 @@
             <AnimationState x="500" animationId="0:125" id="0:127"><StateTransition stateToId="0:126" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState></StateMachineLayer>
         </StateMachine>
         <LinearAnimation duration="1" name="Rest" id="0:124"><KeyedObject objectId="0:121"><KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
-        <LinearAnimation loopValue="loop" duration="4" name="Buzz" id="0:125"><KeyedObject objectId="0:121"><KeyedProperty property="x"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="4" frame="2" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation loopValue="loop" duration="48" name="Buzz" id="0:125"><KeyedObject objectId="0:121"><KeyedProperty property="x"><KeyFrameDouble value="4" frame="0" interpolationType="hold"/><KeyFrameDouble value="0" frame="24" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
     </Artboard>
 
     <Artboard x="360" y="0" defaultStateMachineId="0:131" viewModelId="0:70" styleId="0:141" width="80" height="80" name="Ball" id="0:142">

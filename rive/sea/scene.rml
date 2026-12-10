@@ -135,7 +135,7 @@
         <!-- nothing: the Poke layer rests here -->
         <LinearAnimation fps="100" duration="1" name="Rest" id="0:32"/>
 
-        <!-- poke: 0.4s in held whole-pixel jumps. Crouch to 0.75, hop up 4, land crouched, stand. Two happy blinks while she is in the air -->
+        <!-- poke: 0.4s in held whole-pixel jumps. Crouch to 0.75 on the very next frame, hop up 4, land crouched, stand. Two happy blinks while she is in the air -->
         <LinearAnimation fps="100" duration="40" name="Poke" id="0:33">
             <KeyedObject objectId="0:11">
                 <KeyedProperty property="y">
@@ -148,7 +148,7 @@
             <KeyedObject objectId="0:12">
                 <KeyedProperty property="scaleY">
                     <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
-                    <KeyFrameDouble value="0.75" frame="6" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.75" frame="1" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="16" interpolationType="hold"/>
                     <KeyFrameDouble value="0.75" frame="28" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="34" interpolationType="hold"/>

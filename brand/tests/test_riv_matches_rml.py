@@ -1,0 +1,86 @@
+import struct
+import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_FPS = 60
+KINDS = {57: "u", 58: "f", 59: "u", 60: "u", 61: "u", 62: "u", 376: "u", 51: "u", 53: "u", 67: "u", 68: "u", 69: "u", 70: "f", 56: "u"}
+KEYED = (25, 26, 30)
+INTERPOLATION = {"hold": 0, "linear": 1, "cubic": 2}
+HOLD = 0
+
+
+def _varuint(data, at):
+    value = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        value |= (byte & 127) << shift
+        shift += 7
+        if byte < 128:
+            return value, at
+
+
+def _object(data, at):
+    kind, at = _varuint(data, at)
+    props = {}
+    while True:
+        key, at = _varuint(data, at)
+        if key == 0:
+            return kind, props, at
+        if KINDS[key] == "u":
+            props[key], at = _varuint(data, at)
+        else:
+            props[key] = round(struct.unpack("<f", data[at:at + 4])[0], 4)
+            at += 4
+
+
+def riv_animations(path):
+    """Every LinearAnimation in a .riv as (fps, duration, loop, keys), read straight from the bytes."""
+    data = path.read_bytes()
+    assert data[:4] == b"RIVE", f"{path.name} is not a Rive file"
+    found = []
+    for at, byte in enumerate(data):
+        if byte != 31:
+            continue
+        try:
+            _, props, after = _object(data, at)
+        except (KeyError, IndexError, struct.error):
+            continue
+        if 57 not in props:
+            continue
+        keys = []
+        while after < len(data):
+            try:
+                kind, inner, after = _object(data, after)
+            except (KeyError, IndexError, struct.error):
+                break
+            if kind not in KEYED:
+                break
+            if kind == 30:
+                keys.append((inner.get(67, 0), inner.get(70, 0.0), inner.get(68, HOLD)))
+        found.append((props.get(56, DEFAULT_FPS), props[57], props.get(59, 0), tuple(keys)))
+    return found
+
+
+def rml_animations(path):
+    out = []
+    for anim in ET.fromstring(path.read_text(encoding="utf-8")).iter("LinearAnimation"):
+        keys = tuple((int(k.get("frame")), round(float(k.get("value")), 4), INTERPOLATION[k.get("interpolationType", "hold")]) for k in anim.iter("KeyFrameDouble"))
+        loop = 1 if anim.get("loopValue") == "loop" else 2 if anim.get("loopValue") == "pingPong" else 0
+        out.append((int(anim.get("fps", DEFAULT_FPS)), int(anim.get("duration")), loop, keys))
+    return out
+
+
+def _same(riv, rml):
+    got, want = Counter(riv_animations(riv)), Counter(rml_animations(rml))
+    return got == want, f"{riv.relative_to(ROOT)} and {rml.relative_to(ROOT)} disagree. Only in the riv: {list((got - want).elements())[:2]}. Only in the rml: {list((want - got).elements())[:2]}. Rebuild the riv from the rml and copy it to site/rive/."
+
+
+@pytest.mark.parametrize("rml", sorted((ROOT / "rive").glob("*/scene.rml")), ids=lambda p: p.parent.name)
+def test_riv_matches_its_rml(rml):
+    ok, why = _same(ROOT / "site" / "rive" / f"{rml.parent.name}.riv", rml)
+    assert ok, why
