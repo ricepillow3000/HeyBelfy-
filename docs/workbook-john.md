@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01 and 18. Next: 02-04, 12-13.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02 and 18. Next: 03-04, 12-13.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -8,6 +8,13 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **01.3 First users:** people like us: students who feel drained some weeks and great other weeks, and whose habits go up and down.
 - **01.4 Success / never:** success is a small sign of hope that makes someone's day, and small wins that add up (waking on time, finishing a study session). Never: talk in English, shame you, record secretly, or make medical claims.
 - **01.5 First release:** a digital Belfy in a room who moves, makes her sounds and has a personality. Hardware comes later.
+
+## 02 Character & personality
+- **02.1 Identity:** Belfy, she/her. A cute white cartoon baby seal with big sparkly eyes and pink cheeks, two little fins, floating.
+- **02.2 Traits:** curious, cheerful, gentle, and a little tsundere. She acts grumpy or "hmph, whatever" on the outside, but she clearly cares: she pretends not to watch you study, then cheers the moment you finish. Never mean, needy or guilt-tripping.
+- **02.3 Moods:** happy, curious, sleepy, and pouty (her tsundere side). She gets pouty if you ignore her, then warms right back up when you come say hi. (Claude's idea, change it if you want.)
+- **02.4 On her own:** she explores, rests in her nest, and comes to check on you. She stays out of the way during focus time. (Claude's idea, change it if you want.)
+- **02.5 Growth:** her name, look and core traits never change. Her habits grow, like her favorite spot and how she greets you. (Claude's idea, change it if you want.)
 
 ## 18 Founder alignment
 - **18.1 Why us:** Honestly, we don't know yet if we're the right people. But we have a mission: to help people like us who feel drained from time to time and whose days are up and down. Some weeks feel good, some feel bad, and sometimes a small sign of hope can make your day. That's what I want to build.

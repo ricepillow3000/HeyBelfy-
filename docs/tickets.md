@@ -21,3 +21,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-15 | Make the WAITLIST save box in Cloudflare and put its real id in wrangler.toml | The site check finds a real id, not the placeholder; the box shows up in Cloudflare |
 | HB-16 | Auto-merge runs on john/ branches, no claude in branch names | `python3 -m pytest .github/scripts` passes; a john/ PR merges itself on GitHub |
 | HB-17 | My own workbook answers, starting with 01 (vision) and 18 (founder alignment) | docs/workbook-john.md has my words for 01 and 18, no TBD left in 18, companion wording, no medical claims |
+| HB-23 | Workbook 02: Belfy's personality in my words (curious, cheerful, gentle, a little tsundere) | docs/workbook-john.md has section 02 with all four traits, no medical claims |
