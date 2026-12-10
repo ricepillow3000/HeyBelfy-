@@ -35,22 +35,30 @@ test('no AI looking aero art anywhere', () => {
   assert.doesNotMatch(css, /aero/, 'remove the aero styles');
 });
 
-test('plain retro buttons like the windows, not glossy pills', () => {
+test('glossy Aqua pills like heyclicky, built without gradients or their image', () => {
   const b = rule('.button');
-  assert.match(b, /border-radius:\s*0/, 'square corners, like Win98');
-  assert.match(b, /box-shadow:[^;]*inset -1px -1px[^;]*inset 1px 1px/, 'raised bevel edges, like the windows');
-  for (const sel of ['.button', '.button-main', '.button:active', '.button-main:active']) {
-    const shadow = rule(sel).match(/box-shadow:([^;]*)/)?.[1] ?? '';
-    assert.doesNotMatch(shadow, /rgba|rem/, `${sel}: no soft glows or gloss, just 1px and 2px bevel lines`);
-  }
-  assert.match(rule('.button:active'), /box-shadow:[^;]*inset 1px 1px/, 'pressed buttons look sunk in');
-  assert.match(rule('.button-main'), /box-shadow:\s*0 0 0 1px var\(--black\)/, 'the pink button keeps a 1px black frame, drawn with box-shadow');
-  assert.match(rule('.button-main:active'), /box-shadow:\s*0 0 0 1px var\(--black\)/, 'the pink button keeps its frame when pressed');
-  assert.ok(css.indexOf('.button-main:active{') > css.indexOf('.button:active{'), 'put .button-main:active after .button:active, or the general press rule wins and the frame vanishes');
-  for (const [, body] of css.matchAll(/\.button[^{]*\{([^}]*)\}/g)) assert.doesNotMatch(body, /filter:|text-shadow/, 'no glow tricks on buttons');
+  assert.match(b, /border-radius:\s*999px/, 'pill shape');
+  assert.match(b, /box-shadow:[^;]*0 0 0 1px/, 'a thin 1px outline ring, like heyclicky');
+  assert.match(b, /text-shadow:\s*0 2px 2px rgba\(255,255,255,\.8\)/, 'the soft white text shadow');
+  assert.match(b, /box-shadow:[^;]*inset 0 -[^;]*rgba\(255,255,255/, 'a light glow at the bottom');
+  assert.match(b, /box-shadow:[^;]*0 10px 24px rgba\(20,28,51,\.12\)/, 'the soft drop shadow');
+  const shine = rule('.button::before');
+  assert.match(shine, /border-radius:\s*999px/, 'the shine is a pill too');
+  assert.match(shine, /background:\s*rgba\(255,255,255,\.\d+\)/, 'a white shine on the top half');
+  assert.match(shine, /pointer-events:\s*none/);
+  assert.match(rule('.button-main'), /background:\s*color-mix\(in srgb,var\(--sea\) \d+%,var\(--white\)\)/, 'main button is a light Belfy blue, like the mac button');
+  assert.match(rule('.button-main'), /box-shadow:[^;]*0 0 0 1px var\(--navy\)/, 'with a deep navy outline ring');
+  assert.match(rule('.button-main:active'), /0 0 0 1px var\(--navy\)/, 'and keeps it when pressed');
+  assert.match(rule('.button-soft'), /background:\s*color-mix\(in srgb,var\(--ink\) (\d+)%,var\(--white\)\)/, 'second button is a silver grey, like the windows button');
+  assert.ok(+rule('.button-soft').match(/var\(--ink\) (\d+)%/)[1] >= 8, 'grey enough to read as silver, not white');
+  assert.match(rule('.button-soft:active'), /0 0 0 1px color-mix\(in srgb,var\(--ink\) 72%,var\(--white\)\)/, 'silver pill keeps its own ring when pressed');
+  assert.ok(css.indexOf('.button-soft:active{') > css.indexOf('.button:active{'), 'put .button-soft:active after .button:active so its ring wins');
+  assert.match(rule('.button-soft'), /box-shadow:[^;]*0 0 0 1px color-mix\(in srgb,var\(--ink\) (7\d|8\d)%,var\(--white\)\)/, 'with a darker grey outline ring');
+  assert.ok(css.indexOf('.button-main:active{') > css.indexOf('.button:active{'), 'put .button-main:active after .button:active so its ring wins');
+  assert.match(rule('.button:active'), /transform:\s*scale\(\.97\)/, 'presses down a little');
+  assert.match(rule('.button'), /z-index:\s*0/, 'z-index:0 on .button keeps the shine above the button color');
   assert.doesNotMatch(css, /\.button(-main)?:hover\s*\{/, 'hover with .button:not(:disabled):hover so a sending button stays still');
-  assert.doesNotMatch(css, /\.button[\w-]*(:not\([^)]*\))?:hover[^{]*\{[^}]*transform/, 'no floaty hover lift');
-  assert.doesNotMatch(css, /gradient\(/, 'no gradients');
+  assert.doesNotMatch(css, /gradient\(|btn-gloss|heyclicky\.com/, 'no gradients and nothing taken from heyclicky');
 });
 
 test('a retro pixel cursor, with a pointing hand on links', () => {
