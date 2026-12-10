@@ -1,0 +1,51 @@
+import belfy_mood as m
+
+
+def test_pout_rises_12_a_day_and_stops_at_100():
+    assert m.pout_after(0, 1) == 12
+    assert m.pout_after(0, 365) == 100
+    assert m.pout_after(30, -2) == 30
+
+
+def test_hello_lowers_pout_never_below_zero():
+    pout, _ = m.say_hi(5, 15, 0)
+    assert pout == 0
+
+
+def test_forgiveness_grows_only_when_you_came_back():
+    forgive = m.FORGIVE_START
+    for _ in range(10):
+        _, forgive = m.say_hi(50, forgive, 0)
+    assert forgive == 15, "spamming hellos should not teach her to forgive faster"
+    for _ in range(30):
+        _, forgive = m.say_hi(50, forgive, 1)
+    assert forgive == 40
+    _, once = m.say_hi(50, 15, 365)
+    assert once == 17, "one long trip away is one step, not many"
+
+
+def test_after_a_long_time_one_hello_leaves_her_a_bit_tsundere():
+    pout, _ = m.say_hi(100, 40, 30)
+    assert pout >= 60
+
+
+def test_mood_names_cover_every_pout():
+    assert m.mood_name(0) == "cheerful"
+    assert m.mood_name(19.9) == "cheerful"
+    assert m.mood_name(20) == "a little tsundere"
+    assert m.mood_name(50) == "very tsundere"
+    assert m.mood_name(80) == "max tsundere"
+    assert m.mood_name(100) == "max tsundere"
+
+
+def test_caring_always_wins():
+    for vibe in ("tired", "frustrated"):
+        assert m.target_for(vibe, 100) == "you"
+    assert m.target_for("focused", 0) == "desk"
+    assert m.target_for("", 60) == "nest"
+    assert m.target_for("", 10) == "you"
+
+
+def test_no_bad_states():
+    names = {m.mood_name(p) for p in range(0, 101)}
+    assert not any(bad in n for n in names for bad in ("sick", "sad", "dead", "cry"))
