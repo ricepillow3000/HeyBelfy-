@@ -49,3 +49,24 @@ def test_caring_always_wins():
 def test_no_bad_states():
     names = {m.mood_name(p) for p in range(0, 101)}
     assert not any(bad in n for n in names for bad in ("sick", "sad", "dead", "cry"))
+
+
+def test_missing_or_broken_save_starts_fresh():
+    for text in (None, "", "not json", '{"pout": "lots"}', "[]", '{"pout": null}'):
+        state = m.load_state(text, now=1000.0)
+        assert state == {"pout": 0.0, "forgive": 15.0, "last_hi": 1000.0}, text
+
+
+def test_values_out_of_range_are_clamped():
+    state = m.load_state('{"pout": 500, "forgive": 3, "last_hi": 900}', now=1000.0)
+    assert state == {"pout": 100.0, "forgive": 15.0, "last_hi": 900.0}
+
+
+def test_a_save_from_the_future_counts_as_now():
+    state = m.load_state('{"pout": 10, "forgive": 20, "last_hi": 5000}', now=1000.0)
+    assert state["last_hi"] == 1000.0
+
+
+def test_clock_backwards_counts_as_zero_days():
+    assert m.days_between(200.0, 100.0) == 0.0
+    assert m.days_between(0.0, 86400.0) == 1.0
