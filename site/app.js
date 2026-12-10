@@ -18,6 +18,8 @@ if (params.get('error') === 'email') {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   button.disabled = true;
+  note.textContent = 'Saving your spot on the list...';
+  note.dataset.state = 'busy';
   try {
     const res = await fetch(form.action, {
       method: 'POST',

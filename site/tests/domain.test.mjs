@@ -20,5 +20,5 @@ test('the worker is routed to heybelfy.com, not a placeholder', () => {
 test('the WAITLIST save box has a real Cloudflare id, not the placeholder', () => {
   const toml = read('wrangler.toml');
   assert.doesNotMatch(toml, /REPLACE_WITH_KV_NAMESPACE_ID/, 'create the WAITLIST namespace in Cloudflare and paste its id');
-  assert.match(toml, /binding = "WAITLIST"\nid = "[0-9a-f]{32}"/, 'the WAITLIST id should be the 32-letter id Cloudflare gives');
+  assert.match(toml, /binding = "WAITLIST"\r?\nid\x20=\x20"[0-9a-f]{32}"/, 'the WAITLIST id should be the 32-letter id Cloudflare gives');
 });
