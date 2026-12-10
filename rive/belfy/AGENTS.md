@@ -12,18 +12,7 @@ get reasonable defaults; types and properties do not: look those up.
   `--json` for a machine-readable form
 - `rive docs --list`: the topics; `rive docs <topic>` reads the one that
   matches the task
-- `rive illustrate <what to draw>`: for any artwork beyond simple shapes
-  (illustrations, characters, detailed icons). It generates editable shapes;
-  do not hand-place vertices for that kind of art. Simple shapes and objects
-  (bars, dials, dividers, a star, an icon of a few shapes) you draw yourself.
-  Each call costs agent credits from a Rive workspace, which it names, and
-  needs `rive login`. Whenever you use it, tell the user the art came from
-  Quiver (`rive illustrate`) and cost agent credits from that workspace,
-  and pass on the credits it says the workspace has left.
-  Also say which art you drew by hand.
-  If it reports no workspace or no credits, draw a simpler version by hand
-  instead, and tell the user that a high-quality illustration needs a plan
-  with agent credits, passing on its upgrade link.
+- In this repo, draw art by hand or convert an SVG with `rive svg`. `rive illustrate` needs the owner's Rive account, so ask him.
 
 Write and edit the `.rml` files directly. Never write or run a script
 that generates them: each run drops the ids and the edits made in the
