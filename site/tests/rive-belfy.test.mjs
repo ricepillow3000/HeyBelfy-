@@ -29,7 +29,7 @@ test('the player and its wasm live on my own site, with the MIT note beside them
 test('the player loads only for people who allow motion, and after the page is up', () => {
   assert.doesNotMatch(html, /vendor\/rive/, 'no script tag in the html, so nothing blocks the hero text');
   assert.match(js, /^if \(matchMedia\('\(prefers-reduced-motion: no-preference\)'\)\.matches\) \{$/m, 'reduced motion never fetches the player');
-  assert.match(js, /if \(document\.readyState === 'complete'\) startBelfy\(\);\s*else addEventListener\('load', startBelfy\);/, 'wait for the page to finish first');
+  assert.match(js, /if \(document\.readyState === 'complete'\) startRive\(\);\s*else addEventListener\('load', startRive\);/, 'wait for the page to finish first');
   assert.match(js, /\.src = 'vendor\/rive\/rive\.js'/, 'the player comes from my own folder');
 });
 
@@ -45,7 +45,7 @@ test('Belfy plays her Belfy state machine with moods, on a sharp canvas that res
   assert.match(js, /autoBind: true/, 'the moods need the view model bound');
   assert.match(js, /isTouchScrollEnabled: true/, 'without it the runtime blocks page scroll on a phone swipe');
   assert.match(js, /onLoad:/, 'swap the logo only once the file loaded');
-  assert.match(js, /resizeDrawingSurfaceToCanvas\(\)/, 'size for devicePixelRatio');
+  assert.match(js, /canvas\.width = Math\.round\(canvas\.offsetWidth \* devicePixelRatio\)/, 'size from the unrotated box times devicePixelRatio, never getBoundingClientRect');
   assert.match(js, /new ResizeObserver/, 'resize with the window');
   assert.match(js, /setAttribute\('aria-hidden', 'true'\)/, 'the canvas is decoration, the logo keeps the name');
 });

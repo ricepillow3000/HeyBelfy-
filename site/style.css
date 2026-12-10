@@ -113,6 +113,9 @@ footer .px-seal{display:block;margin:.75rem auto 0}
 .credits{font-size:.8rem}
 .credits a{color:var(--ink)}
 .toy{display:none;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 rgba(20,28,51,.45))}
+svg.toy.rive-on{display:none}
+.toy[hidden]{display:none}
+canvas.toy{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .win-ocean{max-width:16rem}
 .ocean{position:relative;height:7rem;margin:.4rem;overflow:hidden;background:var(--navy)}
 .ocean .sun{position:absolute;right:.75rem;top:.6rem}

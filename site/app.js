@@ -40,7 +40,7 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-for (const win of document.querySelectorAll('.float')) {
+const drag = (win) => {
   const handle = win.querySelector('.window-bar') || win;
   handle.addEventListener('pointerdown', (down) => {
     if (down.pointerType !== 'mouse' || down.button !== 0 || getComputedStyle(win).position !== 'absolute') return;
@@ -69,38 +69,77 @@ for (const win of document.querySelectorAll('.float')) {
     handle.addEventListener('pointercancel', end);
     handle.addEventListener('lostpointercapture', end);
   });
-}
+};
+document.querySelectorAll('.float').forEach(drag);
 
 const hero = document.querySelector('.win-logo');
 const heroLogo = hero.querySelector('.logo-body > svg');
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-  const startBelfy = () => {
+  const play = (anchor, canvas, options, ready) => {
+    canvas.hidden = true;
+    canvas.setAttribute('aria-hidden', 'true');
+    anchor.after(canvas);
+    const piece = new rive.Rive({
+      canvas,
+      autoplay: true,
+      autoBind: true,
+      isTouchScrollEnabled: true,
+      ...options,
+      onLoad: () => {
+        const fit = () => {
+          canvas.width = Math.round(canvas.offsetWidth * devicePixelRatio);
+          canvas.height = Math.round(canvas.offsetHeight * devicePixelRatio);
+          piece.resizeToCanvas();
+        };
+        canvas.hidden = false;
+        fit();
+        new ResizeObserver(fit).observe(canvas);
+        ready(piece);
+      },
+    });
+  };
+  const startRive = () => {
     const player = document.createElement('script');
     player.src = 'vendor/rive/rive.js';
     player.onload = () => {
       rive.RuntimeLoader.setWasmUrl('vendor/rive/rive.wasm');
       rive.RuntimeLoader.setWasmFallbackUrl(null);
-      const canvas = document.createElement('canvas');
-      canvas.hidden = true;
-      canvas.setAttribute('aria-hidden', 'true');
-      heroLogo.after(canvas);
-      const belfy = new rive.Rive({
-        src: 'rive/belfy.riv',
-        canvas,
-        autoplay: true,
-        autoBind: true,
-        isTouchScrollEnabled: true,
-        stateMachine: 'Belfy',
-        onLoad: () => {
-          canvas.hidden = false;
-          hero.classList.add('rive-on');
-          belfy.resizeDrawingSurfaceToCanvas();
-          new ResizeObserver(() => belfy.resizeDrawingSurfaceToCanvas()).observe(canvas);
-        },
-      });
+      play(heroLogo, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, () => hero.classList.add('rive-on'));
+      if (matchMedia('(min-width: 80rem)').matches) {
+        fetch('rive/desk.riv').then((res) => res.arrayBuffer()).then((buffer) => {
+          for (const svg of document.querySelectorAll('svg.toy')) {
+            const scale = svg.width.baseVal.value / (svg.viewBox.baseVal.width * 4);
+            const pad = 20 * scale;
+            const name = svg.classList[1].slice(4).replace(/^./, (c) => c.toUpperCase());
+            const canvas = document.createElement('canvas');
+            canvas.className = svg.getAttribute('class');
+            canvas.style.cssText = svg.getAttribute('style');
+            canvas.style.width = `${svg.width.baseVal.value + pad * 2}px`;
+            canvas.style.height = `${svg.height.baseVal.value + pad * 2}px`;
+            canvas.style.margin = `${-pad}px`;
+            play(svg, canvas, { buffer, artboard: name, stateMachine: name }, (toy) => {
+              svg.classList.add('rive-on');
+              drag(canvas);
+              const held = toy.viewModelInstance.boolean('held');
+              const spin = toy.viewModelInstance.number('spin');
+              canvas.addEventListener('pointerdown', (down) => {
+                if (down.button || held.value) return;
+                held.value = true;
+                const end = (up) => {
+                  if (up.pointerId !== down.pointerId) return;
+                  held.value = false;
+                  if (spin) spin.value = up.clientX < down.clientX ? -1 : 1;
+                  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, end);
+                };
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, end);
+              });
+            });
+          }
+        });
+      }
     };
     document.head.append(player);
   };
-  if (document.readyState === 'complete') startBelfy();
-  else addEventListener('load', startBelfy);
+  if (document.readyState === 'complete') startRive();
+  else addEventListener('load', startRive);
 }
