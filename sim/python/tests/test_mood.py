@@ -75,3 +75,14 @@ def test_clock_backwards_counts_as_zero_days():
 def test_huge_or_deeply_nested_save_starts_fresh_not_crash():
     for text in ('{"pout": 1' + "0" * 400 + ', "forgive": 15, "last_hi": 1}', "[" * 100000 + "]" * 100000):
         assert m.load_state(text, now=1000.0)["pout"] == 0.0
+
+
+def test_max_tsundere_floats_over_anyway():
+    assert m.target_for("", 85) == "you", "at 7+ days she says hmph, then floats over anyway"
+    assert m.target_for("", 60) == "nest"
+
+
+def test_each_pout_level_turns_her_face_a_different_amount():
+    assert m.turn_away(0) == 0.0
+    assert 0.0 < m.turn_away(30) < m.turn_away(60)
+    assert m.turn_away(90) == 0.0, "at max tsundere she comes to you, so she faces you"

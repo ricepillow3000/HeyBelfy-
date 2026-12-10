@@ -45,3 +45,10 @@ def test_godot_room_has_the_mood_keys_and_you_marker():
         assert re.search(rf"\b{key}:", help_text), f"the Help line should explain the {key} key"
     outside_step = re.sub(r"func step\(.*?(?=\nfunc |\Z)", "", belfy, flags=re.S)
     assert not re.search(r"\b(pos|vel)\s*[+\-*/]?=", outside_step), "SAFETY: only step() may move her, so the speed cap always holds"
+
+
+def test_time_away_counts_even_when_godot_is_stopped():
+    main = (GODOT / "main.gd").read_text(encoding="utf-8")
+    ready = main.split("func _ready()", 1)[1].split("\nfunc ", 1)[0]
+    assert "BelfySave.save_state" in ready, "save right after loading, so the Stop button can't lose the time away"
+    assert "BelfyMood.turn_away" in main, "show each pout level with BelfyMood.turn_away"
