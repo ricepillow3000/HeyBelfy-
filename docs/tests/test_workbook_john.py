@@ -22,3 +22,11 @@ def test_my_answers_stay_cozy_not_medical():
     text = MINE.read_text(encoding="utf-8")
     assert not re.search(r"therap|anxiety|depress|diagnos|\btreats?\b|\bcures?\b|clinical", text, re.I), \
         "keep it cozy: no medical claims"
+
+
+def test_belfys_personality_is_my_four_traits():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 02 " in text, "add section 02 (personality) to docs/workbook-john.md"
+    two = _section(text, "02")
+    for trait in ("curious", "cheerful", "gentle", "tsundere"):
+        assert trait in two.lower(), f"02 should name John's trait: {trait}"
