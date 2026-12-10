@@ -38,7 +38,7 @@ h1{font-size:clamp(1.3rem,4vw,1.75rem);margin:1.25rem 0 1rem;color:var(--white);
 .sticker{display:none}
 .icons{display:none}
 
-.window{position:relative;width:calc(100% - 2rem);max-width:44rem;margin:0 auto 2.5rem;padding:3px;background:var(--silver);border-radius:0;box-shadow:inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light),.35rem .35rem 0 rgba(20,28,51,.45);text-align:left;color:var(--ink)}
+.window{position:relative;width:calc(100% - 2rem);max-width:44rem;margin:0 auto 2.5rem;padding:3px;background:var(--silver);border-radius:0;box-shadow:inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light);text-align:left;color:var(--ink)}
 .window-bar{display:flex;align-items:center;gap:2px;height:1.75rem;padding:0 3px 0 .5rem;background:var(--navy)}
 .window-name{margin-right:auto;color:var(--white);font-weight:700;font-size:.9rem}
 .window-bar i{display:grid;place-items:center;width:1.15rem;height:1rem;font-style:normal;font-size:.75rem;line-height:1;color:var(--ink);background:var(--silver);box-shadow:inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light)}
@@ -106,10 +106,10 @@ footer{max-width:44rem;margin:0 auto 1.5rem;padding:1rem 1.25rem 1.25rem;font-si
 .speaker[hidden]{display:none}
 .speaker .off,.speaker[aria-pressed=false] .on{display:none}
 .speaker[aria-pressed=false] .off{display:inline}
-.stick{position:absolute;z-index:3;display:block;width:6rem;rotate:var(--r,-4deg);filter:drop-shadow(.2rem .25rem 0 rgba(20,28,51,.4));touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.stick{position:absolute;z-index:3;display:block;width:6rem;rotate:var(--r,-4deg);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .stick[popover]{margin:0;padding:0;border:0;overflow:visible;background:none;color:inherit}
-.stick.lifted{filter:drop-shadow(.45rem .55rem 0 rgba(20,28,51,.4));cursor:grabbing}
-.stick.rive-on{filter:none}
+.stick.lifted{scale:1.06;cursor:grabbing}
+.stick.rive-on{scale:1}
 .stick.rive-on::before{display:none}
 .stick.rive-on .clip{opacity:0;animation:none}
 .stick canvas{position:absolute;left:0;top:0;pointer-events:none}
@@ -117,7 +117,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .clip{display:block;width:100%;height:auto;transform-origin:50% 0}
 .stick.tape::before{content:"";position:absolute;z-index:1;left:50%;top:-.55rem;width:3.4rem;height:1.15rem;translate:-50% 0;rotate:calc(var(--r,0deg) * -1.4);background:rgba(255,157,184,.72);clip-path:polygon(0 8%,6% 0,12% 10%,18% 0,82% 0,88% 12%,94% 0,100% 10%,100% 92%,94% 100%,88% 90%,82% 100%,18% 100%,12% 88%,6% 100%,0 90%)}
 .stick.pin::before{content:"";position:absolute;z-index:1;left:50%;top:-.2rem;width:.9rem;height:.9rem;translate:-50% 0;background:var(--pink);box-shadow:inset -2px -2px var(--ink),inset 2px 2px var(--white),0 0 0 1px var(--ink)}
-.px-seal{position:absolute;z-index:2;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(20,28,51,.45))}
+.px-seal{position:absolute;z-index:2;image-rendering:pixelated}
 .desk>.px-seal{display:none}
 footer .px-seal{display:block;margin:.75rem auto 0}
 .eye{transform-box:fill-box;transform-origin:50% 50%}
@@ -126,7 +126,7 @@ canvas.px-seal{width:40px;height:36px;margin-top:-4px;animation:none}
 canvas.px-seal[hidden]{display:none}
 .credits{font-size:.8rem}
 .credits a{color:var(--ink)}
-.toy{display:none;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 rgba(20,28,51,.45))}
+.toy{display:none;image-rendering:pixelated}
 svg.toy.rive-on{display:none}
 .toy[hidden]{display:none}
 canvas.toy{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -179,11 +179,11 @@ canvas.toy{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-
   .win-ocean{right:2.5%;top:1rem;width:14rem;margin:0;--r:-2deg}
   .float{position:absolute;z-index:2;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .12s ease-out}
   .win-logo{right:2%;top:12.5rem;width:17rem;margin:0;--r:1deg}
-  .sticker{display:block;left:10rem;top:13rem;width:9.5rem;background:var(--white);color:var(--ink);box-shadow:.3rem .3rem 0 rgba(20,28,51,.45);--r:-5deg}
+  .sticker{display:block;left:10rem;top:13rem;width:9.5rem;background:var(--white);color:var(--ink);--r:-5deg}
   .sticker-top{display:block;padding:.3rem;background:var(--pink);font-size:.75rem;font-weight:700}
   .sticker-name{display:block;padding:.5rem 0 .7rem;font:700 1.6rem "Courier New",Courier,monospace;color:var(--navy)}
   .float .window-bar,.sticker.float{cursor:grab}
-  .float.lifted{transition:none;box-shadow:inset -1px -1px var(--black),inset 1px 1px var(--white),inset -2px -2px var(--shade),inset 2px 2px var(--light),.7rem .7rem 0 rgba(20,28,51,.45)}
+  .float.lifted{transition:none}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
