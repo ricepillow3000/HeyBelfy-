@@ -7,9 +7,9 @@ compatibility_date = "2024-11-01"
 routes = [
   { pattern = "heybelfy.com/api/*", zone_name = "heybelfy.com" }
 ]
-# TODO: run `wrangler kv namespace create WAITLIST` and paste the real id below.
+# The WAITLIST save box in Cloudflare (made 10 Dec 2026, title heybelfy-waitlist-WAITLIST).
 [[kv_namespaces]]
 binding = "WAITLIST"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "bcbf1565f675434886b14ad0e93958e5"
 
 # Later step: double opt-in email (confirm link) so nobody can sign up someone else.
