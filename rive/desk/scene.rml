@@ -207,5 +207,5 @@
         </ViewModelInstance>
     </ViewModel>
 
-    <FontAsset file="JetBrainsMono.ttf" name="JetBrainsMono" id="0:152"/>
+    <FontAsset name="JetBrainsMono" id="0:152"/>
 </Rive>
