@@ -328,6 +328,15 @@ def test_poke_squishes_and_hops_the_seal_once_then_goes_back_to_idle():
         assert sx <= 1 and 36 + hop - 32 * sy >= -1e-6 and hop <= 0, f"at frame {frame} the seal leaves her artboard and gets clipped"
 
 
+def test_poke_shows_its_first_change_on_the_very_next_frame():
+    board = _board("Seal")
+    *_, poke = _poke_parts(board)
+    tracks = _tracks(board, poke)
+    fps = int(poke.get("fps", DEFAULT_FPS))
+    first = next(f for f in range(int(poke.get("duration")) + 1) if any(_value(keys, f) != _value(keys, 0) for keys in tracks.values()))
+    assert first == 1, f"the poke sits still for {first} frames ({first / fps:.2f}s) before anything moves, so a tap feels late: the first change must land on frame 1"
+
+
 def test_poke_runs_a_splash_along_the_front_wave_once_then_goes_back_to_idle():
     board = _board("Ocean")
     layer, rest, to_poke, poke_state, poke = _poke_parts(board)

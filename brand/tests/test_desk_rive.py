@@ -175,6 +175,24 @@ def _keys(name, anim, prop):
     return out
 
 
+def _buzz():
+    _, anims, _, _ = _board_parts("Phone")
+    buzz = anims["Buzz"]
+    return [v for _, v in _keys("Phone", "Buzz", "x")[0][1]], int(buzz.get("duration")) / int(buzz.get("fps", 60))
+
+
+def test_held_phone_changes_at_most_three_times_a_second():
+    values, seconds = _buzz()
+    changes = sum(1 for a, b in zip(values, values[1:] + values[:1]) if a != b)
+    assert changes / seconds <= 3, f"the held phone jumps {changes / seconds:.0f} times a second, a flicker like that is too much: keep it to 3 or fewer"
+
+
+def test_held_phone_jolts_on_the_first_frame_it_is_held():
+    values, _ = _buzz()
+    rest = _keys("Phone", "Rest", "x")[0][1][0][1]
+    assert values[0] != rest, "the buzz has to start away from rest, or the press feels late by half a loop"
+
+
 def test_toy_keyframes_move_the_right_way():
     paper = _keys("Folder", "Held", "y")[0][1][0][1] - _keys("Folder", "Rest", "y")[0][1][0][1]
     assert paper == -8, f"the folder paper pops up 8, found {paper}"
