@@ -1,0 +1,211 @@
+<Rive version="1" kind="fragment">
+    <Artboard x="0" y="0" defaultStateMachineId="0:102" viewModelId="0:60" styleId="0:108" width="88" height="72" name="Folder" id="0:109">
+        <LayoutComponentStyle name="Artboard Style" id="0:108"/>
+        <Node x="20" y="20" name="Art">
+            <Node x="0" y="0" name="Paper" id="0:101">
+                <Shape x="8" y="12" name="px"><Rectangle originX="0" originY="0" width="32" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+            </Node>
+            <Node name="Body">
+                <Shape x="0" y="0" name="px"><Rectangle originX="0" originY="0" width="20" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="0" y="4" name="px"><Rectangle originX="0" originY="0" width="4" height="28" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="4" name="px"><Rectangle originX="0" originY="0" width="12" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="16" y="4" name="px"><Rectangle originX="0" originY="0" width="28" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="16" y="8" name="px"><Rectangle originX="0" originY="0" width="28" height="20" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="44" y="8" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="28" name="px"><Rectangle originX="0" originY="0" width="40" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+            </Node>
+        </Node>
+        <StateMachine name="Folder" id="0:102">
+            <StateMachineLayer name="Held" id="0:103"><AnyState x="400" y="-120"/><ExitState x="600" y="-120"/><EntryState><StateTransition stateToId="0:106"/></EntryState><AnimationState x="200" animationId="0:104" id="0:106"><StateTransition stateToId="0:107" duration="200" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="500" animationId="0:105" id="0:107"><StateTransition stateToId="0:106" duration="200" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState></StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="0:104"><KeyedObject objectId="0:101"><KeyedProperty property="y"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="1" name="Held" id="0:105"><KeyedObject objectId="0:101"><KeyedProperty property="y"><KeyFrameDouble value="-8" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+    </Artboard>
+
+    <Artboard x="128" y="0" defaultStateMachineId="0:111" viewModelId="0:60" styleId="0:119" width="80" height="76" name="Trash" id="0:120">
+        <LayoutComponentStyle name="Artboard Style" id="0:119"/>
+        <Node x="20" y="20" name="Art">
+            <Node name="Body">
+                <Shape x="4" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="8" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="20" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="12" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="16" y="12" name="px"><Rectangle originX="0" originY="0" width="8" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="24" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="28" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="20" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="32" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="16" y="20" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="20" y="20" name="px"><Rectangle originX="0" originY="0" width="4" height="12" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="16" y="24" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="32" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="16" y="32" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="28" y="32" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+            </Node>
+            <Node x="0" y="12" name="Lid" id="0:110">
+                <Shape x="4" y="-12" name="px"><Rectangle originX="0" originY="0" width="32" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="0" y="-8" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="-8" name="px"><Rectangle originX="0" originY="0" width="32" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="36" y="-8" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="-4" name="px"><Rectangle originX="0" originY="0" width="32" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+            </Node>
+        </Node>
+        <StateMachine name="Trash" id="0:111">
+            <StateMachineLayer name="Held" id="0:112"><AnyState x="400" y="-120"/><ExitState x="600" y="-120"/><EntryState><StateTransition stateToId="0:116"/></EntryState><AnimationState x="200" animationId="0:113" id="0:116"><StateTransition stateToId="0:117" duration="200" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="500" animationId="0:114" id="0:117"><StateTransition stateToId="0:118" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="800" animationId="0:115" id="0:118"><StateTransition stateToId="0:117" duration="80" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition><StateTransition stateToId="0:116" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"></StateTransition></AnimationState></StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="0:113"><KeyedObject objectId="0:110"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="1" name="Open" id="0:114"><KeyedObject objectId="0:110"><KeyedProperty property="rotation"><KeyFrameDouble value="-0.5236" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="13" name="Close" id="0:115"><KeyedObject objectId="0:110"><KeyedProperty property="rotation"><KeyFrameDouble value="-0.5236" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0.05236" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="13"/></KeyedProperty></KeyedObject></LinearAnimation>
+    </Artboard>
+
+    <Artboard x="248" y="0" defaultStateMachineId="0:122" viewModelId="0:60" styleId="0:128" width="72" height="96" name="Phone" id="0:129">
+        <LayoutComponentStyle name="Artboard Style" id="0:128"/>
+        <Node x="20" y="20" name="Art">
+            <Node name="Phone" id="0:121">
+                <Shape x="4" y="0" name="px"><Rectangle originX="0" originY="0" width="24" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="0" y="4" name="px"><Rectangle originX="0" originY="0" width="4" height="48" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="4" name="px"><Rectangle originX="0" originY="0" width="24" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="28" y="4" name="px"><Rectangle originX="0" originY="0" width="4" height="48" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="8" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="8" y="8" name="px"><Rectangle originX="0" originY="0" width="16" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="24" y="8" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="8" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="12" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="16" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="20" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="16" y="16" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="12" y="20" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="20" y="20" name="px"><Rectangle originX="0" originY="0" width="4" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="16" y="24" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="28" name="px"><Rectangle originX="0" originY="0" width="16" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="4" y="32" name="px"><Rectangle originX="0" originY="0" width="24" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="4" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="8" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="12" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="16" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="20" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="24" y="36" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="40" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="16" y="40" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="24" y="40" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="8" y="44" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="16" y="44" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="24" y="44" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="48" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="16" y="48" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="24" y="48" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="4" y="52" name="px"><Rectangle originX="0" originY="0" width="24" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+            </Node>
+        </Node>
+        <StateMachine name="Phone" id="0:122">
+            <StateMachineLayer name="Held" id="0:123"><AnyState x="400" y="-120"/><ExitState x="600" y="-120"/><EntryState><StateTransition stateToId="0:126"/></EntryState><AnimationState x="200" animationId="0:124" id="0:126"><StateTransition stateToId="0:127" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="500" animationId="0:125" id="0:127"><StateTransition stateToId="0:126" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState></StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="0:124"><KeyedObject objectId="0:121"><KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation loopValue="loop" duration="4" name="Buzz" id="0:125"><KeyedObject objectId="0:121"><KeyedProperty property="x"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="4" frame="2" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
+    </Artboard>
+
+    <Artboard x="360" y="0" defaultStateMachineId="0:131" viewModelId="0:70" styleId="0:141" width="80" height="80" name="Ball" id="0:142">
+        <LayoutComponentStyle name="Artboard Style" id="0:141"/>
+        <Node x="20" y="20" name="Art">
+            <Node x="20" y="20" name="Ball" id="0:130">
+                <Shape x="-8" y="-20" name="px"><Rectangle originX="0" originY="0" width="16" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-16" y="-16" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-8" y="-16" name="px"><Rectangle originX="0" originY="0" width="8" height="12" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="0" y="-16" name="px"><Rectangle originX="0" originY="0" width="8" height="20" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="-16" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-20" y="-12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-16" y="-12" name="px"><Rectangle originX="0" originY="0" width="8" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="8" y="-12" name="px"><Rectangle originX="0" originY="0" width="8" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="16" y="-12" name="px"><Rectangle originX="0" originY="0" width="4" height="24" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-16" y="-4" name="px"><Rectangle originX="0" originY="0" width="16" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="8" y="-4" name="px"><Rectangle originX="0" originY="0" width="8" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="-16" y="4" name="px"><Rectangle originX="0" originY="0" width="8" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="-8" y="4" name="px"><Rectangle originX="0" originY="0" width="12" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="4" y="4" name="px"><Rectangle originX="0" originY="0" width="12" height="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="-16" y="12" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-8" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill></Shape>
+                <Shape x="-4" y="12" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill></Shape>
+                <Shape x="4" y="12" name="px"><Rectangle originX="0" originY="0" width="8" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill></Shape>
+                <Shape x="12" y="12" name="px"><Rectangle originX="0" originY="0" width="4" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+                <Shape x="-8" y="16" name="px"><Rectangle originX="0" originY="0" width="16" height="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill></Shape>
+            </Node>
+        </Node>
+        <StateMachine name="Ball" id="0:131">
+            <StateMachineLayer name="Roll" id="0:132"><AnyState x="400" y="-120"/><ExitState x="600" y="-120"/><EntryState><StateTransition stateToId="0:137"/></EntryState><AnimationState x="200" animationId="0:133" id="0:137"><StateTransition stateToId="0:138" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:70-0:73" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="500" animationId="0:134" id="0:138"><StateTransition stateToId="0:140" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:70-0:73" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition><TransitionViewModelCondition opValue="lessThan"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="0:70-0:71" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition></StateTransition><StateTransition stateToId="0:139" duration="0"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:70-0:73" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="800" animationId="0:135" id="0:139"><StateTransition stateToId="0:138" duration="60" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:70-0:73" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition><StateTransition stateToId="0:137" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"></StateTransition></AnimationState>
+            <AnimationState x="800" y="200" animationId="0:136" id="0:140"><StateTransition stateToId="0:138" duration="60" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:70-0:73" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition><StateTransition stateToId="0:137" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"></StateTransition></AnimationState></StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="0:133"><KeyedObject objectId="0:130"><KeyedProperty property="y"><KeyFrameDouble value="20" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:130"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="1" name="Held" id="0:134"><KeyedObject objectId="0:130"><KeyedProperty property="y"><KeyFrameDouble value="20" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:130"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="42" name="BounceRight" id="0:135"><KeyedObject objectId="0:130"><KeyedProperty property="y"><KeyFrameDouble value="20" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="6" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble value="20" frame="25" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="15" frame="33" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble value="20" frame="42"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:130"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="6.28319" frame="42"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="42" name="BounceLeft" id="0:136"><KeyedObject objectId="0:130"><KeyedProperty property="y"><KeyFrameDouble value="20" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="6" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble value="20" frame="25" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="15" frame="33" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble value="20" frame="42"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:130"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-6.28319" frame="42"/></KeyedProperty></KeyedObject></LinearAnimation>
+    </Artboard>
+
+    <Artboard x="0" y="160" defaultStateMachineId="0:156" viewModelId="0:60" styleId="0:162" width="340" height="200" name="Sticker" id="0:163">
+        <LayoutComponentStyle name="Artboard Style" id="0:162"/>
+        <Node x="170" y="100" name="Card" id="0:143">
+            <Shape name="Flap">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex id="0:148" x="152" y="74"/><StraightVertex id="0:149" x="152" y="74"/><StraightVertex id="0:150" x="152" y="74"/>
+                </PointsPath>
+                <Fill name="Fill"><SolidColor colorValue="FF9FABCF" name="Color"/></Fill>
+            </Shape>
+
+            <Text x="0" y="22" sizingValue="autoWidth" originX="0.5" originY="0.5" name="Name">
+                <TextStylePaint fontSize="51" fontAssetId="0:152" name="NameStyle" id="0:154">
+                    <Fill name="Fill"><SolidColor colorValue="FF25335C" name="Color"/></Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="0:154" text="belfy" name="Run"/>
+            </Text>
+            <Text x="0" y="-50" sizingValue="autoWidth" originX="0.5" originY="0.5" name="Top">
+                <TextStylePaint fontSize="24" fontAssetId="0:152" name="TopStyle" id="0:155">
+                    <Fill name="Fill"><SolidColor colorValue="FF141C33" name="Color"/></Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="0:155" text="hello my name is" name="Run"/>
+            </Text>
+            <Shape x="0" y="-50" name="Strip">
+                <Rectangle originX="0.5" originY="0.5" width="304" height="48" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+            </Shape>
+            <Shape name="Paper">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-152" y="-74"/><StraightVertex x="152" y="-74"/><StraightVertex id="0:144" x="152" y="74"/><StraightVertex id="0:145" x="152" y="74"/><StraightVertex x="-152" y="74"/>
+                </PointsPath>
+                <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+            </Shape>
+            <Shape x="10" y="10" name="Shadow">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-152" y="-74"/><StraightVertex x="152" y="-74"/><StraightVertex id="0:146" x="152" y="74"/><StraightVertex id="0:147" x="152" y="74"/><StraightVertex x="-152" y="74"/>
+                </PointsPath>
+                <Fill name="Fill"><SolidColor colorValue="73141C33" name="Color"/></Fill>
+            </Shape>
+        </Node>
+        <StateMachine name="Sticker" id="0:156">
+            <StateMachineLayer name="Held" id="0:157"><AnyState x="400" y="-120"/><ExitState x="600" y="-120"/><EntryState><StateTransition stateToId="0:160"/></EntryState><AnimationState x="200" animationId="0:158" id="0:160"><StateTransition stateToId="0:161" duration="200" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="true"/></TransitionViewModelCondition></StateTransition></AnimationState>
+            <AnimationState x="500" animationId="0:159" id="0:161"><StateTransition stateToId="0:160" duration="250" interpolationType="cubic" enableEarlyExit="true"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:61" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="false"/></TransitionViewModelCondition></StateTransition></AnimationState></StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="0:158"><KeyedObject objectId="0:143"><KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:144"><KeyedProperty property="y"><KeyFrameDouble value="74" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:145"><KeyedProperty property="x"><KeyFrameDouble value="152" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:146"><KeyedProperty property="y"><KeyFrameDouble value="74" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:147"><KeyedProperty property="x"><KeyFrameDouble value="152" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:148"><KeyedProperty property="x"><KeyFrameDouble value="152" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:149"><KeyedProperty property="y"><KeyFrameDouble value="74" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:150"><KeyedProperty property="x"><KeyFrameDouble value="152" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:150"><KeyedProperty property="y"><KeyFrameDouble value="74" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+        <LinearAnimation duration="1" name="Peeled" id="0:159"><KeyedObject objectId="0:143"><KeyedProperty property="rotation"><KeyFrameDouble value="0.05236" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:144"><KeyedProperty property="y"><KeyFrameDouble value="30" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:145"><KeyedProperty property="x"><KeyFrameDouble value="108" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:146"><KeyedProperty property="y"><KeyFrameDouble value="30" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:147"><KeyedProperty property="x"><KeyFrameDouble value="108" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:148"><KeyedProperty property="x"><KeyFrameDouble value="108" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:149"><KeyedProperty property="y"><KeyFrameDouble value="30" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:150"><KeyedProperty property="x"><KeyFrameDouble value="108" frame="0"/></KeyedProperty></KeyedObject><KeyedObject objectId="0:150"><KeyedProperty property="y"><KeyFrameDouble value="30" frame="0"/></KeyedProperty></KeyedObject></LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:62" name="Toy" id="0:60">
+        <ViewModelPropertyBoolean name="held" id="0:61"/>
+        <ViewModelInstance exports="true" name="Default" id="0:62">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:61"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ViewModel defaultInstanceId="0:72" name="BallToy" id="0:70">
+        <ViewModelPropertyBoolean name="held" id="0:73"/>
+        <ViewModelPropertyNumber name="spin" id="0:71"/>
+        <ViewModelInstance exports="true" name="Default" id="0:72">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:73"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:71"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <FontAsset file="JetBrainsMono.ttf" name="JetBrainsMono" id="0:152"/>
+</Rive>
