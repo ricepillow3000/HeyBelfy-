@@ -14,12 +14,13 @@ Belfy is a **concept**. Right now she lives in a simulator while we teach her to
 | `docs/workbook-draft-ideas.md` | Starter ideas for the founder workbook |
 | `docs/tickets.md` | What we're working on |
 | `sim/` | Digital Belfy: the Godot room and the Python learning gym ([how to run](sim/README.md)) |
+| `brand/` | The Belfy logo and the checks that keep it neat |
 | `site/` | The waitlist page |
 
 ## Run the checks
 
 ```bash
-python3 -m pytest docs/tests .github/scripts
+python3 -m pytest docs/tests brand/tests .github/scripts
 ```
 
 ```bash
