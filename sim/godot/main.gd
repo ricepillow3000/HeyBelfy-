@@ -1,7 +1,7 @@
 @tool
 extends Node3D
 # Builds the room from one Room Size slider, puts the camera above it,
-# and moves the nest when Belfy lands on it gently.
+# moves the nest when Belfy lands on it gently, and runs her pout meter and moods.
 
 const GOAL_RADIUS := 0.25
 const GENTLE_SPEED := 0.2
@@ -17,28 +17,74 @@ const NEST_MARGIN := 0.5
 @onready var belfy = $Belfy
 @onready var goal: Node3D = $Goal
 @onready var camera: Camera3D = $Camera
+@onready var you: Node3D = $You
+@onready var mood_label: Label = $HUD/Mood
+
+const NUDGE_EVERY := 2.0 # seconds between nudges while you look tired
+const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
+
+var state := {} # pout, forgive, last_hi (see BelfySave)
+var vibe := "" # "", "focused", "tired" or "frustrated": keys 1, 2, 3 stand in for your face
+var next_nudge := 0.0
 
 
 func _ready() -> void:
 	_build_room()
 	if not Engine.is_editor_hint():
 		_new_goal()
+		state = BelfySave.load_state(_now())
+		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
 
 
 func _physics_process(_dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	var close: bool = belfy.pos.distance_to(_goal_pos()) < GOAL_RADIUS
-	if close and belfy.vel.length() < GENTLE_SPEED:
+	if close and belfy.vel.length() < GENTLE_SPEED and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
 		_new_goal()
+	var where := BelfyMood.target_for(vibe, _pout())
+	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": _you_pos() + Vector2(0.7, 0.3), "nest": _goal_pos()}[where]
+	belfy.pout_turn = BelfyMood.turn_away(_pout()) if vibe == "" else 0.0
+	var near: bool = belfy.pos.distance_to(belfy.target) < 0.3
+	if near and vibe == "frustrated":
+		belfy.hug = 1.0 # keeps hugging while you look frustrated
+	if near and vibe == "tired" and _now() >= next_nudge:
+		belfy.nudge = 0.6
+		next_nudge = _now() + NUDGE_EVERY
+	var hmph := " (hmph)" if _pout() >= 80.0 or (_pout() >= 50.0 and vibe in ["tired", "frustrated"]) else ""
+	mood_label.text = "Belfy: %s%s   pout %d   you look: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away"]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
-		_new_goal()
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match event.keycode:
+		KEY_R:
+			_new_goal()
+		KEY_H: # say hi
+			var after := BelfyMood.say_hi(state.pout, state.forgive, _days_away())
+			state = {"pout": after.x, "forgive": after.y, "last_hi": _now()}
+			BelfySave.save_state(state)
+		KEY_T: # pretend a whole day went by without a hello
+			state.last_hi -= BelfySave.DAY
+			BelfySave.save_state(state)
+		KEY_1:
+			vibe = "focused"
+		KEY_2:
+			vibe = "tired"
+		KEY_3:
+			vibe = "frustrated"
+		KEY_0: # done studying
+			vibe = ""
+			belfy.joy = DONE_JOY
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not Engine.is_editor_hint():
+		BelfySave.save_state(state)
 
 
 func _build_room() -> void:
@@ -57,6 +103,7 @@ func _build_room() -> void:
 	belfy.pos = Vector2(s / 2, s / 2)
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
+	you.position = Vector3(s / 2, 0.01, -0.3)
 	var nest := _goal_pos().clampf(NEST_MARGIN, s - NEST_MARGIN)
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
 
@@ -68,3 +115,19 @@ func _goal_pos() -> Vector2:
 func _new_goal() -> void:
 	var far := room_size - NEST_MARGIN
 	goal.position = Vector3(randf_range(NEST_MARGIN, far), 0.01, -randf_range(NEST_MARGIN, far))
+
+
+func _you_pos() -> Vector2:
+	return Vector2(you.position.x, -you.position.z)
+
+
+func _now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+func _days_away() -> float:
+	return BelfySave.days_between(state.last_hi, _now())
+
+
+func _pout() -> float:
+	return BelfyMood.pout_after(state.pout, _days_away())
