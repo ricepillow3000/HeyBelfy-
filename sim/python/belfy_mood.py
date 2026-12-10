@@ -58,7 +58,7 @@ def load_state(text, now):
         if not isinstance(data, dict):
             raise ValueError("not an object")
         pout, forgive, last_hi = (_number(data, k) for k in ("pout", "forgive", "last_hi"))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError, RecursionError):
         return {"pout": 0.0, "forgive": FORGIVE_START, "last_hi": now}
     return {
         "pout": min(POUT_MAX, max(0.0, pout)),
