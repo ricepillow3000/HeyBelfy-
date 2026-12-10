@@ -40,7 +40,7 @@ def test_godot_room_has_the_mood_keys_and_you_marker():
     assert "BelfySave.load_state" in main and "BelfySave.save_state" in main, "load her mood on start, save it on hello and quit"
     assert '[node name="You"' in scene, "add a You marker (your desk spot) to main.tscn"
     assert '[node name="Mood" type="Label" parent="HUD"' in scene, "add a Mood label to the HUD"
-    help_text = re.search(r'^text = "(.*)"', scene.split('[node name="Help"', 1)[1], re.M).group(1)
+    help_text = re.search(r'^text = "([^"]*)"', scene.split('[node name="Help"', 1)[1], re.M).group(1)
     for key in ("H", "1", "2", "3", "0", "T"):
         assert re.search(rf"\b{key}:", help_text), f"the Help line should explain the {key} key"
     outside_step = re.sub(r"func step\(.*?(?=\nfunc |\Z)", "", belfy, flags=re.S)
