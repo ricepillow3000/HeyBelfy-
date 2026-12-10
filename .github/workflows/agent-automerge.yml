@@ -1,4 +1,4 @@
-# A ready claude/ PR squash-merges itself once its gate and every other check pass.
+# A ready john/ PR squash-merges itself once its gate and every other check pass.
 # No polling: merge looks once after the gate and again each time another workflow finishes.
 name: Agent auto-merge
 
@@ -18,7 +18,7 @@ jobs:
     name: automerge gate
     if: >-
       github.event_name == 'pull_request' &&
-      startsWith(github.head_ref, 'claude/') &&
+      startsWith(github.head_ref, 'john/') &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
@@ -68,7 +68,7 @@ jobs:
     if: >-
       !cancelled() && (
       (github.event_name == 'pull_request' && needs.gate.result == 'success') ||
-      (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'claude/')))
+      (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'john/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -99,10 +99,10 @@ jobs:
           fi
           found=$(gh pr list --repo "$GH_REPO" --head "$RUN_BRANCH" --state open \
                     --json number,isDraft,headRefName,headRepositoryOwner,headRefOid,baseRefName |
-                  jq -r --arg o "$OWNER" --arg s "$RUN_SHA" '.[] | select((.headRefName | startswith("claude/"))
+                  jq -r --arg o "$OWNER" --arg s "$RUN_SHA" '.[] | select((.headRefName | startswith("john/"))
                     and (.isDraft | not) and .headRepositoryOwner.login == $o and .headRefOid == $s)
                     | "pr=\(.number)\nsha=\(.headRefOid)\nbase=\(.baseRefName)"' | head -3)
-          if [ -z "$found" ]; then echo "::notice::no ready claude/ PR at this commit"; exit 0; fi
+          if [ -z "$found" ]; then echo "::notice::no ready john/ PR at this commit"; exit 0; fi
           echo "$found" >> "$GITHUB_OUTPUT"
 
       - name: Read every other check once
