@@ -50,7 +50,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 
 test('has both slogans and the three-tap alarm story', () => {
   assert.match(html, /An alarm clock you have to get out of bed to pet\./);
-  assert.match(html, /If you(’|')re still using your phone as an alarm clock, you(’|')re doing it wrong\./);
+  assert.match(html, /Still using your phone as an alarm clock\? Oops, try again! :\)/);
   assert.match(html, /3 times|three times/i);
 });
 
@@ -63,4 +63,10 @@ test('privacy line sits by the form', () => {
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
   assert.match(around.replace(/<[^>]+>/g, ''), /We only save your email and your answer\. Want off the list\? Email hello@heybelfy\.com\./);
+});
+
+test('every section shows up once (no doubled windows after a merge)', () => {
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.deepEqual(twice, [], 'an id appears twice, so a window got copied in twice: keep one');
 });
