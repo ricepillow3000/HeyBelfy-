@@ -14,6 +14,11 @@ var pos := Vector2(2, 2)
 var vel := Vector2.ZERO
 var heading := 0.0
 var time := 0.0
+var target := Vector2(2, 2) # where her mood wants her to be (set by main.gd)
+var hug := 0.0 # seconds of hug left
+var nudge := 0.0 # seconds of nudge left
+var joy := 0.0 # seconds of happy wiggle left
+var pout_turn := 0.0 # radians she turns away when tsundere (set by main.gd)
 
 @onready var fin_left: Node3D = $FinL
 @onready var fin_right: Node3D = $FinR
@@ -25,7 +30,25 @@ func _physics_process(dt: float) -> void:
 	var turn := Input.get_axis("ui_right", "ui_left") + float(Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_D))
 	var push := float(Input.is_key_pressed(KEY_W) or Input.is_action_pressed("ui_up")) \
 		- float(Input.is_key_pressed(KEY_S) or Input.is_action_pressed("ui_down"))
+	if push == 0.0 and turn == 0.0: # nobody is flying her, so she follows her mood
+		var drive := steer_to(target)
+		push = drive.x
+		turn = drive.y
+	hug = maxf(0.0, hug - dt)
+	nudge = maxf(0.0, nudge - dt)
+	joy = maxf(0.0, joy - dt)
 	step(push, clampf(turn, -1, 1), dt)
+
+
+func steer_to(t: Vector2) -> Vector2:
+	var to := t - pos
+	if to.length() < 0.15:
+		return Vector2.ZERO # close enough, drag lets her settle
+	var off := wrapf(to.angle() - heading, -PI, PI)
+	var push := 1.0 if absf(off) < 0.8 else 0.0
+	if to.length() < 0.5:
+		push *= 0.4 # slow down near the spot so she arrives gently
+	return Vector2(push, clampf(off * 2.0, -1.0, 1.0))
 
 
 func step(push: float, turn: float, dt: float) -> void:
@@ -43,8 +66,12 @@ func step(push: float, turn: float, dt: float) -> void:
 
 func _show(dt: float) -> void:
 	time += dt
-	position = Vector3(pos.x, 0.25 + 0.03 * sin(time * 2.0), -pos.y) # gentle bob
-	rotation.y = heading
-	var wiggle := 0.3 + 2.0 * vel.length()
-	fin_left.rotation.x = 0.5 * wiggle * sin(time * 6.0)
-	fin_right.rotation.x = -0.5 * wiggle * sin(time * 6.0)
+	var bump := Vector2.from_angle(heading) * 0.06 * sin(nudge * 10.0) # nudge: little bumps forward
+	position = Vector3(pos.x + bump.x, 0.25 + 0.03 * sin(time * 2.0), -(pos.y + bump.y)) # gentle bob
+	rotation.y = heading + pout_turn + 0.25 * sin(time * 18.0) * minf(joy, 1.0)
+	var squish := 0.1 * minf(hug, 1.0) # hug: a soft squish
+	scale = Vector3(1.0 + squish, 1.0 - squish, 1.0 + squish)
+	var wiggle := 0.3 + 2.0 * vel.length() + 2.0 * minf(joy, 1.0)
+	var hug_wrap := 1.2 * minf(hug, 1.0) # hug: fins wrap forward
+	fin_left.rotation.x = 0.5 * wiggle * sin(time * 6.0) + hug_wrap
+	fin_right.rotation.x = -0.5 * wiggle * sin(time * 6.0) - hug_wrap

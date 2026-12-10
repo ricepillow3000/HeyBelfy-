@@ -49,8 +49,14 @@ want the small CPU-only one, install it first with
 
 1. Download Godot 4.7 (the normal one, not .NET; we use 4.7.2) from https://godotengine.org/download
 2. Open Godot, press Import, pick `sim/godot/project.godot`, then press the Play button.
-3. Fly her: W / Up = forward, S / Down = back, A / Left = turn left, D / Right = turn right.
-   Land gently on the green nest. R moves the nest.
+3. Belfy drives herself now and follows her mood. Hold W / A / S / D (or the arrows) to fly her
+   yourself; let go and she goes back to her mood. R moves the green nest. The pink circle is you.
+   Mood keys (HB-24, keys stand in for your face until the webcam step):
+   - H = say hi (her pout goes down)
+   - 1 = you look focused (she floats by your desk), 2 = tired (she nudges you), 3 = frustrated (she hugs you)
+   - 0 = done studying (happy wiggle)
+   - T = pretend a day went by without a hello (her pout goes up 12)
+   Her mood is saved in a small file on your computer only.
 4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
    The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
 
