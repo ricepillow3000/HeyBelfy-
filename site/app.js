@@ -40,6 +40,8 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
 const drag = (win) => {
   const handle = win.querySelector('.window-bar') || win;
   handle.addEventListener('pointerdown', (down) => {
@@ -48,7 +50,6 @@ const drag = (win) => {
     const dy0 = parseFloat(win.style.getPropertyValue('--dy')) || 0;
     const box = win.getBoundingClientRect();
     const desk = win.closest('.desk').getBoundingClientRect();
-    const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     handle.setPointerCapture(down.pointerId);
     win.classList.add('lifted');
     const move = (e) => {
@@ -72,6 +73,79 @@ const drag = (win) => {
 };
 document.querySelectorAll('.float').forEach(drag);
 
+const page = document.documentElement;
+const centre = (stick) => {
+  const box = stick.getBoundingClientRect();
+  return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
+};
+const settle = (stick, x, y) => {
+  const box = stick.getBoundingClientRect();
+  const art = stick.querySelector('canvas')?.getBoundingClientRect() ?? box;
+  const cx = keep(x, box.width / 2 + box.left - art.left, page.clientWidth - box.width / 2 - (art.left + art.width - box.left - box.width));
+  const cy = keep(y, box.height / 2 + box.top - art.top, page.scrollHeight - box.height / 2 - (art.top + art.height - box.top - box.height));
+  stick.style.inset = `${cy - stick.offsetHeight / 2}px auto auto ${cx - stick.offsetWidth / 2}px`;
+};
+addEventListener('resize', () => {
+  for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) settle(stick, ...centre(stick));
+});
+
+const grab = (stick) => {
+  let rig = null;
+  let hold = null;
+  let ripped = false;
+  const lift = (at) => {
+    const [x, y] = centre(stick);
+    if (!stick.popover) {
+      stick.popover = 'manual';
+      stick.showPopover();
+    }
+    hold.drag = [at.clientX + scrollX - x, at.clientY + scrollY - y];
+    settle(stick, x, y);
+    stick.classList.add('lifted');
+    if (rig) rig.carried.value = true;
+  };
+  const end = (e) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    if (hold.drag) {
+      stick.classList.remove('lifted');
+      ripped = false;
+      if (rig) {
+        rig.carried.value = false;
+        rig.retape.trigger();
+      }
+    }
+    hold = null;
+  };
+  stick.addEventListener('pointerdown', (down) => {
+    if (down.button || hold) return;
+    stick.setPointerCapture(down.pointerId);
+    hold = { id: down.pointerId, x: down.clientX, y: down.clientY, at: down, drag: null };
+  });
+  stick.addEventListener('pointermove', (e) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    hold.at = e;
+    if (hold.drag) settle(stick, e.clientX + scrollX - hold.drag[0], e.clientY + scrollY - hold.drag[1]);
+    else if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= 8 && (e.pointerType !== 'touch' || Math.abs(e.clientX - hold.x) >= Math.abs(e.clientY - hold.y))) {
+      if (!rig || ripped) lift(e);
+      else if (!hold.tugged) {
+        hold.tugged = true;
+        rig.side.value = e.clientX < hold.x ? -1 : 1;
+        rig.tug.trigger();
+      }
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, end);
+  stick.addEventListener('contextmenu', (e) => e.preventDefault());
+  return (next) => {
+    rig = next;
+    return () => {
+      ripped = true;
+      if (hold && !hold.drag) lift(hold.at);
+    };
+  };
+};
+const clips = [...document.querySelectorAll('img.clip')].map((clip) => [clip, grab(clip.parentElement)]);
+
 const hero = document.querySelector('.win-logo');
 const heroLogo = hero.querySelector('.logo-body > svg');
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
@@ -92,11 +166,12 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
           piece.resizeToCanvas();
         };
         canvas.hidden = false;
+        ready?.(piece);
         fit();
         new ResizeObserver(fit).observe(canvas);
-        ready(piece);
       },
     });
+    return piece;
   };
   const startRive = () => {
     const player = document.createElement('script');
@@ -137,6 +212,49 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
           }
         });
       }
+
+      const scraps = [];
+      fetch('rive/clippings.riv').then((res) => res.arrayBuffer()).then((buffer) => {
+        for (const [clip, arm] of clips) {
+          const stick = clip.parentElement;
+          const name = clip.getAttribute('src').slice(9, -4).replace(/(^|-)./g, (m) => m.slice(-1).toUpperCase());
+          const canvas = document.createElement('canvas');
+          play(clip, canvas, { buffer, artboard: name, stateMachine: 'Clipping' }, (piece) => {
+            const { maxX: w, maxY: h } = piece.bounds;
+            Object.assign(canvas.style, {
+              width: `${(w / 332) * 100}%`,
+              aspectRatio: `${w} / ${h}`,
+              translate: `${((-(w - 332) / 2) / w) * 100}% ${(-70 / h) * 100}%`,
+            });
+            stick.classList.add('rive-on');
+            const model = piece.viewModelInstance;
+            const rip = arm({ tug: model.trigger('tug'), retape: model.trigger('retape'), carried: model.boolean('carried'), side: model.number('side') });
+            piece.on(rive.EventType.RiveEvent, (e) => {
+              if (e.data.name !== 'ripped') return;
+              const box = canvas.getBoundingClientRect();
+              const k = canvas.offsetWidth / w;
+              const rotate = getComputedStyle(stick).rotate;
+              const turn = ((parseFloat(rotate) || 0) * Math.PI) / 180;
+              const [vx, vy] = [(211 - w / 2) * k, (50 - h / 2) * k];
+              const scrap = document.createElement('canvas');
+              scrap.className = 'scrap';
+              Object.assign(scrap.style, {
+                inset: `${box.top + box.height / 2 + scrollY + vx * Math.sin(turn) + vy * Math.cos(turn) - 28 * k}px auto auto ${box.left + box.width / 2 + scrollX + vx * Math.cos(turn) - vy * Math.sin(turn) - 60 * k}px`,
+                width: `${120 * k}px`,
+                height: `${56 * k}px`,
+                rotate,
+              });
+              scraps.push([play(document.body.lastElementChild, scrap, { buffer, artboard: 'Scrap', stateMachine: 'Scrap', autoBind: false }), scrap]);
+              if (scraps.length > 6) {
+                const [old, oldCanvas] = scraps.shift();
+                old.cleanup();
+                oldCanvas.remove();
+              }
+              rip();
+            });
+          });
+        }
+      });
     };
     document.head.append(player);
   };
