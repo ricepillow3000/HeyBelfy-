@@ -18,7 +18,7 @@ var target := Vector2(2, 2) # where her mood wants her to be (set by main.gd)
 var hug := 0.0 # seconds of hug left
 var nudge := 0.0 # seconds of nudge left
 var joy := 0.0 # seconds of happy wiggle left
-var pouty := false # very tsundere: she turns her face away a little
+var pout_turn := 0.0 # radians she turns away when tsundere (set by main.gd)
 
 @onready var fin_left: Node3D = $FinL
 @onready var fin_right: Node3D = $FinR
@@ -68,10 +68,10 @@ func _show(dt: float) -> void:
 	time += dt
 	var bump := Vector2.from_angle(heading) * 0.06 * sin(nudge * 10.0) # nudge: little bumps forward
 	position = Vector3(pos.x + bump.x, 0.25 + 0.03 * sin(time * 2.0), -(pos.y + bump.y)) # gentle bob
-	rotation.y = heading + (0.6 if pouty else 0.0) + 0.25 * sin(time * 18.0) * minf(joy, 1.0)
+	rotation.y = heading + pout_turn + 0.25 * sin(time * 18.0) * minf(joy, 1.0)
 	var squish := 0.1 * minf(hug, 1.0) # hug: a soft squish
 	scale = Vector3(1.0 + squish, 1.0 - squish, 1.0 + squish)
 	var wiggle := 0.3 + 2.0 * vel.length() + 2.0 * minf(joy, 1.0)
-	var wrap := 1.2 * minf(hug, 1.0) # hug: fins wrap forward
-	fin_left.rotation.x = 0.5 * wiggle * sin(time * 6.0) + wrap
-	fin_right.rotation.x = -0.5 * wiggle * sin(time * 6.0) - wrap
+	var hug_wrap := 1.2 * minf(hug, 1.0) # hug: fins wrap forward
+	fin_left.rotation.x = 0.5 * wiggle * sin(time * 6.0) + hug_wrap
+	fin_right.rotation.x = -0.5 * wiggle * sin(time * 6.0) - hug_wrap

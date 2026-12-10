@@ -34,7 +34,16 @@ def target_for(vibe, pout):
         return "you"
     if vibe == "focused":
         return "desk"
-    return "nest" if pout >= 50.0 else "you"
+    return "nest" if 50.0 <= pout < 80.0 else "you"
+
+
+def turn_away(pout):
+    """How far (radians) she turns her face away: a peek at a little tsundere, more at very, none at max (she comes over)."""
+    if 20.0 <= pout < 50.0:
+        return 0.3
+    if 50.0 <= pout < 80.0:
+        return 0.6
+    return 0.0
 
 
 DAY = 86400.0

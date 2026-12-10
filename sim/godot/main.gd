@@ -33,6 +33,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		_new_goal()
 		state = BelfySave.load_state(_now())
+		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
 
 
 func _physics_process(_dt: float) -> void:
@@ -44,14 +45,14 @@ func _physics_process(_dt: float) -> void:
 		_new_goal()
 	var where := BelfyMood.target_for(vibe, _pout())
 	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": _you_pos() + Vector2(0.7, 0.3), "nest": _goal_pos()}[where]
-	belfy.pouty = vibe == "" and _pout() >= 50.0
+	belfy.pout_turn = BelfyMood.turn_away(_pout()) if vibe == "" else 0.0
 	var near: bool = belfy.pos.distance_to(belfy.target) < 0.3
 	if near and vibe == "frustrated":
 		belfy.hug = 1.0 # keeps hugging while you look frustrated
 	if near and vibe == "tired" and _now() >= next_nudge:
 		belfy.nudge = 0.6
 		next_nudge = _now() + NUDGE_EVERY
-	var hmph := " (hmph)" if _pout() >= 50.0 and vibe in ["tired", "frustrated"] else ""
+	var hmph := " (hmph)" if _pout() >= 80.0 or (_pout() >= 50.0 and vibe in ["tired", "frustrated"]) else ""
 	mood_label.text = "Belfy: %s%s   pout %d   you look: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away"]
 
 

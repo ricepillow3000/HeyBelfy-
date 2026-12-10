@@ -36,4 +36,13 @@ static func target_for(vibe: String, pout: float) -> String:
 		return "you"
 	if vibe == "focused":
 		return "desk"
-	return "nest" if pout >= 50.0 else "you"
+	return "nest" if pout >= 50.0 and pout < 80.0 else "you"
+
+
+static func turn_away(pout: float) -> float:
+	# A peek away at a little tsundere, more at very, none at max (she comes over).
+	if pout >= 20.0 and pout < 50.0:
+		return 0.3
+	if pout >= 50.0 and pout < 80.0:
+		return 0.6
+	return 0.0
