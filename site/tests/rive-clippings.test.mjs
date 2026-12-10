@@ -59,9 +59,10 @@ test('a carried clipping can go anywhere: it takes the whole page, with the popo
 
 test('the picture and css tape step aside once the artboard draws its own, and a lifted clipping with no animation still looks lifted', () => {
   assert.match(css, /\.stick\.rive-on::before\{[^}]*display:none/, 'the artboard draws its own tape');
-  assert.match(css, /\.stick\.rive-on\{[^}]*filter:none/, 'the artboard draws its own shadow');
+  assert.match(css, /\.stick\.rive-on\{[^}]*scale:1[;}]/, 'the artboard carries its own 1.06 scale, so the css one steps aside');
   assert.match(css, /\.stick\.rive-on \.clip\{[^}]*opacity:0/, 'the picture stays as the hit area but is not drawn twice');
-  assert.match(rule('.stick.lifted'), /filter:drop-shadow/, 'lifted is a bigger shadow, with no motion');
+  assert.match(rule('.stick.lifted'), /scale:1\.06(;|$)/, 'lifted is a static 1.06 scale, the same as the carried animation, with no motion');
+  assert.doesNotMatch(rule('.stick.lifted'), /shadow|transition|animation/, 'lifted has no shadow and no motion');
   assert.match(rule('.stick canvas'), /pointer-events:none/, 'the big transparent canvas never blocks the page under it');
   assert.match(rule('canvas.scrap'), /pointer-events:none/, 'a scrap never blocks the page either');
 });

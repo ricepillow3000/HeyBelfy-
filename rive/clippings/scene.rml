@@ -80,11 +80,6 @@
 
                     <Node y="134.5" name="Lift" id="1:15">
                         <Image assetId="0:51" name="Clipping"/>
-                        <!-- hard offset shadow like the page's, ink at 40% -->
-                        <Shape x="4" y="5" name="Shadow" id="1:16">
-                            <Rectangle originX="0.5" originY="0.5" width="316" height="253" name="Path"/>
-                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
-                        </Shape>
                     </Node>
                 </Node>
             </Node>
@@ -229,10 +224,6 @@
                 <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="1:16">
-                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
-                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="1:13">
                 <KeyedProperty property="opacity"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
                 <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
@@ -366,18 +357,6 @@
                     <KeyFrameDouble value="1.06" frame="15"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="1:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="10" frame="15"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="13" frame="15"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
         <!-- free: dropped back flat, no tape, the scrap still there -->
@@ -401,19 +380,9 @@
                 </KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="1:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="18"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="18"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
-        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <!-- carried: lifted 1.06x, swaying like paper in the air -->
         <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="1:35">
             <KeyedObject objectId="1:11">
                 <KeyedProperty property="rotation">
@@ -435,16 +404,6 @@
                 <KeyedProperty property="rotation">
                     <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="-0.035" frame="40"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="1:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="9" frame="40"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="40"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -494,18 +453,6 @@
                     <KeyFrameDouble value="1" frame="22"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="1:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="16"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="16"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
     </Artboard>
 
@@ -548,11 +495,6 @@
                             <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="FF141C33" name="Color"/></Stroke>
                         </Shape>
                         <Image assetId="0:52" name="Clipping"/>
-                        <!-- hard offset shadow like the page's, ink at 40% -->
-                        <Shape x="4" y="5" name="Shadow" id="2:16">
-                            <Rectangle originX="0.5" originY="0.5" width="316" height="335" name="Path"/>
-                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
-                        </Shape>
                     </Node>
                 </Node>
             </Node>
@@ -697,10 +639,6 @@
                 <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="2:16">
-                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
-                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="2:13">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="1" frame="0"/>
@@ -829,18 +767,6 @@
                     <KeyFrameDouble value="1.06" frame="15"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="2:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="10" frame="15"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="13" frame="15"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
         <!-- free: dropped back flat, no pin, the hole still there -->
@@ -864,19 +790,9 @@
                 </KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="2:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="18"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="18"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
-        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <!-- carried: lifted 1.06x, swaying like paper in the air -->
         <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="2:35">
             <KeyedObject objectId="2:11">
                 <KeyedProperty property="rotation">
@@ -898,16 +814,6 @@
                 <KeyedProperty property="rotation">
                     <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="-0.035" frame="40"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="2:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="9" frame="40"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="40"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -951,18 +857,6 @@
                     <KeyFrameDouble value="0.94" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
                     <KeyFrameDouble value="1.025" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="1" frame="22"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="2:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="16"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="16"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1045,11 +939,6 @@
 
                     <Node y="86" name="Lift" id="3:15">
                         <Image assetId="0:53" name="Clipping"/>
-                        <!-- hard offset shadow like the page's, ink at 40% -->
-                        <Shape x="4" y="5" name="Shadow" id="3:16">
-                            <Rectangle originX="0.5" originY="0.5" width="316" height="156" name="Path"/>
-                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
-                        </Shape>
                     </Node>
                 </Node>
             </Node>
@@ -1194,10 +1083,6 @@
                 <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:16">
-                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
-                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="3:13">
                 <KeyedProperty property="opacity"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
                 <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
@@ -1331,18 +1216,6 @@
                     <KeyFrameDouble value="1.06" frame="15"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="10" frame="15"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="13" frame="15"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
         <!-- free: dropped back flat, no tape, the scrap still there -->
@@ -1366,19 +1239,9 @@
                 </KeyedProperty>
                 <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="18"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="18"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
 
-        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <!-- carried: lifted 1.06x, swaying like paper in the air -->
         <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="3:35">
             <KeyedObject objectId="3:11">
                 <KeyedProperty property="rotation">
@@ -1400,16 +1263,6 @@
                 <KeyedProperty property="rotation">
                     <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="-0.035" frame="40"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="3:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="9" frame="40"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="12" frame="40"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1457,18 +1310,6 @@
                     <KeyFrameDouble value="0.94" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
                     <KeyFrameDouble value="1.025" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="1" frame="22"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="3:16">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="4" frame="16"/>
-                </KeyedProperty>
-                <KeyedProperty property="y">
-                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="5" frame="16"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>

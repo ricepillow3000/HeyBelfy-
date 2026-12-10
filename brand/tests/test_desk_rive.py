@@ -208,3 +208,8 @@ def test_toy_keyframes_move_the_right_way():
     assert math.isclose(left[-1][1], -2 * math.pi, abs_tol=0.001), "bounce left turns one full turn the other way"
     tilt = _keys("Sticker", "Peeled", "rotation")[0][1][0][1]
     assert math.isclose(tilt, math.radians(3), abs_tol=0.001), f"the sticker tilts 3 degrees when peeled, found {tilt}"
+
+
+def test_desk_sticker_casts_no_drawn_shadow():
+    names = [n.get("name") for n in TREE.iter("Shape")]
+    assert "Shadow" not in names, "the sticker still draws a Shadow shape"

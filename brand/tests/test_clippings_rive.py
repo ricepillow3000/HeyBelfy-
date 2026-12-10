@@ -185,3 +185,8 @@ def test_clippings_agent_notes_say_no_login():
     assert notes.exists(), "keep rive/clippings/CLAUDE.md, it tells helpers never to log in"
     text = notes.read_text(encoding="utf-8")
     assert "never run `rive login`" in text and "illustrate" in text, "rive/clippings/CLAUDE.md must say never run `rive login`, publish, push or illustrate"
+
+
+def test_clippings_cast_no_drawn_shadow():
+    names = [n.get("name") for n in _root().iter("Shape")]
+    assert "Shadow" not in names, f"a clipping still draws a Shadow shape ({names.count('Shadow')} found)"

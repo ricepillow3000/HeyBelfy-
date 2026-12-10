@@ -159,3 +159,21 @@ test('the desk has a retro pixel dot grid like heyclicky, drawn by us in Belfy b
     assert.ok(ratio(inkLum, lum(c)) >= 3.5, `a dot is a 3 pixel texture under the text, not its background: ink still stays 3.5:1 or better on a ${d.hex} dot`);
   }
 });
+
+test('nothing on the desk casts a shadow: windows, clippings, seals, toys and the sticker keep their bevels and nothing else', () => {
+  for (const sel of ['.window', '.float.lifted', '.stick', '.stick.lifted', '.px-seal', '.toy', '.sticker']) {
+    const exact = new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'gm');
+    const bodies = [...css.matchAll(exact)].map((m) => m[2]);
+    assert.ok(bodies.length > 0, `${sel} should still have a rule`);
+    for (const body of bodies) {
+      assert.doesNotMatch(body, /drop-shadow/, `${sel} has a drop-shadow filter: ${body}`);
+      const shadows = (body.match(/box-shadow:([^;}]*)/) || [])[1] || '';
+      const outer = shadows.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && !x.startsWith('inset'));
+      assert.deepEqual(outer, [], `${sel} has an outer box-shadow: ${outer.join(' | ')}`);
+    }
+  }
+});
+
+test('a Rive clipping never scales twice: the rive-on scale reset comes after the lifted scale', () => {
+  assert.ok(css.indexOf('.stick.rive-on{scale:1}') > css.indexOf('.stick.lifted{'), '.stick.rive-on{scale:1} must come after .stick.lifted, or a lifted Rive clipping grows to about 1.12');
+});
