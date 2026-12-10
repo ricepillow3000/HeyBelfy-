@@ -70,3 +70,37 @@ for (const win of document.querySelectorAll('.float')) {
     handle.addEventListener('lostpointercapture', end);
   });
 }
+
+const hero = document.querySelector('.win-logo');
+const heroLogo = hero.querySelector('.logo-body > svg');
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const startBelfy = () => {
+    const player = document.createElement('script');
+    player.src = 'vendor/rive/rive.js';
+    player.onload = () => {
+      rive.RuntimeLoader.setWasmUrl('vendor/rive/rive.wasm');
+      rive.RuntimeLoader.setWasmFallbackUrl(null);
+      const canvas = document.createElement('canvas');
+      canvas.hidden = true;
+      canvas.setAttribute('aria-hidden', 'true');
+      heroLogo.after(canvas);
+      const belfy = new rive.Rive({
+        src: 'rive/belfy.riv',
+        canvas,
+        autoplay: true,
+        autoBind: true,
+        isTouchScrollEnabled: true,
+        stateMachine: 'Belfy',
+        onLoad: () => {
+          canvas.hidden = false;
+          hero.classList.add('rive-on');
+          belfy.resizeDrawingSurfaceToCanvas();
+          new ResizeObserver(() => belfy.resizeDrawingSurfaceToCanvas()).observe(canvas);
+        },
+      });
+    };
+    document.head.append(player);
+  };
+  if (document.readyState === 'complete') startBelfy();
+  else addEventListener('load', startBelfy);
+}
