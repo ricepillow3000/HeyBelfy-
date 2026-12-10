@@ -1,0 +1,1583 @@
+<Rive version="1" kind="fragment">
+    <!-- the three newspaper clippings as toys: tug them 3 times to rip the tape, carry them, retape them.
+         The page drives each artboard through the Clipping view model (tug, carried, retape, side)
+         and listens for the ripped event. -->
+    <Artboard defaultStateMachineId="1:7" viewModelId="0:60" styleId="1:5" x="0" y="0" width="420" height="409" name="HarpPup" id="1:2">
+        <LayoutComponentStyle name="Artboard Style" id="1:5"/>
+
+        <!-- the page listens for this one: the third tug tore the tape -->
+        <Event name="ripped" id="1:50"/>
+
+        <!-- everything hangs from the tape spot, 210,70. Lean flips for the pull side,
+             Wobble swings, Unflip puts the picture back the right way round -->
+        <Node x="210" y="70" name="Lean" id="1:10">
+            <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+            <Node name="Wobble" id="1:11">
+                <Node name="Unflip" id="1:12">
+                    <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+
+                    <Node y="1" name="Tape" id="1:13">
+                        <Shape name="Strip">
+                            <PointsPath isClosed="true" name="Path">
+                                <StraightVertex x="-56" y="-16"/>
+                                <StraightVertex x="-49.3" y="-19"/>
+                                <StraightVertex x="-42.6" y="-15.2"/>
+                                <StraightVertex x="-35.8" y="-19"/>
+                                <StraightVertex x="35.8" y="-19"/>
+                                <StraightVertex x="42.6" y="-14.4"/>
+                                <StraightVertex x="49.3" y="-19"/>
+                                <StraightVertex x="56" y="-15.2"/>
+                                <StraightVertex x="56" y="16"/>
+                                <StraightVertex x="49.3" y="19"/>
+                                <StraightVertex x="42.6" y="15.2"/>
+                                <StraightVertex x="35.8" y="19"/>
+                                <StraightVertex x="-35.8" y="19"/>
+                                <StraightVertex x="-42.6" y="14.4"/>
+                                <StraightVertex x="-49.3" y="19"/>
+                                <StraightVertex x="-56" y="15.2"/>
+                            </PointsPath>
+                            <Fill name="Fill"><SolidColor colorValue="B8FF9DB8" name="Color"/></Fill>
+                        </Shape>
+                        <Node opacity="0" name="Crease" id="1:14">
+                            <Shape x="-14" name="CreaseDark">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="-3" y="-19"/>
+                                    <StraightVertex x="3" y="-6"/>
+                                    <StraightVertex x="-4" y="6"/>
+                                    <StraightVertex x="2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="66141C33" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="-12.5" name="CreaseLight">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="-3" y="-19"/>
+                                    <StraightVertex x="3" y="-6"/>
+                                    <StraightVertex x="-4" y="6"/>
+                                    <StraightVertex x="2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="CCFFFFFF" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="20" name="CreaseDark2">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="2" y="-19"/>
+                                    <StraightVertex x="-3" y="-4"/>
+                                    <StraightVertex x="3" y="8"/>
+                                    <StraightVertex x="-2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="66141C33" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="21.5" name="CreaseLight2">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="2" y="-19"/>
+                                    <StraightVertex x="-3" y="-4"/>
+                                    <StraightVertex x="3" y="8"/>
+                                    <StraightVertex x="-2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="CCFFFFFF" name="Color"/></Stroke>
+                            </Shape>
+                        </Node>
+                    </Node>
+
+                    <Node y="134.5" name="Lift" id="1:15">
+                        <Image assetId="0:51" name="Clipping"/>
+                        <!-- hard offset shadow like the page's, ink at 40% -->
+                        <Shape x="4" y="5" name="Shadow" id="1:16">
+                            <Rectangle originX="0.5" originY="0.5" width="316" height="253" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
+                        </Shape>
+                    </Node>
+                </Node>
+            </Node>
+        </Node>
+
+        <StateMachine name="Clipping" id="1:7">
+            <StateMachineLayer name="Main" id="1:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="1:40"/></EntryState>
+
+                <!-- perfectly still until the first tug -->
+                <AnimationState x="200" animationId="1:30" id="1:40">
+                    <StateTransition stateToId="1:41" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 1 -->
+                <AnimationState x="400" animationId="1:31" id="1:41">
+                    <StateTransition stateToId="1:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:42" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 2 -->
+                <AnimationState x="600" animationId="1:32" id="1:42">
+                    <StateTransition stateToId="1:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:43" duration="60" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 3: the rip. Carried wins if the page is already dragging -->
+                <AnimationState x="800" animationId="1:33" id="1:43">
+                    <StateMachineFireEvent eventId="1:50" occursValue="atStart"/>
+                    <StateTransition stateToId="1:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:44" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+
+                <!-- loose and flat on the desk, waiting to be picked up or retaped -->
+                <AnimationState x="1000" animationId="1:34" id="1:44">
+                    <StateTransition stateToId="1:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- carried: lifted and swaying -->
+                <AnimationState x="1000" y="160" animationId="1:35" id="1:46">
+                    <StateTransition stateToId="1:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:44" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- retape: new tape slaps on, then back to Stuck with the tug count at zero -->
+                <AnimationState x="400" y="200" animationId="1:36" id="1:47">
+                    <StateTransition stateToId="1:40" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- rest pose: the one everything returns to -->
+        <LinearAnimation duration="1" name="Stuck" id="1:30">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="134.5" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:16">
+                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 1: pulled toward the drag and springing back in 0.35s, tape stretches a little and creases -->
+        <LinearAnimation duration="21" name="Tug1" id="1:31">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.035" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="7" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.5" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.5" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 2: harder pull, more stretch, deeper creases -->
+        <LinearAnimation duration="21" name="Tug2" id="1:32">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.055" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="11" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-4" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.3" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.97" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.9" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0.5" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 3: the tape snaps, a torn scrap stays, the clipping jumps free -->
+        <LinearAnimation duration="30" name="Ripped" id="1:33">
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="3"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.5" frame="3"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.3" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.55" frame="3"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="3"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.03" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="134.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="120.5" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="126.5" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="10" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="13" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- free: dropped back flat, no tape, the scrap still there -->
+        <LinearAnimation duration="18" name="Free" id="1:34">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="126.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1.2"/></KeyFrameDouble>
+                    <KeyFrameDouble value="134.5" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="18"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="1:35">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.45" y1="0" x2="0.55" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-3" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="125.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="129.5" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.035" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="9" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- retape: a fresh strip drops in and slaps down, the clipping squashes then settles -->
+        <LinearAnimation duration="24" name="Retape" id="1:36">
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-28" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="16"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.3" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.65" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="134.5" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.045" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.99" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.025" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="16"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <Artboard defaultStateMachineId="2:7" viewModelId="0:60" styleId="2:5" x="500" y="0" width="420" height="491" name="Swim" id="2:2">
+        <LayoutComponentStyle name="Artboard Style" id="2:5"/>
+
+        <!-- the page listens for this one: the third tug pulled the pin out -->
+        <Event name="ripped" id="2:50"/>
+
+        <!-- everything hangs from the tape spot, 210,70. Lean flips for the pull side,
+             Wobble swings, Unflip puts the picture back the right way round -->
+        <Node x="210" y="70" name="Lean" id="2:10">
+            <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+            <Node name="Wobble" id="2:11">
+                <Node name="Unflip" id="2:12">
+                    <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+
+                    <!-- a pixel pin like the page's, pops out on the rip -->
+                    <Node y="11" name="Pin" id="2:13">
+                        <Shape x="-7" y="-7" name="PinShine">
+                            <Rectangle originX="0.5" originY="0.5" width="9" height="9" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                        </Shape>
+                        <Shape x="7" y="7" name="PinShade">
+                            <Rectangle originX="0.5" originY="0.5" width="14" height="14" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
+                        </Shape>
+                        <Shape name="PinBody">
+                            <Rectangle originX="0.5" originY="0.5" width="30" height="30" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                            <Stroke thickness="2.5" name="Stroke"><SolidColor colorValue="FF141C33" name="Color"/></Stroke>
+                        </Shape>
+                    </Node>
+
+                    <Node y="175.5" name="Lift" id="2:15">
+                        <!-- the pin hole, shows once the pin is gone -->
+                        <Shape y="-164.5" opacity="0" name="Hole" id="2:17">
+                            <Ellipse originX="0.5" originY="0.5" width="10" height="10" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="FF9FABCF" name="Color"/></Fill>
+                            <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="FF141C33" name="Color"/></Stroke>
+                        </Shape>
+                        <Image assetId="0:52" name="Clipping"/>
+                        <!-- hard offset shadow like the page's, ink at 40% -->
+                        <Shape x="4" y="5" name="Shadow" id="2:16">
+                            <Rectangle originX="0.5" originY="0.5" width="316" height="335" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
+                        </Shape>
+                    </Node>
+                </Node>
+            </Node>
+        </Node>
+
+        <StateMachine name="Clipping" id="2:7">
+            <StateMachineLayer name="Main" id="2:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="2:40"/></EntryState>
+
+                <!-- perfectly still until the first tug -->
+                <AnimationState x="200" animationId="2:30" id="2:40">
+                    <StateTransition stateToId="2:41" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 1 -->
+                <AnimationState x="400" animationId="2:31" id="2:41">
+                    <StateTransition stateToId="2:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:42" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 2 -->
+                <AnimationState x="600" animationId="2:32" id="2:42">
+                    <StateTransition stateToId="2:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:43" duration="60" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 3: the rip. Carried wins if the page is already dragging -->
+                <AnimationState x="800" animationId="2:33" id="2:43">
+                    <StateMachineFireEvent eventId="2:50" occursValue="atStart"/>
+                    <StateTransition stateToId="2:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:44" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+
+                <!-- loose and flat on the desk, waiting to be picked up or retaped -->
+                <AnimationState x="1000" animationId="2:34" id="2:44">
+                    <StateTransition stateToId="2:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- carried: lifted and swaying -->
+                <AnimationState x="1000" y="160" animationId="2:35" id="2:46">
+                    <StateTransition stateToId="2:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:44" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- retape: new pin pushes in, then back to Stuck with the tug count at zero -->
+                <AnimationState x="400" y="200" animationId="2:36" id="2:47">
+                    <StateTransition stateToId="2:40" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- rest pose: the one everything returns to -->
+        <LinearAnimation duration="1" name="Stuck" id="2:30">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="175.5" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:16">
+                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="11" frame="0"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:17">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 1: pulled toward the drag and springing back in 0.35s, the pin lifts a little -->
+        <LinearAnimation duration="21" name="Tug1" id="2:31">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.035" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="7" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.5" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:13">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="11" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="8" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.14" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 2: harder pull, the pin is half out -->
+        <LinearAnimation duration="21" name="Tug2" id="2:32">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.055" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="11" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-4" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:13">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="8" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.14" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.3" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 3: the pin pops out and falls, a hole stays, the clipping jumps free -->
+        <LinearAnimation duration="30" name="Ripped" id="2:33">
+            <KeyedObject objectId="2:13">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="3" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-22" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.45" y1="0" x2="0.9" y2="0.5"/></KeyFrameDouble>
+                    <KeyFrameDouble value="150" frame="24"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.3" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.6" frame="5" interpolationType="linear"/>
+                    <KeyFrameDouble value="3" frame="24"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="17" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="24"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:17">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="2"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.03" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="175.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="161.5" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="167.5" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="10" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="13" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- free: dropped back flat, no pin, the hole still there -->
+        <LinearAnimation duration="18" name="Free" id="2:34">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="167.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1.2"/></KeyFrameDouble>
+                    <KeyFrameDouble value="175.5" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="18"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="2:35">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.45" y1="0" x2="0.55" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-3" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="166.5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="170.5" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.035" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="9" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- retape: a new pin pushes in, the clipping squashes then settles -->
+        <LinearAnimation duration="24" name="Retape" id="2:36">
+            <KeyedObject objectId="2:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-30" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="11" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:17">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="175.5" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.045" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.99" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.025" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="16"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <Artboard defaultStateMachineId="3:7" viewModelId="0:60" styleId="3:5" x="1000" y="0" width="420" height="312" name="Rock" id="3:2">
+        <LayoutComponentStyle name="Artboard Style" id="3:5"/>
+
+        <!-- the page listens for this one: the third tug tore the tape -->
+        <Event name="ripped" id="3:50"/>
+
+        <!-- everything hangs from the tape spot, 210,70. Lean flips for the pull side,
+             Wobble swings, Unflip puts the picture back the right way round -->
+        <Node x="210" y="70" name="Lean" id="3:10">
+            <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+            <Node name="Wobble" id="3:11">
+                <Node name="Unflip" id="3:12">
+                    <DataBindContext sourcePathIds="0:60-0:64" propertyKey="16" converterId="0:70"/>
+
+                    <Node y="1" name="Tape" id="3:13">
+                        <Shape name="Strip">
+                            <PointsPath isClosed="true" name="Path">
+                                <StraightVertex x="-56" y="-16"/>
+                                <StraightVertex x="-49.3" y="-19"/>
+                                <StraightVertex x="-42.6" y="-15.2"/>
+                                <StraightVertex x="-35.8" y="-19"/>
+                                <StraightVertex x="35.8" y="-19"/>
+                                <StraightVertex x="42.6" y="-14.4"/>
+                                <StraightVertex x="49.3" y="-19"/>
+                                <StraightVertex x="56" y="-15.2"/>
+                                <StraightVertex x="56" y="16"/>
+                                <StraightVertex x="49.3" y="19"/>
+                                <StraightVertex x="42.6" y="15.2"/>
+                                <StraightVertex x="35.8" y="19"/>
+                                <StraightVertex x="-35.8" y="19"/>
+                                <StraightVertex x="-42.6" y="14.4"/>
+                                <StraightVertex x="-49.3" y="19"/>
+                                <StraightVertex x="-56" y="15.2"/>
+                            </PointsPath>
+                            <Fill name="Fill"><SolidColor colorValue="B8FF9DB8" name="Color"/></Fill>
+                        </Shape>
+                        <Node opacity="0" name="Crease" id="3:14">
+                            <Shape x="-14" name="CreaseDark">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="-3" y="-19"/>
+                                    <StraightVertex x="3" y="-6"/>
+                                    <StraightVertex x="-4" y="6"/>
+                                    <StraightVertex x="2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="66141C33" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="-12.5" name="CreaseLight">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="-3" y="-19"/>
+                                    <StraightVertex x="3" y="-6"/>
+                                    <StraightVertex x="-4" y="6"/>
+                                    <StraightVertex x="2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="CCFFFFFF" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="20" name="CreaseDark2">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="2" y="-19"/>
+                                    <StraightVertex x="-3" y="-4"/>
+                                    <StraightVertex x="3" y="8"/>
+                                    <StraightVertex x="-2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="66141C33" name="Color"/></Stroke>
+                            </Shape>
+                            <Shape x="21.5" name="CreaseLight2">
+                                <PointsPath name="Path">
+                                    <StraightVertex x="2" y="-19"/>
+                                    <StraightVertex x="-3" y="-4"/>
+                                    <StraightVertex x="3" y="8"/>
+                                    <StraightVertex x="-2" y="19"/>
+                                </PointsPath>
+                                <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="CCFFFFFF" name="Color"/></Stroke>
+                            </Shape>
+                        </Node>
+                    </Node>
+
+                    <Node y="86" name="Lift" id="3:15">
+                        <Image assetId="0:53" name="Clipping"/>
+                        <!-- hard offset shadow like the page's, ink at 40% -->
+                        <Shape x="4" y="5" name="Shadow" id="3:16">
+                            <Rectangle originX="0.5" originY="0.5" width="316" height="156" name="Path"/>
+                            <Fill name="Fill"><SolidColor colorValue="66141C33" name="Color"/></Fill>
+                        </Shape>
+                    </Node>
+                </Node>
+            </Node>
+        </Node>
+
+        <StateMachine name="Clipping" id="3:7">
+            <StateMachineLayer name="Main" id="3:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="3:40"/></EntryState>
+
+                <!-- perfectly still until the first tug -->
+                <AnimationState x="200" animationId="3:30" id="3:40">
+                    <StateTransition stateToId="3:41" duration="0">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 1 -->
+                <AnimationState x="400" animationId="3:31" id="3:41">
+                    <StateTransition stateToId="3:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:42" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 2 -->
+                <AnimationState x="600" animationId="3:32" id="3:42">
+                    <StateTransition stateToId="3:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:43" duration="60" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:61" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- tug 3: the rip. Carried wins if the page is already dragging -->
+                <AnimationState x="800" animationId="3:33" id="3:43">
+                    <StateMachineFireEvent eventId="3:50" occursValue="atStart"/>
+                    <StateTransition stateToId="3:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:44" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+
+                <!-- loose and flat on the desk, waiting to be picked up or retaped -->
+                <AnimationState x="1000" animationId="3:34" id="3:44">
+                    <StateTransition stateToId="3:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:46" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- carried: lifted and swaying -->
+                <AnimationState x="1000" y="160" animationId="3:35" id="3:46">
+                    <StateTransition stateToId="3:47" duration="80" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger><DataBindContext sourcePathIds="0:60-0:63" propertyKey="686"/></BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="3:44" duration="150" enableEarlyExit="true">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:60-0:62" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+
+                <!-- retape: new tape slaps on, then back to Stuck with the tug count at zero -->
+                <AnimationState x="400" y="200" animationId="3:36" id="3:47">
+                    <StateTransition stateToId="3:40" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- rest pose: the one everything returns to -->
+        <LinearAnimation duration="1" name="Stuck" id="3:30">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="86" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:16">
+                <KeyedProperty property="x"><KeyFrameDouble value="4" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="5" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 1: pulled toward the drag and springing back in 0.35s, tape stretches a little and creases -->
+        <LinearAnimation duration="21" name="Tug1" id="3:31">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.035" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="7" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-2.5" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:13">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.5" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 2: harder pull, more stretch, deeper creases -->
+        <LinearAnimation duration="21" name="Tug2" id="3:32">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.055" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="11" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-4" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="21"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:13">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.3" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.97" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.9" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0.5" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="6"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- tug 3: the tape snaps, a torn scrap stays, the clipping jumps free -->
+        <LinearAnimation duration="30" name="Ripped" id="3:33">
+            <KeyedObject objectId="3:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="3"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.5" frame="3"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.3" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.55" frame="3"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:14">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="3"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.03" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="86" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="72" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="78" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.075" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.06" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="10" frame="15"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="16" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="13" frame="15"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- free: dropped back flat, no tape, the scrap still there -->
+        <LinearAnimation duration="18" name="Free" id="3:34">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="78" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1.2"/></KeyFrameDouble>
+                    <KeyFrameDouble value="86" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.06" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="18"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="13" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="18"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- carried: lifted 1.06x, big shadow, swaying like paper in the air -->
+        <LinearAnimation loopValue="pingPong" duration="40" name="Carried" id="3:35">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.45" y1="0" x2="0.55" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.05" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-3" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="3" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:15">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="77" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="81" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.06" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.035" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.035" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="12" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="9" frame="40"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="12" frame="40"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- retape: a fresh strip drops in and slaps down, the clipping squashes then settles -->
+        <LinearAnimation duration="24" name="Retape" id="3:36">
+            <KeyedObject objectId="3:11">
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="x"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:13">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-28" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="6"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="16"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.3" frame="1" interpolationType="cubic"><CubicEaseInterpolator x1="0.55" y1="0" x2="1" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.65" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:15">
+                <KeyedProperty property="y"><KeyFrameDouble value="86" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.045" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.99" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.5" y2="1.4"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.025" frame="13" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="22"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="3:16">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="4" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="4" frame="16"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="5" frame="5" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="2.5" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="5" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- the torn bit of tape. The page drops one at the old spot when ripped fires: its centre goes
+         at 211,50 of the clipping artboard (just above the top edge, middle). Both tape clippings
+         share this one because their tape and its tear are the same. -->
+    <Artboard defaultStateMachineId="4:7" styleId="4:5" x="1500" y="0" width="120" height="56" name="Scrap" id="4:2">
+        <LayoutComponentStyle name="Artboard Style" id="4:5"/>
+
+        <Node x="59" y="43" opacity="0" rotation="-0.1" name="Scrap" id="4:10">
+            <Shape name="TornStrip">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-50" y="-22"/>
+                    <StraightVertex x="-34" y="-26"/>
+                    <StraightVertex x="-20" y="-20"/>
+                    <StraightVertex x="-6" y="-27"/>
+                    <StraightVertex x="10" y="-21"/>
+                    <StraightVertex x="26" y="-26"/>
+                    <StraightVertex x="44" y="-20"/>
+                    <StraightVertex x="52" y="-14"/>
+                    <StraightVertex x="46" y="-8"/>
+                    <StraightVertex x="36" y="-12"/>
+                    <StraightVertex x="26" y="-5"/>
+                    <StraightVertex x="14" y="-11"/>
+                    <StraightVertex x="2" y="-4"/>
+                    <StraightVertex x="-10" y="-10"/>
+                    <StraightVertex x="-22" y="-3"/>
+                    <StraightVertex x="-36" y="-9"/>
+                    <StraightVertex x="-48" y="-4"/>
+                </PointsPath>
+                <Fill name="Fill"><SolidColor colorValue="B8FF9DB8" name="Color"/></Fill>
+            </Shape>
+        </Node>
+
+        <StateMachine name="Scrap" id="4:7">
+            <StateMachineLayer name="Main" id="4:8">
+                <AnyState x="400" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState><StateTransition stateToId="4:40"/></EntryState>
+                <AnimationState x="200" animationId="4:30" id="4:40">
+                    <StateTransition stateToId="4:41" duration="0" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="400" animationId="4:31" id="4:41"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- lands with a little flutter -->
+        <LinearAnimation duration="24" name="Appear" id="4:30">
+            <KeyedObject objectId="4:10">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="33" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="43" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="41" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="43" frame="22"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.28" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.03" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.14" frame="12" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.1" frame="22"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1.25" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="8"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1.25" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.15" y1="0.6" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="8"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- then perfectly still -->
+        <LinearAnimation duration="1" name="Still" id="4:31">
+            <KeyedObject objectId="4:10">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble value="43" frame="0"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble value="-0.1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- side comes from the page as -1 or 1: 0 and above count as 1, so a 0 can never squash the clipping flat -->
+    <DataConverterRangeMapper minInput="-0.001" maxInput="0" minOutput="-1" maxOutput="1" clampLower="true" clampUpper="true" name="SideStep" id="0:70"/>
+
+    <ImageAsset file="../../site/img/seal-harp-pup.png" name="seal-harp-pup" id="0:51"/>
+    <ImageAsset file="../../site/img/seal-swim.png" name="seal-swim" id="0:52"/>
+    <ImageAsset file="../../site/img/seal-rock.png" name="seal-rock" id="0:53"/>
+
+    <!-- tug and retape are triggers: the machine counts the tugs itself, so the page can't lose count.
+         side is -1 or 1, the way the drag pulls. -->
+    <ViewModel defaultInstanceId="0:65" name="Clipping" id="0:60">
+        <ViewModelPropertyTrigger name="tug" id="0:61"/>
+        <ViewModelPropertyBoolean name="carried" id="0:62"/>
+        <ViewModelPropertyTrigger name="retape" id="0:63"/>
+        <ViewModelPropertyNumber name="side" id="0:64"/>
+        <ViewModelInstance exports="true" name="Default" id="0:65">
+            <ViewModelInstanceTrigger viewModelPropertyId="0:61"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:62"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:63"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:64"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
