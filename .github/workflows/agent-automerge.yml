@@ -9,7 +9,7 @@ on:
 permissions: {}
 
 env:
-  GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 && python -m pytest -q docs/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs)"
+  GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 && python -m pytest -q docs/tests brand/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs)"
   # push workflows to dispatch after the merge, space-separated (a GITHUB_TOKEN merge never fires them)
   AFTER_MERGE: ""
 
