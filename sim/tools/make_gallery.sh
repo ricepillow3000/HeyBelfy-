@@ -11,9 +11,8 @@ rm -rf "$OUT/frames"
 mkdir -p "$OUT/frames"
 FRAMES="$(cd "$OUT/frames" && pwd -W 2>/dev/null || pwd)" # Godot on Windows wants a C:/ path
 
-# movie mode takes its size from the project settings, so 1920x1080 goes in a temporary override.cfg
 trap 'rm -f "$SIM/godot/override.cfg"' EXIT
-printf '[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n' > "$SIM/godot/override.cfg"
+printf '[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nlights_and_shadows/directional_shadow/size=8192\nlights_and_shadows/directional_shadow/soft_shadow_filter_quality=4\n' > "$SIM/godot/override.cfg"
 
 LOG="$("$GODOT" --path "$SIM/godot" --write-movie "$FRAMES/f.png" --fixed-fps $FPS --disable-vsync -- --demo=gallery < /dev/null)"
 echo "$LOG" | grep -E "still_|movie seconds"

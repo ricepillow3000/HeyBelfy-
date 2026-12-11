@@ -27,7 +27,7 @@ const GALLERY_FLIGHTS := [[Vector2(1.6, 1.0), 0.0], [Vector2(1.8, 2.2), 0.0], [V
 const GALLERY_MAX_SECONDS := 19.0 # a safety stop, counted in physics frames like everything here
 const GALLERY_HOLD := 45 # frames she keeps hovering on the bed before the cut
 const GALLERY_FADE := 12 # frames to fade out, and again to fade in
-const GALLERY_CAM := Vector3(0.7, 0.8, 0.6) # in front of her, to her side, and above (meters)
+const GALLERY_CAM := Vector3(1.0, 0.28, 0.6) # in front of her, to her side, and above her (meters): about eye height
 const GALLERY_CAM_EASE := 3.0 # how fast the camera catches up, per second
 const GALLERY_TURN_EASE := 1.0 # how fast the camera swings round when she turns
 
@@ -180,10 +180,21 @@ func _gallery_look() -> void: # soft light, a calm blue world, no HUD
 	main.get_node("HUD").visible = false
 	main.you.visible = false
 	var env: Environment = main.get_node("WorldEnvironment").environment
-	env.background_color = Color(0.62, 0.78, 0.94)
+	var sky := ProceduralSkyMaterial.new() # a soft blue gradient
+	sky.sky_top_color = Color(0.5, 0.7, 0.93)
+	sky.sky_horizon_color = Color(0.86, 0.93, 1.0)
+	sky.ground_horizon_color = Color(0.86, 0.93, 1.0)
+	sky.ground_bottom_color = Color(0.6, 0.76, 0.92)
+	env.sky = Sky.new()
+	env.sky.sky_material = sky
+	env.background_mode = Environment.BG_SKY
+	env.glow_enabled = true # a subtle glow (SSAO needs Forward+, this project is Compatibility)
+	env.glow_intensity = 0.25
+	env.glow_bloom = 0.05
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.86, 0.92, 1.0)
-	env.ambient_light_energy = 0.3
+	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var sun: DirectionalLight3D = main.get_node("Sun")
 	sun.light_color = Color(1.0, 0.95, 0.88)
@@ -193,11 +204,23 @@ func _gallery_look() -> void: # soft light, a calm blue world, no HUD
 	sun.rotation_degrees = Vector3(-50, -35, 0)
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.36, 0.52, 0.74)
+	floor_mat.roughness = 0.3 # a little glossy
+	floor_mat.clearcoat_enabled = true
+	floor_mat.clearcoat = 0.4
+	floor_mat.clearcoat_roughness = 0.3
 	main.get_node("Floor").set_surface_override_material(0, floor_mat)
 	var bed := StandardMaterial3D.new()
 	bed.albedo_color = Color(0.9, 0.62, 0.6)
 	main.goal.set_surface_override_material(0, bed)
 	main.camera.fov = 42.0
+	var pastels := [Color(0.72, 0.85, 1.0), Color(1.0, 0.95, 0.82)] # sky blue and cream
+	for i in main.boxes_node.get_child_count():
+		var box_mat := StandardMaterial3D.new()
+		box_mat.albedo_color = pastels[i % 2]
+		box_mat.roughness = 0.6
+		box_mat.emission_enabled = true # a little glow so the shaded sides stay pastel
+		box_mat.emission = pastels[i % 2] * 0.25
+		main.boxes_node.get_child(i).mesh.material = box_mat
 	fade = ColorRect.new()
 	fade.color = Color(0.62, 0.78, 0.94) # fades into the sky color
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -214,6 +237,21 @@ func _fade(to: float) -> void: # frame-counted fade of the screen cover: 1 is co
 		fade.modulate.a = lerpf(from, to, i / float(GALLERY_FADE))
 
 
+func _clear_view(at: Vector3, ahead: Vector3, side: Vector3) -> Vector3: # the first camera spot where no box is in the way
+	var tries := [Vector3(1, 1, 1), Vector3(1, 1, -1), Vector3(0.5, 1.5, 1), Vector3(0.5, 3, 1), Vector3(0, 6, 0)] # ahead, up and side scales
+	var spot := at
+	for t in tries:
+		spot = at + (ahead * GALLERY_CAM.x * t.x + side * GALLERY_CAM.z * t.z) * cam_zoom + Vector3(0, GALLERY_CAM.y * t.y, 0)
+		var blocked := false
+		for box in get_parent().boxes_node.get_children():
+			var size: Vector3 = box.mesh.size
+			var area := AABB(box.position - size / 2, size).grow(0.03)
+			blocked = blocked or area.has_point(spot) or area.intersects_segment(spot, at)
+		if not blocked:
+			return spot
+	return spot
+
+
 func _follow(dt: float) -> void: # the camera eases after her at a close 3/4 angle, and comes closer as she lands
 	var main = get_parent()
 	var belfy: Node3D = main.belfy
@@ -222,7 +260,7 @@ func _follow(dt: float) -> void: # the camera eases after her at a close 3/4 ang
 	cam_zoom = lerpf(cam_zoom, 1.0 - 0.35 * landing, minf(2.0 * dt, 1.0))
 	var ahead := Vector3(cos(cam_angle), 0, -sin(cam_angle))
 	var side := Vector3(sin(cam_angle), 0, cos(cam_angle))
-	var want := belfy.position + (ahead * GALLERY_CAM.x + side * GALLERY_CAM.z) * cam_zoom + Vector3(0, GALLERY_CAM.y, 0)
+	var want := _clear_view(belfy.position, ahead, side)
 	var cam: Camera3D = main.camera
 	cam.position = want if dt >= 1.0 else cam.position.lerp(want, minf(GALLERY_CAM_EASE * dt, 1.0))
 	cam.look_at(belfy.position + Vector3(0, 0.03, 0) - ahead * 0.05)
