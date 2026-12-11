@@ -103,3 +103,8 @@ def test_her_brain_memory_and_limits_keep_the_camera_on_with_no_light():
     assert "05.5" in thirteen, "13.1 should point to 05.5 so 13 doesn't contradict 05"
     assert "once I turn her camera on" not in thirteen, "13.1 should not say I have to turn her camera on"
     assert "TBD" not in five
+
+
+def test_13_points_to_05_5_inside_the_sentence():
+    thirteen = _section(MINE.read_text(encoding="utf-8"), "13")
+    assert ". (see 05.5)" not in thirteen, "put (see 05.5) before the period: 'uploaded (see 05.5).'"
