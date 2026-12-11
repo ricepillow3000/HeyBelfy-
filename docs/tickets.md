@@ -24,3 +24,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-23 | Workbook 02: Belfy's personality in my words (curious, cheerful, gentle, a little tsundere) | docs/workbook-john.md has section 02 with all four traits, no medical claims |
 | HB-24 | Tamagotchi Belfy step 1: pout meter, hellos, and reactions to focused, tired, frustrated and done keys in the Godot room | Python mood and save checks pass; John's screenshots of cheerful, very tsundere, a nudge and a hug |
 | HB-44 | My PC master prompt lives in the repo, so my PC session can read it after git pull | docs/prompts/pc-godot.md exists with the Godot steps and safety rules |
+| HB-45 | My coin flip works on any computer, even one without my vault (like my PC) | `.claude/tests` passes: a clone with no vault gets the coin-flip hook, the flip strips agent lines and lands both sides |
