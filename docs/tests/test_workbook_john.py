@@ -41,3 +41,14 @@ def test_belfys_room_is_filled_in():
     for thing in ("bed", "desk", "nest", "lamp", "window", "plant", "ball"):
         assert thing in three.lower(), f"03.2 should list the {thing}"
     assert "TBD" not in three
+
+
+def test_belfys_voice_is_hums_only():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 04 " in text, "add section 04 (Belfy's voice) to docs/workbook-john.md"
+    four = _section(text, "04")
+    for item in ("04.1", "04.2", "04.3", "04.4", "04.5"):
+        assert item in four, f"04 is missing {item}"
+    assert "hum" in four.lower(), "John picked hums for Belfy's voice"
+    assert not re.search(r"seal noise|chirp|\"Bel", four, re.I), "John said just humming: no seal noises, chirps or Bel/Fy words"
+    assert "TBD" not in four
