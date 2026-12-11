@@ -142,3 +142,7 @@ def test_06_marks_seeing_me_humming_and_no_fly_zones_as_planned():
     assert "Seeing where I am and humming are planned" in two, "06.2: say seeing me and humming are planned"
     assert "no-fly zones are locked" not in three, "06.3: the Python room has no no-fly zones yet, only a speed cap and walls"
     assert "No-fly zones are planned" in three, "06.3: say no-fly zones are planned"
+    today = three.split("Today: ")[-1].split(". ")[0]
+    assert "Today: " in three and not re.search(r"\bme\b|\bhum", today), \
+        "06.3: today belfy_env.py rewards only nearing her nest, landing gently, and costs walls and time"
+    assert "Reaching me, comforting me and humming too much are planned" in three
