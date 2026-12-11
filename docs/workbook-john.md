@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04, 12 (but 12.1) and 18. Next: 12.1 and 13.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04, 12 (but 12.1), 13 and 18. Next: just 12.1.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -39,6 +39,13 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **12.4 Backup:** if she's lost or her battery is dead, the nest plays the alarm and has a stop button. An easy mode makes her come to me instead.
 - **12.5 Win:** her proud hum tune, a fin wiggle, and a streak count on the nest. Never promise she fixes phone habits for good.
 (Claude's ideas for 12.2 to 12.5, which I said yes to.)
+
+## 13 Quests, routines & app
+- **13.1 Setup:** first Belfy gets to know my life: what I'm doing (studying, cooking) and how I'm feeling, from my facial expressions. The goal is that she can tell on her own when I'm down, sad or not feeling like myself, and when I'm studying or doing something good like cooking. What her camera sees stays on the device. Nothing gets uploaded.
+- **13.2 Top quests:** wake up, drink water, take breaks. Her humming while I study works like a Pomodoro timer: she hums softly during a study block, then a different hum means break time.
+- **13.3 Settings:** I can set the days, time, loudness, hiding on or off, the number of head pats, quiet hours and vacation mode. It's all saved on Belfy, so she works without Wi-Fi.
+- **13.4 Signals:** each quest gets its own hum, so I learn them. It feels personal, like a little song just between us.
+- **13.5 App:** there will be an app, but later. Until then, her nest has mute, stop, reset and go-home buttons. (Claude's idea, change it if you want.)
 
 ## 18 Founder alignment
 - **18.1 Why us:** Honestly, we don't know yet if we're the right people. But we have a mission: to help people like us who feel drained from time to time and whose days are up and down. Some weeks feel good, some feel bad, and sometimes a small sign of hope can make your day. That's what I want to build.
