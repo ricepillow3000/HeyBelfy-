@@ -3,6 +3,7 @@ Trains one brain per seed, grades each, prints PASS only if every seed passes. E
 import argparse
 import json
 import subprocess
+from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,7 @@ from belfy_env import BlankRoomEnv
 from lessons import LESSONS
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
+MODELS = Path(__file__).resolve().parents[1] / "models"
 
 
 @dataclass(frozen=True)
@@ -24,15 +26,23 @@ class Result:
     why: str
 
 
-def run_episode(env, pick, seed):
+def run_episode(env, pick, seed, stack=1):
+    """A brain with stack > 1 sees her last looks side by side, oldest first, zeros at the start of a trip (like VecFrameStack)."""
     obs, _ = env.reset(seed=seed)
+    looks = deque([np.zeros_like(obs)] * (stack - 1) + [obs], maxlen=stack)
     path, hits, done = [env.pos.copy()], 0, False
     while not done:
-        obs, _, terminated, truncated, info = env.step(pick(obs))
+        obs, _, terminated, truncated, info = env.step(pick(np.concatenate(list(looks))))
+        looks.append(obs)
         path.append(env.pos.copy())
         hits += info["wall_hit"]
         done = terminated or truncated
     return info["reached_goal"], hits, env.steps, np.array(path), env.goal.copy(), env.boxes.copy()
+
+
+def stack_of(model):
+    """How many looks a trained model sees at once: its input size over one look."""
+    return model.observation_space.shape[0] // BlankRoomEnv.observation_space.shape[0]
 
 
 def judge(lesson, success, hits, steps):
@@ -47,7 +57,7 @@ def judge(lesson, success, hits, steps):
 def exam(model, lesson, rooms=100, first_seed=1000):
     env = BlankRoomEnv(n_boxes=lesson.n_boxes)
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
-    runs = [run_episode(env, pick, first_seed + i) for i in range(rooms)]
+    runs = [run_episode(env, pick, first_seed + i, lesson.stack) for i in range(rooms)]
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
     why = judge(lesson, success, hits, steps)
     return Result(success, hits, steps, not why, why)
@@ -56,7 +66,10 @@ def exam(model, lesson, rooms=100, first_seed=1000):
 def train_model(lesson, seed, steps):
     from train import train
 
-    return train(steps or lesson.train_steps, lesson.n_boxes, seed, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
+    model = train(lesson, seed, steps, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
+    MODELS.mkdir(exist_ok=True)
+    model.save(MODELS / f"{lesson.name}_seed{seed}")
+    return model
 
 
 def commit_label(folder):

@@ -23,19 +23,27 @@ BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
+ZONE_GAP = 0.3
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
 GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
 
 
-def nest_reachable(start, goal, boxes):
-    """Can a circle of her size slide from start to the nest without touching a wall or box?"""
+def free_grid(boxes):
+    """Grid points where her center can be without touching a wall or box."""
     gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
     free = (gx >= RADIUS) & (gx <= ROOM - RADIUS) & (gy >= RADIUS) & (gy <= ROOM - RADIUS)
     for x0, y0, x1, y1 in boxes:
         gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
         free &= gap >= RADIUS - TOUCH
+    return free
+
+
+def nest_reachable(start, goal, boxes):
+    """Can a circle of her size slide from start to the nest without touching a wall or box?"""
+    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    free = free_grid(boxes)
     reached = np.zeros_like(free)
     i, j = (int(np.argmin(np.abs(GRID - c))) for c in start)
     if not free[i, j]:
@@ -55,13 +63,46 @@ def nest_reachable(start, goal, boxes):
     return True
 
 
+_STEP = GRID[1] - GRID[0]
+_MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
+          if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
+
+
+def path_distance_map(goal, boxes):
+    """Shortest walking distance from every grid point to the nest, going around boxes. Reward only."""
+    free = free_grid(boxes)
+    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    d = np.where(free & (np.hypot(gx - goal[0], gy - goal[1]) < 2 * _STEP),
+                 np.hypot(gx - goal[0], gy - goal[1]), np.inf)
+    n = len(GRID)
+    while True:
+        new = d.copy()
+        for di, dj in _MOVES:
+            src_i = slice(max(-di, 0), n - max(di, 0))
+            dst_i = slice(max(di, 0), n - max(-di, 0))
+            src_j = slice(max(-dj, 0), n - max(dj, 0))
+            dst_j = slice(max(dj, 0), n - max(-dj, 0))
+            cand = d[src_i, src_j] + _STEP * np.hypot(di, dj)
+            if abs(di) == 2 or abs(dj) == 2:
+                hi, hj = di // 2 if abs(di) == 2 else 0, dj // 2 if abs(dj) == 2 else 0
+                ok = np.roll(free, (hi, hj), (0, 1)) & np.roll(free, (di - hi, dj - hj), (0, 1))
+                cand = np.where(ok[dst_i, dst_j], cand, np.inf)
+            new[dst_i, dst_j] = np.minimum(new[dst_i, dst_j], np.where(free[dst_i, dst_j], cand, np.inf))
+        if np.array_equal(new, d):
+            return d
+        d = new
+
+
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
     observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
 
-    def __init__(self, n_boxes=0):
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0):
+        """The last four only shape the training reward (never what she senses): path_progress counts the walk
+        around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty."""
         super().__init__()
         self.n_boxes = n_boxes
+        self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
         self.boxes = np.zeros((0, 4))
 
     def reset(self, seed=None, options=None):
@@ -73,10 +114,32 @@ class BlankRoomEnv(gym.Env):
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
+        if self.path_progress:
+            self._dmap = path_distance_map(self.goal, self.boxes)
         return self._obs(), {}
 
+    def _goal_distance(self):
+        """How far she is from the nest for the progress reward: the walk around boxes, or the straight line."""
+        straight = np.linalg.norm(self.goal - self.pos)
+        if not self.path_progress:
+            return straight
+        i0 = int(np.clip(np.floor(self.pos[0] / _STEP), 0, len(GRID) - 2))
+        j0 = int(np.clip(np.floor(self.pos[1] / _STEP), 0, len(GRID) - 2))
+        best = np.inf
+        for i in range(max(i0 - 1, 0), min(i0 + 3, len(GRID))):
+            for j in range(max(j0 - 1, 0), min(j0 + 3, len(GRID))):
+                if np.isfinite(self._dmap[i, j]):
+                    best = min(best, self._dmap[i, j] + np.hypot(self.pos[0] - GRID[i], self.pos[1] - GRID[j]))
+        return max(best, straight) if np.isfinite(best) else straight
+
+    def _clearance(self):
+        """Space between her skin and the nearest wall or box."""
+        x, y = self.pos
+        return min([x, ROOM - x, y, ROOM - y] + [self._gap(b, self.pos) for b in self.boxes]) - RADIUS
+
     def step(self, action):
-        before = np.linalg.norm(self.goal - self.pos)
+        before = self._goal_distance()
+        gap_before = self._clearance() if self.zone_k else 0.0
         prev = self.pos.copy()  # she was legal here
 
         if action == LEFT:
@@ -103,9 +166,13 @@ class BlankRoomEnv(gym.Env):
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
         self.steps += 1
 
-        reward = 2.0 * (before - after) - 0.01
+        reward = 2.0 * (before - self._goal_distance()) - self.step_cost
         if wall_hit:
-            reward -= 1.0
+            reward -= self.hit_penalty
+        if self.zone_k:
+            gap = max(self._clearance(), 0.0)
+            if gap < ZONE_GAP:
+                reward -= self.zone_k * max(gap_before - gap, 0.0) / DT * (1 - gap / ZONE_GAP)
         if reached:
             reward += 10.0
         info = {"wall_hit": wall_hit, "reached_goal": bool(reached)}

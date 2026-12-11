@@ -254,3 +254,36 @@ def test_the_nest_is_always_reachable_after_reset():
         env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
         env.reset(seed=seed)
         assert nest_reachable(env.pos, env.goal, env.boxes), seed
+
+
+def wall_between(**kwargs):
+    """She is left of a tall box and the nest is right of it, so the way there goes up and over."""
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(**kwargs)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 3.5]])
+    env.pos, env.goal = np.array([1.5, 2.0]), np.array([2.5, 2.0])
+    env.vel, env.heading = np.array([0.0, 0.4]), np.pi / 2
+    if kwargs.get("path_progress"):
+        env._dmap = path_distance_map(env.goal, env.boxes)
+    return env
+
+
+def test_path_progress_pays_for_going_around_a_box():
+    straight = wall_between().step(IDLE)[1]
+    around = wall_between(path_progress=True).step(IDLE)[1]
+    assert straight < 0 < around, "gliding up toward the open end of the box is progress when the reward counts the walk around it"
+
+
+def test_path_distance_is_the_walk_around_the_box_not_the_straight_line():
+    env = wall_between(path_progress=True)
+    assert env._goal_distance() > 2.5, "the straight line is 1.0 but the walk over the top is much longer"
+
+
+def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off():
+    def reward(vx):
+        env = wall_between(zone_k=1.5)
+        env.pos, env.vel, env.heading = np.array([1.5, 3.8]), np.array([0.0, vx]), np.pi / 2
+        env.goal = env.pos.copy()
+        return env.step(IDLE)[1]
+    assert reward(0.4) < reward(-0.4) - 0.1, "flying at the wall costs more than flying away from it"
