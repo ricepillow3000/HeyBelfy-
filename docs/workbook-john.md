@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02 and 18. Next: 03-04, 12-13.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03 and 18. Next: 04, 12-13.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -15,6 +15,14 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **02.3 Moods:** happy, curious, sleepy, and pouty (her tsundere side). She gets pouty if you ignore her, then warms right back up when you come say hi. (Claude's idea, change it if you want.)
 - **02.4 On her own:** she explores, rests in her nest, and comes to check on you. She stays out of the way during focus time. (Claude's idea, change it if you want.)
 - **02.5 Growth:** her name, look and core traits never change. Her habits grow, like her favorite spot and how she greets you. (Claude's idea, change it if you want.)
+
+## 03 Virtual environment (Belfy's room)
+- **03.1 World:** a small dorm bedroom, about 4 x 4 m, with warm lamp light and the camera above at an angle. It starts blank, then furniture gets added.
+- **03.2 Objects:** bed (where she wakes you), desk (her study buddy spot), nest (where she rests), lamp (she stays away, it's hot), window (she stays away, it's drafty), plant (she checks it out), ball (she plays with it), and you (she comes close gently).
+- **03.3 Movement:** she floats, but level 1 is flat (2D) with a little drag. Slow, about 0.5 m/s, with soft bounces off the walls.
+- **03.4 Me in the room:** keyboard and mouse first. Later, a click to "tap her head" for the alarm.
+- **03.5 Time:** a day/night clock so the alarm can happen. When the app is closed, she's asleep in her nest.
+(I said yes to all of Claude's ideas for 03.)
 
 ## 18 Founder alignment
 - **18.1 Why us:** Honestly, we don't know yet if we're the right people. But we have a mission: to help people like us who feel drained from time to time and whose days are up and down. Some weeks feel good, some feel bad, and sometimes a small sign of hope can make your day. That's what I want to build.

@@ -51,3 +51,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-45 | My coin flip works on any computer, even one without my vault (like my PC) | `docs/tests/test_coin_flip.py` passes: a clone with no vault gets the coin-flip hook, the flip strips agent lines and lands both sides |
 | HB-46 | Fix my ticket list: every HB number has a row, each used once | `docs/tests/test_tickets.py` passes |
 | HB-47 | Godot runs on my PC by command: Belfy's mood and save checks in Godot, a demo robot that presses keys and saves pictures, Godot files keep Mac line endings on Windows | `res://tests/test_mood.gd` prints ALL PASS; `sim/python/tests/test_line_endings.py` passes; demo pictures of cheerful, tsundere, nudge, hug and takeover with a readable HUD |
+| HB-48 | Workbook 03: Belfy's room (John said yes to all of Claude's ideas) | docs/workbook-john.md has 03.1 to 03.5 with every room object, no TBD |

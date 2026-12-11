@@ -30,3 +30,14 @@ def test_belfys_personality_is_my_four_traits():
     two = _section(text, "02")
     for trait in ("curious", "cheerful", "gentle", "tsundere"):
         assert trait in two.lower(), f"02 should name John's trait: {trait}"
+
+
+def test_belfys_room_is_filled_in():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 03 " in text, "add section 03 (Belfy's room) to docs/workbook-john.md"
+    three = _section(text, "03")
+    for item in ("03.1", "03.2", "03.3", "03.4", "03.5"):
+        assert item in three, f"03 is missing {item}"
+    for thing in ("bed", "desk", "nest", "lamp", "window", "plant", "ball"):
+        assert thing in three.lower(), f"03.2 should list the {thing}"
+    assert "TBD" not in three
