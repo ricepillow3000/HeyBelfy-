@@ -9,21 +9,11 @@ import numpy as np
 from stable_baselines3 import PPO
 
 from belfy_env import BlankRoomEnv, GOAL_RADIUS, LEVEL2_BOXES, RADIUS, ROOM
+from gate import run_episode
 
 SIM = Path(__file__).resolve().parent.parent
 PNG = Path(__file__).resolve().parents[1] / "runs" / "sim-paths.png"
 N = 100
-
-
-def run_episode(env, pick, seed):
-    obs, _ = env.reset(seed=seed)
-    path, hits, done = [env.pos.copy()], 0, False
-    while not done:
-        obs, _, terminated, truncated, info = env.step(pick(obs))
-        path.append(env.pos.copy())
-        hits += info["wall_hit"]
-        done = terminated or truncated
-    return info["reached_goal"], hits, env.steps, np.array(path), env.goal.copy(), env.boxes.copy()
 
 
 def score(name, pick):
