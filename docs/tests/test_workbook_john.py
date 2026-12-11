@@ -87,3 +87,24 @@ def test_my_real_morning_is_in_12_1():
     assert "15 minutes" in twelve, "12.1 should say I scroll about 15 minutes after waking"
     assert "back to sleep" in twelve, "12.1 should say I often go back to sleep"
     assert "not answered yet" not in text, "replace every 'not answered yet' in docs/workbook-john.md with John's answer"
+
+
+def test_her_brain_memory_and_limits_keep_the_camera_on_with_no_light():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 05 " in text, "add section 05 (Belfy's brain, memory & boundaries) to docs/workbook-john.md"
+    five = _section(text, "05")
+    for item in ("05.1", "05.2", "05.3", "05.4", "05.5"):
+        assert item in five, f"05 is missing {item}"
+    assert "camera is on by default" in five, "05.5 should say her camera is on by default"
+    assert "no camera light" in five, "05.5 should say there is no camera light"
+    for gone in ("off by default", "light on", "light shows"):
+        assert gone not in five, f"05 still says '{gone}': John wants her camera on with no light"
+    thirteen = _section(text, "13")
+    assert "05.5" in thirteen, "13.1 should point to 05.5 so 13 doesn't contradict 05"
+    assert "once I turn her camera on" not in thirteen, "13.1 should not say I have to turn her camera on"
+    assert "TBD" not in five
+
+
+def test_13_points_to_05_5_inside_the_sentence():
+    thirteen = _section(MINE.read_text(encoding="utf-8"), "13")
+    assert ". (see 05.5)" not in thirteen, "put (see 05.5) before the period: 'uploaded (see 05.5).'"

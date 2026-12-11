@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 12, 13 and 18.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 05, 12, 13 and 18.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -32,6 +32,14 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **04.5 Study buddy:** while you talk she hums a soft "mm", gives an "mmhmm~" at pauses, a curious "hmm?" after a long quiet, and her happy hum tune when you finish.
 (I picked humming after hearing real seal sounds. Claude's ideas for the rest, which I said yes to.)
 
+## 05 Brain, memory & boundaries
+- **05.1 Senses:** she knows where I am, the walls and things in the way, her nest, the time, her battery, and how loud the room is. She also reads my face (happy, tired, sad, focused).
+- **05.2 What comes first:** 1) staying safe, 2) my alarm, 3) low battery, so she goes home, 4) I look down, so she comes to comfort me, 5) what I asked for, 6) playing and exploring.
+- **05.3 Never:** she never flies near my face, never flies when a fan is on, never saves or sends what her camera sees, and never hums nonstop. If she's unsure, she goes back to her nest.
+- **05.4 Memory:** she remembers my routine times, her favorite spots, how I usually feel at different times of day, and her pout level. It's all kept on her, and I can see it or delete it.
+- **05.5 Privacy:** her camera is on by default, since reading my face is how she looks after me. There's no camera light, so she never feels like she's watching me. What she sees is processed on her and never saved or uploaded.
+(Claude's ideas, I said yes to all. Camera on with no camera light is my call.)
+
 ## 12 Phone-free mornings
 - **12.1 Pain:** about 15 minutes of scrolling after I wake up, and honestly I often just go back to sleep.
 - **12.2 Promise:** out of bed, and my phone untouched for the first 15 minutes. I track it with a yes or no each morning.
@@ -41,7 +49,7 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 (Claude's ideas for 12.2 to 12.5, which I said yes to.)
 
 ## 13 Quests, routines & app
-- **13.1 Setup:** first Belfy gets to know my life: what I'm doing (studying, cooking) and how I'm feeling, from my facial expressions. The goal is that she can tell on her own when I'm down, sad or not feeling like myself, and when I'm studying or doing something good like cooking. What her camera sees stays on the device. Nothing gets uploaded.
+- **13.1 Setup:** first Belfy gets to know my life: what I'm doing (studying, cooking) and how I'm feeling, from my facial expressions. The goal is that she can tell on her own when I'm down, sad or not feeling like myself, and when I'm studying or doing something good like cooking. What her camera sees stays on the device. Nothing gets uploaded (see 05.5).
 - **13.2 Top quests:** wake up, drink water, take breaks. Her humming while I study works like a Pomodoro timer: she hums softly during a study block, then a different hum means break time.
 - **13.3 Settings:** I can set the days, time, loudness, hiding on or off, the number of head pats, quiet hours and vacation mode. It's all saved on Belfy, so she works without Wi-Fi.
 - **13.4 Signals:** each quest gets its own hum, so I learn them. It feels personal, like a little song just between us.
