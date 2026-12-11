@@ -23,7 +23,7 @@ IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
-    observation_space = spaces.Box(-1.0, 1.0, shape=(12,), dtype=np.float32)
+    observation_space = spaces.Box(-1.0, 1.0, shape=(13,), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -80,11 +80,14 @@ class BlankRoomEnv(gym.Env):
 
         x, y = self.pos
         walls = np.array([x, ROOM - x, y, ROOM - y]) / ROOM  # left, right, bottom, top
+        to_goal = to_body(self.goal - self.pos)
+        dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
         obs = np.concatenate([
             self.pos / ROOM * 2 - 1,
             [s, c],
             to_body(self.vel) / MAX_SPEED,
-            to_body(self.goal - self.pos) / ROOM,
+            to_goal / dist if dist > 1e-9 else np.zeros(2),
             walls,
+            [min(dist / ROOM, 1.0)],
         ])
         return np.clip(obs, -1, 1).astype(np.float32)
