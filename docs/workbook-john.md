@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03 and 18. Next: 04, 12-13.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04 and 18. Next: 12-13.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -23,6 +23,14 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **03.4 Me in the room:** keyboard and mouse first. Later, a click to "tap her head" for the alarm.
 - **03.5 Time:** a day/night clock so the alarm can happen. When the app is closed, she's asleep in her nest.
 (I said yes to all of Claude's ideas for 03.)
+
+## 04 Interaction & vocal language (Belfy's voice)
+- **04.1 Voice:** just humming, no words and no English. I record my own hums and pitch them up so she sounds tiny and cute.
+- **04.2 Moods:** happy is a short, bouncy "mm-mm!" going up. Curious is "hmm?" rising at the end. Sleepy is a long, low "mmmm..." that fades. Excited is a quick "mm-mm-mm!". Pouty (her tsundere side) is a short "hmph!", then she turns away. Proud of you is a happy little hum tune going up.
+- **04.3 Body language:** she flaps her fins when happy, tilts toward you when curious, droops when sleepy, backs away when startled, and turns away a little when pouty.
+- **04.4 Listening:** she only notices how loud you are and your tone, never your words. Simple and private.
+- **04.5 Study buddy:** while you talk she hums a soft "mm", gives an "mmhmm~" at pauses, a curious "hmm?" after a long quiet, and her happy hum tune when you finish.
+(I picked humming after hearing real seal sounds. Claude's ideas for the rest, which I said yes to.)
 
 ## 18 Founder alignment
 - **18.1 Why us:** Honestly, we don't know yet if we're the right people. But we have a mission: to help people like us who feel drained from time to time and whose days are up and down. Some weeks feel good, some feel bad, and sometimes a small sign of hope can make your day. That's what I want to build.
