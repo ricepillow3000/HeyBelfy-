@@ -20,6 +20,8 @@ var target := Vector2(2, 2) # where her mood wants her to be (set by main.gd)
 var hug := 0.0 # seconds of hug left
 var nudge := 0.0 # seconds of nudge left
 var joy := 0.0 # seconds of happy wiggle left
+var brain_on := false # set by main.gd: her trained brain picks the move
+var brain_drive := Vector2.ZERO # the brain's latest pick as (push, turn), set by main.gd
 var pout_turn := 0.0 # radians she turns away when tsundere (set by main.gd)
 
 @onready var fin_left: Node3D = $FinL
@@ -33,7 +35,7 @@ func _physics_process(dt: float) -> void:
 	var push := float(Input.is_key_pressed(KEY_W) or Input.is_action_pressed("ui_up")) \
 		- float(Input.is_key_pressed(KEY_S) or Input.is_action_pressed("ui_down"))
 	if push == 0.0 and turn == 0.0: # nobody is flying her, so she follows her mood
-		var drive := steer_to(target)
+		var drive := brain_drive if brain_on else steer_to(target)
 		push = drive.x
 		turn = drive.y
 	hug = maxf(0.0, hug - dt)

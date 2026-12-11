@@ -63,3 +63,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-57 | Belfy can see her bed up close, so she lands instead of spinning next to it | `sim/python/tests/test_env.py` close-up check passes; trained success 100% on seeds 0, 1, 2 |
 | HB-58 | Level 2: boxes in Belfy's room and 8 feelers so she can sense them | `sim/python/tests/test_env.py` box and feeler checks pass; trained Belfy beats random in the boxed room |
 | HB-59 | Godot's room gets the 3 Level 2 boxes (solid) and the same 21 feeler numbers as Python | `sim/godot/tests/test_obs.gd` prints ALL PASS and `test_godot_fixtures_are_fresh` passes |
+| HB-60 | Belfy's trained brain flies her in Godot: key B, a JSON export from Python, and the same move picks on both sides | `sim/godot/tests/test_brain.gd` prints ALL PASS, `test_export_refuses_wrong_input_size` passes, and `--demo=brain` lands from 5 starts in under 400 steps |

@@ -92,3 +92,13 @@ def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
         env.boxes = np.zeros((0, 4))
         seen += bool((env._obs()[13:] > np.array(c["obs"][13:]) + 1e-6).any())
     assert seen >= 5, "at least 5 cases should have a feeler touching a box"
+
+
+def test_godot_room_has_the_brain_key_and_steps_at_the_python_rate():
+    main = (GODOT / "main.gd").read_text(encoding="utf-8")
+    scene = (GODOT / "main.tscn").read_text(encoding="utf-8")
+    assert "KEY_B" in main and "BelfyObs.compute" in main and ".pick(" in main, "main.gd should toggle the brain with B and feed it BelfyObs.compute"
+    assert float(re.search(r"^const BRAIN_DT := ([0-9.]+)", main, re.M).group(1)) == belfy_env.DT, "the brain must pick a move every belfy_env.DT seconds, like in training"
+    assert "Engine.physics_ticks_per_second" in main and "get_ticks" not in main, "count physics frames for the brain's rhythm, never a wall clock"
+    assert "brain: " in main, "show brain: on/off in the HUD"
+    assert re.search(r"\bB:", scene.split('[node name="Help"', 1)[1].split("[node", 1)[0]), "the Help line should explain the B key"

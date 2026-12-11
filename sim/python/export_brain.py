@@ -1,0 +1,51 @@
+"""Copies Belfy's trained brain into a JSON file Godot can read. Run: python export_brain.py
+Needs ../models/belfy_ppo.zip (python train.py makes it). Writes ../godot/brain/belfy_brain.json
+Each layer is {"w": [out][in] weights, "b": biases, "act": "tanh" or "none"}.
+"""
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+SIM = pathlib.Path(__file__).resolve().parent.parent
+MODEL = SIM / "models" / "belfy_ppo.zip"
+BRAIN = SIM / "godot" / "brain" / "belfy_brain.json"
+INPUTS = 21
+
+
+def export(model, out):
+    inputs = model.observation_space.shape[0]
+    if inputs != INPUTS:
+        sys.exit(f"this brain senses {inputs} numbers but Belfy's room gives {INPUTS}: run `python train.py` to teach her again")
+    policy = model.policy
+    layers = [(m, "tanh") for m in policy.mlp_extractor.policy_net if hasattr(m, "weight")]  # each Linear there is followed by a Tanh
+    layers.append((policy.action_net, "none"))
+    brain = {"inputs": inputs, "layers": [
+        {"w": m.weight.detach().numpy().astype(float).tolist(), "b": m.bias.detach().numpy().astype(float).tolist(), "act": act}
+        for m, act in layers]}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(brain, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+
+
+def scores(brain, obs):
+    """Her brain's score for each move: the same math belfy_brain.gd runs."""
+    x = np.asarray(obs, dtype=float)
+    for layer in brain["layers"]:
+        x = np.asarray(layer["w"]) @ x + layer["b"]
+        if layer["act"] == "tanh":
+            x = np.tanh(x)
+    return x
+
+
+def pick(brain, obs):
+    """The move her brain picks (0..4 = idle, forward, back, left, right)."""
+    return int(np.argmax(scores(brain, obs)))
+
+
+if __name__ == "__main__":
+    from stable_baselines3 import PPO
+    if not MODEL.exists():
+        sys.exit(f"no brain at {MODEL}: run `python train.py` first")
+    export(PPO.load(MODEL, device="cpu"), BRAIN)
+    print("wrote", BRAIN)
