@@ -1,7 +1,7 @@
 import numpy as np
 from gymnasium.utils.env_checker import check_env
 
-from belfy_env import BlankRoomEnv, MAX_SPEED, ROOM, RADIUS
+from belfy_env import BlankRoomEnv, FEELER_RANGE, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
@@ -102,6 +102,155 @@ def test_goal_is_visible_up_close():
     env.pos = np.array([2.0, 2.0])
     env.goal = np.array([2.27, 2.0])
     obs = env._obs()
-    assert obs.shape == (13,)
+    assert obs.shape == (21,)
     assert np.isclose(np.linalg.norm(obs[6:8]), 1.0, atol=1e-3)
     assert np.isclose(obs[12], 0.27 / ROOM, atol=1e-3)
+
+
+def boxed(seed=0):
+    env = BlankRoomEnv(n_boxes=3)
+    env.reset(seed=seed)
+    return env
+
+
+def test_boxes_are_inside_and_leave_room_around_start_and_nest():
+    for seed in range(50):
+        env = boxed(seed)
+        assert env.boxes.shape == (3, 4)
+        for x0, y0, x1, y1 in env.boxes:
+            assert 0 <= x0 < x1 <= ROOM and 0 <= y0 < y1 <= ROOM
+            assert 0.4 <= x1 - x0 <= 0.8 and 0.4 <= y1 - y0 <= 0.8
+            for p in (env.pos, env.goal):
+                gap = np.hypot(max(x0 - p[0], 0, p[0] - x1), max(y0 - p[1], 0, p[1] - y1))
+                assert gap >= 0.4
+
+
+def test_pushing_into_a_box_never_overlaps_it_and_counts_as_a_hit():
+    env = boxed()
+    env.boxes = np.array([[2.0, 1.6, 2.6, 2.2]])
+    env.pos = np.array([1.0, 1.9])
+    env.vel = np.zeros(2)
+    env.heading = 0.0
+    env.goal = np.array([0.5, 0.5])
+    hits = 0
+    for _ in range(200):
+        _, _, _, _, info = env.step(FORWARD)
+        hits += info["wall_hit"]
+        nearest = np.array([np.clip(env.pos[0], 2.0, 2.6), np.clip(env.pos[1], 1.6, 2.2)])
+        assert np.linalg.norm(env.pos - nearest) >= RADIUS - 1e-9
+    assert hits > 0
+
+
+def test_forward_feeler_sees_a_box_and_a_clear_feeler_sees_the_wall():
+    env = boxed()
+    env.boxes = np.array([[2.0, 1.6, 2.6, 2.2]])
+    env.pos = np.array([1.0, 1.9])
+    env.heading = 0.0
+    obs = env._obs()
+    assert np.isclose(obs[13], 1.0 / FEELER_RANGE, atol=1e-6)  # box face is 1.0 m ahead
+    env.boxes = np.zeros((0, 4))
+    env.pos = np.array([3.0, 2.0])
+    obs = env._obs()
+    assert np.isclose(obs[13], 1.0 / FEELER_RANGE, atol=1e-6)  # wall is 1.0 m ahead
+    env.pos = np.array([1.0, 2.0])
+    assert np.isclose(env._obs()[13], 1.0, atol=1e-6)  # 3.0 m away, capped at the range
+
+
+def test_obs_has_feelers_and_default_room_has_no_boxes():
+    env = BlankRoomEnv()
+    obs, _ = env.reset(seed=0)
+    assert obs.shape == (21,) and env.observation_space.shape == (21,)
+    assert len(env.boxes) == 0
+
+
+def overlaps(env):
+    return any(env._gap(b, env.pos) < RADIUS - 1e-9 for b in env.boxes)
+
+
+def test_she_never_overlaps_a_box_in_a_gap_too_narrow_for_her():
+    env = boxed()
+    env.boxes = np.array([[1.5, 1.0, 2.1, 2.6], [2.37, 1.0, 2.97, 2.6]])  # 0.27 m gap
+    env.pos = np.array([2.235, 0.5])
+    env.vel = np.zeros(2)
+    env.heading = np.pi / 2
+    env.goal = np.array([0.5, 3.5])
+    for _ in range(200):
+        env.step(FORWARD)
+        assert not overlaps(env)
+
+
+def test_two_boxes_close_together_cannot_trap_her_inside_one():
+    env = boxed()
+    env.boxes = np.array([[2.547, 0.214, 3.134, 0.843], [3.408, 0.998, 3.899, 1.658]])
+    env.pos = np.array([3.29018622, 0.89939187])
+    env.vel = np.array([-0.07553642, 0.07570516])
+    env.heading = 2.7999743723270294
+    env.goal = np.array([0.5, 3.5])
+    env.step(LEFT)
+    assert not overlaps(env)
+
+
+def test_a_near_miss_past_a_box_corner_is_not_a_hit():
+    env = boxed()
+    env.boxes = np.array([[2.0, 2.0, 2.6, 2.6]])
+    env.pos = np.array([1.88, 1.88])  # corner is 0.17 m away, she is 0.15 m wide
+    env.vel = np.zeros(2)
+    env.goal = np.array([0.5, 0.5])
+    _, _, _, _, info = env.step(IDLE)
+    assert not info["wall_hit"]
+
+
+def test_feeler_sees_a_box_on_her_left_and_one_behind_her_but_not_ahead():
+    env = boxed()
+    env.heading = 0.0
+    env.pos = np.array([1.0, 2.0])
+    env.boxes = np.array([[0.8, 2.8, 1.4, 3.2]])  # 0.8 m to her left
+    obs = env._obs()
+    assert np.isclose(obs[15], 0.8 / FEELER_RANGE, atol=1e-6)
+    env.boxes = np.array([[0.2, 1.8, 0.6, 2.2]])  # 0.4 m behind her
+    obs = env._obs()
+    assert np.isclose(obs[17], 0.4 / FEELER_RANGE, atol=1e-6)
+    assert np.isclose(obs[13], 1.0, atol=1e-6)  # forward still sees only the far wall
+
+
+def test_speed_into_the_box_face_is_zero_after_a_head_on_hit():
+    env = boxed()
+    env.boxes = np.array([[2.0, 1.6, 2.6, 2.2]])
+    env.pos = np.array([1.0, 1.9])
+    env.vel = np.zeros(2)
+    env.heading = 0.0
+    env.goal = np.array([0.5, 0.5])
+    for _ in range(200):
+        _, _, _, _, info = env.step(FORWARD)
+        if info["wall_hit"]:
+            break
+    assert info["wall_hit"] and env.vel[0] == 0.0
+
+
+def test_she_slides_along_a_box_face_when_thrusting_diagonally_into_it():
+    env = boxed()
+    env.boxes = np.array([[2.0, 0.5, 2.6, 3.5]])
+    env.pos = np.array([1.5, 1.0])
+    env.vel = np.zeros(2)
+    env.heading = np.pi / 4
+    env.goal = np.array([0.5, 0.5])
+    ys = []
+    for _ in range(60):
+        env.step(FORWARD)
+        ys.append(env.pos[1])
+    assert np.isclose(env.pos[0], 2.0 - RADIUS, atol=1e-6)  # pressed on the face
+    assert ys[-1] - ys[-11] > 0.1  # and still gliding up along it
+
+
+def test_nest_reachable_sees_a_sealed_pocket():
+    start, goal = np.array([0.51, 0.51]), np.array([2.0, 2.0])
+    sealed = np.array([[0.2, 0.93, 0.99, 1.53], [0.93, 0.2, 1.53, 0.99], [2.5, 0.5, 3.1, 1.1]])
+    assert not nest_reachable(start, goal, sealed)
+    assert nest_reachable(start, goal, np.zeros((0, 4)))
+
+
+def test_the_nest_is_always_reachable_after_reset():
+    for seed in range(200):
+        env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
+        env.reset(seed=seed)
+        assert nest_reachable(env.pos, env.goal, env.boxes), seed
