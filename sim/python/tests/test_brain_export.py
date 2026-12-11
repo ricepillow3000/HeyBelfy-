@@ -5,7 +5,6 @@ import gymnasium as gym
 import numpy as np
 import pytest
 from gymnasium import spaces
-from stable_baselines3 import PPO
 
 import export_brain
 
@@ -20,6 +19,7 @@ class _OldRoom(gym.Env):  # an old Belfy room that only had 13 numbers to sense
 
 
 def test_export_refuses_wrong_input_size(tmp_path):
+    PPO = pytest.importorskip("stable_baselines3", reason="CI has no training library").PPO
     old = PPO("MlpPolicy", _OldRoom(), device="cpu")
     out = tmp_path / "brain.json"
     with pytest.raises(SystemExit) as stop:
@@ -29,7 +29,11 @@ def test_export_refuses_wrong_input_size(tmp_path):
 
 
 def test_exported_brain_picks_what_the_model_picks():
-    model = PPO.load(SIM / "models" / "belfy_ppo.zip", device="cpu")
+    PPO = pytest.importorskip("stable_baselines3", reason="CI has no training library").PPO
+    zip_path = SIM / "models" / "belfy_ppo.zip"
+    if not zip_path.exists():
+        pytest.skip("no trained model here (sim/models is not in git): run train.py first")
+    model = PPO.load(zip_path, device="cpu")
     brain = json.loads(BRAIN.read_text(encoding="utf-8"))
     assert brain["inputs"] == 21
     obs = np.array([c["obs"] for c in json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]], dtype=np.float32)
