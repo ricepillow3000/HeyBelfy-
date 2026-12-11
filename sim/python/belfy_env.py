@@ -26,6 +26,34 @@ FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
+GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
+
+
+def nest_reachable(start, goal, boxes):
+    """Can a circle of her size slide from start to the nest without touching a wall or box?"""
+    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    free = (gx >= RADIUS) & (gx <= ROOM - RADIUS) & (gy >= RADIUS) & (gy <= ROOM - RADIUS)
+    for x0, y0, x1, y1 in boxes:
+        gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
+        free &= gap >= RADIUS - TOUCH
+    reached = np.zeros_like(free)
+    i, j = (int(np.argmin(np.abs(GRID - c))) for c in start)
+    if not free[i, j]:
+        return False
+    reached[i, j] = True
+    target = free & (np.hypot(gx - goal[0], gy - goal[1]) < GOAL_RADIUS)
+    while not (reached & target).any():
+        grown = reached.copy()
+        grown[1:] |= reached[:-1]
+        grown[:-1] |= reached[1:]
+        grown[:, 1:] |= reached[:, :-1]
+        grown[:, :-1] |= reached[:, 1:]
+        grown &= free
+        if (grown == reached).all():
+            return False
+        reached = grown
+    return True
+
 
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
@@ -84,18 +112,22 @@ class BlankRoomEnv(gym.Env):
         return self._obs(), float(reward), bool(reached), self.steps >= MAX_STEPS, info
 
     def _place_boxes(self, rng):
-        boxes = []
-        for _ in range(self.n_boxes):
-            for _ in range(100):
-                w, h = rng.uniform(0.4, 0.8, size=2)
-                x, y = rng.uniform(0, ROOM - w), rng.uniform(0, ROOM - h)
-                box = np.array([x, y, x + w, y + h])
-                if all(self._gap(box, p) >= BOX_CLEARANCE for p in (self.pos, self.goal)):
-                    boxes.append(box)
-                    break
-            else:
-                raise RuntimeError("no room left for a box")
-        return np.array(boxes).reshape(-1, 4)
+        for _ in range(100):
+            boxes = []
+            for _ in range(self.n_boxes):
+                for _ in range(100):
+                    w, h = rng.uniform(0.4, 0.8, size=2)
+                    x, y = rng.uniform(0, ROOM - w), rng.uniform(0, ROOM - h)
+                    box = np.array([x, y, x + w, y + h])
+                    if all(self._gap(box, p) >= BOX_CLEARANCE for p in (self.pos, self.goal)):
+                        boxes.append(box)
+                        break
+                else:
+                    raise RuntimeError("no room left for a box")
+            boxes = np.array(boxes).reshape(-1, 4)
+            if nest_reachable(self.pos, self.goal, boxes):
+                return boxes
+        raise RuntimeError("could not find a box layout that leaves the nest reachable")
 
     @staticmethod
     def _gap(box, p):
