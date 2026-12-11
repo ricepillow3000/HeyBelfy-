@@ -1,0 +1,12 @@
+import pathlib
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+
+
+def test_godot_files_keep_mac_line_endings_on_windows():
+    out = subprocess.run(["git", "check-attr", "eol", "--", "sim/godot/main.tscn", "sim/godot/main.gd"],
+                         cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout
+    assert out.count("eol: lf") == 2, (
+        "Windows turns the HUD's line breaks into two, so the help text covers the mood line: "
+        "keep 'sim/godot/** text eol=lf' in .gitattributes")

@@ -2,6 +2,8 @@ class_name BelfySave
 extends RefCounted
 # Saves Belfy's mood on this computer only. Same rules as load_state in ../python/belfy_mood.py.
 # Anything missing or broken means a fresh, cheerful start.
+# One known difference: Godot's JSON reader accepts a trailing comma ({"pout": 50, }) and Python's does not.
+# save_state never writes one, so only a hand-edited file could tell them apart.
 
 static var path := "user://belfy_save.json" # the demo swaps in its own file, so it never touches your save
 const DAY := 86400.0

@@ -38,6 +38,7 @@ func _ready() -> void:
 				var demo := preload("res://demo.gd").new()
 				demo.demo_name = arg.trim_prefix("--demo=")
 				add_child(demo)
+				break # one demo at a time
 		_new_goal()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
