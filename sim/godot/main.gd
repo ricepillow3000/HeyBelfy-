@@ -37,6 +37,7 @@ var brain := BelfyBrain.new()
 var brain_ok := false # the brain file loaded
 var brain_on := false # key B: her trained brain flies her (WASD still takes over)
 var brain_frames := 0 # physics frames since the brain was switched on
+var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
 
 
 func _ready() -> void:
@@ -68,7 +69,7 @@ func _physics_process(_dt: float) -> void:
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(obs)]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
-	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": _you_pos() + Vector2(0.7, 0.3), "nest": _goal_pos()}[where]
+	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": desk, "nest": _goal_pos()}[where]
 	belfy.pout_turn = BelfyMood.turn_away(_pout()) if vibe == "" else 0.0
 	var near: bool = belfy.pos.distance_to(belfy.target) < 0.3
 	if near and vibe == "frustrated":
@@ -135,6 +136,25 @@ func _build_room() -> void:
 	you.position = Vector3(s / 2, 0.01, -0.3)
 	var nest := _goal_pos().clampf(NEST_MARGIN, s - NEST_MARGIN)
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
+	if not _clear_of_boxes(nest):
+		_new_goal()
+	_pick_desk()
+
+
+func _pick_desk() -> void:
+	var spots := [_you_pos() + Vector2(0.7, 0.3), Vector2(room_size - NEST_MARGIN, NEST_MARGIN), Vector2(NEST_MARGIN, NEST_MARGIN)]
+	for spot in spots:
+		desk = spot
+		if _desk_is_reachable(spot):
+			return
+	push_error("no desk spot is clear of the boxes")
+
+
+func _desk_is_reachable(p: Vector2) -> bool:
+	for b in belfy.boxes:
+		if belfy.gap_to_box(b, p) < belfy.RADIUS:
+			return false
+	return p.x >= belfy.RADIUS and p.x <= room_size - belfy.RADIUS and p.y >= belfy.RADIUS and p.y <= room_size - belfy.RADIUS
 
 
 func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (belfy.gd stops her at them)
@@ -178,14 +198,12 @@ func _goal_pos() -> Vector2:
 
 func _new_goal() -> void:
 	var far := room_size - NEST_MARGIN
-	var spot := Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
-	var tries := 1
-	while not _clear_of_boxes(spot) and tries < MAX_NEST_TRIES:
-		spot = Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
-		tries += 1
-	if not _clear_of_boxes(spot):
-		push_error("no nest spot is %s m from every box" % BOX_CLEARANCE)
-	goal.position = Vector3(spot.x, 0.01, -spot.y)
+	for i in MAX_NEST_TRIES:
+		var spot := Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
+		if _clear_of_boxes(spot):
+			goal.position = Vector3(spot.x, 0.01, -spot.y)
+			return
+	push_error("no nest spot is %s m from every box, the nest stays where it was" % BOX_CLEARANCE)
 
 
 func _you_pos() -> Vector2:
