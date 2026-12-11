@@ -5,6 +5,7 @@ extends Node
 # Steps: "T" taps a key, "W+" holds it, "W-" lets go, a number waits that many frames (60 = 1 second), "shot" saves a picture.
 # "closeup" / "wide": camera near her in a 3/4 view, and back to the room view.
 # "gallery" (for the waitlist site, see ../tools/make_gallery.sh): the brain flies her through the room to her bed a few times with a following camera and no HUD.
+# "viewer" (windowed, add --resolution 1366x768): key 2 must show "you look: tired", and she must be 120 to 200 px wide with her bed in view.
 # "fly" (the brain demo): her trained brain flies her to a fixed nest from 5 fixed starts and prints how many steps each took.
 
 const DEMOS := {
@@ -17,6 +18,7 @@ const DEMOS := {
 	"takeover": ["3", 420, "W+", 90, "shot", "W-", 300, "shot"],
 	"brain": ["B", "fly"],
 	"gallery": ["B", "gallery"],
+	"viewer": ["2", 5, "shot", "viewer"],
 	"body": [30, "closeup", 2, "shot", "wide", "B", 150, "shot"],
 }
 const BRAIN_NEST := Vector2(3.2, 2.0)
@@ -60,6 +62,8 @@ func _ready() -> void:
 			await _fly()
 		elif step == "gallery":
 			await _gallery()
+		elif step == "viewer":
+			_viewer()
 		else:
 			_key(step)
 			await get_tree().physics_frame
@@ -81,11 +85,36 @@ func _shot() -> void:
 
 func _camera(close: bool) -> void:
 	var main = get_parent()
+	main.follow_cam = not close
 	if close:
 		home = main.camera.transform
 		main.camera.look_at_from_position(main.belfy.position + Vector3(0.6, 0.3, 0.5), main.belfy.position)
 	else:
 		main.camera.transform = home
+
+
+func _viewer() -> void:
+	var main = get_parent()
+	var cam: Camera3D = main.camera
+	var left := INF
+	var right := -INF
+	for part in main.belfy.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = part.global_transform * part.get_aabb()
+		for i in 8:
+			var x := cam.unproject_position(box.get_endpoint(i)).x
+			left = minf(left, x)
+			right = maxf(right, x)
+	var width := right - left
+	var look: String = main.mood_label.text
+	var ok_key := "you look: tired" in look
+	var ok_width := width >= 120.0 and width <= 200.0
+	var ok_bed := cam.is_position_in_frustum(main.goal.global_position)
+	print("%s HUD after key 2: %s" % ["PASS" if ok_key else "FAIL", look])
+	print("%s width %.0f px (want 120 to 200) at %s" % ["PASS" if ok_width else "FAIL", width, get_viewport().get_visible_rect().size])
+	print("%s her bed is in view" % ("PASS" if ok_bed else "FAIL"))
+	if not (ok_key and ok_width and ok_bed):
+		exit_code = 1
+	print("ALL PASS" if exit_code == 0 else "FAIL")
 
 
 func _fly() -> void:
@@ -136,6 +165,7 @@ func _gallery() -> void:
 	while not main.brain_on:
 		await get_tree().physics_frame
 	main.vibe = "focused" # so main.gd leaves the nest alone
+	main.follow_cam = false
 	_gallery_look()
 	main.goal.position = Vector3(BRAIN_NEST.x, 0.01, -BRAIN_NEST.y)
 	var sharpest := 0.0
