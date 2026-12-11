@@ -38,6 +38,9 @@ func _initialize() -> void:
 	check(absf(plain_length - 0.30) < 0.06, "the plain body is about 0.30 m long too (%.3f)" % plain_length)
 	check(plain_belfy.find_child("FinL", true, false) != null and plain_belfy.find_child("FinR", true, false) != null, "with the model missing she still has both fins")
 	check(_face_error(plain_belfy) < 5.0, "the plain shapes face her heading too")
+	var broken_belfy: Node3D = _load_main(_save_scene_without("FinR")).get_node("Belfy")
+	var broken_length := _length(broken_belfy.find_child("Body", true, false))
+	check(absf(broken_length - 0.30) < 0.06 and broken_belfy.fin_right != null, "a model with no FinR is refused and she keeps the plain body")
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -48,6 +51,22 @@ func _load_main(model_path: String) -> Node:
 		main.get_node("Belfy").body_path = model_path
 	root.add_child(main)
 	return main
+
+
+func _save_scene_without(missing: String) -> String: # a tiny model that lacks one part, saved where only this test looks
+	var model := Node3D.new()
+	for part in PARTS:
+		if part != missing:
+			var node := MeshInstance3D.new()
+			node.name = part
+			model.add_child(node)
+			node.owner = model
+	var scene := PackedScene.new()
+	scene.pack(model)
+	model.free()
+	var path := "user://model_without_%s.tscn" % missing
+	ResourceSaver.save(scene, path)
+	return path
 
 
 func _has_parts(belfy: Node) -> bool:
@@ -67,7 +86,7 @@ func _face_error(belfy: Node3D) -> float: # degrees between her heading and the 
 	var eyes: Vector3 = (belfy.find_child("EyeL", true, false).global_position + belfy.find_child("EyeR", true, false).global_position) / 2.0
 	var face: Vector3 = eyes - belfy.find_child("Body", true, false).global_position
 	var way := Vector3(cos(belfy.heading), 0, -sin(belfy.heading))
-	return rad_to_deg(Vector2(face.x, face.z).angle_to(Vector2(way.x, way.z)))
+	return absf(rad_to_deg(Vector2(face.x, face.z).angle_to(Vector2(way.x, way.z))))
 
 
 func _flap(belfy: Node3D, speed: float) -> Vector3: # a second of flapping: x and y are how far the left and right fins swing, z is how much they mirror (below 0 is opposite)

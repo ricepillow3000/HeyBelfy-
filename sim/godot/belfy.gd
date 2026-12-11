@@ -50,9 +50,15 @@ func _swap_in_model() -> void: # the plain shapes in main.tscn stay if the model
 	if not scene is PackedScene:
 		push_warning("no body model at %s, using the plain shapes" % body_path)
 		return
+	var model: Node = scene.instantiate()
+	for part in ["Body", "FinL", "FinR"]:
+		if model.find_child(part, true, false) == null:
+			push_warning("the body model at %s has no %s, using the plain shapes" % [body_path, part])
+			model.free()
+			return
 	for shape in get_children():
 		shape.free()
-	add_child(scene.instantiate())
+	add_child(model)
 
 
 func _physics_process(dt: float) -> void:

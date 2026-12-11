@@ -39,5 +39,6 @@ def test_blender_script_builds_a_belfy_about_30cm_long(tmp_path):
     assert node_names(doc) == NAMES
     body = next(n for n in doc["nodes"] if n.get("name") == "Body")
     acc = doc["accessors"][doc["meshes"][body["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
-    sizes = [hi - lo for lo, hi in zip(acc["min"], acc["max"])]
+    scale = body.get("scale", [1, 1, 1])  # the node can scale the mesh, so her real size needs it
+    sizes = [(hi - lo) * k for lo, hi, k in zip(acc["min"], acc["max"], scale)]
     assert max(sizes) == pytest.approx(0.30, rel=0.2), f"body should be about 0.30 m long, got sizes {sizes}"
