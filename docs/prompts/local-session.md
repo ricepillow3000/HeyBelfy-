@@ -131,10 +131,10 @@ Programs are different: installing Godot, Python, or changing Windows settings s
 python -m pytest -q docs/tests brand/tests .github/scripts
 ```
 ```bash
-cd sim/python && python -m pytest -q
+(cd sim/python && python -m pytest -q)
 ```
 ```bash
-cd site && node --test tests/*.test.mjs
+(cd site && node --test tests/*.test.mjs)
 ```
 
 ### 4.5 My Agent Dashboard

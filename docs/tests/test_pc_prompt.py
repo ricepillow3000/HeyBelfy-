@@ -41,3 +41,9 @@ def test_local_session_master_prompt_has_everything():
     original = (PROMPT.parent / "master.md").read_text(encoding="utf-8")
     assert original.strip() in text, "paste docs/prompts/master.md word for word at the end of local-session.md"
     assert "—" not in text, "no em dashes in local-session.md: use a comma, colon or new sentence"
+
+
+def test_local_session_checks_never_leave_the_repo_root():
+    text = (PROMPT.parent / "local-session.md").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        assert not line.startswith("cd "), f"wrap it in a subshell so the next check still starts at the repo root: ({line})"
