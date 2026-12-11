@@ -14,3 +14,18 @@ def test_prompt_says_the_coin_flip_installs_itself():
     text = PROMPT.read_text(encoding="utf-8")
     assert "last session couldn't find the vault" not in text, "HB-45 put the coin flip in the repo: drop the old vault warning"
     assert "coin flip installs itself" in text
+
+
+MASTER = PROMPT.parent / "master.md"
+
+
+def test_my_master_prompt_is_in_the_repo_and_the_pc_prompt_points_to_it():
+    assert MASTER.exists(), "copy my master prompt to docs/prompts/master.md so the PC session follows it too"
+    master = MASTER.read_text(encoding="utf-8")
+    for must in ("PART B. LAUREN'S VERIFY-FIRST WORKFLOW", "PART E. SKILLS JOHN USES"):
+        assert must in master, f"master.md lost: {must}; copy it again from my master prompt"
+    pc = PROMPT.read_text(encoding="utf-8")
+    for must in ("docs/prompts/master.md", "## Skills and the pod", "obra/superpowers"):
+        assert must in pc, f"pc-godot.md needs: {must}; add the '## Skills and the pod' section"
+    for name, text in (("master.md", master), ("pc-godot.md", pc)):
+        assert "—" not in text, f"{name} has an em dash: use a comma, a colon or a new sentence"
