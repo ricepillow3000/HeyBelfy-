@@ -162,6 +162,9 @@ func _gallery() -> void:
 			elif i == 1 and mid_frame == 0 and main.brain_frames >= MID_FLIGHT_STEP * 2 * main.BRAIN_DT * Engine.physics_ticks_per_second:
 				mid_frame = frames
 		land_frame = frames - held
+		if held < GALLERY_HOLD:
+			printerr("FAIL flight %d never landed" % (i + 1))
+			exit_code = 1
 		if i < GALLERY_FLIGHTS.size() - 1:
 			await _fade(1.0)
 	for pair in [["still_1", mid_frame], ["still_2", turn_frame], ["still_3", land_frame]]:
