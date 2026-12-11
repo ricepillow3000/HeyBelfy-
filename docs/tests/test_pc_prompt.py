@@ -1,3 +1,4 @@
+import re
 import pathlib
 
 PROMPT = pathlib.Path(__file__).resolve().parents[1] / "prompts" / "pc-godot.md"
@@ -46,4 +47,4 @@ def test_local_session_master_prompt_has_everything():
 def test_local_session_checks_never_leave_the_repo_root():
     text = (PROMPT.parent / "local-session.md").read_text(encoding="utf-8")
     for line in text.splitlines():
-        assert not line.startswith("cd "), f"wrap it in a subshell so the next check still starts at the repo root: ({line})"
+        assert not re.match(r"\s*cd\s", line) and "&& cd " not in line, f"wrap it in a subshell so the next check still starts at the repo root: ({line})"
