@@ -1,6 +1,6 @@
 # Waitlist redesign: heyclicky layout, scroll motion, the shirt, the kelp game
 
-Date: 2026-12-10. Owner: John. Status: waiting on John's OK.
+Date: 2026-12-10. Owner: John. Status: approved by John in chat on 2026-12-10 ("Approve it").
 
 Colours: only the existing Belfy palette (sea #6086F2, mist #9FABCF, navy #25335C, ink #141C33, pink #FF9DB8, white) and mixes of them. John picked this on 2026-12-10.
 
