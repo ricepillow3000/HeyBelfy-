@@ -1,2 +1,4 @@
 site/vendor/** -text
 sim/godot/** text eol=lf
+*.sh text eol=lf
+*.glb binary
