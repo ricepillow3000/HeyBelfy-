@@ -49,7 +49,7 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 (Claude's ideas for 12.2 to 12.5, which I said yes to.)
 
 ## 13 Quests, routines & app
-- **13.1 Setup:** first Belfy gets to know my life: what I'm doing (studying, cooking) and how I'm feeling, from my facial expressions. The goal is that she can tell on her own when I'm down, sad or not feeling like myself, and when I'm studying or doing something good like cooking. What her camera sees stays on the device. Nothing gets uploaded. (see 05.5)
+- **13.1 Setup:** first Belfy gets to know my life: what I'm doing (studying, cooking) and how I'm feeling, from my facial expressions. The goal is that she can tell on her own when I'm down, sad or not feeling like myself, and when I'm studying or doing something good like cooking. What her camera sees stays on the device. Nothing gets uploaded (see 05.5).
 - **13.2 Top quests:** wake up, drink water, take breaks. Her humming while I study works like a Pomodoro timer: she hums softly during a study block, then a different hum means break time.
 - **13.3 Settings:** I can set the days, time, loudness, hiding on or off, the number of head pats, quiet hours and vacation mode. It's all saved on Belfy, so she works without Wi-Fi.
 - **13.4 Signals:** each quest gets its own hum, so I learn them. It feels personal, like a little song just between us.
