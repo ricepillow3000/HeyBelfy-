@@ -31,6 +31,14 @@ var next_nudge := 0.0
 func _ready() -> void:
 	_build_room()
 	if not Engine.is_editor_hint():
+		for arg in OS.get_cmdline_user_args(): # debug only: --demo=NAME plays demo.gd with its own save file
+			if arg.begins_with("--demo="):
+				BelfySave.path = "user://belfy_demo_save.json"
+				DirAccess.remove_absolute(BelfySave.path)
+				var demo := preload("res://demo.gd").new()
+				demo.demo_name = arg.trim_prefix("--demo=")
+				add_child(demo)
+				break # one demo at a time
 		_new_goal()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
