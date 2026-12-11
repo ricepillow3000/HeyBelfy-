@@ -117,6 +117,28 @@ def test_how_belfy_learns_keeps_face_data_private_and_limits_locked():
     for item in ("06.1", "06.2", "06.3", "06.4", "06.5"):
         assert item in six, f"06 is missing {item}"
     assert "never shared" in six, "06.4 should say my face data is never shared"
-    assert "locked" in six, "06.3 should say her speed limit and no-fly zones are locked"
+    three = next(l for l in six.splitlines() if "06.3" in l)
+    assert re.search(r"\bare locked\b", three) and "unlocked" not in three, "06.3 should say her limits are locked"
     assert "rule-following" in six, "06.5 should compare her against a simple rule-following robot"
     assert "TBD" not in six
+
+
+def test_06_says_what_is_real_today_and_what_is_planned():
+    six = _section(MINE.read_text(encoding="utf-8"), "06")
+    assert "trains in my Godot room" not in six, "06.2: today she trains in the Python room (sim/python); Godot comes later"
+    assert "Python room" in six, "06.2: say she trains in the Python room today (sim/python)"
+    assert "random" in six, "06.5: today evaluate.py compares her against random moves; say so"
+    assert "not built yet" in six, "06.5: the rule-following robot is planned (roadmap, 15 Feb 2027); say it's not built yet"
+    assert "Old versions are kept" not in six, "06.5: train.py overwrites belfy_ppo each run; say to save a copy first"
+    assert "save a copy" in six, "06.5: tell me to save a copy of the old model before training again"
+
+
+def test_06_marks_seeing_me_humming_and_no_fly_zones_as_planned():
+    six = _section(MINE.read_text(encoding="utf-8"), "06")
+    two = next(l for l in six.splitlines() if "06.2" in l)
+    three = next(l for l in six.splitlines() if "06.3" in l)
+    assert "where I am, and where her nest is" not in two, "06.2: the Python room doesn't see me yet (belfy_env.py)"
+    assert "push, turn and hum" not in two, "06.2: today she has 5 moves and no hum (belfy_env.py)"
+    assert "Seeing where I am and humming are planned" in two, "06.2: say seeing me and humming are planned"
+    assert "no-fly zones are locked" not in three, "06.3: the Python room has no no-fly zones yet, only a speed cap and walls"
+    assert "No-fly zones are planned" in three, "06.3: say no-fly zones are planned"

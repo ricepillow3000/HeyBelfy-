@@ -42,10 +42,10 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 
 ## 06 Learning & model training
 - **06.1 Learns vs rules:** she learns smooth flying, finding her nest, getting around furniture and reading my mood. Fixed rules handle alarms, safety and schedules.
-- **06.2 What she sees and does:** she trains in my Godot room (sim/). She sees where she is, where I am, and where her nest is. She can push, turn and hum.
-- **06.3 Rewards:** good for reaching me or her nest gently, getting closer, and comforting me when I'm down. Bad for bumping walls, wasting time and humming too much. Her speed limit and no-fly zones are locked, so learning can't change them.
+- **06.2 What she sees and does:** today she trains in a simple Python room (sim/python). Hooking her up to my Godot room comes later. Today she sees where she is, how fast she's going, where her nest is and the walls, and she has 5 moves: push forward, push back, turn left, turn right or wait. Seeing where I am and humming are planned for the Godot room.
+- **06.3 Rewards:** good for reaching me or her nest gently, getting closer, and comforting me when I'm down. Bad for bumping walls, wasting time and humming too much. Her speed cap and the room walls are locked in code, so learning can't change them. No-fly zones are planned and will be locked the same way.
 - **06.4 Training data:** only the simulation for now. My face data trains her only on her, just for me, and is never shared.
-- **06.5 Testing her:** the same test rooms every time, compared against a simple rule-following robot. Old versions are kept so I can go back.
+- **06.5 Testing her:** the same test rooms every time. Today she's compared against random moves; a simple rule-following robot to beat is planned but not built yet. Training again overwrites her old brain, so I save a copy of `sim/models/belfy_ppo.zip` first if I want to go back.
 (Claude's ideas, I said yes to all.)
 
 ## 12 Phone-free mornings
