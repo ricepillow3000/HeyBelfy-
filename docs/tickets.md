@@ -61,3 +61,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-55 | Workbook 06: how Belfy learns (sim first, face data stays on her, locked safety limits) | docs/workbook-john.md has 06.1 to 06.5, says face data is never shared and the limits are locked |
 | HB-56 | One master prompt for a local session: what we did, how to work agentically with skills, and my original prompt | docs/prompts/local-session.md has every part and my master prompt word for word |
 | HB-57 | Belfy can see her bed up close, so she lands instead of spinning next to it | `sim/python/tests/test_env.py` close-up check passes; trained success 100% on seeds 0, 1, 2 |
+| HB-58 | Level 2: boxes in Belfy's room and 8 feelers so she can sense them | `sim/python/tests/test_env.py` box and feeler checks pass; trained Belfy beats random in the boxed room |

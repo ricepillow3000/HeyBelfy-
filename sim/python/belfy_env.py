@@ -1,4 +1,5 @@
-"""Level 1 gym: Belfy floats around a blank 4m x 4m room and learns to reach her nest.
+"""Belfy floats around a 4m x 4m room and learns to reach her nest.
+Level 1 is a blank room. Level 2 adds solid boxes, and 8 feelers let her sense them.
 
 SAFETY: the hard rules (speed cap, staying inside the walls) live in this file,
 in plain code. The learned brain only picks an action. It can never turn them off.
@@ -17,19 +18,30 @@ TURN_RATE = 2.0  # rad/s
 GOAL_RADIUS = 0.25  # how close counts as "at the nest"
 GENTLE_SPEED = 0.2  # and she must be slower than this (a soft landing)
 MAX_STEPS = 400
+LEVEL2_BOXES = 3  # how many boxes the Level 2 room has
+BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
+TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
+FEELER_RANGE = 2.0  # m, feelers can't see farther than this
+FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
 
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
-    observation_space = spaces.Box(-1.0, 1.0, shape=(13,), dtype=np.float32)
+    observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
+
+    def __init__(self, n_boxes=0):
+        super().__init__()
+        self.n_boxes = n_boxes
+        self.boxes = np.zeros((0, 4))
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         rng = self.np_random
         self.pos = rng.uniform(0.5, ROOM - 0.5, size=2)
         self.goal = rng.uniform(0.5, ROOM - 0.5, size=2)
+        self.boxes = self._place_boxes(rng)
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
@@ -37,6 +49,7 @@ class BlankRoomEnv(gym.Env):
 
     def step(self, action):
         before = np.linalg.norm(self.goal - self.pos)
+        prev = self.pos.copy()  # she was legal here
 
         if action == LEFT:
             self.heading += TURN_RATE * DT
@@ -48,12 +61,15 @@ class BlankRoomEnv(gym.Env):
         self.vel = self._cap(self.vel)
         self.pos = self.pos + self.vel * DT
 
-        wall_hit = False
+        wall_hit = self._push_out_of_boxes()
         for axis in (0, 1):
             if self.pos[axis] < RADIUS or self.pos[axis] > ROOM - RADIUS:
                 self.pos[axis] = np.clip(self.pos[axis], RADIUS, ROOM - RADIUS)
                 self.vel[axis] = 0.0  # she stops against the wall
                 wall_hit = True
+
+        if self._overlaps_a_box():  # squeezed between a box and something else: stay put
+            self.pos, self.vel, wall_hit = prev, np.zeros(2), True
 
         after = np.linalg.norm(self.goal - self.pos)
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
@@ -66,6 +82,63 @@ class BlankRoomEnv(gym.Env):
             reward += 10.0
         info = {"wall_hit": wall_hit, "reached_goal": bool(reached)}
         return self._obs(), float(reward), bool(reached), self.steps >= MAX_STEPS, info
+
+    def _place_boxes(self, rng):
+        boxes = []
+        for _ in range(self.n_boxes):
+            for _ in range(100):
+                w, h = rng.uniform(0.4, 0.8, size=2)
+                x, y = rng.uniform(0, ROOM - w), rng.uniform(0, ROOM - h)
+                box = np.array([x, y, x + w, y + h])
+                if all(self._gap(box, p) >= BOX_CLEARANCE for p in (self.pos, self.goal)):
+                    boxes.append(box)
+                    break
+            else:
+                raise RuntimeError("no room left for a box")
+        return np.array(boxes).reshape(-1, 4)
+
+    @staticmethod
+    def _gap(box, p):
+        return np.hypot(max(box[0] - p[0], 0, p[0] - box[2]), max(box[1] - p[1], 0, p[1] - box[3]))
+
+    def _overlaps_a_box(self):
+        return any(self._gap(b, self.pos) < RADIUS - TOUCH for b in self.boxes)
+
+    def _push_out_of_boxes(self):
+        hit = False
+        for x0, y0, x1, y1 in self.boxes:
+            lo, hi = np.array([x0, y0]), np.array([x1, y1])
+            away = self.pos - np.clip(self.pos, lo, hi)
+            dist = np.linalg.norm(away)
+            if dist >= RADIUS - TOUCH:
+                continue
+            if dist > 0:  # center is outside the box: push straight away from the closest point
+                normal = away / dist
+                self.pos = self.pos + normal * (RADIUS - dist)
+                self.vel = self.vel - min(self.vel @ normal, 0.0) * normal
+            else:  # center is inside the box: leave by the shallowest side
+                ways = np.concatenate([self.pos - lo, hi - self.pos]) + RADIUS  # left, bottom, right, top
+                i = int(np.argmin(ways))
+                axis = i % 2
+                self.pos[axis] = lo[axis] - RADIUS if i < 2 else hi[axis] + RADIUS
+                self.vel[axis] = 0.0
+            hit = True
+        return hit
+
+    def _feelers(self):
+        angles = self.heading + FEELER_ANGLES
+        d = np.stack([np.cos(angles), np.sin(angles)], axis=1)
+        d[np.abs(d) < 1e-12] = 1e-12  # keep the slab division finite
+        dist = np.full(len(d), FEELER_RANGE)
+        for lo, hi, inside in [((0, 0), (ROOM, ROOM), True)] + [(b[:2], b[2:], False) for b in self.boxes]:
+            t1, t2 = (np.array(lo) - self.pos) / d, (np.array(hi) - self.pos) / d
+            near = np.minimum(t1, t2).max(axis=1)
+            far = np.maximum(t1, t2).min(axis=1)
+            if inside:
+                dist = np.minimum(dist, far)  # she is inside the room, so the wall is where the ray leaves
+            else:
+                dist = np.where((near <= far) & (far >= 0) & (near >= 0), np.minimum(dist, near), dist)
+        return dist / FEELER_RANGE
 
     @staticmethod
     def _cap(vel):
@@ -89,5 +162,6 @@ class BlankRoomEnv(gym.Env):
             to_goal / dist if dist > 1e-9 else np.zeros(2),
             walls,
             [min(dist / ROOM, 1.0)],
+            self._feelers(),
         ])
         return np.clip(obs, -1, 1).astype(np.float32)

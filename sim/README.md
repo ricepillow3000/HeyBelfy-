@@ -6,7 +6,7 @@ skills of Level 1: move, turn, stop, stay away from walls, and reach the nest (t
 She learns by trying things and getting points (this is called reinforcement learning):
 - +10 points for landing softly on the nest (close and slow)
 - a few small points for getting closer to the nest
-- -1 point for bumping a wall
+- -1 point for bumping a wall or a box
 - a tiny cost for every step, so she does not waste time
 
 ## What is in here
@@ -16,8 +16,11 @@ She learns by trying things and getting points (this is called reinforcement lea
 | `python/belfy_env.py` | The practice room as code. It has the floating rules (push, glide, slow down) and the points. |
 | `python/train.py` | Lets Belfy practice. Saves her brain to `models/belfy_ppo.zip`. |
 | `python/evaluate.py` | A test: 100 tries with random moves, then 100 tries with her trained brain. Also draws a picture of her paths. |
-| `python/tests/test_env.py` | Checks that the room follows its rules (walls, speed limit, drag, same seed gives same run). |
+| `python/tests/test_env.py` | Checks that the room follows its rules (walls, boxes, feelers, speed limit, drag, same seed gives same run). |
 | `godot/` | The same room in 3D, in the Godot game engine. You can fly Belfy yourself with the keyboard. |
+
+Level 2 (HB-58) puts 3 solid boxes in the room, and the nest is always easy to reach.
+Belfy gets 8 feelers, like whiskers, that tell her how far the nearest wall or box is in each direction.
 
 Safety rule: the speed limit (0.5 meters per second) and the walls are plain code in the room
 (`belfy_env.py` and `belfy.gd`). The learned brain can never switch them off.
