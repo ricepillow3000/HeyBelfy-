@@ -11,6 +11,6 @@ for vault in . ../second-brain-vault "$HOME/second-brain-vault" /home/user/secon
 done
 hooks="$(git rev-parse --git-path hooks 2>/dev/null)"
 if [ -n "$hooks" ] && [ ! -f "$hooks/gate.py" ] && [ ! -f "$hooks/commit-msg" ]; then
-  mkdir -p "$hooks" && cp .claude/hooks/coin-flip.py "$hooks/commit-msg" && chmod +x "$hooks/commit-msg"
+  mkdir -p "$hooks" && cp .claude/hooks/coin-flip.py "$hooks/coin-flip.py" && cp .claude/hooks/commit-msg.sh "$hooks/commit-msg" && chmod +x "$hooks/commit-msg"
 fi
 cat .claude/workflow.md
