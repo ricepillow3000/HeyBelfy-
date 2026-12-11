@@ -54,3 +54,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-48 | Workbook 03: Belfy's room (John said yes to all of Claude's ideas) | docs/workbook-john.md has 03.1 to 03.5 with every room object, no TBD |
 | HB-49 | Workbook 04: Belfy's voice is just humming (John's pick) | docs/workbook-john.md has 04.1 to 04.5, hums only, no seal noises or words |
 | HB-50 | Workbook: Nezuko-style hums that never get annoying (04), and phone-free mornings (12) | docs/workbook-john.md has the no-nonstop hum rule in 04 and 12.1 to 12.5, with a hum as the win sound |
+| HB-52 | Workbook 13: quests, routines and app in my words (learns my life, hum Pomodoro, a hum per quest, app later) | docs/workbook-john.md has 13.1 to 13.5, no TBD, nothing leaves the device |

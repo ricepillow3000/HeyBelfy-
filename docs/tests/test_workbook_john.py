@@ -67,3 +67,15 @@ def test_phone_free_mornings_is_filled_in():
     for item in ("12.1", "12.2", "12.3", "12.4", "12.5"):
         assert item in twelve, f"12 is missing {item}"
     assert "hum" in twelve.lower() and "8-bit" not in twelve, "the win sound is her proud hum tune now"
+
+
+def test_quests_routines_and_app_are_filled_in():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 13 " in text, "add section 13 (quests, routines & app) to docs/workbook-john.md"
+    thirteen = _section(text, "13")
+    for item in ("13.1", "13.2", "13.3", "13.4", "13.5"):
+        assert item in thirteen, f"13 is missing {item}"
+    for phrase in ("facial expressions", "Pomodoro", "own hum", "app", "later"):
+        assert phrase in thirteen, f"13 should mention: {phrase}"
+    assert "stays on" in thirteen, "13.1 should say her camera footage stays on the device"
+    assert "TBD" not in thirteen
