@@ -36,3 +36,58 @@ def test_coin_flip_strips_agent_lines_and_lands_both_sides():
         tail = msg.strip().splitlines()[-1]
         seen.add(tail == "Co-Authored-By: Claude <noreply@anthropic.com>")
     assert seen == {True, False}, "the coin must land heads and tails, never a pattern"
+
+
+TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
+
+
+def commit(work, run, i, *args, env=None):
+    (work / "f.txt").write_text(str(i))
+    run("git", "add", "f.txt")
+    r = subprocess.run(["git", "commit", "-q", *args], cwd=work, capture_output=True, text=True, env=env)
+    return r, run("git", "log", "-1", "--format=%B").stdout
+
+
+def test_merge_commits_are_left_alone():
+    work, run = fresh_clone_without_vault()
+    commit(work, run, 0, "-m", "start")
+    for i in range(12):
+        run("git", "checkout", "-q", "-b", f"side{i}")
+        commit(work, run, f"s{i}", "-m", "side")
+        run("git", "checkout", "-q", "-")
+        (work / f"g{i}.txt").write_text("x")
+        run("git", "add", f"g{i}.txt")
+        run("git", "commit", "-q", "-m", "main")
+        run("git", "merge", "-q", "--no-edit", f"side{i}")
+        assert TRAILER not in run("git", "log", "-1", "--format=%B").stdout, "merges flip their own coin on GitHub: exit early when MERGE_HEAD exists"
+
+
+def test_an_empty_message_still_stops_the_commit():
+    work, run = fresh_clone_without_vault()
+    commit(work, run, 0, "-m", "start")
+    for i in range(12):
+        r, _ = commit(work, run, i + 1, "-m", "")
+        assert r.returncode != 0, "an empty message must abort even on heads: add no trailer when nothing is left"
+        run("git", "reset", "-q")
+
+
+def test_heads_survives_git_commit_verbose():
+    work, run = fresh_clone_without_vault()
+    env = {**os.environ, "GIT_EDITOR": "true"}
+    seen = set()
+    for i in range(30):
+        _, msg = commit(work, run, i, "-v", "-e", "-m", "verbose one", env=env)
+        seen.add(TRAILER in msg)
+    assert seen == {True, False}, "with -v the trailer must go above git's >8 scissors line or git cuts it off"
+
+
+def test_a_real_persons_co_author_is_kept():
+    work, run = fresh_clone_without_vault()
+    _, msg = commit(work, run, 0, "-m", "Pair work\n\nCo-Authored-By: Lauren <l@x.com>")
+    assert "Co-Authored-By: Lauren <l@x.com>" in msg, "only strip co-author lines an agent wrote (Claude, Anthropic or a model name)"
+
+
+def test_hook_finds_python_by_any_name():
+    work, _ = fresh_clone_without_vault()
+    hook = (work / ".git" / "hooks" / "commit-msg").read_text()
+    assert hook.startswith("#!/bin/sh") and "python3" in hook and "py -3" in hook, "Windows may only have python or py: commit-msg should be a small sh script that tries python3, python, then py -3"
