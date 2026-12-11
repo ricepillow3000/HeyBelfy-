@@ -55,8 +55,12 @@ func _shot() -> void:
 	await RenderingServer.frame_post_draw
 	shots += 1
 	var file := ProjectSettings.globalize_path("res://").path_join("../runs/%s_%d.png" % [demo_name, shots])
-	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	get_viewport().get_texture().get_image().save_png(file)
+	var made := DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	var saved := get_viewport().get_texture().get_image().save_png(file) if made == OK else made
+	if saved != OK:
+		printerr("FAIL could not save " + file.simplify_path())
+		exit_code = 1
+		return
 	print("saved " + file.simplify_path())
 
 

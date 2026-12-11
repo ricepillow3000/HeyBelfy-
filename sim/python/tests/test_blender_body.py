@@ -35,6 +35,7 @@ def test_blender_script_builds_a_belfy_about_30cm_long(tmp_path):
     out = tmp_path / "belfy.glb"
     subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(SCRIPT), "--", "--no-render", "--out", str(out)],
                    stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=300)
+    assert [p.name for p in tmp_path.iterdir()] == ["belfy.glb"], "the temp file should be moved into place, not left behind"
     doc = glb_json(out)
     assert node_names(doc) == NAMES
     body = next(n for n in doc["nodes"] if n.get("name") == "Body")

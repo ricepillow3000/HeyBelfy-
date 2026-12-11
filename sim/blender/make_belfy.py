@@ -5,6 +5,8 @@ Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make
 The glb bytes change on every rebuild (vertex order), the shape does not, so the tests compare names and sizes, not bytes.
 """
 import argparse
+import atexit
+import os
 import math
 import pathlib
 import sys
@@ -133,11 +135,14 @@ for side, sign in (("L", 1), ("R", -1)):
 
 for obj in bpy.data.objects:
     obj.select_set(True)
-bpy.ops.export_scene.gltf(filepath=args.out, export_format="GLB", export_apply=True, export_materials="EXPORT",
+tmp = pathlib.Path(args.out).with_suffix(".tmp.glb")
+atexit.register(lambda: tmp.unlink(missing_ok=True))
+bpy.ops.export_scene.gltf(filepath=str(tmp), export_format="GLB", export_apply=True, export_materials="EXPORT",
                           export_yup=True, use_selection=True)
-print("wrote", args.out)
 
 if args.no_render:
+    os.replace(tmp, args.out)
+    print("wrote", args.out)
     sys.exit(0)
 
 # ---- gallery stills ----
@@ -240,3 +245,6 @@ def shoot(cam_loc, target, path):
 
 shoot((0.95, -0.7, 0.2), (0.05, 0, 0.0), args.render_out)
 shoot((1.25, 0, 0.12), (0.05, 0, 0.0), args.front_out)
+
+os.replace(tmp, args.out)
+print("wrote", args.out)
