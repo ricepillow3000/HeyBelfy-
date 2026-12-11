@@ -1,7 +1,8 @@
 """Builds Belfy (a soft white baby seal) from primitives and exports sim/godot/models/belfy.glb.
 
-Run: blender -b --factory-startup --python sim/blender/make_belfy.py -- [--no-render] [--out file.glb]
+Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_belfy.py -- [--no-render] [--out file.glb]
 +X is forward (her head). Body is 0.30 m long, to match the physics RADIUS of 0.15 m.
+The glb bytes change on every rebuild (vertex order), the shape does not, so the tests compare names and sizes, not bytes.
 """
 import argparse
 import math

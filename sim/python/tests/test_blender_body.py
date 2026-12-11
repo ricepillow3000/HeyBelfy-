@@ -33,7 +33,7 @@ def test_blender_script_builds_a_belfy_about_30cm_long(tmp_path):
     if not BLENDER.exists():
         pytest.skip(f"portable Blender not found at {BLENDER}")
     out = tmp_path / "belfy.glb"
-    subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python", str(SCRIPT), "--", "--no-render", "--out", str(out)],
+    subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(SCRIPT), "--", "--no-render", "--out", str(out)],
                    stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=300)
     doc = glb_json(out)
     assert node_names(doc) == NAMES

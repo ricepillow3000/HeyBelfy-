@@ -25,12 +25,17 @@ func _initialize() -> void:
 	var length := _length(belfy.find_child("Body", true, false))
 	check(absf(length - 0.30) < 0.06, "her Blender body is about 0.30 m long (%.3f)" % length)
 	check(_face_error(belfy) < 5.0, "her face points along her heading (within 5 degrees)")
-	check(_flap(belfy, 0.0) < _flap(belfy, 0.4), "her fins flap more when she moves faster")
+	var still := _flap(belfy, 0.0)
+	var fast := _flap(belfy, 0.4)
+	check(still.x < fast.x and still.y < fast.y, "both fins flap more when she moves faster")
+	check(fast.x > 0.05 and fast.y > 0.05 and fast.z < 0.0, "both fins move, in opposite directions")
 	check(_lean(belfy, 1.0) > 0.02 and _lean(belfy, -1.0) < -0.02, "she leans into turns, left and right")
 
 	var plain := _load_main(MISSING)
 	var plain_belfy: Node3D = plain.get_node("Belfy")
 	check(plain_belfy.find_child("Body", true, false) != null, "with the model missing she still has a body")
+	var plain_length := _length(plain_belfy.find_child("Body", true, false))
+	check(absf(plain_length - 0.30) < 0.06, "the plain body is about 0.30 m long too (%.3f)" % plain_length)
 	check(plain_belfy.find_child("FinL", true, false) != null and plain_belfy.find_child("FinR", true, false) != null, "with the model missing she still has both fins")
 	check(_face_error(plain_belfy) < 5.0, "the plain shapes face her heading too")
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
@@ -52,8 +57,8 @@ func _has_parts(belfy: Node) -> bool:
 	return true
 
 
-func _length(body: MeshInstance3D) -> float:
-	return body.get_aabb().size.x
+func _length(body: MeshInstance3D) -> float: # her real size in the room, scale included
+	return body.get_aabb().size.x * body.global_transform.basis.get_scale().x
 
 
 func _face_error(belfy: Node3D) -> float: # degrees between her heading and the way her eyes sit from her middle
@@ -65,16 +70,22 @@ func _face_error(belfy: Node3D) -> float: # degrees between her heading and the 
 	return rad_to_deg(Vector2(face.x, face.z).angle_to(Vector2(way.x, way.z)))
 
 
-func _flap(belfy: Node3D, speed: float) -> float: # how far her left fin swings in a second
-	var lo := 0.0
-	var hi := 0.0
+func _flap(belfy: Node3D, speed: float) -> Vector3: # a second of flapping: x and y are how far the left and right fins swing, z is how much they mirror (below 0 is opposite)
+	var left: Node3D = belfy.find_child("FinL", true, false)
+	var right: Node3D = belfy.find_child("FinR", true, false)
+	var start_left := left.basis.get_euler().y
+	var start_right := right.basis.get_euler().y
+	var lo := Vector2.ZERO
+	var hi := Vector2.ZERO
+	var mirror := 0.0
 	for i in 60:
 		belfy.vel = Vector2.from_angle(belfy.heading) * speed
 		belfy.step(0, 0, DT)
-		var angle: float = belfy.find_child("FinL", true, false).basis.get_euler().y
-		lo = minf(lo, angle) if i > 0 else angle
-		hi = maxf(hi, angle) if i > 0 else angle
-	return hi - lo
+		var d := Vector2(left.basis.get_euler().y - start_left, right.basis.get_euler().y - start_right)
+		lo = lo.min(d)
+		hi = hi.max(d)
+		mirror += d.x * d.y
+	return Vector3(hi.x - lo.x, hi.y - lo.y, mirror)
 
 
 func _lean(belfy: Node3D, turn: float) -> float: # how far her top tips to the left (negative: right) after turning for a bit
