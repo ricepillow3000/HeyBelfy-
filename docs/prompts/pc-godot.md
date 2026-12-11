@@ -4,7 +4,7 @@ You're running on my PC (my main machine, I steer you with Remote Control when I
 - I'm John (Founder 2). HeyBelfy is my startup with one co-founder: Belfy is a floating, helium baby-seal robot companion.
 - Belfy is a customizable companion, not just an alarm: comfort, noticing frustration, study buddy, check-ins, routines and alarms. Each owner sets her up their own way. Mission: an "accountability amplifier", small nudges that add up. Use cozy / comfort / study-buddy words, never medical claims (no "therapy", no "treats anxiety", no "mental health").
 - Writing rule for everything (page copy, commits, PRs, replies): friendly, casual, simple, short, professional, little to no tech words, no em dashes. Replies to me: 6th-grade summary plus a simple visual (table or diagram), and lots of screenshots.
-- Follow the repo's CLAUDE.md and .claude/workflow.md (ticket first, a check seen failing before the fix, proof with laptop and phone screenshots, I'm the commit author, no model names or Claude links in commits/PRs). Install my git gate before the first commit (last session couldn't find the vault, so no coin flip ran).
+- Follow the repo's CLAUDE.md and .claude/workflow.md (ticket first, a check seen failing before the fix, proof with laptop and phone screenshots, I'm the commit author, no model names or Claude links in commits/PRs). My coin flip installs itself when the session starts (HB-45). If it says no Python was found, stop and tell me before any commit.
 
 ## Where the work is
 - Repo: `ricepillow3000/HeyBelfy-` (private), branch off `main`. Auto-merge only runs on `john/...` branches when the PR is not a draft (HB-16).
