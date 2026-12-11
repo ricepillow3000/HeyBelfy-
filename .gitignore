@@ -7,3 +7,4 @@ sim/models/*.zip
 .godot/
 *.import
 .DS_Store
+sim/godot/.godot-path
