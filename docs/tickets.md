@@ -49,3 +49,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-43 | No shadows on my windows, toys and clippings (PR #39) | site tests pass; laptop and phone screenshots |
 | HB-44 | My PC master prompt lives in the repo, so my PC session can read it after git pull | docs/prompts/pc-godot.md exists with the Godot steps and safety rules |
 | HB-45 | My coin flip works on any computer, even one without my vault (like my PC) | `docs/tests/test_coin_flip.py` passes: a clone with no vault gets the coin-flip hook, the flip strips agent lines and lands both sides |
+| HB-46 | Fix my ticket list: every HB number has a row, each used once | `docs/tests/test_tickets.py` passes |
