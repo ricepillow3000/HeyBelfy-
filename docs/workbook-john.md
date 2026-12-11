@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04 and 18. Next: 12-13.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04, 12 (but 12.1) and 18. Next: 12.1 and 13.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -25,12 +25,20 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 (I said yes to all of Claude's ideas for 03.)
 
 ## 04 Interaction & vocal language (Belfy's voice)
-- **04.1 Voice:** just humming, no words and no English. I record my own hums and pitch them up so she sounds tiny and cute.
+- **04.1 Voice:** just humming, no words and no English. I record my own hums and pitch them up so she sounds tiny and cute. Inspiration: like Nezuko, she only hums, but never annoyingly: short, soft hums when something happens, never nonstop, and quiet while I focus.
 - **04.2 Moods:** happy is a short, bouncy "mm-mm!" going up. Curious is "hmm?" rising at the end. Sleepy is a long, low "mmmm..." that fades. Excited is a quick "mm-mm-mm!". Pouty (her tsundere side) is a short "hmph!", then she turns away. Proud of you is a happy little hum tune going up.
 - **04.3 Body language:** she flaps her fins when happy, tilts toward you when curious, droops when sleepy, backs away when startled, and turns away a little when pouty.
 - **04.4 Listening:** she only notices how loud you are and your tone, never your words. Simple and private.
 - **04.5 Study buddy:** while you talk she hums a soft "mm", gives an "mmhmm~" at pauses, a curious "hmm?" after a long quiet, and her happy hum tune when you finish.
 (I picked humming after hearing real seal sounds. Claude's ideas for the rest, which I said yes to.)
+
+## 12 Phone-free mornings
+- **12.1 Pain:** not answered yet: how many minutes I scroll in bed after waking.
+- **12.2 Promise:** out of bed, and my phone untouched for the first 15 minutes. I track it with a yes or no each morning.
+- **12.3 Alarm quest:** I pick the time and days. Her hum gets louder over 3 minutes. She hides only in spots I allow, and 3 gentle head pats turn it off.
+- **12.4 Backup:** if she's lost or her battery is dead, the nest plays the alarm and has a stop button. An easy mode makes her come to me instead.
+- **12.5 Win:** her proud hum tune, a fin wiggle, and a streak count on the nest. Never promise she fixes phone habits for good.
+(Claude's ideas for 12.2 to 12.5, which I said yes to.)
 
 ## 18 Founder alignment
 - **18.1 Why us:** Honestly, we don't know yet if we're the right people. But we have a mission: to help people like us who feel drained from time to time and whose days are up and down. Some weeks feel good, some feel bad, and sometimes a small sign of hope can make your day. That's what I want to build.

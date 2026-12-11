@@ -52,3 +52,18 @@ def test_belfys_voice_is_hums_only():
     assert "hum" in four.lower(), "John picked hums for Belfy's voice"
     assert not re.search(r"seal noise|chirp|\"Bel", four, re.I), "John said just humming: no seal noises, chirps or Bel/Fy words"
     assert "TBD" not in four
+
+
+def test_her_hums_are_never_annoying():
+    four = _section(MINE.read_text(encoding="utf-8"), "04")
+    assert "Nezuko" in four, "John's inspiration for the hums: like Nezuko, only hums"
+    assert "never nonstop" in four, "write down the not-annoying rule: short hums, never nonstop"
+
+
+def test_phone_free_mornings_is_filled_in():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 12 " in text, "add section 12 (phone-free mornings) to docs/workbook-john.md"
+    twelve = _section(text, "12")
+    for item in ("12.1", "12.2", "12.3", "12.4", "12.5"):
+        assert item in twelve, f"12 is missing {item}"
+    assert "hum" in twelve.lower() and "8-bit" not in twelve, "the win sound is her proud hum tune now"
