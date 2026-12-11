@@ -8,11 +8,13 @@ const MAX_SPEED := 0.5 # SAFETY: hard cap, lives here and not in any brain
 const THRUST := 0.6
 const DRAG := 1.0
 const TURN_RATE := 2.0
+const SLACK := 0.000001 # sitting on a box face is not an overlap (Python uses 1e-9, but Godot's Vector2 is 32-bit)
 
 var room := 4.0 # set by main.gd from the Room Size slider
 var pos := Vector2(2, 2)
 var vel := Vector2.ZERO
 var heading := 0.0
+var boxes: Array = [] # solid boxes as [x0, y0, x1, y1] in room coordinates (set by main.gd)
 var time := 0.0
 var target := Vector2(2, 2) # where her mood wants her to be (set by main.gd)
 var hug := 0.0 # seconds of hug left
@@ -52,16 +54,58 @@ func steer_to(t: Vector2) -> Vector2:
 
 
 func step(push: float, turn: float, dt: float) -> void:
+	var prev := pos # she was legal here
 	heading += turn * TURN_RATE * dt
 	var forward := Vector2.from_angle(heading)
 	vel += forward * push * THRUST * dt - DRAG * vel * dt
 	vel = vel.limit_length(MAX_SPEED)
 	pos += vel * dt
+	var pushed := _push_out_of_boxes(pos, vel)
+	pos = pushed.pos
+	vel = pushed.vel
 	for axis in 2:
 		if pos[axis] < RADIUS or pos[axis] > room - RADIUS:
 			pos[axis] = clampf(pos[axis], RADIUS, room - RADIUS)
 			vel[axis] = 0.0 # she stops against the wall
+	if _overlaps_a_box(pos): # squeezed between a box and something else: stay put
+		pos = prev
+		vel = Vector2.ZERO
 	_show(dt)
+
+
+static func gap_to_box(b: Array, p: Vector2) -> float: # how far p is from the box (0 inside)
+	return p.distance_to(p.clamp(Vector2(b[0], b[1]), Vector2(b[2], b[3])))
+
+
+func _overlaps_a_box(p: Vector2) -> bool:
+	for b in boxes:
+		if gap_to_box(b, p) < RADIUS - SLACK:
+			return true
+	return false
+
+
+func _push_out_of_boxes(p: Vector2, v: Vector2) -> Dictionary: # same rules as the Python room
+	for b in boxes:
+		var lo := Vector2(b[0], b[1])
+		var hi := Vector2(b[2], b[3])
+		var away := p - p.clamp(lo, hi)
+		var dist := away.length()
+		if dist >= RADIUS - SLACK:
+			continue
+		if dist > 0.0: # center is outside the box: push straight away from the closest point
+			var normal := away / dist
+			p += normal * (RADIUS - dist)
+			v -= minf(v.dot(normal), 0.0) * normal
+		else: # center is inside the box: leave by the shallowest side
+			var ways := [p.x - lo.x, p.y - lo.y, hi.x - p.x, hi.y - p.y] # left, bottom, right, top
+			var i := 0
+			for k in 4:
+				if ways[k] < ways[i]:
+					i = k
+			var axis := i % 2
+			p[axis] = lo[axis] - RADIUS if i < 2 else hi[axis] + RADIUS
+			v[axis] = 0.0
+	return {"pos": p, "vel": v}
 
 
 func _show(dt: float) -> void:
