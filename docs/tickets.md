@@ -21,7 +21,31 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-15 | Make the WAITLIST save box in Cloudflare and put its real id in wrangler.toml | The site check finds a real id, not the placeholder; the box shows up in Cloudflare |
 | HB-16 | Auto-merge runs on john/ branches, no claude in branch names | `python3 -m pytest .github/scripts` passes; a john/ PR merges itself on GitHub |
 | HB-17 | My own workbook answers, starting with 01 (vision) and 18 (founder alignment) | docs/workbook-john.md has my words for 01 and 18, no TBD left in 18, companion wording, no medical claims |
+| HB-18 | My workflow files match the vault again (PR #10) | Workflow files match the vault copy |
+| HB-19 | My waitlist page feels like a little desktop (PR #13) | site tests pass; laptop and phone screenshots |
+| HB-20 | Skipped, never used | Nothing to do |
+| HB-21 | My waitlist looks like an old 90s computer (PR #14) | site tests pass; laptop and phone screenshots |
+| HB-22 | Seal newspaper cutouts taped all over my waitlist (PR #15) | site tests pass; laptop and phone screenshots |
 | HB-23 | Workbook 02: Belfy's personality in my words (curious, cheerful, gentle, a little tsundere) | docs/workbook-john.md has section 02 with all four traits, no medical claims |
 | HB-24 | Tamagotchi Belfy step 1: pout meter, hellos, and reactions to focused, tired, frustrated and done keys in the Godot room | Python mood and save checks pass; John's screenshots of cheerful, very tsundere, a nudge and a hug |
+| HB-25 | My desk looks less AI and more handmade (PR #19) | site tests pass; laptop and phone screenshots |
+| HB-26 | Belfy blue with heyclicky style pills (PR #21) | site tests pass; laptop and phone screenshots |
+| HB-27 | A note from me with my photo before the waitlist (PR #22) | site tests pass; laptop and phone screenshots |
+| HB-28 | A readme that explains Belfy in five short lines (PR #23) | Readme test passes |
+| HB-29 | Desk pieces fade up one by one when the page opens (PR #24) | site tests pass; laptop and phone screenshots |
+| HB-30 | Belfy's moods in Rive, she blinks and pouts (PR #25) | brand tests pass; screenshots |
+| HB-31 | Belfy's Rive moods live in the hero window (PR #32) | site tests pass; laptop and phone screenshots |
+| HB-32 | Seal clippings rip off and retape in Rive (PR #29) | brand tests pass; screenshots |
+| HB-33 | Desk toys react in Rive when you grab them (PR #28) | brand tests pass; screenshots |
+| HB-34 | Desk toys come alive in Rive on the page (PR #34) | site tests pass; laptop and phone screenshots |
+| HB-35 | Little pixel seals and ocean waves in Rive (PR #33) | brand tests pass; screenshots |
+| HB-36 | Seal clippings rip off and go anywhere on the page (PR #35) | site tests pass; laptop and phone screenshots |
+| HB-37 | Timed every poke on my site, wrote a playtest sheet (PR #38) | docs/tests/test_fun_proof.py passes |
+| HB-38 | Retro pixel dot grid in Belfy blue (PR #30) | site tests pass; laptop and phone screenshots |
+| HB-39 | Pixel seals and the ocean come alive on the page (PR #37) | site tests pass; laptop and phone screenshots |
+| HB-40 | A little sound for everything on my desk (PR #36) | site tests pass; listening sheet |
+| HB-41 | Rive canvases refit when screen sharpness changes (backlog) | A check fails on a dpr switch first, then passes |
+| HB-42 | Two small test gaps from the HB-37 review (backlog) | Each gap fails a planted break first, then passes |
+| HB-43 | No shadows on my windows, toys and clippings (PR #39) | site tests pass; laptop and phone screenshots |
 | HB-44 | My PC master prompt lives in the repo, so my PC session can read it after git pull | docs/prompts/pc-godot.md exists with the Godot steps and safety rules |
 | HB-45 | My coin flip works on any computer, even one without my vault (like my PC) | `docs/tests/test_coin_flip.py` passes: a clone with no vault gets the coin-flip hook, the flip strips agent lines and lands both sides |
