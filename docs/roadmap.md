@@ -40,8 +40,11 @@ Already done (5 Dec 2026): repo, reality check, waitlist page, workbook ideas, L
 | Weeks | Learn | Build | Done when |
 |---|---|---|---|
 | 7 Dec - 3 Jan | Gymnasium + Stable-Baselines3 basics; read `sim/python` | Level 2: walls and boxes in the Python room | Learned Belfy beats random in the furnished room |
+| 14 Dec - 3 Jan | Her trained brain inside Godot (export the weights, run them in GDScript) | Her Python brain flies her around the Level 2 room in Godot | She reaches the nest from 5 seeded starts |
 | 4 Jan - 31 Jan | Reward design, TensorBoard | Watch for reward cheats, add held-out room layouts | Same success on rooms she never trained on |
 | 1 Feb - 1 Mar | Godot RL Agents (connect Godot to Python) | Train inside the real Godot room | Godot-trained Belfy reaches the nest 80%+ |
+
+Moved earlier (11 Dec 2026): the brain in Godot (new row above) and a first draft of the Blender body (HB-61) now come before the January lessons, because the Level 2 room already matches Python (HB-59). Training inside Godot stays in February. The weekly rows above stay as the learning plan.
 
 ## Shared weekly rhythm
 

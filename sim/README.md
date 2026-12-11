@@ -74,12 +74,16 @@ From the repo folder in PowerShell:
 ```
 $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
 ```
 
-Demos: `cheerful`, `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go).
+Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go).
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
+
+The Level 2 boxes and the 21 feeler numbers are checked against Python with `sim/godot/fixtures/obs_cases.json`.
+Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
 ## What is next
 

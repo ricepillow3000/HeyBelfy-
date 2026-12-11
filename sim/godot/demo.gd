@@ -6,6 +6,7 @@ extends Node
 
 const DEMOS := {
 	"cheerful": [120, "shot"],
+	"boxes": [60, "shot"],
 	"tsundere4": ["T", "T", "T", "T", 240, "shot"],
 	"tsundere5": ["T", "T", "T", "T", "T", 240, "shot"],
 	"nudge": ["2", 420, "shot"],
