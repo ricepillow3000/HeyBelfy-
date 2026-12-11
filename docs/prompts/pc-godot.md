@@ -68,3 +68,10 @@ Goal: you can open, run, test and screenshot the Godot project yourself, so I ca
 7. Remote Control: when I'm away, after each change send me the screenshots and a 6th-grade summary with a simple table. Never leave Godot or a demo running after you finish.
 
 Safety: don't install, update or delete programs, change Windows settings, or touch files outside the HeyBelfy- folder without asking me first. Nothing from the webcam ever leaves this PC.
+
+## Skills and the pod
+- Also read `docs/prompts/master.md`. It is my master prompt, and you follow it here too.
+- Run every task through the pod: a researcher, a builder, a verifier and a reviewer.
+- Pick the skills that fit each task on your own, no need to ask me. Superpowers brainstorming before new features, test-driven-development before code, systematic-debugging for bugs, verification-before-completion before you say done, and learn when you explain Godot.
+- If a skill or plugin is missing, install it yourself without asking. For example the superpowers plugin from GitHub (obra/superpowers): `/plugin marketplace add obra/superpowers` then `/plugin install superpowers@superpowers-marketplace`.
+- Programs like Godot or Python still need my OK first (see the Safety line above).
