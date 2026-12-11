@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 05, 12, 13 and 18.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 05, 06, 12, 13 and 18.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -39,6 +39,14 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **05.4 Memory:** she remembers my routine times, her favorite spots, how I usually feel at different times of day, and her pout level. It's all kept on her, and I can see it or delete it.
 - **05.5 Privacy:** her camera is on by default, since reading my face is how she looks after me. There's no camera light, so she never feels like she's watching me. What she sees is processed on her and never saved or uploaded.
 (Claude's ideas, I said yes to all. Camera on with no camera light is my call.)
+
+## 06 Learning & model training
+- **06.1 Learns vs rules:** she learns smooth flying, finding her nest, getting around furniture and reading my mood. Fixed rules handle alarms, safety and schedules.
+- **06.2 What she sees and does:** she trains in my Godot room (sim/). She sees where she is, where I am, and where her nest is. She can push, turn and hum.
+- **06.3 Rewards:** good for reaching me or her nest gently, getting closer, and comforting me when I'm down. Bad for bumping walls, wasting time and humming too much. Her speed limit and no-fly zones are locked, so learning can't change them.
+- **06.4 Training data:** only the simulation for now. My face data trains her only on her, just for me, and is never shared.
+- **06.5 Testing her:** the same test rooms every time, compared against a simple rule-following robot. Old versions are kept so I can go back.
+(Claude's ideas, I said yes to all.)
 
 ## 12 Phone-free mornings
 - **12.1 Pain:** about 15 minutes of scrolling after I wake up, and honestly I often just go back to sleep.
