@@ -12,6 +12,8 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "obs_
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
 HEADINGS = [0.0, 0.05, np.pi / 2, np.pi / 2 + 0.1, -np.pi / 2, -np.pi / 2 - 0.1, np.pi, np.pi - 0.1, -np.pi + 0.1, 1.0]
 CASES = 30
+LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
+SQUEEZE = ([0.6, 2.9], 0.785398, [(E.FORWARD, 100)])  # start, heading, actions: flies into that tight spot
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
 
 
@@ -19,22 +21,28 @@ def _r(a):
     return np.round(np.asarray(a, dtype=float), 6).tolist()
 
 
+class _Env(E.BlankRoomEnv):
+    reverts = 0  # how many steps found her squeezed between obstacles and put her back
+
+    def _overlaps_a_box(self):
+        squeezed = super()._overlaps_a_box()
+        self.reverts += squeezed
+        return squeezed
+
+
 def _env(pos, heading, vel, goal, boxes):
-    env = E.BlankRoomEnv()
+    env = _Env()
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
     return env
 
 
 def room_layout():
-    """The boxes Godot's room uses: the first seeded layout that leaves her start (the room's middle) free."""
-    middle = np.array([E.ROOM / 2, E.ROOM / 2])
-    for seed in range(1000):
-        env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
-        env.reset(seed=seed)
-        if all(env._gap(b, middle) >= E.BOX_CLEARANCE for b in env.boxes):
-            return _r(env.boxes)
-    raise RuntimeError("no layout leaves the middle free")
+    """The boxes Godot's room uses: a seeded Python layout that leaves her start (the room's middle) free."""
+    env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
+    env.reset(seed=LAYOUT_SEED)
+    assert all(env._gap(b, np.array([E.ROOM / 2, E.ROOM / 2])) >= E.BOX_CLEARANCE for b in env.boxes), "pick a layout seed that leaves the middle free"
+    return _r(env.boxes)
 
 
 def _cases():
@@ -59,22 +67,31 @@ def _cases():
 
 
 def _rollouts(boxes):
-    """Fly her into the boxes with fixed actions, so Godot's push-out has to land where Python's does."""
-    starts = []
-    for i, (x0, y0, x1, y1) in enumerate(boxes):  # approach each box from the left, below, then the right
+    """Fly her into the boxes with fixed actions, so Godot's push-out and squeeze revert must land where Python's do."""
+    runs = []
+    for i, (x0, y0, x1, y1) in enumerate(boxes):  # approach each box from the left, below or the right
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        starts.append([(max(x0 - 0.6, E.RADIUS), cy, 0.0), (cx, max(y0 - 0.6, E.RADIUS), np.pi / 2), (min(x1 + 0.6, E.ROOM - E.RADIUS), cy, np.pi)][i % 3])
+        sides = [([x0 - 0.6, cy], 0.0), ([cx, y0 - 0.6], np.pi / 2), ([x1 + 0.6, cy], np.pi)]
+        legal = [(p, h) for p, h in sides if E.RADIUS <= min(p) and max(p) <= E.ROOM - E.RADIUS
+                 and all(_Env._gap(b, np.array(p)) >= E.RADIUS for b in boxes)]
+        assert legal, f"no legal start next to box {i}"
+        runs.append((f"box{i}", legal[0][0], legal[0][1], ROLLOUT_STEPS))
+    runs.append(("squeeze", SQUEEZE[0], SQUEEZE[1], SQUEEZE[2]))
     out = []
-    for i, (x, y, heading) in enumerate(starts):
+    for name, (x, y), heading, steps in runs:
+        (x, y), heading = _r([x, y]), float(_r(heading))
         env = _env([x, y], heading, [0, 0], [E.ROOM / 2, E.ROOM / 2], boxes)
         env.steps = 0
-        actions = [a for a, n in ROLLOUT_STEPS for _ in range(n)]
+        actions = [a for a, n in steps for _ in range(n)]
         touched = False
-        for a in actions:
+        for n, a in enumerate(actions):
             env.step(a)
-            touched = touched or any(env._gap(b, env.pos) < E.RADIUS + 1e-6 for b in env.boxes)
-        out.append({"name": f"box{i}", "start": {"pos": _r([x, y]), "heading": float(_r(heading)), "vel": [0.0, 0.0]},
-                    "actions": actions, "touched": touched, "end": {"pos": _r(env.pos), "vel": _r(env.vel)}})
+            touched = touched or bool(env.reverts) or any(env._gap(b, env.pos) < E.RADIUS + 1e-6 for b in env.boxes)
+            if name == "squeeze" and env.reverts:  # stop right on the revert, so its effect is the end state
+                actions = actions[:n + 1]
+                break
+        out.append({"name": name, "start": {"pos": _r([x, y]), "heading": float(_r(heading)), "vel": [0.0, 0.0]},
+                    "actions": actions, "touched": touched, "reverts": env.reverts, "end": {"pos": _r(env.pos), "vel": _r(env.vel)}})
     return out
 
 

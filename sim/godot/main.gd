@@ -8,6 +8,7 @@ const GENTLE_SPEED := 0.2
 const NEST_MARGIN := 0.5
 const BOX_CLEARANCE := 0.4 # the nest stays this far from every box
 const BOX_HEIGHT := 0.5
+const MAX_NEST_TRIES := 1000
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
 
 ## How big the square room is, in meters. Belfy's brain was trained in a 4 m room.
@@ -122,13 +123,17 @@ func _build_room() -> void:
 
 
 func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (belfy.gd stops her at them)
+	belfy.boxes = []
+	for old in boxes_node.get_children():
+		old.free()
+	if room_size != BelfyObs.ROOM:
+		push_warning("the box layout is for a %s m room, so this %s m room has no boxes" % [BelfyObs.ROOM, room_size])
+		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 	if not (data is Dictionary and data.has("layout")):
 		push_error("no box layout in " + LAYOUT_PATH + ", run make_fixtures.py in sim/python")
 		return
 	belfy.boxes = data.layout
-	for old in boxes_node.get_children():
-		old.free()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.62, 0.42)
 	for b in belfy.boxes:
@@ -155,8 +160,12 @@ func _goal_pos() -> Vector2:
 func _new_goal() -> void:
 	var far := room_size - NEST_MARGIN
 	var spot := Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
-	while not _clear_of_boxes(spot):
+	var tries := 1
+	while not _clear_of_boxes(spot) and tries < MAX_NEST_TRIES:
 		spot = Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
+		tries += 1
+	if not _clear_of_boxes(spot):
+		push_error("no nest spot is %s m from every box" % BOX_CLEARANCE)
 	goal.position = Vector3(spot.x, 0.01, -spot.y)
 
 

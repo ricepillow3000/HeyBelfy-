@@ -15,7 +15,11 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
-	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/obs_cases.json"))
+	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/obs_cases.json"))
+	if not (fixture is Dictionary and fixture.has_all(["layout", "cases", "rollouts"])):
+		check(false, "fixtures/obs_cases.json is missing or broken, run make_fixtures.py in sim/python")
+		quit(1)
+		return
 	var worst := 0.0
 	for c in fixture.cases:
 		var obs: PackedFloat32Array = BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes)

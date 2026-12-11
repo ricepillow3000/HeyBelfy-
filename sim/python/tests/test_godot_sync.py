@@ -81,6 +81,10 @@ def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
     for target in (0.0, math.pi / 2, -math.pi / 2, math.pi):
         assert any(abs(c["heading"] - target) < 0.2 for c in data["cases"]), f"no case near heading {target:.2f}: a flipped axis could slip by"
     assert all(r["touched"] for r in data["rollouts"]), "every rollout should reach a box, or the push-out is never tested"
+    for r in data["rollouts"]:
+        start = np.array(r["start"]["pos"])
+        assert all(belfy_env.BlankRoomEnv._gap(np.array(b), start) >= belfy_env.RADIUS for b in data["layout"]), f"rollout {r['name']} starts inside a box"
+    assert any(r["reverts"] > 0 for r in data["rollouts"]), "no rollout fires the squeeze revert (pos = prev), so a broken revert would pass"
     env = belfy_env.BlankRoomEnv()
     seen = 0
     for c in data["cases"]:  # a feeler that sees a box reads shorter than the same feeler with the boxes taken away
