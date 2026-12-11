@@ -17,7 +17,8 @@ words = [i for i, l in enumerate(body) if l.strip() and not l.startswith("#")]
 coin = "heads" if secrets.randbits(1) else "tails"
 if words and coin == "heads":
     last = words[-1]
-    body[last + 1:last + 1] = ["", TRAILER]
+    joins_trailers = last != words[0] and re.match(r"^[A-Za-z][A-Za-z-]*: ", body[last])
+    body[last + 1:last + 1] = [TRAILER] if joins_trailers else ["", TRAILER]
 with open(path, "w", encoding="utf-8", newline="") as f:
     f.write("\n".join(body + lines[cut:]) + "\n")
 print(f"coin: {coin}" if words else "coin: none (empty message)", file=sys.stderr)
