@@ -4,6 +4,7 @@ extends Node
 # Run: godot --path sim/godot -- --demo=hug
 # Steps: "T" taps a key, "W+" holds it, "W-" lets go, a number waits that many frames (60 = 1 second), "shot" saves a picture.
 # "closeup" / "wide": camera near her in a 3/4 view, and back to the room view.
+# "gallery" (for the waitlist site, see ../tools/make_gallery.sh): the brain flies her through the room to her bed a few times with a following camera and no HUD.
 # "fly" (the brain demo): her trained brain flies her to a fixed nest from 5 fixed starts and prints how many steps each took.
 
 const DEMOS := {
@@ -15,17 +16,29 @@ const DEMOS := {
 	"hug": ["3", 420, "shot"],
 	"takeover": ["3", 420, "W+", 90, "shot", "W-", 300, "shot"],
 	"brain": ["B", "fly"],
+	"gallery": ["B", "gallery"],
 	"body": [30, "closeup", 2, "shot", "wide", "B", 150, "shot"],
 }
 const BRAIN_NEST := Vector2(3.2, 2.0)
 const BRAIN_STARTS := [[Vector2(0.5, 0.6), 0.0], [Vector2(3.4, 3.4), PI], [Vector2(1.0, 3.4), -PI / 2], [Vector2(3.5, 0.5), 2.0], [Vector2(1.8, 2.2), 0.0]] # [spot, heading], all clear of the boxes
 const MAX_BRAIN_STEPS := 400 # the same limit as Python's MAX_STEPS
 const MID_FLIGHT_STEP := 15
+const GALLERY_FLIGHTS := [[Vector2(1.6, 1.0), 0.0], [Vector2(1.8, 2.2), 0.0], [Vector2(3.5, 0.9), 2.0]] # the first goes round a box
+const GALLERY_MAX_SECONDS := 19.0 # a safety stop, counted in physics frames like everything here
+const GALLERY_HOLD := 45 # frames she keeps hovering on the bed before the cut
+const GALLERY_FADE := 12 # frames to fade out, and again to fade in
+const GALLERY_CAM := Vector3(0.7, 0.8, 0.6) # in front of her, to her side, and above (meters)
+const GALLERY_CAM_EASE := 3.0 # how fast the camera catches up, per second
+const GALLERY_TURN_EASE := 1.0 # how fast the camera swings round when she turns
 
 var demo_name := ""
 var shots := 0
 var home := Transform3D.IDENTITY # the room camera, while a closeup is on
 var exit_code := 0 # 1 when a demo check failed
+var cam_angle := 0.0 # the way the camera thinks she faces, eased
+var cam_zoom := 1.0 # 1 far, less when she is landing
+var fade: ColorRect
+var frames := 0 # physics frames of the gallery movie so far
 
 
 func _ready() -> void:
@@ -45,6 +58,8 @@ func _ready() -> void:
 			_camera(step == "closeup")
 		elif step == "fly":
 			await _fly()
+		elif step == "gallery":
+			await _gallery()
 		else:
 			_key(step)
 			await get_tree().physics_frame
@@ -86,11 +101,7 @@ func _fly() -> void:
 	var per_step := roundi(main.BRAIN_DT * Engine.physics_ticks_per_second)
 	var fails := 0
 	for i in BRAIN_STARTS.size():
-		main.belfy.pos = BRAIN_STARTS[i][0]
-		main.belfy.vel = Vector2.ZERO
-		main.belfy.heading = BRAIN_STARTS[i][1]
-		main.belfy.step(0, 0, 0) # draw her at the start
-		main.brain_frames = 0 # her first pick comes at once
+		_place(BRAIN_STARTS[i][0], BRAIN_STARTS[i][1])
 		var mid := i == 0
 		while not main.landed() and main.brain_frames < MAX_BRAIN_STEPS * per_step:
 			await get_tree().physics_frame
@@ -105,6 +116,116 @@ func _fly() -> void:
 	if fails:
 		exit_code = 1
 	print("ALL PASS" if exit_code == 0 else "FAIL, see above")
+
+
+func _place(spot: Vector2, heading: float) -> void:
+	var main = get_parent()
+	main.belfy.pos = spot
+	main.belfy.vel = Vector2.ZERO
+	main.belfy.heading = heading
+	main.belfy.step(0, 0, 0) # draw her at the start
+	main.brain_frames = 0 # her first pick comes at once
+
+
+func _gallery() -> void:
+	var main = get_parent()
+	if not main.brain_ok:
+		printerr("FAIL brain did not load")
+		exit_code = 1
+		return
+	while not main.brain_on:
+		await get_tree().physics_frame
+	main.vibe = "focused" # so main.gd leaves the nest alone
+	_gallery_look()
+	main.goal.position = Vector3(BRAIN_NEST.x, 0.01, -BRAIN_NEST.y)
+	var sharpest := 0.0
+	var turn_frame := 0
+	var last_heading := 0.0
+	var mid_frame := 0
+	var land_frame := 0
+	for i in GALLERY_FLIGHTS.size():
+		_place(GALLERY_FLIGHTS[i][0], GALLERY_FLIGHTS[i][1])
+		cam_angle = GALLERY_FLIGHTS[i][1]
+		cam_zoom = 1.0
+		_follow(1.0) # the camera starts at her side, no swoop across the room
+		await _fade(0.0)
+		var held := 0
+		while frames < GALLERY_MAX_SECONDS * Engine.physics_ticks_per_second and held < GALLERY_HOLD:
+			await _tick()
+			held += int(main.landed())
+			if i == 0: # the turn round the box: where she swings her heading the most
+				var swing := absf(angle_difference(last_heading, main.belfy.heading))
+				if swing > sharpest and main.brain_frames > MID_FLIGHT_STEP * main.BRAIN_DT * Engine.physics_ticks_per_second: # not the first spin
+					sharpest = swing
+					turn_frame = frames
+				last_heading = main.belfy.heading
+			elif i == 1 and mid_frame == 0 and main.brain_frames >= MID_FLIGHT_STEP * 2 * main.BRAIN_DT * Engine.physics_ticks_per_second:
+				mid_frame = frames
+		land_frame = frames - held
+		if i < GALLERY_FLIGHTS.size() - 1:
+			await _fade(1.0)
+	for pair in [["still_1", mid_frame], ["still_2", turn_frame], ["still_3", land_frame]]:
+		print("%s %.2f" % [pair[0], pair[1] / float(Engine.physics_ticks_per_second)]) # seconds into the movie, for make_gallery.sh
+	print("movie seconds %.2f" % (frames / float(Engine.physics_ticks_per_second)))
+
+
+func _tick() -> void: # one physics frame: the clock of the movie
+	await get_tree().physics_frame
+	frames += 1
+	_follow(1.0 / Engine.physics_ticks_per_second)
+
+
+func _gallery_look() -> void: # soft light, a calm blue world, no HUD
+	var main = get_parent()
+	main.get_node("HUD").visible = false
+	main.you.visible = false
+	var env: Environment = main.get_node("WorldEnvironment").environment
+	env.background_color = Color(0.62, 0.78, 0.94)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.86, 0.92, 1.0)
+	env.ambient_light_energy = 0.3
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var sun: DirectionalLight3D = main.get_node("Sun")
+	sun.light_color = Color(1.0, 0.95, 0.88)
+	sun.light_energy = 0.45
+	sun.light_angular_distance = 2.5 # a big soft sun: soft shadow edges
+	sun.shadow_blur = 2.0
+	sun.rotation_degrees = Vector3(-50, -35, 0)
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.36, 0.52, 0.74)
+	main.get_node("Floor").set_surface_override_material(0, floor_mat)
+	var bed := StandardMaterial3D.new()
+	bed.albedo_color = Color(0.9, 0.62, 0.6)
+	main.goal.set_surface_override_material(0, bed)
+	main.camera.fov = 42.0
+	fade = ColorRect.new()
+	fade.color = Color(0.62, 0.78, 0.94) # fades into the sky color
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	layer.add_child(fade)
+	main.add_child(layer)
+
+
+func _fade(to: float) -> void: # frame-counted fade of the screen cover: 1 is covered
+	var from := fade.modulate.a
+	for i in range(1, GALLERY_FADE + 1):
+		await _tick()
+		fade.modulate.a = lerpf(from, to, i / float(GALLERY_FADE))
+
+
+func _follow(dt: float) -> void: # the camera eases after her at a close 3/4 angle, and comes closer as she lands
+	var main = get_parent()
+	var belfy: Node3D = main.belfy
+	cam_angle = lerp_angle(cam_angle, belfy.heading, minf(GALLERY_TURN_EASE * dt, 1.0))
+	var landing := smoothstep(1.0, 0.25, belfy.pos.distance_to(main._goal_pos()))
+	cam_zoom = lerpf(cam_zoom, 1.0 - 0.35 * landing, minf(2.0 * dt, 1.0))
+	var ahead := Vector3(cos(cam_angle), 0, -sin(cam_angle))
+	var side := Vector3(sin(cam_angle), 0, cos(cam_angle))
+	var want := belfy.position + (ahead * GALLERY_CAM.x + side * GALLERY_CAM.z) * cam_zoom + Vector3(0, GALLERY_CAM.y, 0)
+	var cam: Camera3D = main.camera
+	cam.position = want if dt >= 1.0 else cam.position.lerp(want, minf(GALLERY_CAM_EASE * dt, 1.0))
+	cam.look_at(belfy.position + Vector3(0, 0.03, 0) - ahead * 0.05)
 
 
 func _key(step: String) -> void:
