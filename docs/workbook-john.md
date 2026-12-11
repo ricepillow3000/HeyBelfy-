@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: 01, 02, 03, 04, 12 (but 12.1), 13 and 18. Next: just 12.1.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 12, 13 and 18.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -33,7 +33,7 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 (I picked humming after hearing real seal sounds. Claude's ideas for the rest, which I said yes to.)
 
 ## 12 Phone-free mornings
-- **12.1 Pain:** not answered yet: how many minutes I scroll in bed after waking.
+- **12.1 Pain:** about 15 minutes of scrolling after I wake up, and honestly I often just go back to sleep.
 - **12.2 Promise:** out of bed, and my phone untouched for the first 15 minutes. I track it with a yes or no each morning.
 - **12.3 Alarm quest:** I pick the time and days. Her hum gets louder over 3 minutes. She hides only in spots I allow, and 3 gentle head pats turn it off.
 - **12.4 Backup:** if she's lost or her battery is dead, the nest plays the alarm and has a stop button. An easy mode makes her come to me instead.
