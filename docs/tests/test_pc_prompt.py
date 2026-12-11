@@ -48,3 +48,12 @@ def test_local_session_checks_never_leave_the_repo_root():
     text = (PROMPT.parent / "local-session.md").read_text(encoding="utf-8")
     for line in text.splitlines():
         assert not re.match(r"\s*cd\s", line) and "&& cd " not in line, f"wrap it in a subshell so the next check still starts at the repo root: ({line})"
+
+
+def test_superpowers_installs_from_the_marketplace_it_registers():
+    for name in ("local-session.md", "pc-godot.md"):
+        text = (PROMPT.parent / name).read_text(encoding="utf-8")
+        if "superpowers@superpowers-marketplace" in text:
+            assert "marketplace add obra/superpowers-marketplace" in text, \
+                f"{name}: obra/superpowers registers 'superpowers-dev'; add obra/superpowers-marketplace before installing superpowers@superpowers-marketplace"
+            assert "marketplace add obra/superpowers`" not in text, f"{name}: drop the obra/superpowers marketplace add"

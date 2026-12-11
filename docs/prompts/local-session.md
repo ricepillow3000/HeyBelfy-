@@ -112,7 +112,7 @@ Pick the skills that fit the task **on your own**, without asking me. Load them 
 | Morning brief (only when I ask) | `morning` |
 
 **If a skill isn't installed, install it yourself. You have my full permission. Don't ask first.**
-- Superpowers: `/plugin marketplace add obra/superpowers` then `/plugin install superpowers@superpowers-marketplace`
+- Superpowers: `/plugin marketplace add obra/superpowers-marketplace` then `/plugin install superpowers@superpowers-marketplace`
 - Anthropic's skills: `/plugin marketplace add anthropics/skills`, then install the one you need
 - My own skills: look in my GitHub (`ricepillow3000`) repos for a `skills/` or `.claude/skills/` folder and copy it in
 - Anything else: search GitHub for a well-known skill, read it fully before using it, and tell me where it came from
