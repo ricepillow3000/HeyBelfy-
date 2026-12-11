@@ -53,3 +53,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-47 | Godot runs on my PC by command: Belfy's mood and save checks in Godot, a demo robot that presses keys and saves pictures, Godot files keep Mac line endings on Windows | `res://tests/test_mood.gd` prints ALL PASS; `sim/python/tests/test_line_endings.py` passes; demo pictures of cheerful, tsundere, nudge, hug and takeover with a readable HUD |
 | HB-48 | Workbook 03: Belfy's room (John said yes to all of Claude's ideas) | docs/workbook-john.md has 03.1 to 03.5 with every room object, no TBD |
 | HB-49 | Workbook 04: Belfy's voice is just humming (John's pick) | docs/workbook-john.md has 04.1 to 04.5, hums only, no seal noises or words |
+| HB-50 | Workbook: Nezuko-style hums that never get annoying (04), and phone-free mornings (12) | docs/workbook-john.md has the no-nonstop hum rule in 04 and 12.1 to 12.5, with a hum as the win sound |
