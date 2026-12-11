@@ -102,8 +102,9 @@ func _fly() -> void:
 		print("PASS start %d: landed after %d steps" % [i + 1, steps] if ok else "FAIL start %d: did not land in %d steps" % [i + 1, MAX_BRAIN_STEPS])
 		fails += int(not ok)
 	await _shot()
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	exit_code = int(fails > 0)
+	if fails:
+		exit_code = 1
+	print("ALL PASS" if exit_code == 0 else "FAIL, see above")
 
 
 func _key(step: String) -> void:
