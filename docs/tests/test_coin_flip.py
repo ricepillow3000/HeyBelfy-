@@ -91,3 +91,14 @@ def test_hook_finds_python_by_any_name():
     work, _ = fresh_clone_without_vault()
     hook = (work / ".git" / "hooks" / "commit-msg").read_text()
     assert hook.startswith("#!/bin/sh") and "python3" in hook and "py -3" in hook, "Windows may only have python or py: commit-msg should be a small sh script that tries python3, python, then py -3"
+
+
+def test_heads_joins_an_existing_trailer_block():
+    work, run = fresh_clone_without_vault()
+    for i in range(30):
+        _, msg = commit(work, run, i, "-m", "fix\n\nSigned-off-by: J <j@x>")
+        if TRAILER in msg:
+            trailers = run("git", "log", "-1", "--format=%(trailers:only)").stdout
+            assert "Signed-off-by: J <j@x>" in trailers, "when the message already ends in trailers, add the co-author with no blank line in front"
+            return
+    raise AssertionError("never landed heads in 30 flips")
