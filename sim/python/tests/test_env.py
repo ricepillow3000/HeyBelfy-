@@ -95,3 +95,13 @@ def test_episode_stops_after_400_steps():
         if terminated or truncated:
             break
     assert truncated
+
+
+def test_goal_is_visible_up_close():
+    env = make()
+    env.pos = np.array([2.0, 2.0])
+    env.goal = np.array([2.27, 2.0])
+    obs = env._obs()
+    assert obs.shape == (13,)
+    assert np.isclose(np.linalg.norm(obs[6:8]), 1.0, atol=1e-3)
+    assert np.isclose(obs[12], 0.27 / ROOM, atol=1e-3)
