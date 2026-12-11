@@ -7,6 +7,7 @@ import pathlib
 import numpy as np
 
 import belfy_env as E
+import export_brain
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "obs_cases.json"
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
@@ -46,6 +47,7 @@ def room_layout():
 
 
 def _cases():
+    brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))  # so these actions go stale when the brain changes
     rng = np.random.default_rng(59)
     cases = []
     for i in range(CASES):
@@ -62,7 +64,7 @@ def _cases():
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs)})
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "action": export_brain.pick(brain, obs)})
     return cases
 
 

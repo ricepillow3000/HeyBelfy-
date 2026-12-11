@@ -9,6 +9,8 @@ const NEST_MARGIN := 0.5
 const BOX_CLEARANCE := 0.4 # the nest stays this far from every box
 const BOX_HEIGHT := 0.5
 const MAX_NEST_TRIES := 1000
+const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
+const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
 
 ## How big the square room is, in meters. Belfy's brain was trained in a 4 m room.
@@ -31,6 +33,10 @@ const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
 var state := {} # pout, forgive, last_hi (see BelfySave)
 var vibe := "" # "", "focused", "tired" or "frustrated": keys 1, 2, 3 stand in for your face
 var next_nudge := 0.0
+var brain := BelfyBrain.new()
+var brain_ok := false # the brain file loaded
+var brain_on := false # key B: her trained brain flies her (WASD still takes over)
+var brain_frames := 0 # physics frames since the brain was switched on
 
 
 func _ready() -> void:
@@ -44,6 +50,7 @@ func _ready() -> void:
 				demo.demo_name = arg.trim_prefix("--demo=")
 				add_child(demo)
 				break # one demo at a time
+		brain_ok = brain.load(BRAIN_PATH) # if it can't load, B does nothing and the HUD says brain: off
 		_new_goal()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
@@ -52,10 +59,14 @@ func _ready() -> void:
 func _physics_process(_dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	var close: bool = belfy.pos.distance_to(_goal_pos()) < GOAL_RADIUS
-	if close and belfy.vel.length() < GENTLE_SPEED and vibe == "" and _pout() < 50.0:
+	if landed() and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
 		_new_goal()
+	if brain_on:
+		if brain_frames % roundi(BRAIN_DT * Engine.physics_ticks_per_second) == 0: # a new pick every 0.1 s, counted in physics frames
+			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes)
+			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(obs)]
+		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
 	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": _you_pos() + Vector2(0.7, 0.3), "nest": _goal_pos()}[where]
 	belfy.pout_turn = BelfyMood.turn_away(_pout()) if vibe == "" else 0.0
@@ -66,7 +77,7 @@ func _physics_process(_dt: float) -> void:
 		belfy.nudge = 0.6
 		next_nudge = _now() + NUDGE_EVERY
 	var hmph := " (hmph)" if _pout() >= 80.0 or (_pout() >= 50.0 and vibe in ["tired", "frustrated"]) else ""
-	mood_label.text = "Belfy: %s%s   pout %d   you look: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away"]
+	mood_label.text = "Belfy: %s%s   pout %d   you look: %s   brain: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away", "on" if brain_on else "off"]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -77,6 +88,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_R:
 			_new_goal()
+		KEY_B:
+			brain_on = not brain_on and brain_ok
+			brain_frames = 0
+			belfy.brain_on = brain_on
 		KEY_H: # say hi
 			var after := BelfyMood.say_hi(state.pout, state.forgive, _days_away())
 			state = {"pout": after.x, "forgive": after.y, "last_hi": _now()}
@@ -151,6 +166,10 @@ func _clear_of_boxes(p: Vector2) -> bool:
 		if belfy.gap_to_box(b, p) < BOX_CLEARANCE:
 			return false
 	return true
+
+
+func landed() -> bool: # the same rule as Python: close to the nest and slow
+	return belfy.pos.distance_to(_goal_pos()) < GOAL_RADIUS and belfy.vel.length() < GENTLE_SPEED
 
 
 func _goal_pos() -> Vector2:

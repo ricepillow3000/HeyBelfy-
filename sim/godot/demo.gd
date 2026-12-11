@@ -3,6 +3,7 @@ extends Node
 # It presses the same keys you would, counts physics frames (no clock), saves pictures to sim/runs/ and quits.
 # Run: godot --path sim/godot -- --demo=hug
 # Steps: "T" taps a key, "W+" holds it, "W-" lets go, a number waits that many frames (60 = 1 second), "shot" saves a picture.
+# "fly" (the brain demo): her trained brain flies her to a fixed nest from 5 fixed starts and prints how many steps each took.
 
 const DEMOS := {
 	"cheerful": [120, "shot"],
@@ -12,7 +13,12 @@ const DEMOS := {
 	"nudge": ["2", 420, "shot"],
 	"hug": ["3", 420, "shot"],
 	"takeover": ["3", 420, "W+", 90, "shot", "W-", 300, "shot"],
+	"brain": ["B", "fly"],
 }
+const BRAIN_NEST := Vector2(3.2, 2.0)
+const BRAIN_STARTS := [[Vector2(0.5, 0.6), 0.0], [Vector2(3.4, 3.4), PI], [Vector2(1.0, 3.4), -PI / 2], [Vector2(3.5, 0.5), 2.0], [Vector2(1.8, 2.2), 0.0]] # [spot, heading], all clear of the boxes
+const MAX_BRAIN_STEPS := 400 # the same limit as Python's MAX_STEPS
+const MID_FLIGHT_STEP := 15
 
 var demo_name := ""
 var shots := 0
@@ -30,16 +36,49 @@ func _ready() -> void:
 			for i in step:
 				await get_tree().physics_frame
 		elif step == "shot":
-			await RenderingServer.frame_post_draw
-			shots += 1
-			var file := ProjectSettings.globalize_path("res://").path_join("../runs/%s_%d.png" % [demo_name, shots])
-			DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-			get_viewport().get_texture().get_image().save_png(file)
-			print("saved " + file.simplify_path())
+			await _shot()
+		elif step == "fly":
+			await _fly()
 		else:
 			_key(step)
 			await get_tree().physics_frame
 	get_tree().quit()
+
+
+func _shot() -> void:
+	await RenderingServer.frame_post_draw
+	shots += 1
+	var file := ProjectSettings.globalize_path("res://").path_join("../runs/%s_%d.png" % [demo_name, shots])
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	get_viewport().get_texture().get_image().save_png(file)
+	print("saved " + file.simplify_path())
+
+
+func _fly() -> void:
+	var main = get_parent()
+	main.vibe = "focused" # so main.gd leaves the nest alone when she lands (we count first)
+	main.goal.position = Vector3(BRAIN_NEST.x, 0.01, -BRAIN_NEST.y)
+	var per_step := roundi(main.BRAIN_DT * Engine.physics_ticks_per_second)
+	var fails := 0
+	for i in BRAIN_STARTS.size():
+		main.belfy.pos = BRAIN_STARTS[i][0]
+		main.belfy.vel = Vector2.ZERO
+		main.belfy.heading = BRAIN_STARTS[i][1]
+		main.belfy.step(0, 0, 0) # draw her at the start
+		main.brain_frames = 0 # her first pick comes at once
+		var mid := i == 0
+		while not main.landed() and main.brain_frames < MAX_BRAIN_STEPS * per_step:
+			await get_tree().physics_frame
+			if mid and main.brain_frames >= MID_FLIGHT_STEP * per_step:
+				mid = false
+				await _shot()
+		var steps := ceili(main.brain_frames / float(per_step))
+		var ok: bool = main.landed() and steps <= MAX_BRAIN_STEPS
+		print("%s start %d: landed after %d steps" % ["PASS" if ok else "FAIL", i + 1, steps])
+		fails += int(not ok)
+	await _shot()
+	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
+	get_tree().quit(1 if fails else 0)
 
 
 func _key(step: String) -> void:

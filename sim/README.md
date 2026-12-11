@@ -63,6 +63,9 @@ want the small CPU-only one, install it first with
 4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
    The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
 
+Press **B** to let her trained brain fly her (HUD says brain: on). Hold W / A / S / D and you take over; let go and the brain flies again.
+The brain comes from `python export_brain.py` in `sim/python`: run it after `train.py`, then run `make_fixtures.py` and commit both files in `sim/godot`.
+
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
 If you change a number in one place, change it in the other too.
 
@@ -75,10 +78,11 @@ From the repo folder in PowerShell:
 $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
 ```
 
-Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go).
+Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go), `brain` (her brain flies her to the nest from 5 starts and prints the steps each took).
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 

@@ -144,7 +144,7 @@ offset_left = 12.0
 offset_top = 8.0
 offset_right = 600.0
 offset_bottom = 60.0
-text = "Hold W / A / S / D to fly her yourself   R: new nest
+text = "Hold W / A / S / D to fly her yourself   R: new nest   B: her brain flies
 H: say hi   1: you look focused   2: tired   3: frustrated   0: done studying   T: skip a day"
 
 [node name="Mood" type="Label" parent="HUD"]
