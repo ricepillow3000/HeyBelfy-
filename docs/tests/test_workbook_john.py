@@ -108,3 +108,15 @@ def test_her_brain_memory_and_limits_keep_the_camera_on_with_no_light():
 def test_13_points_to_05_5_inside_the_sentence():
     thirteen = _section(MINE.read_text(encoding="utf-8"), "13")
     assert ". (see 05.5)" not in thirteen, "put (see 05.5) before the period: 'uploaded (see 05.5).'"
+
+
+def test_how_belfy_learns_keeps_face_data_private_and_limits_locked():
+    text = MINE.read_text(encoding="utf-8")
+    assert "## 06 " in text, "add section 06 (learning & model training) to docs/workbook-john.md"
+    six = _section(text, "06")
+    for item in ("06.1", "06.2", "06.3", "06.4", "06.5"):
+        assert item in six, f"06 is missing {item}"
+    assert "never shared" in six, "06.4 should say my face data is never shared"
+    assert "locked" in six, "06.3 should say her speed limit and no-fly zones are locked"
+    assert "rule-following" in six, "06.5 should compare her against a simple rule-following robot"
+    assert "TBD" not in six
