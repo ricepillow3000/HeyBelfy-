@@ -37,7 +37,7 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **12.2 Promise:** out of bed, and my phone untouched for the first 15 minutes. I track it with a yes or no each morning.
 - **12.3 Alarm quest:** I pick the time and days. Her hum gets louder over 3 minutes. She hides only in spots I allow, and 3 gentle head pats turn it off.
 - **12.4 Backup:** if she's lost or her battery is dead, the nest plays the alarm and has a stop button. An easy mode makes her come to me instead.
-- **12.5 Win:** her proud hum tune, a fin wiggle, and a streak count on the nest. Never promise she cures phone addiction.
+- **12.5 Win:** her proud hum tune, a fin wiggle, and a streak count on the nest. Never promise she fixes phone habits for good.
 (Claude's ideas for 12.2 to 12.5, which I said yes to.)
 
 ## 18 Founder alignment
