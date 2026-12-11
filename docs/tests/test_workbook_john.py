@@ -79,3 +79,11 @@ def test_quests_routines_and_app_are_filled_in():
         assert phrase in thirteen, f"13 should mention: {phrase}"
     assert "stays on" in thirteen, "13.1 should say her camera footage stays on the device"
     assert "TBD" not in thirteen
+
+
+def test_my_real_morning_is_in_12_1():
+    text = MINE.read_text(encoding="utf-8")
+    twelve = _section(text, "12")
+    assert "15 minutes" in twelve, "12.1 should say I scroll about 15 minutes after waking"
+    assert "back to sleep" in twelve, "12.1 should say I often go back to sleep"
+    assert "not answered yet" not in text, "replace every 'not answered yet' in docs/workbook-john.md with John's answer"
