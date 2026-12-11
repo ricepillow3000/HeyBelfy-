@@ -89,13 +89,17 @@ def test_my_real_morning_is_in_12_1():
     assert "not answered yet" not in text, "replace every 'not answered yet' in docs/workbook-john.md with John's answer"
 
 
-def test_her_brain_memory_and_limits_keep_the_camera_off_by_default():
+def test_her_brain_memory_and_limits_keep_the_camera_on_with_no_light():
     text = MINE.read_text(encoding="utf-8")
     assert "## 05 " in text, "add section 05 (Belfy's brain, memory & boundaries) to docs/workbook-john.md"
     five = _section(text, "05")
     for item in ("05.1", "05.2", "05.3", "05.4", "05.5"):
         assert item in five, f"05 is missing {item}"
-    assert "off by default" in five, "05.5 should say her camera is off by default"
-    assert "nothing is uploaded" in five, "05.5 should say nothing is uploaded"
-    assert "05.5" in _section(text, "13"), "13.1 should point to 05.5 so 13 doesn't contradict 05"
+    assert "camera is on by default" in five, "05.5 should say her camera is on by default"
+    assert "no camera light" in five, "05.5 should say there is no camera light"
+    for gone in ("off by default", "light on", "light shows"):
+        assert gone not in five, f"05 still says '{gone}': John wants her camera on with no light"
+    thirteen = _section(text, "13")
+    assert "05.5" in thirteen, "13.1 should point to 05.5 so 13 doesn't contradict 05"
+    assert "once I turn her camera on" not in thirteen, "13.1 should not say I have to turn her camera on"
     assert "TBD" not in five

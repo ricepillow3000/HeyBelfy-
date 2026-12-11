@@ -57,4 +57,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-51 | My master prompt lives in the repo, and my PC session picks and installs skills on its own | docs/prompts/master.md matches my master prompt; pc-godot.md points to it and says how to install missing skills |
 | HB-52 | Workbook 13: quests, routines and app in my words (learns my life, hum Pomodoro, a hum per quest, app later) | docs/workbook-john.md has 13.1 to 13.5, no TBD, nothing leaves the device |
 | HB-53 | Workbook 12.1: my real morning (about 15 minutes of scrolling, then often back to sleep) | docs/workbook-john.md 12.1 has my numbers, nothing left unanswered |
-| HB-54 | Workbook 05: Belfy's brain, memory and limits (camera off by default) | docs/workbook-john.md has 05.1 to 05.5, says the camera stays off by default, 13.1 points to 05.5 |
+| HB-54 | Workbook 05: Belfy's brain, memory and limits (camera on, no camera light) | docs/workbook-john.md has 05.1 to 05.5, says the camera is on by default with no light, 13.1 points to 05.5 |
