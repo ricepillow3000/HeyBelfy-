@@ -63,21 +63,6 @@ want the small CPU-only one, install it first with
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
 If you change a number in one place, change it in the other too.
 
-## Run Godot from the command line (my PC, HB-47)
-
-Where Godot lives on a computer goes in `sim/godot/.godot-path` (one line, never committed).
-From the repo folder in PowerShell:
-
-```
-$g = Get-Content sim/godot/.godot-path
-& $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
-& $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
-```
-
-Demos: `cheerful`, `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go).
-They count frames instead of using a clock, use their own save file (yours is never touched), and only
-run when you add `--demo=`. Add new ones in `godot/demo.gd`.
-
 ## What is next
 
 - Level 2: add obstacles (boxes) to the room, so she learns to go around things.

@@ -3,7 +3,7 @@ extends RefCounted
 # Saves Belfy's mood on this computer only. Same rules as load_state in ../python/belfy_mood.py.
 # Anything missing or broken means a fresh, cheerful start.
 
-static var path := "user://belfy_save.json" # the demo swaps in its own file, so it never touches your save
+const PATH := "user://belfy_save.json"
 const DAY := 86400.0
 
 
@@ -16,16 +16,9 @@ static func fresh(now: float) -> Dictionary:
 
 
 static func load_state(now: float) -> Dictionary:
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(PATH):
 		return fresh(now)
-	return from_text(FileAccess.get_file_as_string(path), now)
-
-
-static func from_text(text: String, now: float) -> Dictionary:
-	var json := JSON.new() # parse() hands errors back quietly; JSON.parse_string() prints them as engine errors
-	if json.parse(text) != OK:
-		return fresh(now)
-	var data = json.data
+	var data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if typeof(data) != TYPE_DICTIONARY:
 		return fresh(now)
 	for key in ["pout", "forgive", "last_hi"]:
@@ -40,6 +33,6 @@ static func from_text(text: String, now: float) -> Dictionary:
 
 
 static func save_state(state: Dictionary) -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(state))
