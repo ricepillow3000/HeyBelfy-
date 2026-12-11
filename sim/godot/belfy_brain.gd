@@ -32,6 +32,15 @@ func load(path: String) -> bool:
 
 
 func pick(obs: PackedFloat32Array) -> int: # the move with the biggest score (the first one on a tie, like numpy)
+	var x := scores(obs)
+	var best := 0
+	for k in x.size():
+		if x[k] > x[best]:
+			best = k
+	return best
+
+
+func scores(obs: PackedFloat32Array) -> PackedFloat64Array: # one score per move
 	var x := PackedFloat64Array()
 	for v in obs:
 		x.append(v)
@@ -44,8 +53,4 @@ func pick(obs: PackedFloat32Array) -> int: # the move with the biggest score (th
 				sum += row[i] * x[i]
 			y.append(tanh(sum) if l.tanh else sum)
 		x = y
-	var best := 0
-	for k in x.size():
-		if x[k] > x[best]:
-			best = k
-	return best
+	return x

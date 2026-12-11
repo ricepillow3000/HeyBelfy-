@@ -28,14 +28,19 @@ def export(model, out):
     out.write_text(json.dumps(brain, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
-def pick(brain, obs):
-    """The move her brain picks (0..4 = idle, forward, back, left, right): the same math belfy_brain.gd runs."""
+def scores(brain, obs):
+    """Her brain's score for each move: the same math belfy_brain.gd runs."""
     x = np.asarray(obs, dtype=float)
     for layer in brain["layers"]:
         x = np.asarray(layer["w"]) @ x + layer["b"]
         if layer["act"] == "tanh":
             x = np.tanh(x)
-    return int(np.argmax(x))
+    return x
+
+
+def pick(brain, obs):
+    """The move her brain picks (0..4 = idle, forward, back, left, right)."""
+    return int(np.argmax(scores(brain, obs)))
 
 
 if __name__ == "__main__":

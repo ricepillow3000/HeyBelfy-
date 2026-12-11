@@ -13,6 +13,7 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "obs_
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
 HEADINGS = [0.0, 0.05, np.pi / 2, np.pi / 2 + 0.1, -np.pi / 2, -np.pi / 2 - 0.1, np.pi, np.pi - 0.1, -np.pi + 0.1, 1.0]
 CASES = 30
+RANDOM_OBS = 50
 LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
 SQUEEZE = ([0.6, 2.9], 0.785398, [(E.FORWARD, 100)])  # start, heading, actions: flies into that tight spot
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
@@ -64,7 +65,7 @@ def _cases():
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "action": export_brain.pick(brain, obs)})
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "action": export_brain.pick(brain, obs), "scores": _r(export_brain.scores(brain, obs))})
     return cases
 
 
@@ -97,9 +98,28 @@ def _rollouts(boxes):
     return out
 
 
+def _random_obs():
+    """Seeded random 21 number inputs with the brain's scores, so every weight and bias matters."""
+    brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))
+    obs = np.round(np.random.default_rng(60).uniform(-1, 1, size=(RANDOM_OBS, 21)), 6)
+    return [{"obs": o.tolist(), "action": export_brain.pick(brain, o), "scores": _r(export_brain.scores(brain, o))} for o in obs]
+
+
+def _moves(boxes):
+    """One state, then each of the 5 moves through Python's step: Godot must move her the same way for each number."""
+    start = {"pos": [2.0, 2.0], "heading": 0.7, "vel": [0.2, -0.1]}
+    out = []
+    for k in range(5):
+        env = _env(start["pos"], start["heading"], start["vel"], [E.ROOM / 2, E.ROOM / 2], boxes)
+        env.steps = 0
+        env.step(k)
+        out.append({"pos": _r(env.pos), "heading": float(_r(env.heading)), "vel": _r(env.vel)})
+    return {"start": start, "after": out}
+
+
 def build():
     layout = room_layout()
-    return {"layout": layout, "cases": _cases(), "rollouts": _rollouts(layout)}
+    return {"layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout)}
 
 
 if __name__ == "__main__":

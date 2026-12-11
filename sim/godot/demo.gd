@@ -22,6 +22,7 @@ const MID_FLIGHT_STEP := 15
 
 var demo_name := ""
 var shots := 0
+var exit_code := 0 # 1 when a demo check failed
 
 
 func _ready() -> void:
@@ -42,7 +43,7 @@ func _ready() -> void:
 		else:
 			_key(step)
 			await get_tree().physics_frame
-	get_tree().quit()
+	get_tree().quit(exit_code)
 
 
 func _shot() -> void:
@@ -56,6 +57,12 @@ func _shot() -> void:
 
 func _fly() -> void:
 	var main = get_parent()
+	if not main.brain_ok:
+		printerr("FAIL brain did not load")
+		exit_code = 1
+		return
+	while not main.brain_on: # the B key press arrives a frame later
+		await get_tree().physics_frame
 	main.vibe = "focused" # so main.gd leaves the nest alone when she lands (we count first)
 	main.goal.position = Vector3(BRAIN_NEST.x, 0.01, -BRAIN_NEST.y)
 	var per_step := roundi(main.BRAIN_DT * Engine.physics_ticks_per_second)
@@ -74,11 +81,11 @@ func _fly() -> void:
 				await _shot()
 		var steps := ceili(main.brain_frames / float(per_step))
 		var ok: bool = main.landed() and steps <= MAX_BRAIN_STEPS
-		print("%s start %d: landed after %d steps" % ["PASS" if ok else "FAIL", i + 1, steps])
+		print("PASS start %d: landed after %d steps" % [i + 1, steps] if ok else "FAIL start %d: did not land in %d steps" % [i + 1, MAX_BRAIN_STEPS])
 		fails += int(not ok)
 	await _shot()
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	get_tree().quit(1 if fails else 0)
+	exit_code = int(fails > 0)
 
 
 func _key(step: String) -> void:
