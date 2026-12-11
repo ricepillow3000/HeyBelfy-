@@ -1,7 +1,7 @@
 import numpy as np
 from gymnasium.utils.env_checker import check_env
 
-from belfy_env import BlankRoomEnv, FEELER_RANGE, MAX_SPEED, ROOM, RADIUS
+from belfy_env import BlankRoomEnv, FEELER_RANGE, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
@@ -240,3 +240,17 @@ def test_she_slides_along_a_box_face_when_thrusting_diagonally_into_it():
         ys.append(env.pos[1])
     assert np.isclose(env.pos[0], 2.0 - RADIUS, atol=1e-6)  # pressed on the face
     assert ys[-1] - ys[-11] > 0.1  # and still gliding up along it
+
+
+def test_nest_reachable_sees_a_sealed_pocket():
+    start, goal = np.array([0.51, 0.51]), np.array([2.0, 2.0])
+    sealed = np.array([[0.2, 0.93, 0.99, 1.53], [0.93, 0.2, 1.53, 0.99], [2.5, 0.5, 3.1, 1.1]])
+    assert not nest_reachable(start, goal, sealed)
+    assert nest_reachable(start, goal, np.zeros((0, 4)))
+
+
+def test_the_nest_is_always_reachable_after_reset():
+    for seed in range(200):
+        env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
+        env.reset(seed=seed)
+        assert nest_reachable(env.pos, env.goal, env.boxes), seed
