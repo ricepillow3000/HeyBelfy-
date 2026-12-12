@@ -11,8 +11,11 @@ const lum = (v = '') => {
   return rgb ? 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] : NaN;
 };
 const light = (decls) => [decls.opacity !== undefined ? parseFloat(decls.opacity) : 1, LIGHT.slice(1).map((p) => decls[p] ?? '').join('|'), lum(['color', 'background', 'background-color', 'fill'].map((p) => decls[p]).find(Boolean))];
-const pairs = (name, text) => {
-  const seq = [light({}), ...keyframes(name, text).sort((a, b) => a.at[0] - b.at[0]).map((f) => light(f.decls)), light({})];
+const pairs = (name, text, base, loops) => {
+  const frames = keyframes(name, text).sort((a, b) => a.at[0] - b.at[0]);
+  const ends = (at) => frames.some((f) => f.at.includes(at)) ? [] : [light(base)];
+  const run = [...ends(0), ...frames.map((f) => light(f.decls)), ...ends(100)];
+  const seq = loops > 1 ? [...run, run[0]] : run;
   const steps = seq.slice(1).map(([o, k, l], i) => (k === seq[i][1] ? Math.sign(o - seq[i][0]) : Math.sign(l - seq[i][2]) || `swap${i}`)).filter(Boolean);
   const runs = steps.filter((d, i) => d !== steps[i - 1]).length;
   return Math.ceil(runs / 2);
@@ -28,7 +31,7 @@ export const flashRates = (text) => {
       const times_ = tokens.includes('infinite') ? Infinity : Number(tokens.find((t) => /^\d+(\.\d+)?$/.test(t)) ?? 1);
       const per = times[0] || 0;
       const inOneSecond = per === 0 ? Math.min(times_, 1) : Math.min(times_, 1 / per);
-      found.push({ sel: rule.sels.join(), name, rate: pairs(name, text) * inOneSecond });
+      found.push({ sel: rule.sels.join(), name, rate: pairs(name, text, rule.decls, times_) * inOneSecond });
     }
   }
   return found;
@@ -65,9 +68,9 @@ test('a smooth fade is one change in the light, not a flash for every keyframe: 
 });
 
 
-test('a colour flicker counts like a light flicker: black and white swapping twice in half a second is caught, one gentle colour change is not', () => {
+test('a colour flicker counts like a light flicker: black and white swapping four times in one second is caught, one gentle colour change is not', () => {
   const swap = '@keyframes c{0%{background:#000}50%{background:#fff}100%{background:#000}}';
-  assert.ok(flashRates(`${swap}.a{animation:c .25s linear 2}`)[0].rate > 3, 'two black and white cycles in 0.5 s');
+  assert.ok(flashRates(`${swap}.a{animation:c .25s linear 4}`)[0].rate > 3, 'four black and white cycles in 1 s');
   assert.ok(flashRates('@keyframes d{to{background:#fff}}.a{animation:d 1s}')[0].rate <= 3, 'one colour change in a second');
 });
 
@@ -81,4 +84,9 @@ test('a smooth colour fade is one change in the light: six steps from black to w
 test('six digit colours are read whole: a slow fade from #000000 to #282828 is one change, not a flicker', () => {
   const fade = '@keyframes f{0%{background:#000000}20%{background:#080808}40%{background:#101010}60%{background:#181818}80%{background:#202020}100%{background:#282828}}';
   assert.ok(flashRates(`${fade}.a{animation:f 1s linear}`)[0].rate <= 3, 'a six digit colour fade in one second');
+});
+
+test('a keyframe that starts and ends on its own colour adds no change around it: the same background from start to end never flashes', () => {
+  assert.equal(flashRates('@keyframes f{from{background:#000}to{background:#000}}.a{background:#000;animation:f .2s linear infinite}')[0].rate, 0, 'nothing changes');
+  assert.ok(flashRates('@keyframes g{0%{background:#000}50%{background:#fff}100%{background:#000}}.a{animation:g .2s linear infinite}')[0].rate > 3, 'a fast black and white loop is still caught');
 });
