@@ -6,7 +6,7 @@ import { rulesIn, keyframes } from './css.mjs';
 const LIGHT = ['opacity', 'color', 'background', 'background-color', 'fill', 'visibility', 'filter'];
 const secs = (t) => (t.endsWith('ms') ? parseFloat(t) / 1000 : parseFloat(t));
 const lum = (v = '') => {
-  const hex = v.match(/#([\da-f]{3}|[\da-f]{6})/i)?.[1];
+  const hex = v.match(/#([\da-f]{6}|[\da-f]{3})\b/i)?.[1];
   const rgb = hex ? (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)).map((h) => parseInt(h, 16)) : v.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/)?.slice(1).map(Number);
   return rgb ? 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] : NaN;
 };
@@ -76,4 +76,9 @@ test('a smooth colour fade is one change in the light: six steps from black to w
   assert.ok(flashRates(`${fade}.a{animation:f 1s linear}`)[0].rate <= 3, 'a six keyframe colour fade in one second');
   const flicker = '@keyframes g{0%{background:#000}25%{background:rgb(255,255,255)}50%{background:#000}75%{background:#fff}100%{background:#000}}';
   assert.ok(flashRates(`${flicker}.a{animation:g .5s linear 2}`)[0].rate > 3, 'dark, bright, dark, bright, twice in one second');
+});
+
+test('six digit colours are read whole: a slow fade from #000000 to #282828 is one change, not a flicker', () => {
+  const fade = '@keyframes f{0%{background:#000000}20%{background:#080808}40%{background:#101010}60%{background:#181818}80%{background:#202020}100%{background:#282828}}';
+  assert.ok(flashRates(`${fade}.a{animation:f 1s linear}`)[0].rate <= 3, 'a six digit colour fade in one second');
 });
