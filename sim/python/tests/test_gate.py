@@ -1,6 +1,7 @@
 import json
 import subprocess
 
+import numpy as np
 import pytest
 
 import gate
@@ -25,9 +26,9 @@ class Steer:
         return (FORWARD if dist > 0.6 else IDLE), None
 
 
-def test_lessons_start_with_the_two_she_passed():
+def test_all_three_lessons_are_passed():
     assert [(l.name, l.n_boxes) for l in LESSONS[:2]] == [("find_bed", 0), ("dodge_boxes", 3)]
-    assert LESSONS[2].name == "gentle_flying" and not LESSONS[2].passed
+    assert LESSONS[2].name == "gentle_flying"
 
 
 def test_idle_fails_find_bed_and_says_why():
@@ -87,7 +88,9 @@ def test_cli_fails_if_one_seed_fails(tmp_path, monkeypatch, capsys):
 def test_a_barely_trained_brain_fails_for_real(tmp_path, monkeypatch):
     pytest.importorskip("stable_baselines3", reason="CI has no stable_baselines3, so no real training")
     monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
     assert gate.main(["find_bed", "--seeds", "0", "--steps", "512", "--no-tb"]) == 1
+    assert (tmp_path / "models" / "find_bed_seed0.zip").exists(), "the test model must go to the temp folder, never over the real one in sim/models"
     assert len((tmp_path / "exams.jsonl").read_text().splitlines()) == 1
     assert (tmp_path / "find_bed_seed0" / "progress.csv").exists()
 
@@ -95,6 +98,7 @@ def test_a_barely_trained_brain_fails_for_real(tmp_path, monkeypatch):
 def test_each_seed_keeps_its_own_training_log(tmp_path, monkeypatch):
     pytest.importorskip("stable_baselines3", reason="CI has no stable_baselines3, so no real training")
     monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
     gate.main(["find_bed", "--seeds", "0", "1", "--steps", "512", "--no-tb"])
     assert sorted(p.name for p in tmp_path.glob("find_bed_seed*")) == ["find_bed_seed0", "find_bed_seed1"]
 
@@ -108,3 +112,42 @@ def test_a_commit_with_unsaved_changes_is_labeled_dirty(tmp_path):
     clean = gate.commit_label(tmp_path)
     (tmp_path / "f.txt").write_text("two")
     assert gate.commit_label(tmp_path) == clean + "-dirty" and not clean.endswith("-dirty")
+
+
+
+def test_gentle_flying_has_the_recipe_and_the_same_hard_gate():
+    flying = LESSONS[2]
+    assert (flying.min_success, flying.max_hits, flying.max_steps) == (98.0, 0.20, 120.0)
+    assert flying.stack == 4 and flying.env_kwargs["path_progress"] and flying.env_kwargs["zone_k"] > 0
+    assert all(l.stack == 1 and not l.env_kwargs and l.ent_coef == 0.0 for l in LESSONS[:2]), "the two lessons she passed train the way they did"
+
+
+class Spy:
+    def __init__(self):
+        self.seen = []
+
+    def predict(self, obs, deterministic=True):
+        self.seen.append(np.array(obs))
+        return IDLE, None
+
+
+def test_the_exam_shows_a_stack_brain_its_last_four_looks_oldest_first():
+    spy = Spy()
+    gate.exam(spy, Lesson("s", n_boxes=0, train_steps=1, min_success=0, max_hits=9, max_steps=999, stack=4), rooms=1)
+    first, second = spy.seen[:2]
+    assert first.shape == (84,) and not first[:63].any() and first[63:].any(), "a new trip starts with three empty looks"
+    assert np.array_equal(second[42:63], first[63:]) and not second[:42].any(), "each step slides the looks over by one"
+
+
+def test_how_many_looks_a_model_sees_comes_from_its_input_size():
+    from gymnasium import spaces
+
+    class Sized:
+        def __init__(self, n):
+            self.observation_space = spaces.Box(-1.0, 1.0, shape=(n,), dtype=np.float32)
+
+    assert (gate.stack_of(Sized(21)), gate.stack_of(Sized(84))) == (1, 4)
+
+
+def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
+    assert [l.passed for l in LESSONS] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"

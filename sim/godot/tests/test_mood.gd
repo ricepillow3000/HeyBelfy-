@@ -2,10 +2,13 @@ extends SceneTree
 # Belfy's mood and save checks, the Godot twin of ../../python/tests/test_mood.py (same numbers).
 # Run: godot --headless --path sim/godot -s res://tests/test_mood.gd   (prints PASS or FAIL, exit code 1 on FAIL)
 
+const EXPECTED_CHECKS := 20 # a check that never ran, after a script error, must fail the run too
 var fails := 0
+var checks := 0
 
 
 func check(ok: bool, what: String) -> void:
+	checks += 1
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
 		fails += 1
@@ -51,5 +54,8 @@ func _init() -> void:
 	check(S.from_text('{"pout": 1' + "0".repeat(400) + ', "forgive": 15, "last_hi": 1}', 1000.0).pout == 0.0, "a huge number starts fresh")
 	check(S.from_text("[".repeat(100000) + "]".repeat(100000), 1000.0).pout == 0.0, "a deeply nested save starts fresh, no crash")
 
+	if checks != EXPECTED_CHECKS:
+		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
+		fails += 1
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)

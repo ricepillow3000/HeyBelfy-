@@ -254,3 +254,62 @@ def test_the_nest_is_always_reachable_after_reset():
         env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
         env.reset(seed=seed)
         assert nest_reachable(env.pos, env.goal, env.boxes), seed
+
+
+def wall_between(**kwargs):
+    """She is left of a tall box and the nest is right of it, so the way there goes up and over."""
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(**kwargs)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 3.5]])
+    env.pos, env.goal = np.array([1.5, 2.0]), np.array([2.5, 2.0])
+    env.vel, env.heading = np.array([0.0, 0.4]), np.pi / 2
+    if kwargs.get("path_progress"):
+        env._dmap = path_distance_map(env.goal, env.boxes)
+    return env
+
+
+def test_path_progress_pays_for_going_around_a_box():
+    straight = wall_between().step(IDLE)[1]
+    around = wall_between(path_progress=True).step(IDLE)[1]
+    assert straight < 0 < around, "gliding up toward the open end of the box is progress when the reward counts the walk around it"
+
+
+def test_path_distance_is_the_walk_around_the_box_not_the_straight_line():
+    env = wall_between(path_progress=True)
+    assert env._goal_distance() > 2.5, "the straight line is 1.0 but the walk over the top is much longer"
+
+
+def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off():
+    def reward(vx):
+        env = wall_between(zone_k=1.5)
+        env.pos, env.vel, env.heading = np.array([1.5, 3.8]), np.array([0.0, vx]), np.pi / 2
+        env.goal = env.pos.copy()
+        return env.step(IDLE)[1]
+    assert reward(0.4) < reward(-0.4) - 0.1, "flying at the wall costs more than flying away from it"
+
+
+def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it():
+    from belfy_env import GRID, path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.0, 0.93, 1.7, 1.53], [1.0, 1.84, 1.7, 2.44]])
+    env.goal = np.array([3.3, 1.685])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    step, cell = 0.05, GRID[1] - GRID[0]
+    dists = []
+    for x in np.arange(0.9, 1.81, step):
+        env.pos = np.array([x, 1.685])
+        dists.append(env._goal_distance())
+    jumps = np.abs(np.diff(dists))
+    assert jumps.max() <= step + cell + 1e-9, f"one {step} m step moved the path distance by {jumps.max():.2f} m (a legal step can change it by about one step plus one grid cell)"
+
+
+def test_a_gap_too_narrow_for_her_is_not_a_shortcut_in_the_path_distance():
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 1.875], [1.8, 2.125, 2.2, 4.0]])
+    env.goal, env.pos = np.array([3.3, 2.0]), np.array([1.0, 2.0])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    assert env._goal_distance() > 3.0, f"a 0.25 m gap is too tight for her but the path distance was {env._goal_distance():.2f} m (straight through is 2.3)"
