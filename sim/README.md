@@ -89,6 +89,10 @@ run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 The Level 2 boxes and the 21 feeler numbers are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
+## Gallery video and photos
+
+Run `bash sim/tools/make_gallery.sh` in Git Bash (it needs Godot and FFmpeg). It lets her brain fly Belfy to her bed three times, and puts a video (`belfy_brain.mp4` and `.webm`) and three photos in `sim/runs/gallery/`.
+
 ## What is next
 
 - Level 2: add obstacles (boxes) to the room, so she learns to go around things.
