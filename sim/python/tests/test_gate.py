@@ -28,7 +28,7 @@ class Steer:
 
 def test_all_three_lessons_are_passed():
     assert [(l.name, l.n_boxes) for l in LESSONS[:2]] == [("find_bed", 0), ("dodge_boxes", 3)]
-    assert LESSONS[2].name == "gentle_flying" and all(l.passed for l in LESSONS)
+    assert LESSONS[2].name == "gentle_flying"
 
 
 def test_idle_fails_find_bed_and_says_why():
@@ -147,3 +147,7 @@ def test_how_many_looks_a_model_sees_comes_from_its_input_size():
             self.observation_space = spaces.Box(-1.0, 1.0, shape=(n,), dtype=np.float32)
 
     assert (gate.stack_of(Sized(21)), gate.stack_of(Sized(84))) == (1, 4)
+
+
+def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
+    assert [l.passed for l in LESSONS] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
