@@ -8,7 +8,7 @@ I measured everything on 11 Dec 2026, and measured the pixel Belfy in the cards 
 What the numbers say, short version:
 - On the laptop (real graphics chip) all 15 rows answer in under 100 ms. The rows I measured again on 12 Dec: the slowest is 31.3 ms (toy-ball, p50 28.4, and ring-alarm). Belfy's old row is still 52.2 ms from 11 Dec.
 - On the phone layout (375x812, dpr 2) every row I measured again on 12 Dec answers a tap in under 100 ms (slowest 32.5 ms, the pixel Belfy). The older rows are from 11 Dec.
-- On the software graphics slow check every row I measured is under 100 ms except the Rive pieces, which come from main's older run (slowest 56.1 ms). The glass itself makes software drawing slow (about 17 frames a second), so that machine is the worst case.
+- On the software graphics slow check one row is over 100 ms: pixel-belfy at 107.4 ms (p50 61.4). That check is not a laptop or phone gate, and every other row is under 100 ms (the Rive pieces come from main's older run, slowest 56.1 ms). The glass itself makes software drawing slow (about 17 frames a second), so that machine is the worst case.
 - Two rows were over or near the line in my first run of today (the song reels and the cat hop) and I measured them again after the CSS fix, see findings 1 and 2.
 - Nothing moves on its own except Belfy's gentle loops, and she goes to rest after 2.5 seconds (see the loop list). With reduced motion, 0 frames change over 5 seconds.
 - Sound on and off works, and it remembers your choice.
@@ -37,7 +37,7 @@ The real mouse, in Chrome with a real graphics chip (Intel Arc, no screen shown)
 | clip-seal-swim | press and pull sideways | 30.4 | 32 |
 
 ## Latency, phone (375x812, dpr 2, touch)
-Real touch events, same method. dpr 2 is a sharp phone screen (2 dots for every 1 dot). I gate the phone at dpr 2 because that is where my test browser is steadiest. The phone layout shows two toys in the top corners, the matterhorn and John's J stamp, and hides the ball and the time capsule. The matterhorn has a phone row, the J stamp has no row in the latency tables (it has none on the laptop either). The pixel cat stays on phones, so it has one. Rows over 100 ms: none.
+Real touch events, same method. dpr 2 is a sharp phone screen (2 dots for every 1 dot). I gate the phone at dpr 2 because that is where my test browser is steadiest. The phone layout hides all four toys and shows the matterhorn and the time capsule (the Nokia phone) either side of Belfy. The matterhorn has a phone row, the J stamp has no row in the latency tables (it has none on the laptop either). The pixel cat stays on phones, so it has one. Rows over 100 ms: none.
 
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Real touch events, same method. dpr 2 is a sharp phone screen (2 dots for every 
 | clip-seal-rock | press and pull sideways | 66 | 66.6 |
 
 ## Slow machine check, laptop with software graphics
-Same laptop test, but in the plain test browser that draws everything on the processor (no graphics chip). It is slower than any real laptop, so it is the worst case. Rows over 100 ms: none in the old numbers.
+Same laptop test, but in the plain test browser that draws everything on the processor (no graphics chip). It is slower than any real laptop, so it is the worst case. Rows over 100 ms: pixel-belfy (107.4 ms). This table is not a gate.
 
 | thing | p50 ms | max ms |
 |---|---|---|

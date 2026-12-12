@@ -39,7 +39,7 @@ test('every dark footer link has a ring that holds 3 to 1 on indigo, and the sta
 test('the bubble ring is an ink 3px line outside a white band and the round indigo ring, 3 to 1 on the sea blue', () => {
   const ring = declared('.win-logo:focus-visible');
   assert.equal(ring.outline, '3px solid var(--ink)');
-  assert.ok(parseFloat(ring['outline-offset']) * 16 >= 8, 'the ring clears the 8px indigo ring');
+  assert.equal(ring['outline-offset'], '.75rem', 'the ring clears the 8px indigo ring: .75rem is 12px, and a px unit would not');
   assert.ok(ratio(resolve('var(--ink)'), resolve(FACES.sea)) >= 3);
 });
 

@@ -263,3 +263,73 @@ test('on a short laptop screen the note waits in the message slot too, because t
   const { css } = await import('./source.mjs');
   assert.match(css, /@media \(min-width:64rem\) and \(max-width:79\.99rem\) and \(max-height:48rem\)\{\n  \.nokia-note\{display:none\}\n\}/);
 });
+
+const LAPTOP = '(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)';
+const capsuleEnv = ({ phone: onPhone }) => {
+  const nokia = node();
+  const note = node({ textContent: '' });
+  const mountain = node();
+  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
+  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
+  const pressed = { nokia: null, matter: null };
+  nokia.setAttribute = (k, v) => { pressed.nokia = v; };
+  mountain.setAttribute = (k, v) => { pressed.matter = v; };
+  const changes = [];
+  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '.word-note': sticker, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  return { env, nokia, note, mountain, sticker, slot, pressed, narrow: () => changes.find(([q]) => q === LAPTOP)[1]({ matches: false }) };
+};
+
+test('a join message that takes over the slot also ends a capsule note that was there: nobody owns the slot, both buttons rest, and the join text stays, for pending, error and saved alike', async () => {
+  for (const [name, fetch, valid] of [['pending', () => new Promise(() => {}), true], ['saved', async () => ({ ok: true, json: async () => ({ message: 'saved' }) }), true], ['failed', async () => ({ ok: false, json: async () => ({ error: 'nope' }) }), true], ['bad email', null, false]]) {
+    const c = capsuleEnv({ phone: true });
+    const form = c.env.form;
+    form.email.validity.valid = valid;
+    const note = c.env.formNote;
+    note.removeAttribute = (k) => { delete note.dataset[k.replace('data-', '')]; };
+    Object.assign(note.dataset, { state: 'capsule', from: 'nokia' });
+    c.pressed.nokia = 'true';
+    if (fetch) c.env.sandbox.fetch = fetch;
+    form.fire('submit');
+    await flush();
+    assert.equal(note.dataset.from, undefined, `${name}: the slot is nobody's`);
+    assert.equal(c.pressed.nokia, 'false', `${name}: the Nokia rests`);
+    assert.equal(c.pressed.matter, 'false', `${name}: the matterhorn rests`);
+    assert.notEqual(note.dataset.state, 'capsule', `${name}: the join message shows`);
+    assert.ok(note.textContent, `${name}: and has words`);
+  }
+});
+
+test('a join message that lands in an empty slot leaves the matterhorn flag and both buttons alone', async () => {
+  const c = capsuleEnv({ phone: true });
+  let touched = 0;
+  c.mountain.setAttribute = () => { touched++; };
+  c.nokia.setAttribute = () => { touched++; };
+  c.env.form.fire('submit');
+  await flush();
+  assert.equal(touched, 0, 'a slot nobody owns resets nothing');
+});
+
+test('tapping the matterhorn on a phone plants its flag like a laptop does, while the sticker stays hidden and the note goes to the slot', () => {
+  const c = capsuleEnv({ phone: true });
+  c.mountain.fire('click', { detail: 1 });
+  assert.ok(c.mountain.classList.contains('planted'), 'the flag is up');
+  assert.equal(c.sticker.hidden, true, 'the sticker is not used on a phone');
+  assert.equal(c.slot.dataset.from, 'matter');
+  c.mountain.fire('click', { detail: 1 });
+  assert.ok(c.mountain.classList.contains('planted'), 'a second tap clears the note, the flag stays up like on a laptop');
+});
+
+test('tapping the matterhorn on a laptop still plants the flag and shows the sticker', () => {
+  const c = capsuleEnv({ phone: false });
+  c.mountain.fire('click', { detail: 1 });
+  assert.ok(c.mountain.classList.contains('planted'));
+  assert.equal(c.sticker.hidden, false);
+});
+
+test('narrowing a laptop to a phone closes an open time capsule note and lets its button rest, so the hidden note never leaves the button pressed', () => {
+  const c = capsuleEnv({ phone: false });
+  c.nokia.fire('click');
+  assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['true', true]);
+  c.narrow();
+  assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['false', false]);
+});

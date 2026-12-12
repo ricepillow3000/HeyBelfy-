@@ -172,19 +172,22 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const sprite = document.querySelector('.tile-alarm .belfy-px');
     const bubble = document.querySelector('.tile-alarm .n2');
     const bad = [];
+    const until = performance.now() + 8000;
     const look = () => {
       const p = place.getBoundingClientRect();
       const s = sprite.getBoundingClientRect();
       const away = Math.hypot((s.left + s.width / 2 - p.left) / p.width * 160 - 25, (s.top + s.height / 2 - p.top) / p.width * 160 - 37) > 4;
       if (away && getComputedStyle(bubble).visibility === 'visible') bad.push(1);
-      if (scene.classList.contains('ringing')) requestAnimationFrame(look);
-      else done(bad.length);
+      if (!scene.classList.contains('ringing')) return done(bad.length);
+      if (performance.now() > until) return done(-1);
+      requestAnimationFrame(look);
     };
     look();
   }));
-  check(`${tag} ring: the hm-hm bubble is hidden whenever she is off the pillow`, pointing === 0, `${pointing} frames pointing at air`);
+  check(`${tag} ring: the hm-hm bubble is hidden whenever she is off the pillow`, pointing === 0, pointing < 0 ? 'the ring was still going after 8s' : `${pointing} frames pointing at air`);
   check(`${tag} ring: no page error`, errors.length === 0, errors.join('|'));
-  await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 });
+  const ended = await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 }).then(() => true, () => false);
+  check(`${tag} ring: the ringing class goes away when the ring is over`, ended);
 
   const clear = await page.evaluate(() => { const c = document.querySelector('.win-logo').getBoundingClientRect(); const b = document.querySelector('.belfy-hum').getBoundingClientRect(); const [cx, cy, r] = [c.left + c.width / 2, c.top + c.height / 2, c.width / 2]; return Math.hypot(Math.max(b.left - cx, cx - b.right, 0), Math.max(b.top - cy, cy - b.bottom, 0)) - r; });
   check(`${tag} the hum bubble is outside the globe, ${Math.round(clear)}px clear`, clear >= 10);
@@ -428,6 +431,39 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     check(`${w}x${h} a page opened with ${query} stays at the top and shows the message in the hero`, at.y === 0 && at.state === state && at.text, JSON.stringify(at));
     await context.close();
   }
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
+  await click(page, '.nokia');
+  await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true');
+  await page.setViewportSize({ width: 375, height: 812 });
+  const rested = await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'false' && !document.querySelector('.nokia-note').hasAttribute('data-open'), null, { timeout: 3000 }).then(() => true, () => false);
+  check('1440 to 375 an open time capsule note is closed and its button rests', rested);
+  await click(page, '.mountain');
+  await page.waitForFunction(() => document.querySelector('#note-hero').dataset.from === 'matter');
+  const flag = await page.evaluate(() => getComputedStyle(document.querySelector('.mountain .flag')).display);
+  check('375 tapping the matterhorn plants its flag, as its label says', flag === 'block', flag);
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
+  const state = await page.evaluate(() => {
+    const px = document.querySelector('.ring-scene .belfy-px');
+    px.click();
+    const squishing = px.getAnimations({ subtree: true }).some((a) => a.animationName === 'squish');
+    document.querySelector('.ring-btn').click();
+    return { squishing, ringing: document.querySelector('.ring-scene').classList.contains('ringing') };
+  });
+  check('1440 pressing the alarm while bedroom Belfy squishes still rings it', state.squishing && state.ringing, JSON.stringify(state));
+  await context.close();
 }
 
 await browser.close();

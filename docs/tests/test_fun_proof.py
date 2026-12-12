@@ -21,7 +21,7 @@ RML = {name: _read(ROOT / "rive" / name / "scene.rml") for name in LOADED}
 
 NUMBER = re.compile(r"^\d+(\.\d+)?$")
 LOOP = r"animation:\s*([\w-]+)[^;}\"]*infinite"
-SECTIONS = ["Latency, laptop", "Latency, phone", "Idle loops", "Reduced motion", "What you can play with", "Sound", "Playtest sheet"]
+SECTIONS = ["Latency, laptop", "Latency, phone", "Slow machine check", "Idle loops", "Reduced motion", "What you can play with", "Sound", "Playtest sheet"]
 WHERE = {"belfy": "belfy", "clippings": "clipping", "desk": "toy", "sea": "seal|ocean"}
 SAMPLE_WHERE = {"belfy": "Belfy, always", "desk": "phone toy, held", "sea": "the ocean and seals"}
 DEMOS = {"ring-alarm": 'class="bevel button ring-btn"', "pillow": "spot-pillow", "blanket": "spot-blanket", "lamp": "spot-lamp", "plant": "spot-plant", "door": "spot-door", "pixel-belfy": 'class="belfy-px"'}
@@ -187,6 +187,24 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
             elif not p50 <= top <= 100:
                 bad.append(f"{name}: {r[0]} is p50 {p50} max {top}, the max must be at most 100 ms")
 
+    if "Slow machine check" in tabs:
+        head, rows = tabs["Slow machine check"]
+        if head != ["thing", "p50 ms", "max ms"]:
+            bad.append("Slow machine check: columns must be thing | p50 ms | max ms")
+        else:
+            slow = [(r[0], r[2]) for r in rows if (num(r[2]) or 0) > 100]
+            for name, top in slow:
+                if name not in first or top not in first:
+                    bad.append(f"Slow machine check: {name} is {top} ms, over 100 ms, and 'Read this first' must say so by name and number")
+            if slow and re.search(r"rows over 100 ms: none", find(secs, "Slow machine check"), re.I):
+                bad.append("Slow machine check: the text says no row is over 100 ms but the table has one")
+
+    phone_text = find(secs, "Latency, phone") or ""
+    if counts["time capsule"][1] and re.search(r"hides(?:(?!shows)[^.])*time capsule", phone_text):
+        bad.append("Latency, phone: the text says the phone hides the time capsule, but the page shows it")
+    if not counts["toys"][1] and re.search(r"shows\s+\w+\s+toys", phone_text):
+        bad.append("Latency, phone: the text says the phone shows toys, but the page hides all of them")
+
     if "Idle loops" in tabs:
         head, rows = tabs["Idle loops"]
         if head != ["loop", "where", "period s", "flashes per s"]:
@@ -276,6 +294,7 @@ def sample(html=HTML, sound=SOUND, css=CSS, rml=RML):
         return "\n".join(f"| {n} | did it | 20 | 40 |" for n in names)
 
     loops = "\n".join([f"| {label(n)} | {SAMPLE_WHERE.get(s, s)} | 4 | 1 |" for s, n in rive_loops(rml)] + [f"| {n} (CSS) | the page | 4 | 1 |" for n in sorted(set(re.findall(LOOP, css + html)))])
+    slow_rows = "\n".join(f"| {n} | 20 | 40 |" for n in laptop)
     head = "| thing | what I did | p50 ms | max ms |\n|---|---|---|---|"
     H = "## "
     return f"""# Fun proof
@@ -293,6 +312,11 @@ These are stand-ins. The playtest is the real proof.
 
 {H}Phone at dpr 3 (info only, needs a real phone)
 Not a gate.
+
+{H}Slow machine check
+| thing | p50 ms | max ms |
+|---|---|---|
+{slow_rows}
 
 {H}Idle loops
 | loop | where | period s | flashes per s |
@@ -362,6 +386,18 @@ def _drop(doc, prefix, first):
     return _in_section(doc, prefix, _line(doc, prefix, first) + "\n", "")
 
 
+NL = chr(10)
+
+
+def _over(doc):
+    return _swap(doc, "Slow machine check", "belfy", 2, 107.4).replace("These are stand-ins.", "These are stand-ins. belfy 107.4.", 1)
+
+
+def _phone_says(doc, text):
+    head = "## Latency, phone (375x812, dpr 2, touch)" + NL
+    return doc.replace(head, head + text + NL, 1)
+
+
 BREAKS = {
     "a value over 100 ms": lambda d: _swap(d, "Latency, laptop", "belfy", 3, 101),
     "a phone value over 100 ms": lambda d: _swap(d, "Latency, phone", "belfy", 3, 250),
@@ -392,6 +428,10 @@ BREAKS = {
     "sound that never plays when on": lambda d: _swap(d, "Sound", "sound on", 1, 0),
     "playtest answers already filled in": lambda d: _swap(d, "Playtest sheet", _first_cell(d, "Playtest sheet"), 1, "the ball"),
     "a playtest question missing": lambda d: _drop(d, "Playtest sheet", _first_cell(d, "Playtest sheet")),
+    "a slow machine row over 100 ms that the summary does not name": lambda d: _swap(d, "Slow machine check", "belfy", 2, 107.4),
+    "a slow machine section that says no row is over 100 ms while one is": lambda d: _over(d).replace("## Slow machine check" + NL, "## Slow machine check" + NL + "Rows over 100 ms: none." + NL, 1),
+    "a phone paragraph that says the time capsule is hidden": lambda d: _phone_says(d, "The phone layout hides the ball and the time capsule."),
+    "a phone paragraph that says toys show": lambda d: _phone_says(d, "The phone layout shows two toys in the corners."),
     "a missing section": lambda d: d.replace("## Idle loops", "## Something else", 1),
     "the stand-in note gone": lambda d: d.replace("stand-in", "proof"),
     "a model name": lambda d: d + "\nBuilt with Opus.\n",

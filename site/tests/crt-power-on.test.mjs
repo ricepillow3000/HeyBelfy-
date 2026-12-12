@@ -64,3 +64,8 @@ test('the scene is black, then a bright line, then a lens that swells into the p
   assert.match(rml, /<ViewModelPropertyTrigger name="done" id="0:21"\/>/);
   assert.doesNotMatch(rml, /loopValue="loop"|pingPong|<Event\b|FireEvent/, 'nothing loops, nothing uses the deprecated events');
 });
+
+test('the glass is listed before the beam because Rive draws later children on top, so the beam draws out over the dark screen (a screen recording showed the reverse order loses the power-on)', () => {
+  const order = [...rml.matchAll(/<Shape [^>]*name="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['Glass', 'Line']);
+});

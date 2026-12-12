@@ -10,15 +10,27 @@ const joinedDay = () => {
   return null;
 };
 
+const nokia = document.querySelector('.nokia');
+const mountain = document.querySelector('.mountain');
+const release = (slot) => {
+  slot.removeAttribute('data-from');
+  nokia.setAttribute('aria-pressed', 'false');
+  mountain.setAttribute('aria-pressed', 'false');
+};
+
 const BAD = 'That email does not look right. Can you check it and try again?';
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
   const button = form.querySelector('button');
   const email = form.email;
-  const show = (text, ok, scroll = false) => {
+  const write = (text, state) => {
+    if (note.dataset.from) release(note);
     note.textContent = text;
-    note.dataset.state = ok ? 'ok' : 'error';
+    note.dataset.state = state;
+  };
+  const show = (text, ok, scroll = false) => {
+    write(text, ok ? 'ok' : 'error');
     if (scroll) note.scrollIntoView({ block: 'nearest' });
   };
   const reject = () => email.setAttribute('aria-invalid', 'true');
@@ -38,8 +50,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     }
     email.removeAttribute('aria-invalid');
     button.disabled = true;
-    note.textContent = 'Saving your spot on the list...';
-    note.dataset.state = 'busy';
+    write('Saving your spot on the list...', 'busy');
     try {
       const res = await fetch(form.action, {
         method: 'POST',
@@ -92,19 +103,19 @@ const jump = (e, link) => {
 };
 
 const capsule = document.querySelector('.nokia-note');
-const nokia = document.querySelector('.nokia');
-const mountain = document.querySelector('.mountain');
 const onPhone = () => getComputedStyle(capsule).display === 'none';
 const clearNote = (slot) => {
   slot.textContent = '';
   slot.removeAttribute('data-state');
-  slot.removeAttribute('data-from');
-  nokia.setAttribute('aria-pressed', 'false');
-  mountain.setAttribute('aria-pressed', 'false');
+  release(slot);
 };
 matchMedia('(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
   const slot = document.getElementById('note-hero');
   if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
+  if (!e.matches) {
+    capsule.toggleAttribute('data-open', false);
+    nokia.setAttribute('aria-pressed', 'false');
+  }
 });
 const slotNote = (who, text) => {
   const slot = document.getElementById('note-hero');
@@ -176,9 +187,10 @@ const drag = (win, clear) => {
   });
 };
 
-const finite = (el) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity);
-const pulse = (el, name, keyframes) => {
-  const running = finite(el).filter((a) => !keyframes || a.animationName === keyframes);
+const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
+const OWNED = { ringing: ['wake', 'flash', 'shake', 'beep', 'bubble-pop', 'hush'] };
+const pulse = (el, name, keyframes = OWNED[name]) => {
+  const running = finite(el, keyframes);
   if (running.length) return running.forEach((a) => { a.currentTime = 0; });
   if (el.classList.contains(name)) return;
   el.classList.add(name);
@@ -233,8 +245,9 @@ document.querySelectorAll('svg.float').forEach(movable);
 mountain.addEventListener('click', (e) => {
   const dragged = mountain.moved && e.detail !== 0;
   if (dragged) return;
-  if (onPhone()) slotNote('matter', sticker.querySelector('span').textContent);
-  else plant();
+  if (!onPhone()) return plant();
+  mountain.classList.add('planted');
+  slotNote('matter', sticker.querySelector('span').textContent);
 });
 mountain.addEventListener('pointerup', () => {
   if (mountain.moved) pulse(mountain, 'dropped');
@@ -299,7 +312,7 @@ document.querySelector('.ring-btn').addEventListener('click', () => {
   pulse(bubble, 'poked', 'poke');
   awake = calm ? scene.classList.contains('woke') : true;
   feel();
-  const ringing = finite(scene);
+  const ringing = finite(scene, OWNED.ringing);
   if (ringing.length) Promise.allSettled(ringing.map((a) => a.finished)).then(() => {
     awake = false;
     feel();

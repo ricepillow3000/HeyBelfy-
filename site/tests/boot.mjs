@@ -20,7 +20,7 @@ export const node = (extra = {}) => {
     querySelectorAll: () => [],
     getAttribute() { return null; },
     setAttribute() {},
-    toggleAttribute(name) { const on = !this.flags?.[name]; (this.flags ??= {})[name] = on; return on; },
+    toggleAttribute(name, force) { const on = force ?? !this.flags?.[name]; (this.flags ??= {})[name] = on; return on; },
     after() {},
     dispatchEvent(event) {
       for (const fn of heard[event.type] ?? []) fn(event);

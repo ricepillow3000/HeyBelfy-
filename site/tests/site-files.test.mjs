@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { html, css, js } from './source.mjs';
 
 const root = new URL('../', import.meta.url);
-const walk = (dir = '') => readdirSync(new URL(dir, root)).flatMap((name) => {
+const walk = (dir = '', base = root) => readdirSync(new URL(dir, base)).filter((name) => name !== '.DS_Store').flatMap((name) => {
   const rel = `${dir}${name}`;
-  return statSync(new URL(rel, root)).isDirectory() ? (['tests', 'node_modules'].includes(name) ? [] : walk(`${rel}/`)) : [rel];
+  return statSync(new URL(rel, base)).isDirectory() ? (['tests', 'node_modules'].includes(name) ? [] : walk(`${rel}/`, base)) : [rel];
 });
 const sound = readFileSync(new URL('sound.js', root), 'utf8');
 const sources = html + css + js + sound;
@@ -33,4 +35,15 @@ test('every file the page asks for exists', () => {
   assert.deepEqual(asked.filter((f) => !existsSync(new URL(f, root))), []);
   for (const m of css.matchAll(/url\(((?:img|fonts)\/[^)]+)\)/g)) assert.ok(existsSync(new URL(m[1], root)), m[1]);
   for (const m of js.matchAll(/'((?:rive|vendor\/rive)\/[\w.-]+\.(?:riv|js|wasm))'/g)) assert.ok(existsSync(new URL(m[1], root)), m[1]);
+});
+
+test('the asset walk skips a Finder .DS_Store at any depth but still lists every other file, so an unused tracked asset is still caught', () => {
+  const dir = mkdtempSync(`${tmpdir()}/site-walk-`);
+  try {
+    mkdirSync(`${dir}/img`);
+    for (const f of ['.DS_Store', 'img/.DS_Store', 'img/stray.png', 'used.css']) writeFileSync(`${dir}/${f}`, '');
+    assert.deepEqual(walk('', pathToFileURL(`${dir}/`)).sort(), ['img/stray.png', 'used.css']);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

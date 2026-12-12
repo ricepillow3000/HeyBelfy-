@@ -56,3 +56,28 @@ test('a css transition that is running when you press (the press or focus ease o
   assert.ok(scene.classList.contains('ringing'), 'the alarm rings even with a transition in flight');
   assert.equal(transition.currentTime, 3, 'and the transition is left alone');
 });
+
+const anim = (animationName, currentTime) => ({ animationName, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}), currentTime });
+
+test('pressing the alarm while bedroom Belfy is mid squish still starts the ring, and leaves her squish running where it was', () => {
+  const squish = anim('squish', 120);
+  const scene = node({ getAnimations: () => [squish] });
+  const ring = node();
+  boot({ pieces: { '.ring-scene': scene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
+  ring.fire('click');
+  assert.ok(scene.classList.contains('ringing'), 'the alarm rings');
+  assert.equal(squish.currentTime, 120, 'her squish is not rewound by the alarm');
+});
+
+test('a second press during an active ring restarts only the ring animations, never a squish running beside them', () => {
+  const flash = anim('flash', 400);
+  const wake = anim('wake', 900);
+  const squish = anim('squish', 120);
+  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [flash, wake, squish] : [squish]) });
+  const ring = node();
+  boot({ pieces: { '.ring-scene': scene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
+  ring.fire('click');
+  ring.fire('click');
+  assert.deepEqual([flash.currentTime, wake.currentTime], [0, 0], 'the ring starts over');
+  assert.equal(squish.currentTime, 120, 'the squish is left alone');
+});
