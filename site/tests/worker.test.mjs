@@ -156,10 +156,18 @@ test('over the sign-up limit gets 429 JSON and nothing is saved', async () => {
 test('under the limit saves as before, counted per cf-connecting-ip', async () => {
   const WAITLIST = fakeKV();
   const SIGNUP_LIMITER = limiter(true);
-  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': '1.2.3.4' } });
+  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '9.9.9.9', 'x-real-ip': '8.8.8.8' } });
   assert.equal(res.status, 200);
   assert.equal(WAITLIST.m.size, 1);
   assert.deepEqual(SIGNUP_LIMITER.keys, ['1.2.3.4']);
+});
+
+test('a plain form over the sign-up limit goes back to the page, not to raw JSON, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'f@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) }, { form: true });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/?error=busy');
+  assert.equal(WAITLIST.m.size, 0);
 });
 
 test('no limiter binding still works', async () => {

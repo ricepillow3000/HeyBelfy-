@@ -27,15 +27,15 @@ export default {
     if (request.headers.get('sec-fetch-site') === 'cross-site') {
       return json({ error: 'Cross-site posts are not allowed.' }, 403);
     }
+    const type = request.headers.get('content-type') || '';
+    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
-      return json({ error: 'Whoa, that is a lot of sign-ups. Please try again in a minute.' }, 429);
+      return form ? redirect('/?error=busy') : json({ error: 'Whoa, that is a lot of sign-ups. Please try again in a minute.' }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
     }
 
-    const type = request.headers.get('content-type') || '';
-    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (!form && !type.startsWith('application/json')) {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
