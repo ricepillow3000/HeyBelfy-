@@ -303,3 +303,13 @@ def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it()
         dists.append(env._goal_distance())
     jumps = np.abs(np.diff(dists))
     assert jumps.max() <= step + cell + 1e-9, f"one {step} m step moved the path distance by {jumps.max():.2f} m (a legal step can change it by about one step plus one grid cell)"
+
+
+def test_a_gap_too_narrow_for_her_is_not_a_shortcut_in_the_path_distance():
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 1.875], [1.8, 2.125, 2.2, 4.0]])
+    env.goal, env.pos = np.array([3.3, 2.0]), np.array([1.0, 2.0])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    assert env._goal_distance() > 3.0, f"a 0.25 m gap is too tight for her but the path distance was {env._goal_distance():.2f} m (straight through is 2.3)"

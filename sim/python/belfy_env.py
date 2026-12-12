@@ -30,15 +30,19 @@ IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
 
 
-def free_grid(boxes, slack=0.0):
-    """Grid points where her center can be without touching a wall or box (slack lets in points a bit too close)."""
-    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
-    r = RADIUS - slack
-    free = (gx >= r) & (gx <= ROOM - r) & (gy >= r) & (gy <= ROOM - r)
+def legal_points(gx, gy, boxes):
+    """Which of these points can her center be at without touching a wall or box."""
+    free = (gx >= RADIUS) & (gx <= ROOM - RADIUS) & (gy >= RADIUS) & (gy <= ROOM - RADIUS)
     for x0, y0, x1, y1 in boxes:
         gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
-        free &= gap >= r - TOUCH
+        free &= gap >= RADIUS - TOUCH
     return free
+
+
+def free_grid(boxes):
+    """Grid points where her center can be without touching a wall or box."""
+    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    return legal_points(gx, gy, boxes)
 
 
 def nest_reachable(start, goal, boxes):
@@ -71,9 +75,12 @@ _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
 
 def path_distance_map(goal, boxes):
     """Shortest walking distance from every grid point to the nest, going around boxes. Reward only.
-    The slack is half a cell diagonal, so every spot she can legally stand has a free cell next to it."""
-    free = free_grid(boxes, slack=_STEP * np.sqrt(0.5))
+    A cell counts as free if she can legally stand within half a cell of it, so a passage she fits through is never lost between cells."""
     gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    free = np.zeros_like(gx, dtype=bool)
+    for ox in np.linspace(-_STEP / 2, _STEP / 2, 11):
+        for oy in np.linspace(-_STEP / 2, _STEP / 2, 11):
+            free |= legal_points(gx + ox, gy + oy, boxes)
     d = np.where(free & (np.hypot(gx - goal[0], gy - goal[1]) < 2 * _STEP),
                  np.hypot(gx - goal[0], gy - goal[1]), np.inf)
     n = len(GRID)
