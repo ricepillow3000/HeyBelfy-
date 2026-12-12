@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
@@ -11,14 +11,17 @@ const server = createServer(async (req, res) => {
   const asked = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const path = asked === '/' ? '/index.html' : asked;
   try {
-    const file = await readFile(join(root, path));
+    const full = resolve(root, `.${path}`);
+    if (!full.startsWith(root.endsWith(sep) ? root : root + sep)) throw new Error('outside site/');
+    const file = await readFile(full);
     res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
     res.end(file);
   } catch {
     res.writeHead(404);
     res.end();
   }
-}).listen(0);
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const failures = [];
@@ -26,6 +29,8 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(`${name} ${detail}`);
   console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : detail);
 };
+const outside = await fetch(`${base}..%2FCLAUDE.md`);
+check('the test server only serves files inside site/', outside.status === 404, `got ${outside.status}`);
 const browser = await chromium.launch();
 
 const frames = (page, n) => page.evaluate((n) => new Promise((done) => { let left = n; const tick = () => (--left > 0 ? requestAnimationFrame(tick) : done()); requestAnimationFrame(tick); }), n);

@@ -246,6 +246,7 @@ const mood = document.querySelector('.mood');
 const flags = { hover: false, down: false };
 let model = null;
 let pout = false;
+let held = 0;
 let awake = false;
 let wake = () => {};
 const feel = () => {
@@ -256,7 +257,10 @@ const feel = () => {
 const mark = (name, on) => {
   awake = false;
   flags[name] = on;
-  if (name === 'down' && !on) pout = false;
+  if (name === 'down' && !on) {
+    pout = false;
+    held = 0;
+  }
   if (model) model[name].value = on;
   feel();
   wake();
@@ -734,7 +738,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
           aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
           wake();
         });
-        let held = 0;
         belfy.on(rive.EventType.Advance, (e) => {
           held = flags.down ? held + e.data : 0;
           if (held >= 1.2 && !pout) {

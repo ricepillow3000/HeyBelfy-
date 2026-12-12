@@ -160,6 +160,20 @@ test('a hold that is let go early never pouts, and every new hold waits the full
   assert.equal(mood.textContent, 'worried');
 });
 
+test('letting go and pressing again before her next frame still starts the 1.2 second hold from zero', () => {
+  const { bubble, mood, load } = page();
+  const belfy = load();
+  bubble.fire('pointerenter');
+  bubble.fire('pointerdown', { button: 0 });
+  belfy.advance(1);
+  bubble.fire('pointerup');
+  bubble.fire('pointerdown', { button: 0 });
+  belfy.advance(0.3);
+  assert.equal(mood.textContent, 'curious', 'the first hold does not carry over');
+  belfy.advance(0.9);
+  assert.equal(mood.textContent, 'worried');
+});
+
 test('with Rive, what the state machine itself changes wins: her word follows the inputs she really has', () => {
   const { mood, load } = page();
   const belfy = load();
