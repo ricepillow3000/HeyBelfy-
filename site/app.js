@@ -39,6 +39,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     show(BAD, false);
     reject();
   }
+  if (params.get('error') === 'busy') show('Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.', false);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

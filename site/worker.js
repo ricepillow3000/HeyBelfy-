@@ -30,7 +30,7 @@ export default {
     const type = request.headers.get('content-type') || '';
     const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
-      return form ? redirect('/?error=busy') : json({ error: 'Whoa, that is a lot of sign-ups. Please try again in a minute.' }, 429);
+      return form ? redirect('/?error=busy') : json({ error: 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.' }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
