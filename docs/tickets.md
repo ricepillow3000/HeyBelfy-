@@ -65,3 +65,7 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-59 | Godot's room gets the 3 Level 2 boxes (solid) and the same 21 feeler numbers as Python | `sim/godot/tests/test_obs.gd` prints ALL PASS and `test_godot_fixtures_are_fresh` passes |
 | HB-60 | Belfy's trained brain flies her in Godot: key B, a JSON export from Python, and the same move picks on both sides | `sim/godot/tests/test_brain.gd` prints ALL PASS, `test_export_refuses_wrong_input_size` passes, and `--demo=brain` lands from 5 starts in under 400 steps |
 | HB-61 | Belfy's first real body: made in Blender, shown in Godot with flapping fins | `sim/godot/tests/test_body.gd` and `sim/python/tests/test_blender_body.py` pass |
+| HB-62 | One command makes gallery clips of Belfy (planned in docs/superpowers/plans/2026-12-11-godot-sim.md, row added late) | see its own PR |
+| HB-63 | Gentle flying: more practice and a path map that skips gaps she can't fit (row added late, work on its own branch) | see its own PR |
+| HB-64 | An exam tool that grades Belfy on new rooms (merged in #62, row added late) | see #62 |
+| HB-65 | New waitlist look: a bent CRT screen, pixel rooms with pixel Belfy, the Rive toys, seals and tape clippings back, and a safe join form | `site/tests/*.test.mjs`, `site/tests/flows.e2e.mjs` (all flows pass) and `docs/tests` pass |

@@ -30,10 +30,9 @@ test('the headline sells a companion, not just an alarm', () => {
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('the page names every way to set her up, and says each owner picks', () => {
-  for (const word of [/comfort/i, /study buddy/i, /check-ins?/i, /alarm/i]) assert.match(text, word);
-  assert.match(text, /your own way|your way/i);
-  assert.match(text, /small nudges/i);
+test('the page names what she does: hangs out in your room, cheers you on, hums you awake', () => {
+  for (const word of [/your room/i, /cheers? you on/i, /hums? you awake/i]) assert.match(text, word);
+  assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 
 test('cozy words only, no medical claims', () => {

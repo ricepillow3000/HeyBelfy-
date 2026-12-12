@@ -1,14 +1,17 @@
 import pathlib
+import re
+import subprocess
+import sys
+import textwrap
 
 WORKFLOW = pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "agent-automerge.yml"
 
 
-def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
-    import re
-    import subprocess
-    import sys
-    import textwrap
+def _gate(wf):
+    return re.search(r'GATE: "(.*)"\n', wf).group(1)
 
+
+def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
     wf = WORKFLOW.read_text(encoding="utf-8")
     script = re.search(r"<<'PY'\n(.*?)\n\s*PY\n", wf, re.S)
     assert script, "the squash step lost its message script"
@@ -41,6 +44,23 @@ def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
     assert not re.search(gate, trailer, re.I), "the gate blocks a co-authored commit"
 
 
+def test_the_gate_ends_with_the_real_browser_flows_at_the_pinned_playwright():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    gate = _gate(wf)
+    last = gate.rsplit("(cd site && ", 1)[-1]
+    assert "playwright@1.56.1" in last and last.rstrip(")").endswith("node tests/flows.e2e.mjs"), "the gate must finish with the flows test run against the pinned playwright"
+    assert "node --test tests/*.test.mjs" in gate.split("flows.e2e")[0], "the unit tests run before the flows"
+
+
+def test_every_gate_step_is_chained_with_and_so_a_failure_stops_the_run():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    gate = _gate(wf)
+    assert "||" not in gate and ";" not in gate, "a step joined by || or ; would let a failing step pass"
+    assert gate.count(" && ") >= 6, "the steps are chained with &&"
+
+
 if __name__ == "__main__":
-    test_merges_flip_a_coin_for_co_author_and_none_links_a_session()
-    print("ok: merges flip a coin for the co-author line and none links a session")
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
+            print("ok:", name.removeprefix("test_").replace("_", " "))

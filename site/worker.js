@@ -1,4 +1,3 @@
-const USES = ['alarm', 'study buddy', 'routines', 'just a cute pet'];
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const MAX_BODY = 4096;
 
@@ -47,8 +46,7 @@ export default {
     }
 
     if (!(await env.WAITLIST.get(email))) {
-      const use = USES.includes(body.use) ? body.use : '';
-      await env.WAITLIST.put(email, JSON.stringify({ email, use, createdAt: new Date().toISOString() }));
+      await env.WAITLIST.put(email, JSON.stringify({ email, createdAt: new Date().toISOString() }));
     }
     return ok();
   },
