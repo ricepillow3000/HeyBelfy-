@@ -1,0 +1,20 @@
+"""Belfy's lessons, in order. Each one has a pass gate that the exam (gate.py) checks."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Lesson:
+    name: str
+    n_boxes: int
+    train_steps: int
+    min_success: float
+    max_hits: float
+    max_steps: float
+    passed: bool = True
+
+
+LESSONS = [
+    Lesson("find_bed", n_boxes=0, train_steps=300_000, min_success=95.0, max_hits=0.2, max_steps=80.0),
+    Lesson("dodge_boxes", n_boxes=3, train_steps=300_000, min_success=90.0, max_hits=1.0, max_steps=100.0),
+    Lesson("gentle_flying", n_boxes=3, train_steps=300_000, min_success=98.0, max_hits=0.20, max_steps=120.0, passed=False),
+]

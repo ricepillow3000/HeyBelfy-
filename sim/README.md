@@ -89,6 +89,10 @@ run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 The Level 2 boxes and the 21 feeler numbers are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
+`gate.py` is Belfy's exam: `python gate.py dodge_boxes` trains her on 3 seeds, then grades each brain on 100 rooms she never saw.
+A lesson passes only if every seed beats its gate (how often she lands, how few bumps, how few steps); the gates live in `lessons.py`.
+It prints a table and PASS or FAIL, adds one line per seed to `sim/runs/exams.jsonl`, and logs to TensorBoard (`tensorboard --logdir sim/runs/tb`).
+
 ## What is next
 
 - Level 2: add obstacles (boxes) to the room, so she learns to go around things.
