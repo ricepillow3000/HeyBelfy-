@@ -48,6 +48,7 @@ const centre = async (page, sel, nth = 0, dy = null) => {
   const b = await page.locator(sel).nth(nth).boundingBox();
   return [b.x + b.width / 2, b.y + (dy ?? b.height / 2)];
 };
+const joined = (page) => page.waitForFunction(() => ['ok', 'error'].includes(document.querySelector('#note-hero').dataset.state) && !document.querySelector('.hero button[type=submit]').disabled);
 const click = async (page, sel, nth = 0) => {
   const [x, y] = await centre(page, sel, nth);
   await page.mouse.click(x, y);
@@ -120,9 +121,11 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   const errors = [];
   const posts = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.route('**/api/waitlist', (route) => {
+  await page.route('**/api/waitlist', async (route) => {
     posts.push(route.request().method());
-    route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' });
+    await page.waitForFunction(() => [...document.querySelectorAll('.form-note')].some((n) => n.dataset.state === 'busy'));
+    await frames(page, 60);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' });
   });
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
@@ -373,8 +376,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.mouse.click(ex, ey, { button: 'right' });
   await page.locator('#email').fill('flow@example.com');
   await page.locator('#email').press('Enter');
-  await frames(page, 30);
-  await page.waitForFunction(() => document.querySelector('#note-hero').dataset.state);
+  await joined(page);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await scrolled(page, 0);
   const note = await page.evaluate(() => [document.querySelector('#note-hero').getBoundingClientRect().bottom, document.querySelector('.taskbar').getBoundingClientRect().top]);
@@ -392,13 +394,13 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await frames(page, 20);
   posts.length = 0;
   await page.evaluate(() => document.querySelector('.hero button[type=submit]').click());
-  await frames(page, 30);
+  await joined(page);
   check(`${tag} a screen reader click on join still posts once after a touch drag on the matterhorn`, posts.length === 1, `posts ${posts.length}`);
   for (const [email, want] of [['nope', 0], ['real@example.com', 1]]) {
     posts.length = 0;
     await page.locator('#email').fill(email);
     await click(page, '.hero button[type=submit]');
-    await frames(page, 30);
+    await joined(page);
     check(`${tag} one real click on join with ${want ? 'a good' : 'a bad'} email posts ${want}`, posts.length === want, `posts ${posts.length}`);
   }
 

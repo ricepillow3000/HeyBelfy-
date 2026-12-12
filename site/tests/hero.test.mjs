@@ -31,7 +31,7 @@ test('the hero is centred like a poster: eyebrow, headline, lede, field and pill
 
 test('Belfy is the live demo beside the words: a bubble button she lives in and a hum bubble beside her that changes with her mood', () => {
   assert.ok(stage, 'a .stage next to the copy');
-  assert.match(stage, /<p class="noise belfy-hum" role="status"><span class="hum" aria-hidden="true"><\/span><span class="sr status">mood: <strong class="mood">happy<\/strong><\/span><\/p>/);
+  assert.match(stage, /<p class="noise belfy-hum"><span class="hum" aria-hidden="true"><\/span><span class="sr status">mood: <strong class="mood">happy<\/strong><\/span><\/p>/);
   assert.match(stage, /<button class="win-logo" type="button" aria-label="Belfy the seal in her bubble: hover, press and hold, or press Enter to poke her">/);
   assert.match(stage, /<span class="logo-body">\s*<svg/);
   assert.doesNotMatch(stage, /Concept|building her in public|class="caption"/, 'John took the concept line out of her window');

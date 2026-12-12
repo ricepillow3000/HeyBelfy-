@@ -11,14 +11,15 @@ const lum = (v = '') => {
   return rgb ? 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] : NaN;
 };
 const light = (decls) => [decls.opacity !== undefined ? parseFloat(decls.opacity) : 1, LIGHT.slice(1).map((p) => decls[p] ?? '').join('|'), lum(['color', 'background', 'background-color', 'fill'].map((p) => decls[p]).find(Boolean))];
+const runs = (steps) => steps.filter(Boolean).filter((d, i, kept) => d !== kept[i - 1]).length;
 const pairs = (name, text, base, loops) => {
   const frames = keyframes(name, text).sort((a, b) => a.at[0] - b.at[0]);
   const ends = (at) => frames.some((f) => f.at.includes(at)) ? [] : [light(base)];
   const run = [...ends(0), ...frames.map((f) => light(f.decls)), ...ends(100)];
   const seq = loops > 1 ? [...run, run[0]] : run;
-  const steps = seq.slice(1).map(([o, k, l], i) => (k === seq[i][1] ? Math.sign(o - seq[i][0]) : Math.sign(l - seq[i][2]) || `swap${i}`)).filter(Boolean);
-  const runs = steps.filter((d, i) => d !== steps[i - 1]).length;
-  return Math.ceil(runs / 2);
+  const fade = runs(seq.slice(1).map(([o], i) => Math.sign(o - seq[i][0])));
+  const tint = runs(seq.slice(1).map(([, k, l], i) => (k === seq[i][1] ? 0 : Math.sign(l - seq[i][2]) || `swap${i}`)));
+  return Math.ceil(Math.max(fade, tint) / 2);
 };
 
 export const flashRates = (text) => {
@@ -67,6 +68,11 @@ test('a smooth fade is one change in the light, not a flash for every keyframe: 
   assert.ok(flashRates(`${flicker}.a{animation:g .5s linear 2}`)[0].rate > 3, 'light going down and up again and again is a flash');
 });
 
+
+test('a light flicker hiding under a colour fade is still caught: the light going out and back four times while the background slowly brightens', () => {
+  const stops = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100].map((at, i) => `${at}%{opacity:${i % 2};background:#${String(i).repeat(3)}}`).join('');
+  assert.ok(flashRates(`@keyframes h{${stops}}.a{animation:h 1s linear}`)[0].rate > 3, 'four light pulses in 1 s under a rising background');
+});
 
 test('a colour flicker counts like a light flicker: black and white swapping four times in one second is caught, one gentle colour change is not', () => {
   const swap = '@keyframes c{0%{background:#000}50%{background:#fff}100%{background:#000}}';
