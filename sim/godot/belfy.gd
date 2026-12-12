@@ -8,6 +8,10 @@ const MAX_SPEED := 0.5 # SAFETY: hard cap, lives here and not in any brain
 const THRUST := 0.6
 const DRAG := 1.0
 const TURN_RATE := 2.0
+const MODEL_PATH := "res://models/belfy.glb" # made by ../blender/make_belfy.py: +X is her face, 0.30 m long
+const FLAP_RATE := 6.0 # fin flaps per second (in radians), plus FLAP_SPEEDUP for each m/s she flies
+const FLAP_SPEEDUP := 16.0
+const LEAN_MAX := 0.25 # radians she tips into a turn
 const SLACK := 0.000001 # sitting on a box face is not an overlap (Python uses 1e-9, but Godot's Vector2 is 32-bit)
 
 var room := 4.0 # set by main.gd from the Room Size slider
@@ -23,9 +27,38 @@ var joy := 0.0 # seconds of happy wiggle left
 var brain_on := false # set by main.gd: her trained brain picks the move
 var brain_drive := Vector2.ZERO # the brain's latest pick as (push, turn), set by main.gd
 var pout_turn := 0.0 # radians she turns away when tsundere (set by main.gd)
+var body_path := MODEL_PATH
+var fin_left: Node3D
+var fin_right: Node3D
+var flap := 0.0 # fin phase, grows with physics time and speed
+var lean := 0.0 # how far she tips into a turn
+var fin_left_rest := Basis.IDENTITY # the fins sit slightly angled, flapping is added on top
+var fin_right_rest := Basis.IDENTITY
 
-@onready var fin_left: Node3D = $FinL
-@onready var fin_right: Node3D = $FinR
+
+func _ready() -> void:
+	if not Engine.is_editor_hint():
+		_swap_in_model()
+	fin_left = find_child("FinL", true, false)
+	fin_right = find_child("FinR", true, false)
+	fin_left_rest = fin_left.basis
+	fin_right_rest = fin_right.basis
+
+
+func _swap_in_model() -> void: # the plain shapes in main.tscn stay if the model is missing or broken
+	var scene = load(body_path) if ResourceLoader.exists(body_path) else null
+	if not scene is PackedScene:
+		push_warning("no body model at %s, using the plain shapes" % body_path)
+		return
+	var model: Node = scene.instantiate()
+	for part in ["Body", "FinL", "FinR"]:
+		if model.find_child(part, true, false) == null:
+			push_warning("the body model at %s has no %s, using the plain shapes" % [body_path, part])
+			model.free()
+			return
+	for shape in get_children():
+		shape.free()
+	add_child(model)
 
 
 func _physics_process(dt: float) -> void:
@@ -72,7 +105,7 @@ func step(push: float, turn: float, dt: float) -> void:
 	if _overlaps_a_box(pos): # squeezed between a box and something else: stay put
 		pos = prev
 		vel = Vector2.ZERO
-	_show(dt)
+	_show(dt, turn)
 
 
 static func gap_to_box(b: Array, p: Vector2) -> float: # how far p is from the box (0 inside)
@@ -110,14 +143,17 @@ func _push_out_of_boxes(p: Vector2, v: Vector2) -> Dictionary: # same rules as t
 	return {"pos": p, "vel": v}
 
 
-func _show(dt: float) -> void:
+func _show(dt: float, turn: float) -> void:
 	time += dt
 	var bump := Vector2.from_angle(heading) * 0.06 * sin(nudge * 10.0) # nudge: little bumps forward
 	position = Vector3(pos.x + bump.x, 0.25 + 0.03 * sin(time * 2.0), -(pos.y + bump.y)) # gentle bob
-	rotation.y = heading + pout_turn + 0.25 * sin(time * 18.0) * minf(joy, 1.0)
+	lean = lerpf(lean, -turn * minf(vel.length() / 0.3, 1.0) * LEAN_MAX, minf(dt * 6.0, 1.0)) # leans toward the inside of the turn
+	rotation = Vector3(lean, heading + pout_turn + 0.25 * sin(time * 18.0) * minf(joy, 1.0), 0)
 	var squish := 0.1 * minf(hug, 1.0) # hug: a soft squish
 	scale = Vector3(1.0 + squish, 1.0 - squish, 1.0 + squish)
-	var wiggle := 0.3 + 2.0 * vel.length() + 2.0 * minf(joy, 1.0)
-	var hug_wrap := 1.2 * minf(hug, 1.0) # hug: fins wrap forward
-	fin_left.rotation.x = 0.5 * wiggle * sin(time * 6.0) + hug_wrap
-	fin_right.rotation.x = -0.5 * wiggle * sin(time * 6.0) - hug_wrap
+	var speed := vel.length()
+	flap += dt * (FLAP_RATE + FLAP_SPEEDUP * speed)
+	var wiggle := 0.3 + 2.0 * speed + 2.0 * minf(joy, 1.0)
+	var swing := 0.5 * wiggle * sin(flap) - 0.5 * minf(hug, 1.0) # hug: fins fold in
+	fin_left.basis = Basis(Vector3.UP, -swing) * fin_left_rest
+	fin_right.basis = Basis(Vector3.UP, swing) * fin_right_rest
