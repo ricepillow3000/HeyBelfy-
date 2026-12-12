@@ -1,0 +1,82 @@
+<Rive version="1" kind="fragment">
+    <!-- the CRT power on: a black screen, a bright line draws out, the line opens into a lens and the lens
+         swells until the picture fills the glass. About one second. The page stretches this artboard over
+         the whole window, plays it once and removes it when the done trigger fires. -->
+    <Artboard defaultStateMachineId="1:7" viewModelId="0:20" styleId="1:5" x="0" y="0" width="1000" height="1000" name="PowerOn" id="1:2">
+        <LayoutComponentStyle name="Artboard Style" id="1:5"/>
+
+        <!-- the black glass with a hole in it: the hole is the picture, and it grows from nothing -->
+        <Shape x="500" y="500" name="Glass" id="1:10">
+            <Rectangle width="1000" height="1000" name="Screen"/>
+            <Ellipse width="0" height="0" name="Picture" id="1:11"/>
+            <Fill fillRule="evenOdd" name="Fill">
+                <SolidColor colorValue="FF141C33" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- the bright line across the middle of the dark glass -->
+        <Shape x="500" y="500" name="Line" id="1:12">
+            <Rectangle width="0" height="6" name="Beam" id="1:13"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="PowerOn" id="1:7">
+            <StateMachineLayer name="Layer 1" id="1:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="1:20"/>
+                </EntryState>
+                <AnimationState x="200" animationId="1:30" id="1:20">
+                    <StateTransition stateToId="1:21" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="400" animationId="1:31" id="1:21">
+                    <StateMachineFireTrigger viewModelPathIds="0:20-0:21" occursValue="atStart"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="oneShot" duration="66" name="Boot" id="1:30">
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="width">
+                    <KeyFrameDouble value="0" interpolationType="linear" frame="0"/>
+                    <KeyFrameDouble value="1000" interpolationType="linear" frame="10"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:12">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" interpolationType="hold" frame="0"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="20"/>
+                    <KeyFrameDouble value="0" interpolationType="linear" frame="34"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="width">
+                    <KeyFrameDouble value="0" interpolationType="hold" frame="0"/>
+                    <KeyFrameDouble value="0" interpolationType="linear" frame="12"/>
+                    <KeyFrameDouble value="1000" interpolationType="linear" frame="24"/>
+                    <KeyFrameDouble value="1250" interpolationType="linear" frame="42"/>
+                    <KeyFrameDouble value="1800" interpolationType="linear" frame="62"/>
+                </KeyedProperty>
+                <KeyedProperty property="height">
+                    <KeyFrameDouble value="0" interpolationType="hold" frame="0"/>
+                    <KeyFrameDouble value="0" interpolationType="linear" frame="12"/>
+                    <KeyFrameDouble value="60" interpolationType="linear" frame="24"/>
+                    <KeyFrameDouble value="560" interpolationType="linear" frame="42"/>
+                    <KeyFrameDouble value="1800" interpolationType="linear" frame="62"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="oneShot" duration="1" name="Done" id="1:31"/>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:22" name="PowerOn" id="0:20">
+        <ViewModelPropertyTrigger name="done" id="0:21"/>
+        <ViewModelInstance exports="true" name="Default" id="0:22">
+            <ViewModelInstanceTrigger viewModelPropertyId="0:21"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

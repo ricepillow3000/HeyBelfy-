@@ -24,14 +24,15 @@ const post = (body, env, { form = false, headers = {} } = {}) =>
     env,
   );
 
-test('good email is saved with use and createdAt', async () => {
+test('only the email and the day joined are saved, and any extra field a visitor sends is ignored, never stored', async () => {
   const WAITLIST = fakeKV();
-  const res = await post({ email: 'a@b.co', use: 'alarm' }, { WAITLIST });
+  const res = await post({ email: 'a@b.co', use: 'alarm', name: 'Pat', phone: '555', extra: { deep: 1 } }, { WAITLIST });
   assert.equal(res.status, 200);
   const saved = JSON.parse(WAITLIST.m.get('a@b.co'));
+  assert.deepEqual(Object.keys(saved).sort(), ['createdAt', 'email']);
   assert.equal(saved.email, 'a@b.co');
-  assert.equal(saved.use, 'alarm');
   assert.ok(!Number.isNaN(Date.parse(saved.createdAt)));
+  assert.doesNotMatch(JSON.stringify({ ...JSON.parse(WAITLIST.m.get('a@b.co')), createdAt: undefined }), /alarm|Pat|555|deep/, 'the saved email and nothing else, ignoring the random digits of the time');
 });
 
 test('bad emails get 400 JSON and nothing is saved', async () => {
@@ -86,12 +87,6 @@ test('form post saves and redirects to /?joined=1', async () => {
   assert.equal(res.status, 303);
   assert.equal(new URL(res.headers.get('location'), 'https://heybelfy.test').pathname + new URL(res.headers.get('location'), 'https://heybelfy.test').search, '/?joined=1');
   assert.ok(WAITLIST.m.has('f@b.co'));
-});
-
-test('unknown use value is not stored as typed', async () => {
-  const WAITLIST = fakeKV();
-  await post({ email: 'u@b.co', use: '<script>' }, { WAITLIST });
-  assert.equal(JSON.parse(WAITLIST.m.get('u@b.co')).use, '');
 });
 
 test('non-JSON, non-form bodies get 415 JSON, not a crash', async () => {

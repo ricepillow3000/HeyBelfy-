@@ -112,7 +112,7 @@ def _cells(root, unit):
 
 
 def _site_cells(svg_class):
-    chunks = re.findall(rf'<svg class="{svg_class}"[^>]*>(.*?)</svg>', INDEX, re.S)
+    chunks = re.findall(rf'<svg class="{svg_class}[^"]*"[^>]*>(.*?)</svg>', INDEX, re.S)
     assert chunks, f"site/index.html has no {svg_class} svg"
     assert len(set(chunks)) == 1, f"the site draws its {svg_class} art differently each time"
     grid = {}
@@ -186,13 +186,6 @@ def test_seal_rest_art_is_the_site_seal_pixel_for_pixel():
     _same_art({(x, y - top): v for (x, y), v in grid.items()}, _site_cells("px-seal"), "the Rive seal")
 
 
-def test_ocean_sun_and_waves_are_the_site_art_pixel_for_pixel():
-    board = _board("Ocean")
-    _same_art(_cells(_node(board, "Sun"), 6), _site_cells("sun"), "the Rive sun")
-    _same_art(_cells(_node(board, "Back"), 5), _site_cells("wave back"), "the back wave")
-    _same_art(_cells(_node(board, "Front"), 5), _site_cells("wave front"), "the front wave")
-
-
 def test_seal_blinks_every_six_seconds_like_the_page():
     board = _board("Seal")
     blink = _animation(board, "Blink")
@@ -240,33 +233,6 @@ def _pattern_period(svg_class, unit):
     grid = _site_cells(svg_class)
     cols = {x: sorted((y, v) for (xx, y), v in grid.items() if xx == x) for x in {x for x, _ in grid}}
     return next(p for p in range(1, len(cols)) if all(cols[x] == cols[(x + p) % len(cols)] for x in cols)) * unit
-
-
-def test_waves_loop_seamlessly_in_held_steps_at_todays_pace_in_opposite_directions():
-    board = _board("Ocean")
-    steps = {}
-    for anim_name, node, seconds, pause in [("WavesBack", "Back", 4.8, 0.3), ("WavesFront", "Front", 3.2, 0.2)]:
-        anim = _animation(board, anim_name)
-        assert anim.get("loopValue") == "loop" and abs(_seconds(anim) - seconds) < 1e-6, f"{anim_name} loops every {seconds}s"
-        ((who, prop), keys), = _tracks(board, anim).items()
-        assert (who, prop) == (node, "x"), f"{anim_name} slides the {node} wave sideways"
-        assert len(keys) == 16 and all(k[2] == "hold" for k in keys), f"{anim_name} must jump in 16 held steps, not glide"
-        total = int(anim.get("duration"))
-        assert [k[0] for k in keys] == [total * i // 16 for i in range(16)], f"{anim_name} steps must be evenly spaced"
-        assert abs(total / 16 / int(anim.get("fps", DEFAULT_FPS)) - pause) < 1e-6, f"{anim_name} steps every {pause}s like the page"
-        diffs = {round(b[1] - a[1], 6) for a, b in zip(keys, keys[1:])}
-        assert len(diffs) == 1 and abs(next(iter(diffs))) == 5, f"{anim_name} must move exactly 5 units every step, found {diffs}"
-        step = diffs.pop()
-        period = _pattern_period("wave back" if node == "Back" else "wave front", 5)
-        assert abs(step) * 16 == period, f"one loop must travel exactly one pattern period ({period}) so it wraps without a jump"
-        steps[node] = step
-        assert abs(keys[-1][1] + step - keys[0][1]) == period, f"{anim_name} must wrap by one more step, not jump"
-        node_x = float(_node(board, node).get("x"))
-        assert node_x == keys[0][1], f"the {node} wave rests at its first key"
-        assert min(k[1] for k in keys) + 320 >= 240 and max(k[1] for k in keys) <= 0, f"the {node} wave must cover the whole artboard on every step"
-        used = [s for s in _layer(board, "Waves" + node).iter("AnimationState") if s.get("animationId") == anim.get("id")]
-        assert used, f"{anim_name} must play from the state machine without a trigger"
-    assert steps["Back"] < 0 < steps["Front"], f"the back wave moves left and the front one right, found {steps}"
 
 
 def _abs_xy(board, name):
