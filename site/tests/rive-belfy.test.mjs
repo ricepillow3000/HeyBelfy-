@@ -62,7 +62,7 @@ test('the canvas swaps in over the logo, and touch holds do not open menus', () 
 });
 
 test('on a load error nothing changes: the swap happens inside onLoad only', () => {
-  assert.equal((js.match(/onLoadError/g) || []).length, 1, 'no handler for Belfy or the toys, the svg just stays: only the power on has one, to lift its black start');
+  assert.equal((js.match(/onLoadError/g) || []).length, 0, 'no handler for Belfy or the toys, the svg just stays');
   const before = js.slice(0, js.indexOf('onLoad:'));
   assert.doesNotMatch(before, /rive-on/, 'the class is only added once the file is ready');
 });

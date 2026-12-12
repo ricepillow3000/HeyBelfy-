@@ -587,25 +587,8 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     }
     return piece;
   };
-  const retire = (piece, canvas) => {
-    piece.cleanup();
-    pieces.delete(canvas);
-    watching.unobserve(canvas);
-    shown.delete(canvas);
-    canvas.remove();
-  };
   const riv = (url, use, fail = () => {}) => fetch(url).then((res) => res.ok && res.arrayBuffer()).then((buffer) => (buffer ? use(buffer) : fail()), fail);
-  const reveal = () => {
-    page.classList.remove('booting');
-    decor();
-  };
-  const bootTime = (name) => parseFloat(getComputedStyle(page).getPropertyValue(name));
-  const dark = () => page.classList.contains('booting') && getComputedStyle(document.body).visibility === 'hidden' && bootTime('--boot-cap') - (document.body.getAnimations().find((a) => a.animationName === 'unhide')?.currentTime ?? 0) >= bootTime('--boot-need');
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, reveal, { once: true, passive: true });
-  let started = false;
   const decor = () => {
-    if (started) return;
-    started = true;
     if (matchMedia('(min-width: 80rem)').matches) {
       riv('rive/desk.riv', (buffer) => {
         for (const svg of document.querySelectorAll('svg.toy')) {
@@ -701,30 +684,13 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     });
   };
   const startRive = () => {
-    if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return reveal();
+    if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return;
     const player = document.createElement('script');
     player.src = 'vendor/rive/rive.js';
-    player.onerror = reveal;
     player.onload = () => {
       rive.RuntimeLoader.setWasmUrl('vendor/rive/rive.wasm');
       rive.RuntimeLoader.setWasmFallbackUrl(null);
-      riv('rive/crt.riv', (buffer) => {
-        if (!dark()) return reveal();
-        const glass = document.createElement('canvas');
-        glass.className = 'crt-boot';
-        if (!play(document.body.lastElementChild, glass, { buffer, artboard: 'PowerOn', stateMachine: 'PowerOn', layout: new rive.Layout({ fit: rive.Fit.Fill }), onLoadError: reveal }, (piece) => {
-          if (!dark()) return reveal(), retire(piece, glass);
-          const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-          let shown = false;
-          piece.on(rive.EventType.Advance, () => {
-            if (shown) return;
-            probe.clearRect(0, 0, 1, 1);
-            probe.drawImage(glass, 0, 0, 1, 1);
-            if (probe.getImageData(0, 0, 1, 1).data[3]) shown = true, reveal();
-          });
-          piece.viewModelInstance.trigger('done').on(() => Promise.resolve().then(() => retire(piece, glass)));
-        }, [])) reveal();
-      }, reveal);
+      decor();
       play(seal, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, (belfy, canvas, wakeUp) => {
         wake = wakeUp;
         bubble.classList.add('rive-on');

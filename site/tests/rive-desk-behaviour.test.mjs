@@ -259,7 +259,7 @@ test('Belfy and every toy load their own file, state machine and artboard, shari
   const env = boot();
   const toys = await env.start();
   assert.equal(toys.length, 4);
-  assert.deepEqual(env.fetched, ['rive/crt.riv', 'rive/desk.riv', 'rive/clippings.riv', 'rive/sea.riv'], 'the glass is fetched first so the power-on shows soonest, then one fetch for every toy, clipping and seal');
+  assert.deepEqual(env.fetched, ['rive/desk.riv', 'rive/clippings.riv', 'rive/sea.riv'], 'one fetch for every toy, clipping and seal');
   assert.ok(toys.every((t) => t.opts.buffer === toys[0].opts.buffer), 'the same bytes are shared');
   assert.deepEqual(toys.map((t) => [t.opts.artboard, t.opts.stateMachine]), ['Folder', 'Trash', 'Ball', 'Phone'].map((n) => [n, n]));
   assert.ok(toys.every((t) => t.opts.isTouchScrollEnabled === true));
@@ -360,7 +360,7 @@ test('a mouse press on a toy canvas still drags it like the svg did', async () =
 test('phones fetch only the clippings and reduced motion fetches and loads nothing', async () => {
   const phone = boot({ wide: false });
   await phone.start();
-  assert.deepEqual(phone.fetched, ['rive/crt.riv', 'rive/clippings.riv', 'rive/sea.riv'], 'the toys are hidden on phones, the clippings and the seals are not');
+  assert.deepEqual(phone.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'the toys are hidden on phones, the clippings and the seals are not');
   assert.equal(phone.toys().length, 0);
   assert.equal(phone.clips().length, 3);
   const calm = boot({ motion: false });

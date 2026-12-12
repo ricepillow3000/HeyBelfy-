@@ -42,6 +42,7 @@ const scrolled = (page, y) => page.evaluate((y) => new Promise((done) => {
   const tick = () => { if (scrollY === last) { if (++still > 3) return done(); } else { still = 0; last = scrollY; } requestAnimationFrame(tick); };
   tick();
 }), y);
+const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.effect.getComputedTiming().iterations === Infinity || a.playState === 'finished'));
 const drawnAt = async (page, x, y) => {
   const bend = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scale: +document.querySelector('#barrel feDisplacementMap').getAttribute('scale') }));
   return drawnFor(bend)(x, y);
@@ -131,9 +132,9 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction((laptop) => document.documentElement.classList.contains('warp')
-    && !document.documentElement.classList.contains('booting')
     && document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2)
     && (!laptop || document.querySelectorAll('canvas.toy').length === 4), w >= 1280, { timeout: 30000 });
+  await settled(page);
   check(`${tag} the bend is on`, true);
   const limit = { 1440: 3400, 375: 4500, 360: 4500 }[w];
   if (w < 500) {
@@ -380,7 +381,7 @@ for (const [w, h] of [[360, 640], [430, 640]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
+  await settled(page);
   await firstScreen(page, `${w}x${h}`);
   await context.close();
 }
@@ -389,7 +390,7 @@ for (const [w, h] of [[768, 1024], [768, 700], [900, 700], [900, 900]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
+  await settled(page);
   await firstScreen(page, `${w}x${h}`);
   await slotNoteCheck(page, `${w}x${h}`);
   await context.close();
@@ -399,7 +400,7 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
   const context = await browser.newContext({ viewport: { width: w, height: w === 1024 ? 768 : 800 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
+  await settled(page);
   await firstScreen(page, `${w}`);
   const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .nokia-note, .hero .toy, .hero .word-note')]
     .filter((e) => e.offsetWidth)
@@ -425,7 +426,6 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.goto(`${base}${query}`);
-    await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
     await frames(page, 30);
     const at = await page.evaluate(() => ({ y: scrollY, state: document.querySelector('#note-hero').dataset.state, text: document.querySelector('#note-hero').textContent.length > 0 }));
     check(`${w}x${h} a page opened with ${query} stays at the top and shows the message in the hero`, at.y === 0 && at.state === state && at.text, JSON.stringify(at));
@@ -437,7 +437,6 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
   await click(page, '.nokia');
   await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true');
   await page.setViewportSize({ width: 375, height: 812 });
@@ -454,7 +453,6 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 30000 });
   const state = await page.evaluate(() => {
     const px = document.querySelector('.ring-scene .belfy-px');
     px.click();
@@ -465,6 +463,25 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   check('1440 pressing the alarm while bedroom Belfy squishes still rings it', state.squishing && state.ringing, JSON.stringify(state));
   await context.close();
 }
+
+const webgl = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  const context = await webgl.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.clock.install();
+  await page.goto(base);
+  const open = await page.evaluate(() => {
+    const seen = (q) => {
+      const el = document.querySelector(q);
+      const r = el.getBoundingClientRect();
+      return getComputedStyle(el).visibility === 'visible' && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    };
+    return { h1: seen('h1'), email: seen('#email'), cover: document.documentElement.classList.contains('booting') || getComputedStyle(document.body).visibility !== 'visible' || !!document.querySelector('.crt-boot') };
+  });
+  check(`${w}x${h} the headline and the email box are on screen the moment the page loads, with no dark cover or boot canvas`, open.h1 && open.email && !open.cover, JSON.stringify(open));
+  await context.close();
+}
+await webgl.close();
 
 await browser.close();
 server.close();

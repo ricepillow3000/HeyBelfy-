@@ -14,11 +14,11 @@ KEYED = (25, 26, 30)
 INTERPOLATION = {"hold": 0, "linear": 1, "cubic": 2}
 HOLD = 0
 PALETTE = {"120C9E", "23207A", "6086F2", "4956D7", "87A0FF", "CFE2FA", "FF9DB8", "141C33", "FFFFFF"}
-FLAT = ["crt"]
-SHIPPED = [ROOT / "rive" / name / "scene.rml" for name in ("belfy", "crt")]
+FLAT = []
+SHIPPED = [ROOT / "rive" / name / "scene.rml" for name in ("belfy",)]
 COLOUR = re.compile(rb"\x12\x25(....)\x04\x05Color", re.S)
-SEE_THROUGH = {'crt': set()}
-GEOMETRY = {'crt': '70033829cfa535922f8f7cf6d80146db366883f1e36ef6e5312f16266157c39f'}
+SEE_THROUGH = {}
+GEOMETRY = {}
 
 
 def _varuint(data, at):
@@ -131,7 +131,7 @@ def rml_geometry_numbers(rml):
 def test_every_shape_number_and_artboard_name_in_the_rml_is_stored_in_the_riv(rml):
     riv = (ROOT / "site" / "rive" / f"{rml.parent.name}.riv").read_bytes()
     numbers = rml_geometry_numbers(rml)
-    assert sum(numbers.values()) >= (8 if rml.parent.name == "crt" else 80), "the rml has shapes to check"
+    assert sum(numbers.values()) >= 80, "the rml has shapes to check"
     missing = sorted({(tag, key, value) for (tag, key, value) in numbers if struct.pack("<f", value) not in riv})
     assert missing == [], f"{rml.parent.name}/scene.rml sets numbers the riv does not hold, so the riv was not rebuilt from it: {missing[:3]}"
     for board in ET.fromstring(rml.read_text(encoding="utf-8")).iter("Artboard"):

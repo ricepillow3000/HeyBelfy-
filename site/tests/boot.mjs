@@ -75,7 +75,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     rive,
     belfySound,
     history: { pushState() {} },
-    getComputedStyle: () => ({ position: 'absolute', rotate: 'none', getPropertyValue: (n) => ({ '--boot-cap': '2500ms', '--boot-need': '1500ms' })[n] }),
+    getComputedStyle: () => ({ position: 'absolute', rotate: 'none' }),
     location: { search },
     devicePixelRatio: 1,
     scrollX: 0,
