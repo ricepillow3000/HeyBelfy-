@@ -66,7 +66,7 @@ func _physics_process(_dt: float) -> void:
 	if brain_on:
 		if brain_frames % roundi(BRAIN_DT * Engine.physics_ticks_per_second) == 0: # a new pick every 0.1 s, counted in physics frames
 			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes)
-			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(obs)]
+			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
 	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": desk, "nest": _goal_pos()}[where]
@@ -92,6 +92,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_B:
 			brain_on = not brain_on and brain_ok
 			brain_frames = 0
+			brain.reset()
 			belfy.brain_on = brain_on
 		KEY_H: # say hi
 			var after := BelfyMood.say_hi(state.pout, state.forgive, _days_away())
@@ -197,6 +198,7 @@ func _goal_pos() -> Vector2:
 
 
 func _new_goal() -> void:
+	brain.reset() # a new nest is a new trip, so her brain forgets the last one
 	var far := room_size - NEST_MARGIN
 	for i in MAX_NEST_TRIES:
 		var spot := Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))

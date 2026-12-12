@@ -72,7 +72,11 @@ func _fly() -> void:
 		main.belfy.vel = Vector2.ZERO
 		main.belfy.heading = BRAIN_STARTS[i][1]
 		main.belfy.step(0, 0, 0) # draw her at the start
+		main.brain.reset() # every start is a new trip
 		main.brain_frames = 0 # her first pick comes at once
+		if not Array(main.brain._looks).all(func(v): return v == 0.0): # a new trip starts with empty looks, like Python's reset
+			printerr("FAIL start %d: her looks were not empty" % (i + 1))
+			fails += 1
 		var mid := i == 0
 		while not main.landed() and main.brain_frames < MAX_BRAIN_STEPS * per_step:
 			await get_tree().physics_frame
