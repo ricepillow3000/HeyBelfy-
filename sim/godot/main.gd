@@ -29,9 +29,12 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 
 const NUDGE_EVERY := 2.0 # seconds between nudges while you look tired
 const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
+const CAM_OFFSET := Vector3(0, 1.1, 0.9) # the room view hangs this far above and behind her, close enough to see her face
+const CAM_EASE := 3.0 # how fast the camera catches up, per second
 
 var state := {} # pout, forgive, last_hi (see BelfySave)
 var vibe := "" # "", "focused", "tired" or "frustrated": keys 1, 2, 3 stand in for your face
+var follow_cam := true # demo.gd turns this off when it flies the camera itself
 var next_nudge := 0.0
 var brain := BelfyBrain.new()
 var brain_ok := false # the brain file loaded
@@ -51,10 +54,22 @@ func _ready() -> void:
 				demo.demo_name = arg.trim_prefix("--demo=")
 				add_child(demo)
 				break # one demo at a time
+		_follow_camera(1.0) # start on her, no swoop from the room view
 		brain_ok = brain.load(BRAIN_PATH) # if it can't load, B does nothing and the HUD says brain: off
 		_new_goal()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
+
+
+func _process(dt: float) -> void:
+	if not Engine.is_editor_hint():
+		_follow_camera(dt)
+
+
+func _follow_camera(dt: float) -> void:
+	if follow_cam:
+		camera.position = camera.position.lerp(belfy.position + CAM_OFFSET, minf(CAM_EASE * dt, 1.0))
+		camera.look_at(belfy.position)
 
 
 func _physics_process(_dt: float) -> void:
