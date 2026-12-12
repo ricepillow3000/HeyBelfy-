@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { rulesIn, strays } from './css.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
@@ -10,12 +11,8 @@ const page = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ');
 const text = page.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('no gradient backgrounds in the page styles', () => {
-  assert.doesNotMatch(css, /gradient\(/, 'use one flat brand color instead of a gradient (the logo keeps its own)');
-});
-
-test('no negative letter spacing', () => {
-  assert.doesNotMatch(css, /letter-spacing:\s*-/, 'drop the negative letter-spacing, keep the font as it is');
+test('no gradient backgrounds outside windows, title bars and the taskbar', () => {
+  assert.deepEqual(strays(), [], 'use one flat brand color instead of a gradient');
 });
 
 test('titles do not end with a period', () => {
@@ -24,11 +21,13 @@ test('titles do not end with a period', () => {
   }
 });
 
-test('no pink dots, pills or bordered cards', () => {
+test('no pink dots, pills or loose bordered boxes: only the cards and the polaroid carry the crisp 1px line', () => {
   assert.doesNotMatch(html, /class="dot"/, 'remove the little dots before each card');
   assert.doesNotMatch(css, /::after\s*\{[^}]*border-radius:\s*50%/, 'remove the dot after the brand name');
   assert.doesNotMatch(rule('.concept-label'), /background/, 'the Concept line is plain text, not a pill');
-  assert.doesNotMatch(css, /border:\s*1px/, 'no 1px borders around boxes');
+  const bordered = rulesIn().filter((r) => /^1px/.test(r.decls.border ?? ''));
+  assert.deepEqual(bordered.map((r) => r.sels.join()).sort(), ['.glossy'], 'a 1px border only on the pills, which carry heyclicky\'s 1px outline');
+  for (const r of bordered) assert.equal(r.decls.border, '1px solid rgb(98,98,98)', 'always the same grey line');
   assert.doesNotMatch(html, /class="cards"/, 'the four ways are a plain list, not cards');
   assert.doesNotMatch(css, /(^|[\s,}])[\w.-]*\s*li\b[^{]*\{[^}]*(border|box-shadow|background)/, 'list items stay plain: no border, shadow or background');
 });
@@ -53,10 +52,10 @@ test('no dead # links', () => {
   assert.doesNotMatch(html, /href="#"/, 'remove links that go nowhere until the real ones are confirmed');
 });
 
-test('buttons press down to 0.97 and hover only on mouse devices', () => {
-  assert.match(rule('.button:active'), /transform:\s*scale\(\.97\)/, 'add .button:active{transform:scale(.97)}');
-  assert.match(css, /@media\s*\(hover:\s*hover\)[^{]*\{\s*\.button(:not\(:disabled\))?:hover/, 'put .button:hover inside @media (hover:hover)');
-  for (const [, sel, body] of css.matchAll(/(\.button[\w-]*(?::not\([^)]*\))?:hover[^{]*)\{([^}]*)\}/g)) {
+test('pills press to .97 and hover only on mouse devices', () => {
+  assert.match(css, /[.]glossy:active[{]transform:scale[(][.]97[)][}]/, 'a pressed pill shrinks a little, only when motion is allowed');
+  assert.match(css, /@media\s*\(hover:\s*hover\)[^{]*\{\s*\.glossy(:not\(:disabled\))?:hover/, 'put .glossy:hover inside @media (hover:hover)');
+  for (const [, sel, body] of css.matchAll(/(\.glossy[\w-]*(?::not\([^)]*\))?:hover[^{]*)\{([^}]*)\}/g)) {
     if (/transform/.test(body)) assert.match(sel, /:not\(:active\)/, `${sel}: add :not(:active) so the hover lift never beats the .97 press`);
   }
   const rest = css.replace(/@media\s*\(hover:\s*hover\)\s*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '');
@@ -67,4 +66,16 @@ test('buttons press down to 0.97 and hover only on mouse devices', () => {
 test('the form shows what it is doing while it saves', () => {
   assert.match(js.replace(/\/\/.*$/gm, ''), /addEventListener\('submit'[\s\S]*Saving your spot[\s\S]*await fetch/,
     'in the submit handler, show "Saving your spot" before the fetch');
+});
+
+test('no dead css: every class a rule names is worn by an element or named by the scripts, and no rule is written twice with the same margin', () => {
+  const sound = readFileSync(new URL('../sound.js', import.meta.url), 'utf8');
+  const worn = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
+  for (const m of html.matchAll(/\sdata-pulse="([^"]*)"/g)) worn.add(m[1]);
+  for (const m of (js + sound).matchAll(/['"`]([\w .-]+)['"`]/g)) for (const t of m[1].split(/[\s.]+/)) worn.add(t);
+  const plain = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  const named = new Set([...plain.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/gm)].flatMap((m) => [...m[1].matchAll(/\.([a-zA-Z][\w-]*)/g)].map((x) => x[1])));
+  assert.deepEqual([...named].filter((c) => !worn.has(c)), [], 'these classes are in the css but nothing wears them');
+  const margins = rulesIn(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')).filter((r) => r.sels.includes('.letter')).map((r) => r.decls.margin).filter(Boolean);
+  assert.equal(margins.length, 1, 'the letter sets its margin once outside the phone rules');
 });

@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker.js';
+import { boot, node, flush } from './boot.mjs';
+
+const KEY = 'heybelfy-joined';
+const BEFORE = "Join the list and I'll keep the day you joined.";
+const DAY = 86_400_000;
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const said = (d) => `You joined on ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+const ago = (days) => new Date(Date.now() - days * DAY);
+
+const setup = ({ fetch, ...rest } = {}) => {
+  const phone = node();
+  const note = node({ textContent: '' });
+  return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.nokia-note': note }, ...rest }) };
+};
+const reply = (body) => async () => ({ ok: true, json: async () => body });
+const press = (env) => { env.phone.fire('click'); return env.note.textContent; };
+
+const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
+const post = (body, WAITLIST) => worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), { WAITLIST });
+
+test('the worker answers a honeypot hit with the very same reply as a real join, and still saves nothing', async () => {
+  const WAITLIST = kv();
+  const res = await post({ email: 'bot@b.co', website: 'http://spam' }, WAITLIST);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), await (await post({ email: 'a@b.co' }, kv())).json());
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('a real join and a real duplicate still get the same reply, with no ignored flag', async () => {
+  const WAITLIST = kv();
+  const fresh = await (await post({ email: 'a@b.co' }, WAITLIST)).json();
+  const again = await (await post({ email: 'a@b.co' }, WAITLIST)).json();
+  assert.deepEqual(again, fresh);
+  assert.ok(!('ignored' in fresh));
+});
+
+test('a join the trap field caught shows the message but is never counted as a join on the client', async () => {
+  const env = setup({ trapped: true, fetch: reply({ message: "You're on the list!" }) });
+  env.form.fire('submit');
+  await flush();
+  assert.deepEqual(env.storage, {});
+  const real = setup({ fetch: reply({ message: "You're on the list!" }) });
+  real.form.fire('submit');
+  await flush();
+  assert.ok(real.storage[KEY]);
+});
+
+test('the saved join day is used only when it looks like an ISO date and is not in the future', () => {
+  const when = ago(3);
+  assert.equal(press(setup({ storage: { [KEY]: when.toISOString() } })), said(when));
+  for (const bad of ['Mon Dec 07 2026', '2026', '12/07/2026', '2026-12-07', new Date(Date.now() + 2 * DAY).toISOString(), new Date(Date.now() + 400 * DAY).toISOString()]) {
+    assert.equal(press(setup({ storage: { [KEY]: bad } })), BEFORE, bad);
+  }
+});
+
+test('the saved join day expires after 30 days and is forgotten, not just hidden', () => {
+  const fresh = ago(29);
+  assert.equal(press(setup({ storage: { [KEY]: fresh.toISOString() } })), said(fresh));
+  const storage = { [KEY]: ago(31).toISOString() };
+  const env = setup({ storage });
+  assert.equal(press(env), BEFORE);
+  assert.ok(!(KEY in env.storage), 'the old day is removed');
+});
+
+test('a join after the old day expired saves a new day, and a fresh day is kept', async () => {
+  const stale = setup({ storage: { [KEY]: ago(40).toISOString() }, fetch: reply({ message: 'ok' }) });
+  stale.form.fire('submit');
+  await flush();
+  assert.ok(Math.abs(Date.parse(stale.storage[KEY]) - Date.now()) < 5000);
+  const keep = ago(5).toISOString();
+  const kept = setup({ storage: { [KEY]: keep }, fetch: reply({ message: 'ok' }) });
+  kept.form.fire('submit');
+  await flush();
+  assert.equal(kept.storage[KEY], keep);
+});

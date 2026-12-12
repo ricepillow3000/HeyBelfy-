@@ -52,16 +52,23 @@ test('Belfy plays her Belfy state machine with moods, on a sharp canvas that res
 
 test('the canvas swaps in over the logo, and touch holds do not open menus', () => {
   assert.match(css, /\.win-logo\.rive-on \.logo-body>svg\{[^}]*clip-path:inset\(50%\)/, 'hide the svg visually but keep its accessible name');
-  const canvas = css.match(/\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(canvas, /width:100%/);
-  assert.match(canvas, /aspect-ratio:1/);
+  const canvas = css.match(/\n\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
+  const frame = css.match(/\.logo-body svg,\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(frame, /left:0;top:0;[^}]*width:100%/, 'the same size as the frame, so the whole bubble shows uncropped');
+  assert.match(frame, /aspect-ratio:1/);
   assert.match(canvas, /touch-action:pan-y/, 'a hold keeps working, a swipe still scrolls the page');
   assert.match(canvas, /user-select:none/);
   assert.match(canvas, /-webkit-touch-callout:none/);
 });
 
 test('on a load error nothing changes: the swap happens inside onLoad only', () => {
-  assert.doesNotMatch(js, /onLoadError/, 'no handler needed, the svg just stays');
+  assert.equal((js.match(/onLoadError/g) || []).length, 0, 'no handler for Belfy or the toys, the svg just stays');
   const before = js.slice(0, js.indexOf('onLoad:'));
   assert.doesNotMatch(before, /rive-on/, 'the class is only added once the file is ready');
+});
+
+test('nothing swims above or behind the title', () => {
+  assert.doesNotMatch(html, /hero-swim/, 'no swimmer holder in the page');
+  assert.doesNotMatch(css, /hero-swim/, 'no swimmer styles');
+  assert.doesNotMatch(js, /'Swim'|hero-swim/, 'app.js plays no Swim artboard');
 });

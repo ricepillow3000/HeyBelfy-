@@ -50,3 +50,13 @@ def test_rive_agent_notes_say_no_login():
     for notes in (ROOT / "rive").glob("*/CLAUDE.md"):
         text = notes.read_text(encoding="utf-8")
         assert "never run `rive login`" in text and "illustrate" in text, f"{notes} must say never run `rive login`, publish, push or illustrate: those need John's account"
+
+
+def test_belfy_idles_on_one_seven_second_loop_with_a_squish_an_eye_dart_and_a_blink():
+    loop = re.search(r'<LinearAnimation loopValue="loop" duration="(\d+)" name="Blink" id="0:31">', SCENE)
+    assert loop and int(loop.group(1)) == 420, "her idle is one 7 second loop (420 frames at 60 fps), like heyclicky"
+    idle = _animation("Blink")
+    eyes_shut = [int(f) for f in re.findall(r'<KeyFrameDouble value="0\.1" frame="(\d+)"', idle)]
+    assert eyes_shut and all(0.60 * 420 <= f <= 0.67 * 420 for f in eyes_shut), f"she blinks between 60 and 67 percent of the loop, found frames {eyes_shut}"
+    assert re.search(r'<KeyedObject objectId="0:22">\s*<KeyedProperty property="x">', idle), "the eyes dart sideways: the Blink node keys x"
+    assert re.search(r'<KeyedObject objectId="0:75">\s*<KeyedProperty property="scaleY">', idle), "the body squishes a little: the Body keys scaleY"

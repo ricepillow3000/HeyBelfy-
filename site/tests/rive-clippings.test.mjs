@@ -32,7 +32,7 @@ test('the clippings load only for people who allow motion, from my own folder, o
 });
 
 test('the clippings are found by class, so every picture on the page is wired, and they load on phones too', () => {
-  assert.equal([...html.matchAll(/<img class="clip"/g)].length, 3);
+  assert.equal([...html.matchAll(/<img class="clip"/g)].length, 3, 'three different photos, none shown twice');
   assert.match(js, /querySelectorAll\('img\.clip'\)/);
   const at80 = js.lastIndexOf("matchMedia('(min-width: 80rem)')", js.indexOf('rive/clippings.riv'));
   const toys = js.indexOf("riv('rive/desk.riv'");
@@ -70,5 +70,5 @@ test('the picture and css tape step aside once the artboard draws its own, and a
 test('the page code has no timers, no comments and no gradients', () => {
   assert.doesNotMatch(js, /setTimeout|setInterval|requestAnimationFrame/);
   assert.doesNotMatch(js, /(^|\s)\/\/|\/\*/m);
-  assert.doesNotMatch(js + css, /gradient\(/);
+  assert.doesNotMatch(js, /gradient\(/);
 });
