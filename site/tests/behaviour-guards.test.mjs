@@ -109,6 +109,7 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, t
       if (r.sels.every((s) => softButtons.has(s))) continue;
       if (o === 'var(--lift)' && r.sels.every((s) => ['.window', '.tile'].includes(s))) continue;
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
+      if (o === '0 0 0 1.5rem var(--ink)' && r.sels.join() === '.crt::after') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);

@@ -192,12 +192,26 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
         if head != ["thing", "p50 ms", "max ms"]:
             bad.append("Slow machine check: columns must be thing | p50 ms | max ms")
         else:
-            slow = [(r[0], r[2]) for r in rows if (num(r[2]) or 0) > 100]
+            slow = []
+            for r in rows:
+                p50, top = num(r[1]), num(r[2])
+                if p50 is None or top is None:
+                    bad.append(f"Slow machine check: {r[0]} needs numbers in ms, got '{r[1]}' and '{r[2]}'")
+                elif not 0 < p50 <= top:
+                    bad.append(f"Slow machine check: {r[0]} is p50 {p50} max {top}, the p50 must be above 0 and at most the max")
+                elif top > 100:
+                    slow.append((r[0], r[2]))
             for name, top in slow:
                 if name not in first or top not in first:
                     bad.append(f"Slow machine check: {name} is {top} ms, over 100 ms, and 'Read this first' must say so by name and number")
             if slow and re.search(r"rows over 100 ms: none", find(secs, "Slow machine check"), re.I):
                 bad.append("Slow machine check: the text says no row is over 100 ms but the table has one")
+
+    for riv in sorted(set(re.findall(r"rive/[\w-]+\.riv", doc))):
+        if not (ROOT / "site" / riv).exists():
+            bad.append(f"{riv} is in the report but the site has no such file")
+    if "start focus" in doc.lower() and "start focus" not in html.lower():
+        bad.append("the report names a start focus control the page does not have")
 
     phone_text = find(secs, "Latency, phone") or ""
     if counts["time capsule"][1] and re.search(r"hides(?:(?!shows)[^.])*time capsule", phone_text):
@@ -432,6 +446,11 @@ BREAKS = {
     "a slow machine section that says no row is over 100 ms while one is": lambda d: _over(d).replace("## Slow machine check" + NL, "## Slow machine check" + NL + "Rows over 100 ms: none." + NL, 1),
     "a phone paragraph that says the time capsule is hidden": lambda d: _phone_says(d, "The phone layout hides the ball and the time capsule."),
     "a phone paragraph that says toys show": lambda d: _phone_says(d, "The phone layout shows two toys in the corners."),
+    "a slow machine max that is not a number": lambda d: _swap(d, "Slow machine check", "belfy", 2, "fast"),
+    "a slow machine p50 above its max": lambda d: _swap(d, "Slow machine check", "belfy", 1, 90),
+    "a slow machine p50 that is not a number": lambda d: _swap(d, "Slow machine check", "belfy", 1, "n/a"),
+    "a power on claim for a Rive file the site no longer has": lambda d: d + "\nThe CRT power on plays rive/crt.riv once.\n",
+    "a control the page does not have": lambda d: d + "\nI also pressed start focus.\n",
     "a missing section": lambda d: d.replace("## Idle loops", "## Something else", 1),
     "the stand-in note gone": lambda d: d.replace("stand-in", "proof"),
     "a model name": lambda d: d + "\nBuilt with Opus.\n",

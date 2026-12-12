@@ -18,7 +18,7 @@ test('soft gradients are allowed only on windows, title bars, the taskbar and th
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
-  assert.equal(gradients(css).length, gradientRules().length + 1, 'no gradient hides in a keyframe, a media query or a pseudo element; the glass rule holds two layers, the shine and the scanlines');
+  assert.equal(gradients(css).length, gradientRules().length + 2, 'no gradient hides in a keyframe, a media query or a pseudo element; the glass rule holds three layers, the shine, the sheen and the scanlines');
 });
 
 test('every gradient is linear or radial, two or three stops, in logo palette colours only, and so gentle that neighbours stay under 2.5 to 1', () => {

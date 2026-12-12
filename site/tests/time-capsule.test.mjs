@@ -333,3 +333,14 @@ test('narrowing a laptop to a phone closes an open time capsule note and lets it
   c.narrow();
   assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['false', false]);
 });
+
+test('on a wide screen, planting the matterhorn flag while the Nokia note is open closes the Nokia: it rests and its note is not left open behind the flag note', () => {
+  const c = capsuleEnv({ phone: false });
+  c.nokia.fire('click');
+  assert.equal(c.pressed.nokia, 'true', 'the note is open');
+  assert.equal(c.note.flags['data-open'], true);
+  c.mountain.fire('click', { detail: 1 });
+  assert.equal(c.sticker.hidden, false, 'the flag note shows');
+  assert.equal(c.pressed.nokia, 'false', 'the Nokia rests');
+  assert.equal(c.note.flags['data-open'], false, 'and its note is closed');
+});

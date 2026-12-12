@@ -8,7 +8,7 @@ const css = read('style.css');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
 test('no rounded corners anywhere except the glossy pill buttons, the taskbar capsules, the hero panel curve, and the bubble tail and speech parts', () => {
-  const round = ['\.glossy(::before|::after)?', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.logo-body', '\.rim,\.gloss,\.fizz', '\.shadow', '\.glow', '\.dent', '\.ground'];
+  const round = ['\.glossy(::before|::after)?', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.logo-body', '\.rim,\.gloss,\.fizz', '\.shadow', '\.glow', '\.dent', '\.ground', '\.crt::after'];
   const rest = round.reduce((text, sel) => text.replace(new RegExp(String.raw`(^|})\s*${sel}\{[^}]*\}`, 'gm'), '$1'), css);
   const radii = [...rest.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills and the round bubble Belfy lives in are round)');

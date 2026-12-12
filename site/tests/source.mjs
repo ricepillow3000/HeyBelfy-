@@ -13,14 +13,17 @@ export const blocks = (text, head) => {
   for (;;) {
     const at = text.indexOf(head, from);
     if (at < 0) return out;
+    const open = text.indexOf('{', at);
+    if (open < 0) throw new Error(`blocks: no { after ${text.slice(at, at + 60)}`);
     let depth = 0;
-    let end = text.indexOf('{', at);
-    for (let i = end; i < text.length; i++) {
+    let end = -1;
+    for (let i = open; i < text.length && end < 0; i++) {
       if (text[i] === '{') depth++;
-      if (text[i] === '}' && --depth === 0) { end = i; break; }
+      if (text[i] === '}' && --depth === 0) end = i;
     }
-    out.push(text.slice(text.indexOf('{', at) + 1, end));
-    from = end;
+    if (end < 0) throw new Error(`blocks: ${text.slice(at, at + 60)} never closes`);
+    out.push(text.slice(open + 1, end));
+    from = end + 1;
   }
 };
 export const outsideMedia = blocks(css, '@media').reduce((rest, b) => rest.replace(b, ''), css);

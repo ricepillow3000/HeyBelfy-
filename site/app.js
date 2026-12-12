@@ -189,11 +189,13 @@ const drag = (win, clear) => {
 
 const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
 const OWNED = { ringing: ['wake', 'flash', 'shake', 'beep', 'bubble-pop', 'hush'] };
+const started = new WeakMap();
 const pulse = (el, name, keyframes = OWNED[name]) => {
   const running = finite(el, keyframes);
-  if (running.length) return running.forEach((a) => { a.currentTime = 0; });
+  if (running.length) return [...new Set([...(started.get(el) ?? []), ...running])].forEach((a) => { a.currentTime = 0; });
   if (el.classList.contains(name)) return;
   el.classList.add(name);
+  started.set(el, finite(el, keyframes));
   Promise.allSettled(finite(el).map((a) => a.finished)).then(() => el.classList.remove(name));
 };
 addEventListener('click', (e) => {
@@ -209,6 +211,10 @@ addEventListener('click', (e) => {
 
 const sticker = document.querySelector('.word-note');
 const plant = () => {
+  if (!onPhone()) {
+    capsule.toggleAttribute('data-open', false);
+    nokia.setAttribute('aria-pressed', 'false');
+  }
   sticker.hidden = false;
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);
@@ -460,12 +466,14 @@ addEventListener('resize', () => {
   for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) lay(stick, ...centre(stick));
 });
 
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 let bend = null;
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && globalThis.CSS?.supports('backdrop-filter', 'url(#barrel)')) {
   const glass = document.querySelector('.crt');
   const map = document.querySelector('#barrel feImage');
   const shift = document.querySelector('#barrel feDisplacementMap');
   new ResizeObserver(() => {
+    if (still.matches) return;
     const { width, height } = glass.getBoundingClientRect();
     const scale = Math.round(Math.min(48, 18 + Math.max(0, width - 375) * 30 / 1065));
     map.setAttribute('width', width);
@@ -474,6 +482,11 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && globalThis.
     bend = { width, height, scale };
     page.classList.add('warp');
   }).observe(glass);
+  still.addEventListener('change', () => {
+    if (!still.matches) return;
+    bend = null;
+    page.classList.remove('warp');
+  });
 }
 const drawnAt = (x, y) => {
   const nx = x / bend.width * 2 - 1;
@@ -485,12 +498,17 @@ const drawnAt = (x, y) => {
 const redirected = new WeakSet();
 let pressed = null;
 let pressedBox = null;
-for (const type of ['pointercancel', 'keydown', 'contextmenu']) document.addEventListener(type, () => { pressed = null; }, true);
+let dropped = false;
+for (const type of ['pointercancel', 'keydown', 'contextmenu', 'wheel']) document.addEventListener(type, () => { dropped ||= pressed !== null; pressed = null; }, true);
 for (const type of ['pointerdown', 'pointerup', 'click']) {
   document.addEventListener(type, (e) => {
-    const skip = !bend || e.button || redirected.has(e) || (type === 'click' && (!e.pointerType || (e.detail === 0 && !pressed)));
+    if (type === 'pointerdown') dropped = false;
+    const skip = !bend || e.button || redirected.has(e) || (type === 'click' && (dropped || !e.pointerType || (e.detail === 0 && !pressed)));
     if (skip) {
-      if (type === 'click' && !redirected.has(e)) pressed = null;
+      if (type === 'click' && !redirected.has(e)) {
+        pressed = null;
+        dropped = false;
+      }
       return;
     }
     const [x, y] = drawnAt(e.clientX, e.clientY);
@@ -527,7 +545,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   const pieces = new Map();
   const shown = new Set();
   const resting = new Set();
-  const rest = (canvas) => pieces.get(canvas)?.[shown.has(canvas) && !document.hidden && !resting.has(canvas) ? 'play' : 'pause']();
+  const rest = (canvas) => pieces.get(canvas)?.[shown.has(canvas) && !document.hidden && !resting.has(canvas) && !still.matches ? 'play' : 'pause']();
   const idle = (canvas, piece, wakers) => {
     let spent = 0;
     piece.on(rive.EventType.Advance, (e) => {
@@ -552,6 +570,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     }
   });
   document.addEventListener('visibilitychange', () => pieces.forEach((_, canvas) => rest(canvas)));
+  still.addEventListener('change', () => pieces.forEach((_, canvas) => rest(canvas)));
   const play = (anchor, canvas, options, ready, wakers = [canvas]) => {
     canvas.hidden = true;
     canvas.setAttribute('aria-hidden', 'true');

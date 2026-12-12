@@ -62,6 +62,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
 
 export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, trapped = false, page = {}, rive, belfySound, search = '', extra = {} } = {}) => {
   const observers = [];
+  const media = [];
   const windowEvents = {};
   const appended = [];
   const doc = node();
@@ -86,7 +87,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
       ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }
       : { getItem: (k) => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); }, removeItem: (k) => { delete storage[k]; } },
     addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); },
-    matchMedia: () => ({ matches: motion }),
+    matchMedia: (query) => { const list = { matches: query.endsWith('reduce)') ? !motion : motion, addEventListener: (type, fn) => media.push({ q: query, query: list, type, fn }) }; return list; },
     ResizeObserver: class { observe() {} },
     ...extra,
     IntersectionObserver: class { constructor(fn, options) { this.fn = fn; this.options = options; this.watching = new Set(); observers.push(this); } observe(el) { this.watching.add(el); } },
@@ -102,5 +103,5 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     }),
   };
   vm.runInNewContext(code, sandbox);
-  return { docEl, sandbox, observers, form, button, formNote, storage, windowEvents, pieces, appended };
+  return { docEl, sandbox, observers, media, form, button, formNote, storage, windowEvents, pieces, appended };
 };

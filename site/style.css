@@ -256,7 +256,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .word-note button{--px:0;flex:none;width:2.75rem}
 
 .defs{position:absolute}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 38% 24% at 17% 11%,rgba(255,255,255,.1),rgba(255,255,255,0)),repeating-linear-gradient(rgba(20,28,51,0) 0 1.5px,rgba(20,28,51,.05) 1.5px 2px)}
+.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 38% 24% at 17% 11%,rgba(255,255,255,.1),rgba(255,255,255,0)),linear-gradient(112deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.05) 27%,rgba(255,255,255,0) 34%),repeating-linear-gradient(rgba(20,28,51,0) 0 1.5px,rgba(20,28,51,.03) 1.5px 2px)}
+.crt::after{content:"";position:absolute;inset:0;border-radius:1.5rem;box-shadow:0 0 0 1.5rem var(--ink),inset 0 0 4.5rem rgba(20,28,51,.22)}
 @supports (backdrop-filter:url(#barrel)){html.warp .crt{backdrop-filter:url(#barrel)}}
 
 .taskbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:stretch;gap:4px;height:var(--bar);padding:2px max(4px,10vw) calc(var(--bar) - 3rem + 2px);color:var(--white);background:linear-gradient(var(--edge) 50%,var(--indigo) 50%);box-shadow:inset 0 1px var(--peri),inset 0 2px var(--peri)}
@@ -298,12 +299,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes hush{94%,100%{visibility:hidden}}
 @keyframes bubble-pop{from{scale:0;opacity:0}60%{scale:1.15}}
 @media (prefers-reduced-motion:no-preference){
-  .hero-copy>*{animation:enter .45s ease-out calc(var(--i,0) * 16ms) backwards}
-  .hero-copy>:nth-child(2){--i:1}.hero-copy>:nth-child(3){--i:2}.hero-copy>:nth-child(4){--i:3}
   .stage{animation:enter .45s ease-out .25s backwards}
   .glossy{transition:transform .12s,opacity .15s}
-  .bevel{transition:transform .12s ease,background .2s}
-  .bevel:active{transform:scale(.97)}
+  .bevel{transition:transform .12s ease,scale .12s ease,background .2s}
+  .bevel:active{scale:.97}
   .tile{transition:transform .12s ease}
   .start-menu:not([hidden]){animation:enter .18s ease}
   .foot a{transition:color .15s ease}
@@ -430,7 +429,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .tile-checkin{justify-self:center;width:min(100%,26rem)}
   .tile-alarm .tile-body{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);grid-template-areas:"copy place" "try place";grid-template-rows:auto auto;align-content:center;align-items:center;gap:var(--s4) var(--s5)}
   .tile-alarm .tile-copy{grid-area:copy}
-  .tile-alarm .place{grid-area:place;align-self:stretch;margin:calc(var(--pad) * -1) calc(var(--pad) * -1) calc(var(--pad) * -1) 0}
+  .tile-alarm .place{grid-area:place;align-self:center;margin:calc(var(--pad) * -1) calc(var(--pad) * -1) calc(var(--pad) * -1) 0}
   .tile-alarm .try{grid-area:try}
   .stage{max-width:44rem;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:1.5rem}
   .win-logo{grid-column:2;width:16rem}

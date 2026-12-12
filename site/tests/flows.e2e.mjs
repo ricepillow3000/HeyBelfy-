@@ -189,6 +189,22 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   check(`${tag} ring: no page error`, errors.length === 0, errors.join('|'));
   const ended = await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 }).then(() => true, () => false);
   check(`${tag} ring: the ringing class goes away when the ring is over`, ended);
+  const names = () => page.evaluate(() => document.querySelector('.ring-scene').getAnimations({ subtree: true }).map((a) => a.animationName));
+  await click(page, '.ring-btn');
+  await page.waitForFunction(() => { const n = document.querySelector('.ring-scene').getAnimations({ subtree: true }).map((a) => a.animationName); return n.includes('wake') && !n.includes('flash'); });
+  await click(page, '.ring-btn');
+  const again = await names();
+  check(`${tag} ring: a second press after the clock flash is over flashes the clock again`, again.includes('flash') && again.includes('wake'), again.join());
+  await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 });
+  const squished = await page.evaluate(() => {
+    const scene = document.querySelector('.ring-scene');
+    scene.querySelector('.belfy-px').click();
+    const before = scene.getAnimations({ subtree: true }).map((a) => a.animationName);
+    scene.querySelector('.ring-btn').click();
+    return { before, after: scene.getAnimations({ subtree: true }).map((a) => a.animationName) };
+  });
+  check(`${tag} ring: pressing the alarm mid squish rings, and the ring takes over from her squish`, squished.before.includes('squish') && squished.after.includes('wake') && !squished.after.includes('squish'), JSON.stringify(squished));
+  await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 });
 
   const clear = await page.evaluate(() => { const c = document.querySelector('.win-logo').getBoundingClientRect(); const b = document.querySelector('.belfy-hum').getBoundingClientRect(); const [cx, cy, r] = [c.left + c.width / 2, c.top + c.height / 2, c.width / 2]; return Math.hypot(Math.max(b.left - cx, cx - b.right, 0), Math.max(b.top - cy, cy - b.bottom, 0)) - r; });
   check(`${tag} the hum bubble is outside the globe, ${Math.round(clear)}px clear`, clear >= 10);
@@ -274,6 +290,33 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.mouse.up();
   await frames(page, 20);
   check(`${tag} dragging the Nokia onto the pill and letting go posts nothing`, posts.length === 0, `posts ${posts.length}`);
+  const [wx, wy] = await centre(page, '.hero button[type=submit]');
+  await page.mouse.move(wx, wy);
+  await page.mouse.down();
+  await page.mouse.wheel(0, 300);
+  await scrolled(page);
+  await page.mouse.up();
+  await frames(page, 20);
+  check(`${tag} pressing the join pill, wheel-scrolling and letting go over its old spot posts nothing`, posts.length === 0, `posts ${posts.length}`);
+  await scrolled(page, 0);
+  for (const drop of ['wheel', 'key', 'menu']) {
+    await scrolled(page, 0);
+    posts.length = 0;
+    const [hx, hy] = await centre(page, '.hero h1');
+    await page.mouse.move(hx, hy);
+    await page.mouse.down();
+    if (drop === 'wheel') await page.mouse.wheel(0, 40);
+    if (drop === 'key') await page.keyboard.down('Shift');
+    if (drop === 'menu') await page.evaluate(() => document.dispatchEvent(new Event('contextmenu', { bubbles: true })));
+    await scrolled(page);
+    const [jx, jy] = await centre(page, '.hero button[type=submit]');
+    await page.mouse.move(jx, jy, { steps: 6 });
+    await page.mouse.up();
+    if (drop === 'key') await page.keyboard.up('Shift');
+    await frames(page, 20);
+    check(`${tag} pressing the headline, a ${drop} drop, then letting go over the join pill posts nothing`, posts.length === 0, `posts ${posts.length}`);
+    await scrolled(page, 0);
+  }
   const [sx0, sy0] = await centre(page, '.start');
   await page.mouse.move(sx0, sy0);
   await page.mouse.down();
@@ -474,14 +517,41 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     const seen = (q) => {
       const el = document.querySelector(q);
       const r = el.getBoundingClientRect();
-      return getComputedStyle(el).visibility === 'visible' && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      return getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1' && el.getAnimations().length === 0 && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     };
-    return { h1: seen('h1'), email: seen('#email'), cover: document.documentElement.classList.contains('booting') || getComputedStyle(document.body).visibility !== 'visible' || !!document.querySelector('.crt-boot') };
+    const copy = ['.hero .lede', '.hero .waitlist', '.hero .privacy'].every((q) => { const el = document.querySelector(q); return getComputedStyle(el).opacity === '1' && el.getAnimations().length === 0; });
+    return { h1: seen('h1') && copy, email: seen('#email'), cover: document.documentElement.classList.contains('booting') || getComputedStyle(document.body).visibility !== 'visible' || !!document.querySelector('.crt-boot') };
   });
-  check(`${w}x${h} the headline and the email box are on screen the moment the page loads, with no dark cover or boot canvas`, open.h1 && open.email && !open.cover, JSON.stringify(open));
+  check(`${w}x${h} the headline, the line under it, the email box and the privacy line are fully opaque on the first frame, with no fade and no dark cover or boot canvas`, open.h1 && open.email && !open.cover, JSON.stringify(open));
   await context.close();
 }
 await webgl.close();
+
+for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
+  await page.waitForFunction(() => document.documentElement.classList.contains('warp'));
+  await settled(page);
+  const room = await page.evaluate(() => {
+    const place = document.querySelector('.tile-alarm .place').getBoundingClientRect();
+    const art = document.querySelector('.tile-alarm .room').getBoundingClientRect();
+    const pillow = document.querySelector('.tile-alarm .spot-pillow').getBoundingClientRect();
+    return { placeH: place.height, roomH: art.height, pillowTop: (pillow.top - art.top) / art.height, pillowLeft: (pillow.left - art.left) / art.width };
+  });
+  check(`${w} the alarm card's overlay is exactly as tall as its room picture, so Belfy and the pillow sit on the drawing`, Math.abs(room.placeH - room.roomH) <= 1, `overlay ${room.placeH.toFixed(1)}px, picture ${room.roomH.toFixed(1)}px`);
+  if (w === 1100) {
+    await page.evaluate(() => document.querySelector('.nokia').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await scrolled(page);
+    await click(page, '.nokia');
+    const open = await page.evaluate(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true' && document.querySelector('.nokia-note').hasAttribute('data-open'));
+    await click(page, '.mountain');
+    const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), open: document.querySelector('.nokia-note').hasAttribute('data-open'), flag: !document.querySelector('.word-note').hidden }));
+    check(`${w} pressing the matterhorn while the Nokia note is open closes the Nokia`, open && after.flag && after.pressed === 'false' && !after.open, JSON.stringify({ open, ...after }));
+  }
+  await context.close();
+}
 
 await browser.close();
 server.close();

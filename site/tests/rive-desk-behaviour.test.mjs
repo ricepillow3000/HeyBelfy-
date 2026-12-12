@@ -117,7 +117,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     scrollX: 0,
     scrollY: 0,
     addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); },
-    matchMedia: (q) => ({ matches: q.includes('min-width') ? wide : motion }),
+    matchMedia: (q) => ({ matches: q.includes('min-width') ? wide : q.endsWith('reduce)') ? !motion : motion, addEventListener() {} }),
     getComputedStyle: (el) => ({ position: 'absolute', rotate: el.rotation ?? 'none' }),
     fetch: async (url) => {
       fetched.push(url);

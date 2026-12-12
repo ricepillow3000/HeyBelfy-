@@ -60,18 +60,13 @@ test('at most three things loop on the whole page: Belfy, and one gentle bob for
   assert.doesNotMatch(css, /@keyframes (float|drift|bars|waves|ticker)\b/, 'the old loops are gone');
 });
 
-test('motion only runs when the visitor allows it, and the entrance is four items, 0.45s ease-out, 16ms apart', () => {
+test('motion only runs when the visitor allows it, and the one entrance is the stage, 0.45s ease-out', () => {
   const rest = css.replace(motion, '');
   assert.doesNotMatch(rest.replace(/animation:none/g, ''), /animation\s*:|animation-name/, 'nothing animates outside the no-preference block');
-  const base = rulesIn(motion).find((r) => r.sels.includes('.hero-copy>*'));
-  assert.match(base.decls.animation, /^enter \.45s ease-out calc\(var\(--i,0\) \* 16ms\) backwards$/);
+  const stage = rulesIn(motion).find((r) => r.sels.includes('.stage'));
+  assert.match(stage.decls.animation, /^enter \.45s ease-out \.25s backwards$/);
   assert.match(css, /@keyframes enter\{from\{opacity:0;translate:0 8px\}\}/);
-  const delays = [...motion.matchAll(/\.hero-copy>:nth-child\((\d+)\)\{--i:(\d+)\}/g)].map((m) => [+m[1], +m[2]]);
-  const copy = by('hero').match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="capsule">/)[1];
-  const kids = count(copy, /\n      <(p|h1|form)\b(?![^>]*belfy-hum)/g);
-  assert.ok(kids <= 6, 'six items at most');
-  assert.equal(kids, 4, 'eyebrow, headline, line and form');
-  assert.deepEqual(delays, Array.from({ length: kids - 1 }, (_, i) => [i + 2, i + 1]), 'every item after the first waits one more step');
+  assert.equal(rulesIn(motion).some((r) => r.sels.some((q) => q.startsWith('.hero-copy'))), false, 'the hero copy never fades in');
 });
 
 test('Belfy and her window rise 0.25s behind the first words, with motion allowed only', () => {
@@ -81,7 +76,7 @@ test('Belfy and her window rise 0.25s behind the first words, with motion allowe
 
 test('every bevel presses in .12s and every hover fade is .2s, the pills ease .12s and .15s like heyclicky, with motion allowed', () => {
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.glossy'))?.decls.transition, 'transform .12s,opacity .15s');
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,background .2s');
+  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,scale .12s ease,background .2s');
 });
 
 test('the matterhorn flag and the held toys wave a few times and stop, they never loop', () => {

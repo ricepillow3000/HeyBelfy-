@@ -119,7 +119,8 @@ test('gradients are fenced: none on any bevel button, only windows, title bars, 
 
 test('a pill presses to .97 in .12s and fades to .8 on hover, a bevel presses to .97 in .12s, with motion allowed only, and hover only on mouse devices', () => {
   assert.equal(declared('.glossy:active').transform, 'scale(.97)');
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.transform, 'scale(.97)');
+  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.scale, '.97', 'the bevel press uses the separate scale property, so a dragged piece keeps its translate while held');
+  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.transform, undefined, 'a held bevel never replaces its transform');
   const spring = declared(':root')['--spring'];
   assert.match(spring, /^linear\(/, 'a linear() spring curve');
   const peak = Math.max(...[...spring.matchAll(/(\d*\.?\d+)(?= \d+%|[,)])/g)].map((m) => parseFloat(m[1])));
@@ -135,13 +136,21 @@ test('links inside sentences get a 44px tall touch area at every width, not just
 
 const side = (v) => (/^-?[\d.]+rem$/.test(v) ? parseFloat(v) * 16 : /^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
 
+const wears = (c, sel) => new RegExp(String.raw`\.${c}(?![\w-])`).test(sel);
+
+test('the control matcher takes .task and .task:active but never the .taskbar container', () => {
+  assert.equal(wears('task', '.task'), true);
+  assert.equal(wears('task', '.task:active'), true);
+  assert.equal(wears('task', '.taskbar'), false, 'a longer class name is not the control');
+});
+
 test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'nokia', 'mountain', 'tile', 'secret']) worn.add(c);
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;
   for (const r of rulesIn().filter((x) => !(x.sels.length === 1 && x.sels[0] === '.glossy'))) {
-    const mine = r.sels.filter((s) => [...worn].some((c) => new RegExp(`\.${c}(?![\w-])`).test(last(s)) && !/::|:hover/.test(s)) || /^\.word-note button$|^\.start-menu a$|^input\[role=switch\]$|^\.zig input\[role=switch\]$|^\.more>summary$|^\.licences>summary$/.test(s));
+    const mine = r.sels.filter((s) => [...worn].some((c) => wears(c, last(s)) && !/::|:hover/.test(s)) || /^\.word-note button$|^\.start-menu a$|^input\[role=switch\]$|^\.zig input\[role=switch\]$|^\.more>summary$|^\.licences>summary$/.test(s));
     if (!mine.length) continue;
     for (const k of ['width', 'height', 'min-width', 'min-height']) {
       const px = side(r.decls[k] ?? '');

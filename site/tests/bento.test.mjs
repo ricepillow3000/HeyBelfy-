@@ -53,7 +53,7 @@ test('each card is a Win98 window: a title bar in the pixel face, a matte face, 
 
 test('soft shadows live only on cards, windows and the round bubble; toys and stickers stay flat', () => {
   const soft = rulesIn().filter((r) => /var\(--lift\)|rgba\(/.test(r.decls['box-shadow'] ?? '')).flatMap((r) => r.sels).filter((s) => !/\.glossy/.test(s));
-  assert.deepEqual(soft.sort(), ['.tile', '.window'], 'the glass is drawn as pictures, so no shadow of its own');
+  assert.deepEqual(soft.sort(), ['.crt::after', '.tile', '.window'], 'the glass is drawn as pictures, with only the soft vignette of the screen edge');
   for (const flat of ['.mountain', '.nokia', '.toy', '.word-note']) assert.doesNotMatch(declared(flat)['box-shadow'] ?? '', /rgba/, `${flat} is flat`);
 });
 

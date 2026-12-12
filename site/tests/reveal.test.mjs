@@ -66,3 +66,8 @@ test('the toy hop moves only for people who allow motion: one stepped hop when y
   const rest = css.replace(/@keyframes [\w-]+\{[\s\S]*?\}\}?\n/g, '').replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
   assert.doesNotMatch(rest.replace(/animation:none/g, ''), /\.hop[^{]*\{[^}]*animation/, 'nothing outside the motion block animates it');
 });
+
+test('reduced motion switched on after load pauses every Rive player and keeps them paused on later wake ups', () => {
+  assert.match(js, /const rest = \(canvas\) => pieces\.get\(canvas\)\?\.\[[^\]]*&& !still\.matches \? 'play' : 'pause'\]\(\);/, 'a player only plays while the visitor still allows motion');
+  assert.match(js, /still\.addEventListener\('change', \(\) => pieces\.forEach\(\(_, canvas\) => rest\(canvas\)\)\);/, 'and the change itself pauses them all');
+});

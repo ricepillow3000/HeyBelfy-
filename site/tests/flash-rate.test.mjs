@@ -5,12 +5,12 @@ import { rulesIn, keyframes } from './css.mjs';
 
 const LIGHT = ['opacity', 'color', 'background', 'background-color', 'fill', 'visibility', 'filter'];
 const secs = (t) => (t.endsWith('ms') ? parseFloat(t) / 1000 : parseFloat(t));
+const light = (decls) => (decls.opacity !== undefined ? parseFloat(decls.opacity) : LIGHT.some((p) => decls[p] !== undefined) ? 0 : 1);
 const pairs = (name, text) => {
-  const frames = keyframes(name, text);
-  const seq = ['base'];
-  for (const f of [...frames].sort((a, b) => a.at[0] - b.at[0])) seq.push(JSON.stringify(LIGHT.map((p) => f.decls[p] ?? null)));
-  seq.push('base');
-  return Math.ceil(seq.filter((v, i) => i && v !== seq[i - 1]).length / 2) * (seq.slice(1, -1).some((v) => v !== JSON.stringify(LIGHT.map(() => null))) ? 1 : 0);
+  const seq = [1, ...keyframes(name, text).sort((a, b) => a.at[0] - b.at[0]).map((f) => light(f.decls)), 1];
+  const steps = seq.slice(1).map((v, i) => Math.sign(v - seq[i])).filter(Boolean);
+  const runs = steps.filter((d, i) => d !== steps[i - 1]).length;
+  return Math.ceil(runs / 2);
 };
 
 export const flashRates = (text) => {
@@ -50,3 +50,12 @@ test('the flash counter really bites: a fast flicker, a few more repeats or a lo
   assert.ok(flashRates(`${frames}.a{animation:f 2s infinite}`)[0].rate <= 3, 'a slow endless loop');
   assert.ok(flashRates('@keyframes m{25%{rotate:4deg}}.a{animation:m .05s infinite}')[0].rate === 0, 'moving is not flashing');
 });
+
+test('a smooth fade is one change in the light, not a flash for every keyframe: six steps of a linear fade stay at or under the limit, and a real flicker is still caught', () => {
+  const fade = '@keyframes f{0%{opacity:0}20%{opacity:.2}40%{opacity:.4}60%{opacity:.6}80%{opacity:.8}100%{opacity:1}}';
+  assert.ok(flashRates(`${fade}.a{animation:f 1s linear}`)[0].rate <= 3, 'a six keyframe fade in one second');
+  assert.ok(flashRates(`${fade}.a{animation:f 1s linear infinite}`)[0].rate <= 3, 'and the same fade on a loop');
+  const flicker = '@keyframes g{0%{opacity:0}20%{opacity:1}40%{opacity:0}60%{opacity:1}80%{opacity:0}100%{opacity:1}}';
+  assert.ok(flashRates(`${flicker}.a{animation:g .5s linear 2}`)[0].rate > 3, 'light going down and up again and again is a flash');
+});
+

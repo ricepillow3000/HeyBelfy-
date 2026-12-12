@@ -579,3 +579,106 @@ test('the saved box is compared to the bent release point, not the raw one: near
   for (const fn of doc.heard.pointerdown ?? []) fn({ ...tap('pointerdown', rawX, rawY, node()), detail: 1 });
   assert.deepEqual(sendUp(lx, ly), [], 'the layout spot itself, read as raw, maps outside');
 });
+
+test('a wheel scroll while a button is held forgets the press, so the release over its old box does not press it', () => {
+  const r = rig({ width: 1440, height: 900 });
+  r.fire();
+  const doc = r.env.sandbox.document;
+  const button = node();
+  const other = node();
+  const got = [];
+  button.dispatchEvent = (ev) => { got.push(ev.type); return true; };
+  other.dispatchEvent = () => true;
+  doc.elementFromPoint = () => button;
+  for (const fn of doc.heard.pointerdown ?? []) fn({ ...tap('pointerdown', 100, 100, other), detail: 1 });
+  for (const fn of doc.heard.wheel ?? []) fn({});
+  doc.elementFromPoint = () => other;
+  for (const type of ['pointerup', 'click']) for (const fn of doc.heard[type] ?? []) fn({ ...tap(type, 100, 100, other), detail: 1 });
+  assert.deepEqual(got, ['pointerdown'], 'after the wheel the release and click are not sent to the button');
+});
+
+test('reduced motion switched on after the page loaded turns the bend and the tap remap off at once, with no reload', () => {
+  const r = rig();
+  r.fire();
+  const doc = r.env.sandbox.document;
+  assert.ok(r.env.docEl.classList.on.has('warp'));
+  const change = r.env.media.find((m) => m.type === 'change' && m.q.endsWith('reduce)'));
+  assert.ok(change, 'the script listens for the preference to change');
+  change.query.matches = true;
+  change.fn();
+  assert.equal(r.env.docEl.classList.on.has('warp'), false, 'the glass is flat again');
+  const other = node();
+  let asked = 0;
+  doc.elementFromPoint = () => { asked++; return other; };
+  const down = { ...tap('pointerdown', 100, 100, node()), detail: 1 };
+  for (const fn of doc.heard.pointerdown ?? []) fn(down);
+  assert.equal(asked + down.prevented + down.stopped, 0, 'a press is no longer remapped');
+});
+
+test('a press that a wheel, a key or a context menu dropped never turns into a click on whatever is under the pointer at release, so letting go over the join pill after one of them posts nothing', () => {
+  const r = rig({ width: 1440, height: 900 });
+  r.fire();
+  const doc = r.env.sandbox.document;
+  for (const clear of ['wheel', 'keydown', 'contextmenu']) {
+    const start = node();
+    const join = node();
+    const common = node();
+    const got = [];
+    join.dispatchEvent = (ev) => { got.push(ev.type); return true; };
+    start.dispatchEvent = () => true;
+    start.contains = () => false;
+    join.contains = () => false;
+    join.parentElement = common;
+    common.contains = () => true;
+    join.closest = (q) => (q.includes('button') ? join : null);
+    join.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 200 });
+    start.closest = () => null;
+    doc.elementFromPoint = () => start;
+    for (const fn of doc.heard.pointerdown ?? []) fn({ ...tap('pointerdown', 100, 100, start), detail: 1 });
+    for (const fn of doc.heard[clear] ?? []) fn({});
+    doc.elementFromPoint = () => join;
+    for (const fn of doc.heard.pointerup ?? []) fn({ ...tap('pointerup', 100, 100, join), detail: 1 });
+    for (const fn of doc.heard.click ?? []) fn({ ...tap('click', 100, 100, common), detail: 1 });
+    assert.equal(got.includes('click'), false, `${clear}: no click reaches the join pill`);
+    doc.elementFromPoint = () => join;
+    for (const fn of doc.heard.pointerdown ?? []) fn({ ...tap('pointerdown', 100, 100, common), detail: 1 });
+    for (const fn of doc.heard.click ?? []) fn({ ...tap('click', 100, 100, common), detail: 1 });
+    assert.ok(got.includes('click'), `${clear}: the next real press and click on the pill still works`);
+  }
+});
+
+test('reduced motion after load also stops the glass from sizing itself again: a later resize keeps the page flat and the press unmapped', () => {
+  const r = rig();
+  r.fire();
+  const change = r.env.media.find((m) => m.type === 'change' && m.q.endsWith('reduce)'));
+  change.query.matches = true;
+  change.fn();
+  r.fire();
+  assert.equal(r.env.docEl.classList.on.has('warp'), false, 'the resize does not bring the bend back');
+  const doc = r.env.sandbox.document;
+  let asked = 0;
+  doc.elementFromPoint = () => { asked++; return node(); };
+  for (const fn of doc.heard.pointerdown ?? []) fn({ ...tap('pointerdown', 100, 100, node()), detail: 1 });
+  assert.equal(asked, 0, 'a press is still not remapped');
+});
+
+test('a phone scroll that cancels a press never swallows the next real tap: the join pill drawn near the glass edge still gets its click', () => {
+  const [w, h] = [375, 812];
+  const r = rig({ width: w, height: h });
+  r.fire();
+  const s = scaleFor(w);
+  const doc = r.env.sandbox.document;
+  const [sx, sy] = [w * 0.05, h * 0.94];
+  let px = sx, py = sy;
+  for (let i = 0; i < 20; i++) { const [dx, dy] = shift(px, py, w, h, s); px = sx - dx; py = sy - dy; }
+  const join = node();
+  const got = [];
+  join.heard = {};
+  join.dispatchEvent = (ev) => { got.push(ev.type); return true; };
+  doc.elementFromPoint = (x, y) => (Math.hypot(x - sx, y - sy) <= 0.6 ? join : null);
+  for (const fn of doc.heard.pointerdown ?? []) fn(tap('pointerdown', px, py, node()));
+  for (const fn of doc.heard.pointercancel ?? []) fn({});
+  got.length = 0;
+  for (const type of ['pointerdown', 'pointerup', 'click']) for (const fn of doc.heard[type] ?? []) fn(tap(type, px, py, node()));
+  assert.deepEqual(got, ['pointerdown', 'pointerup', 'click'], 'the fresh tap reaches the join pill, click included');
+});
