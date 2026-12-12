@@ -5,10 +5,15 @@ import { rulesIn, keyframes } from './css.mjs';
 
 const LIGHT = ['opacity', 'color', 'background', 'background-color', 'fill', 'visibility', 'filter'];
 const secs = (t) => (t.endsWith('ms') ? parseFloat(t) / 1000 : parseFloat(t));
-const light = (decls) => [decls.opacity !== undefined ? parseFloat(decls.opacity) : 1, LIGHT.slice(1).map((p) => decls[p] ?? '').join('|')];
+const lum = (v = '') => {
+  const hex = v.match(/#([\da-f]{3}|[\da-f]{6})/i)?.[1];
+  const rgb = hex ? (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)).map((h) => parseInt(h, 16)) : v.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/)?.slice(1).map(Number);
+  return rgb ? 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] : NaN;
+};
+const light = (decls) => [decls.opacity !== undefined ? parseFloat(decls.opacity) : 1, LIGHT.slice(1).map((p) => decls[p] ?? '').join('|'), lum(['color', 'background', 'background-color', 'fill'].map((p) => decls[p]).find(Boolean))];
 const pairs = (name, text) => {
   const seq = [light({}), ...keyframes(name, text).sort((a, b) => a.at[0] - b.at[0]).map((f) => light(f.decls)), light({})];
-  const steps = seq.slice(1).map(([o, k], i) => (k === seq[i][1] ? Math.sign(o - seq[i][0]) : `swap${i}`)).filter(Boolean);
+  const steps = seq.slice(1).map(([o, k, l], i) => (k === seq[i][1] ? Math.sign(o - seq[i][0]) : Math.sign(l - seq[i][2]) || `swap${i}`)).filter(Boolean);
   const runs = steps.filter((d, i) => d !== steps[i - 1]).length;
   return Math.ceil(runs / 2);
 };
@@ -64,4 +69,11 @@ test('a colour flicker counts like a light flicker: black and white swapping twi
   const swap = '@keyframes c{0%{background:#000}50%{background:#fff}100%{background:#000}}';
   assert.ok(flashRates(`${swap}.a{animation:c .25s linear 2}`)[0].rate > 3, 'two black and white cycles in 0.5 s');
   assert.ok(flashRates('@keyframes d{to{background:#fff}}.a{animation:d 1s}')[0].rate <= 3, 'one colour change in a second');
+});
+
+test('a smooth colour fade is one change in the light: six steps from black to white in a second stay at or under the limit, and going dark and bright again is still caught', () => {
+  const fade = '@keyframes f{0%{background:#000}20%{background:#333}40%{background:#666}60%{background:#999}80%{background:#ccc}100%{background:#fff}}';
+  assert.ok(flashRates(`${fade}.a{animation:f 1s linear}`)[0].rate <= 3, 'a six keyframe colour fade in one second');
+  const flicker = '@keyframes g{0%{background:#000}25%{background:rgb(255,255,255)}50%{background:#000}75%{background:#fff}100%{background:#000}}';
+  assert.ok(flashRates(`${flicker}.a{animation:g .5s linear 2}`)[0].rate > 3, 'dark, bright, dark, bright, twice in one second');
 });
