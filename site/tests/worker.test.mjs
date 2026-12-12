@@ -138,3 +138,53 @@ test('emails with < > " \' or doubled dots are rejected', async () => {
   }
   assert.equal(WAITLIST.m.size, 0);
 });
+
+const limiter = (success) => {
+  const keys = [];
+  return { keys, limit: async ({ key }) => (keys.push(key), { success }) };
+};
+
+test('over the sign-up limit gets 429 JSON and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) });
+  assert.equal(res.status, 429);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.ok((await res.json()).error);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('under the limit saves as before, counted per cf-connecting-ip', async () => {
+  const WAITLIST = fakeKV();
+  const SIGNUP_LIMITER = limiter(true);
+  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '9.9.9.9', 'x-real-ip': '8.8.8.8' } });
+  assert.equal(res.status, 200);
+  assert.equal(WAITLIST.m.size, 1);
+  assert.deepEqual(SIGNUP_LIMITER.keys, ['1.2.3.4']);
+});
+
+test('a plain form over the sign-up limit goes back to the page, not to raw JSON, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'f@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) }, { form: true });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/?error=busy');
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('no limiter binding still works', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'a@b.co' }, { WAITLIST });
+  assert.equal(res.status, 200);
+  assert.equal(WAITLIST.m.size, 1);
+});
+
+test('one phone switching IPv6 addresses in its own /64 block shares one sign-up count, other blocks and IPv4 keep their own', async () => {
+  const SIGNUP_LIMITER = limiter(true);
+  for (const ip of ['2001:db8:aa:bb::1', '2001:0DB8:00aa:bb:1:2:3:4', '2001:db8:aa:cc::1', '1.2.3.4', '::ffff:1.2.3.4']) {
+    await post({ email: 'a@b.co' }, { WAITLIST: fakeKV(), SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': ip } });
+  }
+  const [a, b, c, d, e] = SIGNUP_LIMITER.keys;
+  assert.equal(a, b, 'two addresses in the same /64 are one person');
+  assert.notEqual(a, c, 'a different /64 is someone else');
+  assert.equal(d, '1.2.3.4');
+  assert.notEqual(e, a, 'an IPv4 address written as IPv6 is not lumped with others');
+});

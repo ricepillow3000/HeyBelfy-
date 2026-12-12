@@ -69,3 +69,4 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-63 | Gentle flying: more practice and a path map that skips gaps she can't fit (row added late, work on its own branch) | see its own PR |
 | HB-64 | An exam tool that grades Belfy on new rooms (merged in #62, row added late) | see #62 |
 | HB-65 | New waitlist look: a bent CRT screen, pixel rooms with pixel Belfy, the Rive toys, seals and tape clippings back, and a safe join form | `site/tests/*.test.mjs`, `site/tests/flows.e2e.mjs` (all flows pass) and `docs/tests` pass |
+| HB-66 | The waitlist is live on heybelfy.com: one worker serves the page, www too, and sign-ups are limited to 5 a minute per person | `site/tests/go-live.test.mjs` and the 429 checks in `site/tests/worker.test.mjs` pass; `wrangler deploy --dry-run` lists no private files |
