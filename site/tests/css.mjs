@@ -110,9 +110,10 @@ export const declaredAt = (sel, rem, text = css) => {
   return out;
 };
 
-export const GLASS = ['.window', '.window-bar', '.taskbar', '.start'];
+export const GLASS = ['.window', '.window-bar', '.taskbar'];
 export const SCAN = ['.crt'];
-export const PILL = ['.glossy', '.pill-shine', '.glossy.button-main'];
+export const PILL = ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine'];
+export const noPills = (text = css) => text.replace(/(^|})\s*(?:\.glossy[^{}]*|\.pill-shine)\{[^}]*}/gm, '$1');
 export const gradientRules = (text = css) => rulesIn(text).flatMap((r) => Object.entries(r.decls).filter(([, v]) => /gradient\(/.test(v)).map(([prop, value]) => ({ sels: r.sels, prop, value })));
 export const strays = (text = css) => {
   const own = gradientRules(text);

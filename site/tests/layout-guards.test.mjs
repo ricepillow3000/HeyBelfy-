@@ -18,10 +18,10 @@ test('text colours keep 4.5 to 1 on every zone of the light map and on the ice',
   assert.ok(ratio(resolve(declared('.caption').color), resolve('var(--white)')) >= 4.5, 'and on white');
 });
 
-test('the taskbar buttons are Win98 bevels, one join button sits at the right beside the tray, and the menu opens from start', () => {
+test('the taskbar start and join are pills and the speaker is a Win98 bevel, one join button sits at the right beside the tray, and the menu opens from start', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
-  for (const sel of ['start', 'join-now', 'speaker']) assert.match(bar, new RegExp(`class="bevel ${sel}"`), `${sel} wears the bevel`);
-  assert.ok(bar.indexOf('class="bevel join-now"') < bar.indexOf('class="tray"'), 'join sits next to the tray');
+  for (const [kind, sel] of [['glossy', 'start'], ['glossy', 'join-now'], ['bevel', 'speaker']]) assert.match(bar, new RegExp(`class="${kind} ${sel}"`), `${sel} wears the ${kind}`);
+  assert.ok(bar.indexOf('class="glossy join-now"') < bar.indexOf('class="tray"'), 'join sits next to the tray');
   assert.equal((bar.replace(/<div class="start-menu"[\s\S]*?<\/ul>/, '').match(/href="#join"/g) || []).length, 1, 'one join button');
   assert.notEqual(declared('.join-now').display, 'none', 'phones get it too');
   assert.ok(px(declared('.bevel')['min-height']) >= 44);

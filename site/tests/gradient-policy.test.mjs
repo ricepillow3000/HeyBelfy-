@@ -7,18 +7,18 @@ import { resolve, ratio } from './colour.mjs';
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'pale']);
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)/g)].map((m) => m[0]);
 
-test('soft gradients are allowed only on windows, title bars, the taskbar and the start button, and banned on every other rule', () => {
-  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar', '.start']);
+test('soft gradients are allowed only on windows, title bars, the taskbar and the pills, and banned on every other rule', () => {
+  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
   assert.deepEqual(strays(), [], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.crt', '.glossy', '.glossy.button-main', '.pill-shine', '.start', '.taskbar', '.window', '.window-bar'], 'the four shiny places, the two scanline layers of the glass and the three pills');
-  assert.deepEqual(PILL, ['.glossy', '.pill-shine', '.glossy.button-main']);
-  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries only the fine scanlines and the soft shine');
+  assert.deepEqual([...where].sort(), ['.crt', '.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places, the glass layer and the pill rules');
+  assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
+  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries the shine, the scanlines and the barrel vignette');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
-  assert.equal(gradients(css).length, gradientRules().length + 2, 'no gradient hides in a keyframe, a media query or a pseudo element; the glass rule holds three layers, the shine, the sheen and the scanlines');
+  assert.equal(gradients(css).length, gradientRules().length + 3, 'no gradient hides in a keyframe, a media query or a pseudo element; the glass rule holds four layers, the shine, the sheen, the scanlines and the barrel vignette');
 });
 
 test('every gradient is linear or radial, two or three stops, in logo palette colours only, and so gentle that neighbours stay under 2.5 to 1', () => {
@@ -38,12 +38,11 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
   assert.equal((css.match(/repeating-linear-gradient/g) ?? []).length, 1, 'repeating lines only in the one scanline layer');
 });
 
-test('the glossy shine is there on the three places: title bars, the taskbar and the start button show a glassy lighter top half over a deeper base, windows tilt from white to ice', () => {
+test('the glossy shine is there on title bars and the taskbar, a glassy lighter top half over a deeper base, windows tilt from white to ice', () => {
   assert.equal(declared('.window-bar').background, 'linear-gradient(var(--edge) 50%,var(--deep) 50%)');
   assert.equal(declared('.taskbar').background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
-  assert.equal(declared('.start').background, 'linear-gradient(var(--white) 50%,var(--peri) 50%)');
-  for (const sel of ['.window-bar', '.taskbar', '.start']) {
+  for (const sel of ['.window-bar', '.taskbar']) {
     const [top, bottom] = stops(declared(sel).background);
     assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `${sel}: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
   }
@@ -54,18 +53,12 @@ test('text on the glossy places still holds 4.5 to 1 at both ends of the gradien
   for (const sel of ['.window-bar', '.taskbar']) {
     for (const s of stops(declared(sel).background)) assert.ok(ratio(resolve('var(--white)'), resolve(s)) >= 4.5, `${sel} white text on ${s}`);
   }
-  for (const s of stops(declared('.start').background)) assert.ok(ratio(resolve('var(--ink)'), resolve(s)) >= 4.5, `start ink text on ${s}`);
   for (const s of stops(declared('.window').background)) assert.ok(ratio(resolve('var(--ink)'), resolve(s)) >= 4.5, `window ink text on ${s}`);
 });
 
-test('the pill gloss has heyclicky\'s five stops at 0, 18, 50, 80 and 100 percent, only palette colours and white mixes, and nothing else gets that gradient', () => {
-  const at = (v) => [...v.matchAll(/ (\d+)%(?:,|\)$)/g)].map((m) => Number(m[1]));
-  for (const sel of ['.glossy', '.glossy.button-main']) {
-    const g = declared(sel).background;
-    assert.deepEqual(at(g.replace(/color-mix\((?:[^()]|\([^()]*\))*\)/g, 'MIX')), [0, 18, 50, 80, 100], `${sel}: stop positions`);
-    assert.doesNotMatch(g, /#|\brgb|hsl|transparent/, `${sel}: palette variables and mixes only`);
-    for (const n of g.match(/var\(--(\w+)\)/g)) assert.ok(NAMES.has(n.slice(6, -1)), `${sel}: ${n} is a palette colour`);
-  }
+test('John 2026-12-12: buttons are an exact heyclicky copy, so the pill gradients are the measured heyclicky ones, not logo palette colours, white three stops and aqua five stops, and nothing else gets them', () => {
+  assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)');
+  assert.equal(declared('.glossy.button-main').background, 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile']) assert.equal(/gradient/.test(JSON.stringify(declared(sel))), false, sel);
 });
 

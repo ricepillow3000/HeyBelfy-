@@ -43,8 +43,8 @@ test('after the hero each section has at most one prop, and the whole page has a
 
 test('the taskbar is calm: start, join, the sound button and the clock, nothing that counts or moves', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
-  assert.equal(count(bar, /class="bevel start"/g), 1);
-  assert.equal(count(bar, /class="bevel join-now"/g), 1);
+  assert.equal(count(bar, /class="glossy start"/g), 1);
+  assert.equal(count(bar, /class="glossy join-now"/g), 1);
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
@@ -74,7 +74,7 @@ test('Belfy and her window rise 0.25s behind the first words, with motion allowe
   assert.equal(rise?.decls.animation, 'enter .45s ease-out .25s backwards');
 });
 
-test('every bevel presses in .12s and every hover fade is .2s, the pills ease .12s and .15s like heyclicky, with motion allowed', () => {
+test('every bevel presses in .12s and every hover fade is .2s, the pills ease .12s and .15s, with motion allowed', () => {
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.glossy'))?.decls.transition, 'transform .12s,opacity .15s');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,scale .12s ease,background .2s');
 });

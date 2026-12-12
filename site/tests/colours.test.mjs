@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html } from './source.mjs';
-import { declared, strays } from './css.mjs';
+import { declared, strays, noPills } from './css.mjs';
 import { faces, logo, resolve, ratio, grey, rootVars } from './colour.mjs';
 
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
@@ -16,12 +16,12 @@ test('the page colours are exactly the ones measured from the logo, nothing else
   }
 });
 
-test('no grey anywhere: the old navy, mist and silver are gone, and every colour is a blue, a pink, white or ink', () => {
+test('no grey anywhere: the old navy, mist and silver are gone, and every colour is a blue, a pink, white or ink (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
   for (const old of ['25335c', '9fabcf']) assert.ok(!hexes(css).includes(old), `#${old} is still in style.css`);
   assert.doesNotMatch(css, /var\(--(navy|mist|silver|shade|black|haze|light)\)|--(navy|mist|silver|shade|black|haze|light):/, 'the grey names are gone');
   for (const [name, value] of rootVars()) assert.ok(!grey(resolve(value)), `${name}:${value} reads as grey`);
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
-  const rgbs = [...css.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
+  const rgbs = [...noPills().matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
   assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,157,184', '18,12,158', '35,32,122'].includes(r)), [], 'see-through colours are logo colours too');
 });
 
@@ -40,7 +40,7 @@ test('frames, cards, tabs and buttons are icy blue with a bevel built from white
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))', 'windows run from white down to the ice of the sections they sit on, never darker');
   assert.equal(declared('.letter').background, 'var(--white)', 'the letter is a white sunk box');
   assert.equal(declared('.tile').background, 'var(--white)', 'a card is a matte white or ice face');
-  assert.match(declared('.glossy').background, /^linear-gradient\(var\(--white\) 0%,var\(--icy\) 18%,var\(--peri\) 50%/, 'the three pills are light blue glass, white over ice over periwinkle');
+  assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)', 'every pill is white glass fading to a light grey, the heyclicky numbers (John 2026-12-12)');
   assert.equal(declared('.bevel').background, 'var(--icy)', 'every other button is an icy Win98 bevel');
   const root = declared(':root');
   for (const edge of ['--bevel', '--bevel-in']) assert.ok(!/ink|navy|shade|black/.test(root[edge]), `${edge} has no dark grey layer`);
@@ -49,10 +49,8 @@ test('frames, cards, tabs and buttons are icy blue with a bevel built from white
   assert.match(root['--bevel'], /var\(--peri\)/);
 });
 
-test('buttons wear one flat white shine, like the rim of the logo bubble', () => {
-  const shine = declared('.pill-shine');
-  assert.equal(shine.background, 'linear-gradient(rgba(255,255,255,.95) 0%,rgba(255,255,255,.25) 100%)', 'a white strip that fades, white only');
-  assert.match(shine['border-radius'], /999px/);
+test('buttons wear one thin white gloss strip along the top inside edge, like the rim of the logo bubble', () => {
+  assert.match(declared('.pill-shine').background, /^linear-gradient[(]rgba[(]255,255,255,[.]95[)]/);
   assert.deepEqual(strays(), [], 'gradients only on windows, title bars, the taskbar, the glass lines and the pills');
 });
 

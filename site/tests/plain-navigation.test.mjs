@@ -8,13 +8,12 @@ const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 test('the first screen says what Belfy is in one short line and has one big pink join button, the biggest button there', () => {
   const hero = sections().find((s) => s.cls === 'hero').html;
   assert.match(hero, /<h1[^>]*>a tiny seal companion who cheers you on<\/h1>/);
-  assert.match(declared('.glossy.button-main').background, /var\(--pink\) 50%/);
-  assert.equal(px(declaredAt('.glossy', 23.4).height), 44, 'on a phone the pill itself is 44px tall, a full tap target');
-  assert.equal(px(declaredAt('.glossy', 90).height), 40, 'heyclicky is 40px on a laptop');
-  for (const alone of ['.hero-copy .button-main', '.hero-copy .button-soft']) {
+  assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)');
+  assert.equal(px(declaredAt('.glossy', 23.4).height), 40, 'a pill is 40px tall on a mouse screen, and 44px on a touch screen, pinned in pill-buttons');
+    for (const alone of ['.hero-copy .button-main', '.hero-copy .button-soft']) {
     assert.deepEqual(Object.keys(declaredAt(alone, 90)).filter((k) => /^(font|min-height|height|padding)/.test(k)), [], `${alone} has no size of its own, so the pill labels match`);
   }
-  assert.match(hero, /<button class="glossy button button-main" type="submit"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
+  assert.match(hero, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.doesNotMatch(declaredAt('.button-soft', 23.4).display ?? '', /none/, 'see the alarm stays on phones, the pill is one of the three');
 });
 
@@ -60,7 +59,7 @@ test('nothing important hides behind hover, double click, long press or typing: 
       }
       const hide = sel.includes('.glossy') ? /^(display|visibility|height|width|max-height|translate|scale)$/ : /^(display|visibility|opacity|height|width|max-height|translate|scale)$/;
       assert.deepEqual(Object.keys(r.decls).filter((k) => hide.test(k)), [], `${sel} reveals or hides things on hover`);
-      if (sel.includes('.glossy')) assert.equal(r.decls.opacity, '.8', 'a pill only dims a little on hover, like heyclicky, and never disappears');
+      if (sel.includes('.glossy')) assert.equal(r.decls.opacity, '.8', 'a pill only dims a little on hover and never disappears');
     }
   }
   for (const form of html.match(/<form[\s\S]*?<\/form>/g)) assert.doesNotMatch(form, /matterhorn/);
@@ -73,10 +72,10 @@ test('each join form is one email box, one big button and plain words when it go
     assert.match(fields[0], /type="email"/);
     assert.match(fields[0], /\srequired(\s|>)/);
     assert.doesNotMatch(form, /<select/);
-    assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
+    assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   }
   for (const text of [js.match(/BAD = '[^']*'/)[0], js.match(/show\('Something went wrong[^']*'/)[0]]) assert.doesNotMatch(text, /\b(error|invalid|exception|failed|server|status|code)\b/i, text);
-  assert.match(html, /<a class="bevel join-now" href="#join">join<\/a>/);
+  assert.match(html, /<a class="glossy join-now" href="#join"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   for (const r of rulesIn()) if (r.sels.includes('.join-now')) assert.notEqual(r.decls.display, 'none');
   assert.match(html, /<section class="join" id="join"/);
 });

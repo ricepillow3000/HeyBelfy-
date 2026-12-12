@@ -4,7 +4,6 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
-import { drawnFor } from './bend.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
 const server = createServer(async (req, res) => {
@@ -43,15 +42,11 @@ const scrolled = (page, y) => page.evaluate((y) => new Promise((done) => {
   tick();
 }), y);
 const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.effect.getComputedTiming().iterations === Infinity || a.playState === 'finished'));
-const drawnAt = async (page, x, y) => {
-  const bend = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scale: +document.querySelector('#barrel feDisplacementMap').getAttribute('scale') }));
-  return drawnFor(bend)(x, y);
-};
 const centre = async (page, sel, nth = 0, dy = null) => {
   await page.locator(sel).nth(nth).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await scrolled(page);
   const b = await page.locator(sel).nth(nth).boundingBox();
-  return drawnAt(page, b.x + b.width / 2, b.y + (dy ?? b.height / 2));
+  return [b.x + b.width / 2, b.y + (dy ?? b.height / 2)];
 };
 const click = async (page, sel, nth = 0) => {
   const [x, y] = await centre(page, sel, nth);
@@ -101,7 +96,7 @@ const noteOpen = async (page, tag, w) => {
   await scrolled(page, 0);
   await click(page, '.nokia');
   await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
-  await frames(page, 10);
+  await settled(page);
   const bad = await page.evaluate(() => {
     const n = document.querySelector('.nokia-note').getBoundingClientRect();
     const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .hero .waitlist, .nav, .mountain, .hero .toy, .nokia, .word-note')]
@@ -131,11 +126,9 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   });
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  await page.waitForFunction((laptop) => document.documentElement.classList.contains('warp')
-    && document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2)
+  await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2)
     && (!laptop || document.querySelectorAll('canvas.toy').length === 4), w >= 1280, { timeout: 30000 });
   await settled(page);
-  check(`${tag} the bend is on`, true);
   const limit = { 1440: 3400, 375: 4500, 360: 4500 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
@@ -239,7 +232,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   check(`${tag} clipping: it follows the pointer while carried, within 8px`, off < 8, `off by ${off.toFixed(1)}`);
   await page.mouse.up();
   await frames(page, 20);
-  const covers = await page.evaluate(() => {
+  const coversNow = () => page.evaluate(() => {
     const s = document.querySelector('.stick');
     const a = (s.querySelector('canvas') ?? s).getBoundingClientRect();
     const slack = 5;
@@ -250,8 +243,32 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
       .filter(([, l, t, r, b]) => a.right > l - slack && a.left < r + slack && a.bottom > t - slack && a.top < b + slack)
       .map((x) => x.join(','));
   });
+  await settled(page);
+  const covers = await coversNow();
   check(`${tag} clipping: its art clears the text and the window frames after the drop`, covers.length === 0, covers.join(','));
   check(`${tag} clipping: it is fully opaque after the drop`, await page.evaluate(() => getComputedStyle(document.querySelector('.stick')).opacity === '1'));
+  for (const [fx, fy] of [[0.15, 0.2], [0.85, 0.2], [0.15, 0.85], [0.85, 0.85]]) {
+    const piece = page.locator('.stick').first();
+    await piece.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await scrolled(page);
+    const at = await piece.boundingBox();
+    const [px, py] = [at.x + at.width / 2, at.y + at.height / 2 - 8];
+    for (let k = 0; k < 2; k++) {
+      await page.mouse.move(px, py);
+      await page.mouse.down();
+      await page.mouse.move(px + 14, py, { steps: 3 });
+      await page.mouse.up();
+      await frames(page, 30);
+    }
+    const letter = await page.locator('div.letter').boundingBox();
+    await page.mouse.move(px, py);
+    await page.mouse.down();
+    await page.mouse.move(Math.min(w - 10, Math.max(10, letter.x + letter.width * fx)), Math.min(h - 80, Math.max(10, letter.y + letter.height * fy)), { steps: 15 });
+    await page.mouse.up();
+    await settled(page);
+    const left = await coversNow();
+    check(`${tag} clipping: dropped at ${fx} across and ${fy} down the letter, its art clears the text and the window frames`, left.length === 0, left.join(','));
+  }
 
   const second = page.locator('.stick').nth(1);
   await second.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -274,16 +291,18 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await frames(page, 20);
   check(`${tag} pressing the join pill and letting go somewhere else posts nothing`, posts.length === 0, `posts ${posts.length}`);
   const pillBox = await page.locator('.hero button[type=submit]').boundingBox();
-  const [ex1, ey1] = await drawnAt(page, pillBox.x + pillBox.width - 3, pillBox.y + pillBox.height / 2);
-  const [ex2, ey2] = await drawnAt(page, pillBox.x + pillBox.width + 6, pillBox.y + pillBox.height / 2);
+  const [ex1, ey1] = [pillBox.x + pillBox.width - 3, pillBox.y + pillBox.height / 2];
+  const [ex2, ey2] = [pillBox.x + pillBox.width + 6, pillBox.y + pillBox.height / 2];
   await page.mouse.move(ex1, ey1);
   await page.mouse.down();
   await page.mouse.move(ex2, ey2, { steps: 4 });
   await page.mouse.up();
   await frames(page, 20);
   check(`${tag} pressing 3px inside the pill edge and letting go 6px outside posts nothing`, posts.length === 0, `posts ${posts.length}`);
-  const [nx, ny] = await centre(page, '.nokia');
-  const [qx, qy] = await centre(page, '.hero button[type=submit]');
+  await scrolled(page, 0);
+  const middle = async (sel) => { const box = await page.locator(sel).first().boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  const [nx, ny] = await middle('.nokia');
+  const [qx, qy] = await middle('.hero button[type=submit]');
   await page.mouse.move(nx, ny);
   await page.mouse.down();
   await page.mouse.move(qx, qy, { steps: 12 });
@@ -375,6 +394,13 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.evaluate(() => document.querySelector('.hero button[type=submit]').click());
   await frames(page, 30);
   check(`${tag} a screen reader click on join still posts once after a touch drag on the matterhorn`, posts.length === 1, `posts ${posts.length}`);
+  for (const [email, want] of [['nope', 0], ['real@example.com', 1]]) {
+    posts.length = 0;
+    await page.locator('#email').fill(email);
+    await click(page, '.hero button[type=submit]');
+    await frames(page, 30);
+    check(`${tag} one real click on join with ${want ? 'a good' : 'a bad'} email posts ${want}`, posts.length === want, `posts ${posts.length}`);
+  }
 
   if (w >= 1280) {
     await scrolled(page, 0);
@@ -532,7 +558,6 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
   const page = await context.newPage();
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  await page.waitForFunction(() => document.documentElement.classList.contains('warp'));
   await settled(page);
   const room = await page.evaluate(() => {
     const place = document.querySelector('.tile-alarm .place').getBoundingClientRect();
@@ -550,6 +575,106 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
     const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), open: document.querySelector('.nokia-note').hasAttribute('data-open'), flag: !document.querySelector('.word-note').hidden }));
     check(`${w} pressing the matterhorn while the Nokia note is open closes the Nokia`, open && after.flag && after.pressed === 'false' && !after.open, JSON.stringify({ open, ...after }));
   }
+  await context.close();
+}
+
+for (const dpr of [1, 2]) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const bottom = await page.evaluate(() => document.querySelector('.nav').getBoundingClientRect().bottom);
+  const shot = await page.screenshot({ clip: { x: 290, y: bottom - 4, width: 570, height: 10 } });
+  const step = await page.evaluate(async (data) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
+    const light = (x, y) => { const i = (y * bmp.width + x) * 4; return px[i] + px[i + 1] + px[i + 2]; };
+    const rows = [];
+    for (let x = 0; x < bmp.width; x++) {
+      const col = Array.from({ length: bmp.height }, (_, y) => light(x, y));
+      const half = (Math.min(...col) + Math.max(...col)) / 2;
+      rows.push(col.findIndex((v) => v < half));
+    }
+    return Math.max(...rows) - Math.min(...rows);
+  }, [...shot]);
+  check(`1440 dpr ${dpr} the nav's bottom line is straight from 290 to 860, no step`, step === 0, `${step} device px`);
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 500 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  let seen = 0;
+  for (const sel of ['.hero button[type=submit]', '.hero .see-alarm', '.nav-join', '.start', '.join-now', '.ring-btn', '.glossy.song']) {
+    const pill = page.locator(sel).first();
+    const box = await pill.boundingBox();
+    if (!box) continue;
+    seen++;
+    await pill.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await scrolled(page);
+    await page.waitForFunction((el) => !el.closest('.reveal') || el.closest('.reveal').classList.contains('in'), await pill.elementHandle());
+    await settled(page);
+    const tall = await pill.evaluate((el) => el.getBoundingClientRect().height);
+    const text = await pill.evaluate((el) => getComputedStyle(el).color);
+    const shot = await pill.screenshot();
+    const worst = await page.evaluate(async ([data, text]) => {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const g = c.getContext('2d');
+      g.drawImage(bmp, 0, 0);
+      const lum = ([r, gr, b]) => [r, gr, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const fg = lum(text.match(/\d+/g).slice(0, 3).map(Number));
+      let low = 99;
+      for (const x of [10, bmp.width - 10]) {
+        const px = g.getImageData(x, Math.floor(bmp.height / 2), 1, 1).data;
+        const bg = lum([px[0], px[1], px[2]]);
+        low = Math.min(low, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05));
+      }
+      return low;
+    }, [[...shot], text]);
+    const want = await page.evaluate(() => (matchMedia('(pointer: coarse)').matches ? 44 : 40));
+    check(`${w} the pill ${sel} is ${want}px tall, 44 on a touch screen`, tall === want, `${tall}px`);
+    check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
+  }
+  check(`${w} the pill check saw the pills`, seen === 7, `${seen}`);
+  await context.close();
+}
+
+for (const [w, h] of [[812, 375], [667, 375]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const fit = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    const bar = box('.taskbar').top;
+    const inside = (q) => { const r = box(q); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= bar; };
+    return { email: inside('#email'), join: inside('.hero button[type=submit]'), sideways: document.documentElement.scrollWidth > innerWidth, bar, emailBottom: box('#email').bottom, joinBottom: box('.hero button[type=submit]').bottom };
+  });
+  check(`${w}x${h} the email box and the join pill sit fully above the taskbar on the first screen`, fit.email && fit.join, JSON.stringify(fit));
+  check(`${w}x${h} no sideways scroll`, !fit.sideways);
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.waitForFunction(() => document.querySelectorAll('canvas.toy').length === 4, null, { timeout: 30000 });
+  await settled(page);
+  const tops = () => page.evaluate(() => [...document.querySelectorAll('.toy')].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().top + scrollY)));
+  const fresh = await tops();
+  await page.setViewportSize({ width: 1000, height: 900 });
+  for (const height of [880, 860, 840, 820, 800]) await page.setViewportSize({ width: 1000, height });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await settled(page);
+  const back = await tops();
+  check('1440 desk toys are where a fresh load put them after a resize to 1000 and five small height changes', fresh.length === 4 && back.every((top, i) => Math.abs(top - fresh[i]) <= 1), `${fresh} then ${back}`);
   await context.close();
 }
 

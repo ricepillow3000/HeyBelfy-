@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { noPills } from './css.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
@@ -8,16 +9,16 @@ const css = read('style.css');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
 test('no rounded corners anywhere except the glossy pill buttons, the taskbar capsules, the hero panel curve, and the bubble tail and speech parts', () => {
-  const round = ['\.glossy(::before|::after)?', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.logo-body', '\.rim,\.gloss,\.fizz', '\.shadow', '\.glow', '\.dent', '\.ground', '\.crt::after'];
+  const round = ['\.glossy', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.logo-body', '\.rim,\.gloss,\.fizz', '\.shadow', '\.glow', '\.dent', '\.ground', '\.crt::after'];
   const rest = round.reduce((text, sel) => text.replace(new RegExp(String.raw`(^|})\s*${sel}\{[^}]*\}`, 'gm'), '$1'), css);
   const radii = [...rest.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills and the round bubble Belfy lives in are round)');
 });
 
-test('only the logo colors: the page uses the nine colors measured from the Instagram logo', () => {
+test('only the logo colors: the page uses the nine colors measured from the Instagram logo (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
   const brand = { '120c9e': '18,12,158', '23207a': '35,32,122', '6086f2': '96,134,242', '4956d7': '73,86,215', '87a0ff': '135,160,255', cfe2fa: '207,226,250', ff9db8: '255,157,184', '141c33': '20,28,51', ffffff: '255,255,255' };
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<svg class="toy [\s\S]*?<\/svg>/g, '');
-  for (const [file, text] of [['style.css', css], ['index.html', page]]) {
+  for (const [file, text] of [['style.css', noPills(css)], ['index.html', page]]) {
     const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
     assert.deepEqual(hexes.filter((h) => !(h in brand)), [], `${file}: use only the nine logo colors`);
     const rgbs = [...text.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
@@ -52,7 +53,7 @@ test('title bars are deep indigo with the name on the left and the three buttons
 test('a taskbar with a start button, window buttons and a clock', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)?.[0] ?? '';
   assert.ok(bar, 'add <nav class="taskbar">');
-  assert.match(bar, /class="bevel start"/, 'add a start button');
+  assert.match(bar, /class="glossy start"/, 'add a start button');
   assert.ok((bar.match(/href="#/g) || []).length >= 4, 'add buttons that jump to the windows');
   assert.match(bar, /class="tray-clock"/, 'add a clock in the corner');
   assert.match(bar, /<time class="tray-clock" datetime="07:00">7:00 AM<\/time>/, 'the clock shows the 7:00 AM alarm time, no ticking timer');
@@ -60,7 +61,7 @@ test('a taskbar with a start button, window buttons and a clock', () => {
 
 test('boxes look pressed in, buttons sink when you press them', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
-  assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little, the way heyclicky does');
+  assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
   assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
 });
 

@@ -99,7 +99,7 @@ const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
 test('the menu sits right after the start button, so Tab walks straight into it when it is open, and nothing focusable sits between them', () => {
   const afterStart = bar.slice(bar.indexOf('</button>') + '</button>'.length).trimStart();
   assert.match(afterStart, /^<div class="start-menu" id="start-menu" role="group"[^>]*hidden>/);
-  assert.match(html, /<button class="bevel start" type="button" aria-expanded="false" aria-controls="start-menu">/);
+  assert.match(html, /<button class="glossy start" type="button" aria-expanded="false" aria-controls="start-menu">/);
 });
 
 test('the menu lists the four parts with their plain names, and each one points at a real heading on the page', () => {

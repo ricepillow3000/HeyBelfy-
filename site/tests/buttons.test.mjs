@@ -4,7 +4,6 @@ import { html, css, motion, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn, strays, smooth } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
-const PILLS = ['join the waitlist', 'see the alarm', 'my profile song'];
 const clean = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').replace(/&#9654;/, '').replace(/\s+/g, ' ').trim();
 
 const everything = () => {
@@ -32,11 +31,10 @@ const isButton = (t) =>
   inNav(t, 'start-menu') ||
   (inNav(t, 'taskbar') && !t.cls.includes('download'));
 
-test('exactly three kinds of button are heyclicky pills, the join (hero and last band), see the alarm and my profile song (by the signature), and nothing else wears the pill class', () => {
+test('eight buttons wear the one pill class: nav join, hero join and see the alarm, ring the alarm, my profile song, the last join, taskbar start and join, and nothing else', () => {
   const pills = everything().filter((t) => t.cls.includes('glossy'));
-  assert.deepEqual(pills.map((t) => t.text), [...PILLS, 'join the waitlist']);
-  assert.deepEqual([...new Set(pills.map((t) => t.text))], PILLS);
-  assert.equal((html.match(/\bglossy\b/g) || []).length, 4, 'the word appears only on the four pills: join twice, see the alarm, my profile song');
+  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'my profile song', 'join the waitlist', 'start', 'join']);
+  assert.equal((html.match(/\bglossy\b/g) || []).length, 8);
 });
 
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
@@ -98,13 +96,13 @@ test('bevels never get a pill radius, a shine, a drop shadow or a hover glow, so
   assert.doesNotMatch(css, /\.bevel[^{]*:hover\s*\{[^}]*(box-shadow|background)/);
 });
 
-test('the three pills are one family: a full capsule with the shine strip inside, pink join, light blue see the alarm and profile song, their exact numbers pinned in crt-pills', () => {
+test('the pills are one family: a full capsule, aqua on the joins, the same plain pill for see the alarm and the song', () => {
   assert.equal(declared('.glossy')['border-radius'], '999px');
-  assert.equal(declared('.glossy.button-soft').background, undefined, 'see the alarm is the plain light pill');
+  assert.equal(declared('.glossy.button-soft').background, undefined, 'see the alarm is the plain pill');
   assert.match(html, /<button class="glossy song" type="button">/);
-  assert.match(declared('.glossy.button-main').background, /^linear-gradient\(color-mix\(in srgb,var\(--pink\) 25%,var\(--white\)\) 0%/, 'the join pill is the pink one');
-  assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 2, 'the join pill is the submit button of both forms');
-  assert.match(html, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
+  assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)', 'the join pill is the aqua one');
+  assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 2, 'the join pill is the submit button of both forms');
+  assert.match(html, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
 });
 
 test('the song pill is the same light blue pill as see the alarm: it has no look of its own', () => {
@@ -117,8 +115,8 @@ test('gradients are fenced: none on any bevel button, only windows, title bars, 
   assert.doesNotMatch(css, /--bands-/);
 });
 
-test('a pill presses to .97 in .12s and fades to .8 on hover, a bevel presses to .97 in .12s, with motion allowed only, and hover only on mouse devices', () => {
-  assert.equal(declared('.glossy:active').transform, 'scale(.97)');
+test('a pill presses to .97 in .12s and dims to .8 on hover, a bevel presses to .97 in .12s, with motion allowed only, and hover only on mouse devices', () => {
+  assert.equal(declared('.glossy:active', motion).transform, 'scale(.97)');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.scale, '.97', 'the bevel press uses the separate scale property, so a dragged piece keeps its translate while held');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.transform, undefined, 'a held bevel never replaces its transform');
   const spring = declared(':root')['--spring'];
@@ -160,27 +158,15 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
     }
   }
   assert.ok(looked >= 8, `${looked} sizes looked at`);
-  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, rem < 48 ? '2.75rem' : '2.5rem', `${rem}rem: heyclicky's 40px on a laptop and tablet, 44px on a phone`);
-  const hit = declared('.pill-hit');
-  assert.ok(40 - 2 + 2 * Math.abs(parseFloat(hit.top)) >= 44 && Math.abs(parseFloat(hit.top)) === Math.abs(parseFloat(hit.bottom)), 'an invisible strip above and below the pill makes the tap area at least 44px tall');
-  assert.equal(hit.background, undefined, 'and it draws nothing');
-  assert.equal(hit['pointer-events'], undefined, 'it takes the tap'); 
+  for (const rem of [23.4, 48, 90]) assert.equal(declared('.glossy', blocks(css, '@media (pointer:coarse)').join('\n')).height, '2.75rem', `${rem}rem: 44px on a touch screen at every width`);
 });
 
 test('the start button wears a small pink pixel star, never a pixel Belfy', () => {
-  const start = html.match(/<button class="bevel start"[\s\S]*?<\/button>/)[0];
+  const start = html.match(/<button class="glossy start"[\s\S]*?<\/button>/)[0];
   assert.match(start, /<svg class="pixel" viewBox="0 0 7 7"/);
   assert.match(start, /fill="#FF9DB8"/);
   assert.doesNotMatch(start, /fill="#141C33"|<rect/, 'the old pixel seal drew itself from many dark and white squares');
   assert.match(start, /<span>start<\/span>/);
-});
-
-test('a white shine strip sits inside the top of every pill, 12px tall, 3px down, 12px in from each side, never over the label', () => {
-  const s = declared('.pill-shine');
-  assert.deepEqual([s.top, s.left, s.right, s.height, s['border-radius'], s['pointer-events']], ['3px', '12px', '12px', '12px', '999px', 'none']);
-  assert.ok(parseInt(s['z-index']) < 0, 'under the words');
-  assert.equal((html.match(/class="pill-hit"/g) || []).length, 4, 'every pill has its invisible hit strip');
-  assert.equal((html.match(/class="pill-shine"/g) || []).length, 4, 'one in each pill: two join, see the alarm and my profile song');
 });
 
 test('the shine and the bands never mix a smooth blend: a mutated smooth stop is caught', () => {

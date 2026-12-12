@@ -27,7 +27,7 @@ test('no pink dots, pills or loose bordered boxes: only the cards and the polaro
   assert.doesNotMatch(rule('.concept-label'), /background/, 'the Concept line is plain text, not a pill');
   const bordered = rulesIn().filter((r) => /^1px/.test(r.decls.border ?? ''));
   assert.deepEqual(bordered.map((r) => r.sels.join()).sort(), ['.glossy'], 'a 1px border only on the pills, which carry heyclicky\'s 1px outline');
-  for (const r of bordered) assert.equal(r.decls.border, '1px solid var(--deep)', 'always the crisp deep indigo line');
+  for (const r of bordered) assert.equal(r.decls.border, '1px solid rgb(98,98,98)', 'always the same grey line');
   assert.doesNotMatch(html, /class="cards"/, 'the four ways are a plain list, not cards');
   assert.doesNotMatch(css, /(^|[\s,}])[\w.-]*\s*li\b[^{]*\{[^}]*(border|box-shadow|background)/, 'list items stay plain: no border, shadow or background');
 });
@@ -52,8 +52,8 @@ test('no dead # links', () => {
   assert.doesNotMatch(html, /href="#"/, 'remove links that go nowhere until the real ones are confirmed');
 });
 
-test('pills press down to .97 and hover only on mouse devices', () => {
-  assert.match(css, /\.glossy:active\{transform:scale\(\.97\)\}/, 'a pressed pill shrinks a little, like heyclicky');
+test('pills press to .97 and hover only on mouse devices', () => {
+  assert.match(css, /[.]glossy:active[{]transform:scale[(][.]97[)][}]/, 'a pressed pill shrinks a little, only when motion is allowed');
   assert.match(css, /@media\s*\(hover:\s*hover\)[^{]*\{\s*\.glossy(:not\(:disabled\))?:hover/, 'put .glossy:hover inside @media (hover:hover)');
   for (const [, sel, body] of css.matchAll(/(\.glossy[\w-]*(?::not\([^)]*\))?:hover[^{]*)\{([^}]*)\}/g)) {
     if (/transform/.test(body)) assert.match(sel, /:not\(:active\)/, `${sel}: add :not(:active) so the hover lift never beats the .97 press`);

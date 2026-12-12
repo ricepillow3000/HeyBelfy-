@@ -5,9 +5,9 @@ import { resolve, ratio, lum } from './colour.mjs';
 import { GLASS, strays } from './css.mjs';
 
 const split = (value) => value.match(/^linear-gradient\((color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)) 50%,(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)) 50%\)$/);
-const PLACES = ['.window-bar', '.taskbar', '.start'];
+const PLACES = ['.window-bar', '.taskbar'];
 
-test('the XP gloss is a glassy top: title bars, the taskbar and the start button are a lighter top half over a deeper bottom half with a sharp line between, in logo colours only', () => {
+test('the XP gloss is a glassy top: title bars and the taskbar are a lighter top half over a deeper bottom half with a sharp line between, in logo colours only', () => {
   for (const sel of PLACES) {
     const parts = split(declared(sel).background ?? '');
     assert.ok(parts, `${sel} has a two tone glass gradient`);
@@ -17,16 +17,16 @@ test('the XP gloss is a glassy top: title bars, the taskbar and the start button
   }
 });
 
-test('words on the glass hold 4.5 to 1 on both halves: white on the title bars and the taskbar, ink on the start button', () => {
-  for (const [sel, text] of [['.window-bar', 'var(--white)'], ['.taskbar', 'var(--white)'], ['.start', 'var(--ink)']]) {
+test('words on the glass hold 4.5 to 1 on both halves: white on the title bars and the taskbar', () => {
+  for (const [sel, text] of [['.window-bar', 'var(--white)'], ['.taskbar', 'var(--white)']]) {
     const parts = split(declared(sel).background);
     for (const face of [parts[1], parts[2]]) assert.ok(ratio(resolve(text), resolve(face)) >= 4.5, `${sel}: ${text} on ${face}`);
   }
 });
 
-test('the gradient fence stays tight: windows, title bars, the taskbar, the bubble rim and the start button, nothing else, and the buttons stay square', () => {
-  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar', '.start']);
+test('the gradient fence stays tight: windows, title bars, the taskbar, the bubble rim and the pills, nothing else, and the bevels stay square', () => {
+  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
   assert.deepEqual(strays(), []);
-  for (const sel of ['.start', '.bevel']) assert.equal(declared(sel)['border-radius'] ?? '0', '0', `${sel} is square`);
+  assert.equal(declared('.bevel')['border-radius'], '0', 'bevels are square');
   assert.equal(/gradient/.test(declared('.bevel').background ?? ''), false, 'ordinary bevel buttons stay flat');
 });

@@ -22,11 +22,10 @@ test('every link in the bar points at a part of the page that exists', () => {
   for (const [, id] of header.matchAll(/href="#([^"]+)"/g)) assert.match(html, new RegExp(`\\sid="${id}"`), `#${id}`);
 });
 
-test('the join in the bar is a Win98 bevel, so the page keeps exactly three pill kinds: join the waitlist, see the alarm, my profile song', () => {
-  assert.match(header, /<a class="bevel nav-join" href="#email">join<\/a>/);
-  assert.doesNotMatch(header, /glossy/);
+test('the join in the bar is a pill like every other button, and the page has exactly these pill kinds', () => {
+  assert.match(header, /<a class="glossy nav-join" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   const kinds = new Set([...html.matchAll(/class="glossy ([^"]*)"/g)].map((m) => m[1].split(/\s+/).filter((c) => c !== 'button').join(' ')));
-  assert.deepEqual([...kinds].sort(), ['button-main', 'button-soft see-alarm', 'song']);
+  assert.deepEqual([...kinds].sort(), ['button-main', 'button-soft see-alarm', 'join-now', 'nav-join', 'ring-btn', 'song', 'start']);
 });
 
 test('the bar uses the bubble letter wordmark, smaller, with no seal on it, and the page keeps one Belfy', () => {

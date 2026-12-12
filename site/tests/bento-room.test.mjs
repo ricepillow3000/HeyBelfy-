@@ -32,12 +32,9 @@ test('the grid has room to breathe and no holes: a wide gap, a roomy card, and t
   assert.equal(declaredAt('.tile-wide', 23.4)['grid-column'], undefined, 'one column on a phone');
 });
 
-test('ringing the alarm is easy to find and loud to see: a big pink bevel button, and while it rings the digits flash, the bubbles pop and the clock shakes', () => {
+test('ringing the alarm is easy to find and loud to see: a big pill button, and while it rings the digits flash, the bubbles pop and the clock shakes', () => {
   const btn = declared('.ring-btn');
-  assert.equal(btn.background, 'var(--pink)');
-  assert.equal(btn['font-weight'], '700');
-  assert.ok(px(btn['min-height']) >= 48);
-  assert.equal(declared('.bevel')['border-radius'], '0', 'still a square Win98 bevel');
+  assert.equal(declared('.glossy')['border-radius'], '999px', 'a pill like every other button');
   const clock = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
   assert.match(clock.decls.animation, /flash \.6s steps\(1\)/, 'the digits flash');
   assert.match(clock.decls.animation, /shake \.6s steps\(1\)/, 'and the 7:00 shakes');

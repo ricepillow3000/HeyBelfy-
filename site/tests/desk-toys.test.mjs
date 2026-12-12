@@ -14,18 +14,14 @@ test('no AI looking aero art anywhere', () => {
   assert.doesNotMatch(css, /aero/, 'remove the aero styles');
 });
 
-test('glossy pills like heyclicky, built from their measured numbers with our own colours, without their image or code', () => {
+test('glossy pills built from numbers only, without any outside image or code', () => {
   const b = rule('.glossy');
   assert.match(b, /border-radius:\s*999px/, 'pill shape');
-  assert.match(b, /box-shadow:\s*0 10px 24px rgba\(20,28,51,\.12\)/, 'the soft lift');
-  const shine = rule('.pill-shine');
-  assert.match(shine, /border-radius:\s*999px/, 'the shine is a pill too');
-  assert.match(shine, /pointer-events:\s*none/);
-  assert.match(rule('.glossy.button-main'), /background:\s*linear-gradient\(color-mix\(in srgb,var\(--pink\) 25%/, 'the join pill is pink');
-  assert.match(rule('.glossy'), /z-index:\s*0/, 'z-index:0 on .glossy keeps the layers inside the pill');
-  assert.doesNotMatch(css, /\.(button|glossy)(-main)?:hover\s*\{/, 'hover with :not(:disabled) so a sending button stays still');
-  assert.doesNotMatch(css, /btn-gloss|heyclicky\.com/, 'nothing taken from heyclicky');
-  assert.match(rule('.glossy'), /gradient\(/, 'the multi stop gloss is on the pills');
+  assert.match(b, /box-shadow:\s*0 10px 24px rgba[(]0,0,0,[.]12[)]/, 'the soft lift');
+  assert.match(rule('.glossy.button-main,.glossy.nav-join,.glossy.join-now'), /border-color:\s*rgb[(]34,24,152[)]/, 'the joins are the aqua pill');
+  assert.doesNotMatch(css, /[.](button|glossy)(-main)?:hover\s*[{]/, 'hover with :not(:disabled) so a sending button stays still');
+  assert.doesNotMatch(css, /btn-gloss|heyclicky\.com/, 'nothing taken from anyone else');
+  assert.match(rule('.glossy'), /gradient[(]/, 'a white to light grey gloss on the pills');
 });
 
 test('a retro pixel cursor, with a pointing hand on links', () => {
@@ -73,7 +69,7 @@ test('the browser never starts its own picture drag on a clipping photo, so the 
 });
 
 test('a clipping hops when pressed: the hop is not overridden by its fade-in, and a toy has a ring and 44px of target', () => {
-  assert.match(css, /\.stick\.hop\{animation:hop \.45s steps\(4,start\)\}/, 'the hop beats the stick-on fade');
+  assert.match(css, /[.]stick[.]hop[{]animation:stick-on [^}]*,hop [.]45s steps[(]4,start[)][}]/, 'the hop runs beside the fade-in, never in place of it');
   assert.match(css, /\.toy:focus-visible\{outline:3px solid var\(--ink\)/, 'a toy shows a ring');
   assert.match(js, /\}, \[stick\]\);/, 'the clipping player wakes on its stick, since its canvas takes no pointer');
 });

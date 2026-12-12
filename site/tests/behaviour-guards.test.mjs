@@ -167,6 +167,17 @@ test('C4: a Rive canvas pauses when it leaves the screen and plays when it comes
   assert.equal(piece.paused, false, 'back on screen means playing');
 });
 
+test('C4: a canvas that went to sleep after an idle hold wakes when the press ends, by release, cancel or a lost capture, so a held trash lid closes without a move', () => {
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    const { piece, view } = riveBoot();
+    view(true);
+    for (const fn of piece.heard.advance) fn({ data: 3 });
+    assert.equal(piece.paused, true, 'idle for 2.5 seconds puts it to sleep');
+    piece.o.canvas.fire(type, { pointerId: 1 });
+    assert.equal(piece.paused, false, `${type} wakes it`);
+  }
+});
+
 test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen, and plays when the tab is back', () => {
   const { env, piece, view } = riveBoot();
   view(true);

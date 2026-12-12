@@ -46,7 +46,7 @@ test('with reduced motion pressing ring the alarm sits Belfy at the pillow at on
 test('a clipping dropped on the words is moved to the nearest free spot, and the words it keeps clear are the letter, the byline, headings, inputs and pills', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
-  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', '.glossy', '.nokia', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
+  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.nav-join', '.nokia', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
   const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
   const stick = node({
     style: { inset: '', getPropertyValue: () => '', setProperty() {} }, offsetWidth: 100, offsetHeight: 80, popover: null, showPopover() {}, setPointerCapture() {}, querySelector: () => null, getAnimations: () => [],
@@ -106,6 +106,28 @@ test('the drop clamp measures the drawn art, the big canvas inside the clipping,
 function require_protect() {
   return PROTECT_SELECTORS;
 }
+
+test('dropping the matterhorn while its wobble still runs still starts the drop feedback, which only waits for its own puff', () => {
+  const mountain = node({ moved: true, getAnimations: () => [anim('wobble')], setAttribute() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 80, bottom: 90, width: 80, height: 90 }), closest: () => null });
+  boot({ pieces: { '.mountain': mountain } });
+  mountain.fire('pointerup', {});
+  assert.equal(mountain.classList.contains('dropped'), true, 'the puff starts although wobble is running');
+});
+
+test('narrowing the window pulls a dragged matterhorn back on screen, so a piece dragged to the right edge of a wide desk can still be reached on a phone', () => {
+  const store = { '--dx': '1164px', '--dy': '0px' };
+  const hero = { getBoundingClientRect: () => rectOf(0, 0, 1440, 700) };
+  const mountain = node({
+    style: { getPropertyValue: (k) => store[k] ?? '', setProperty: (k, v) => { store[k] = v; } },
+    getBoundingClientRect: () => { const left = 100 + parseFloat(store['--dx']); return rectOf(left, 200, left + 80, 290); },
+    setAttribute() {}, getAnimations: () => [], getClientRects: () => [{}], closest: () => hero,
+  });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.mountain, .float': [mountain] } });
+  env.sandbox.document.documentElement.clientWidth = 375;
+  for (const fn of env.windowEvents.resize ?? []) fn({});
+  const right = 100 + parseFloat(store['--dx']) + 80;
+  assert.ok(right <= 375, `the matterhorn ends at ${right}, past the 375px screen`);
+});
 
 test('a mouse drag of the matterhorn never hops it afterwards, and the next plain press does', () => {
   const mountain = node({ moved: true, getAnimations: () => [], setAttribute() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 80, bottom: 90, width: 80, height: 90 }), closest: () => null });
@@ -168,6 +190,51 @@ test('the drop clamp deals with the biggest overlap first, so a small word insid
   assert.equal(stick.style.inset, '192px auto auto 400px');
 });
 
+test('a drop between two blocks of words that push it into each other still ends clear of both, because the free spot is searched for, not walked to', () => {
+  const stick = stickNode({ getBoundingClientRect() { const m = /^(-?[\d.]+)px auto auto (-?[\d.]+)px$/.exec(this.style.inset); return m ? rectOf(+m[2], +m[1], +m[2] + 100, +m[1] + 80) : rectOf(400, 300, 500, 380); } });
+  const boxes = [frame(380, 280, 320, 320), frame(0, 150, 1440, 120)];
+  boot({ lists: { 'img.clip': [node({ parentElement: stick })], [PROTECT_SELECTORS]: boxes } });
+  stick.fire('pointerdown', { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 450, clientY: 340 });
+  stick.fire('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 470, clientY: 340 });
+  stick.fire('pointerup', { pointerId: 1 });
+  const art = stick.getBoundingClientRect();
+  for (const [left, top, width, height] of [[380, 280, 320, 320], [0, 150, 1440, 120]]) {
+    const hit = art.right > left - 8 && art.left < left + width + 8 && art.bottom > top - 8 && art.top < top + height + 8;
+    assert.equal(hit, false, `the art ${art.left},${art.top} to ${art.right},${art.bottom} overlaps the words at ${left},${top}`);
+  }
+});
+
+test('taking the hop off a clipping never replays its entrance: the hop rule keeps the entrance in its list, so no pop is running when the drop is measured', async () => {
+  const { motion } = await import('./source.mjs');
+  const { declared } = await import('./css.mjs');
+  const enter = declared('.stick', motion).animation;
+  assert.equal(declared('.stick.hop', motion).animation, `${enter},hop .45s steps(4,start)`);
+});
+
+test('a hidden toy never moves when the window is resized: it measures as zeros, and clamping zeros would push it down by the top of the desk', () => {
+  const store = { '--dx': '0px', '--dy': '0px' };
+  const toy = node({
+    style: { getPropertyValue: (k) => store[k] ?? '', setProperty: (k, v) => { store[k] = v; } },
+    getBoundingClientRect: () => rectOf(0, 0, 0, 0), getClientRects: () => [], setAttribute() {}, getAnimations: () => [],
+    closest: () => ({ getBoundingClientRect: () => rectOf(0, 64, 1440, 700) }),
+  });
+  const env = boot({ lists: { '.mountain, .float': [toy] } });
+  for (let i = 0; i < 5; i++) for (const fn of env.windowEvents.resize ?? []) fn({});
+  assert.deepEqual([store['--dx'], store['--dy']], ['0px', '0px']);
+});
+
+test('a clipping that has to sit flush against the words lands exactly flush even when the sums come out a hair over, because the overlap check allows half a pixel', () => {
+  const scrollX = 300 - 8 - 182.4416095927265;
+  const left = 452.3099378620153 - 100;
+  const stick = stickNode({ getBoundingClientRect() { const m = /^(-?[\d.]+)px auto auto (-?[\d.]+)px$/.exec(this.style.inset); const x = m ? +m[2] - scrollX : left; return rectOf(x, 300, x + 100, 380); } });
+  boot({ extra: { scrollX }, lists: { 'img.clip': [node({ parentElement: stick })], [PROTECT_SELECTORS]: [frame(300, 0, 1000, 2000)] } });
+  stick.fire('pointerdown', { button: 0, pointerId: 1, pointerType: 'mouse', clientX: left + 50, clientY: 340 });
+  stick.fire('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: left + 60, clientY: 340 });
+  stick.fire('pointerup', { pointerId: 1 });
+  const art = stick.getBoundingClientRect();
+  assert.ok(Math.abs(art.right - 182.4416095927265) < 1e-6, `the art ends at ${art.right}, not flush at 182.44`);
+});
+
 test('a key move off the words never jumps it, and a key move while it already touches the words leaves it where the key put it', () => {
   const free = stickNode({ getBoundingClientRect: () => rectOf(400, 300, 500, 380) });
   boot({ lists: { 'img.clip': [node({ parentElement: free })], [PROTECT_SELECTORS]: [frame(900, 100, 300, 300)] } });
@@ -212,7 +279,8 @@ test('a hidden protected element has no box, so it never pushes a clipping dropp
 });
 
 test('the protected list names every kind of thing a clipping must not cover, written out here and not read back from the app', () => {
-  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, .glossy, .tile-copy p, .privacy, .nokia, .mountain');
+  assert.doesNotMatch(PROTECT_SELECTORS, /(^|, )[.]glossy/, 'the fixed taskbar pills are never a no-drop zone on the page');
+  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .tile-copy p, .privacy, .nokia, .mountain');
 });
 
 test('a small protected piece, narrower than 100px, still pushes a clipping away', () => {

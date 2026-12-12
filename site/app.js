@@ -156,20 +156,18 @@ const place = (win, [dx0, dy0], [ddx, ddy], box, desk, clear = () => true) => {
   win.style.setProperty('--dy', `${spot[1]}px`);
 };
 
-const point = (e) => (bend && !redirected.has(e) ? drawnAt(e.clientX, e.clientY) : [e.clientX, e.clientY]);
-
 const drag = (win, clear) => {
   win.addEventListener('pointerdown', (down) => {
     if (down.button !== 0) return;
     const from = offset(win);
     const box = win.getBoundingClientRect();
     const desk = win.closest('.hero').getBoundingClientRect();
-    const start = point(down);
+    const start = [down.clientX, down.clientY];
     win.setPointerCapture(down.pointerId);
     win.classList.add('lifted');
     win.moved = false;
     const move = (e) => {
-      const [x, y] = point(e);
+      const [x, y] = [e.clientX, e.clientY];
       win.moved ||= Math.hypot(x - start[0], y - start[1]) > 4;
       place(win, from, [x - start[0], y - start[1]], box, desk, clear);
     };
@@ -256,7 +254,7 @@ mountain.addEventListener('click', (e) => {
   slotNote('matter', sticker.querySelector('span').textContent);
 });
 mountain.addEventListener('pointerup', () => {
-  if (mountain.moved) pulse(mountain, 'dropped');
+  if (mountain.moved) pulse(mountain, 'dropped', 'puff');
 });
 sticker.addEventListener('click', (e) => { if (e.target.closest('button')) sticker.hidden = true; });
 
@@ -357,7 +355,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, .glossy, .tile-copy p, .privacy, .nokia, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .tile-copy p, .privacy, .nokia, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -374,15 +372,16 @@ const hitOf = (stick) => {
   return [box, hit];
 };
 const awayFromText = (stick) => {
-  for (let pass = 0; pass < 12; pass++) {
-    const [box, hit] = hitOf(stick);
-    if (!hit) return;
-    const [x, y] = centre(stick);
-    const inside = ([dx, dy]) => box.left + dx >= 0 && box.right + dx <= page.clientWidth && box.top + scrollY + dy >= 0 && box.bottom + scrollY + dy <= page.scrollHeight;
-    const ways = [[-(box.right - hit.left), 0], [hit.right - box.left, 0], [0, -(box.bottom - hit.top)], [0, hit.bottom - box.top]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
-    const push = ways.find(inside) ?? ways[0];
-    lay(stick, x + push[0], y + push[1]);
-  }
+  const art = (stick.querySelector('canvas') ?? stick).getBoundingClientRect();
+  const boxes = [...document.querySelectorAll(PROTECT)].filter((el) => el.offsetWidth).map(layoutBox);
+  const free = (dx, dy) => art.left + dx >= 0 && art.right + dx <= page.clientWidth && art.top + scrollY + dy >= 0 && art.bottom + scrollY + dy <= page.scrollHeight
+    && !boxes.some((t) => art.right + dx > t.left + 0.5 && art.left + dx < t.right - 0.5 && art.bottom + dy > t.top + 0.5 && art.top + dy < t.bottom - 0.5);
+  const xs = [0, -art.left, page.clientWidth - art.right, ...boxes.flatMap((t) => [t.left - art.right, t.right - art.left])];
+  const ys = [0, -art.top - scrollY, page.scrollHeight - scrollY - art.bottom, ...boxes.flatMap((t) => [t.top - art.bottom, t.bottom - art.top])];
+  const [dx, dy] = xs.flatMap((x) => ys.map((y) => [x, y])).filter(([x, y]) => free(x, y)).sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]))[0] ?? [0, 0];
+  if (!dx && !dy) return;
+  const [x, y] = centre(stick);
+  lay(stick, x + dx, y + dy);
 };
 const grab = (stick) => {
   let rig = null;
@@ -418,12 +417,12 @@ const grab = (stick) => {
   stick.addEventListener('pointerdown', (down) => {
     if (down.button || hold) return;
     stick.setPointerCapture(down.pointerId);
-    hold = { id: down.pointerId, at: down, start: point(down), drag: null };
+    hold = { id: down.pointerId, at: down, start: [down.clientX, down.clientY], drag: null };
   });
   stick.addEventListener('pointermove', (e) => {
     if (!hold || e.pointerId !== hold.id) return;
     hold.at = e;
-    const [x, y] = point(e);
+    const [x, y] = [e.clientX, e.clientY];
     if (hold.drag) lay(stick, e.clientX + scrollX - hold.drag[0], e.clientY + scrollY - hold.drag[1]);
     else if (Math.hypot(x - hold.start[0], y - hold.start[1]) >= 8 && (e.pointerType !== 'touch' || Math.abs(x - hold.start[0]) >= Math.abs(y - hold.start[1]))) {
       if (!rig || ripped) lift(e);
@@ -464,75 +463,17 @@ const grab = (stick) => {
 const clips = [...document.querySelectorAll('img.clip')].map((clip) => [clip, grab(clip.parentElement)]);
 addEventListener('resize', () => {
   for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) lay(stick, ...centre(stick));
+  for (const piece of document.querySelectorAll('.mountain, .float')) {
+    if (!piece.getClientRects().length) continue;
+    const box = piece.getBoundingClientRect();
+    const desk = piece.closest('.hero').getBoundingClientRect();
+    const [dx, dy] = offset(piece);
+    piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
+    piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
+  }
 });
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let bend = null;
-if (matchMedia('(prefers-reduced-motion: no-preference)').matches && globalThis.CSS?.supports('backdrop-filter', 'url(#barrel)')) {
-  const glass = document.querySelector('.crt');
-  const map = document.querySelector('#barrel feImage');
-  const shift = document.querySelector('#barrel feDisplacementMap');
-  new ResizeObserver(() => {
-    if (still.matches) return;
-    const { width, height } = glass.getBoundingClientRect();
-    const scale = Math.round(Math.min(48, 18 + Math.max(0, width - 375) * 30 / 1065));
-    map.setAttribute('width', width);
-    map.setAttribute('height', height);
-    shift.setAttribute('scale', scale);
-    bend = { width, height, scale };
-    page.classList.add('warp');
-  }).observe(glass);
-  still.addEventListener('change', () => {
-    if (!still.matches) return;
-    bend = null;
-    page.classList.remove('warp');
-  });
-}
-const drawnAt = (x, y) => {
-  const nx = x / bend.width * 2 - 1;
-  const ny = y / bend.height * 2 - 1;
-  const t = Math.max(0, (Math.hypot(nx, ny) / Math.SQRT2 - 0.62) / 0.38);
-  const grow = t * t * (3 - 2 * t) * bend.scale / 2;
-  return [x - nx * grow, y - ny * grow];
-};
-const redirected = new WeakSet();
-let pressed = null;
-let pressedBox = null;
-let dropped = false;
-for (const type of ['pointercancel', 'keydown', 'contextmenu', 'wheel']) document.addEventListener(type, () => { dropped ||= pressed !== null; pressed = null; }, true);
-for (const type of ['pointerdown', 'pointerup', 'click']) {
-  document.addEventListener(type, (e) => {
-    if (type === 'pointerdown') dropped = false;
-    const skip = !bend || e.button || redirected.has(e) || (type === 'click' && (dropped || !e.pointerType || (e.detail === 0 && !pressed)));
-    if (skip) {
-      if (type === 'click' && !redirected.has(e)) {
-        pressed = null;
-        dropped = false;
-      }
-      return;
-    }
-    const [x, y] = drawnAt(e.clientX, e.clientY);
-    const under = document.elementFromPoint(x, y);
-    const inside = pressedBox && x >= pressedBox.left && x <= pressedBox.right && y >= pressedBox.top && y <= pressedBox.bottom;
-    let shared = under;
-    while (type === 'click' && pressed && shared && !shared.contains?.(pressed)) shared = shared.parentElement;
-    const slides = pressed?.closest?.('button, a, input, textarea, select, summary, [role=button]') && !pressed.closest('.nokia, .mountain, .float, .stick, canvas');
-    const keep = pressed && (!slides || inside);
-    const there = type === 'pointerdown' || !pressed ? under : keep ? pressed : shared;
-    if (type === 'pointerdown') {
-      pressed = there ?? null;
-      pressedBox = there?.getBoundingClientRect();
-    }
-    else if (type === 'click') pressed = null;
-    if (!there || there === e.target) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const copy = new e.constructor(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, detail: e.detail, button: e.button, buttons: e.buttons, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
-    redirected.add(copy);
-    if (type === 'pointerdown') (there.closest?.('button, a, input, textarea, select') ?? there).focus?.();
-    there.dispatchEvent(copy);
-  }, true);
-}
 const seal = bubble.querySelector('.logo-body > svg');
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');
@@ -558,7 +499,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       spent = 0;
       if (resting.delete(canvas)) rest(canvas);
     };
-    for (const type of ['pointerenter', 'pointermove', 'pointerdown']) {
+    for (const type of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) {
       for (const target of wakers) target.addEventListener(type, wake);
     }
     return wake;
@@ -633,7 +574,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
               const end = (up) => {
                 if (up.pointerId !== down.pointerId) return;
                 held.value = false;
-                if (spin) spin.value = point(up)[0] < point(down)[0] ? -1 : 1;
+                if (spin) spin.value = up.clientX < down.clientX ? -1 : 1;
                 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, end);
               };
               for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, end);

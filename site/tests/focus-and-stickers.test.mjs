@@ -22,10 +22,10 @@ test('the bevel ring is drawn inside an icy face, so it must be dark: never the 
   assert.ok(ratio(resolve(ring), resolve(FACES.icy)) >= 3, `${ring} on the icy bevel face`);
 });
 
-test('a white ring appears only where the face behind it is dark: footer links, the bubble on the sea and the J on its indigo plate', () => {
+test('a white ring appears only where the face behind it is dark: footer links, the taskbar pills, the bubble on the sea and the J on its indigo plate', () => {
   const white = rulesIn().filter((r) => /:focus-visible/.test(r.sels.join()) && ['var(--white)', '#FFFFFF'].includes(colourOf(r.decls)));
   assert.ok(white.length >= 1);
-  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.foot a:focus-visible|\.win-logo:focus-visible$)/, `${sel} would put a white ring on a light face`);
+  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.foot a:focus-visible|\.taskbar \.glossy:focus-visible|\.win-logo:focus-visible$)/, `${sel} would put a white ring on a light face`);
 });
 
 test('every dark footer link has a ring that holds 3 to 1 on indigo, and the start menu and the licences bevels keep the dark ring', () => {

@@ -12,8 +12,8 @@ test('the first screen is action first: an upright sans headline, one value line
   assert.match(copy, /<h1 id="hero-title">a tiny seal companion who cheers you on<\/h1>/);
   assert.match(copy, /<p class="lede">She hangs out in your room, cheers you on and hums you awake\.<\/p>/);
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
-  assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
+  assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
+  assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
 });
 

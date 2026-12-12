@@ -23,8 +23,8 @@ test('the hero shows a pixel eyebrow, the headline, one line, the email box with
   const email = form.match(/<input[^>]*type="email"[^>]*>/)?.[0] ?? '';
   assert.match(email, /name="email"/);
   assert.match(email, /\srequired(\s|>)/);
-  assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(form, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-hit" aria-hidden="true"><\/i><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
+  assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
+  assert.match(form, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
   assert.doesNotMatch(hero, /pixel-note/, 'the download first story left the first screen, so the taskbar never half cuts it');
   assert.match(by('join'), /<\/form>\s*<p class="pixel-note">she's still on her way, join to meet her first<\/p>/, 'it sits under the last form, where the join is');
 });
@@ -40,7 +40,7 @@ test('there are two join forms, one in the hero and one at the end, and one join
     assert.match(f, /<p class="form-note" id="note-(hero|end)" role="status" aria-live="polite"><\/p>/);
     assert.equal((f.match(/<input\b/g) || []).length, 2, 'only the email and the trap');
   }
-  assert.equal((html.match(/class="bevel join-now"/g) || []).length, 1);
+  assert.equal((html.match(/class="glossy join-now"/g) || []).length, 1);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'no id is used twice');
   const labels = [...html.matchAll(/<label[^>]*\sfor="([^"]+)"/g)].map((m) => m[1]);

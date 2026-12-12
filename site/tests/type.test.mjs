@@ -87,14 +87,11 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
   }
 });
 
-test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500 like heyclicky, the sans of the page', () => {
+test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, the sans of the page', () => {
   assert.equal(declared('.bevel').font, '500 1rem/1 var(--sans)');
-  assert.equal(declared('.glossy').font, 'inherit');
-  const pill = declaredAt('.glossy', LAPTOP);
-  assert.equal(pill['font-size'], '1.125rem');
-  assert.equal(pill['font-weight'], '500');
-  assert.equal(pill.height, '2.5rem', '40px on a laptop');
-  assert.equal(declaredAt('.glossy', PHONE).height, '2.75rem', 'a 44px pill on a phone so the visible pill is a full tap target');
+  assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px var(--sans)');
+  assert.equal(declaredAt('.glossy', LAPTOP).height, '2.5rem', '40px on a laptop, 44px on touch screens');
+  assert.equal(declaredAt('.glossy', PHONE).height, '2.5rem', 'the touch rule is pinned in pill-buttons');
 });
 
 test('captions are 14px in the deep indigo, and the pill and bevel labels are never smaller than 15px', () => {
