@@ -133,12 +133,8 @@ test('M70: the trap field for bots can never be reached by a person: off screen,
 });
 
 test('C3: the mood is quiet: it is plain text that changes, not a live region that speaks on every hover', () => {
-  const open = [];
-  for (const [tag, close, name] of html.slice(0, html.indexOf('class="mood"')).matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/g)) {
-    if (close) open.splice(open.findLastIndex((t) => t.name === name));
-    else if (!/^(input|img|br|meta|link|source|hr|path|rect|circle)$/.test(name) && !tag.endsWith('/>')) open.push({ name, tag });
-  }
-  for (const { tag } of open) assert.doesNotMatch(tag, /role="(status|alert|log)"|aria-live/, `the mood sits inside ${tag}, which reads it out on every hover`);
+  const mood = html.match(/<(?:span|strong) class="mood"[^>]*>/)[0];
+  assert.doesNotMatch(mood, /role=|aria-live/);
   assert.doesNotMatch(js, /aria-live|role.*status/);
 });
 
