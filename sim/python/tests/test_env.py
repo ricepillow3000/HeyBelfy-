@@ -287,3 +287,19 @@ def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off()
         env.goal = env.pos.copy()
         return env.step(IDLE)[1]
     assert reward(0.4) < reward(-0.4) - 0.1, "flying at the wall costs more than flying away from it"
+
+
+def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it():
+    from belfy_env import GRID, path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.0, 0.93, 1.7, 1.53], [1.0, 1.84, 1.7, 2.44]])
+    env.goal = np.array([3.3, 1.685])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    step, cell = 0.05, GRID[1] - GRID[0]
+    dists = []
+    for x in np.arange(0.9, 1.81, step):
+        env.pos = np.array([x, 1.685])
+        dists.append(env._goal_distance())
+    jumps = np.abs(np.diff(dists))
+    assert jumps.max() <= step + cell + 1e-9, f"one {step} m step moved the path distance by {jumps.max():.2f} m (a legal step can change it by about one step plus one grid cell)"

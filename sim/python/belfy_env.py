@@ -30,13 +30,14 @@ IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
 
 
-def free_grid(boxes):
-    """Grid points where her center can be without touching a wall or box."""
+def free_grid(boxes, slack=0.0):
+    """Grid points where her center can be without touching a wall or box (slack lets in points a bit too close)."""
     gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
-    free = (gx >= RADIUS) & (gx <= ROOM - RADIUS) & (gy >= RADIUS) & (gy <= ROOM - RADIUS)
+    r = RADIUS - slack
+    free = (gx >= r) & (gx <= ROOM - r) & (gy >= r) & (gy <= ROOM - r)
     for x0, y0, x1, y1 in boxes:
         gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
-        free &= gap >= RADIUS - TOUCH
+        free &= gap >= r - TOUCH
     return free
 
 
@@ -69,8 +70,9 @@ _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
 
 
 def path_distance_map(goal, boxes):
-    """Shortest walking distance from every grid point to the nest, going around boxes. Reward only."""
-    free = free_grid(boxes)
+    """Shortest walking distance from every grid point to the nest, going around boxes. Reward only.
+    The slack is half a cell diagonal, so every spot she can legally stand has a free cell next to it."""
+    free = free_grid(boxes, slack=_STEP * np.sqrt(0.5))
     gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
     d = np.where(free & (np.hypot(gx - goal[0], gy - goal[1]) < 2 * _STEP),
                  np.hypot(gx - goal[0], gy - goal[1]), np.inf)
