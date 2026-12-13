@@ -77,6 +77,10 @@ def test_merge_looks_again_when_another_app_check_finishes():
     bad = merge[merge.index('if [ -n "$bad" ]'):].split("\n", 1)[0]
     assert '[ "$GITHUB_EVENT_NAME" = check_run ] && exit 0' in bad, \
         "on check_run the run belongs to main, so a failed PR check must not paint main red; the PR already shows its own red gate"
+    assert '.app.slug' in merge and "completed success automerge gate github-actions" in merge, \
+        "count the gate only when GitHub Actions made it, or another app could post a fake passing gate"
+    assert "need exactly one ready john/ PR" in merge, \
+        "two PRs at one commit must not merge on a guess; require exactly one"
     assert "actions/checkout" not in merge, "the merge job holds write access, so it never checks out PR code"
 
 

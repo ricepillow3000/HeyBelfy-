@@ -100,8 +100,8 @@ jobs:
                     --json number,isDraft,headRefName,headRepositoryOwner,headRefOid,baseRefName |
                   jq -r --arg o "$OWNER" --arg s "$RUN_SHA" '.[] | select((.headRefName | startswith("john/"))
                     and (.isDraft | not) and .headRepositoryOwner.login == $o and .headRefOid == $s)
-                    | "pr=\(.number)\nsha=\(.headRefOid)\nbase=\(.baseRefName)"' | head -3)
-          if [ -z "$found" ]; then echo "::notice::no ready john/ PR at this commit"; exit 0; fi
+                    | "pr=\(.number)\nsha=\(.headRefOid)\nbase=\(.baseRefName)"')
+          if [ "$(grep -c '^pr=' <<<"$found")" != 1 ]; then echo "::notice::need exactly one ready john/ PR at this commit"; exit 0; fi
           echo "$found" >> "$GITHUB_OUTPUT"
 
       - name: Read every other check once
@@ -111,13 +111,13 @@ jobs:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |
           runs=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
-                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name)"')
+                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name) \(.app.slug)"')
           stats=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '.statuses[] | "\(.state) \(.context)"')
           all=$(printf '%s\n%s' "$runs" "$stats")
           bad=$(grep -E '^(completed (failure|cancelled|timed_out|action_required|startup_failure|stale)|failure|error) ' <<<"$all" || true)
           if [ -n "$bad" ]; then echo "::error::failed: $bad"; [ "$GITHUB_EVENT_NAME" = check_run ] && exit 0; exit 1; fi
           pending=$(grep -Ev '^(completed|success) |^$' <<<"$all" || true)
-          grep -qx 'completed success automerge gate' <<<"$all" || pending=$(printf '%s\n' "$pending" "automerge gate" | grep .)
+          grep -qx 'completed success automerge gate github-actions' <<<"$all" || pending=$(printf '%s\n' "$pending" "automerge gate" | grep .)
           if [ -n "$pending" ]; then
             echo "::notice::waiting for $(paste -sd, <<<"$pending")"
             exit 0
