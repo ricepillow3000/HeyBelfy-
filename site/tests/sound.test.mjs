@@ -498,12 +498,6 @@ test('multi-part sounds start their parts at the right moments', () => {
   assert.deepEqual(offsets('pout'), [0, 0], 'one long low hum');
 });
 
-const sourceOf = (name, arg, pick) => {
-  const r = unlocked();
-  r.engine[name](arg);
-  return added(r).filter(isSource).find(pick);
-};
-
 test('a tear brightens: the rip filter sweeps up from about 1200 to 4500 Hz while the level climbs, then cuts sharply', () => {
   const r = unlocked();
   r.engine.rip();

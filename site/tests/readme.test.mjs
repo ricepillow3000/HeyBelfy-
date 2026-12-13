@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
-const readme = html.match(/<section id="readme"[\s\S]*?<\/section>/)?.[0] ?? '';
 
 test('no promise about floating: no "float" in what people read', () => {
   assert.doesNotMatch(text, /\bfloat(s|ing)?\b/i, 'her shape is not decided, so no "float", "floats" or "floating" in what people read');

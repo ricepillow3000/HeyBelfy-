@@ -9,7 +9,6 @@ import { boot, node } from './boot.mjs';
 const meet = sections().find((s) => s.cls === 'meet')?.html ?? '';
 const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1].split(/\s+/), attrs: m[2], body: m[3] }));
 const tile = (name) => tiles.find((t) => t.cls.includes(`tile-${name}`));
-const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('a bento of four capability cards replaces the three step row: alarm wide, then desk, shelf and door as small rooms', () => {
   assert.match(meet, /<p class="eyebrow">what she does<\/p>/);
