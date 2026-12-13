@@ -236,7 +236,7 @@ addEventListener('keydown', (e) => {
   if (typed === 'matterhorn') plant();
 });
 const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note';
-const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
+const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
 });
@@ -488,6 +488,8 @@ const seal = bubble.querySelector('.logo-body > svg');
 
 const crowded = (gif) => {
   const box = gif.getBoundingClientRect();
+  const hero = gif.closest('.hero').getBoundingClientRect();
+  if (box.left < hero.left - 0.5 || box.right > hero.right + 0.5 || box.top < hero.top - 0.5 || box.bottom > hero.bottom + 0.5) return true;
   const lines = [...document.querySelectorAll('.hero h1, .hero .lede')].flatMap((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -519,11 +521,11 @@ for (const gif of document.querySelectorAll('.gif')) {
     if (!e.detail) toggle();
   });
 }
-let across = document.documentElement.clientWidth;
 addEventListener('resize', () => {
-  if (document.documentElement.clientWidth === across) return;
-  across = document.documentElement.clientWidth;
-  document.querySelectorAll('.gif').forEach((gif) => ['--dx', '--dy'].forEach((name) => gif.style.removeProperty(name)));
+  for (const gif of document.querySelectorAll('.gif')) {
+    if (!gif.style.getPropertyValue('--dx') && !gif.style.getPropertyValue('--dy')) continue;
+    if (crowded(gif)) ['--dx', '--dy'].forEach((name) => gif.style.removeProperty(name));
+  }
 });
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');

@@ -1001,6 +1001,64 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   await context.close();
 }
 
+const freeSpot = (page, query, top) => page.evaluate(([query, top]) => {
+  const me = document.querySelector(query);
+  const own = me.getBoundingClientRect();
+  const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
+  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .word-note, .hero .gif')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+  const hero = document.querySelector('.hero').getBoundingClientRect();
+  const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+  const found = [];
+  for (let y = hero.top + 2; y + own.height < Math.min(hero.bottom, bar) - 2; y += 4) for (let x = 8; x + own.width < innerWidth - 8; x += 4) {
+    const r = { left: x - 4, top: y - 4, right: x + own.width + 4, bottom: y + own.height + 4 };
+    if (!others.some((o) => o.width > 0 && hit(r, o)) && Math.hypot(x - own.x, y - own.y) > 12) found.push([x, y, top ? y : Math.hypot(x - own.x, y - own.y)]);
+  }
+  return found.sort((a, b) => a[2] - b[2])[0];
+}, [query, top]);
+
+for (const [to, keeps] of [[740, false], [780, true]]) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const harbor = page.locator('.hero .gif[data-gif*=harbor]');
+  const start = await harbor.boundingBox();
+  const spot = await freeSpot(page, '.hero .gif[data-gif*=harbor]', true);
+  await drag(page, [start.x + start.width / 2, start.y + start.height / 2], [spot[0] + start.width / 2, spot[1] + start.height / 2], true);
+  const dropped = await harbor.boundingBox();
+  check(`360x800 gif stickers: harbor is dropped on a free spot in the top row`, Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
+  await page.setViewportSize({ width: 360, height: to });
+  await frames(page, 3);
+  const now = await harbor.boundingBox();
+  const after = await overlaps(page);
+  if (keeps) check(`360x${to} gif stickers: a height-only resize that leaves the dragged spot free keeps it`, Math.abs(now.x - dropped.x) <= 1 && Math.abs(now.y - dropped.y) <= 1 && after.found.length === 0, `${[dropped.x, dropped.y]} then ${[now.x, now.y]} ${after.found.join(', ')}`);
+  else check(`360x${to} gif stickers: a resize that leaves the dragged spot outside the hero or on something clears it`, after.found.length === 0, after.found.join(', '));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const hill = page.locator('.hero .mountain');
+  const mid = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const spot = await freeSpot(page, '.hero .mountain', false);
+  const home = await hill.boundingBox();
+  const from = await mid(hill);
+  await drag(page, from, [from[0] + spot[0] - home.x, from[1] + spot[1] - home.y]);
+  const moved = await hill.boundingBox();
+  check('1440x900 mountain: dragged to an empty spot it lands there, within 2px', Math.abs(moved.x - spot[0]) <= 2 && Math.abs(moved.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[moved.x, moved.y]}`);
+  const seal = page.locator('.hero .gif[data-gif*=babyseal]');
+  await drag(page, await mid(hill), await mid(seal));
+  const covered = (await overlaps(page)).found.filter((f) => f.includes('.mountain'));
+  check('1440x900 mountain: dragged onto the baby seal sticker it never covers any sticker', covered.length === 0, covered.join(', '));
+  await context.close();
+}
+
 for (const [from, to] of [[480, 720], [720, 480]]) {
   const context = await browser.newContext({ viewport: { width: 1280, height: from }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
