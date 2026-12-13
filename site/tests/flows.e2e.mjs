@@ -742,6 +742,26 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
   await context.close();
 }
 
+for (const [from, to] of [[480, 720], [720, 480]]) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: from }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await click(page, '.hero .nokia');
+  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open') || document.querySelector('#note-hero').dataset.state === 'capsule');
+  await page.evaluate(() => { window.layoutChanged = new Promise((done) => matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener('change', () => done(), { once: true })); });
+  await page.setViewportSize({ width: 1280, height: to });
+  await page.evaluate(() => window.layoutChanged);
+  const after = await page.evaluate(() => {
+    const n = document.querySelector('.nokia-note');
+    const r = n.getBoundingClientRect();
+    const hit = ['.hero .win-logo', '.hero .lede'].filter((q) => { const t = document.querySelector(q).getBoundingClientRect(); return n.offsetWidth > 0 && r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom; });
+    return { text: n.textContent, open: n.hasAttribute('data-open'), pressed: document.querySelector('.hero .nokia').getAttribute('aria-pressed'), hit };
+  });
+  check(`1280x${from} to 1280x${to} after pressing the Nokia, the label is back to its short text, closed, unpressed and clear of Belfy and the lede`, after.text === 'press me: time capsule' && !after.open && after.pressed === 'false' && after.hit.length === 0, JSON.stringify(after));
+  await context.close();
+}
+
 {
   const context = await browser.newContext({ viewport: { width: 1280, height: 480 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();

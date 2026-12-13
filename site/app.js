@@ -105,6 +105,7 @@ const jump = (e, link) => {
 
 const capsule = document.querySelector('.nokia-note');
 const onPhone = () => getComputedStyle(capsule).display === 'none';
+const label = capsule.textContent;
 const clearNote = (slot) => {
   slot.textContent = '';
   slot.removeAttribute('data-state');
@@ -113,10 +114,9 @@ const clearNote = (slot) => {
 matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
   const slot = document.getElementById('note-hero');
   if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
-  if (!e.matches) {
-    capsule.toggleAttribute('data-open', false);
-    nokia.setAttribute('aria-pressed', 'false');
-  }
+  capsule.textContent = label;
+  capsule.toggleAttribute('data-open', false);
+  nokia.setAttribute('aria-pressed', 'false');
 });
 const slotNote = (who, text) => {
   const slot = document.getElementById('note-hero');
