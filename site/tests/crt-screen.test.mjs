@@ -19,20 +19,24 @@ test('the glass is one fixed layer at the very end of the page, hidden from scre
   assert.doesNotMatch(css, /\.crt[^{]*\{[^}]*pointer-events:(?!none)/, 'never switched to take presses');
 });
 
-test('the glass reads as a curved tube by its shape: a pillow of page with only a thin near-black sliver outside it, bowed scanlines, a faint rim shadow and a wide soft glow', () => {
+test('the glass reads as a curved tube by its shape: a pillow of page with only a thin near-black sliver outside it, bowed scanlines, a faint rim shadow, a soft dark edge over the taskbar and a faint lit-glass glow', () => {
   assert.doesNotMatch(css, /\.crt \.|\.bend|\.lines|--tube/);
   assert.doesNotMatch(html, /class="lines"|class="bend"|data-map=/);
   assert.equal(existsSync(new URL('../img/tube.svg', import.meta.url)), false, 'no casing or frame picture');
-  const glow = Number(declared('.crt').background.match(/^radial-gradient\(ellipse 55% 50% at 50% 42%,rgba\(255,255,255,([\d.]+)\),rgba\(255,255,255,0\)\)$/)[1]);
-  assert.ok(glow >= 0.01 && glow <= 0.03, 'a wide soft glow in the middle, never more than a whisper');
+  const [dark, glow] = declared('.crt').background.match(/^linear-gradient\(rgba\(20,28,51,0\) calc\(100% - var\(--bar\)\),rgba\(20,28,51,([\d.]+)\)\),radial-gradient\(ellipse 55% 50% at 50% 42%,rgba\(255,255,255,([\d.]+)\),rgba\(255,255,255,0\)\)$/).slice(1).map(Number);
+  assert.equal(glow, 0.01, 'the glow stays the same whisper it always was');
+  assert.ok(dark >= 0.1 && dark <= 0.2, 'the vignette darkens only the edge of the fixed taskbar, softly: the top and the page stay clear, since words scroll under them');
   const frame = declared('.crt::after');
   assert.deepEqual(Object.keys(frame).sort(), ['background', 'background-image', 'content', 'inset', 'position']);
   assert.equal(frame.background, 'url(img/pillow-wide.svg) 0 0/100% 100%');
   assert.match(css, /@media \(orientation:portrait\)\{\.crt::after\{background-image:url\(img\/pillow-tall\.svg\)\}\}/, 'a phone gets the tall pillow');
-  const white = (a, b) => 1 - (1 - a) * (1 - b);
+  const stack = (...a) => 1 - a.reduce((p, v) => p * (1 - v), 1);
   const mix = (c, to, a) => c.map((v, i) => v * (1 - a) + to[i] * a);
-  const pairs = [['--ink', '--sea'], ['--ink', '--icy'], ['--ink', '--peri'], ['--white', '--indigo'], ['--white', '--deep']].map((p) => p.map((v) => resolve(`var(${v})`)));
-  const holds = (name, lay) => { for (const [f, b] of pairs) assert.ok(ratio(lay(f), lay(b)) >= 4.5, `${name}: text still holds 4.5 to 1`); };
+  const ink = [20, 28, 51];
+  const pair = (p) => p.map((v) => resolve(`var(${v})`));
+  const inner = [['--ink', '--sea'], ['--ink', '--icy'], ['--ink', '--peri'], ['--white', '--indigo'], ['--white', '--deep']].map(pair);
+  const taskbar = inner.slice(3);
+  const holds = (name, lay, pairs = inner) => { for (const [f, b] of pairs) assert.ok(ratio(lay(f), lay(b)) >= 4.5, `${name}: text still holds 4.5 to 1`); };
   for (const [file, W, H] of [['pillow-wide', 1440, 900], ['pillow-tall', 390, 844]]) {
     const svg = readFileSync(new URL(`../img/${file}.svg`, import.meta.url), 'utf8');
     assert.match(svg, new RegExp(`viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`), `${file} stretches to the screen`);
@@ -40,25 +44,26 @@ test('the glass reads as a curved tube by its shape: a pillow of page with only 
     assert.doesNotMatch(svg, /<(script|animate|set)|feDisplacementMap/);
     const top = svg.match(new RegExp(`M0 0H${W}V${H}H0ZM(\\d+) (\\d+)Q${W / 2} -(\\d+) `));
     const [reach, bow] = [Number(top[1]), Number(top[3])];
-    assert.ok(bow / W >= 0.01 && bow / W <= 0.02, `${file}: each edge bows out by about 1.5 percent of the width at the middle`);
+    assert.ok(bow / W >= (W < H ? 0.025 : 0.01) && bow / W <= (W < H ? 0.05 : 0.02), `${file}: each edge bows out by 1 to 2 percent of the width at the middle, a phone by 2.5 to 5`);
     const radius = (reach - bow) / Math.min(W, H);
-    assert.ok(radius >= 0.03 && radius <= 0.04, `${file}: corners are 3 to 4 percent of the short side`);
+    assert.ok(radius >= 0.03 && radius <= (W < H ? 0.05 : 0.04), `${file}: corners are 3 to 4 percent of the short side, a phone 3 to 5`);
     assert.doesNotMatch(svg, /fill="#FFFFFF" fill-rule/, `${file} has no white casing`);
     const shade = Number(svg.match(/fill="#141C33" fill-opacity="([\d.]+)" fill-rule="evenodd" filter="url\(#s\)"/)[1]);
-    assert.ok(shade >= 0.04 && shade <= 0.07, `${file}: a faint shadow along the curved edge, not a vignette`);
+    assert.ok(shade >= 0.04 && shade <= 0.07, `${file}: a faint shadow along the curved edge`);
     assert.match(svg, /<feGaussianBlur stdDeviation="\d+"\/>/, `${file}: the shadow is soft`);
-    const lines = svg.match(/stroke="#FFFFFF" stroke-opacity="([\d.]+)"/);
+    const lines = svg.match(/stroke="#141C33" stroke-opacity="([\d.]+)"/);
     const scan = Number(lines[1]);
-    assert.ok(scan >= 0.03 && scan <= 0.05, `${file}: scanlines faint but there`);
+    assert.ok(scan >= 0.04 && scan <= 0.05, `${file}: dark scanlines strong enough to read on a light page, never heavy`);
     const drawn = svg.match(/<path d="((?:M0 [-\d.]+Q\d+ [-\d.]+ \d+ [-\d.]+)+)" fill="none"/)[1].split('M0 ').slice(1).map((l) => l.match(/^([-\d.]+)Q\d+ ([-\d.]+) /).slice(1).map(Number));
     assert.ok(drawn.length >= H / 4 - 1, `${file}: a line every 4 pixels`);
     assert.ok(drawn[0][0] > drawn[0][1] + 1 && drawn.at(-1)[0] < drawn.at(-1)[1] - 1, `${file}: top lines sag at the ends and bottom lines the other way, like a bulge`);
     assert.ok(Math.abs(drawn[Math.floor(drawn.length / 2)][0] - drawn[Math.floor(drawn.length / 2)][1]) < 2, `${file}: the middle lines stay flat`);
     const shine = Number(svg.match(/stop-opacity="([\d.]+)"/)[1]);
     assert.ok(shine <= 0.02, `${file}: the reflection is a faint glint, so words under it as they scroll keep 4.5 to 1`);
-    holds(`${file} in the middle`, (c) => mix(mix(c, [255, 255, 255], glow), [255, 255, 255], scan));
-    holds(`${file} at the rim`, (c) => mix(mix(c, [20, 28, 51], shade / 2), [255, 255, 255], scan));
-    holds(`${file} under the reflection`, (c) => mix(c, [255, 255, 255], white(shine, scan)));
+    holds(`${file} in the middle`, (c) => mix(mix(c, [255, 255, 255], glow), ink, scan));
+    holds(`${file} at the rim`, (c) => mix(c, ink, stack(shade / 2, scan)));
+    holds(`${file} under the bottom edge on the taskbar`, (c) => mix(c, ink, stack(shade / 2, scan, dark)), taskbar);
+    holds(`${file} under the reflection`, (c) => mix(mix(c, [255, 255, 255], shine), ink, scan));
   }
 });
 

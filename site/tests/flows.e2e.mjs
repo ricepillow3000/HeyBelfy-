@@ -872,7 +872,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       for (const [side, from] of Object.entries(sides)) {
         const long = side === 'top' || side === 'bottom' ? w : h;
         const [far, between, mid] = [0.15, 0.3, 0.5].map((at) => depth(glass, Math.round(long * at), from));
-        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more`, far > between && between > mid && far - mid >= w * 0.005, `${far}px, ${between}px, ${mid}px`);
+        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more (a phone by 2 percent)`, far > between && between > mid && far - mid >= w * (w < 600 ? 0.02 : 0.005), `${far}px, ${between}px, ${mid}px`);
       }
       const rows = Array.from({ length: 12 }, (_, i) => bright(glass, Math.round(w / 2), Math.round(h / 2) + i));
       for (const [side, from] of Object.entries(sides)) {
@@ -882,18 +882,43 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       }
       check(`${tag} has a near-black sliver in the corners, like the edge of a monitor: brightness 32 or less at the very corner`, bright(glass, 2, 2) <= 32 && bright(glass, w - 3, h - 3) <= 32, `${Math.round(bright(glass, 2, 2))} and ${Math.round(bright(glass, w - 3, h - 3))}`);
       const column = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => bright(glass, x, y0 + i));
-      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.max(...near)); };
+      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.min(...near)); };
       let line = column(Math.round(w / 2), 60, 90);
-      line = 60 + line.indexOf(Math.max(...line));
+      line = 60 + line.indexOf(Math.min(...line));
       const centre = line;
       for (let x = Math.round(w / 2); x > w * 0.1; x -= 4) line = peak(x, line, 1);
       check(`${tag} bends its scanlines: a line near the top sits at least 2px lower at 10 percent across than at the middle`, line - centre >= 2, `middle ${centre}, at 10 percent ${line}`);
       check(`${tag} shows scanlines: rows in the middle differ by 4 levels or more`, Math.max(...rows) - Math.min(...rows) >= 4, rows.map(Math.round).join());
+      const edgeDark = average(glass, [Math.round(w * 0.4), Math.round(h * 0.93), Math.round(w * 0.6), Math.round(h * 0.97)]);
+      const midLight = average(glass, [Math.round(w * 0.4), Math.round(h * 0.45), Math.round(w * 0.6), Math.round(h * 0.55)]);
+      check(`${tag} has a soft dark vignette: just above the bottom edge the glass is at least 6 levels darker than in the middle`, midLight - edgeDark >= 6, `edge ${edgeDark.toFixed(1)}, middle ${midLight.toFixed(1)}`);
     }
     const covered = stops.filter(([, x0, y0, x1, y1]) => { for (let y = Math.floor(y0); y < y1; y += 3) for (let x = Math.floor(x0); x < x1; x += 3) if (solid(glass, x, y)) return true; return false; }).map((r) => r[0]);
     check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
     await context.close();
   }
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
+  await settled(page);
+  const tag = `${w}x${h} the decor`;
+  const flat = await page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('.tile,.window,.tile *,.window *')) {
+      const t = getComputedStyle(el).transform;
+      if (t !== 'none' && /matrix3d|perspective/.test(t)) out.push(el.className);
+    }
+    return out;
+  });
+  check(`${tag} never put a 3D tilt on a window, card, button or sticker`, flat.length === 0, flat.join());
+  const decor = await page.evaluate(() => ['.meet', '.join'].map((q) => { const c = getComputedStyle(document.querySelector(q), '::before'); return [c.pointerEvents, c.content, c.clipPath.startsWith('ellipse')]; }).concat([[getComputedStyle(document.querySelector('.crt')).pointerEvents, document.querySelector('.crt').getAttribute('aria-hidden'), document.querySelector('.crt').textContent.trim() === '']]));
+  check(`${tag} layers stay out of taps and out of screen readers, with no text, and the curtains curved`, JSON.stringify(decor) === JSON.stringify([['none', '""', true], ['none', '""', true], ['none', 'true', true]]), JSON.stringify(decor));
+  await context.close();
 }
 
 await browser.close();
