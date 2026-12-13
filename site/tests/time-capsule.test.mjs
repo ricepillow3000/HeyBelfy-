@@ -11,7 +11,7 @@ const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 
 const setup = ({ fetch, ...rest } = {}) => {
   const phone = node();
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.nokia-note': note }, ...rest }) };
 };
 const answer = (ok) => async () => ({ ok, json: async () => ({ message: 'saved', error: 'nope' }) });
@@ -39,11 +39,42 @@ test('a join that works saves the join time once, as a date string, and never th
   assert.equal(env.storage[KEY], first, 'the first day is the one we keep');
 });
 
-test('the phone says when you joined, like 10 Dec 2026', () => {
-  const noon = new Date(Date.now() - 2 * 86_400_000);
-  noon.setHours(12);
+const LABEL = 'press me: time capsule';
+const joinedAt = (h, m) => {
+  const when = new Date(Date.now() - 2 * 86_400_000);
+  when.setHours(h, m, 0, 0);
   const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-  assert.equal(press(setup({ storage: { [KEY]: noon.toISOString() } })), `You joined on ${noon.getDate()} ${months[noon.getMonth()]} ${noon.getFullYear()}`);
+  return { iso: when.toISOString(), day: `${when.getDate()} ${months[when.getMonth()]} ${when.getFullYear()}` };
+};
+
+test('the phone says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
+  for (const [h, m, text] of [[19, 42, '7:42 PM'], [0, 5, '12:05 AM'], [9, 0, '9:00 AM'], [12, 30, '12:30 PM'], [23, 59, '11:59 PM']]) {
+    const { iso, day } = joinedAt(h, m);
+    assert.equal(press(setup({ storage: { [KEY]: iso } })), `You joined on ${day} at ${text}`);
+  }
+});
+
+test('after the note closes the label goes back to press me: time capsule, joined or not', () => {
+  for (const storage of [{}, { [KEY]: joinedAt(19, 42).iso }]) {
+    const env = setup({ storage });
+    press(env);
+    assert.notEqual(env.note.textContent, LABEL);
+    assert.equal(press(env), LABEL);
+  }
+});
+
+test('a Nokia press while the matterhorn sticker hides the note never writes the label: close the sticker and the label is back', () => {
+  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
+  const note = node({ textContent: LABEL });
+  const phone = node();
+  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
+  const env = boot({ storage: { [KEY]: joinedAt(21, 0).iso }, pieces: { '.nokia': phone, '.nokia-note': note, '.word-note': sticker, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note && !sticker.hidden ? { display: 'none' } : { display: 'block', position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  for (const key of 'matterhorn') env.windowEvents.keydown.forEach((fn) => fn({ key, target: { closest: () => null } }));
+  assert.equal(sticker.hidden, false);
+  phone.fire('click');
+  assert.match(slot.textContent, /at 9:00 PM$/);
+  sticker.fire('click', { target: { closest: () => true } });
+  assert.equal(note.textContent, LABEL);
 });
 
 test('before joining, or with bad or blocked storage, the phone gives the join line', () => {
@@ -113,7 +144,7 @@ test('pressing the Nokia lights it up and opens its note: on a laptop the note o
   env.phone.fire('click');
   assert.equal(attrs['aria-pressed'], 'false', 'second press: back to rest');
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   const pressed = {};
   phone.setAttribute = (k, v) => { pressed[k] = v; };
@@ -147,7 +178,7 @@ test('from 64rem the two props stand in the side gutters at Belfy height, 2rem i
 
 test('on a phone the matterhorn note goes into the same one message slot as the Nokia note: the last tap wins, a second tap clears it, and a join message beats both', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   const mountain = node();
   const span = node({ textContent: "john's favorite word right now: matterhorn" });
@@ -173,7 +204,7 @@ test('on a phone the matterhorn note goes into the same one message slot as the 
 test('a note or a join message that lands in the slot scrolls it into view, nearest, so a slot under the taskbar is lifted', () => {
   const seen = [];
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; }, scrollIntoView(o) { seen.push(o); } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
@@ -184,7 +215,7 @@ test('a note or a join message that lands in the slot scrolls it into view, near
 
 test('the slot keeps a join error and tells each button whether its note is showing: the matterhorn is pressed only while its note is in the slot', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   const mountain = node();
   const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
@@ -206,7 +237,7 @@ test('the slot keeps a join error and tells each button whether its note is show
 
 test('widening a phone to a laptop clears a note left in the message slot, so the note is never shown twice', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   const changes = [];
   boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
@@ -241,7 +272,7 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
 
 test('clearing the slot also forgets who put the note there and resets both buttons, on a second tap and on a resize', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const phone = node();
   const mountain = node();
   const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
@@ -267,7 +298,7 @@ test('on a short laptop screen the note waits in the message slot too, because t
 const LAPTOP = '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)';
 const capsuleEnv = ({ phone: onPhone }) => {
   const nokia = node();
-  const note = node({ textContent: '' });
+  const note = node({ textContent: LABEL });
   const mountain = node();
   const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });

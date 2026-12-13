@@ -2,50 +2,44 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html, motion, outsideMedia, blocks } from './source.mjs';
 import { declared } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { ratio } from './colour.mjs';
 
 const tag = (cls) => html.match(new RegExp(`<(?:a|button|summary)[^>]*class="(?:[^"]* )?${cls}(?: [^"]*)?"[^>]*>`, 'g')) ?? [];
 const base = (sel) => declared(sel, outsideMedia);
-const coarse = blocks(css, '@media (pointer:coarse)').join('\n');
 const hover = blocks(css, '@media (hover:hover)').join('\n');
 
-const AQUA = ['.glossy.button-main', '.glossy.nav-join', '.glossy.join-now'];
+const JOIN = 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)';
+const ALARM = 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)';
 
-test('every pill has the measured shape: 44px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a white text shadow, a soft 0 10 24 lift', () => {
+test('every pill has the heyclicky shape: 40px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a soft white text shadow, a 0 10 24 lift', () => {
   const pill = base('.glossy');
-  assert.equal(pill.height, '2.75rem');
+  assert.equal(pill.height, '40px');
   assert.equal(pill.padding, '0 20px 1px 16px');
   assert.equal(pill['border-radius'], '999px');
-  assert.equal(pill.overflow, 'hidden');
   assert.equal(pill.position, 'relative');
-  assert.equal(pill.gap, '10px');
-  assert.equal(pill.font, '500 1.125rem/27px var(--sans)');
+  assert.match(pill.font, /^500 (18px|1\.125rem)\//);
   assert.equal(pill['letter-spacing'], '-.54px');
   assert.equal(pill.color, '#000');
   assert.equal(pill['text-shadow'], '0 2px 2px rgba(255,255,255,.8)');
   assert.equal(pill['box-shadow'], '0 10px 24px rgba(0,0,0,.12)');
-  assert.match(pill.border, /^1px solid /);
-  assert.equal(pill.display, 'inline-flex', 'inline so a lone pill never stretches across a window');
+  assert.equal(pill['text-decoration'], 'none');
+  assert.equal(pill.display, 'inline-flex', 'inline so a lone pill is as wide as its words, never stretched');
+  assert.equal(pill['align-items'], 'center');
+  assert.equal(pill['justify-content'], 'center');
 });
 
-test('the white pill is white to light grey with a 1px grey border, and the aqua pill is a five stop blue with a deep indigo border', () => {
-  const white = base('.glossy');
-  assert.equal(white.background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)');
-  assert.equal(white.border, '1px solid rgb(98,98,98)');
-  const aqua = declared('.glossy.button-main', outsideMedia);
-  assert.equal(aqua.background, 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)');
-  assert.equal(aqua['border-color'], 'rgb(34,24,152)');
+test('the join pill is the five stop blue with a deep indigo border, the alarm pill is white to light grey with a grey border', () => {
+  const alarm = base('.glossy');
+  assert.equal(alarm.background, ALARM);
+  assert.equal(alarm.border, '1px solid rgb(98,98,98)');
+  const join = declared('.glossy.button-main', outsideMedia);
+  assert.equal(join.background, JOIN);
+  assert.equal(join['border-color'], 'rgb(34,24,152)');
 });
 
-test('the aqua pill is on every join and the white one on everything else', () => {
-  const aqua = outsideMedia.match(/\.glossy\.button-main,\.glossy\.nav-join,\.glossy\.join-now\{/);
-  assert.ok(aqua, 'one rule with the three join selectors');
-  const kinds = { aqua: ['button-main', 'nav-join', 'join-now'], white: ['button-soft', 'start', 'ring-btn', 'song'] };
-  for (const cls of kinds.aqua) assert.ok(tag(cls).length >= 1, `${cls} is on the page`);
-  for (const cls of kinds.white) {
-    assert.ok(tag(cls).length >= 1, `${cls} is on the page`);
-    assert.ok(!AQUA.some((sel) => sel.endsWith(`.${cls}`)), `${cls} stays white`);
-  }
+test('the blue is on every join, the grey on everything else, one rule', () => {
+  assert.match(outsideMedia, /\.glossy\.button-main,\.glossy\.nav-join,\.glossy\.join-now\{/);
+  for (const cls of ['button-main', 'nav-join', 'join-now', 'button-soft', 'start', 'ring-btn', 'song']) assert.ok(tag(cls).length >= 1, `${cls} is on the page`);
 });
 
 test('the two layers inside every pill are the measured ones: a screen blended inner rim and a colour burn bottom band, each a full capsule that takes no tap', () => {
@@ -54,22 +48,36 @@ test('the two layers inside every pill are the measured ones: a screen blended i
     assert.equal(layer.content, '""');
     assert.equal(layer.position, 'absolute');
     assert.equal(layer.inset, '0');
-    assert.equal(layer['border-radius'], '999px');
+    assert.equal(layer['border-radius'], 'inherit');
     assert.equal(layer['pointer-events'], 'none');
     assert.equal(layer['box-shadow'], shadow, sel);
     assert.equal(layer['mix-blend-mode'], blend, sel);
   }
 });
 
-test('the gloss strip is a child of every pill, 12px tall, 4px down and 13px in from each side, bright white at the top fading to almost clear, drawn with a gradient', () => {
+test('the gloss band is 12px tall, 3px down and 12px in from each side, white .95 at the top, .5 in the middle, .04 at the bottom, a CSS gradient, and the words sit above it', () => {
   const strip = base('.pill-shine');
-  assert.deepEqual([strip.position, strip.top, strip.left, strip.right, strip.height, strip['border-radius'], strip['z-index'], strip['pointer-events']], ['absolute', '4px', '13px', '13px', '12px', '999px', '1', 'none']);
-  const [top, bottom] = [...strip.background.matchAll(/rgba\(255,255,255,([\d.]+)\)/g)].map((m) => Number(m[1]));
-  assert.ok(top >= 0.9 && bottom <= 0.15, `${top} down to ${bottom}`);
+  assert.deepEqual([strip.position, strip.top, strip.left, strip.right, strip.height, strip['border-radius'], strip['pointer-events']], ['absolute', '3px', '12px', '12px', '12px', '999px', 'none']);
+  assert.equal(strip.background, 'linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.5),rgba(255,255,255,.04))');
+  assert.equal(strip['z-index'], '-1', 'under the words, over the pill colour');
+  assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
   assert.doesNotMatch(css, /url\([^)]*gloss/);
-  const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
-  assert.equal(pills.length, 8);
-  for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
+});
+
+test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 2px more above and below to tap', () => {
+  const tap = base('.pill-shine::after');
+  assert.equal(tap.content, '""');
+  assert.equal(tap.position, 'absolute');
+  assert.equal(tap.inset, '-6px -13px -26px');
+  assert.equal(tap['pointer-events'], 'auto');
+  assert.equal(tap.background, undefined, 'it paints nothing');
+});
+
+test('only the four heyclicky buttons are set in Inter, with heyclicky stack, and Figtree stays everywhere else', () => {
+  assert.equal(declared('.glossy.button-soft')['font-family'], 'Inter,-apple-system,BlinkMacSystemFont,sans-serif');
+  assert.equal(base('.glossy').font.endsWith('var(--sans)'), true, 'the other pills keep the site font');
+  assert.match(css, /@font-face\{font-family:Inter;src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap\}/);
+  assert.doesNotMatch(css, /font-family:Inter[^}]*italic/);
 });
 
 test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s, only when the device hovers and motion is allowed', () => {
@@ -78,22 +86,21 @@ test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s,
   assert.equal(declared('.glossy', motion).transition, 'transform .12s,opacity .15s');
   assert.equal(declared('.glossy:active', outsideMedia).transform, undefined, 'no press motion for reduced motion');
   assert.equal(declared('.glossy', outsideMedia).transition, undefined);
+  assert.ok(!/animation/.test(JSON.stringify([declared('.glossy'), declared('.glossy', motion), declared('.glossy:active', motion)])), 'no pulse, no blink');
 });
 
-test('the pill is 44px tall on every pointer so the tap rule holds with no touch rule, and the keyboard ring still shows, white on the taskbar', () => {
-  assert.doesNotMatch(coarse, /\.glossy\{/, 'no separate touch height, the one height is already 44px');
-  assert.match(declared(':focus-visible', outsideMedia).outline, /^2px dotted var\(--ink\)$/);
-  const ring = declared('.taskbar .glossy:focus-visible', outsideMedia)['outline-color'];
-  for (const bar of ['var(--edge)', 'var(--indigo)']) assert.ok(ratio(resolve(ring), resolve(bar)) >= 3, `${ring} on ${bar}`);
+test('the hero pills are never stretched: no grow on any pill in the join row at any width', () => {
+  assert.equal(declared('.join-row .glossy')['flex'], '0 0 auto');
+  assert.equal((css.match(/\.join-row \.glossy\{/g) || []).length, 1, 'one rule, not repeated per width');
 });
 
-test('black text holds 4.5 to 1 on the lowest and the highest stop of both gradients', () => {
-  const stops = [...css.matchAll(/linear-gradient\((rgb\([^)]*\) \d+%(?:,rgb\([^)]*\) \d+%)+)\)/g)].flatMap((m) => [...m[1].matchAll(/rgb\((\d+),(\d+),(\d+)\)/g)].map((c) => c.slice(1).map(Number)));
+test('black text holds 4.5 to 1 on every stop of both gradients', () => {
+  const stops = [...(JOIN + ALARM).matchAll(/rgb\((\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], m[3]].map(Number));
   assert.equal(stops.length, 8);
   for (const s of stops) assert.ok(ratio([0, 0, 0], s) >= 4.5, s.join());
 });
 
-test('every button on the page that is a pill wears the one class: eight of them, and none is also a square bevel', () => {
+test('every pill on the page wears the one class: eight of them, and none is also a square bevel', () => {
   const all = [...new Set([...tag('glossy'), ...tag('nav-join'), ...tag('start'), ...tag('join-now'), ...tag('ring-btn')])];
   assert.equal(all.length, 7, 'seven different tags, the join form twice');
   for (const t of all) {

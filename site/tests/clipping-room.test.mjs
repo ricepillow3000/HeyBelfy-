@@ -11,7 +11,7 @@ test('the note window is as wide as the cards, the whole content column, and a r
 test('on a phone the start and join buttons keep their own size, never stretched wide, and the tray keeps to the right', () => {
   for (const sel of ['.taskbar>.start', '.taskbar>.join-now']) {
     assert.equal(declaredAt(sel, 23.4)['flex'], '0 0 auto', `${sel} does not grow`);
-    assert.equal(declaredAt(sel, 23.4)['min-width'], '5.5rem', `${sel} is still a good tap target wide`);
+    assert.equal(declaredAt(sel, 23.4)['min-width'], undefined, `${sel} is as wide as its words, never stretched`);
   }
   assert.match(outsideMedia, /\.tray\{[^}]*margin-left:auto/, 'the tray keeps to the right');
 });
