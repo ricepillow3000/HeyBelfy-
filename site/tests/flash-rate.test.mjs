@@ -21,7 +21,7 @@ const pairs = (name, text, base, loops) => {
   return Math.ceil(runs / 2);
 };
 
-export const flashRates = (text) => {
+const flashRates = (text) => {
   const found = [];
   for (const rule of rulesIn(text)) {
     for (const one of (rule.decls.animation ?? '').split(/,(?![^(]*\))/).map((a) => a.trim()).filter(Boolean)) {

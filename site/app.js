@@ -111,8 +111,13 @@ const jump = (e, link) => {
 };
 
 const capsule = document.querySelector('.nokia-note');
-const onPhone = () => getComputedStyle(capsule).display === 'none';
 const label = capsule.textContent;
+const restCapsule = () => {
+  capsule.toggleAttribute('data-open', false);
+  capsule.textContent = label;
+  nokia.setAttribute('aria-pressed', 'false');
+};
+const onPhone = () => getComputedStyle(capsule).display === 'none';
 const clearNote = (slot) => {
   slot.textContent = '';
   slot.removeAttribute('data-state');
@@ -121,9 +126,7 @@ const clearNote = (slot) => {
 matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
   const slot = document.getElementById('note-hero');
   if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
-  capsule.textContent = label;
-  capsule.toggleAttribute('data-open', false);
-  nokia.setAttribute('aria-pressed', 'false');
+  restCapsule();
 });
 const slotNote = (who, text) => {
   const slot = document.getElementById('note-hero');
@@ -141,11 +144,14 @@ const slotNote = (who, text) => {
 };
 nokia.addEventListener('click', () => {
   const day = joinedDay();
-  capsule.textContent = !day
+  const text = !day
     ? "Join the list and I'll keep the day you joined."
-    : `You joined on ${day.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[day.getMonth()]} ${day.getFullYear()}`;
-  if (onPhone()) slotNote('nokia', capsule.textContent);
-  else nokia.setAttribute('aria-pressed', String(capsule.toggleAttribute('data-open')));
+    : `You joined on ${day.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[day.getMonth()]} ${day.getFullYear()} at ${day.getHours() % 12 || 12}:${String(day.getMinutes()).padStart(2, '0')} ${day.getHours() < 12 ? 'AM' : 'PM'}`;
+  if (onPhone()) slotNote('nokia', text);
+  else if (capsule.toggleAttribute('data-open')) {
+    capsule.textContent = text;
+    nokia.setAttribute('aria-pressed', 'true');
+  } else restCapsule();
 });
 
 const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -217,10 +223,7 @@ addEventListener('click', (e) => {
 
 const sticker = document.querySelector('.word-note');
 const plant = () => {
-  if (!onPhone()) {
-    capsule.toggleAttribute('data-open', false);
-    nokia.setAttribute('aria-pressed', 'false');
-  }
+  if (!onPhone()) restCapsule();
   sticker.hidden = false;
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);

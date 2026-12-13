@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, js } from './source.mjs';
 import { table } from '../sound.js';
-import { boot, node } from './boot.mjs';
+import { boot } from './boot.mjs';
 
 test('see the alarm is a plain link to the alarm card, so the browser scrolls the whole card into view and the page script then moves focus to its heading', () => {
   assert.match(html, /class="glossy button button-soft see-alarm" href="#alarm"/);

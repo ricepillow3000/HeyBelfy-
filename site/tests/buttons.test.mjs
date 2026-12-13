@@ -142,6 +142,12 @@ test('the control matcher takes .task and .task:active but never the .taskbar co
   assert.equal(wears('task', '.taskbar'), false, 'a longer class name is not the control');
 });
 
+const tapReach = () => {
+  const [top, , bottom] = declared('.pill-shine::after').inset.split(' ').map(parseFloat);
+  const shine = declared('.pill-shine');
+  return -top - parseFloat(shine.top) - 1 + (-bottom - (40 - parseFloat(shine.top) - parseFloat(shine.height) - 1));
+};
+
 test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'nokia', 'mountain', 'tile', 'secret']) worn.add(c);
@@ -154,11 +160,12 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
       const px = side(r.decls[k] ?? '');
       if (px === null || (px === 0 && k.startsWith('min'))) continue;
       looked++;
-      assert.ok(px >= 44, `${mine.join()} sets ${k}:${r.decls[k]}, under 44px`);
+      const reach = mine.includes('.glossy') && k === 'height' ? tapReach() : 0;
+      assert.ok(px + reach >= 44, `${mine.join()} sets ${k}:${r.decls[k]}, under 44px to tap`);
     }
   }
   assert.ok(looked >= 8, `${looked} sizes looked at`);
-  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '2.75rem', `${rem}rem: a pill is 44px tall at every width, on every pointer`);
+  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '40px', `${rem}rem: a pill looks 40px tall at every width, on every pointer, and taps 44px`);
 });
 
 test('the start button wears a small pink pixel star, never a pixel Belfy', () => {

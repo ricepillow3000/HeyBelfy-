@@ -5,7 +5,6 @@ import { declaredAt } from './css.mjs';
 import { readPng } from './png.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
-const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 const maps = { wide: readPng('img/light-wide.png'), tall: readPng('img/light-tall.png') };
 const SEA = '6086f2';
 

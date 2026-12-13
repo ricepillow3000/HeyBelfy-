@@ -4,7 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createSound, table, wire } from '../sound.js';
 import { declared } from './css.mjs';
 import { Buf, FakeCtx, Filter, Gain, Osc, memory } from './fake-audio.mjs';
-import { boot } from './boot.mjs';
 
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -497,12 +496,6 @@ test('multi-part sounds start their parts at the right moments', () => {
   assert.deepEqual(offsets('ring'), [0, 80, 220, 300]);
   assert.deepEqual(offsets('pout'), [0, 0], 'one long low hum');
 });
-
-const sourceOf = (name, arg, pick) => {
-  const r = unlocked();
-  r.engine[name](arg);
-  return added(r).filter(isSource).find(pick);
-};
 
 test('a tear brightens: the rip filter sweeps up from about 1200 to 4500 Hz while the level climbs, then cuts sharply', () => {
   const r = unlocked();
