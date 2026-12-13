@@ -242,7 +242,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .word-note button{--px:0;flex:none;width:2.75rem}
 
 .defs{position:absolute}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 100% 62% at 50% 50%,rgba(20,28,51,0) 60%,rgba(20,28,51,.15)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.025),rgba(255,255,255,0))}
+.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
 .crt::after{content:"";position:absolute;inset:0;background:url(img/pillow-wide.svg) 0 0/100% 100%}
 @media (orientation:portrait){.crt::after{background-image:url(img/pillow-tall.svg)}}
 
@@ -283,7 +283,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes wake{0%{translate:-50% -50%}15%{translate:calc(var(--fx) * .55 - 50%) calc(var(--fy) - 90%)}22%,94%{translate:calc(var(--fx) - 50%) calc(var(--fy) - 50%)}100%{translate:-50% -50%}}
 @keyframes hush{94%,100%{visibility:hidden}}
 @keyframes bubble-pop{from{scale:0;opacity:0}60%{scale:1.15}}
-@keyframes edge-bend{0%{transform:perspective(100rem) scaleX(.97) rotateX(-5deg)}15%,85%{transform:perspective(100rem) scaleX(1) rotateX(0deg)}100%{transform:perspective(100rem) scaleX(.97) rotateX(5deg)}}
 @media (prefers-reduced-motion:no-preference){
   .stage{animation:enter .45s ease-out .25s backwards}
   .glossy{transition:transform .12s,opacity .15s}
@@ -334,7 +333,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
     .js-reveal .reveal:target{opacity:1;translate:none;transition:none}
   }
   @supports (animation-timeline:view()){
-    .window,.tile{transform-origin:50% 0;animation:open ease-out both,edge-bend linear both;animation-timeline:view(),view(block var(--nav) var(--bar));animation-range:entry 0% cover 30%,cover 0% cover 100%;animation-composite:replace,add}
+    .window,.tile{transform-origin:50% 0;animation:open ease-out both;animation-timeline:view();animation-range:entry 0% cover 30%}
     .meet h2,.meet .lede,.join-copy>:not(.join-prop,.join-peak){animation:settle ease-out both;animation-timeline:view();animation-range:entry 0% cover 25%}
     .belfy-px{animation:pop-in ease-out both;animation-timeline:view();animation-range:entry 0% entry 40%}
   }

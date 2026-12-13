@@ -35,7 +35,7 @@ test('a focused control is never hidden', () => {
 
 test('scroll-driven motion: windows open, text settles and the pixel Belfy pops as they enter, only inside @supports and no-preference, ease-out, no wobble', () => {
   const guarded = css.match(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?@supports \(animation-timeline:view\(\)\)\{([\s\S]*?)\n  \}\n/)?.[1] ?? '';
-  assert.match(guarded, /\.window,\.tile\{[^}]*animation:open ease-out both,edge-bend linear both;animation-timeline:view\(\),view\(block var\(--nav\) var\(--bar\)\);animation-range:entry 0% cover 30%,cover 0% cover 100%/, 'windows and cards open from the title bar');
+  assert.match(guarded, /\.window,\.tile\{[^}]*animation:open ease-out both;animation-timeline:view\(\);animation-range:entry 0% cover 30%/, 'windows and cards open from the title bar');
   assert.match(guarded, /\.belfy-px\{[^}]*animation:pop-in ease-out both;animation-timeline:view\(\)/, 'the pixel Belfy pops');
   assert.match(guarded, /animation:settle ease-out both;animation-timeline:view\(\)/, 'text settles');
   const outside = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
