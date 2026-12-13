@@ -898,7 +898,17 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   });
   check(`${tag} gif stickers: both sides of the middle hold stickers, in two loose clusters`, !touch || (spread.left >= 2 && spread.right >= 2), `${spread.left} left, ${spread.right} right`);
   check(`${tag} gif stickers: the phone set has seals, a cat and the alarm`, !touch || (spread.names.filter((n) => ['babyseal', 'harbor', 'sandseal', 'furpup'].includes(n)).length >= 3 && spread.names.some((n) => ['nap', 'kitty', 'whiskers'].includes(n)) && spread.names.includes('alarm')), spread.names.join());
-  check(`${tag} gif stickers: on a tall phone they sit in two bands, 30px or more apart`, !touch || h < 752 || spread.rise >= 30, `${Math.round(spread.rise)}px`);
+  check(`${tag} gif stickers: on every phone they sit in two bands, 30px or more apart`, !touch || spread.rise >= 30, `${Math.round(spread.rise)}px`);
+  const scatter = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).map((e) => ({ box: e.getBoundingClientRect(), turn: getComputedStyle(e).rotate }));
+    const at = ({ box }) => box.left + box.width / 2;
+    const left = boxes.filter((b) => at(b) < innerWidth / 2);
+    const right = boxes.filter((b) => at(b) > innerWidth / 2);
+    const twins = left.filter((a) => right.some((b) => Math.abs(innerWidth - at(b) - at(a)) <= 6 && Math.abs(b.box.top - a.box.top) <= 6));
+    return { twins: twins.map((a) => Math.round(at(a))), turns: boxes.map((b) => b.turn) };
+  });
+  check(`${tag} gif stickers: the phone set is scattered, no left sticker has a right twin at the mirrored spot`, !touch || scatter.twins.length === 0, `twins at x ${scatter.twins}`);
+  check(`${tag} gif stickers: no two phone stickers lean the same way by the same amount`, !touch || new Set(scatter.turns).size === scatter.turns.length, scatter.turns.join());
   const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.querySelector('img').alt, still: e.querySelector('img').src.endsWith('.webp'), pressed: e.getAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
   check(`${tag} gif stickers: only the picture, no caption or label, a short alt`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 0 && s.alt.length <= 20), JSON.stringify(look.map((s) => [s.text, s.alt])));
   check(`${tag} gif stickers: every sticker is 44px or more each way, so a finger can hit it`, look.length === 8 && look.every((s) => s.tall >= 44), JSON.stringify(look.map((s) => s.tall)));
