@@ -212,7 +212,7 @@ test('widening a phone to a laptop clears a note left in the message slot, so th
   boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
   assert.equal(slot.dataset.state, 'capsule');
-  const wide = changes.find(([q]) => q === '(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)');
+  const wide = changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)');
   assert.ok(wide, 'the script listens for the laptop width');
   wide[1]({ matches: false });
   assert.equal(slot.dataset.state, 'capsule', 'narrowing leaves it alone');
@@ -255,7 +255,7 @@ test('clearing the slot also forgets who put the note there and resets both butt
   assert.deepEqual([slot.dataset.from, slot.dataset.state, pressed.nokia, pressed.matter], [undefined, undefined, 'false', 'false'], 'a second tap clears everything');
   mountain.fire('click', { detail: 1 });
   assert.equal(slot.dataset.from, 'matter');
-  changes.find(([q]) => q === '(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)')[1]({ matches: true });
+  changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)')[1]({ matches: true });
   assert.deepEqual([slot.dataset.from, slot.dataset.state, slot.textContent, pressed.nokia, pressed.matter], [undefined, undefined, '', 'false', 'false'], 'a resize clears everything too');
 });
 
@@ -264,7 +264,7 @@ test('on a short laptop screen the note waits in the message slot too, because t
   assert.match(css, /@media \(min-width:64rem\) and \(max-width:79\.99rem\) and \(max-height:48rem\)\{\n  \.nokia-note\{display:none\}\n\}/);
 });
 
-const LAPTOP = '(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)';
+const LAPTOP = '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)';
 const capsuleEnv = ({ phone: onPhone }) => {
   const nokia = node();
   const note = node({ textContent: '' });

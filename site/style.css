@@ -517,6 +517,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero-copy .lede{margin-bottom:var(--s2)}
   .win-logo{width:4.5rem}
   .belfy-hum{display:none}
+  .nokia-note{display:none}
   .stage{margin-bottom:var(--s2)}
 }
 @media (prefers-reduced-motion:reduce){

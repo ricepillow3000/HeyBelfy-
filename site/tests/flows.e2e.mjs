@@ -722,7 +722,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   await context.close();
 }
 
-for (const [w, h] of [[1280, 600], [1280, 720], [1440, 900]]) {
+for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
@@ -730,14 +730,15 @@ for (const [w, h] of [[1280, 600], [1280, 720], [1440, 900]]) {
   const shut = await page.evaluate(() => { const n = document.querySelector('.nokia-note').getBoundingClientRect(); const r = document.querySelector('.hero .win-logo').getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
   check(`${w}x${h} the closed time capsule label stays clear of Belfy`, !shut);
   await click(page, '.hero .nokia');
-  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
+  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open') || document.querySelector('#note-hero').dataset.state === 'capsule');
   await settled(page);
   const open = await page.evaluate(() => {
-    const n = document.querySelector('.nokia-note').getBoundingClientRect();
-    const hit = ['.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .lede'].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
+    const note = document.querySelector('.nokia-note');
+    const n = (note.offsetWidth ? note : document.querySelector('#note-hero')).getBoundingClientRect();
+    const hit = ['.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero h1', '.hero .lede'].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
     return { hit, inside: n.left >= 0 && n.right <= innerWidth, box: [n.left, n.top, n.right, n.bottom].map(Math.round) };
   });
-  check(`${w}x${h} the opened time capsule note stays clear of Belfy, the hum bubble, the matterhorn and the lede, and inside the screen`, open.hit.length === 0 && open.inside, JSON.stringify(open));
+  check(`${w}x${h} the opened time capsule note stays clear of Belfy, the hum bubble, both tiles, the headline and the lede, and inside the screen`, open.hit.length === 0 && open.inside, JSON.stringify(open));
   await context.close();
 }
 

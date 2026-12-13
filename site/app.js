@@ -110,7 +110,7 @@ const clearNote = (slot) => {
   slot.removeAttribute('data-state');
   release(slot);
 };
-matchMedia('(min-width:80rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
+matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
   const slot = document.getElementById('note-hero');
   if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
   if (!e.matches) {
