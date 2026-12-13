@@ -7,8 +7,8 @@ const KEY = 'heybelfy-joined';
 const BEFORE = "Join the list and I'll keep the day you joined.";
 const DAY = 86_400_000;
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const said = (d) => `You joined on ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-const ago = (days) => new Date(Date.now() - days * DAY);
+const said = (d) => `You joined on ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} at 7:42 PM`;
+const ago = (days) => new Date(new Date(Date.now() - days * DAY).setHours(19, 42, 0, 0));
 
 const setup = ({ fetch, ...rest } = {}) => {
   const phone = node();
