@@ -13,7 +13,7 @@ def dead_defs(source):
             names.append(token.string)
         if token.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT):
             last = token.string
-    helpers = [n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.decorator_list and not n.name.startswith("test_")]
+    helpers = [n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("test_") and not any(ast.unparse(d).split("(")[0] in ("pytest.fixture", "fixture") for d in n.decorator_list)]
     return [name for name in helpers if names.count(name) == 1]
 
 
@@ -31,6 +31,8 @@ def test_async_and_public_helpers_are_checked_but_tests_and_decorated_ones_are_n
     assert dead_defs("def helper():\n    pass\n") == ["helper"]
     assert dead_defs("def test_it():\n    pass\n") == []
     assert dead_defs("@pytest.fixture\ndef rig():\n    pass\n") == []
+    assert dead_defs("@pytest.fixture(scope='module')\ndef rig():\n    pass\n") == []
+    assert dead_defs("@functools.cache\ndef _gone():\n    pass\n") == ["_gone"]
 
 
 def test_real_uses_count_even_inside_an_f_string():

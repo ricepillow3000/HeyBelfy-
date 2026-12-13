@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, blocks } from './source.mjs';
+import { css, blocks } from './source.mjs';
 
 test('smooth scrolling is only for people who allow motion: reduced motion switches it off', () => {
   assert.match(css, /(^|\n)html\{[^}]*scroll-behavior:smooth/, 'smooth by default');

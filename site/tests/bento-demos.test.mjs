@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, sections, motion } from './source.mjs';
+import { css, sections, motion } from './source.mjs';
 import { declared, declaredAt, rulesIn, keyframes } from './css.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;

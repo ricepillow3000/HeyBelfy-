@@ -4,7 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createSound, table, wire } from '../sound.js';
 import { declared } from './css.mjs';
 import { Buf, FakeCtx, Filter, Gain, Osc, memory } from './fake-audio.mjs';
-import { boot } from './boot.mjs';
 
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');

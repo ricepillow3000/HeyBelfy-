@@ -36,6 +36,29 @@ test('an export nobody imports must lose its export', () => {
   assert.deepEqual(deadHelpers({ 'x.mjs': 'export const css = 1;\nuse(css);' }), ['x.mjs: drop the export on css, no test file imports it']);
 });
 
+test('an import nobody uses in the importing file is dead', () => {
+  const out = { 'x.mjs': 'export const css = 1;' };
+  assert.deepEqual(deadHelpers({ ...out, 'y.test.mjs': "import { css } from './x.mjs';\n" }), ['y.test.mjs: delete css, nothing uses it']);
+  assert.deepEqual(deadHelpers({ ...out, 'y.test.mjs': "import d, { css } from './x.mjs';\nuse(css, d);" }), []);
+});
+
+test('an import written inside a string does not keep an export alive', () => {
+  assert.deepEqual(deadHelpers({ 'x.mjs': 'export const css = 1;', 'y.test.mjs': 'const s = "import { css } from \'./x.mjs\'";\nuse(s);' }), ['x.mjs: delete css, nothing uses it']);
+});
+
+test('a regex after return or an arrow does not count as a use', () => {
+  assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const tile = 1;\nconst f = (s) => /tile/.test(s);\nuse(f);' }), [dead('tile')]);
+  assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const tile = 1;\nconst f = (s) => { return /tile/.test(s); };\nuse(f);' }), [dead('tile')]);
+});
+
+test('braces inside a template expression do not hide a use', () => {
+  assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const f = 1;\nuse(`${[f].map((x) => { return x; })}`);' }), []);
+});
+
+test('every name declared on one line is checked', () => {
+  assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const a = 1, b = 2;\nuse(a);' }), [dead('b')]);
+});
+
 test('every helper in the tests is used, and every export is imported', () => {
   assert.deepEqual(deadHelpers(files), []);
 });

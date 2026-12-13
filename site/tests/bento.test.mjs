@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, js, sections } from './source.mjs';
+import { html, js, sections } from './source.mjs';
 import { declared, declaredAt, rulesIn, strays } from './css.mjs';
-import { resolve, ratio, logo } from './colour.mjs';
+import { resolve, ratio } from './colour.mjs';
 import { table } from '../sound.js';
-import { boot, node } from './boot.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet')?.html ?? '';
 const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1].split(/\s+/), attrs: m[2], body: m[3] }));

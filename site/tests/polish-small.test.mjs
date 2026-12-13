@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, motion, css } from './source.mjs';
+import { motion, css } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
