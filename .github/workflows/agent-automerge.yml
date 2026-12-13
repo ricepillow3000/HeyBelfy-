@@ -1,16 +1,15 @@
-# A ready john/ PR squash-merges itself once its gate and every other check pass.
-# No polling: merge looks once after the gate and again each time another workflow finishes.
 name: Agent auto-merge
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  check_run:
+    types: [completed]
 
 permissions: {}
 
 env:
   GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 && python -m pytest -q docs/tests brand/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs) && (cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs)"
-  # push workflows to dispatch after the merge, space-separated (a GITHUB_TOKEN merge never fires them)
   AFTER_MERGE: ""
 
 jobs:
@@ -64,20 +63,20 @@ jobs:
   merge:
     name: automerge merge
     needs: gate
-    # never checks out code: on workflow_run it holds write access next to PR-controlled refs
     if: >-
       !cancelled() && (
       (github.event_name == 'pull_request' && needs.gate.result == 'success') ||
-      (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'john/')))
+      (github.event_name == 'check_run' && github.event.check_run.app.slug != 'github-actions' &&
+       startsWith(github.event.check_run.check_suite.head_branch, 'john/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
       checks: read
-      "statuses": read  # quoted bc the action-pin tests regex would read this key as a step lol
+      "statuses": read
     concurrency:
-      group: agent-automerge-merge-${{ github.head_ref || github.event.workflow_run.head_branch }}
+      group: agent-automerge-merge-${{ github.head_ref || github.event.check_run.check_suite.head_branch }}
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
@@ -90,19 +89,18 @@ jobs:
           EV_SHA: ${{ github.event.pull_request.head.sha }}
           EV_BASE: ${{ github.event.pull_request.base.ref }}
           OWNER: ${{ github.repository_owner }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_SHA: ${{ github.event.check_run.head_sha }}
         run: |
           if [ -n "$EV_PR" ]; then
             printf 'pr=%s\nsha=%s\nbase=%s\n' "$EV_PR" "$EV_SHA" "$EV_BASE" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          found=$(gh pr list --repo "$GH_REPO" --head "$RUN_BRANCH" --state open \
+          found=$(gh pr list --repo "$GH_REPO" --state open --limit 100 \
                     --json number,isDraft,headRefName,headRepositoryOwner,headRefOid,baseRefName |
                   jq -r --arg o "$OWNER" --arg s "$RUN_SHA" '.[] | select((.headRefName | startswith("john/"))
                     and (.isDraft | not) and .headRepositoryOwner.login == $o and .headRefOid == $s)
-                    | "pr=\(.number)\nsha=\(.headRefOid)\nbase=\(.baseRefName)"' | head -3)
-          if [ -z "$found" ]; then echo "::notice::no ready john/ PR at this commit"; exit 0; fi
+                    | "pr=\(.number)\nsha=\(.headRefOid)\nbase=\(.baseRefName)"')
+          if [ "$(grep -c '^pr=' <<<"$found")" != 1 ]; then echo "::notice::need exactly one ready john/ PR at this commit"; exit 0; fi
           echo "$found" >> "$GITHUB_OUTPUT"
 
       - name: Read every other check once
@@ -111,16 +109,14 @@ jobs:
         env:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |
-          # two separate calls so a failed api call kills the step instead of looking like "nothing pending" lol
           runs=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
-                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name)"')
-          stats=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '.statuses[] | "\(.state) \(.context)"')
+                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name|gsub("\\s+"; " ")) \(.app.slug)"')
+          stats=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '.statuses[] | "\(.state) \(.context|gsub("\\s+"; " "))"')
           all=$(printf '%s\n%s' "$runs" "$stats")
           bad=$(grep -E '^(completed (failure|cancelled|timed_out|action_required|startup_failure|stale)|failure|error) ' <<<"$all" || true)
-          if [ -n "$bad" ]; then echo "::error::failed: $bad"; exit 1; fi
+          if [ -n "$bad" ]; then echo "::error::failed: $bad"; [ "$GITHUB_EVENT_NAME" = check_run ] && exit 0; exit 1; fi
           pending=$(grep -Ev '^(completed|success) |^$' <<<"$all" || true)
-          # the gate's run shows up a beat after the PR opens, so no gate yet means wait, not merge
-          grep -qx 'completed success automerge gate' <<<"$all" || pending=$(printf '%s\n' "$pending" "automerge gate" | grep .)
+          grep -qx 'completed success automerge gate github-actions' <<<"$all" || pending=$(printf '%s\n' "$pending" "automerge gate" | grep .)
           if [ -n "$pending" ]; then
             echo "::notice::waiting for $(paste -sd, <<<"$pending")"
             exit 0
