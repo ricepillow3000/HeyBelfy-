@@ -10,7 +10,8 @@ const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' 
 
 test('the first screen is action first: an upright sans headline, one value line, the email field, the pink join pill and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a tiny seal companion who cheers you on<\/h1>/);
-  assert.match(copy, /<p class="lede">She hangs out in your room, cheers you on and hums you awake\.<\/p>/);
+  assert.match(copy, /<p class="lede">She answers you in little hums and is there for the small moments that mean a lot\.<\/p>/);
+  assert.match(html, /<meta name="description" content="Belfy is a tiny seal friend we are building in public\. She answers you in little hums, cheers you on and is there for the small moments that mean a lot\. Join the waitlist\.">/, 'John 2026-12-12: the Google line says the same as the hero line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
@@ -21,9 +22,8 @@ test('the hero is centred like a poster: eyebrow, headline, lede, field and pill
   for (const rem of [23.4, 48, 90]) {
     const hero = declaredAt('.hero', rem);
     assert.equal(hero['text-align'], 'center', `${rem}rem`);
-    assert.deepEqual([hero.display, hero['flex-direction'], hero['align-items'], hero['justify-items']], rem < 30 ? ['grid', 'column', 'center', 'center'] : ['flex', 'column', 'center', undefined], `${rem}rem: the exact layout`);
-    if (rem > 30) assert.equal(hero['grid-template-columns'], undefined, `${rem}rem: one column`);
-    else assert.equal(hero['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)', 'a phone: the middle column holds Belfy, the side columns hold the two props');
+    assert.deepEqual([hero.display, hero['flex-direction'], hero['align-items'], hero['justify-items']], ['grid', 'column', 'center', 'center'], `${rem}rem: the exact layout`);
+    assert.equal(hero['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)', `${rem}rem: the middle column holds Belfy, the side columns hold the two props`);
     assert.equal(declaredAt('.waitlist', rem).margin, '0 auto');
     assert.equal(declaredAt('.join-row', rem)['justify-content'], 'center');
   }
@@ -45,7 +45,7 @@ test('the bubble is round and breathes: no square indigo frame, a thin round ind
   assert.equal(btn['border-radius'], '50%');
   assert.match(btn['box-shadow'], /0 0 0 \.?\d*\.?\d+(rem|px) var\(--indigo\)/, 'a thin round indigo ring, the logo frame shrunk');
   assert.equal(btn['aspect-ratio'], '1');
-  assert.equal(declaredAt('.belfy-hum', 90).position, undefined, 'on a laptop the hum bubble is a grid item beside the bubble, so the bubble never covers it');
+  assert.equal(declaredAt('.belfy-hum', 90).position, 'absolute', 'on a laptop the hum bubble floats above the tile row beside her, so it never covers a tile');
   for (const rem of [23.4, 48, 90]) {
     const cell = (sel) => [declaredAt(sel, rem)['grid-row'], declaredAt(sel, rem)['grid-column']].join('/');
     assert.notEqual(cell('.win-logo'), cell('.belfy-hum'), `${rem}rem: the bubble and the hum bubble never share a grid cell`);
@@ -70,10 +70,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('the hero keeps at most six desk pieces, at the edges: the matterhorn, the Nokia and the four Rive toys', () => {
+test('the hero keeps two desk pieces, at the edges: the matterhorn and the Nokia, and no toys until the toy ring ticket', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + tokens.filter((t) => t === c).length, 0);
-  assert.equal(pieces, 6, 'one matterhorn, one Nokia and four Rive toys');
+  assert.equal(pieces, 2, 'one matterhorn and one Nokia');
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
@@ -84,20 +84,21 @@ test('the old stock lines are gone and the copy is John\'s words', () => {
 
 test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone and never one orphan word', () => {
   const size = (rem) => parseFloat(declaredAt('h1', rem)['font-size']) * 16;
-  assert.ok(size(90) >= 72 && size(90) <= 88, `${size(90)}px on a laptop`);
+  assert.equal(declaredAt('h1', 90)['font-size'], 'var(--f)', 'on a laptop it grows with the width and the height, from 64px to 112px, 96px on a 1440 by 900 screen');
   assert.ok(size(23.4) >= 36 && size(23.4) <= 48, `${size(23.4)}px on a phone`);
   assert.equal(declared('h1')['text-wrap'], 'balance');
 });
 
-test('the hero hum bubble sits on Belfy shoulder with its tail pointing left at her ring, and the matterhorn and the Nokia are a same-size pair level with her', async () => {
+test('the hero hum bubble sits on Belfy left shoulder with its tail pointing right at her ring, and the matterhorn and the Nokia are a same-size pair level with her', async () => {
   const { declaredAt, declared } = await import('./css.mjs');
-  assert.equal(declaredAt('.belfy-hum', 90)['margin-left'], '-.75rem', 'it starts about 16px outside the globe rim');
-  assert.equal(declaredAt('.belfy-hum', 90).translate, '0 4.5rem', 'and sits down level with her cheek');
+  assert.equal(declaredAt('.belfy-hum', 90)['margin-left'], '0');
+  assert.deepEqual([declaredAt('.belfy-hum', 90).left, declaredAt('.belfy-hum', 90).right], ['auto', 'calc(100% + .75rem)'], 'it stands 12px outside her left edge, so it never meets the time capsule label over the right tile');
+  assert.equal(declaredAt('.belfy-hum', 90).translate, 'none', 'and sits just above the tiles, on her shoulder');
   const tail = declaredAt('.stage .belfy-hum::before', 90);
-  assert.equal(tail.right, '100%', 'the tail is on the left of the bubble');
-  assert.equal(tail['clip-path'], 'polygon(100% 0,0 50%,100% 100%)', 'and points left, at her');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(56% - 3.75rem)');
-  for (const sel of ['.mountain', '.nokia']) assert.equal(declaredAt(sel, 90).height, '7.5rem');
+  assert.equal(tail.left, '100%', 'the tail is on the right of the bubble');
+  assert.equal(tail['clip-path'], 'polygon(0 0,100% 50%,0 100%)', 'and points right, at her');
+  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) * .47)');
+  for (const sel of ['.mountain', '.nokia']) assert.equal(declaredAt(sel, 90).height, 'var(--th)');
   assert.equal(declared('.belfy-hum')['margin'], '0');
 });
 

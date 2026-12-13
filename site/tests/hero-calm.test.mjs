@@ -41,18 +41,21 @@ test('the hero shows no progress bar: the mono line stays, the bar is gone', () 
   assert.doesNotMatch(hero, /pixel-note/);
 });
 
-test('the desk pieces are fewer in the way and bigger: the matterhorn and the Nokia stand close to the headline on a laptop and are drawn larger', () => {
+test('the matterhorn and the Nokia are drawn in the phone proportions on a laptop, and bigger', () => {
   const hero80 = declaredAt('.hero', 90);
-  const reach = Number(hero80['--gutter'].match(/calc\(50% - ([\d.]+)rem\)/)?.[1]);
-  assert.ok(reach <= 36, `the pieces sit ${reach}rem from the middle at most, close to the headline`);
-  assert.ok(px(declaredAt('.mountain svg', 90).width) >= 80, 'a bigger matterhorn');
-  assert.ok(px(declaredAt('.nokia svg', 90).width) >= 72, 'a bigger Nokia');
+  assert.deepEqual([hero80['--tw'], hero80['--th']], ['calc(var(--belfy) * .79)', 'calc(var(--belfy) * .62)']);
+  assert.equal(declaredAt('.mountain svg', 90).width, 'calc(var(--tw) * .43)', 'the picture fills the tile like on the phone');
+  assert.equal(declaredAt('.nokia svg', 90).width, 'calc(var(--tw) * .39)');
 });
 
-test('Belfy is bigger, she is the star: 19rem on a laptop and 16rem on a tablet', () => {
-  assert.equal(declaredAt('.win-logo', 90).width, 'clamp(13rem,calc(100svh - 36rem),19rem)', 'she is 19rem on a tall laptop and shrinks on a short one, so the fine print stays above the taskbar');
-  const [min, vh, max] = [13, 36, 19];
-  for (const [h, over] of [[900, 0], [800, 52], [768, 52]]) assert.ok(19 * 16 - 16 * Math.min(max, Math.max(min, h / 16 - vh)) >= over, `at ${h}px tall she gives back ${over}px`);
+test('Belfy is bigger, she is the star: up to 26.25rem on a laptop, shrinking with the height so the fine print stays above the taskbar, and 16rem on a tablet', () => {
+  const hero = declaredAt('.hero', 90);
+  assert.equal(hero['--belfy'], 'clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),26.25rem)');
+  assert.equal(hero['--f'], 'clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem)');
+  assert.equal(declaredAt('.stage', 90).width, 'var(--belfy)');
+  assert.equal(declaredAt('.win-logo', 90).width, '100%');
+  const belfy = (w, h) => { const f = Math.min(Math.max(48, Math.min(w * 0.06667, h * 0.2 - 104)), 112); return Math.min(420, Math.max(144, (h - 394 - 2.04 * f) / 1.1)); };
+  assert.ok(belfy(1440, 900) >= 310 && belfy(1280, 800) >= 262 && belfy(1920, 1080) >= 400 && belfy(1280, 720) >= 205 && belfy(1366, 768) >= 245, 'about 320 at 1440, 267 at 1280x800, 210 on a 720 tall screen and 250 on 768');
   assert.equal(declaredAt('.win-logo', 60).width, '16rem');
 });
 
@@ -60,5 +63,5 @@ test('the hero order is one clean line: headline, line, Belfy, then the form, ea
   const order = (sel) => Number(declaredAt(sel, 23.4).order);
   const seq = ['.hero-copy .eyebrow', '.hero-copy h1', '.hero-copy .lede', '.stage', '.hero-copy .waitlist'].map(order);
   assert.deepEqual(seq, [1, 2, 3, 4, 5]);
-  assert.equal(declaredAt('.hero', 90).display, 'flex');
+  assert.equal(declaredAt('.hero', 90).display, 'grid');
 });

@@ -93,13 +93,13 @@ test('the capsule is a layer over the hero that lets every touch through to the 
     for (const rem of [64, 79.9, 80]) assert.equal(declaredAt(sel, rem).display, sel === '.nokia' && rem >= 64 ? 'grid' : 'block', `${sel} shows at ${rem}rem`);
   }
   assert.equal(declaredAt('.nokia svg', 48).width, '2.25rem', 'a tablet sized Nokia');
-  assert.equal(declaredAt('.nokia svg', 90).width, '4.5rem', 'and the laptop one');
+  assert.equal(declaredAt('.nokia svg', 90).width, 'calc(var(--tw) * .39)', 'and the laptop one, drawn in the phone proportion to its tile');
   assert.equal(declaredAt('.nokia', 48).top, 'var(--my)');
   assert.equal(declaredAt('.nokia', 48).right, 'var(--mx)');
   assert.equal(declaredAt('.mountain', 23.4).top, 'var(--my)');
   assert.equal(declaredAt('.mountain', 23.4).left, 'var(--mx)');
   assert.equal(declaredAt('.nokia-note', 48).width, 'max-content', 'the label is one line on a tablet');
-  assert.equal(declaredAt('.nokia-note', 90).width, 'max-content', 'one line on a laptop');
+  assert.equal(declaredAt('.nokia-note', 90).width, 'max-content', 'on a laptop it is one line, centred over the tile');
   assert.notEqual(declared('.mountain', outsideMedia).display, 'none');
 });
 
@@ -131,7 +131,7 @@ test('pressing the Nokia lights it up and opens its note: on a laptop the note o
 
 test('the opened note wraps instead of running left under the bubble: in the message slot below 64rem, 14rem under the tile from 64rem and above it from 80rem', () => {
   const open = (rem) => declaredAt('.nokia-note[data-open]', rem);
-  assert.deepEqual([open(90).width, open(90).top, open(90).bottom], ['14rem', 'auto', 'calc(100% - var(--my) + .5rem)']);
+  assert.deepEqual([open(90).width, open(90).left, open(90).right], ['14rem', 'auto', 'var(--mx)'], 'it opens above the tile, ending at the tile edge, so it never runs off the screen');
   assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'a phone never shows the note itself, it uses the message slot');
   assert.equal(declared('.nokia-note[data-open]')['white-space'], 'normal');
 });
@@ -139,8 +139,8 @@ test('the opened note wraps instead of running left under the bubble: in the mes
 test('from 64rem the two props stand in the side gutters at Belfy height, 2rem in, clear of the nav, and the opened note sits under its tile, 14rem wide', () => {
   for (const rem of [64, 70, 79.9]) {
     assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(52% - 3.75rem)', 'high enough that the opened note ends above the pills');
-    assert.equal(declaredAt('.nokia-note[data-open]', rem).width, '14rem');
+    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 3.75rem)', 'high enough that the opened note ends above the pills');
+    assert.equal(declaredAt('.nokia-note[data-open]', rem).width, '18rem', 'wide enough for two lines, so it ends above the form');
     assert.equal(declaredAt('.nokia-note[data-open]', rem).top, undefined, 'it starts where the label does, under the tile');
   }
 });

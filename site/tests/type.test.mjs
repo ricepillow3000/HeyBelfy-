@@ -78,7 +78,8 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
   for (const [sel, [big, small], weight, line, track] of table) {
     for (const [rem, size] of [[LAPTOP, big], [PHONE, small]]) {
       const f = face(sel, rem);
-      assert.equal(f.size, size, `${sel} at ${rem}rem wide`);
+      if (sel === 'h1' && rem === LAPTOP) assert.equal(declaredAt(sel, rem)['font-size'], 'var(--f)', 'the laptop headline is 64 to 112px by the screen');
+      else assert.equal(f.size, size, `${sel} at ${rem}rem wide`);
       assert.equal(f.weight, weight, `${sel} weight`);
       assert.equal(f.line, line, `${sel} line height, unitless`);
       assert.equal(f.track, track, `${sel} tracking`);
@@ -90,8 +91,8 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
 test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, the sans of the page', () => {
   assert.equal(declared('.bevel').font, '500 1rem/1 var(--sans)');
   assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).height, '2.5rem', '40px on a laptop, 44px on touch screens');
-  assert.equal(declaredAt('.glossy', PHONE).height, '2.5rem', 'the touch rule is pinned in pill-buttons');
+  assert.equal(declaredAt('.glossy', LAPTOP).height, '2.75rem', '44px on a laptop');
+  assert.equal(declaredAt('.glossy', PHONE).height, '2.75rem', '44px on a phone');
 });
 
 test('captions are 14px in the deep indigo, and the pill and bevel labels are never smaller than 15px', () => {

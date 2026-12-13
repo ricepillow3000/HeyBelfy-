@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { decodePng } from './png.mjs';
 
 const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -126,8 +127,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   });
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2)
-    && (!laptop || document.querySelectorAll('canvas.toy').length === 4), w >= 1280, { timeout: 30000 });
+  await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2), w >= 1280, { timeout: 30000 });
   await settled(page);
   const limit = { 1440: 3400, 375: 4500, 360: 4500 }[w];
   if (w < 500) {
@@ -350,7 +350,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const sig = await page.evaluate(() => { const s = document.querySelector('.signature'); s.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = s.getBoundingClientRect(); const row = document.querySelector('.byline').getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(s).lineHeight)), left: Math.round(r.left - row.left), right: Math.round(innerWidth - r.right), text: s.textContent }; });
     check(`${tag} the byline keeps john with his aside, in the text column, two lines at most`, sig.lines <= 2 && sig.left >= 0 && sig.right >= 0 && sig.text === 'john (current favorite word: matterhorn)', JSON.stringify(sig));
   }
-  const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, canvas.toy, svg.toy, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
+  const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
   const propsBefore = await props();
   if (w < 500) {
     await scrolled(page, 0);
@@ -400,20 +400,6 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     await click(page, '.hero button[type=submit]');
     await frames(page, 30);
     check(`${tag} one real click on join with ${want ? 'a good' : 'a bad'} email posts ${want}`, posts.length === want, `posts ${posts.length}`);
-  }
-
-  if (w >= 1280) {
-    await scrolled(page, 0);
-    posts.length = 0;
-    await page.locator('#email').fill('toy@example.com');
-    const [tx, ty] = await centre(page, 'canvas.toy-ball');
-    const [px, py] = await centre(page, '.hero .glossy');
-    await page.mouse.move(tx, ty);
-    await page.mouse.down();
-    await page.mouse.move(px, py, { steps: 15 });
-    await page.mouse.up();
-    await frames(page, 30);
-    check(`${tag} a toy dropped on the join pill posts nothing`, posts.length === 0, `posts ${posts.length}`);
   }
 
   await scrolled(page, 0);
@@ -637,8 +623,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       }
       return low;
     }, [[...shot], text]);
-    const want = await page.evaluate(() => (matchMedia('(pointer: coarse)').matches ? 44 : 40));
-    check(`${w} the pill ${sel} is ${want}px tall, 44 on a touch screen`, tall === want, `${tall}px`);
+    check(`${w} the pill ${sel} is 44px tall on every pointer`, tall === 44, `${tall}px`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
   check(`${w} the pill check saw the pills`, seen === 7, `${seen}`);
@@ -661,20 +646,91 @@ for (const [w, h] of [[812, 375], [667, 375]]) {
   await context.close();
 }
 
+const pcHero = [[1280, 720, 48, 205], [1366, 768, 49, 245], [1280, 800, 56, 262], [1440, 900, 72, 310], [1920, 1080, 108, 400]];
+for (const [w, h, minType, minBelfy] of pcHero) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const g = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    const words = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
+    const belfy = box('.hero .win-logo');
+    const [hill, phone] = [box('.hero .mountain'), box('.hero .nokia')];
+    const email = box('#email');
+    const [join, see] = ['.hero button[type=submit]', '.hero .see-alarm'].map(box);
+    const parts = [['headline', [box('.hero h1')]], ['lede', [box('.hero .lede')]], ['belfy', [belfy]], ['hum', [box('.hero .belfy-hum')]], ['matterhorn', [hill]], ['nokia', [phone]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['privacy', [box('.hero .privacy')]],
+      ...[...document.querySelectorAll('.hero .nokia-note')].filter((e) => e.offsetWidth).map((e) => ['nokia note', [e.getBoundingClientRect()]])];
+    const hits = [];
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      if (parts[i][0] === 'belfy' && parts[j][0] === 'hum') continue;
+      if (parts[i][1].some((a) => parts[j][1].some((b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom))) hits.push(`${parts[i][0]} + ${parts[j][0]}`);
+    }
+    const note = document.querySelector('.hero .nokia-note').getBoundingClientRect();
+    return {
+      type: parseFloat(getComputedStyle(document.querySelector('.hero h1')).fontSize), lines: words('.hero h1').length, typeMid: (words('.hero h1')[0].left + words('.hero h1')[0].right) / 2,
+      belfy: belfy.width, mid: (belfy.left + belfy.right) / 2, tiles: [hill.width, hill.height, phone.width, phone.height], gapL: belfy.left - hill.right, gapR: phone.left - belfy.right,
+      order: [box('.hero h1').top, box('.hero .lede').top, Math.min(hill.top, belfy.top, phone.top), email.top, box('.hero .privacy').top],
+      rowLeft: hill.left, rowRight: phone.right, email: [email.left, email.right, email.top], pills: [join.height, see.height, join.top, see.top, join.width, see.width, join.right, see.left],
+      row: box('.hero .join-row'), levels: [hill.top < belfy.bottom && hill.bottom > belfy.top, phone.top < belfy.bottom && phone.bottom > belfy.top],
+      toysShown: [...document.querySelectorAll('.hero .toy')].filter((e) => e.offsetWidth).length, hits,
+      note: [note.left - phone.left, note.right - phone.right, phone.top - note.bottom], noteLines: Math.round(note.height / parseFloat(getComputedStyle(document.querySelector('.hero .nokia-note')).lineHeight) - 0.45),
+      above: box('.taskbar').top - Math.max(box('#note-hero').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
+      underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
+      sideways: document.documentElement.scrollWidth > innerWidth, page: document.documentElement.scrollHeight,
+    };
+  });
+  const tag = `${w}x${h}`;
+  check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
+  check(`${tag} Belfy is ${minBelfy}px or bigger and centred`, g.belfy >= minBelfy && Math.abs(g.mid - w / 2) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
+  check(`${tag} the tiles keep the phone's shape: about 0.8 Belfy wide, 0.6 tall, level with her, and the same size as each other`, g.tiles[0] === g.tiles[2] && g.tiles[1] === g.tiles[3] && Math.abs(g.tiles[0] / g.belfy - 0.79) < 0.03 && Math.abs(g.tiles[1] / g.belfy - 0.62) < 0.03 && g.levels.every(Boolean), JSON.stringify(g.tiles.map(Math.round)));
+  check(`${tag} both tiles hug Belfy with a gap under half a tile and over 24px`, [g.gapL, g.gapR].every((d) => d >= 24 && d < g.tiles[0] / 2), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
+  check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
+  check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
+  check(`${tag} the pills are 44px tall`, g.pills[0] === 44 && g.pills[1] === 44, JSON.stringify(g.pills.slice(0, 2)));
+  check(`${tag} the desk toys are not in the hero, like on the phone`, g.toysShown === 0, `${g.toysShown}`);
+  check(`${tag} the time capsule label is one line, centred right above the Nokia tile`, g.noteLines <= 1 && Math.abs(g.note[0] + g.note[1]) <= 2 && g.note[2] >= 0 && g.note[2] <= 16, JSON.stringify([g.noteLines, ...g.note.map(Math.round)]));
+  check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
+  check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
+  check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
+  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3400), `${g.page}px`);
+  const glass = await page.evaluate(() => {
+    const e = document.querySelector('.crt');
+    const c = getComputedStyle(e);
+    const r = e.getBoundingClientRect();
+    return { position: c.position, pointer: c.pointerEvents, covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, above: +c.zIndex > +getComputedStyle(document.querySelector('.hero')).zIndex || getComputedStyle(document.querySelector('.hero')).zIndex === 'auto' && +c.zIndex > 0 };
+  });
+  check(`${tag} the CRT glass is fixed over the whole screen, above the hero, and lets every tap through`, glass.position === 'fixed' && glass.pointer === 'none' && glass.covers && glass.above, JSON.stringify(glass));
+  const corner = decodePng(await page.screenshot({ clip: { x: 0, y: 0, width: 4, height: 4 } })).at(0, 0);
+  const [cr, cg, cb] = [0, 2, 4].map((i) => parseInt(corner.slice(i, i + 2), 16));
+  check(`${tag} the top-left corner pixel is the dark tube colour, so the rounded glass corner is there`, Math.abs(cr - 0x14) <= 12 && Math.abs(cg - 0x1c) <= 12 && Math.abs(cb - 0x33) <= 12, corner);
+  if (w === 1440) {
+    await page.locator('#email').fill('real@example.com');
+    await click(page, '.hero button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#note-hero').dataset.state === 'ok');
+    const after = await page.evaluate(() => {
+      const p = document.querySelector('.hero .privacy');
+      const link = p.querySelector('a[href^="mailto:"]').getBoundingClientRect();
+      const note = document.querySelector('#note-hero').getBoundingClientRect();
+      const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+      return { visible: getComputedStyle(p).visibility === 'visible', link: link.width > 0 && link.bottom <= bar, apart: p.getBoundingClientRect().top >= note.bottom - 1 || p.getBoundingClientRect().bottom <= note.top + 1 };
+    });
+    check(`${tag} after a good join the privacy line and its hello@ link are still there, above the taskbar and clear of the message`, after.visible && after.link && after.apart, JSON.stringify(after));
+  }
+  await context.close();
+}
+
 {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => document.querySelectorAll('canvas.toy').length === 4, null, { timeout: 30000 });
   await settled(page);
-  const tops = () => page.evaluate(() => [...document.querySelectorAll('.toy')].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().top + scrollY)));
-  const fresh = await tops();
-  await page.setViewportSize({ width: 1000, height: 900 });
-  for (const height of [880, 860, 840, 820, 800]) await page.setViewportSize({ width: 1000, height });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await settled(page);
-  const back = await tops();
-  check('1440 desk toys are where a fresh load put them after a resize to 1000 and five small height changes', fresh.length === 4 && back.every((top, i) => Math.abs(top - fresh[i]) <= 1), `${fresh} then ${back}`);
+  const g = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    return { type: getComputedStyle(document.querySelector('.hero h1')).fontSize, belfy: Math.round(box('.hero .win-logo').width), tiles: [box('.hero .mountain'), box('.hero .nokia')].map((t) => [Math.round(t.width), Math.round(t.height)]), email: Math.round(box('#email').width) };
+  });
+  check('390 the phone hero keeps its 40px headline, 116px Belfy and 92x72 tiles', g.type === '40px' && g.belfy === 116 && g.tiles.every(([tw, th]) => tw === 92 && th === 72), JSON.stringify(g));
   await context.close();
 }
 

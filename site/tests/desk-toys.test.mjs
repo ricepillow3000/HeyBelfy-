@@ -37,39 +37,34 @@ test('HB-44 r8: the heyclicky-like pieces are gone from the desk: no kaomoji box
 test('the hero keeps John\'s own pieces at its edges: the Nokia time capsule, the matterhorn ', () => {
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
   for (const kept of ['class="bevel nokia"', 'class="bevel mountain"']) assert.ok(hero.includes(kept), kept);
-  assert.match(js, /svg\.float/, 'the pixel toys use the one drag code');
-  assert.match(js, /rive\/desk\.riv/, 'and the Rive desk toys are back, as on main');
+  assert.doesNotMatch(js, /svg\.float|rive\/desk\.riv/, 'no desk toy code or file until the toy ring ticket brings them back');
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('on a laptop every hero piece sits in the margin beside the column, hugging its edge by the same gutter, so the middle is only words, the bubble and the pills', () => {
-  const gutter = 'max(1.5rem,calc(50% - 34rem))';
-  assert.equal(declaredAt('.hero', 90)['--gutter'], gutter);
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'var(--gutter)', 'the matterhorn and its sticker');
-  assert.equal(declaredAt('.nokia', 90).right, 'var(--gutter)');
-  assert.equal(declaredAt('.nokia-note', 90).right, 'var(--gutter)');
-  assert.ok(parseFloat(gutter.match(/- ([\d.]+)rem/)[1]) >= 30, 'the gutter sits outside the 20rem half of the text line plus a 6rem piece, so no piece lands on the words');
-  assert.equal(declaredAt('.nokia-note', 90)['white-space'], 'nowrap', 'on a laptop the Nokia words are one line, never an awkward wrap');
-  assert.equal(declaredAt('.nokia-note', 90).width, 'max-content');
+test('John, 2026-12-12: on a laptop the hero is the phone composition scaled up, the two tiles hug Belfy in one row and the desk toys are not in it', () => {
+  const hero = declaredAt('.hero', 90);
+  assert.equal(hero['--tw'], 'calc(var(--belfy) * .79)', 'the tile is 0.79 of Belfy wide, as on the phone');
+  assert.equal(hero['--th'], 'calc(var(--belfy) * .62)', 'and 0.62 tall');
+  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) * 1.57)', 'half Belfy, a 0.28 gap and a tile from the middle');
+  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) * .47)', 'the tiles hang from the same spot on her as on the phone');
+  assert.equal(declaredAt('.nokia-note', 90).left, 'calc(100% - var(--mx) - var(--tw) / 2)', 'the label sits right above the Nokia, centred on its middle');
+  assert.equal(declaredAt('.nokia-note', 90).translate, '-50% 0', 'one line, hanging evenly over both sides of the tile');
+  assert.doesNotMatch(html, /class="toy /, 'no desk toys in the hero until the toy ring ticket');
+  assert.doesNotMatch(css, /\.toy|\.float/, 'and no css for them');
 });
 
-test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every toy and clipping shows a focus ring and eases only with motion', () => {
+test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every clipping shows a focus ring and eases only with motion', () => {
   const imgs = [...html.matchAll(/<img class="clip"[^>]*>/g)].map((m) => m[0]);
   assert.equal(imgs.length, 3);
   for (const img of imgs) assert.match(img, /draggable="false"/, img);
   const rules = rulesIn();
   for (const sel of ['.stick:focus-visible', '.belfy-px:focus-visible']) assert.ok(rules.some((r) => r.sels.includes(sel) && (r.decls.outline || r.decls['box-shadow'])), `${sel} shows a ring`);
   const plain = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
-  assert.doesNotMatch(plain, /\.(float|mountain)[^{]*\{[^}]*transition:(?!none)/, 'a toy and the matterhorn only ease with motion allowed');
-  assert.match(css, /prefers-reduced-motion:no-preference\)\{[\s\S]*?\.float,\.mountain\{transition:transform \.12s ease-out\}/, 'with motion on, a dropped piece glides');
-  const wide = css.match(/@media \(min-width:80rem\)\{[\s\S]*?\n\}\n/)[0];
-  const showsToys = (text) => rulesIn(text).some((r) => r.sels.includes('.toy') && r.decls.display === 'block');
-  assert.equal(showsToys(css.replace(wide, '')), false, 'the toys only show from 80rem up');
-  assert.ok(showsToys(wide.replace(/^@media[^{]*\{/, '')), 'and they do show there');
+  assert.doesNotMatch(plain, /\.mountain[^{]*\{[^}]*transition:(?!none)/, 'the matterhorn only eases with motion allowed');
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{[\s\S]*?\.mountain\{transition:transform \.12s ease-out\}/, 'with motion on, a dropped matterhorn glides');
 });
 
-test('a clipping hops when pressed: the hop is not overridden by its fade-in, and a toy has a ring and 44px of target', () => {
+test('a clipping hops when pressed: the hop is not overridden by its fade-in, and the clipping player wakes on its stick', () => {
   assert.match(css, /[.]stick[.]hop[{]animation:stick-on [^}]*,hop [.]45s steps[(]4,start[)][}]/, 'the hop runs beside the fade-in, never in place of it');
-  assert.match(css, /\.toy:focus-visible\{outline:3px solid var\(--ink\)/, 'a toy shows a ring');
   assert.match(js, /\}, \[stick\]\);/, 'the clipping player wakes on its stick, since its canvas takes no pointer');
 });

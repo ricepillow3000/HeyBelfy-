@@ -245,7 +245,6 @@ const movable = (piece) => {
   });
 };
 movable(mountain);
-document.querySelectorAll('svg.float').forEach(movable);
 mountain.addEventListener('click', (e) => {
   const dragged = mountain.moved && e.detail !== 0;
   if (dragged) return;
@@ -463,7 +462,7 @@ const grab = (stick) => {
 const clips = [...document.querySelectorAll('img.clip')].map((clip) => [clip, grab(clip.parentElement)]);
 addEventListener('resize', () => {
   for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) lay(stick, ...centre(stick));
-  for (const piece of document.querySelectorAll('.mountain, .float')) {
+  for (const piece of document.querySelectorAll('.mountain')) {
     if (!piece.getClientRects().length) continue;
     const box = piece.getBoundingClientRect();
     const desk = piece.closest('.hero').getBoundingClientRect();
@@ -549,41 +548,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   };
   const riv = (url, use, fail = () => {}) => fetch(url).then((res) => res.ok && res.arrayBuffer()).then((buffer) => (buffer ? use(buffer) : fail()), fail);
   const decor = () => {
-    if (matchMedia('(min-width: 80rem)').matches) {
-      riv('rive/desk.riv', (buffer) => {
-        for (const svg of document.querySelectorAll('svg.toy')) {
-          const scale = svg.width.baseVal.value / (svg.viewBox.baseVal.width * 4);
-          const pad = 20 * scale;
-          const name = svg.classList[1].slice(4).replace(/^./, (c) => c.toUpperCase());
-          const canvas = document.createElement('canvas');
-          canvas.className = svg.getAttribute('class');
-          canvas.style.cssText = svg.getAttribute('style') ?? '';
-          canvas.style.width = `${svg.width.baseVal.value + pad * 2}px`;
-          canvas.style.height = `${svg.height.baseVal.value + pad * 2}px`;
-          canvas.style.margin = `${-pad}px`;
-          play(svg, canvas, { buffer, artboard: name, stateMachine: name }, (toy) => {
-            svg.classList.add('rive-on');
-            movable(canvas);
-            for (const name of ['role', 'tabindex', 'aria-label']) canvas.setAttribute(name, svg.getAttribute(name));
-            canvas.removeAttribute('aria-hidden');
-            const held = toy.viewModelInstance.boolean('held');
-            const spin = toy.viewModelInstance.number('spin');
-            canvas.addEventListener('pointerdown', (down) => {
-              if (down.button || held.value) return;
-              held.value = true;
-              const end = (up) => {
-                if (up.pointerId !== down.pointerId) return;
-                held.value = false;
-                if (spin) spin.value = up.clientX < down.clientX ? -1 : 1;
-                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, end);
-              };
-              for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, end);
-            });
-          });
-        }
-      });
-    }
-
     const scraps = [];
     riv('rive/clippings.riv', (buffer) => {
       for (const [clip, arm] of clips) {
