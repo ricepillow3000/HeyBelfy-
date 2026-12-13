@@ -543,6 +543,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs .gif:nth-child(2){top:min(2.15rem,calc(50svh - 24.4rem))}
   .gifs .gif:nth-child(8){top:min(1.7rem,calc(50svh - 24.4rem))}
 }
+@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47rem) and (max-height:49rem){
+  .gifs .gif:nth-child(2){top:.2rem}
+  .gifs .gif:nth-child(8){top:.2rem}
+}
 @media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:58rem){
   .gifs .gif:nth-child(3){left:4rem;top:auto;bottom:.5rem}
   .gifs .gif:nth-child(6){right:3.4rem;top:auto;bottom:1.1rem}
