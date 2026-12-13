@@ -623,7 +623,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       }
       return low;
     }, [[...shot], text]);
-    check(`${w} the pill ${sel} is 44px tall on every pointer`, tall === 44, `${tall}px`);
+    const tap = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; return [-1.5, r.height + 1.5].map((dy) => { const hit = document.elementFromPoint(x, r.top + dy); return !!hit && el.contains(hit); }); });
+    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, tall === 40 && tap.every(Boolean), `${tall}px, hits ${tap}`);
+    const outside = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; return [[cx, r.top - 4], [cx, r.bottom + 4], [r.right + 4, cy], [r.left - 4, cy]].map(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); }); });
+    check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
   check(`${w} the pill check saw the pills`, seen === 7, `${seen}`);
@@ -643,6 +646,63 @@ for (const [w, h] of [[812, 375], [667, 375]]) {
   });
   check(`${w}x${h} the email box and the join pill sit fully above the taskbar on the first screen`, fit.email && fit.join, JSON.stringify(fit));
   check(`${w}x${h} no sideways scroll`, !fit.sideways);
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 500 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await page.evaluate(() => document.fonts.ready);
+  const got = await page.evaluate(() => {
+    const read = (sel) => {
+      const el = document.querySelector(sel);
+      const cs = getComputedStyle(el);
+      const before = getComputedStyle(el, '::before');
+      const after = getComputedStyle(el, '::after');
+      const shine = getComputedStyle(el.querySelector('.pill-shine'));
+      return { height: cs.height, radius: cs.borderTopLeftRadius, padding: cs.padding, display: cs.display, justify: cs.justifyContent, size: cs.fontSize, weight: cs.fontWeight, spacing: cs.letterSpacing, color: cs.color, textShadow: cs.textShadow, shadow: cs.boxShadow, deco: cs.textDecorationLine, position: cs.position, bg: cs.backgroundImage, border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor], family: cs.fontFamily, hover: null, width: el.getBoundingClientRect().width, textW: (() => { const r = document.createRange(); r.selectNodeContents(el.lastChild); return r.getBoundingClientRect().width; })(), beforeBlend: before.mixBlendMode, beforeShadow: before.boxShadow, beforeRadius: before.borderTopLeftRadius, beforePE: before.pointerEvents, afterBlend: after.mixBlendMode, afterShadow: after.boxShadow, afterRadius: after.borderTopLeftRadius, shine: [shine.top, shine.left, shine.right, shine.height, shine.backgroundImage] };
+    };
+    return { join: read('.hero button[type=submit]'), alarm: read('.hero .see-alarm'), nav: read('.nav-join'), task: read('.join-now'), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
+  });
+  const near = (a, b) => Math.abs(a - b) < 0.02;
+  const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
+  for (const [name, p] of [['join', got.join], ['alarm', got.alarm], ['nav join', got.nav], ['taskbar join', got.task]]) {
+    const tag = `${w} ${name} pill`;
+    check(`${tag} is 40px tall, a 999px capsule, padding 0 20 1 16, flex centred`, p.height === '40px' && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
+    check(`${tag} text is 18px, weight 500, tracking -0.54px, black, no underline`, p.size === '18px' && p.weight === '500' && p.spacing === '-0.54px' && p.color === 'rgb(0, 0, 0)' && p.deco === 'none', JSON.stringify([p.size, p.weight, p.spacing, p.color, p.deco]));
+    check(`${tag} has the white text shadow and the 0 10 24 lift`, /rgba\(255, 255, 255, 0\.8\) 0px 2px 2px/.test(p.textShadow) && /rgba\(0, 0, 0, 0\.12\d*\) 0px 10px 24px/.test(p.shadow), `${p.textShadow} | ${p.shadow}`);
+    check(`${tag} layers: screen rim and colour burn band`, p.beforeBlend === 'screen' && p.afterBlend === 'color-burn' && /0px -15px 2px -12px/.test(p.beforeShadow) && nums(p.beforeShadow).includes(0.25) && /0px -8px 0px 4px/.test(p.afterShadow) && p.afterShadow.includes('rgb(179, 179, 179)') && p.beforePE === 'none', `${p.beforeShadow} | ${p.afterShadow}`);
+    check(`${tag} gloss is 12px tall, 3px down, 12px in, white .95 to .5 to .04`, p.shine[0] === '3px' && p.shine[1] === '12px' && p.shine[2] === '12px' && p.shine[3] === '12px' && ['0.95', '0.5', '0.04'].every((a) => p.shine[4].includes(`rgba(255, 255, 255, ${a})`)), JSON.stringify(p.shine));
+    check(`${tag} is as wide as its words plus 36px and 2px of border, never stretched`, Math.abs(p.width - (p.textW + 38)) <= 1.5, `${p.width} vs ${p.textW}`);
+    check(`${tag} is set in Inter with heyclicky's fallbacks`, /^Inter, -apple-system, BlinkMacSystemFont, sans-serif$/.test(p.family), p.family);
+  }
+  const blue = ['rgb(237, 244, 255) 0%', 'rgb(214, 231, 255) 18%', 'rgb(162, 199, 255) 50%', 'rgb(153, 203, 248) 80%', 'rgb(162, 210, 247) 100%'];
+  const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
+  for (const [name, p] of [['join', got.join], ['nav join', got.nav], ['taskbar join', got.task]]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
+  check(`${w} alarm pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.alarm.bg.includes(s)) && got.alarm.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.alarm.bg} ${got.alarm.border}`);
+  check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
+  const a = await page.locator('.hero button[type=submit]').boundingBox();
+  const b = await page.locator('.hero .see-alarm').boundingBox();
+  const side = Math.abs(a.y - b.y) < 1;
+  const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
+  check(`${w} the two hero pills sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
+  const move = async (sel) => {
+    const el = page.locator(sel);
+    await el.scrollIntoViewIfNeeded();
+    const box = await el.boundingBox();
+    if (w < 500) return null;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '0.8', sel);
+    const dim = await el.evaluate((n) => getComputedStyle(n).opacity);
+    await page.mouse.down();
+    await page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).transform === 'matrix(0.97, 0, 0, 0.97, 0, 0)', sel);
+    await page.mouse.up();
+    return dim;
+  };
+  const dim = await move('.hero .see-alarm');
+  if (dim !== null) check(`${w} hover dims the alarm pill to .8`, dim === '0.8', dim);
   await context.close();
 }
 
@@ -688,7 +748,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} both tiles hug Belfy with a gap under half a tile and over 24px`, [g.gapL, g.gapR].every((d) => d >= 24 && d < g.tiles[0] / 2), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
   check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
   check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
-  check(`${tag} the pills are 44px tall`, g.pills[0] === 44 && g.pills[1] === 44, JSON.stringify(g.pills.slice(0, 2)));
+  check(`${tag} the pills are 40px tall`, g.pills[0] === 40 && g.pills[1] === 40, JSON.stringify(g.pills.slice(0, 2)));
   check(`${tag} the desk toys are not in the hero, like on the phone`, g.toysShown === 0, `${g.toysShown}`);
   check(`${tag} the time capsule label is one line, centred right above the Nokia tile`, g.noteLines <= 1 && Math.abs(g.note[0] + g.note[1]) <= 2 && g.note[2] >= 0 && g.note[2] <= 16, JSON.stringify([g.noteLines, ...g.note.map(Math.round)]));
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
