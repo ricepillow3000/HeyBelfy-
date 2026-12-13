@@ -485,6 +485,7 @@ addEventListener('resize', () => {
     const [dx, dy] = offset(piece);
     piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
     piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
+    if (covers(piece.getBoundingClientRect()).length) ['--dx', '--dy'].forEach((name) => piece.style.removeProperty(name));
   }
 });
 
@@ -521,6 +522,17 @@ for (const gif of document.querySelectorAll('.gif')) {
       tidy();
     });
   }
+  gif.addEventListener('keydown', (e) => {
+    if (!STEPS[e.key]) return;
+    e.preventDefault();
+    const was = offset(gif);
+    place(gif, was, STEPS[e.key], gif.getBoundingClientRect(), gif.closest('.hero').getBoundingClientRect());
+    if (crowded(gif)) {
+      gif.style.setProperty('--dx', `${was[0]}px`);
+      gif.style.setProperty('--dy', `${was[1]}px`);
+    }
+    tidy();
+  });
   const toggle = () => {
     const on = !still.matches && gif.getAttribute('aria-pressed') !== 'true';
     gif.setAttribute('aria-pressed', on);

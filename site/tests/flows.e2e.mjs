@@ -1000,6 +1000,60 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
 }
 
 {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const hero = await page.locator('.hero').boundingBox();
+  const hill = await page.locator('.hero .mountain').boundingBox();
+  await drag(page, [hill.x + hill.width / 2, hill.y + hill.height / 2], [hero.x + 280 + hill.width / 2, hero.y + 280 + hill.height / 2]);
+  const hillOver = () => page.evaluate(() => {
+    const m = document.querySelector('.hero .mountain').getBoundingClientRect();
+    return [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).filter((e) => { const r = e.getBoundingClientRect(); return m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom; }).map((e) => e.dataset.gif);
+  });
+  const dropped = await page.evaluate(() => document.querySelector('.hero .mountain').style.getPropertyValue('--dx'));
+  check('1920 the matterhorn was dragged off its home spot', dropped !== '' && dropped !== '0px', dropped);
+  check('1920 the dragged matterhorn covers no gif', (await hillOver()).length === 0, (await hillOver()).join());
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => innerWidth === 1440);
+  await frames(page, 4);
+  const over = await hillOver();
+  check('1920 to 1440 the matterhorn does not cover a gif after the resize', over.length === 0, over.join());
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const gifs = page.locator('.hero .gif:visible');
+  const count = await gifs.count();
+  const moves = [];
+  for (let n = 0; n < count; n++) {
+    const gif = gifs.nth(n);
+    const was = await gif.boundingBox();
+    await gif.focus();
+    for (let k = 0; k < 3; k++) await page.keyboard.press('ArrowRight');
+    const now = await gif.boundingBox();
+    moves.push(Math.round(now.x - was.x));
+    const hit = await overlaps(page);
+    check(`1440 gif ${n} after three ArrowRight presses nothing overlaps`, hit.found.length === 0, hit.found.join(', '));
+  }
+  check('1440 arrow keys move at least one gif to the right', moves.some((m) => m > 0), moves.join());
+  check('1440 arrow keys never move a gif left or up when ArrowRight is pressed', moves.every((m) => m >= 0), moves.join());
+  const n = moves.findIndex((m) => m > 0);
+  const gif = gifs.nth(Math.max(n, 0));
+  await gif.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((e) => e.getAttribute('aria-pressed') === 'true', await gif.elementHandle());
+  check('1440 Enter still plays a gif that arrow keys moved', (await gif.getAttribute('aria-pressed')) === 'true');
+  await context.close();
+}
+
+{
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const animated = [];
