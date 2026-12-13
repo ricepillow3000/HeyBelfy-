@@ -878,7 +878,7 @@ const drag = async (page, from, to, touch) => {
   await page.mouse.up();
 };
 
-for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, true], [360, 740, true], [360, 800, true], [375, 812, true], [412, 780, true], [390, 844, true], [430, 932, true]]) {
+for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, true], [360, 740, true], [360, 800, true], [375, 752, true], [375, 812, true], [412, 780, true], [390, 844, true], [430, 932, true]]) {
   const cramped = touch && w >= 406 && h <= 784;
   const tag = `${w}x${h}`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, reducedMotion: 'no-preference' });

@@ -528,10 +528,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs .gif:nth-child(6){right:2.1rem;top:.2rem;--r:-6deg}
   .gifs .gif:nth-child(8){right:9.1rem;top:.25rem;--r:4deg}
 }
-@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:44rem) and (max-height:46.99rem){
+@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:44rem) and (max-height:47rem){
   .gifs .gif:nth-child(2){top:12.4rem}
 }
-@media (max-width:37.49rem) and (min-height:47rem){
+@media (max-width:37.49rem) and (min-height:47.01rem){
   .gifs .gif:nth-child(1){left:4.4rem;top:.15rem}
   .gifs .gif:nth-child(2){left:1.1rem;top:2.15rem}
   .gifs .gif:nth-child(3){left:7.9rem;top:.3rem}
@@ -539,11 +539,11 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs .gif:nth-child(6){right:8.6rem;top:.2rem}
   .gifs .gif:nth-child(8){right:1.8rem;top:1.7rem}
 }
-@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47rem){
+@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem){
   .gifs .gif:nth-child(2){top:min(2.15rem,calc(50svh - 24.4rem))}
   .gifs .gif:nth-child(8){top:min(1.7rem,calc(50svh - 24.4rem))}
 }
-@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47rem) and (max-height:49rem){
+@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem) and (max-height:49rem){
   .gifs .gif:nth-child(2){top:.2rem}
   .gifs .gif:nth-child(8){top:.2rem}
 }
@@ -551,7 +551,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs .gif:nth-child(3){left:4rem;top:auto;bottom:.5rem}
   .gifs .gif:nth-child(6){right:3.4rem;top:auto;bottom:1.1rem}
 }
-@media (max-width:21rem) and (min-height:44rem),(max-width:22.49rem) and (min-height:47rem){
+@media (max-width:21rem) and (min-height:44rem),(max-width:22.49rem) and (min-height:47.01rem){
   .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
   .gifs .gif:nth-child(2){left:.75rem;top:2.2rem}
   .gifs .gif:nth-child(3){left:6.9rem;top:.3rem}
