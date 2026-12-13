@@ -20,13 +20,14 @@ const release = (slot) => {
 
 const BAD = 'That email does not look right. Can you check it and try again?';
 const params = new URLSearchParams(location.search);
-const notes = [];
+const fromAddress = new Set();
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
-  notes.push(note);
   const button = form.querySelector('button');
   const email = form.email;
+  const mine = { note, email };
   const write = (text, state) => {
+    fromAddress.delete(mine);
     if (note.dataset.from) release(note);
     note.textContent = text;
     note.dataset.state = state;
@@ -42,6 +43,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     reject();
   }
   if (params.get('error') === 'busy') show('Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.', false);
+  if (note.dataset.state) fromAddress.add(mine);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -66,10 +68,12 @@ for (const form of document.querySelectorAll('.waitlist')) {
         form.reset();
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
         show(data.message || "You're on the list! We'll email you as we build her.", true, true);
-        for (const other of notes) if (other !== note && other.dataset.state === 'error') {
-          other.textContent = '';
-          delete other.dataset.state;
+        for (const stale of fromAddress) {
+          stale.note.textContent = '';
+          delete stale.note.dataset.state;
+          stale.email.removeAttribute('aria-invalid');
         }
+        fromAddress.clear();
       } else {
         show(data.error || 'Something went wrong. Please try again in a bit.', false, true);
         if (res.status === 400) {

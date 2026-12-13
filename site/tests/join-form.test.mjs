@@ -100,6 +100,30 @@ test('after a page opened with ?error=busy, a join that works clears the stale m
   assert.equal(a.note.dataset.state, undefined);
 });
 
+test('a join that works clears only the message left by the page address: the field mark goes too, and a form with its own newer failure keeps it', async () => {
+  const marked = (f) => Object.assign(f.email, { setAttribute(k) { this[k] = 'true'; }, removeAttribute(k) { delete this[k]; } });
+  let answer = reply({ error: 'Something went wrong. Please try again in a bit.' }, false);
+  const [a, b] = [form('hero'), form('end')];
+  [a, b].forEach(marked);
+  boot({ lists: { '.waitlist': [a, b] }, search: '?error=email', fetch: (...args) => answer(...args) });
+  assert.equal(a.email['aria-invalid'], 'true');
+  b.fire('submit');
+  await flush();
+  assert.equal(b.note.dataset.state, 'error', 'the end form now shows its own failed save');
+  answer = reply({ message: THANKS });
+  a.fire('submit');
+  await flush();
+  assert.equal(a.note.textContent, THANKS);
+  assert.equal(b.note.dataset.state, 'error', 'the end form keeps its own newer failure');
+  const [c, d] = [form('hero'), form('end')];
+  [c, d].forEach(marked);
+  boot({ lists: { '.waitlist': [c, d] }, search: '?error=email', fetch: reply({ message: THANKS }) });
+  c.fire('submit');
+  await flush();
+  assert.equal(d.note.textContent, '', 'the stale email message is cleared');
+  assert.equal(d.email['aria-invalid'], undefined, 'and so is its red field mark');
+});
+
 test('other query strings say nothing', () => {
   for (const search of ['', '?joined=0', '?error=other', '?joined=1x']) {
     const [a] = [form('hero')];
