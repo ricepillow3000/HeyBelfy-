@@ -5,7 +5,7 @@ import { declared, declaredAt } from './css.mjs';
 
 test('John, 2026-12-12: "remove the table thing under the logo, makes no sense." The hero has no shelf, plank or ground shadow under Belfy, and still one Belfy', () => {
   assert.doesNotMatch(html, /class="perch"|class="plank"|class="ground"/);
-  assert.doesNotMatch(css, /\.(perch|plank|ground)/);
+  assert.doesNotMatch(css, /\.(perch|plank|ground)\b/);
   assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'still one Belfy');
 });
 

@@ -47,10 +47,10 @@ test('John, 2026-12-12: on a laptop the hero is the phone composition scaled up,
   assert.equal(hero['--th'], 'calc(var(--belfy) * .62)', 'and 0.62 tall');
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) * 1.57)', 'half Belfy, a 0.28 gap and a tile from the middle');
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) * .47)', 'the tiles hang from the same spot on her as on the phone');
-  assert.equal(declaredAt('.nokia-note', 90).left, 'calc(100% - var(--mx) - var(--tw) / 2)', 'the label sits right above the Nokia, centred on its middle');
+  assert.equal(declaredAt('.nokia-note', 90).left, 'max(calc(100% - var(--mx) - var(--tw) / 2),calc(50% + var(--belfy) / 2 + .5rem + 7.1rem))', 'the label sits right above the Nokia, centred on its middle, never nearer Belfy than its own half width');
   assert.equal(declaredAt('.nokia-note', 90).translate, '-50% 0', 'one line, hanging evenly over both sides of the tile');
   assert.doesNotMatch(html, /class="toy /, 'no desk toys in the hero until the toy ring ticket');
-  assert.doesNotMatch(css, /\.toy|\.float/, 'and no css for them');
+  assert.doesNotMatch(css, /\.toy\b|\.float\b/, 'and no css for them');
 });
 
 test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every clipping shows a focus ring and eases only with motion', () => {

@@ -646,7 +646,7 @@ for (const [w, h] of [[812, 375], [667, 375]]) {
   await context.close();
 }
 
-const pcHero = [[1280, 720, 48, 205], [1366, 768, 49, 245], [1280, 800, 56, 262], [1440, 900, 72, 310], [1920, 1080, 108, 400]];
+const pcHero = [[1280, 720, 48, 205], [1366, 768, 49, 245], [1280, 800, 56, 262], [1280, 960, 56, 340], [1280, 1024, 56, 370], [1366, 1024, 56, 400], [1440, 900, 72, 310], [1920, 1080, 108, 400]];
 for (const [w, h, minType, minBelfy] of pcHero) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
@@ -677,7 +677,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
       toysShown: [...document.querySelectorAll('.hero .toy')].filter((e) => e.offsetWidth).length, hits,
       note: [note.left - phone.left, note.right - phone.right, phone.top - note.bottom], noteLines: Math.round(note.height / parseFloat(getComputedStyle(document.querySelector('.hero .nokia-note')).lineHeight) - 0.45),
       above: box('.taskbar').top - Math.max(box('#note-hero').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
-      underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
+      edges: [hill.left, innerWidth - phone.right], underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
       sideways: document.documentElement.scrollWidth > innerWidth, page: document.documentElement.scrollHeight,
     };
   });
@@ -694,6 +694,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
+  check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
   check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3400), `${g.page}px`);
   const glass = await page.evaluate(() => {
     const e = document.querySelector('.crt');
@@ -718,6 +719,41 @@ for (const [w, h, minType, minBelfy] of pcHero) {
     });
     check(`${tag} after a good join the privacy line and its hello@ link are still there, above the taskbar and clear of the message`, after.visible && after.link && after.apart, JSON.stringify(after));
   }
+  await context.close();
+}
+
+for (const [w, h] of [[1280, 600], [1280, 720], [1440, 900]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const shut = await page.evaluate(() => { const n = document.querySelector('.nokia-note').getBoundingClientRect(); const r = document.querySelector('.hero .win-logo').getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
+  check(`${w}x${h} the closed time capsule label stays clear of Belfy`, !shut);
+  await click(page, '.hero .nokia');
+  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
+  await settled(page);
+  const open = await page.evaluate(() => {
+    const n = document.querySelector('.nokia-note').getBoundingClientRect();
+    const hit = ['.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .lede'].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
+    return { hit, inside: n.left >= 0 && n.right <= innerWidth, box: [n.left, n.top, n.right, n.bottom].map(Math.round) };
+  });
+  check(`${w}x${h} the opened time capsule note stays clear of Belfy, the hum bubble, the matterhorn and the lede, and inside the screen`, open.hit.length === 0 && open.inside, JSON.stringify(open));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 480 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const clash = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    const below = ['#email', '.hero button[type=submit]', '.hero .see-alarm'].map(box);
+    return ['.hero .mountain', '.hero .nokia'].flatMap((q) => below.filter((r) => { const t = box(q); return t.right > r.left && t.left < r.right && t.bottom > r.top && t.top < r.bottom; }).map(() => q));
+  });
+  check('1280x480 neither tile touches the email field or the pills', clash.length === 0, clash.join(', '));
+  const hum = await page.evaluate(() => { const b = document.querySelector('.hero .belfy-hum').getBoundingClientRect(); return ['.hero .mountain', '.hero .nokia', '.hero .win-logo'].filter((q) => { const t = document.querySelector(q).getBoundingClientRect(); return b.width > 0 && b.right > t.left && b.left < t.right && b.bottom > t.top && b.top < t.bottom; }); });
+  check('1280x480 the hum bubble touches no tile and not Belfy', hum.length === 0, hum.join(', '));
   await context.close();
 }
 

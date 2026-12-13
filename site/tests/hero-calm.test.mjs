@@ -48,9 +48,9 @@ test('the matterhorn and the Nokia are drawn in the phone proportions on a lapto
   assert.equal(declaredAt('.nokia svg', 90).width, 'calc(var(--tw) * .39)');
 });
 
-test('Belfy is bigger, she is the star: up to 26.25rem on a laptop, shrinking with the height so the fine print stays above the taskbar, and 16rem on a tablet', () => {
+test('Belfy is bigger, she is the star: up to 26.25rem on a laptop, shrinking with the height so the fine print stays above the taskbar and with the width so both tiles stay on the screen, and 16rem on a tablet', () => {
   const hero = declaredAt('.hero', 90);
-  assert.equal(hero['--belfy'], 'clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),26.25rem)');
+  assert.equal(hero['--belfy'], 'clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)))');
   assert.equal(hero['--f'], 'clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem)');
   assert.equal(declaredAt('.stage', 90).width, 'var(--belfy)');
   assert.equal(declaredAt('.win-logo', 90).width, '100%');

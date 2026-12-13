@@ -474,7 +474,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero-copy .waitlist{margin-top:.75rem}
 }
 @media (min-width:80rem){
-  .hero{--f:clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem);--belfy:clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),26.25rem);--tw:calc(var(--belfy) * .79);--th:calc(var(--belfy) * .62);padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1.25rem 0}
+  .hero{--f:clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem);--belfy:clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)));--tw:calc(var(--belfy) * .79);--th:calc(var(--belfy) * .62);padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1.25rem 0}
   h1{max-width:12em;margin-bottom:0;font-size:var(--f)}
   .hero-copy .lede{max-width:52rem;margin-top:.5rem;margin-bottom:.75rem}
   .hero-copy .waitlist{gap:0;margin-top:calc(var(--belfy) * .1 + .75rem)}
@@ -490,8 +490,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .mountain,.nokia{width:var(--tw);height:var(--th)}
   .mountain svg{width:calc(var(--tw) * .43)}
   .nokia svg{width:calc(var(--tw) * .39)}
-  .nokia-note{right:auto;left:calc(100% - var(--mx) - var(--tw) / 2);top:auto;bottom:calc(100% - var(--my) + .25rem);translate:-50% 0}
-  .nokia-note[data-open]{left:auto;right:var(--mx);translate:none;width:14rem}
+  .nokia-note{right:auto;left:max(calc(100% - var(--mx) - var(--tw) / 2),calc(50% + var(--belfy) / 2 + .5rem + 7.1rem));top:auto;bottom:calc(100% - var(--my) + .25rem);translate:-50% 0}
+  .nokia-note[data-open]{left:calc(100% - var(--mx) - var(--tw));translate:none;width:min(18rem,calc(50vw - var(--belfy) * .78 - 1rem))}
   .word-note{left:var(--mx);top:auto;bottom:calc(100% - var(--my) + .25rem)}
   .px-seal{display:block}
   .seal-l{left:5rem;bottom:.25rem}
@@ -509,18 +509,15 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
-  .hero{min-height:0;padding-top:0;padding-bottom:var(--s2)}
+  .hero{--belfy:4.5rem;min-height:0;padding-top:0;padding-bottom:var(--s2)}
   .hero-copy .waitlist{margin-top:0}
   .join-row input{flex:1 1 12rem}
   .join-row .glossy{flex:0 0 auto}
   .hero-copy h1{margin-bottom:var(--s2);font-size:2rem}
   .hero-copy .lede{margin-bottom:var(--s2)}
   .win-logo{width:4.5rem}
-  .belfy-hum{top:.25rem;translate:none}
-  .stage{margin-bottom:var(--s2)}
-}
-@media (orientation:landscape) and (max-height:30rem) and (max-width:47.99rem){
   .belfy-hum{display:none}
+  .stage{margin-bottom:var(--s2)}
 }
 @media (prefers-reduced-motion:reduce){
   .woke .belfy-px{translate:calc(var(--fx) - 50%) calc(var(--fy) - 50%)}

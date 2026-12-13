@@ -131,7 +131,7 @@ test('pressing the Nokia lights it up and opens its note: on a laptop the note o
 
 test('the opened note wraps instead of running left under the bubble: in the message slot below 64rem, 14rem under the tile from 64rem and above it from 80rem', () => {
   const open = (rem) => declaredAt('.nokia-note[data-open]', rem);
-  assert.deepEqual([open(90).width, open(90).left, open(90).right], ['14rem', 'auto', 'var(--mx)'], 'it opens above the tile, ending at the tile edge, so it never runs off the screen');
+  assert.deepEqual([open(90).width, open(90).left], ['min(18rem,calc(50vw - var(--belfy) * .78 - 1rem))', 'calc(100% - var(--mx) - var(--tw))'], 'it opens above the tile, from the tile edge outward, never wider than the room to the screen edge, so it never meets Belfy');
   assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'a phone never shows the note itself, it uses the message slot');
   assert.equal(declared('.nokia-note[data-open]')['white-space'], 'normal');
 });
