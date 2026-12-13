@@ -541,7 +541,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
 }
 
 {
-  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' }));
   await page.goto(base);
@@ -549,13 +549,13 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.click('.hero button[type=submit]');
   await page.waitForFunction(() => localStorage.getItem('heybelfy-joined'));
   await page.reload();
-  await click(page, '.nokia');
-  await page.waitForFunction(() => document.querySelector('#note-hero').dataset.from === 'nokia');
-  await click(page, '.nokia');
-  await page.waitForFunction(() => !document.querySelector('#note-hero').dataset.from);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const label = await page.waitForFunction(() => getComputedStyle(document.querySelector('.nokia-note')).display !== 'none' && document.querySelector('.nokia-note').textContent).then((h) => h.jsonValue());
-  check('375 to 1440 after a phone press and a second press the time capsule label is back to press me: time capsule', label === 'press me: time capsule', label);
+  await page.keyboard.type('matterhorn');
+  await page.waitForFunction(() => !document.querySelector('.word-note').hidden);
+  await page.evaluate(() => document.querySelector('.nokia').click());
+  await page.waitForFunction(() => /at \d/.test(document.querySelector('#note-hero').textContent));
+  await page.evaluate(() => document.querySelector('.word-note button').click());
+  const label = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
+  check('1100 a Nokia press under the matterhorn sticker leaves the time capsule label as press me: time capsule', label === 'press me: time capsule', label);
   await context.close();
 }
 

@@ -63,15 +63,17 @@ test('after the note closes the label goes back to press me: time capsule, joine
   }
 });
 
-test('a note shown in the phone slot never leaves its text on the laptop label: press, press again, widen, and the label is back', () => {
+test('a Nokia press while the matterhorn sticker hides the note never writes the label: close the sticker and the label is back', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
   const note = node({ textContent: LABEL });
   const phone = node();
-  const env = boot({ storage: { [KEY]: joinedAt(21, 0).iso }, pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
+  const env = boot({ storage: { [KEY]: joinedAt(21, 0).iso }, pieces: { '.nokia': phone, '.nokia-note': note, '.word-note': sticker, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note && !sticker.hidden ? { display: 'none' } : { display: 'block', position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  for (const key of 'matterhorn') env.windowEvents.keydown.forEach((fn) => fn({ key, target: { closest: () => null } }));
+  assert.equal(sticker.hidden, false);
   phone.fire('click');
   assert.match(slot.textContent, /at 9:00 PM$/);
-  phone.fire('click');
-  env.media.find((m) => m.q.startsWith('(min-width:80rem)')).fn({ matches: true });
+  sticker.fire('click', { target: { closest: () => true } });
   assert.equal(note.textContent, LABEL);
 });
 
