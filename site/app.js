@@ -507,11 +507,16 @@ for (const gif of document.querySelectorAll('.gif')) {
       gif.style.setProperty('--dy', `${home[1]}px`);
     });
   }
-  gif.addEventListener('click', (e) => {
-    if (gif.moved && e.detail) return;
+  const toggle = () => {
     const on = !still.matches && gif.getAttribute('aria-pressed') !== 'true';
     gif.setAttribute('aria-pressed', on);
     gif.firstElementChild.src = on ? gif.dataset.gif : gif.dataset.gif.replace('.gif', '.webp');
+  };
+  gif.addEventListener('pointerup', (e) => {
+    if (e.button === 0 && !gif.moved && gif.hasPointerCapture(e.pointerId)) toggle();
+  });
+  gif.addEventListener('click', (e) => {
+    if (!e.detail) toggle();
   });
 }
 let across = document.documentElement.clientWidth;

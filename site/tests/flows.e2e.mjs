@@ -957,6 +957,15 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   check(`${tag} gif stickers: a tap right after a drag still plays it`, (await reach(2, 'true gif')) === 'true gif', await state(2));
   if (touch) await page.touchscreen.tap(...(await mid(2)));
   else await page.mouse.click(...(await mid(2)));
+  await reach(2, 'false webp');
+  await page.evaluate(() => { window.dropClick = (e) => e.stopImmediatePropagation(); addEventListener('click', window.dropClick, true); });
+  if (touch) await page.touchscreen.tap(...(await mid(2)));
+  else await page.mouse.click(...(await mid(2)));
+  check(`${tag} gif stickers: a tap plays it even when the browser never sends the click`, (await reach(2, 'true gif')) === 'true gif', await state(2));
+  if (touch) await page.touchscreen.tap(...(await mid(2)));
+  else await page.mouse.click(...(await mid(2)));
+  await reach(2, 'false webp');
+  await page.evaluate(() => removeEventListener('click', window.dropClick, true));
 
   const before = await sticker(3).boundingBox();
   const target = await page.locator('.hero .lede').boundingBox();
