@@ -678,6 +678,71 @@ for (const [w, h] of [[812, 375], [667, 375]]) {
   await context.close();
 }
 
+{
+  const { decodePng } = await import('./png.mjs');
+  const bright = (shot, x, y) => { const h = shot.at(x, y); return 0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4), 16); };
+  const solid = (shot, x, y) => bright(shot, x, y) < 80;
+  const depth = (shot, along, from) => { let n = 0; while (n < 120 && solid(shot, ...from(along, n))) n++; return n; };
+  const average = (shot, [x0, y0, x1, y1]) => { let sum = 0; let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x += 2) { sum += bright(shot, x, y); n++; } return sum / n; };
+  for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [390, 844], [375, 812]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await page.goto(base);
+    await page.waitForFunction(() => document.fonts.status === 'loaded');
+    await settled(page);
+    const tag = `${w}x${h} the glass`;
+    const stops = [];
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) + h / 2; y += h / 2) {
+      await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
+      await scrolled(page);
+      stops.push(...await page.evaluate(() => [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((e) => { const r = e.getBoundingClientRect(); const free = r.top >= Math.max(24, document.querySelector('.nav').getBoundingClientRect().bottom) && r.bottom <= Math.min(innerHeight - 24, document.querySelector('.taskbar').getBoundingClientRect().top); return e.offsetWidth && (free || e.closest('.nav,.taskbar')) && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.id || e.tagName, r.left, r.top, r.right, r.bottom]; }).filter((r) => r[1] >= 0 && r[2] >= 0 && r[3] <= innerWidth && r[4] <= innerHeight)));
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await scrolled(page, 0);
+    let middle = null;
+    {
+      const shot = async () => decodePng(await page.screenshot());
+      const [x0, y0, x1, y1] = [w * 0.25, h * 0.25, w * 0.75, h * 0.75].map(Math.round);
+      const withGlass = average(await shot(), [x0, y0, x1, y1]);
+      await page.addStyleTag({ content: '.crt{display:none!important}' });
+      const without = average(await shot(), [x0, y0, x1, y1]);
+      middle = Math.abs(withGlass - without) / without;
+      await page.evaluate(() => document.head.lastChild.remove());
+    }
+    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.crt){visibility:hidden!important}` });
+    await onlyGlass('#808080');
+    const glass = decodePng(await page.screenshot());
+    if (middle !== null) {
+      check(`${tag} leaves the middle of the screen within 2 percent of how bright it is without the glass`, middle <= 0.02, `${(middle * 100).toFixed(1)}%`);
+      const sides = { top: (a, n) => [a, n], bottom: (a, n) => [a, h - 1 - n], left: (a, n) => [n, a], right: (a, n) => [w - 1 - n, a] };
+      for (const [side, from] of Object.entries(sides)) {
+        const long = side === 'top' || side === 'bottom' ? w : h;
+        const [far, between, mid] = [0.15, 0.3, 0.5].map((at) => depth(glass, Math.round(long * at), from));
+        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more`, far > between && between > mid && far - mid >= w * 0.005, `${far}px, ${between}px, ${mid}px`);
+      }
+      const rows = Array.from({ length: 12 }, (_, i) => bright(glass, Math.round(w / 2), Math.round(h / 2) + i));
+      for (const [side, from] of Object.entries(sides)) {
+        const long = side === 'top' || side === 'bottom' ? w : h;
+        const [x, y] = from(Math.round(long / 2), 1);
+        check(`${tag} has no frame at the ${side} edge: the sliver in the middle is at most 1.5 percent of the width, and never lighter than the screen`, depth(glass, Math.round(long / 2), from) <= w * 0.015 && bright(glass, x, y) < 150, `${depth(glass, Math.round(long / 2), from)}px, edge pixel ${Math.round(bright(glass, x, y))}`);
+      }
+      check(`${tag} has a near-black sliver in the corners, like the edge of a monitor: brightness 32 or less at the very corner`, bright(glass, 2, 2) <= 32 && bright(glass, w - 3, h - 3) <= 32, `${Math.round(bright(glass, 2, 2))} and ${Math.round(bright(glass, w - 3, h - 3))}`);
+      const column = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => bright(glass, x, y0 + i));
+      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.max(...near)); };
+      let line = column(Math.round(w / 2), 60, 90);
+      line = 60 + line.indexOf(Math.max(...line));
+      const centre = line;
+      for (let x = Math.round(w / 2); x > w * 0.1; x -= 4) line = peak(x, line, 1);
+      check(`${tag} bends its scanlines: a line near the top sits at least 2px lower at 10 percent across than at the middle`, line - centre >= 2, `middle ${centre}, at 10 percent ${line}`);
+      check(`${tag} shows scanlines: rows in the middle differ by 4 levels or more`, Math.max(...rows) - Math.min(...rows) >= 4, rows.map(Math.round).join());
+    }
+    const covered = stops.filter(([, x0, y0, x1, y1]) => { for (let y = Math.floor(y0); y < y1; y += 3) for (let x = Math.floor(x0); x < x1; x += 3) if (solid(glass, x, y)) return true; return false; }).map((r) => r[0]);
+    check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
+    await context.close();
+  }
+}
+
 await browser.close();
 server.close();
 if (failures.length) {
