@@ -909,6 +909,11 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   });
   check(`${tag} gif stickers: the phone set is scattered, no left sticker has a right twin at the mirrored spot`, !touch || scatter.twins.length === 0, `twins at x ${scatter.twins}`);
   check(`${tag} gif stickers: no two phone stickers lean the same way by the same amount`, !touch || new Set(scatter.turns).size === scatter.turns.length, scatter.turns.join());
+  const low = await page.evaluate(() => {
+    const note = document.querySelector('.hero .form-note').getBoundingClientRect().bottom;
+    return { room: Math.round(document.querySelector('.taskbar').getBoundingClientRect().top - note), under: [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth && e.getBoundingClientRect().top >= note).length };
+  });
+  check(`${tag} gif stickers: when 60px or more is free under the form, a sticker sits there`, !touch || low.room < 60 || low.under >= 1, JSON.stringify(low));
   const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.querySelector('img').alt, still: e.querySelector('img').src.endsWith('.webp'), pressed: e.getAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
   check(`${tag} gif stickers: only the picture, no caption or label, a short alt`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 0 && s.alt.length <= 20), JSON.stringify(look.map((s) => [s.text, s.alt])));
   check(`${tag} gif stickers: every sticker is 44px or more each way, so a finger can hit it`, look.length === 8 && look.every((s) => s.tall >= 44), JSON.stringify(look.map((s) => s.tall)));
