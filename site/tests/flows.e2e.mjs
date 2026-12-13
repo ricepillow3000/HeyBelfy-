@@ -141,25 +141,27 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   const edge = await page.evaluate(() => { const band = 24; const gap = (sel, from) => document.querySelector(sel).getBoundingClientRect().top - document.querySelector(from).getBoundingClientRect().top - band; return { eyebrow: gap('.meet .eyebrow', '.meet'), join: gap('.join h2', '.join') }; });
   check(`${tag} the section headings clear the dither edge by 20px`, edge.eyebrow >= 20 && edge.join >= 20, JSON.stringify(edge));
   await click(page, '.ring-btn');
-  const t0 = Date.now();
-  const units = () => page.evaluate(() => {
-    const place = document.querySelector('.tile-alarm .place').getBoundingClientRect();
-    const s = document.querySelector('.tile-alarm .belfy-px').getBoundingClientRect();
-    return [(s.left + s.width / 2 - place.left) / place.width * 160, (s.top + s.height / 2 - place.top) / place.width * 160];
-  });
   const onPillow = ([x, y]) => Math.abs(x - 25) < 3 && Math.abs(y - 37) < 3;
-  await page.waitForFunction(() => {
-    const place = document.querySelector('.tile-alarm .place').getBoundingClientRect();
-    const s = document.querySelector('.tile-alarm .belfy-px').getBoundingClientRect();
-    return Math.abs((s.left + s.width / 2 - place.left) / place.width * 160 - 25) < 3 && Math.abs((s.top + s.height / 2 - place.top) / place.width * 160 - 37) < 3;
-  }, null, { timeout: 5000 });
-  check(`${tag} ring: Belfy lands on the pillow`, true);
-  const holds = [];
-  for (const at of [1500, 2500]) {
-    await after(page, Math.max(0, at - (Date.now() - t0)));
-    holds.push(await units());
-  }
-  check(`${tag} ring: she is still on the pillow at 1.5s and 2.5s`, holds.every(onPillow), JSON.stringify(holds));
+  await page.waitForFunction(() => document.querySelector('.tile-alarm .belfy-px').getAnimations().some((a) => a.animationName === 'wake'));
+  const marks = await page.evaluate(async () => {
+    const place = document.querySelector('.tile-alarm .place');
+    const sprite = document.querySelector('.tile-alarm .belfy-px');
+    const wake = sprite.getAnimations().find((a) => a.animationName === 'wake');
+    await wake.ready;
+    const started = wake.startTime;
+    const units = (ms) => {
+      wake.currentTime = ms;
+      const p = place.getBoundingClientRect();
+      const s = sprite.getBoundingClientRect();
+      return [(s.left + s.width / 2 - p.left) / p.width * 160, (s.top + s.height / 2 - p.top) / p.width * 160];
+    };
+    const at = [800, 1500, 2500].map(units);
+    wake.startTime = started;
+    return at;
+  });
+  check(`${tag} ring: Belfy lands on the pillow`, onPillow(marks[0]), JSON.stringify(marks[0]));
+  check(`${tag} ring: she is still on the pillow at 1.5s and 2.5s`, marks.slice(1).every(onPillow), JSON.stringify(marks.slice(1)));
+  await page.waitForFunction(() => document.querySelector('.tile-alarm .belfy-px').getAnimations().some((a) => a.animationName === 'wake' && a.currentTime >= 800));
   const pointing = await page.evaluate(() => new Promise((done) => {
     const scene = document.querySelector('.ring-scene');
     const place = document.querySelector('.tile-alarm .place');
@@ -202,11 +204,13 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   const clear = await page.evaluate(() => { const c = document.querySelector('.win-logo').getBoundingClientRect(); const b = document.querySelector('.belfy-hum').getBoundingClientRect(); const [cx, cy, r] = [c.left + c.width / 2, c.top + c.height / 2, c.width / 2]; return Math.hypot(Math.max(b.left - cx, cx - b.right, 0), Math.max(b.top - cy, cy - b.bottom, 0)) - r; });
   check(`${tag} the hum bubble is outside the globe, ${Math.round(clear)}px clear`, clear >= 10);
   for (let i = 0; i < 4; i++) {
+    await page.waitForFunction((i) => !document.querySelectorAll('.belfy-px')[i].getAnimations({ subtree: true }).some((a) => a.animationName === 'squish'), i);
+    await page.evaluate((i) => { window.squishStarted = false; document.querySelectorAll('.belfy-px')[i].addEventListener('animationstart', (e) => { if (e.animationName === 'squish') window.squishStarted = true; }); }, i);
     await click(page, '.belfy-px', i);
+    const squish = await page.waitForFunction(() => window.squishStarted, null, { timeout: 5000 }).then(() => true, () => false);
+    check(`${tag} pixel Belfy ${i} squishes`, squish);
     const shown = await page.evaluate((i) => { const p = document.querySelectorAll('.belfy-px')[i]; const card = p.closest('.place'); const bubble = card.querySelector('.noise'); const r = p.getBoundingClientRect(); return { bubble: getComputedStyle(bubble).visibility === 'visible', belfy: getComputedStyle(p).opacity === '1' && r.width > 0 && r.bottom > 0 && r.top < innerHeight }; }, i);
     check(`${tag} pixel Belfy ${i} is visible whenever her bubble is`, !shown.bubble || shown.belfy, JSON.stringify(shown));
-    const squish = await page.evaluate((i) => [...document.querySelectorAll('.belfy-px')[i].getAnimations({ subtree: true })].some((a) => a.animationName === 'squish'), i);
-    check(`${tag} pixel Belfy ${i} squishes`, squish);
   }
 
   const [sx, sy] = await centre(page, '.stick', 0, -8);
