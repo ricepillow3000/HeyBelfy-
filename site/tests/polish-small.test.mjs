@@ -4,7 +4,6 @@ import { html, motion, css } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
-const len = (v) => (v.startsWith('var(') ? px(declared(':root')[v.match(/var\((--[\w-]+)\)/)[1]]) : px(v));
 
 test('short headings and short paragraphs balance their lines so no lonely last word is left', () => {
   for (const sel of ['h1', 'h2', 'h3', '.lede', '.caption', '.tile-copy p', '.privacy', '.signature', '.foot p']) assert.equal(declared(sel)['text-wrap'], 'balance', `${sel} balances`);

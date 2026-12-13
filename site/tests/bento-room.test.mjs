@@ -5,7 +5,6 @@ import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;
 const tile = (name) => meet.match(new RegExp(`<article class="tile tile-${name} [\\s\\S]*?</article>`))?.[0] ?? '';
-const rects = (s) => (s.match(/<rect/g) || []).length;
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 const root = declared(':root');
 const len = (v) => (v.startsWith('var(') ? px(root[v.match(/var\((--[\w-]+)\)/)[1]]) : px(v));

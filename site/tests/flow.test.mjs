@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { html, js, sections } from './source.mjs';
 
 const tags = (text, tag) => [...text.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))].map((m) => ({ attrs: m[1], body: m[2], text: m[2].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').replace(/&#9654;/, '').replace(/\s+/g, ' ').trim() }));
-const attr = (a, name) => a.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 const parts = sections();
 const by = (cls) => parts.find((p) => p.cls === cls)?.html ?? '';
 

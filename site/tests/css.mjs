@@ -62,12 +62,12 @@ export const gradients = (text = css) => {
   return found;
 };
 
-export const bands = ({ args }) => parts(args).map((s) => {
+const bands = ({ args }) => parts(args).map((s) => {
   const m = s.match(/^(.*\S)\s+(-?[\d.]+%?)\s+(-?[\d.]+%?)$/);
   return m ? { color: m[1], from: m[2], to: m[3] } : null;
 });
 
-export const isHard = (g) => {
+const isHard = (g) => {
   if (g.fn !== 'linear-gradient') return false;
   const b = bands(g);
   if (b.length < 3 || b.length > 5 || b.includes(null)) return false;

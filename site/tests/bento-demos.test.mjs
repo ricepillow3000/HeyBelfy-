@@ -5,8 +5,6 @@ import { declared, declaredAt, rulesIn, keyframes } from './css.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;
 const tile = (name) => meet.match(new RegExp(`<article class="tile tile-${name} [\\s\\S]*?</article>`))?.[0] ?? '';
-const plain = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
-const rects = (s) => (s.match(/<rect/g) || []).length;
 
 test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and the seal noises are speech bubbles, not buttons', () => {
   const shake = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
