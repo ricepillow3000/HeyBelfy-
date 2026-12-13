@@ -1212,6 +1212,73 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
   await context.close();
 }
 
+{
+  const context = await browser.newContext({ viewport: { width: 320, height: 720 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const harbor = page.locator('.hero .gif[data-gif*=harbor]');
+  const at = await harbor.boundingBox();
+  await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [at.x + at.width / 2 + 3, at.y + at.height / 2], true);
+  await frames(page, 3);
+  const after = await overlaps(page);
+  check('320x720 gif stickers: a 3px nudge into the next sticker does not leave them overlapping', after.found.length === 0, after.found.join(', '));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const note = await page.evaluate(() => {
+    const el = document.querySelector('.word-note');
+    el.hidden = false;
+    const r = el.getBoundingClientRect();
+    el.hidden = true;
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  const gif = page.locator('.hero .gif:visible').first();
+  const at = await gif.boundingBox();
+  await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [note.x + note.width / 2, note.y + note.height / 2]);
+  const under = await gif.evaluate((e, n) => { const r = e.getBoundingClientRect(); return r.right > n.x && r.left < n.x + n.width && r.bottom > n.y && r.top < n.y + n.height; }, note);
+  check('1440x900 gif stickers: a sticker can be dropped where the hidden matterhorn note will show up', under, JSON.stringify(note));
+  await click(page, '.mountain');
+  const after = await overlaps(page);
+  check('1440x900 gif stickers: pressing the mountain reveals the matterhorn note and no sticker is under it', await page.evaluate(() => !document.querySelector('.word-note').hidden) && after.found.length === 0, after.found.join(', '));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const harbor = page.locator('.hero .gif[data-gif*=harbor]');
+  const start = await harbor.boundingBox();
+  const spot = await freeSpot(page, '.hero .gif[data-gif*=harbor]', true);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+  const from = [start.x + start.width / 2, start.y + start.height / 2];
+  const to = [spot[0] + start.width / 2, spot[1] + start.height / 2];
+  const along = (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+  await touch('touchStart', [[1, ...from]]);
+  for (let i = 1; i <= 4; i++) await touch('touchMove', [[1, ...along(i / 8)]]);
+  const half = along(0.5);
+  await touch('touchStart', [[1, ...half], [2, half[0] + 2, half[1] + 2]]);
+  await touch('touchEnd', [[2, half[0] + 2, half[1] + 2]]);
+  for (let i = 5; i <= 8; i++) await touch('touchMove', [[1, ...along(i / 8)]]);
+  await touch('touchEnd', [[1, ...to]]);
+  await frames(page, 3);
+  const dropped = await harbor.boundingBox();
+  check('360x800 gif stickers: a second finger tapping the sticker mid drag does not stop the first finger', Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
+  check('360x800 gif stickers: a second finger tapping the sticker mid drag does not play it', (await harbor.getAttribute('aria-pressed')) === 'false', await harbor.getAttribute('aria-pressed'));
+  await context.close();
+}
+
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();

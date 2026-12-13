@@ -159,7 +159,7 @@ test('they play at the right moments: whoosh on pick up (mouse by the table, a f
   m.env.sandbox.belfySound = { whoosh: () => heard.push('whoosh'), yodel: () => heard.push('yodel'), jingle: () => heard.push('jingle') };
   m.mountain.fire('pointerdown', { pointerType: 'touch', button: 0, pointerId: 2, clientX: 1, clientY: 1 });
   m.mountain.moved = true;
-  m.mountain.fire('pointerup', {});
+  m.mountain.fire('pointerup', { pointerId: 2 });
   m.mountain.moved = false;
   m.mountain.fire('click');
   assert.deepEqual(heard, [], 'the page makes no mountain sound itself: sound.js plays all three')
@@ -186,8 +186,8 @@ const desk = (blockers) => {
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
 const drag = (m, ...to) => {
   m.mountain.fire('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 1, clientX: 140, clientY: 240 });
-  for (const [x, y] of to) m.mountain.fire('pointermove', { clientX: x, clientY: y });
-  m.mountain.fire('pointerup', {});
+  for (const [x, y] of to) m.mountain.fire('pointermove', { pointerId: 1, clientX: x, clientY: y });
+  m.mountain.fire('pointerup', { pointerId: 1 });
 };
 
 
