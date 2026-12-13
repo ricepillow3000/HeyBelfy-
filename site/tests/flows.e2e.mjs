@@ -832,7 +832,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       for (const [side, from] of Object.entries(sides)) {
         const long = side === 'top' || side === 'bottom' ? w : h;
         const [far, between, mid] = [0.15, 0.3, 0.5].map((at) => depth(glass, Math.round(long * at), from));
-        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more`, far > between && between > mid && far - mid >= w * 0.005, `${far}px, ${between}px, ${mid}px`);
+        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more (a phone by 2 percent)`, far > between && between > mid && far - mid >= w * (w < 600 ? 0.02 : 0.005), `${far}px, ${between}px, ${mid}px`);
       }
       const rows = Array.from({ length: 12 }, (_, i) => bright(glass, Math.round(w / 2), Math.round(h / 2) + i));
       for (const [side, from] of Object.entries(sides)) {
@@ -842,18 +842,65 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       }
       check(`${tag} has a near-black sliver in the corners, like the edge of a monitor: brightness 32 or less at the very corner`, bright(glass, 2, 2) <= 32 && bright(glass, w - 3, h - 3) <= 32, `${Math.round(bright(glass, 2, 2))} and ${Math.round(bright(glass, w - 3, h - 3))}`);
       const column = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => bright(glass, x, y0 + i));
-      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.max(...near)); };
+      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.min(...near)); };
       let line = column(Math.round(w / 2), 60, 90);
-      line = 60 + line.indexOf(Math.max(...line));
+      line = 60 + line.indexOf(Math.min(...line));
       const centre = line;
       for (let x = Math.round(w / 2); x > w * 0.1; x -= 4) line = peak(x, line, 1);
       check(`${tag} bends its scanlines: a line near the top sits at least 2px lower at 10 percent across than at the middle`, line - centre >= 2, `middle ${centre}, at 10 percent ${line}`);
-      check(`${tag} shows scanlines: rows in the middle differ by 4 levels or more`, Math.max(...rows) - Math.min(...rows) >= 4, rows.map(Math.round).join());
+      check(`${tag} shows scanlines: rows in the middle differ by 5 levels or more`, Math.max(...rows) - Math.min(...rows) >= 5, rows.map(Math.round).join());
+      const rimDark = average(glass, [Math.round(w * 0.09), Math.round(h * 0.09), Math.round(w * 0.12), Math.round(h * 0.12)]);
+      const midLight = average(glass, [Math.round(w * 0.45), Math.round(h * 0.45), Math.round(w * 0.55), Math.round(h * 0.55)]);
+      check(`${tag} has a soft dark vignette: near the corner the glass is at least 6 levels darker than in the middle`, midLight - rimDark >= 6, `corner ${rimDark.toFixed(1)}, middle ${midLight.toFixed(1)}`);
     }
     const covered = stops.filter(([, x0, y0, x1, y1]) => { for (let y = Math.floor(y0); y < y1; y += 3) for (let x = Math.floor(x0); x < x1; x += 3) if (solid(glass, x, y)) return true; return false; }).map((r) => r[0]);
     check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
     await context.close();
   }
+}
+
+for (const [w, h, motion] of [[1440, 900, 'no-preference'], [390, 844, 'no-preference'], [1440, 900, 'reduce']]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: motion, hasTouch: w < 600 });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
+  await settled(page);
+  const tag = `${w}x${h} ${motion} the scroll bend`;
+  const lay = (where) => page.evaluate((where) => {
+    const el = document.querySelector('.tile');
+    const here = el.getBoundingClientRect();
+    const [navB, barT] = [document.querySelector('.nav').getBoundingClientRect().bottom, document.querySelector('.taskbar').getBoundingClientRect().top];
+    const target = { top: navB + 30 - here.height, middle: (navB + barT - here.height) / 2, bottom: barT - 30 }[where];
+    scrollTo({ top: scrollY + here.top - target, behavior: 'instant' });
+    return new Promise((done) => {
+      let last = -1;
+      const tick = () => { if (scrollY === last) return done(); last = scrollY; requestAnimationFrame(tick); };
+      tick();
+    }).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))).then(() => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      const row = where === 'top' ? 0 : el.offsetHeight;
+      const [a, b] = [-el.offsetWidth / 2, el.offsetWidth / 2].map((x) => { const p = m.transformPoint(new DOMPoint(x, row, 0, 1)); return p.x / p.w; });
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, { top: navB + 15, middle: r.top + r.height / 2, bottom: barT - 15 }[where]);
+      return { edge: (b - a) / el.offsetWidth, tapOk: !!hit && !!hit.closest('.tile') };
+    });
+  }, where);
+  const [top, bottom] = [await lay('top'), await lay('bottom')];
+  const middle = await lay('middle');
+  if (motion === 'reduce') {
+    check(`${tag} stays flat at both edges`, top.edge === 1 && bottom.edge === 1, JSON.stringify([top, bottom]));
+  } else {
+    check(`${tag} pinches a block at the top edge to 0.92 to 0.99 of its width`, top.edge >= 0.92 && top.edge <= 0.99, JSON.stringify(top));
+    check(`${tag} pinches a block at the bottom edge to 0.92 to 0.99 of its width`, bottom.edge >= 0.92 && bottom.edge <= 0.99, JSON.stringify(bottom));
+    check(`${tag} leaves a block in the middle at its full width`, middle.edge === 1, JSON.stringify(middle));
+    check(`${tag} still lets a tap land on a bent block`, top.tapOk && bottom.tapOk && middle.tapOk, JSON.stringify([top, middle, bottom]));
+    const flat = await page.evaluate(() => { const el = document.querySelector('.tile'); const before = el.getBoundingClientRect().width; document.head.insertAdjacentHTML('beforeend', '<style>.window,.tile{animation:none!important}</style>'); return [before, el.getBoundingClientRect().width]; });
+    check(`${tag} leaves the middle block exactly as wide as with no effect`, flat[0] === flat[1], JSON.stringify(flat));
+  }
+  const decor = await page.evaluate(() => ['.meet', '.join'].map((q) => { const c = getComputedStyle(document.querySelector(q), '::before'); return [c.pointerEvents, c.content, c.clipPath.startsWith('ellipse')]; }).concat([[getComputedStyle(document.querySelector('.crt')).pointerEvents, document.querySelector('.crt').getAttribute('aria-hidden'), document.querySelector('.crt').textContent.trim() === '']]));
+  check(`${tag} keeps every decor layer out of taps and out of screen readers, with no text, and the curtains curved`, JSON.stringify(decor) === JSON.stringify([['none', '""', true], ['none', '""', true], ['none', 'true', true]]), JSON.stringify(decor));
+  await context.close();
 }
 
 await browser.close();
