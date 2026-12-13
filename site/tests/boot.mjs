@@ -75,7 +75,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
     rive,
     belfySound,
-    history: { pushState() {} },
+    history: { pushState() {}, replaceState() {} },
     getComputedStyle: () => ({ position: 'absolute', rotate: 'none' }),
     location: { search },
     devicePixelRatio: 1,
