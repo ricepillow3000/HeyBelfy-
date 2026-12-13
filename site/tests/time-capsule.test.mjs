@@ -39,11 +39,40 @@ test('a join that works saves the join time once, as a date string, and never th
   assert.equal(env.storage[KEY], first, 'the first day is the one we keep');
 });
 
-test('the phone says when you joined, like 10 Dec 2026', () => {
-  const noon = new Date(Date.now() - 2 * 86_400_000);
-  noon.setHours(12);
+const LABEL = 'press me: time capsule';
+const joinedAt = (h, m) => {
+  const when = new Date(Date.now() - 2 * 86_400_000);
+  when.setHours(h, m, 0, 0);
   const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-  assert.equal(press(setup({ storage: { [KEY]: noon.toISOString() } })), `You joined on ${noon.getDate()} ${months[noon.getMonth()]} ${noon.getFullYear()}`);
+  return { iso: when.toISOString(), day: `${when.getDate()} ${months[when.getMonth()]} ${when.getFullYear()}` };
+};
+
+test('the phone says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
+  for (const [h, m, text] of [[19, 42, '7:42 PM'], [0, 5, '12:05 AM'], [9, 0, '9:00 AM'], [12, 30, '12:30 PM'], [23, 59, '11:59 PM']]) {
+    const { iso, day } = joinedAt(h, m);
+    assert.equal(press(setup({ storage: { [KEY]: iso } })), `You joined on ${day} at ${text}`);
+  }
+});
+
+test('after the note closes the label goes back to press me: time capsule, joined or not', () => {
+  for (const storage of [{}, { [KEY]: joinedAt(19, 42).iso }]) {
+    const env = setup({ storage });
+    press(env);
+    assert.notEqual(env.note.textContent, LABEL);
+    assert.equal(press(env), LABEL);
+  }
+});
+
+test('a note shown in the phone slot never leaves its text on the laptop label: press, press again, widen, and the label is back', () => {
+  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
+  const note = node({ textContent: LABEL });
+  const phone = node();
+  const env = boot({ storage: { [KEY]: joinedAt(21, 0).iso }, pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  phone.fire('click');
+  assert.match(slot.textContent, /at 9:00 PM$/);
+  phone.fire('click');
+  env.media.find((m) => m.q.startsWith('(min-width:80rem)')).fn({ matches: true });
+  assert.equal(note.textContent, LABEL);
 });
 
 test('before joining, or with bad or blocked storage, the phone gives the join line', () => {
