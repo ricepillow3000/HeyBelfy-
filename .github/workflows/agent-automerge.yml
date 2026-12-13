@@ -89,14 +89,13 @@ jobs:
           EV_SHA: ${{ github.event.pull_request.head.sha }}
           EV_BASE: ${{ github.event.pull_request.base.ref }}
           OWNER: ${{ github.repository_owner }}
-          RUN_BRANCH: ${{ github.event.check_run.check_suite.head_branch }}
           RUN_SHA: ${{ github.event.check_run.head_sha }}
         run: |
           if [ -n "$EV_PR" ]; then
             printf 'pr=%s\nsha=%s\nbase=%s\n' "$EV_PR" "$EV_SHA" "$EV_BASE" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          found=$(gh pr list --repo "$GH_REPO" --head "$RUN_BRANCH" --state open \
+          found=$(gh pr list --repo "$GH_REPO" --state open --limit 100 \
                     --json number,isDraft,headRefName,headRepositoryOwner,headRefOid,baseRefName |
                   jq -r --arg o "$OWNER" --arg s "$RUN_SHA" '.[] | select((.headRefName | startswith("john/"))
                     and (.isDraft | not) and .headRepositoryOwner.login == $o and .headRefOid == $s)
@@ -111,8 +110,8 @@ jobs:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |
           runs=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
-                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name) \(.app.slug)"')
-          stats=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '.statuses[] | "\(.state) \(.context)"')
+                   --jq '.check_runs[] | select(.name != "automerge merge") | "\(.status) \(.conclusion) \(.name|gsub("\\s+"; " ")) \(.app.slug)"')
+          stats=$(gh api "repos/$GH_REPO/commits/$SHA/status" --jq '.statuses[] | "\(.state) \(.context|gsub("\\s+"; " "))"')
           all=$(printf '%s\n%s' "$runs" "$stats")
           bad=$(grep -E '^(completed (failure|cancelled|timed_out|action_required|startup_failure|stale)|failure|error) ' <<<"$all" || true)
           if [ -n "$bad" ]; then echo "::error::failed: $bad"; [ "$GITHUB_EVENT_NAME" = check_run ] && exit 0; exit 1; fi

@@ -79,6 +79,10 @@ def test_merge_looks_again_when_another_app_check_finishes():
         "on check_run the run belongs to main, so a failed PR check must not paint main red; the PR already shows its own red gate"
     assert '.app.slug' in merge and "completed success automerge gate github-actions" in merge, \
         "count the gate only when GitHub Actions made it, or another app could post a fake passing gate"
+    assert '--head "$RUN_BRANCH"' not in merge and "--limit 100" in merge, \
+        "count every ready john/ PR at the commit, not only the event's branch"
+    assert 'gsub("\\\\s+"; " ")' in merge, \
+        "flatten whitespace in check names and contexts, or a name with a newline can forge a passing gate line"
     assert "need exactly one ready john/ PR" in merge, \
         "two PRs at one commit must not merge on a guess; require exactly one"
     assert "actions/checkout" not in merge, "the merge job holds write access, so it never checks out PR code"
