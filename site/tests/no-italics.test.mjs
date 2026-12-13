@@ -24,8 +24,8 @@ test('the slanted by default tags are reset to upright, and the page does not us
 });
 
 test('no italic font file or serif face ships: the Instrument Serif files, face, licence and credit are gone, headlines are upright Figtree', () => {
-  assert.deepEqual(readdirSync(at('fonts/')).sort(), ['Figtree.ttf', 'GeistMono.ttf', 'PixelifySans.ttf']);
-  assert.deepEqual(readdirSync(at('licenses/')).sort(), ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-pixelify.txt']);
+  assert.deepEqual(readdirSync(at('fonts/')).sort(), ['Figtree.ttf', 'GeistMono.ttf', 'Inter-500.woff2', 'PixelifySans.ttf']);
+  assert.deepEqual(readdirSync(at('licenses/')).sort(), ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-inter.txt', 'OFL-pixelify.txt']);
   assert.doesNotMatch(css, /Instrument|--serif/);
   assert.doesNotMatch(html, /Instrument|InstrumentSerif/i);
   for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page sans`);
