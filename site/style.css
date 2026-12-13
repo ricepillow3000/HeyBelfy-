@@ -116,7 +116,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .mood{color:var(--deep)}
 
 .meet,.note{position:relative;isolation:isolate;padding-block:calc(var(--section) / 2);background:var(--icy)}
-.meet::before,.join::before{content:"";position:absolute;left:0;right:0;top:0;height:1.5rem;background-image:url(img/edge.png);background-size:auto 100%;background-repeat:repeat-x;image-rendering:pixelated;pointer-events:none}
+.meet::before,.join::before{content:"";position:absolute;left:0;right:0;top:0;height:1.5rem;background-image:url(img/edge.png);background-size:auto 100%;background-repeat:repeat-x;image-rendering:pixelated;pointer-events:none;clip-path:ellipse(58% 140% at 50% 0)}
 .join::before{scale:1 -1;z-index:0}
 .meet{padding-top:2.75rem;padding-bottom:calc(var(--section) / 2);scroll-margin-top:1rem;text-align:center}
 .note{padding-top:calc(var(--section) / 2)}
@@ -245,7 +245,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .word-note button{--px:0;flex:none;width:2.75rem}
 
 .defs{position:absolute}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
+.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
 .crt::after{content:"";position:absolute;inset:0;background:url(img/pillow-wide.svg) 0 0/100% 100%}
 @media (orientation:portrait){.crt::after{background-image:url(img/pillow-tall.svg)}}
 
