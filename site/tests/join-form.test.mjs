@@ -87,6 +87,19 @@ test('coming back from a plain form post: ?joined=1 shows thanks, ?error=email t
   }
 });
 
+test('after a page opened with ?error=busy, a join that works clears the stale message in both forms and drops the query so a reload stays quiet', async () => {
+  const replaced = [];
+  const [a, b] = [form('hero'), form('end')];
+  boot({ lists: { '.waitlist': [a, b] }, fetch: reply({ message: THANKS }), extra: { location: { search: '?error=busy', pathname: '/', hash: '' }, history: { pushState() {}, replaceState: (...args) => replaced.push(args) } } });
+  assert.equal(a.note.textContent, BUSY);
+  assert.deepEqual(replaced.map((args) => args[2]), ['/'], 'the busy query is dropped once the message is shown');
+  b.fire('submit');
+  await flush();
+  assert.equal(b.note.textContent, THANKS);
+  assert.equal(a.note.textContent, '', 'the other form no longer says the email was not saved');
+  assert.equal(a.note.dataset.state, undefined);
+});
+
 test('other query strings say nothing', () => {
   for (const search of ['', '?joined=0', '?error=other', '?joined=1x']) {
     const [a] = [form('hero')];

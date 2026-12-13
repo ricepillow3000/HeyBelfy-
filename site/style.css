@@ -247,8 +247,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .gif img{display:block;width:100%;height:auto;pointer-events:none}
 
 .defs{position:absolute}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 38% 24% at 17% 11%,rgba(255,255,255,.1),rgba(255,255,255,0)),linear-gradient(112deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.05) 27%,rgba(255,255,255,0) 34%),repeating-linear-gradient(rgba(20,28,51,0) 0 1.5px,rgba(20,28,51,.03) 1.5px 2px),radial-gradient(ellipse closest-side at 50% 50%,rgba(20,28,51,0) 62%,rgba(20,28,51,.2) 100%)}
-.crt::after{content:"";position:absolute;inset:0;border-radius:1.5rem;box-shadow:0 0 0 1.5rem var(--ink),inset 0 0 4.5rem rgba(20,28,51,.22)}
+.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
+.crt::after{content:"";position:absolute;inset:0;background:url(img/pillow-wide.svg) 0 0/100% 100%}
+@media (orientation:portrait){.crt::after{background-image:url(img/pillow-tall.svg)}}
 
 .taskbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:stretch;gap:4px;height:var(--bar);padding:2px max(4px,10vw) calc(var(--bar) - 3rem + 2px);color:var(--white);background:linear-gradient(var(--edge) 50%,var(--indigo) 50%);box-shadow:inset 0 1px var(--peri),inset 0 2px var(--peri)}
 .taskbar .bevel{--px:.9rem}
@@ -512,11 +513,22 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero .privacy{padding-inline:0}
   .spark.bl,.spark.br{display:none}
 }
-@media (max-width:47.99rem) and (min-height:44rem){
-  .hero{padding-top:3.25rem}
-  .gifs{position:absolute;inset:.125rem .25rem auto;display:flex;justify-content:space-between}
-  .gifs .gif{position:relative;width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;rotate:none}
+@media (max-width:37.49rem) and (min-height:44rem){
+  .hero{padding-top:3.5rem}
+  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  .gifs .gif{width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
   .gif img{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
+  .gifs .gif:nth-child(5),.gifs .gif:nth-child(7){display:none}
+  .gifs .gif:nth-child(1){left:.5rem;top:.125rem;--r:-3deg}
+  .gifs .gif:nth-child(3){left:3.75rem;top:.375rem;--r:3deg}
+  .gifs .gif:nth-child(2){left:7rem;top:.125rem;--r:-2deg}
+  .gifs .gif:nth-child(6){right:.5rem;top:.125rem;--r:3deg}
+  .gifs .gif:nth-child(4){right:3.75rem;top:.25rem;--r:-4deg}
+  .gifs .gif:nth-child(8){right:7rem;top:.375rem;--r:2deg}
+}
+@media (max-width:37.49rem) and (min-height:47rem){
+  .gifs .gif:nth-child(2){left:.5rem;top:3rem;--r:2deg}
+  .gifs .gif:nth-child(8){right:.5rem;top:3rem;--r:-2deg}
 }
 @media (min-width:80rem) and (min-height:35rem){
   .gifs{position:absolute;inset:0;display:block;pointer-events:none}

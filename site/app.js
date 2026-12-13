@@ -20,8 +20,10 @@ const release = (slot) => {
 
 const BAD = 'That email does not look right. Can you check it and try again?';
 const params = new URLSearchParams(location.search);
+const notes = [];
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
+  notes.push(note);
   const button = form.querySelector('button');
   const email = form.email;
   const write = (text, state) => {
@@ -64,6 +66,10 @@ for (const form of document.querySelectorAll('.waitlist')) {
         form.reset();
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
         show(data.message || "You're on the list! We'll email you as we build her.", true, true);
+        for (const other of notes) if (other !== note && other.dataset.state === 'error') {
+          other.textContent = '';
+          delete other.dataset.state;
+        }
       } else {
         show(data.error || 'Something went wrong. Please try again in a bit.', false, true);
         if (res.status === 400) {
@@ -78,6 +84,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     }
   });
 }
+if (params.has('joined') || params.has('error')) history.replaceState(null, '', location.pathname + location.hash);
 
 const start = document.querySelector('.start');
 const menu = document.querySelector('#start-menu');
@@ -105,6 +112,7 @@ const jump = (e, link) => {
 
 const capsule = document.querySelector('.nokia-note');
 const onPhone = () => getComputedStyle(capsule).display === 'none';
+const label = capsule.textContent;
 const clearNote = (slot) => {
   slot.textContent = '';
   slot.removeAttribute('data-state');
@@ -113,10 +121,9 @@ const clearNote = (slot) => {
 matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
   const slot = document.getElementById('note-hero');
   if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
-  if (!e.matches) {
-    capsule.toggleAttribute('data-open', false);
-    nokia.setAttribute('aria-pressed', 'false');
-  }
+  capsule.textContent = label;
+  capsule.toggleAttribute('data-open', false);
+  nokia.setAttribute('aria-pressed', 'false');
 });
 const slotNote = (who, text) => {
   const slot = document.getElementById('note-hero');
@@ -498,8 +505,8 @@ for (const gif of document.querySelectorAll('.gif')) {
     });
   }
   gif.addEventListener('click', (e) => {
-    if ((gif.moved && e.detail) || still.matches) return;
-    const on = gif.getAttribute('aria-pressed') !== 'true';
+    if (gif.moved && e.detail) return;
+    const on = !still.matches && gif.getAttribute('aria-pressed') !== 'true';
     gif.setAttribute('aria-pressed', on);
     gif.firstElementChild.src = on ? gif.dataset.gif : gif.dataset.gif.replace('.gif', '.webp');
   });
