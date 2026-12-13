@@ -40,7 +40,7 @@ test('eight buttons wear the one pill class: nav join, hero join and see the ala
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick'));
+  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('gif'));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('glossy') && t.cls.includes('bevel')), 'a button is a pill or a bevel, never both');
 });

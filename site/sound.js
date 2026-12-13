@@ -172,6 +172,7 @@ export const table = [
   ['click', '.belfy-px', 'hum'],
   ...press('.px-seal', 'squeak'),
   ['click', '.stick', 'pick'],
+  ['click', '.gif', 'pick'],
   ['click', '.spot', 'pick'],
   ['click', '.tile .bevel', 'winbtn'],
   ['click', '.word-note button', 'winbtn'],

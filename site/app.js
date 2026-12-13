@@ -475,6 +475,41 @@ addEventListener('resize', () => {
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const seal = bubble.querySelector('.logo-body > svg');
+
+const crowded = (gif) => {
+  const box = gif.getBoundingClientRect();
+  const lines = [...document.querySelectorAll('.hero h1, .hero .lede')].flatMap((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()];
+  });
+  const others = [...document.querySelectorAll('.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .word-note, .hero .waitlist, .hero .gif')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
+};
+for (const gif of document.querySelectorAll('.gif')) {
+  let home = [];
+  drag(gif);
+  gif.addEventListener('pointerdown', () => { home = offset(gif); });
+  for (const type of ['pointerup', 'pointercancel']) {
+    gif.addEventListener(type, () => {
+      if (!gif.moved || !crowded(gif)) return;
+      gif.style.setProperty('--dx', `${home[0]}px`);
+      gif.style.setProperty('--dy', `${home[1]}px`);
+    });
+  }
+  gif.addEventListener('click', (e) => {
+    if ((gif.moved && e.detail) || still.matches) return;
+    const on = gif.getAttribute('aria-pressed') !== 'true';
+    gif.setAttribute('aria-pressed', on);
+    gif.firstElementChild.src = on ? gif.dataset.gif : gif.dataset.gif.replace('.gif', '.webp');
+  });
+}
+let across = document.documentElement.clientWidth;
+addEventListener('resize', () => {
+  if (document.documentElement.clientWidth === across) return;
+  across = document.documentElement.clientWidth;
+  document.querySelectorAll('.gif').forEach((gif) => ['--dx', '--dy'].forEach((name) => gif.style.removeProperty(name)));
+});
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');
   const seen = new IntersectionObserver((entries) => {

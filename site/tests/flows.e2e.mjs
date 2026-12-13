@@ -6,7 +6,7 @@ import { decodePng } from './png.mjs';
 
 const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
   const asked = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const path = asked === '/' ? '/index.html' : asked;
@@ -768,6 +768,139 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
     return { type: getComputedStyle(document.querySelector('.hero h1')).fontSize, belfy: Math.round(box('.hero .win-logo').width), tiles: [box('.hero .mountain'), box('.hero .nokia')].map((t) => [Math.round(t.width), Math.round(t.height)]), email: Math.round(box('#email').width) };
   });
   check('390 the phone hero keeps its 40px headline, 116px Belfy and 92x72 tiles', g.type === '40px' && g.belfy === 116 && g.tiles.every(([tw, th]) => tw === 92 && th === 72), JSON.stringify(g));
+  await context.close();
+}
+
+const overlaps = (page) => page.evaluate(() => {
+  const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
+  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero .nokia-note', '.hero .word-note']
+    .filter((q) => document.querySelector(q).offsetWidth).map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
+  const parts = [...solid, ...['.hero h1', '.hero .lede'].flatMap((q) => lines(q).map((r) => [q, r]))];
+  const shown = [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).map((e) => [e.dataset.gif, e.getBoundingClientRect()]);
+  const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  const hero = document.querySelector('.hero').getBoundingClientRect();
+  const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+  const found = [];
+  shown.forEach(([name, r], i) => {
+    for (const [other, o] of parts) if (hit(r, o)) found.push(`${name} + ${other}`);
+    for (const [other, o] of shown.slice(i + 1)) if (hit(r, o)) found.push(`${name} + ${other}`);
+    if (r.left < hero.left || r.right > hero.right || r.top < hero.top || r.bottom > Math.min(hero.bottom, bar)) found.push(`${name} outside the hero`);
+  });
+  return { found, shown: shown.length, sideways: document.documentElement.scrollWidth > innerWidth, height: document.documentElement.scrollHeight };
+});
+const drag = async (page, from, to, touch) => {
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+    await send('touchStart', from);
+    for (let i = 1; i <= 8; i++) await send('touchMove', [from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8]);
+    await send('touchEnd');
+    return;
+  }
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to, { steps: 8 });
+  await page.mouse.up();
+};
+
+for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [360, 740, true], [375, 812, true], [390, 844, true], [430, 932, true]]) {
+  const tag = `${w}x${h}`;
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  const animated = [];
+  page.on('request', (req) => { if (req.url().endsWith('.gif')) animated.push(req.url()); });
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const first = await overlaps(page);
+  check(`${tag} gif stickers: all 8 show in the hero`, first.shown === 8, `${first.shown}`);
+  check(`${tag} gif stickers: none overlaps another sticker, a tile, a label, the text, a control, Belfy or the capsule note, and all sit inside the hero`, first.found.length === 0, first.found.join(', '));
+  check(`${tag} gif stickers: no sideways scroll, and the page stays under its height limit`, !first.sideways && first.height <= ({ 1440: 3400, 390: 4500 }[w] ?? Infinity), `${first.height}px`);
+  const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.querySelector('img').alt, still: e.querySelector('img').src.endsWith('.webp'), pressed: e.getAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
+  check(`${tag} gif stickers: only the picture, no caption or label, a short alt`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 0 && s.alt.length <= 20), JSON.stringify(look.map((s) => [s.text, s.alt])));
+  check(`${tag} gif stickers: every sticker is 44px or more each way, so a finger can hit it`, look.length === 8 && look.every((s) => s.tall >= 44), JSON.stringify(look.map((s) => s.tall)));
+  check(`${tag} gif stickers: nothing autoplays, every sticker shows its still and no gif was fetched`, look.length === 8 && look.every((s) => s.still && s.pressed === 'false') && animated.length === 0, animated.join());
+
+  const fetched = () => new Set(animated).size;
+  if (!first.shown) {
+    await context.close();
+    continue;
+  }
+  const sticker = (n) => page.locator('.hero .gif:visible').nth(n % first.shown);
+  const mid = async (n) => { const b = await sticker(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const state = (n) => sticker(n).evaluate((e) => [e.getAttribute('aria-pressed'), e.querySelector('img').getAttribute('src').split('.').pop()].join(' '));
+  if (touch) await page.touchscreen.tap(...(await mid(0)));
+  else await page.mouse.click(...(await mid(0)));
+  check(`${tag} gif stickers: a tap plays the gif`, (await state(0)) === 'true gif', await state(0));
+  if (touch) await page.touchscreen.tap(...(await mid(0)));
+  else await page.mouse.click(...(await mid(0)));
+  check(`${tag} gif stickers: a second tap pauses it, back to the still`, (await state(0)) === 'false webp', await state(0));
+  await sticker(1).focus();
+  await page.keyboard.press('Enter');
+  const byEnter = await state(1);
+  await page.keyboard.press('Space');
+  check(`${tag} gif stickers: Enter plays and Space pauses`, byEnter === 'true gif' && (await state(1)) === 'false webp', `${byEnter} then ${await state(1)}`);
+
+  const home = await sticker(2).boundingBox();
+  const skip = await sticker(2).evaluate((e) => [...document.querySelectorAll('.hero .gif')].indexOf(e));
+  const spot = await page.evaluate(([own, skip]) => {
+    const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+    const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
+    const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .gif')].filter((e) => e.offsetWidth && e !== document.querySelectorAll('.hero .gif')[skip]).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+    const hero = document.querySelector('.hero').getBoundingClientRect();
+    const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+    const found = [];
+    for (let y = hero.top + 8; y + own.height < Math.min(hero.bottom, bar) - 8; y += 8) for (let x = 8; x + own.width < innerWidth - 8; x += 8) {
+      const r = { left: x, top: y, right: x + own.width, bottom: y + own.height };
+      if (!others.some((o) => o.width > 0 && hit({ left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2 }, o)) && Math.hypot(x - own.x, y - own.y) > 12) found.push([x, y, Math.hypot(x - own.x, y - own.y)]);
+    }
+    return found.sort((a, b) => a[2] - b[2])[0];
+  }, [home, skip]);
+  check(`${tag} gif stickers: an empty spot exists to drop on`, !!spot);
+  const fromMid = await mid(2);
+  const fetchedBefore = fetched();
+  await drag(page, fromMid, [fromMid[0] + spot[0] - home.x, fromMid[1] + spot[1] - home.y], touch);
+  const moved = await sticker(2).boundingBox();
+  check(`${tag} gif stickers: a drag moves the sticker to where it was dropped, within 2px`, Math.abs(moved.x - spot[0]) <= 2 && Math.abs(moved.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[moved.x, moved.y]}`);
+  check(`${tag} gif stickers: a drag never plays or pauses it`, (await state(2)) === 'false webp' && fetched() === fetchedBefore, await state(2));
+  check(`${tag} gif stickers: after the drop nothing overlaps`, (await overlaps(page)).found.length === 0, (await overlaps(page)).found.join(', '));
+  if (touch) await page.touchscreen.tap(...(await mid(2)));
+  else await page.mouse.click(...(await mid(2)));
+  check(`${tag} gif stickers: a tap right after a drag still plays it`, (await state(2)) === 'true gif', await state(2));
+  if (touch) await page.touchscreen.tap(...(await mid(2)));
+  else await page.mouse.click(...(await mid(2)));
+
+  const before = await sticker(3).boundingBox();
+  const target = await page.locator('.hero .lede').boundingBox();
+  await drag(page, await mid(3), [target.x + target.width / 2, target.y + target.height / 2], touch);
+  const back = await sticker(3).boundingBox();
+  check(`${tag} gif stickers: dropped over the lede it snaps back to where it started`, Math.abs(back.x - before.x) <= 1 && Math.abs(back.y - before.y) <= 1, `${[before.x, before.y]} then ${[back.x, back.y]}`);
+  const next = await sticker(4).boundingBox();
+  await drag(page, await mid(3), [next.x + next.width / 2, next.y + next.height / 2], touch);
+  const again = await sticker(3).boundingBox();
+  check(`${tag} gif stickers: dropped over another sticker it snaps back to where it started`, Math.abs(again.x - before.x) <= 1 && Math.abs(again.y - before.y) <= 1, `${[before.x, before.y]} then ${[again.x, again.y]}`);
+  await drag(page, await mid(5), [-200, -200], touch);
+  const edge = await overlaps(page);
+  check(`${tag} gif stickers: dragged off the hero it stays inside it`, !edge.found.some((f) => f.includes('outside')), edge.found.join(', '));
+  check(`${tag} gif stickers: all that dragging fetched only the gifs that were tapped`, fetched() === 3, `${fetched()}`);
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const animated = [];
+  page.on('request', (req) => { if (req.url().endsWith('.gif')) animated.push(req.url()); });
+  await page.goto(base);
+  await settled(page);
+  const first = page.locator('.hero .gif:visible').first();
+  const seen = await first.count();
+  if (seen) {
+    const b = await first.boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  }
+  const still = seen && (await first.evaluate((e) => e.querySelector('img').getAttribute('src').endsWith('.webp')));
+  check('1440x900 reduced motion: gif stickers keep their still after a tap and no gif is fetched', still && animated.length === 0, `${seen} stickers, ${animated.length} gifs`);
   await context.close();
 }
 

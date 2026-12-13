@@ -240,6 +240,11 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .word-note{position:absolute;left:calc(var(--mx) + 6.75rem);top:var(--my);z-index:5;display:flex;align-items:center;gap:.4rem;width:9rem;padding:.45rem .5rem;color:var(--ink);background:var(--pink);font-size:.875rem;font-weight:600;line-height:round(1.25em,1px);rotate:-3deg}
 .word-note[hidden]{display:none}
 .word-note button{--px:0;flex:none;width:2.75rem}
+.gifs{display:none}
+.gifs .gif{position:absolute;display:block;width:4.25rem;padding:3px;border:0;background:var(--icy);box-shadow:var(--btn);rotate:var(--r,0deg);translate:var(--dx,0) var(--dy,0);touch-action:none;cursor:grab;user-select:none}
+.gifs .gif.lifted{z-index:5;cursor:grabbing}
+.gifs .gif:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.gif img{display:block;width:100%;height:auto;pointer-events:none}
 
 .defs{position:absolute}
 .crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse 38% 24% at 17% 11%,rgba(255,255,255,.1),rgba(255,255,255,0)),linear-gradient(112deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.05) 27%,rgba(255,255,255,0) 34%),repeating-linear-gradient(rgba(20,28,51,0) 0 1.5px,rgba(20,28,51,.03) 1.5px 2px),radial-gradient(ellipse closest-side at 50% 50%,rgba(20,28,51,0) 62%,rgba(20,28,51,.2) 100%)}
@@ -506,6 +511,24 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero-copy h1{font-size:2rem}
   .hero .privacy{padding-inline:0}
   .spark.bl,.spark.br{display:none}
+}
+@media (max-width:47.99rem) and (min-height:44rem){
+  .hero{padding-top:3.25rem}
+  .gifs{position:absolute;inset:.125rem .25rem auto;display:flex;justify-content:space-between}
+  .gifs .gif{position:relative;width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;rotate:none}
+  .gif img{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
+}
+@media (min-width:80rem) and (min-height:35rem){
+  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
+  .gifs .gif:nth-child(1){left:12%;top:1.25rem;--r:-4deg}
+  .gifs .gif:nth-child(2){left:2.5%;top:5.5rem;--r:3deg}
+  .gifs .gif:nth-child(3){left:12%;top:9.5rem;--r:-2deg}
+  .gifs .gif:nth-child(4){left:3%;top:14.5rem;--r:4deg}
+  .gifs .gif:nth-child(5){right:12%;top:1.5rem;--r:3deg}
+  .gifs .gif:nth-child(6){right:2.5%;top:5.5rem;--r:-3deg}
+  .gifs .gif:nth-child(7){right:12%;top:11rem;--r:2deg}
+  .gifs .gif:nth-child(8){right:3%;top:17rem;--r:-4deg}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
