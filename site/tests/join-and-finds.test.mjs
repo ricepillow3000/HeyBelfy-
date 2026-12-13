@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, sections, motion, js, outsideMedia } from './source.mjs';
+import { sections, motion, js, outsideMedia } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { logo } from './colour.mjs';
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-export const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 export const html = read('index.html');
 export const css = read('style.css');
 export const js = read('app.js');

@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readPng } from './png.mjs';
-import { css } from './source.mjs';
 import { declared } from './css.mjs';
 
 const dark = '4956d7';

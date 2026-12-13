@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
 const css = read('style.css');
-const clips = [...html.matchAll(/<img class="clip[^"]*"[^>]*>/g)].map((m) => m[0]);
 
 test('reduced motion stops every animation, because motion only lives in the no-preference block', () => {
   const rest = css.replace(/@keyframes [\w-]+\{[\s\S]*?\}\}?\n/g, '').replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');

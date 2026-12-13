@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, motion } from './source.mjs';
-import { declared, rulesIn, keyframes, anim } from './css.mjs';
-import { logo } from './colour.mjs';
+import { declared } from './css.mjs';
 
 const button = html.match(/<button class="win-logo"[\s\S]*?<\/button>/)[0];
 

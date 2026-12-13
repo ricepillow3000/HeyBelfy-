@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { html, js, sections } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
-const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
-
 test('the first screen says what Belfy is in one short line and has one big pink join button, the biggest button there', () => {
   const hero = sections().find((s) => s.cls === 'hero').html;
   assert.match(hero, /<h1[^>]*>a tiny seal companion who cheers you on<\/h1>/);

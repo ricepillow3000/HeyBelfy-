@@ -229,11 +229,6 @@ def test_each_seal_waits_its_own_blink_delay_in_seconds():
     assert keys[-1][1] >= 12, "the clock runs at least 12 seconds so a long blinkDelay still blinks"
 
 
-def _pattern_period(svg_class, unit):
-    grid = _site_cells(svg_class)
-    cols = {x: sorted((y, v) for (xx, y), v in grid.items() if xx == x) for x in {x for x, _ in grid}}
-    return next(p for p in range(1, len(cols)) if all(cols[x] == cols[(x + p) % len(cols)] for x in cols)) * unit
-
 
 def _abs_xy(board, name):
     def walk(node, dx, dy):
