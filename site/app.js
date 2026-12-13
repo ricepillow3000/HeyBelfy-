@@ -522,10 +522,8 @@ for (const gif of document.querySelectorAll('.gif')) {
   });
 }
 addEventListener('resize', () => {
-  for (const gif of document.querySelectorAll('.gif')) {
-    if (!gif.style.getPropertyValue('--dx') && !gif.style.getPropertyValue('--dy')) continue;
-    if (crowded(gif)) ['--dx', '--dy'].forEach((name) => gif.style.removeProperty(name));
-  }
+  const moved = () => [...document.querySelectorAll('.gif')].filter((gif) => gif.style.getPropertyValue('--dx') || gif.style.getPropertyValue('--dy'));
+  for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
 });
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');

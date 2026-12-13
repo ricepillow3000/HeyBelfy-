@@ -1039,6 +1039,26 @@ for (const [to, keeps] of [[740, false], [780, true]]) {
 }
 
 {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await settled(page);
+  const hero = await page.locator('.hero').boundingBox();
+  for (const [name, left, top] of [['harbor', 165, 6], ['babyseal', 112, 3]]) {
+    const sticker = page.locator(`.hero .gif[data-gif*=${name}]`);
+    const at = await sticker.boundingBox();
+    await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [hero.x + left + at.width / 2, hero.y + top + at.height / 2], true);
+  }
+  check('360x800 gif stickers: harbor and the baby seal dragged side by side both fit', (await overlaps(page)).found.length === 0, (await overlaps(page)).found.join(', '));
+  await page.setViewportSize({ width: 360, height: 740 });
+  await frames(page, 3);
+  const after = await overlaps(page);
+  check('360x740 gif stickers: a resize that clears one dragged sticker rechecks the rest, nothing overlaps and all sit inside the hero', after.found.length === 0, after.found.join(', '));
+  await context.close();
+}
+
+{
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
