@@ -23,10 +23,10 @@ const face = (sel, rem) => {
 
 test('Figtree sets every word: a self hosted variable file with its own licence, loaded early and swapped in, beside the serif, the mono and the pixel face', () => {
   const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
-  assert.equal(faces.length, 3, 'Figtree, Pixelify Sans and Geist Mono');
+  assert.equal(faces.length, 4, 'Figtree, Pixelify Sans, Geist Mono and Inter');
   for (const f of faces) {
     assert.match(f, /font-display:swap/);
-    assert.match(f, /format\("truetype"\)/);
+    assert.match(f, /format\("(truetype|woff2)"\)/);
     assert.ok(existsSync(at(f.match(/url\(([^)]+)\)/)[1])), 'the file is in the repo');
   }
   assert.match(faces.join(), /font-family:Figtree;src:url\(fonts\/Figtree\.ttf\)[^}]*font-weight:300 900/, 'the whole weight range of the variable file');
@@ -91,8 +91,8 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
 test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, the sans of the page', () => {
   assert.equal(declared('.bevel').font, '500 1rem/1 var(--sans)');
   assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).height, '2.75rem', '44px on a laptop');
-  assert.equal(declaredAt('.glossy', PHONE).height, '2.75rem', '44px on a phone');
+  assert.equal(declaredAt('.glossy', LAPTOP).height, '40px', '40px to look at on a laptop, 44px to tap');
+  assert.equal(declaredAt('.glossy', PHONE).height, '40px', '40px to look at on a phone, 44px to tap');
 });
 
 test('captions are 14px in the deep indigo, and the pill and bevel labels are never smaller than 15px', () => {
