@@ -51,20 +51,24 @@ test('the matterhorn and its word sticker are placed from the same two numbers a
     const note = declaredAt('.word-note', rem);
     assert.equal(hill.left, 'var(--mx)', `mountain left at ${rem}rem`);
     assert.equal(hill.top, 'var(--my)', `mountain top at ${rem}rem`);
+    const holder = declaredAt('.capsule', rem);
+    assert.match(holder['--mx'] ?? '', /\S/, `a place for it at ${rem}rem`);
+    assert.match(holder['--my'] ?? '', /\S/);
+    if (rem >= 80) {
+      assert.deepEqual([note.left, note.top, note.bottom], ['var(--mx)', 'auto', 'calc(100% - var(--my) + .25rem)'], 'on a laptop the sticker stands right above the mountain, lined up with its left edge');
+      continue;
+    }
     const across = note.left === 'var(--mx)' ? 0 : parseFloat(note.left.match(/^calc\(var\(--mx\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
     const down = note.top === 'var(--my)' ? 0 : parseFloat(note.top.match(/^calc\(var\(--my\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
     assert.ok(!Number.isNaN(across) && !Number.isNaN(down), `the sticker is placed from --mx and --my at ${rem}rem: ${note.left} ${note.top}`);
     const wide = rem < 48 ? 6.1 : 6;
     assert.ok(across >= wide + 0.1 || down >= 6.5, `the sticker clears the mountain button (${wide}rem wide, 6.5rem tall) at ${rem}rem`);
-    const holder = declaredAt('.capsule', rem);
-    assert.match(holder['--mx'] ?? '', /\S/, `a place for it at ${rem}rem`);
-    assert.match(holder['--my'] ?? '', /\S/);
   }
 });
 
 test('the sticker is narrow enough to sit beside the headline column on a laptop and wraps inside the band on a phone', () => {
   assert.ok(parseFloat(declared('.word-note').width) <= 11);
-  assert.ok(parseFloat(declaredAt('.word-note', 90).width) * 16 <= 100, 'it fits the margin of a 1280px screen');
+  assert.ok(parseFloat(declaredAt('.word-note', 90).width) * 16 <= 150, 'it fits outside the tile on a 1280px screen');
   assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'phones set the matterhorn beside Belfy and its sticker under her');
   assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'phones drop the note beside the time capsule, so nothing lands on the headline');
   const nokia = declaredAt('.nokia', 23.4);

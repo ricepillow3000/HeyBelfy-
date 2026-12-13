@@ -34,10 +34,8 @@ test('the clippings load only for people who allow motion, from my own folder, o
 test('the clippings are found by class, so every picture on the page is wired, and they load on phones too', () => {
   assert.equal([...html.matchAll(/<img class="clip"/g)].length, 3, 'three different photos, none shown twice');
   assert.match(js, /querySelectorAll\('img\.clip'\)/);
-  const at80 = js.lastIndexOf("matchMedia('(min-width: 80rem)')", js.indexOf('rive/clippings.riv'));
-  const toys = js.indexOf("riv('rive/desk.riv'");
-  assert.ok(at80 > 0 && toys > at80, 'the desk toys sit behind the wide screen check');
-  assert.ok(js.indexOf('rive/clippings.riv') > js.indexOf("querySelectorAll('svg.toy')"), 'the clippings are fetched after the toys, outside their block');
+  assert.doesNotMatch(js, /desk\.riv|svg\.toy/, 'no desk toy is fetched or wired until the toy ring ticket');
+  assert.equal(js.split('rive/clippings.riv').length - 1, 1, 'the clippings are fetched once, on every width');
 });
 
 test('a swipe that starts on a clipping still scrolls a phone, a press selects nothing, and the browser never drags the picture', () => {

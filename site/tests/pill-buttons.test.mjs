@@ -11,9 +11,9 @@ const hover = blocks(css, '@media (hover:hover)').join('\n');
 
 const AQUA = ['.glossy.button-main', '.glossy.nav-join', '.glossy.join-now'];
 
-test('every pill has the measured heyclicky shape: 40px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a white text shadow, a soft 0 10 24 lift', () => {
+test('every pill has the measured shape: 44px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a white text shadow, a soft 0 10 24 lift', () => {
   const pill = base('.glossy');
-  assert.equal(pill.height, '2.5rem');
+  assert.equal(pill.height, '2.75rem');
   assert.equal(pill.padding, '0 20px 1px 16px');
   assert.equal(pill['border-radius'], '999px');
   assert.equal(pill.overflow, 'hidden');
@@ -80,8 +80,8 @@ test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s,
   assert.equal(declared('.glossy', outsideMedia).transition, undefined);
 });
 
-test('on a touch screen the pill is 44px tall so the tap rule holds, and the keyboard ring still shows, white on the taskbar', () => {
-  assert.equal(declared('.glossy', coarse).height, '2.75rem');
+test('the pill is 44px tall on every pointer so the tap rule holds with no touch rule, and the keyboard ring still shows, white on the taskbar', () => {
+  assert.doesNotMatch(coarse, /\.glossy\{/, 'no separate touch height, the one height is already 44px');
   assert.match(declared(':focus-visible', outsideMedia).outline, /^2px dotted var\(--ink\)$/);
   const ring = declared('.taskbar .glossy:focus-visible', outsideMedia)['outline-color'];
   for (const bar of ['var(--edge)', 'var(--indigo)']) assert.ok(ratio(resolve(ring), resolve(bar)) >= 3, `${ring} on ${bar}`);

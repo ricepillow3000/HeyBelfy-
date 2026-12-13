@@ -60,7 +60,8 @@ test('windows hold 24px of room on a laptop and 16px on a phone, under a 28px ti
 test('Belfy\'s bubble is 128px on a phone, 256px on a tablet and 304px on a laptop, and the bento is three columns on a laptop, two on a tablet and one on a phone', () => {
   assert.equal(declaredAt('.win-logo', PHONE).width, '7.25rem');
   assert.equal(declaredAt('.win-logo', 60).width, '16rem');
-  assert.equal(declaredAt('.win-logo', LAPTOP).width, 'clamp(13rem,calc(100svh - 36rem),19rem)');
+  assert.equal(declaredAt('.win-logo', LAPTOP).width, '100%');
+  assert.equal(declaredAt('.stage', LAPTOP).width, 'var(--belfy)');
   assert.equal(declaredAt('.bento', LAPTOP)['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
   assert.equal(declaredAt('.bento', 60)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
   assert.equal(declaredAt('.bento', PHONE)['grid-template-columns'], 'minmax(0,1fr)');

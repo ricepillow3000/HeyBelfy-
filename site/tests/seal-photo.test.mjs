@@ -40,9 +40,8 @@ test('the photos are a mirrored pair hanging flush above the notes window on a p
   assert.equal(declaredAt('.win-founder', 90)['--w'], 'min(10rem,calc((100vw - 45rem) / 2 - 3.5rem))', 'a full 10rem where there is room, and narrower where the art would be cut at the screen edge');
 });
 
-test('a finger can pull a clipping sideways while up and down still scrolls, and a toy takes every move', async () => {
+test('a finger can pull a clipping sideways while up and down still scrolls', async () => {
   const { declared } = await import('./css.mjs');
   assert.equal(declared('.stick')['touch-action'], 'pan-y');
-  assert.match(css.match(/canvas\.toy\{([^}]*)\}/)[1], /touch-action:pan-y/, 'a toy canvas lets a swipe up or down scroll');
   assert.equal(declared('.stick')['user-select'], 'none', 'a drag never selects the picture');
 });

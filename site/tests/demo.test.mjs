@@ -14,7 +14,7 @@ test('see the alarm is a plain link to the alarm card, so the browser scrolls th
 test('the sound table has a row for every kept button and none for pieces that are gone, tabs included', () => {
   const sels = table.map(([, sel]) => sel).join(' ');
   for (const gone of ['.ticker-pause', '.pet', '.secret', '.ocean', 'input[role=switch]']) assert.ok(!sels.includes(gone), `${gone} still has a sound row`);
-  for (const kept of ['.speaker', '.start', '.ring-btn', '.nokia', '.tile .bevel', '.song', '.win-logo', '.mountain', '.toy-phone', '.toy-ball', '.px-seal']) assert.ok(sels.includes(kept), `${kept} lost its sound`);
+  for (const kept of ['.speaker', '.start', '.ring-btn', '.nokia', '.tile .bevel', '.song', '.win-logo', '.mountain', '.px-seal']) assert.ok(sels.includes(kept), `${kept} lost its sound`);
 });
 
 test('the ring button rings the alarm scene once, with no sound bars left to jump', () => {
