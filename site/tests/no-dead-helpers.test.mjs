@@ -57,6 +57,7 @@ test('braces inside a template expression do not hide a use', () => {
 
 test('every name declared on one line is checked', () => {
   assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const a = 1, b = 2;\nuse(a);' }), [dead('b')]);
+  assert.deepEqual(deadHelpers({ 'a.test.mjs': 'const a = 1,\n  b = 2;\nuse(a);' }), [dead('b')]);
 });
 
 test('every helper in the tests is used, and every export is imported', () => {

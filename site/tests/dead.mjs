@@ -8,10 +8,14 @@ const split = (list, keep) => list.split(',').map((p) => p.trim().replace(/\s*=.
 const siblings = (rest) => {
   const out = [];
   let depth = 0;
+  let last = '';
   for (let i = 0; i < rest.length; i++) {
-    if ('([{'.includes(rest[i])) depth++;
-    else if (')]}'.includes(rest[i])) depth--;
-    else if (rest[i] === ',' && !depth) out.push(rest.slice(i + 1).match(/^\s*([\w$]+)\s*=/)?.[1]);
+    const c = rest[i];
+    if (!depth && (c === ';' || (c === '\n' && last !== ','))) break;
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ',' && !depth) out.push(rest.slice(i + 1).match(/^\s*([\w$]+)\s*=/)?.[1]);
+    if (c.trim()) last = c;
   }
   return out.filter(Boolean);
 };
@@ -46,7 +50,7 @@ export const deadHelpers = (files) => {
     };
     for (const m of code.matchAll(/^(export )?(?:async\s+)?(?:(?:const|let|var)\s+|function\s*\*?\s*)([\w$]+)/gm)) {
       check(m[1], m[2]);
-      siblings(code.slice(m.index + m[0].length).split('\n', 1)[0]).forEach((name) => check(m[1], name));
+      siblings(code.slice(m.index + m[0].length)).forEach((name) => check(m[1], name));
     }
     for (const [, exp, list] of code.matchAll(/^(export )?(?:const|let|var)\s*[{[]([^{}[\]]*)[}\]]\s*=/gm)) split(list, -1).forEach((name) => check(exp, name));
     for (const [, def, list, ns] of code.matchAll(/^import\s*(?:([\w$]+)\s*,?\s*)?(?:\{([^{}]*)\}|\*\s*as\s+([\w$]+))?\s*from/gm)) [def, ...(list ? split(list, -1) : []), ns].filter(Boolean).forEach((name) => check(undefined, name));

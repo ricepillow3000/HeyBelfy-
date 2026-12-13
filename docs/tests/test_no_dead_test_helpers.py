@@ -1,20 +1,14 @@
 import ast
-import io
 import pathlib
-import tokenize
 
 BRAND_TESTS = pathlib.Path(__file__).resolve().parents[2] / "brand" / "tests"
 
 
 def dead_defs(source):
-    names, last = [], None
-    for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        if token.type == tokenize.NAME and last != ".":
-            names.append(token.string)
-        if token.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT):
-            last = token.string
-    helpers = [n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("test_") and not any(ast.unparse(d).split("(")[0] in ("pytest.fixture", "fixture") for d in n.decorator_list)]
-    return [name for name in helpers if names.count(name) == 1]
+    tree = ast.parse(source)
+    names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    helpers = [n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("test_") and not any(ast.unparse(d).split("(")[0] in ("pytest.fixture", "fixture") for d in n.decorator_list)]
+    return [name for name in helpers if name not in names]
 
 
 def test_a_name_inside_a_string_or_comment_is_not_a_use():
