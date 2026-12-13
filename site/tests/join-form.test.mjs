@@ -7,6 +7,7 @@ import { boot, node, flush } from './boot.mjs';
 const KEY = 'heybelfy-joined';
 const THANKS = "You're on the list! We'll email you as we build her.";
 const BAD = 'That email does not look right. Can you check it and try again?';
+const BUSY = 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.';
 
 const form = (name, trapped = false) => {
   const note = node({ textContent: '' });
@@ -75,8 +76,8 @@ test('while saving it says so, and the busy note is a state of its own', async (
   assert.equal(a.note.dataset.state, 'ok');
 });
 
-test('coming back from a plain form post: ?joined=1 shows thanks and ?error=email shows the email message, in every form', () => {
-  for (const [search, text, state] of [['?joined=1', THANKS, 'ok'], ['?error=email', BAD, 'error']]) {
+test('coming back from a plain form post: ?joined=1 shows thanks, ?error=email the email message and ?error=busy says it was not saved, in every form', () => {
+  for (const [search, text, state] of [['?joined=1', THANKS, 'ok'], ['?error=email', BAD, 'error'], ['?error=busy', BUSY, 'error']]) {
     const [a, b] = [form('hero'), form('end')];
     boot({ lists: { '.waitlist': [a, b] }, search });
     for (const f of [a, b]) {

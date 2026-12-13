@@ -477,7 +477,7 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
 }
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
-  for (const [query, state] of [['?joined=1', 'ok'], ['?error=email', 'error']]) {
+  for (const [query, state] of [['?joined=1', 'ok'], ['?error=email', 'error'], ['?error=busy', 'error']]) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.goto(`${base}${query}`);

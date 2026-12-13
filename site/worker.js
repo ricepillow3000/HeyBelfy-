@@ -7,6 +7,14 @@ const json = (body, status = 200) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
+const person = (ip) => {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  return [...h, ...Array(8 - h.length - t.length).fill('0'), ...t].slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+};
+
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
 
 export default {
@@ -19,12 +27,15 @@ export default {
     if (request.headers.get('sec-fetch-site') === 'cross-site') {
       return json({ error: 'Cross-site posts are not allowed.' }, 403);
     }
+    const type = request.headers.get('content-type') || '';
+    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
+    if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
+      return form ? redirect('/?error=busy') : json({ error: 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.' }, 429);
+    }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
     }
 
-    const type = request.headers.get('content-type') || '';
-    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (!form && !type.startsWith('application/json')) {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
