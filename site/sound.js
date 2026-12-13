@@ -103,23 +103,6 @@ export const createSound = (Ctx, store) => {
       tone('sine', [[2094, 0], [2094, 0.4]], t + 0.13, 0.5, 0.06, 0.01);
     }],
     boop: [1, (t) => tone('sine', [[220, 0], [165, 0.18]], t, 0.22, 0.45, 0.01)],
-    rustle: [0.25, (t) => grains('bandpass', 3000, t, [0, 0.035, 0.07, 0.11, 0.17], 0.03, 0.4, 0.7)],
-    clank: [0.25, (t) => {
-      [[620, 0.25], [1560, 0.18], [2340, 0.1]].forEach(([f, p]) => tone('sine', [[f, 0], [f * 0.98, 0.25]], t, 0.28, p, 0.003));
-      tone('sine', [[470, 0], [460, 0.2]], t + 0.09, 0.22, 0.25, 0.003);
-      hiss('bandpass', 3500, 3500, t, 0.02, 0.15, 0.003, 2);
-    }],
-    squish: [0.15, (t) => tone('sine', [[260, 0], [170, 0.07]], t, 0.09, 0.4)],
-    boing: [0.3, (t, dir = 1) => {
-      const f = dir < 0 ? 180 : 230;
-      const wobble = Array.from({ length: 10 }, (_, k) => {
-        const at = 0.07 + (k + 1) * 0.042;
-        return [f * (0.9 + 0.7 * Math.exp(-(at - 0.07) * 5)) * (1 + (k % 2 ? -0.2 : 0.2) * Math.exp(-(at - 0.07) * 4)), at];
-      });
-      const pts = [[f, 0], [f * 2.2, 0.07], ...wobble];
-      tone('sine', pts, t, 0.8, 0.5, 0.01);
-      tone('triangle', pts.map(([hz, at]) => [hz * 2, at]), t, 0.6, 0.12, 0.01);
-    }],
     squeak: [0.15, (t) => tone('triangle', [[900, 0], [1500, 0.05], [1150, 0.11]], t, 0.12, 0.32)],
     tug: [0.2, (t, side = 1) => {
       const k = side < 0 ? 0.88 : 1.12;
@@ -176,7 +159,6 @@ export const createSound = (Ctx, store) => {
   return engine;
 };
 
-const wired = { downX: 0 };
 const mouse = (e) => e.pointerType === 'mouse' && e.button === 0 && [];
 const touch = (e) => e.pointerType !== 'mouse' && [];
 const press = (sel, name) => [['pointerdown', sel, name, mouse], ['click', sel, name, touch]];
@@ -188,11 +170,6 @@ export const table = [
   ['click', '.mountain', 'hum'],
   ['click', '.song', 'ring'],
   ['click', '.belfy-px', 'hum'],
-  ...press('.toy-folder', 'rustle'),
-  ...press('.toy-trash', 'clank'),
-  ...press('.toy-phone', 'ring'),
-  ...press('.toy-ball', 'squish'),
-  ['pointerup', '.toy-ball', 'boing', (e) => mouse(e) && [e.clientX < wired.downX ? -1 : 1]],
   ...press('.px-seal', 'squeak'),
   ['click', '.stick', 'pick'],
   ['click', '.spot', 'pick'],
@@ -216,11 +193,7 @@ export const wire = (doc, engine, Watch) => {
   const sync = () => button.setAttribute('aria-pressed', String(!engine.muted));
   button.hidden = false;
   sync();
-  doc.addEventListener('pointerdown', (e) => {
-    wired.downX = e.clientX;
-    engine.unlock();
-  }, true);
-  for (const type of ['pointerup', 'keydown']) doc.addEventListener(type, engine.unlock, true);
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) doc.addEventListener(type, engine.unlock, true);
   const early = ['pointerover', 'focusin'];
   const prepare = () => {
     engine.prepare();

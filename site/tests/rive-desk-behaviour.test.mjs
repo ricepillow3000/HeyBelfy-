@@ -41,18 +41,6 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   const scripts = [];
   const pageCanvases = [];
   const windowEvents = {};
-  const svgs = [
-    ['folder', 12, 8, 56, 37, 'left:17%;top:25rem;--r:-6deg'],
-    ['trash', 10, 9, 44, 40, 'left:2.4rem;top:28rem'],
-    ['ball', 10, 10, 40, 40, 'right:31%;top:29rem'],
-    ['phone', 8, 14, 34, 60, 'left:23%;top:37rem;--r:12deg'],
-  ].map(([name, cols, , w, h, style]) => node({
-    attrs: { class: `toy toy-${name} float`, style },
-    width: { baseVal: { value: w } },
-    height: { baseVal: { value: h } },
-    viewBox: { baseVal: { width: cols } },
-    classList: Object.assign(['toy', `toy-${name}`, 'float'], { add(c) { this.added = [...(this.added ?? []), c]; } }),
-  }));
   const sticks = [
     ['harp-pup', [300, 200], [160, 130]],
     ['swim', [900, 600], [140, 148]],
@@ -178,7 +166,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
       querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
-      querySelectorAll: (sel) => (sel === 'svg.toy' ? svgs : sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
+      querySelectorAll: (sel) => (sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
       createElement: (tag) => {
         if (tag !== 'canvas') return node();
         const c = node({
@@ -223,15 +211,13 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   };
   vm.runInNewContext(code, sandbox);
   const env = {
-    fetched, rives, canvases, scripts, observers, svgs, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure,
+    fetched, rives, canvases, scripts, observers, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure,
     load() { for (const r of rives) if (!r.loaded) { r.loaded = true; r.opts.onLoad(); } },
     async start() {
       scripts[0]?.onload();
       await flush();
       env.load();
-      return env.toys();
     },
-    toys: () => rives.filter((r) => r.opts.buffer?.url === 'rive/desk.riv'),
     clips: () => rives.filter((r) => r.opts.buffer?.url === 'rive/clippings.riv' && r.opts.artboard !== 'Scrap'),
     scraps: () => rives.filter((r) => r.opts.artboard === 'Scrap'),
     seals: () => rives.filter((r) => r.opts.artboard === 'Seal'),
@@ -255,26 +241,21 @@ const rip = (s, from = [350, 250]) => {
   return pull(s, from, [from[0], from[1] + 30]);
 };
 
-test('Belfy and every toy load their own file, state machine and artboard, sharing one fetch of desk.riv', async () => {
+test('Belfy loads her own file, state machine and artboard, scrolls on touch, and the hero swaps to her canvas', async () => {
   const env = boot();
-  const toys = await env.start();
-  assert.equal(toys.length, 4);
-  assert.deepEqual(env.fetched, ['rive/desk.riv', 'rive/clippings.riv', 'rive/sea.riv'], 'one fetch for every toy, clipping and seal');
-  assert.ok(toys.every((t) => t.opts.buffer === toys[0].opts.buffer), 'the same bytes are shared');
-  assert.deepEqual(toys.map((t) => [t.opts.artboard, t.opts.stateMachine]), ['Folder', 'Trash', 'Ball', 'Phone'].map((n) => [n, n]));
-  assert.ok(toys.every((t) => t.opts.isTouchScrollEnabled === true));
-  assert.deepEqual(env.svgs.map((s) => s.classList.added.at(-1)), Array(4).fill('rive-on'), 'each svg steps aside once loaded');
+  await env.start();
+  assert.deepEqual(env.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'one fetch for the clippings and one for the seals, and no desk file');
   const belfy = env.belfy();
   assert.equal(belfy.opts.src, 'rive/belfy.riv');
   assert.equal(belfy.opts.isTouchScrollEnabled, true);
   assert.deepEqual(env.hero.classList.added, ['rive-on'], 'the hero swaps to the canvas');
 });
 
-test('Belfy, every toy and every clipping show, and draw at true device pixels, not at the rotated box', async () => {
+test('Belfy and every clipping show, and draw at true device pixels, not at the rotated box', async () => {
   const env = boot({ dpr: 2 });
   await env.start();
-  const all = [env.belfy(), ...env.toys(), ...env.clips()];
-  assert.equal(all.length, 8);
+  const all = [env.belfy(), ...env.clips()];
+  assert.equal(all.length, 4);
   for (const r of all) {
     const c = r.opts.canvas;
     assert.equal(c.hidden, false, 'a loaded canvas is shown');
@@ -293,75 +274,13 @@ test('a canvas stays hidden until its file has loaded', () => {
   assert.equal(env.canvases[0].hidden, true);
 });
 
-test('each canvas takes the svg place, size and rotation, with the pixel art padding', async () => {
-  const env = boot();
-  await env.start();
-  const folder = env.canvases[1];
-  assert.equal(folder.className, 'toy toy-folder float');
-  assert.match(folder.style.cssText, /^left:17%;top:25rem;--r:-6deg$/);
-  const pad = 20 * (56 / 48);
-  assert.ok(Math.abs(parseFloat(folder.style.width) - (56 + pad * 2)) < 0.01);
-  assert.ok(Math.abs(parseFloat(folder.style.height) - (37 + pad * 2)) < 0.01);
-  assert.ok(Math.abs(parseFloat(folder.style.margin) + pad) < 0.01);
-});
-
-test('pressing holds, and only the finger that pressed can let go, on every toy', async () => {
-  const env = boot();
-  const toys = await env.start();
-  for (const [i, toy] of toys.entries()) {
-    const canvas = env.canvases[i + 1];
-    const { held } = toy.models;
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      canvas.fire('pointerdown', { pointerId: 1 });
-      assert.equal(held.value, true, `held is set again after a ${type}`);
-      canvas.fire(type, { pointerId: 7 });
-      assert.equal(held.value, true, 'another finger lifting does not let go');
-      canvas.fire(type, { pointerId: 1 });
-      assert.equal(held.value, false, `${type} lets go`);
-    }
-    canvas.fire('pointerdown', { pointerId: 1 });
-    canvas.fire('pointerdown', { pointerId: 2 });
-    canvas.fire('pointerup', { pointerId: 2 });
-    assert.equal(held.value, true, 'a second finger cannot take over the hold');
-    canvas.fire('pointerup', { pointerId: 1 });
-    assert.equal(held.value, false);
-  }
-});
-
-test('only the ball has spin, and it spins the way it was dragged', async () => {
-  const env = boot();
-  const toys = await env.start();
-  const ball = toys[2];
-  const canvas = env.canvases[3];
-  canvas.fire('pointerdown', { clientX: 100 });
-  canvas.fire('pointerup', { clientX: 40 });
-  assert.equal(ball.models.spin.value, -1);
-  canvas.fire('pointerdown', { clientX: 100 });
-  canvas.fire('pointerup', { clientX: 160 });
-  assert.equal(ball.models.spin.value, 1);
-  for (const i of [0, 1, 3]) {
-    env.canvases[i + 1].fire('pointerdown', { clientX: 100 });
-    env.canvases[i + 1].fire('pointerup', { clientX: 40 });
-    assert.equal(toys[i].models.spin, undefined, 'the others have no spin to set');
-    assert.equal(toys[i].models.held.value, false);
-  }
-});
-
-test('a mouse press on a toy canvas still drags it like the svg did', async () => {
-  const env = boot();
-  await env.start();
-  for (const canvas of env.canvases.slice(1, 5)) {
-    canvas.fire('pointerdown', { pointerType: 'mouse', clientX: 10, clientY: 10 });
-    assert.deepEqual(canvas.captured, [1], 'the drag code is wired on the canvas');
-    assert.deepEqual(canvas.classList.added, ['lifted']);
-  }
-});
-
-test('phones fetch only the clippings and reduced motion fetches and loads nothing', async () => {
+test('every width fetches only the clippings and the seals, and reduced motion fetches and loads nothing', async () => {
   const phone = boot({ wide: false });
   await phone.start();
-  assert.deepEqual(phone.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'the toys are hidden on phones, the clippings and the seals are not');
-  assert.equal(phone.toys().length, 0);
+  assert.deepEqual(phone.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'the clippings and the seals load on a phone');
+  const laptop = boot();
+  await laptop.start();
+  assert.deepEqual(laptop.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'and on a laptop too, with no desk file');
   assert.equal(phone.clips().length, 3);
   const calm = boot({ motion: false });
   await calm.start();
@@ -949,12 +868,12 @@ test('the seal sound still fires from the new canvas', async () => {
   assert.deepEqual(heard(seal, 'click', 'touch'), ['squeak']);
 });
 
-test('every player draws through the one shared offscreen WebGL context: Belfy, toys, clippings, scraps and seals', async () => {
+test('every player draws through the one shared offscreen WebGL context: Belfy, clippings, scraps and seals', async () => {
   const env = boot();
   await env.start();
   rip(env.sticks[0]);
   env.load();
-  assert.deepEqual([env.belfy(), ...env.toys(), ...env.clips(), ...env.scraps(), ...env.sea()].length, 1 + 4 + 3 + 1 + 2, 'every kind of player was made');
+  assert.deepEqual([env.belfy(), ...env.clips(), ...env.scraps(), ...env.sea()].length, 1 + 3 + 1 + 2, 'every kind of player was made');
   assert.deepEqual(env.rives.filter((r) => r.opts.useOffscreenRenderer !== true).map((r) => r.opts.artboard ?? r.opts.src), [], 'a player with its own context makes the browser drop the oldest ones');
 });
 
@@ -977,16 +896,15 @@ test('a sea.riv that answers 404 or never arrives leaves the svgs, makes no canv
     const [env, seen] = await unhandled({ fail: { 'rive/sea.riv': kind } });
     assert.deepEqual(env.sea(), [], `${kind}: no seal or ocean player`);
     assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [[], []]);
-    assert.equal(env.toys().length + env.clips().length, 7, `${kind}: the toys and clippings still load`);
+    assert.equal(env.clips().length, 3, `${kind}: the clippings still load`);
     assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
   }
 });
 
-test('a desk.riv or clippings.riv that answers 404 or never arrives fails just as quietly, and the rest still loads', async () => {
-  for (const url of ['rive/desk.riv', 'rive/clippings.riv']) for (const kind of ['404', 'abort']) {
+test('a clippings.riv that answers 404 or never arrives fails just as quietly, and the rest still loads', async () => {
+  for (const url of ['rive/clippings.riv']) for (const kind of ['404', 'abort']) {
     const [env, seen] = await unhandled({ fail: { [url]: kind } });
-    const lost = url === 'rive/desk.riv' ? env.toys() : env.clips();
-    assert.deepEqual(lost, [], `${url} ${kind}: its players are never made`);
+    assert.deepEqual(env.clips(), [], `${url} ${kind}: its players are never made`);
     assert.equal(env.belfy() !== undefined && env.sea().length, 2, `${url} ${kind}: Belfy and the seals still load`);
     assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${url} ${kind}: a 404 page is never fed to a player`);
     assert.deepEqual(seen, [], `${url} ${kind}: nothing is thrown`);
@@ -1010,44 +928,12 @@ test('a resize notice that changes nothing never rewrites a canvas size, which w
   assert.ok(env.rives.every((r, i) => r.sizes.length === sizes[i] + 1), 'and tells each player once');
 });
 
-test('a toy is held only by the main button: a right or middle press does not hold it', async () => {
-  const env = boot();
-  const toys = await env.start();
-  for (const [i, toy] of toys.entries()) {
-    const canvas = env.canvases[i + 1];
-    for (const button of [1, 2]) {
-      canvas.fire('pointerdown', { pointerId: 1, button });
-      assert.equal(toy.models.held.value, false, `button ${button} does not hold ${toy.opts.artboard}`);
-    }
-  }
-});
-
-test('every toy canvas can be moved with the arrow keys, like its svg', async () => {
-  const env = boot();
-  const toys = await env.start();
-  assert.equal(toys.length, 4);
-  for (const canvas of env.canvases.slice(1, 5)) assert.ok(canvas.heard.keydown?.length >= 1, 'arrow keys move it');
-});
-
 test('a clipping takes hold of the pointer that pressed it, so a drag can never be lost', async () => {
   const env = boot();
   await env.start();
   const [stick] = env.sticks;
   pull(stick, [350, 250], [320, 250], { pointerId: 4 });
   assert.deepEqual(stick.captured, [4]);
-});
-
-test('a toy lets go of its release listeners every time: after a press and a release nothing is left listening, so presses never pile up', async () => {
-  const env = boot();
-  await env.start();
-  const canvas = env.canvases[1];
-  const count = () => ['pointerup', 'pointercancel', 'lostpointercapture'].map((t) => (canvas.heard[t] ?? []).length);
-  const base = count();
-  for (let i = 0; i < 3; i++) {
-    canvas.fire('pointerdown', { pointerId: 1 });
-    canvas.fire('pointerup', { pointerId: 1 });
-  }
-  assert.deepEqual(count(), base);
 });
 
 test('once a clipping is carried a longer pull is not another tug: the rip fires once and carrying goes on, then dropping starts the count again', async () => {

@@ -122,7 +122,7 @@ test('narrowing the window pulls a dragged matterhorn back on screen, so a piece
     getBoundingClientRect: () => { const left = 100 + parseFloat(store['--dx']); return rectOf(left, 200, left + 80, 290); },
     setAttribute() {}, getAnimations: () => [], getClientRects: () => [{}], closest: () => hero,
   });
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.mountain, .float': [mountain] } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.mountain': [mountain] } });
   env.sandbox.document.documentElement.clientWidth = 375;
   for (const fn of env.windowEvents.resize ?? []) fn({});
   const right = 100 + parseFloat(store['--dx']) + 80;
@@ -141,7 +141,7 @@ test('a mouse drag of the matterhorn never hops it afterwards, and the next plai
   assert.equal(mountain.classList.contains('hop'), true, 'the next plain press hops it');
 });
 
-test('Enter and Space on a toy act like a press, and the arrow keys still move it', () => {
+test('Enter and Space on the matterhorn act like a press, and the arrow keys still move it', () => {
   let clicks = 0;
   const style = {};
   const toy = node({
@@ -149,7 +149,7 @@ test('Enter and Space on a toy act like a press, and the arrow keys still move i
     getBoundingClientRect: () => ({ left: 100, right: 144, top: 700, bottom: 744, width: 44, height: 44 }),
     closest: () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 800 }) }), getAnimations: () => [],
   });
-  boot({ lists: { 'svg.float': [toy] } });
+  boot({ pieces: { '.mountain': toy } });
   let stopped = 0;
   for (const key of ['Enter', ' ']) toy.fire('keydown', { key, preventDefault() { stopped++; } });
   assert.equal(clicks, 2);

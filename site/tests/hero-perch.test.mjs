@@ -3,21 +3,16 @@ import assert from 'node:assert/strict';
 import { html, css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
-test('she is a thing in a room: the hero has a pixel shelf under her bubble with a soft oval shadow on it, drawn from the logo colours, and no second seal', () => {
-  const perch = html.match(/<div class="perch" aria-hidden="true">([\s\S]*?)<\/div>/)?.[1] ?? '';
-  assert.match(perch, /<svg class="plank" viewBox="0 0 40 6" shape-rendering="crispEdges"/);
-  assert.match(perch, /<i class="ground"><\/i>/);
-  for (const [, hex] of perch.matchAll(/fill="#([0-9A-Fa-f]{6})"/g)) assert.ok(['141C33', '87A0FF', '4956D7', '23207A'].includes(hex.toUpperCase()), `#${hex} is a logo colour`);
-  assert.ok(html.indexOf('class="perch"') > html.indexOf('class="win-logo"'), 'the shelf comes right after her bubble');
-  assert.equal(declared('.ground')['border-radius'], '50%', 'a soft oval shadow');
-  assert.equal(declared('.perch')['pointer-events'], 'none', 'the shelf never takes a tap');
+test('John, 2026-12-12: "remove the table thing under the logo, makes no sense." The hero has no shelf, plank or ground shadow under Belfy, and still one Belfy', () => {
+  assert.doesNotMatch(html, /class="perch"|class="plank"|class="ground"/);
+  assert.doesNotMatch(css, /\.(perch|plank|ground)\b/);
   assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'still one Belfy');
 });
 
 test('on a phone the matterhorn and the time capsule flank Belfy in one row, never over a button', () => {
   assert.equal(declaredAt('.capsule', 23.4).display, 'contents');
   assert.equal(declaredAt('.mountain', 23.4).position, 'static');
-  assert.equal(declaredAt('.capsule', 60).position, 'absolute', 'tablets keep the toys floating in the margins');
+  assert.equal(declaredAt('.capsule', 60).position, 'relative', 'tablets set the toys in the globe row, floating in its margins');
 });
 
 test('no browser default font sneaks in: every button takes the page font, so nothing is ever set in Arial', () => {

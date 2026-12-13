@@ -9,7 +9,7 @@ test('the first screen says what Belfy is in one short line and has one big pink
   const hero = sections().find((s) => s.cls === 'hero').html;
   assert.match(hero, /<h1[^>]*>a tiny seal companion who cheers you on<\/h1>/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)');
-  assert.equal(px(declaredAt('.glossy', 23.4).height), 40, 'a pill is 40px tall on a mouse screen, and 44px on a touch screen, pinned in pill-buttons');
+  assert.equal(px(declaredAt('.glossy', 23.4).height), 44, 'a pill is 44px tall on every pointer');
     for (const alone of ['.hero-copy .button-main', '.hero-copy .button-soft']) {
     assert.deepEqual(Object.keys(declaredAt(alone, 90)).filter((k) => /^(font|min-height|height|padding)/.test(k)), [], `${alone} has no size of its own, so the pill labels match`);
   }
@@ -39,8 +39,7 @@ test('every button and link has words or a label, so nothing is a mystery', () =
     const words = t.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').replace(/&times;/g, 'x').trim();
     assert.ok(label || words.length > 0, `${t.slice(0, 80)} has no words and no label`);
   }
-  assert.doesNotMatch(html.replace(/<svg class="toy [^>]*>/g, ''), /role="button"/, 'no role button but on the four draggable toys, which are focusable pictures you can move with the arrow keys');
-  assert.equal((html.match(/<svg class="toy [^>]*role="button" tabindex="0" aria-label="[^"]+"/g) || []).length, 4, 'each toy has a name and a place in the tab order');
+  assert.doesNotMatch(html, /role="button"/, 'no role button anywhere: every control is a real button or link');
 });
 
 test('nothing important hides behind hover, double click, long press or typing: those only ever add a bonus', () => {

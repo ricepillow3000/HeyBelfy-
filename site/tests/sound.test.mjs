@@ -12,7 +12,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'pop', 'wave', 'pout', 'ring', 'hum', 'chime', 'boop', 'rustle', 'clank', 'squish', 'boing', 'squeak', 'tug', 'rip', 'carry', 'retape', 'whoosh', 'yodel', 'jingle', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'pop', 'wave', 'pout', 'ring', 'hum', 'chime', 'boop', 'squeak', 'tug', 'rip', 'carry', 'retape', 'whoosh', 'yodel', 'jingle', 'call'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -64,7 +64,7 @@ test('prepare does the slow work early: one context, the filter chain and the no
 for (const name of NAMES) {
   test(`${name}: builds nodes and schedules start and stop on the audio clock`, () => {
     const r = unlocked();
-    play(r, name, name === 'boing' ? 1 : undefined);
+    play(r, name);
     const now = r.ctx().currentTime;
     const nodes = added(r);
     const sources = nodes.filter(isSource);
@@ -255,9 +255,9 @@ test('every table row points at a real sound and a real DOM event', () => {
   for (const n of NAMES.filter((n) => !['tug', 'rip', 'carry', 'retape', 'pop', 'chime', 'boop', 'yodel', 'jingle'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
 });
 
-test('the desk toys and the pixel seals each have a tap sound', () => {
+test('the pixel seals and the clippings each have a tap sound', () => {
   assert.ok(table.some(([ev, s]) => ev === 'click' && s === '.stick'));
-  for (const toy of ['.toy-folder', '.toy-trash', '.toy-phone', '.toy-ball', '.px-seal']) assert.ok(table.some(([ev, s]) => ev === 'click' && s === toy), `${toy} has a sound`);
+  assert.ok(table.some(([ev, s]) => ev === 'click' && s === '.px-seal'), '.px-seal has a sound');
 });
 
 const watchers = [];
@@ -300,9 +300,9 @@ test('wire: the first pointer over anything, or a focus, prepares sound long bef
     const h = house();
     const prepares = () => h.calls.filter((c) => c[0] === 'prepare').length;
     assert.ok(h.on[first].some((l) => l.c === true), `${first} prepares in the capture phase`);
-    h.fire(first, hitEvent('.toy-folder', { pointerType: 'mouse' }));
+    h.fire(first, hitEvent('.px-seal', { pointerType: 'mouse' }));
     assert.equal(prepares(), 1, `${first} calls prepare`);
-    for (const t of ['pointerover', 'focusin']) h.fire(t, hitEvent('.toy-folder', { pointerType: 'mouse' }));
+    for (const t of ['pointerover', 'focusin']) h.fire(t, hitEvent('.px-seal', { pointerType: 'mouse' }));
     assert.equal(prepares(), 1, 'one prepare is all it needs: the listeners come off after the first use');
     assert.ok(!h.calls.some((c) => c[0] === 'unlock'), 'and never unlocks: only a press does');
   }
@@ -310,7 +310,7 @@ test('wire: the first pointer over anything, or a focus, prepares sound long bef
 
 test('wire: right-clicks, touch pick-ups and the window buttons do not double up', () => {
   const h = house();
-  h.fire('pointerdown', hitEvent('.toy-ball', { button: 2 }));
+  h.fire('pointerdown', hitEvent('.px-seal', { button: 2 }));
   h.fire('pointerdown', hitEvent('.float .window-bar', { pointerType: 'touch' }));
   const onButton = hitEvent('.float .window-bar');
   const real = onButton.target.closest;
@@ -414,7 +414,7 @@ test('a plain phone scroll plays nothing: touch never sounds on pointerover, poi
   }
 });
 
-test('a touch tap sounds on click, so Belfy and the toys answer a tap once', () => {
+test('a touch tap sounds on click, so Belfy and the window buttons answer a tap once', () => {
   for (const [sel, name] of [['.win-logo', 'pout'], ['.window-bar i', 'winbtn']]) {
     const h = house();
     h.fire('pointerdown', hitEvent(sel, { pointerType: 'touch' }));
@@ -519,29 +519,6 @@ test('a tear brightens: the rip filter sweeps up from about 1200 to 4500 Hz whil
   assert.equal(fall[1], 0, 'it ends on a hard cut');
 });
 
-test('the ball wobbles like a spring: a 10 to 14 Hz pitch wobble that fades over half a second', () => {
-  const osc = sourceOf('boing', 1, (n) => n.constructor === Osc);
-  const pts = osc.frequency.calls.filter((c) => c[0] === 'exp' || c[0] === 'set');
-  const times = pts.map((c) => c[2] - pts[0][2]);
-  const turns = pts.slice(2).map((c, i) => Math.sign(c[1] - pts[i + 1][1]));
-  const flips = turns.filter((d, i) => i && d !== turns[i - 1]).length;
-  assert.ok(flips >= 6, `the pitch goes up and down several times, got ${flips}`);
-  const gaps = times.slice(3).map((t, i) => t - times[i + 2]);
-  const half = gaps.reduce((a, b) => a + b) / gaps.length;
-  assert.ok(1 / (2 * half) >= 10 && 1 / (2 * half) <= 14, `wobble rate ${(1 / (2 * half)).toFixed(1)} Hz is between 10 and 14`);
-  assert.ok(times.at(-1) >= 0.45 && times.at(-1) <= 0.6, 'the wobble lasts about half a second');
-  const swing = (i) => Math.abs(pts[i][1] - pts[i - 1][1]);
-  assert.ok(swing(pts.length - 1) < swing(3) / 2, 'and it dies away');
-});
-
-test('the tin can clank is gentler: its first partial is 0.25 and the three ringing partials stay under 0.8', () => {
-  const r = unlocked();
-  r.engine.clank();
-  const peaks = added(r).filter((n) => n instanceof Gain).slice(0, 3).map((g) => g.gain.calls.find((c) => c[0] === 'lin')[1]);
-  assert.equal(peaks[0], 0.25);
-  assert.ok(peaks.reduce((a, b) => a + b) < 0.8);
-});
-
 test('a phone tap on Belfy pays the owed pop once, then later taps pout', () => {
   const a = unlocked(); a.engine.pop(); const pop = sig(a);
   const b = unlocked(); b.engine.pout(); const pout = sig(b);
@@ -579,7 +556,7 @@ test('a tap while the context is not running keeps the pop owed until it runs', 
 test('every noise source starts inside its buffer', () => {
   for (const name of NAMES) {
     const r = unlocked();
-    play(r, name, name === 'boing' ? 1 : undefined);
+    play(r, name);
     for (const s of added(r).filter((n) => n instanceof Buf)) {
       assert.ok(s.offsets[0] >= 0 && s.offsets[0] < s.buffer.duration, `${name}: noise start offset ${s.offsets[0]} must be inside the ${s.buffer.duration} s buffer`);
     }

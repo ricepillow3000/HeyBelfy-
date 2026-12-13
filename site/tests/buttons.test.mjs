@@ -147,7 +147,7 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
   for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'nokia', 'mountain', 'tile', 'secret']) worn.add(c);
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;
-  for (const r of rulesIn().filter((x) => !(x.sels.length === 1 && x.sels[0] === '.glossy'))) {
+  for (const r of rulesIn()) {
     const mine = r.sels.filter((s) => [...worn].some((c) => wears(c, last(s)) && !/::|:hover/.test(s)) || /^\.word-note button$|^\.start-menu a$|^input\[role=switch\]$|^\.zig input\[role=switch\]$|^\.more>summary$|^\.licences>summary$/.test(s));
     if (!mine.length) continue;
     for (const k of ['width', 'height', 'min-width', 'min-height']) {
@@ -158,7 +158,7 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
     }
   }
   assert.ok(looked >= 8, `${looked} sizes looked at`);
-  for (const rem of [23.4, 48, 90]) assert.equal(declared('.glossy', blocks(css, '@media (pointer:coarse)').join('\n')).height, '2.75rem', `${rem}rem: 44px on a touch screen at every width`);
+  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '2.75rem', `${rem}rem: a pill is 44px tall at every width, on every pointer`);
 });
 
 test('the start button wears a small pink pixel star, never a pixel Belfy', () => {
