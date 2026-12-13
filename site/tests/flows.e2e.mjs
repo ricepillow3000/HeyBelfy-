@@ -520,7 +520,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
 }
 
 {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference', timezoneId: 'Pacific/Pago_Pago' });
   const page = await context.newPage();
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' }));
   await page.goto(base);
@@ -530,9 +530,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await click(page, '.nokia');
   await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
   const shown = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
-  const now = new Date();
-  const day = `${now.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[now.getMonth()]} ${now.getFullYear()}`;
-  check('1440 after a join the open time capsule shows today and a time', shown.startsWith(`You joined on ${day} at `) && /at (1[0-2]|[1-9]):[0-5]\d (AM|PM)$/.test(shown), shown);
+  const day = await page.evaluate(() => { const d = new Date(localStorage.getItem('heybelfy-joined')); return `${d.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getFullYear()}`; });
+  check('1440 after a join the open time capsule shows the saved join day and a time', shown.startsWith(`You joined on ${day} at `) && /at (1[0-2]|[1-9]):[0-5]\d (AM|PM)$/.test(shown), shown);
   await click(page, '.nokia');
   await page.waitForFunction(() => !document.querySelector('.nokia-note').hasAttribute('data-open'));
   const label = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
