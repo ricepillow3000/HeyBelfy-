@@ -9,11 +9,21 @@ from pathlib import Path
 
 import cv2
 
+import eyes
 from eyes import LABELS, TO_LABEL, Eyes
 
 TESTSET = Path(__file__).resolve().parent / "testset"
 FIGSHARE = "https://api.figshare.com/v2/articles/5047666"
 LONDON_ZIPS = {"neutral_front.zip": "neutral", "smiling_front.zip": "happy"}
+DOING_ZIPS = {"neutral_front.zip": "facing", "smiling_front.zip": "facing"} | {
+    f"{mood}_{side}_{view}.zip": kind
+    for mood in ("neutral", "smiling")
+    for side in ("left", "right")
+    for view, kind in (("3quarter", "three_quarter"), ("profile", "side"))
+}
+DOING_OF = {"facing": "facing", "three_quarter": "looking_away", "side": "looking_away", "looking_away": "looking_away", "gone": "gone"}
+DOING_ROWS = ("facing", "looking_away", "three_quarter", "side", "gone")
+SHOWN_DOINGS = ("facing", "looking_away", "gone")
 POLYHAVEN = "https://api.polyhaven.com"
 POLYHAVEN_IDS = (
     "abandoned_bakery", "acoustical_shell", "bank_vault", "boma", "carpentry_shop_02",
@@ -47,17 +57,27 @@ def download(url, path, hash_name, expected):
     return path
 
 
+def unpack(files, name):
+    zip_path = download(files[name]["download_url"], TESTSET / name, "md5", files[name]["computed_md5"])
+    folder = TESTSET / "london"
+    with zipfile.ZipFile(zip_path) as archive:
+        jpgs = sorted(n for n in archive.namelist() if n.endswith(".jpg") and "__MACOSX" not in n)
+        archive.extractall(folder, jpgs)
+    return [folder / n for n in jpgs]
+
+
+def figshare_files():
+    return {f["name"]: f for f in get_json(FIGSHARE)["files"]}
+
+
 def london_photos():
-    files = {f["name"]: f for f in get_json(FIGSHARE)["files"]}
-    photos = []
-    for name, true in LONDON_ZIPS.items():
-        zip_path = download(files[name]["download_url"], TESTSET / name, "md5", files[name]["computed_md5"])
-        folder = TESTSET / "london"
-        with zipfile.ZipFile(zip_path) as archive:
-            jpgs = sorted(n for n in archive.namelist() if n.endswith(".jpg") and "__MACOSX" not in n)
-            archive.extractall(folder, jpgs)
-        photos += [(folder / n, true, None) for n in jpgs]
-    return photos
+    files = figshare_files()
+    return [(path, true, None) for name, true in LONDON_ZIPS.items() for path in unpack(files, name)]
+
+
+def doing_photos():
+    files = figshare_files()
+    return [(path, kind) for name, kind in DOING_ZIPS.items() for path in unpack(files, name)]
 
 
 def no_face_photos():
@@ -131,6 +151,38 @@ def vexpr_tables(results):
     print(f"\nRaw 7-way accuracy on all {len(results)} V_Expression photos: {right}/{len(results)} = {100 * right / len(results):.1f}%")
 
 
+def pick_turn_limit(facing, away):
+    """The turn limit with the most right answers, None in a list means no face was found."""
+    seen = sorted({t for t in facing + away if t is not None})
+    candidates = [(low + high) / 2 for low, high in zip(seen, seen[1:])]
+    return max(candidates, key=lambda c: sum(t is not None and t <= c for t in facing) + sum(t is not None and t > c for t in away))
+
+
+def doing_report(seeing):
+    photos = doing_photos()
+    people = sorted({path.stem[:3] for path, _ in photos})
+    calibration = set(people[: len(people) // 2])
+    turns = {kind: [seeing.turn(cv2.imread(str(path))) for path, k in photos if k == kind and path.stem[:3] in calibration] for kind in set(DOING_ZIPS.values())}
+    picked = pick_turn_limit(turns["facing"], turns["three_quarter"] + turns["side"])
+    rooms = [(path, "gone") for path, _, _ in no_face_photos()]
+    held_out = [(path, kind) for path, kind in photos if path.stem[:3] not in calibration] + rooms
+    given = [(kind, seeing.see(cv2.imread(str(path)))[1]) for path, kind in held_out]
+    print(f"\n### What you are doing, held-out people only ({len(people) - len(calibration)} of {len(people)}), {len(rooms)} rooms\n")
+    print(f"TURN_LIMIT picked on the other {len(calibration)} people: {picked:.4f}. eyes.py uses: {eyes.TURN_LIMIT}\n")
+    print("| true doing | photos | right | accuracy |\n|---|---|---|---|")
+    for row in DOING_ROWS:
+        mine = [doing for kind, doing in given if row in (kind, DOING_OF[kind])]
+        right = mine.count(DOING_OF[row])
+        print(f"| {row} | {len(mine)} | {right} | {100 * right / len(mine):.1f}% |")
+    print("\nConfusion (rows true, columns given):\n")
+    print("| true \\ given | " + " | ".join(SHOWN_DOINGS) + " |\n|---|" + "---|" * len(SHOWN_DOINGS))
+    for row in SHOWN_DOINGS:
+        mine = [doing for kind, doing in given if DOING_OF[kind] == row]
+        print(f"| {row} | " + " | ".join(str(mine.count(g)) for g in SHOWN_DOINGS) + " |")
+    side = [doing for kind, doing in given if kind == "side"]
+    print(f"\nSide photos with no face found: {side.count('gone')} of {len(side)}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--vexpr", help="folder of V_Expression JPGs downloaded by hand")
@@ -145,6 +197,7 @@ def main():
         vexpr_tables(results[len(photos):])
     else:
         print("\nsad: not measured (no freely licensed photo set we can download by script; pass --vexpr DIR)")
+    doing_report(Eyes())
     print(f"\nMean time per photo: {sum(r[4] for r in results) / len(results):.1f} ms over {len(results)} photos")
 
 

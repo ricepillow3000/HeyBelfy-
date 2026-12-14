@@ -15,6 +15,9 @@ TO_LABEL = {
     "surprised": "neutral",
 }
 
+DOINGS = ("facing", "looking_away", "waving", "gone")
+TURN_LIMIT = 0.17
+
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 FACE_MODEL = "face_detection_yunet_2023mar.onnx"
 FEELING_MODEL = "facial_expression_recognition_mobilefacenet_2022july.onnx"
@@ -33,6 +36,12 @@ FIT_ROWS = np.vstack(
 )
 
 
+def turn_of(face):
+    """Nose offset from the eyes' middle, divided by the gap between the eyes."""
+    right_eye_x, left_eye_x, nose_x = face[4], face[6], face[8]
+    return abs(nose_x - (right_eye_x + left_eye_x) / 2) / max(abs(left_eye_x - right_eye_x), 1e-6)
+
+
 class Eyes:
     """Reads one photo and says what the face feels, all on this computer."""
 
@@ -44,8 +53,8 @@ class Eyes:
         self.finder = cv2.FaceDetectorYN.create(str(face_path), "", (320, 320), score_threshold=0.9)
         self.net = cv2.dnn.readNet(str(feeling_path))
 
-    def scores(self, image_bgr):
-        """The 7 raw scores for the biggest face, or None when there is no face."""
+    def find(self, image_bgr):
+        """The (resized image, biggest face row) pair, face is None when there is no face."""
         height, width = image_bgr.shape[:2]
         scale = min(1.0, LONGEST_SIDE / max(height, width))
         if scale < 1.0:
@@ -53,9 +62,10 @@ class Eyes:
             height, width = image_bgr.shape[:2]
         self.finder.setInputSize((width, height))
         _, faces = self.finder.detect(image_bgr)
-        if faces is None:
-            return None
-        face = max(faces, key=lambda row: row[2] * row[3])
+        return image_bgr, None if faces is None else max(faces, key=lambda row: row[2] * row[3])
+
+    def read(self, image_bgr, face):
+        """The 7 raw scores for one found face."""
         points = face[4:14].reshape(5, 2)
         sc, ss, tx, ty = np.linalg.lstsq(FIT_ROWS, np.concatenate((points[:, 0], points[:, 1])), rcond=None)[0]
         matrix = cv2.invertAffineTransform(np.array([[sc, ss, tx], [-ss, sc, ty]]))
@@ -64,6 +74,23 @@ class Eyes:
         blob = cv2.dnn.blobFromImage(((rgb / 255.0) - 0.5) / 0.5)
         self.net.setInput(blob, "data")
         return self.net.forward("label")[0]
+
+    def scores(self, image_bgr):
+        """The 7 raw scores for the biggest face, or None when there is no face."""
+        image_bgr, face = self.find(image_bgr)
+        return None if face is None else self.read(image_bgr, face)
+
+    def turn(self, image_bgr):
+        """How far the nose sits from the middle of the eyes, in eye gaps, or None when there is no face."""
+        return None if (face := self.find(image_bgr)[1]) is None else turn_of(face)
+
+    def see(self, image_bgr):
+        """The (label, doing) pair from one look at the photo."""
+        image_bgr, face = self.find(image_bgr)
+        if face is None:
+            return "no_face", "gone"
+        label = TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
+        return label, "looking_away" if turn_of(face) > TURN_LIMIT else "facing"
 
     def feeling(self, image_bgr):
         """One of the 7 feeling names, or None when there is no face."""
