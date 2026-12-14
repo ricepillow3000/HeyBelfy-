@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from belfy_env import BlankRoomEnv, room_scale
+from belfy_env import LOOK, BlankRoomEnv, room_scale
 from lessons import LESSONS, refusal
 
 FIRST_SEED = 1000
@@ -41,9 +41,9 @@ def run_episode(env, pick, seed, stack=1):
     return info["reached_goal"], hits, env.steps, np.array(path), env.goal.copy(), env.boxes.copy()
 
 
-def stack_of(model):
+def stack_of(model, senses="v1"):
     """How many looks a trained model sees at once: its input size over one look."""
-    return model.observation_space.shape[0] // BlankRoomEnv.observation_space.shape[0]
+    return model.observation_space.shape[0] // LOOK[senses]
 
 
 def judge(lesson, success, hits, steps):
@@ -56,7 +56,7 @@ def judge(lesson, success, hits, steps):
 
 
 def exam(model, lesson, rooms=100):
-    env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False))
+    env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False), senses=lesson.env_kwargs.get("senses", "v1"))
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = []
     for i in range(rooms):
