@@ -1253,18 +1253,18 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 5 : w >= 352 && w < 768 ? 1 : 0];
+  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 6 : w >= 352 && w < 768 ? 1 : 0];
   const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
   await riveSeals.dispose();
   const desk = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
     const sprites = ['.hero .mountain', '.hero .nokia'].map((q) => document.querySelector(q));
-    const toys = [...document.querySelectorAll('.hero svg.px-seal, .hero canvas.px-seal, .hero svg.toy')].filter((e) => e.getClientRects().length);
+    const toys = [...document.querySelectorAll('.hero svg.px-seal, .hero canvas.px-seal, .hero .toy')].filter((e) => e.getClientRects().length);
     const art = sprites.map((b) => b.querySelector('svg'));
     const style = sprites.map((b) => getComputedStyle(b));
     const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
     const others = ['.hero .join-row', '.win-logo', '.belfy-hum', '.nav', '.taskbar'].map((q) => [q, box(document.querySelector(q))]);
-    const sparks = [...document.querySelectorAll('.hero .spark')].filter((e) => e.getClientRects().length).map((e) => ['.spark', box(e)]);
+    const sparks = [...document.querySelectorAll('.hero .spark, .hero .gif')].filter((e) => e.getClientRects().length).map((e) => [e.className, box(e)]);
     const pieces = [...sprites.map((b, i) => [b.className, box(b)]), ...toys.map((e) => [`${e.tagName}.${e.getAttribute('class')}`, box(e)])];
     const hits = [];
     pieces.forEach(([name, a], i) => {
@@ -1276,6 +1276,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
       artSizes: art.map((a) => Math.round(Math.max(a.getBoundingClientRect().width, a.getBoundingClientRect().height))),
       taps: [...sprites, ...toys].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
       seals: toys.filter((e) => /px-seal/.test(e.getAttribute('class'))).length,
+      folders: toys.filter((e) => e.matches('.toy-folder')).length,
       props: toys.filter((e) => /toy/.test(e.getAttribute('class'))).length,
       hits,
       sideways: document.documentElement.scrollWidth - innerWidth,
@@ -1285,10 +1286,11 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   check(`${tag}: both sprites are small: art at most ${w >= 1000 ? 80 : 56}px`, desk.artSizes.every((s) => s <= (w >= 1000 ? 80 : 56)), desk.artSizes.join());
   check(`${tag}: every sprite, seal and toy is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
   check(`${tag}: ${wantSeals} pixel seals and ${wantToys} toys sit on the hero desk`, desk.seals === wantSeals && desk.props === wantToys, `${desk.seals} seals, ${desk.props} toys`);
-  check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
+  check(`${tag}: ${w >= 1280 ? 2 : 0} photo folders sit on the desk`, desk.folders === (w >= 1280 ? 2 : 0), `${desk.folders} folders`);
+  check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle, a gif or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero svg.toy']) {
+  for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero .toy']) {
     const first = await page.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); e?.setAttribute('data-probe', ''); return Boolean(e); }, sel);
     if (!first) {
       check(`${tag}: ${sel} is on the desk to tap`, wantToys === 0 && sel.includes('toy'));
@@ -1299,17 +1301,66 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     await page.mouse.click(x, y);
     const hopped = await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false);
     check(`${tag}: tapping ${sel} makes it hop`, hopped);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
   for (const [name, move] of w >= 1280 ? [['bin', 'wobble'], ['floppy', 'hop'], ['pc', 'screen-blink']] : []) {
-    const q = `.hero svg.toy-${name}`;
+    const q = `.hero button.toy-${name}`;
     const label = await page.evaluate((q) => { const e = document.querySelector(q); e.setAttribute('data-probe', ''); window.did = false; addEventListener('animationstart', (a) => { if (a.target.closest('[data-probe]') && a.animationName === window.move) window.did = true; }, { capture: true }); return e.getAttribute('aria-label'); }, q);
     await page.evaluate((m) => { window.move = m; }, move);
     const [x, y] = await centre(page, '[data-probe]');
     await page.mouse.click(x, y);
     const did = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
     check(`${tag}: tapping the ${name} toy does its ${move} and it has a label`, did && Boolean(label), `${did} ${label}`);
+    await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+    for (const key of ['Enter', 'Space']) {
+      await page.evaluate(() => { window.did = false; document.querySelector('[data-probe]').focus(); });
+      await page.keyboard.press(key);
+      const keyed = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
+      check(`${tag}: the ${name} toy is a focusable button and ${key} does its ${move}`, keyed);
+      await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+    }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
+  }
+  for (const [name, title, alt] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab'], ['nap', 'nap time.jpg', 'my teammate napping']] : []) {
+    const q = `.hero button.toy-${name}`;
+    const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
+    check(`${tag}: the ${name} folder is a button on the desk`, here);
+    if (!here) continue;
+    const label = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-label'), q);
+    check(`${tag}: the ${name} folder says what it opens`, label === `Folder: ${title}, tap to open`, label);
+    const open = () => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('.window-name')?.textContent));
+    const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    const focused = (q) => page.evaluate((q) => document.activeElement === document.querySelector(q), q);
+    const [x, y] = await centre(page, q);
+    await page.mouse.click(x, y);
+    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    check(`${tag}: tapping the ${name} folder opens one window titled ${title}`, (await open()).join() === title, (await open()).join());
+    const win = await page.evaluate((alt) => {
+      const d = document.querySelector('dialog[open]');
+      const img = d.querySelector('img');
+      const r = d.getBoundingClientRect();
+      return { alt: img.getAttribute('alt'), sized: Boolean(img.getAttribute('width') && img.getAttribute('height')), lazy: img.loading === 'lazy' && img.decoding === 'async', shown: img.complete && img.naturalWidth > 0, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, close: d.querySelector('button.bevel').getBoundingClientRect().toJSON(), sideways: document.documentElement.scrollWidth - innerWidth };
+    }, alt);
+    check(`${tag}: the ${name} window shows its photo, sized and lazy, with alt "${alt}"`, win.alt === alt && win.sized && win.lazy, JSON.stringify(win));
+    await page.waitForFunction(() => document.querySelector('dialog[open] img').complete && document.querySelector('dialog[open] img').naturalWidth > 0);
+    check(`${tag}: the ${name} window sits inside the screen with no sideways scroll`, win.inside && win.sideways <= 0, JSON.stringify(win));
+    check(`${tag}: the ${name} close button is at least 44px`, win.close.width >= 44 && win.close.height >= 44, JSON.stringify(win.close));
+    await page.keyboard.press('Escape');
+    await closed();
+    check(`${tag}: Escape closes the ${name} window and the folder has focus again`, await focused(q));
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    check(`${tag}: Enter on the ${name} folder opens it`, (await open()).join() === title);
+    await page.locator('dialog[open] button.bevel').click();
+    await closed();
+    check(`${tag}: the close button shuts the ${name} window and the folder has focus again`, await focused(q));
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    check(`${tag}: Space on the ${name} folder opens it`, (await open()).join() === title);
+    await page.keyboard.press('Escape');
+    await closed();
   }
   if (h >= 900 && w >= 768) {
     const covered = (sel) => page.evaluate((q) => {

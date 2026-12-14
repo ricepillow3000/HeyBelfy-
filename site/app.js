@@ -216,6 +216,12 @@ addEventListener('click', (e) => {
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
 });
+document.querySelectorAll('.toy-folder').forEach((folder) => {
+  const photo = document.getElementById(folder.getAttribute('aria-controls'));
+  folder.addEventListener('click', () => photo.showModal());
+  photo.querySelector('.bevel').addEventListener('click', () => photo.close());
+  photo.addEventListener('close', () => folder.focus());
+});
 
 const plant = () => {
   if (!onPhone()) restCapsule();

@@ -53,11 +53,10 @@ const routes = {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
 
-    const read = await capped(request, type);
-    if (!read) return json({ error: 'That request is too big.' }, 413);
-
     let body;
     try {
+      const read = await capped(request, type);
+      if (!read) return json({ error: 'That request is too big.' }, 413);
       body = form ? Object.fromEntries(await read.formData()) : await read.json();
     } catch {
       return json({ error: 'Please send an email.' }, 400);

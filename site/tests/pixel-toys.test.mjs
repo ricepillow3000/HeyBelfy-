@@ -45,10 +45,20 @@ test('HB-81: the sprites show a press-down and a plain focus ring on themselves,
   assert.doesNotMatch(css, /\.(mountain|nokia)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
 });
 
-test('HB-81: two pixel seals and five toys sit on the hero desk and hop when tapped, each with its tiny sound', () => {
+test('HB-81: two pixel seals and six toys sit on the hero desk and hop when tapped, each with its tiny sound', () => {
   assert.equal([...hero.matchAll(/<svg class="px-seal /g)].length, 2, 'the mirrored pair of seals is in the hero');
-  assert.equal([...hero.matchAll(/<svg class="toy /g)].length, 5, 'the ball, the folder, the bin, the floppy and the old computer are in the hero');
+  assert.equal([...hero.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 6, 'the ball, the two photo folders, the bin, the floppy and the old computer are in the hero');
   assert.match(js, /closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\)/, 'a tap on any of them hops');
   assert.ok(table.some(([ev, sel]) => ev === 'click' && sel === '.toy'), 'toys have a sound');
   assert.ok(table.some(([ev, sel]) => ev === 'click' && sel === '.px-seal'), 'seals squeak');
+});
+
+test('HB-84: the bin, the floppy and the old computer are real buttons with their labels, so the keyboard can poke them', () => {
+  for (const [name, label] of [['bin', 'Recycle bin: tap to wobble it'], ['floppy', 'Floppy disk: tap to hop it'], ['pc', 'Old computer: tap to blink its screen']]) {
+    const button = hero.match(new RegExp(`<button type="button" class="toy toy-${name}" aria-label="([^"]*)"><svg ([^>]*)>`));
+    assert.ok(button, `the ${name} is a button`);
+    assert.equal(button[1], label);
+    assert.match(button[2], /aria-hidden="true"/, 'the art hides from screen readers, the button speaks');
+    assert.doesNotMatch(button[2], /role=|aria-label/);
+  }
 });

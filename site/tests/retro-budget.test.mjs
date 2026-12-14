@@ -9,9 +9,9 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('the retro lives in containers and props: one Win98 window (the note) and four title barred cards; Belfy has a hum bubble, not a window', () => {
-  assert.equal(has(html, 'window'), 1);
-  assert.equal(has(html, 'window-bar'), 5, 'one window and four cards, each with its own title bar');
+test('the retro lives in containers and props: one Win98 window (the note), the two photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
+  assert.equal(has(html, 'window'), 3);
+  assert.equal(has(html, 'window-bar'), 7, 'three windows and four cards, each with its own title bar');
   assert.equal(has(by('hero'), 'window'), 0, 'no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame in the note section');
   assert.equal(count(by('meet'), /<article class="tile /g), 4, 'four title barred cards in the bento');
@@ -21,10 +21,10 @@ test('the retro lives in containers and props: one Win98 window (the note) and f
   assert.equal(has(by('join'), 'window'), 0, 'the last band has room to breathe');
 });
 
-test('the hero has at most seven desk pieces, all at its edges: the matterhorn, the Nokia and five pixel toys', () => {
+test('the hero has at most eight desk pieces, all at its edges: the matterhorn, the Nokia and six pixel toys', () => {
   const hero = by('hero');
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + has(hero, c), 0);
-  assert.ok(pieces >= 2 && pieces <= 7, `${pieces} pieces`);
+  assert.ok(pieces >= 2 && pieces <= 8, `${pieces} pieces`);
   for (const must of ['mountain', 'nokia']) assert.equal(has(hero, must), 1, `${must} stays`);
   for (const c of ['mountain', 'nokia', 'toy']) assert.equal(has(by('meet') + by('note') + by('join'), c), 0, `no ${c} after the hero`);
   const centre = declaredAt('.hero-copy', 23.4);
