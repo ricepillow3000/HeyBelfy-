@@ -46,7 +46,7 @@ test('John, 2026-12-13: on a laptop the matterhorn and the Nokia are small frame
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'the sprites stand on the same line as her bottom edge');
   assert.equal(declaredAt('.nokia-note', 90).left, 'calc(100% - var(--mx) - 5rem)', 'the opened note starts at the left edge of the Nokia button');
   assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 6, 'the ball, the two photo folders, the bin, the floppy and the old computer');
-  assert.doesNotMatch(css, /\.float\b/, 'and nothing floats or drags but the matterhorn');
+  assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });
 
 test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every clipping shows a focus ring and eases only with motion', () => {
