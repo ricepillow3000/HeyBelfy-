@@ -10,12 +10,14 @@ COMMITTED = ROOT / "sim" / "godot" / "models" / "furniture"
 SIZE_TOL = 0.01
 EDGE_TOL = 0.001
 
-SOLIDS = {
+FOOTPRINTS = {
     "bed": (1.05, 2.09, 1.00), "nightstand": (0.40, 0.48, 0.55), "desk": (1.05, 0.50, 0.75), "chair": (0.62, 0.60, 1.29),
     "bookshelf": (0.80, 0.28, 2.02), "dresser": (1.60, 0.48, 0.78), "pc_tower": (0.23, 0.45, 0.466), "figure_shelf": (0.40, 0.28, 2.02),
+    "daybed": (1.99, 1.05, 0.83), "guest_bed": (1.50, 1.99, 1.00), "small_dresser": (0.80, 0.48, 0.78), "side_table": (0.55, 0.55, 0.45),
+    "luggage_rack": (0.756, 0.381, 0.489), "floor_mirror": (0.78, 0.06, 1.96), "reading_chair": (0.68, 0.82, 1.00),
 }
 EXPECT = {
-    name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in SOLIDS.items()
+    name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in FOOTPRINTS.items()
 }
 EXPECT.update({
     "monitor": ((0.539, 0.364, 0.182), (-0.525, 0.75, -0.25), (0.525, 0.75 + 0.364, 0.0)),
@@ -27,10 +29,14 @@ EXPECT.update({
     "rug": ((1.0, None, 1.0), (-0.5, 0, -0.5), (0.5, 0.02, 0.5)),
 })
 MIN_SPAN = {"books": (0.6, 1.0, 0.1), "figures": (0.25, 1.0, 0.05)}
+WHY = {"daybed": "its top is 0.83, 2 cm under the 0.85 cut-off, and a taller daybed would turn into a wall for Belfy"}
 NAMES = sorted(EXPECT)
 FACING = {
     "chair": (0.75, 1, "the backrest goes on +Z, its seat faces the desk"),
     "bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
+    "daybed": (0.76, -1, "the back panel goes at the wall side, -Z"),
+    "guest_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
+    "reading_chair": (0.75, -1, "the backrest goes at the wall side, -Z, its seat faces +Z"),
 }
 
 
@@ -54,7 +60,7 @@ def check(name):
     size, floor, ceiling = EXPECT[name]
     low, high = bounds(path)
     for axis, want, lo_ok, hi_ok, got_lo, got_hi in zip("xyz", size, floor, ceiling, low, high):
-        fix = f"fix the {name} builder in make_furniture.py"
+        fix = f"fix the {name} builder in make_furniture.py" + (f" ({WHY[name]})" if name in WHY and axis == "y" else "")
         assert got_lo >= lo_ok - EDGE_TOL and got_hi <= hi_ok + EDGE_TOL, (
             f"{name} {axis} runs {got_lo:.3f} to {got_hi:.3f} but must stay inside {lo_ok:.3f} to {hi_ok:.3f}: {fix}")
         if want is not None:
@@ -91,6 +97,12 @@ def test_committed_glb_matches_its_spec(name):
 @pytest.mark.parametrize("name", FACING)
 def test_committed_glb_faces_the_right_way(name):
     check_facing(name)
+
+
+def test_floor_mirror_glass_is_on_the_room_side():
+    doc = glb_json(COMMITTED / "floor_mirror.glb")
+    glass = next(p for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == "Mirror")
+    assert doc["accessors"][glass["attributes"]["POSITION"]]["min"][2] > 0, "the mirror face goes on +Z, the room side: fix floor_mirror in make_furniture.py"
 
 
 def test_the_folder_readme_names_every_glb_and_the_axes():
