@@ -4,16 +4,16 @@ import argparse
 import json
 import subprocess
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
-from belfy_env import LOOK, BlankRoomEnv, room_scale
+from belfy_env import EXAM_SEEDS, LOOK, BlankRoomEnv, room_scale
 from lessons import LESSONS, refusal
 
-FIRST_SEED = 1000
+FIRST_SEED = EXAM_SEEDS.start
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 MODELS = Path(__file__).resolve().parents[1] / "models"
 
@@ -55,12 +55,13 @@ def judge(lesson, success, hits, steps):
     return "; ".join(m for m in misses if m)
 
 
-def exam(model, lesson, rooms=100):
-    env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False), senses=lesson.env_kwargs.get("senses", "v1"))
+def exam(model, lesson, rooms=100, senses=None):
+    env = BlankRoomEnv(n_boxes=lesson.n_boxes, held_out=True, **{**lesson.env_kwargs, **({"senses": senses} if senses else {})})
+    stack = stack_of(model, env.senses)
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = []
     for i in range(rooms):
-        r = run_episode(env, pick, FIRST_SEED + i, lesson.stack)
+        r = run_episode(env, pick, FIRST_SEED + i, stack)
         runs.append((r[0], r[1], r[2] / room_scale(env.room)))
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
     why = judge(lesson, success, hits, steps)
@@ -73,8 +74,33 @@ def train_model(lesson, seed, steps):
     return train(lesson, seed, steps, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
 
 
-def commit_label(folder):
-    return subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True, cwd=folder).stdout.strip()
+def git_out(folder, *args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, cwd=folder, check=True).stdout.strip()
+
+
+def changed_files(folder):
+    """Edited or new files under this folder that are not committed (ignored files don't count)."""
+    return git_out(folder, "status", "--porcelain", "--untracked-files=normal", "--", ".").splitlines()
+
+
+def exams_path(folder):
+    """One exam log for every worktree of the repo: the main checkout's sim/runs."""
+    common = Path(git_out(folder, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return common.parent / "sim" / "runs" / "exams.jsonl"
+
+
+def log_line(path, **fields):
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), **fields}) + "\n")
+
+
+def commit_sha(folder):
+    return git_out(folder, "rev-parse", "--short", "HEAD")
+
+
+def tree_hash(folder):
+    """Names this folder's exact contents: a commit elsewhere in the repo leaves it the same."""
+    return git_out(folder, "rev-parse", "HEAD:./")
 
 
 def log_tensorboard(lesson, seed, result):
@@ -92,12 +118,31 @@ def main(argv=None):
     ap.add_argument("--steps", type=int, help="training steps (default: the lesson's own)")
     ap.add_argument("--no-tb", action="store_true", help="skip TensorBoard (it needs torch)")
     args = ap.parse_args(argv)
+    if len(set(args.seeds)) != len(args.seeds) or not set(args.seeds) <= {0, 1, 2}:
+        raise SystemExit("seeds must be 0, 1 or 2, each once")
     lesson = next(l for l in LESSONS if l.name == args.lesson)
     if why_not := refusal(lesson, LESSONS, MODELS, args.seeds):
         raise SystemExit(why_not)
-    commit = commit_label(Path(__file__).parent)
+    folder = Path(__file__).parent
+    if changed_files(folder):
+        raise SystemExit("commit your changes first: an official attempt runs on one clean commit")
+    attempt = f"{lesson.name}@{tree_hash(folder)}"
+    exams = exams_path(folder)
+    history = [json.loads(l) for l in exams.read_text(encoding="utf-8").splitlines()] if exams.exists() else []
+    official = [h for h in history if h["lesson"] == lesson.name and "attempt_id" in h]
+    if attempt not in {h["attempt_id"] for h in official} and len({h["attempt_id"] for h in official}) >= 3:
+        raise SystemExit(f"BLOCKED: {lesson.name} used its 3 official attempts")
+    mine = [h for h in official if h["attempt_id"] == attempt]
+    if again := {h["seed"] for h in mine} & set(args.seeds):
+        raise SystemExit(f"seed {min(again)} already ran in attempt {attempt}: no reruns on the same code")
+    passed_seeds = {h["seed"] for h in mine if h["passed"]}
+    commit = commit_sha(folder)
     RUNS.mkdir(parents=True, exist_ok=True)
+    exams.parent.mkdir(parents=True, exist_ok=True)
     MODELS.mkdir(parents=True, exist_ok=True)
+
+    for seed in args.seeds:
+        log_line(exams, lesson=lesson.name, seed=seed, commit=commit, attempt_id=attempt, steps=args.steps or lesson.train_steps, passed=False, started=True)
 
     print(f"{lesson.name}: need success >= {lesson.min_success}%, hits <= {lesson.max_hits}, steps <= {lesson.max_steps}")
     print("seed  success  hits  steps  result")
@@ -108,17 +153,24 @@ def main(argv=None):
         try_zip = MODELS / f"{lesson.name}_seed{seed}_try.zip"
         model.save(try_zip)
         result = exam(model, lesson)
-        if result.passed:
-            try_zip.replace(keep)
+        senses = lesson.env_kwargs.get("senses")
+        retests = {earlier.name: exam(model, earlier, senses=senses) for earlier in LESSONS[:LESSONS.index(lesson)]}
+        failed = "; ".join(f"re-test {name}: {r.why}" for name, r in retests.items() if not r.passed)
+        result = replace(result, passed=result.passed and not failed, why="; ".join(w for w in (result.why, failed) if w))
         results.append(result)
         print(f"{seed:4d}  {result.success:6.1f}%  {result.hits:4.2f}  {result.steps:5.1f}  {'PASS' if result.passed else 'FAIL: ' + result.why}")
-        line = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lesson": lesson.name, "seed": seed, "commit": commit, **asdict(result)}
-        with open(RUNS / "exams.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps(line) + "\n")
+        log_line(exams, lesson=lesson.name, seed=seed, commit=commit, attempt_id=attempt, **asdict(result),
+                 retests=[{"lesson": name, **{k: v for k, v in asdict(r).items() if k != "why"}} for name, r in retests.items()])
+        passed_seeds |= {seed} if result.passed else set()
+        if result.passed:
+            try_zip.replace(keep)
         if not args.no_tb:
             log_tensorboard(lesson, seed, result)
     ok = all(r.passed for r in results)
     print("PASS" if ok else "FAIL")
+    print(f"attempt {attempt}: seeds passed so far {sorted(passed_seeds)}")
+    if {0, 1, 2} <= passed_seeds:
+        print(f"RUNG PASSED: {lesson.name} attempt {attempt}, set passed=True in lessons.py")
     return 0 if ok else 1
 
 

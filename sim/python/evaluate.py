@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from stable_baselines3 import PPO
 
-from belfy_env import BlankRoomEnv, GOAL_RADIUS, LEVEL2_BOXES, RADIUS, ROOM
+from belfy_env import EXAM_SEEDS, BlankRoomEnv, GOAL_RADIUS, LEVEL2_BOXES, RADIUS, ROOM
 from gate import run_episode, stack_of
 
 SIM = Path(__file__).resolve().parent.parent
@@ -17,8 +17,8 @@ N = 100
 
 
 def score(name, pick, stack=1):
-    env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
-    runs = [run_episode(env, pick, seed=1000 + i, stack=stack) for i in range(N)]
+    env = BlankRoomEnv(n_boxes=LEVEL2_BOXES, held_out=True)
+    runs = [run_episode(env, pick, seed=EXAM_SEEDS[i], stack=stack) for i in range(N)]
     print(f"{name:8s} success {100 * np.mean([r[0] for r in runs]):5.1f}%   "
           f"wall hits {np.mean([r[1] for r in runs]):5.2f}   steps {np.mean([r[2] for r in runs]):6.1f}")
     return runs

@@ -23,6 +23,8 @@ BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
 LOOK = {"v1": 21, "v2": 25}
+EXAM_SEEDS = range(1000, 1100)
+VALIDATION_SEEDS = range(2000, 2200)
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 ZONE_GAP = 0.3
 
@@ -194,12 +196,14 @@ def room_scale(room):
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
 
-    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1"):
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
         room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
-        senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 25 numbers a look (see LOOK)."""
+        senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 25 numbers a look (see LOOK).
+        held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see."""
         super().__init__()
+        self.held_out = held_out
         self.senses = senses
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK[senses],), dtype=np.float32)
         self.n_boxes = n_boxes
@@ -211,6 +215,8 @@ class BlankRoomEnv(gym.Env):
         self._last = None
 
     def reset(self, seed=None, options=None):
+        if not self.held_out and (seed in EXAM_SEEDS or seed in VALIDATION_SEEDS):
+            raise ValueError(f"seed {seed} is a held out room (exam {EXAM_SEEDS.start}-{EXAM_SEEDS.stop - 1}, validation {VALIDATION_SEEDS.start}-{VALIDATION_SEEDS.stop - 1}): training must never see it")
         super().reset(seed=seed)
         rng = self.np_random
         if self.room_sizes:
