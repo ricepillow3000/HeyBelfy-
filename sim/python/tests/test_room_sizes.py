@@ -180,3 +180,7 @@ def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
     walk = env._goal_distance()
     assert walk > straight + 0.5, f"the box is in the way, but the walk {walk:.2f} m is close to the straight line {straight:.2f} m"
     assert abs(walk - at_her_cell) < 0.1, f"the walk {walk:.2f} m should match the map at her spot {at_her_cell:.2f} m"
+
+
+def test_find_bed_trains_long_enough_for_the_slow_body():
+    assert LESSONS[0].train_steps == 1_000_000, "a validation pilot passed every check from 700k to 1.2M steps; 300k failed the exam"
