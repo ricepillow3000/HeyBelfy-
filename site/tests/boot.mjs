@@ -16,6 +16,7 @@ export const node = (extra = {}) => {
       const event = { preventDefault() {}, ...e };
       for (const fn of heard[type] ?? []) fn(event);
     },
+    getAnimations: () => [],
     querySelector: () => null,
     querySelectorAll: () => [],
     getAttribute() { return null; },

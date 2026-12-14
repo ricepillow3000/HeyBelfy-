@@ -30,7 +30,7 @@ test('every join form is wired: both submit, both show their own note', () => {
   assert.match(js, /form\.querySelector\('\.form-note'\)/);
 });
 
-test('the mood readout follows Belfy: curious while the pointer is on her, worried while she is held, happy otherwise', () => {
-  assert.match(js, /const word = awake \? 'awake' : flags\.down && \(pout \|\| !model\) \? 'worried' : flags\.hover \|\| flags\.down \? 'curious' : 'happy'/);
+test('the mood readout follows Belfy: curious while the pointer is on her, worried while she is held, glad right after you join, happy otherwise', () => {
+  assert.match(js, /const word = awake \? 'awake' : glad \? 'glad' : flags\.down && \(pout \|\| !model\) \? 'worried' : flags\.hover \|\| flags\.down \? 'curious' : 'happy'/);
   assert.match(js, /mood\.textContent = word/);
 });

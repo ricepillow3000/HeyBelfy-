@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html } from './source.mjs';
+import { html, css } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -51,4 +51,50 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
   r.email.fire('input');
   assert.equal(r.note.dataset.state, 'ok');
+});
+
+const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
+  const added = { nokia: [], bubble: [] };
+  const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
+  const nokia = toy(added.nokia);
+  const bubble = toy(added.bubble);
+  const mood = node({ textContent: 'happy' });
+  const note = node({ textContent: '' });
+  const email = node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} });
+  const form = node({ email, website: { value: '' }, action: '/api/waitlist', reset() {}, querySelector: (sel) => (sel === '.form-note' ? note : node()) });
+  boot({ pieces: { '.nokia': nokia, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply });
+  return { form, note, added, bubble, mood };
+};
+
+test('after a real success the note points at the phone, the phone hops once and Belfy pokes happy with her yay line', async () => {
+  const r = joined();
+  r.form.fire('submit');
+  await flush();
+  assert.equal(r.note.textContent, THANKS);
+  assert.equal(r.note.dataset.state, 'ok');
+  assert.deepEqual(r.added.nokia, ['hop']);
+  assert.deepEqual(r.added.bubble, ['poked']);
+  assert.equal(r.bubble.dataset.mood, 'glad');
+  assert.match(css, /\.win-logo\[data-mood=glad\]~\.belfy-hum \.hum::before\{content:"yay, see you soon"\}/);
+});
+
+test('errors stay as they are: no hop, no cheer', async () => {
+  for (const reply of [{ ok: false, status: 500, json: async () => ({ error: 'nope' }) }, { ok: false, status: 400, json: async () => ({}) }]) {
+    const r = joined(reply);
+    r.form.fire('submit');
+    await flush();
+    assert.equal(r.note.dataset.state, 'error');
+    assert.deepEqual(r.added.nokia, []);
+    assert.deepEqual(r.added.bubble, []);
+    assert.notEqual(r.bubble.dataset.mood, 'glad');
+  }
+});
+
+test('her yay line ends the next time she is touched', async () => {
+  const r = joined();
+  r.form.fire('submit');
+  await flush();
+  r.bubble.fire('pointerenter');
+  assert.equal(r.bubble.dataset.mood, 'curious');
 });

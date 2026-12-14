@@ -89,6 +89,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .win-logo[data-mood=curious]~.belfy-hum .hum::before{content:"hm?"}
 .win-logo[data-mood=worried]~.belfy-hum .hum::before{content:"hmm..."}
 .win-logo[data-mood=awake]~.belfy-hum .hum::before{content:"hm-hm!"}
+.win-logo[data-mood=glad]~.belfy-hum .hum::before{content:"yay, see you soon"}
 .win-logo{position:relative;z-index:2;grid-row:1;display:block;width:min(13rem,70%);min-width:2.75rem;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:0 0 0 .5rem var(--indigo);cursor:pointer;touch-action:pan-y}
 .rim,.gloss{position:absolute;inset:0;z-index:3;border-radius:50%;pointer-events:none}
 .rim{opacity:.3;box-shadow:inset 0 0 0 .25rem var(--white),inset 0 0 0 .9rem var(--peri)}

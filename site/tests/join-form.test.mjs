@@ -5,7 +5,7 @@ import { html, js } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
-const THANKS = "You're on the list! We'll email you as we build her.";
+const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
 const BAD = 'That email does not look right. Can you check it and try again?';
 const BUSY = 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.';
 
