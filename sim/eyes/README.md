@@ -74,17 +74,46 @@ Where it is weak, plainly:
 
 ## Live
 
-Belfy can watch a camera or a folder of photos and say one word when the steady feeling changes.
+Belfy can watch a camera or a folder of photos and say one line, like `happy facing`, when what she sees changes.
 
 - Camera: `python live.py` (or `python live.py --camera 1` for another camera).
 - Folder: `python live.py --folder photos --fps 10` reads the .jpg and .png files in name order, as if they came 10 a second.
 
-It prints one word per line, only when the feeling changes, so another program can read it.
-Belfy keeps about 1 second of answers and goes with the one that shows up most. This stops one blurry
-frame from making the word flicker. Other messages go to the side, so they never mix with the words.
+The line is two words with one space: the feeling, then what the person is doing. It prints a new line only when
+either word changes, so another program can read it.
+Belfy keeps about 1 second of answers for each word and goes with the one that shows up most. This stops one blurry
+frame from making the line flicker. Other messages go to the side, so they never mix with the lines.
 
 When the camera is on, its light shows. Press Ctrl+C to stop and the camera turns off.
 It saves nothing: no photos, no video, no files, and nothing goes over the internet.
+
+## For Belfy's brain
+
+The line is `<feeling> <doing>`, for example `sad gone`. The feeling is `happy`, `sad`, `neutral` or `no_face`.
+The doing is `facing`, `looking_away`, `waving` or `gone`.
+
+`eyes.slots(label, doing)` turns the pair into 8 numbers, 1.0 for the word and 0.0 for the rest.
+They fill the brain's senses slots 17 to 24, in this order:
+
+| slots | word |
+|---|---|
+| 17 | happy |
+| 18 | sad |
+| 19 | neutral |
+| 20 | no_face |
+| 21 | facing |
+| 22 | looking_away |
+| 23 | waving |
+| 24 | gone |
+
+- All 8 zeros means no label yet (`slots(None, None)`). A `None` half gives zeros for that half.
+- A word that is not in the lists raises a `ValueError`.
+- Slot 23 (waving) is always 0 for now, because Belfy cannot see waving yet.
+- Each word changes once it wins more than half of the last second of answers. The two words change on their own,
+  so two lines can come close together, and for a moment the halves can disagree, like `no_face facing`.
+- How a person feels is only read well on faces turned toward the camera. A smiling face seen from the side
+  came out `sad` in a check, so the brain should trust the feeling most when the doing is `facing`.
+- Everything stays on this PC. Nothing is saved and nothing goes over the internet.
 
 ## Privacy
 
