@@ -55,7 +55,7 @@ def judge(lesson, success, hits, steps):
 
 
 def exam(model, lesson, rooms=100, first_seed=1000):
-    env = BlankRoomEnv(n_boxes=lesson.n_boxes)
+    env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False))
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = [run_episode(env, pick, first_seed + i, lesson.stack) for i in range(rooms)]
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))

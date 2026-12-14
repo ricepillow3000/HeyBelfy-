@@ -30,27 +30,33 @@ IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
 
 
-def legal_points(gx, gy, boxes):
+def _axes(room):
+    """The grid along each wall of a room, 0.05 m apart."""
+    return [np.linspace(0, size, round(size / _STEP) + 1) for size in room]
+
+
+def legal_points(gx, gy, boxes, room=(ROOM, ROOM)):
     """Which of these points can her center be at without touching a wall or box."""
-    free = (gx >= RADIUS) & (gx <= ROOM - RADIUS) & (gy >= RADIUS) & (gy <= ROOM - RADIUS)
+    free = (gx >= RADIUS) & (gx <= room[0] - RADIUS) & (gy >= RADIUS) & (gy <= room[1] - RADIUS)
     for x0, y0, x1, y1 in boxes:
         gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
         free &= gap >= RADIUS - TOUCH
     return free
 
 
-def free_grid(boxes):
+def free_grid(boxes, room=(ROOM, ROOM)):
     """Grid points where her center can be without touching a wall or box."""
-    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
-    return legal_points(gx, gy, boxes)
+    gx, gy = np.meshgrid(*_axes(room), indexing="ij")
+    return legal_points(gx, gy, boxes, room)
 
 
-def nest_reachable(start, goal, boxes):
+def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
     """Can a circle of her size slide from start to the nest without touching a wall or box?"""
-    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
-    free = free_grid(boxes)
+    axes = _axes(room)
+    gx, gy = np.meshgrid(*axes, indexing="ij")
+    free = free_grid(boxes, room)
     reached = np.zeros_like(free)
-    i, j = (int(np.argmin(np.abs(GRID - c))) for c in start)
+    i, j = (int(np.argmin(np.abs(axis - c))) for axis, c in zip(axes, start))
     if not free[i, j]:
         return False
     reached[i, j] = True
@@ -73,7 +79,7 @@ _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
 
-def _clear(p, q, boxes):
+def _clear(p, q, boxes, room=(ROOM, ROOM)):
     """Can her center slide from p to q without touching a wall or box, hugging at most one rounded box corner."""
     d, r = q - p, RADIUS - TOUCH
     boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
@@ -85,7 +91,8 @@ def _clear(p, q, boxes):
     ok = clip.sum((-2, -1)) <= 1
     ok &= (clip | (near >= r + s[..., None, None])).all((-2, -1))
     wall = (r + s)[..., None]
-    ok &= ((p >= wall) & (p <= ROOM - wall) & (q >= wall) & (q <= ROOM - wall)).all(-1)
+    room = np.asarray(room)
+    ok &= ((p >= wall) & (p <= room - wall) & (q >= wall) & (q <= room - wall)).all(-1)
     for k, (x0, y0, x1, y1) in enumerate(boxes):
         e = (r + np.where(clip[..., k, :].any(-1), 0, s))[..., None]
         for lo, hi in ((np.array([x0, y0]) - e * [1, 0], np.array([x1, y1]) + e * [1, 0]), (np.array([x0, y0]) - e * [0, 1], np.array([x1, y1]) + e * [0, 1])):
@@ -98,26 +105,27 @@ def _clear(p, q, boxes):
     return ok
 
 
-def _clear_many(p, q, boxes, valid):
+def _clear_many(p, q, boxes, valid, room=(ROOM, ROOM)):
     """_clear for many segments, only where valid: ones well away from every box and wall skip the full test."""
     r = RADIUS - TOUCH + 1e-6
     lo, hi = np.minimum(p, q), np.maximum(p, q)
-    far = ((lo >= r) & (hi <= ROOM - r)).all(-1)
+    far = ((lo >= r) & (hi <= np.asarray(room) - r)).all(-1)
     for x0, y0, x1, y1 in boxes:
         far &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
     ok = far & valid
     todo = valid & ~far
-    ok[todo] = _clear(p[todo], q[todo], boxes)
+    ok[todo] = _clear(p[todo], q[todo], boxes, room)
     return ok
 
 
-def _cell_reps(boxes):
+def _cell_reps(boxes, room=(ROOM, ROOM)):
     """For every grid cell, the candidate crossing point in its square nearest its middle that she can stand on."""
-    h, n = _STEP / 2, len(GRID)
-    xs = np.concatenate([GRID - h, GRID + h, [RADIUS, ROOM - RADIUS], boxes[:, 0] - RADIUS, boxes[:, 2] + RADIUS])
-    ys = np.concatenate([GRID - h, GRID + h, [RADIUS, ROOM - RADIUS], boxes[:, 1] - RADIUS, boxes[:, 3] + RADIUS])
+    h = _STEP / 2
+    (ax, ay), (nx, ny) = _axes(room), (round(size / _STEP) + 1 for size in room)
+    xs = np.concatenate([ax - h, ax + h, [RADIUS, room[0] - RADIUS], boxes[:, 0] - RADIUS, boxes[:, 2] + RADIUS])
+    ys = np.concatenate([ay - h, ay + h, [RADIUS, room[1] - RADIUS], boxes[:, 1] - RADIUS, boxes[:, 3] + RADIUS])
     cs = boxes[:, [[0, 1], [0, 3], [2, 1], [2, 3]]].reshape(-1, 2)
-    gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
+    gx, gy = np.meshgrid(ax, ay, indexing="ij")
     pts = [np.stack([a.ravel(), b.ravel()], -1) for a, b in (np.meshgrid(xs, ys), (gx, gy))]
     for k, lines in enumerate((xs, ys)):
         off2 = RADIUS ** 2 - (lines[:, None] - cs[:, k]) ** 2
@@ -135,42 +143,42 @@ def _cell_reps(boxes):
     for sign in (-1, 1):
         pts.append((mid + sign * arm[:, None] * gap[:, ::-1] * [-1, 1])[ok])
     pts = np.concatenate(pts)
-    pts = pts[legal_points(pts[:, 0], pts[:, 1], boxes)]
+    pts = pts[legal_points(pts[:, 0], pts[:, 1], boxes, room)]
     i0, j0 = np.rint(pts[:, 0] / _STEP).astype(int), np.rint(pts[:, 1] / _STEP).astype(int)
     cell, src = [], []
     for di in (-1, 0, 1):
         for dj in (-1, 0, 1):
             i, j = i0 + di, j0 + dj
-            inside = (i >= 0) & (i < n) & (j >= 0) & (j < n)
-            i, j = np.clip(i, 0, n - 1), np.clip(j, 0, n - 1)
-            inside &= (np.abs(pts[:, 0] - GRID[i]) <= h + 1e-9) & (np.abs(pts[:, 1] - GRID[j]) <= h + 1e-9)
-            cell.append((i * n + j)[inside])
+            inside = (i >= 0) & (i < nx) & (j >= 0) & (j < ny)
+            i, j = np.clip(i, 0, nx - 1), np.clip(j, 0, ny - 1)
+            inside &= (np.abs(pts[:, 0] - ax[i]) <= h + 1e-9) & (np.abs(pts[:, 1] - ay[j]) <= h + 1e-9)
+            cell.append((i * ny + j)[inside])
             src.append(np.flatnonzero(inside))
     cell, src = np.concatenate(cell), np.concatenate(src)
     away = np.hypot(pts[src, 0] - gx.ravel()[cell], pts[src, 1] - gy.ravel()[cell])
-    best = np.full(n * n, np.inf)
+    best = np.full(nx * ny, np.inf)
     np.minimum.at(best, cell, away)
     rep = np.stack([gx.ravel(), gy.ravel()], -1)
     win = away == best[cell]
     rep[cell[win]] = pts[src[win]]
-    return rep.reshape(n, n, 2), (best < np.inf).reshape(n, n)
+    return rep.reshape(nx, ny, 2), (best < np.inf).reshape(nx, ny)
 
 
-def path_distance_map(goal, boxes):
+def path_distance_map(goal, boxes, room=(ROOM, ROOM)):
     """Walking distance from every grid cell to the nest around boxes, for the reward only. Returns (distances, spots). It can read a few mm short at rounded corners."""
     boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
-    rep, free = _cell_reps(boxes)
-    n = len(GRID)
+    rep, free = _cell_reps(boxes, room)
+    nx, ny = free.shape
     to_goal = np.hypot(*(rep - goal).transpose(2, 0, 1))
     near = free & (to_goal < 2 * _STEP)
-    d = np.full((n, n), np.inf)
-    d[near] = np.where(_clear(rep[near], np.asarray(goal, dtype=float), boxes), to_goal[near], np.inf)
+    d = np.full((nx, ny), np.inf)
+    d[near] = np.where(_clear(rep[near], np.asarray(goal, dtype=float), boxes, room), to_goal[near], np.inf)
     links = []
     for di, dj in _MOVES:
-        src = (slice(max(-di, 0), n - max(di, 0)), slice(max(-dj, 0), n - max(dj, 0)))
-        dst = (slice(max(di, 0), n - max(-di, 0)), slice(max(dj, 0), n - max(-dj, 0)))
+        src = (slice(max(-di, 0), nx - max(di, 0)), slice(max(-dj, 0), ny - max(dj, 0)))
+        dst = (slice(max(di, 0), nx - max(-di, 0)), slice(max(dj, 0), ny - max(-dj, 0)))
         step = np.hypot(*(rep[dst] - rep[src]).transpose(2, 0, 1))
-        links.append((src, dst, np.where(_clear_many(rep[src], rep[dst], boxes, free[src] & free[dst]), step, np.inf)))
+        links.append((src, dst, np.where(_clear_many(rep[src], rep[dst], boxes, free[src] & free[dst], room), step, np.inf)))
     while True:
         before = d.copy()
         for src, dst, cost in links:
@@ -183,25 +191,30 @@ class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
     observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
 
-    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0):
-        """The last four only shape the training reward (never what she senses): path_progress counts the walk
-        around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty."""
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False):
+        """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
+        around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
+        room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms."""
         super().__init__()
         self.n_boxes = n_boxes
+        self.room_sizes = room_sizes
+        self.room = np.array([ROOM, ROOM])
         self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
         self.boxes = np.zeros((0, 4))
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         rng = self.np_random
-        self.pos = rng.uniform(0.5, ROOM - 0.5, size=2)
-        self.goal = rng.uniform(0.5, ROOM - 0.5, size=2)
+        if self.room_sizes:
+            self.room = np.array([rng.integers(60, 121), rng.integers(60, 101)]) / 20
+        self.pos = rng.uniform(0.5, self.room - 0.5, size=2)
+        self.goal = rng.uniform(0.5, self.room - 0.5, size=2)
         self.boxes = self._place_boxes(rng)
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
         if self.path_progress:
-            self._dmap = path_distance_map(self.goal, self.boxes)
+            self._dmap = path_distance_map(self.goal, self.boxes, self.room)
         return self._obs(), {}
 
     def _goal_distance(self):
@@ -209,18 +222,19 @@ class BlankRoomEnv(gym.Env):
         straight = np.linalg.norm(self.goal - self.pos)
         if not self.path_progress:
             return straight
-        i0 = int(np.clip(np.floor(self.pos[0] / _STEP), 0, len(GRID) - 2))
-        j0 = int(np.clip(np.floor(self.pos[1] / _STEP), 0, len(GRID) - 2))
+        nx, ny = self._dmap[0].shape
+        i0 = int(np.clip(np.floor(self.pos[0] / _STEP), 0, nx - 2))
+        j0 = int(np.clip(np.floor(self.pos[1] / _STEP), 0, ny - 2))
         d, rep = (a[max(i0 - 1, 0):i0 + 3, max(j0 - 1, 0):j0 + 3].reshape(-1, *a.shape[2:]) for a in self._dmap)
         near = np.isfinite(d)
-        near[near] = _clear(self.pos, rep[near], self.boxes)
+        near[near] = _clear(self.pos, rep[near], self.boxes, self.room)
         best = (d[near] + np.hypot(*(rep[near] - self.pos).T)).min(initial=np.inf)
         return max(best, straight) if np.isfinite(best) else straight
 
     def _clearance(self):
         """Space between her skin and the nearest wall or box."""
         x, y = self.pos
-        return min([x, ROOM - x, y, ROOM - y] + [self._gap(b, self.pos) for b in self.boxes]) - RADIUS
+        return min([x, self.room[0] - x, y, self.room[1] - y] + [self._gap(b, self.pos) for b in self.boxes]) - RADIUS
 
     def step(self, action):
         before = self._goal_distance()
@@ -239,8 +253,8 @@ class BlankRoomEnv(gym.Env):
 
         wall_hit = self._push_out_of_boxes()
         for axis in (0, 1):
-            if self.pos[axis] < RADIUS or self.pos[axis] > ROOM - RADIUS:
-                self.pos[axis] = np.clip(self.pos[axis], RADIUS, ROOM - RADIUS)
+            if self.pos[axis] < RADIUS or self.pos[axis] > self.room[axis] - RADIUS:
+                self.pos[axis] = np.clip(self.pos[axis], RADIUS, self.room[axis] - RADIUS)
                 self.vel[axis] = 0.0  # she stops against the wall
                 wall_hit = True
 
@@ -264,12 +278,13 @@ class BlankRoomEnv(gym.Env):
         return self._obs(), float(reward), bool(reached), self.steps >= MAX_STEPS, info
 
     def _place_boxes(self, rng):
+        count = round(self.n_boxes * self.room.prod() / 16) if self.room_sizes else self.n_boxes
         for _ in range(100):
             boxes = []
-            for _ in range(self.n_boxes):
+            for _ in range(count):
                 for _ in range(100):
                     w, h = rng.uniform(0.4, 0.8, size=2)
-                    x, y = rng.uniform(0, ROOM - w), rng.uniform(0, ROOM - h)
+                    x, y = rng.uniform(0, self.room[0] - w), rng.uniform(0, self.room[1] - h)
                     box = np.array([x, y, x + w, y + h])
                     if all(self._gap(box, p) >= BOX_CLEARANCE for p in (self.pos, self.goal)):
                         boxes.append(box)
@@ -277,7 +292,7 @@ class BlankRoomEnv(gym.Env):
                 else:
                     raise RuntimeError("no room left for a box")
             boxes = np.array(boxes).reshape(-1, 4)
-            if nest_reachable(self.pos, self.goal, boxes):
+            if nest_reachable(self.pos, self.goal, boxes, self.room):
                 return boxes
         raise RuntimeError("could not find a box layout that leaves the nest reachable")
 
@@ -314,7 +329,7 @@ class BlankRoomEnv(gym.Env):
         d = np.stack([np.cos(angles), np.sin(angles)], axis=1)
         d[np.abs(d) < 1e-12] = 1e-12  # keep the slab division finite
         dist = np.full(len(d), FEELER_RANGE)
-        for lo, hi, inside in [((0, 0), (ROOM, ROOM), True)] + [(b[:2], b[2:], False) for b in self.boxes]:
+        for lo, hi, inside in [((0, 0), self.room, True)] + [(b[:2], b[2:], False) for b in self.boxes]:
             t1, t2 = (np.array(lo) - self.pos) / d, (np.array(hi) - self.pos) / d
             near = np.minimum(t1, t2).max(axis=1)
             far = np.maximum(t1, t2).min(axis=1)
@@ -336,16 +351,16 @@ class BlankRoomEnv(gym.Env):
             return np.array([v[0] * c + v[1] * s, -v[0] * s + v[1] * c])
 
         x, y = self.pos
-        walls = np.array([x, ROOM - x, y, ROOM - y]) / ROOM  # left, right, bottom, top
+        walls = np.array([x, self.room[0] - x, y, self.room[1] - y]) / self.room[[0, 0, 1, 1]]
         to_goal = to_body(self.goal - self.pos)
         dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
         obs = np.concatenate([
-            self.pos / ROOM * 2 - 1,
+            self.pos / self.room * 2 - 1,
             [s, c],
             to_body(self.vel) / MAX_SPEED,
             to_goal / dist if dist > 1e-9 else np.zeros(2),
             walls,
-            [min(dist / ROOM, 1.0)],
+            [min(dist / self.room.max(), 1.0)],
             self._feelers(),
         ])
         return np.clip(obs, -1, 1).astype(np.float32)

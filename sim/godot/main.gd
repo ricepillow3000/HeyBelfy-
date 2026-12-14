@@ -20,6 +20,12 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 		if is_node_ready():
 			_build_room()
 
+@export_range(2.0, 10.0, 0.5, "suffix:m") var room_depth := 4.0:
+	set(value):
+		room_depth = value
+		if is_node_ready():
+			_build_room()
+
 @onready var belfy = $Belfy
 @onready var boxes_node: Node3D = $Boxes
 @onready var goal: Node3D = $Goal
@@ -38,6 +44,22 @@ var brain_ok := false # the brain file loaded
 var brain_on := false # key B: her trained brain flies her (WASD still takes over)
 var brain_frames := 0 # physics frames since the brain was switched on
 var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
+
+
+func _enter_tree() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--room="):
+			_set_room_from(arg.trim_prefix("--room="))
+
+
+func _set_room_from(text: String) -> bool:
+	var size := text.split("x")
+	if size.size() != 2 or not size[0].is_valid_float() or not size[1].is_valid_float() or float(size[0]) <= 0.0 or float(size[1]) <= 0.0:
+		push_error("--room needs a width and a depth like --room=6x5, not '%s', so the room stays as it is" % text)
+		return false
+	room_size = float(size[0])
+	room_depth = float(size[1])
+	return true
 
 
 func _ready() -> void:
@@ -65,7 +87,7 @@ func _physics_process(_dt: float) -> void:
 		_new_goal()
 	if brain_on:
 		if brain_frames % roundi(BRAIN_DT * Engine.physics_ticks_per_second) == 0: # a new pick every 0.1 s, counted in physics frames
-			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes)
+			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room)
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
@@ -118,25 +140,26 @@ func _notification(what: int) -> void:
 
 
 func _build_room() -> void:
-	var s := room_size
-	var mid := Vector3(s / 2, 0, -s / 2)
-	$Floor.mesh.size = Vector3(s, 0.1, s)
+	var s := Vector2(room_size, room_depth)
+	var big := maxf(maxf(s.x, s.y), BelfyObs.ROOM)
+	var mid := Vector3(s.x / 2, 0, -s.y / 2)
+	$Floor.mesh.size = Vector3(s.x, 0.1, s.y)
 	$Floor.position = mid + Vector3(0, -0.05, 0)
-	$WallSouth.mesh.size = Vector3(s + 0.2, 0.4, 0.1) # North uses the same wall shape
-	$WallEast.mesh.size = Vector3(0.1, 0.4, s) # West uses the same wall shape
-	$WallSouth.position = Vector3(s / 2, 0.15, 0.05)
-	$WallNorth.position = Vector3(s / 2, 0.15, -s - 0.05)
-	$WallWest.position = Vector3(-0.05, 0.15, -s / 2)
-	$WallEast.position = Vector3(s + 0.05, 0.15, -s / 2)
-	camera.look_at_from_position(Vector3(s / 2, 0.9 * s, 0.225 * s), mid)
+	$WallSouth.mesh.size = Vector3(s.x + 0.2, 0.4, 0.1)
+	$WallEast.mesh.size = Vector3(0.1, 0.4, s.y)
+	$WallSouth.position = Vector3(s.x / 2, 0.15, 0.05)
+	$WallNorth.position = Vector3(s.x / 2, 0.15, -s.y - 0.05)
+	$WallWest.position = Vector3(-0.05, 0.15, -s.y / 2)
+	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
+	camera.look_at_from_position(Vector3(s.x / 2, 0.9 * big, 0.225 * big), mid)
 	_build_boxes()
 	$Decor.build(s, belfy.boxes)
 	belfy.room = s
-	belfy.pos = Vector2(s / 2, s / 2)
+	belfy.pos = s / 2
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
-	you.position = Vector3(s / 2, 0.01, -0.3)
-	var nest := _goal_pos().clampf(NEST_MARGIN, s - NEST_MARGIN)
+	you.position = Vector3(s.x / 2, 0.01, -0.3)
+	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
 	if not _clear_of_boxes(nest):
 		_new_goal()
@@ -156,21 +179,26 @@ func _desk_is_reachable(p: Vector2) -> bool:
 	for b in belfy.boxes:
 		if belfy.gap_to_box(b, p) < belfy.RADIUS:
 			return false
-	return p.x >= belfy.RADIUS and p.x <= room_size - belfy.RADIUS and p.y >= belfy.RADIUS and p.y <= room_size - belfy.RADIUS
+	return p.x >= belfy.RADIUS and p.x <= room_size - belfy.RADIUS and p.y >= belfy.RADIUS and p.y <= room_depth - belfy.RADIUS
 
 
 func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (belfy.gd stops her at them)
 	belfy.boxes = []
 	for old in boxes_node.get_children():
 		old.free()
-	if room_size != BelfyObs.ROOM:
-		push_warning("the box layout is for a %s m room, so this %s m room has no boxes" % [BelfyObs.ROOM, room_size])
-		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
-	if not (data is Dictionary and data.has("layout")):
+	if not (data is Dictionary and data.has_all(["layout", "rooms"])):
 		push_error("no box layout in " + LAYOUT_PATH + ", run make_fixtures.py in sim/python")
 		return
-	belfy.boxes = data.layout
+	var room := Vector2(room_size, room_depth)
+	if room == Vector2(BelfyObs.ROOM, BelfyObs.ROOM):
+		belfy.boxes = data.layout
+	for r in data.rooms:
+		if room == Vector2(r.size[0], r.size[1]):
+			belfy.boxes = r.layout
+	if belfy.boxes.is_empty():
+		push_warning("no box layout is made for a %s by %s m room, so it has no boxes" % [room_size, room_depth])
+		return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.62, 0.42)
 	for b in belfy.boxes:
@@ -200,9 +228,9 @@ func _goal_pos() -> Vector2:
 
 func _new_goal() -> void:
 	brain.reset() # a new nest is a new trip, so her brain forgets the last one
-	var far := room_size - NEST_MARGIN
+	var far := Vector2(room_size, room_depth) - Vector2(NEST_MARGIN, NEST_MARGIN)
 	for i in MAX_NEST_TRIES:
-		var spot := Vector2(randf_range(NEST_MARGIN, far), randf_range(NEST_MARGIN, far))
+		var spot := Vector2(randf_range(NEST_MARGIN, far.x), randf_range(NEST_MARGIN, far.y))
 		if _clear_of_boxes(spot):
 			goal.position = Vector3(spot.x, 0.01, -spot.y)
 			return

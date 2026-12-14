@@ -14,7 +14,7 @@ const FLAP_SPEEDUP := 16.0
 const LEAN_MAX := 0.25 # radians she tips into a turn
 const SLACK := 0.000001 # sitting on a box face is not an overlap (Python uses 1e-9, but Godot's Vector2 is 32-bit)
 
-var room := 4.0 # set by main.gd from the Room Size slider
+var room := Vector2(4, 4)
 var pos := Vector2(2, 2)
 var vel := Vector2.ZERO
 var heading := 0.0
@@ -99,8 +99,8 @@ func step(push: float, turn: float, dt: float) -> void:
 	pos = pushed.pos
 	vel = pushed.vel
 	for axis in 2:
-		if pos[axis] < RADIUS or pos[axis] > room - RADIUS:
-			pos[axis] = clampf(pos[axis], RADIUS, room - RADIUS)
+		if pos[axis] < RADIUS or pos[axis] > room[axis] - RADIUS:
+			pos[axis] = clampf(pos[axis], RADIUS, room[axis] - RADIUS)
 			vel[axis] = 0.0 # she stops against the wall
 	if _overlaps_a_box(pos): # squeezed between a box and something else: stay put
 		pos = prev

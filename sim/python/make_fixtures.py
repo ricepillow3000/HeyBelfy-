@@ -16,6 +16,8 @@ CASES = 30
 STACK = 4
 STACK_SEED = 3
 RANDOM_OBS = 50
+ROOM_SEEDS = [11, 23, 29, 55]
+ROOM_CASES = 8
 LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
 SQUEEZE = ([0.6, 2.9], 0.785398, [(E.FORWARD, 100)])  # start, heading, actions: flies into that tight spot
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
@@ -34,8 +36,9 @@ class _Env(E.BlankRoomEnv):
         return squeezed
 
 
-def _env(pos, heading, vel, goal, boxes):
+def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM)):
     env = _Env()
+    env.room = np.array(room)
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
     return env
@@ -105,6 +108,31 @@ def _rollouts(boxes):
     return out
 
 
+def _rooms():
+    """Rooms of other sizes from the same seeds the env makes, each with its boxes, nest and a few looks Godot must reproduce."""
+    rng = np.random.default_rng(61)
+    out = []
+    for seed in ROOM_SEEDS:
+        env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES, room_sizes=True)
+        env.reset(seed=seed)
+        size, boxes, goal = [float(v) for v in env.room], env.boxes, env.goal
+        assert all(env._gap(b, env.room / 2) >= E.BOX_CLEARANCE for b in boxes), f"seed {seed} leaves no room for her start in the middle"
+        cases = []
+        for i in range(ROOM_CASES):
+            pos, heading = env.pos, HEADINGS[i]
+            if i >= ROOM_CASES // 2:
+                x0, y0, x1, y1 = boxes[0]
+                left = x0 - 0.5 >= E.RADIUS
+                pos = np.array([x0 - 0.5 if left else x1 + 0.5, (y0 + y1) / 2])
+                heading = (0.0 if left else np.pi) + rng.uniform(-0.3, 0.3)
+            vel = rng.uniform(-0.35, 0.35, size=2)
+            pos, heading, vel = _r(pos), float(_r(heading)), _r(vel)
+            obs = _env(pos, heading, vel, goal, boxes, size)._obs()
+            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "obs": _r(obs)})
+        out.append({"seed": seed, "size": size, "layout": _r(boxes), "nest": _r(goal), "cases": cases})
+    return out
+
+
 def _random_obs():
     """Seeded random inputs (as many as the brain senses) with its scores, so every weight and bias matters."""
     brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))
@@ -145,7 +173,7 @@ def _stack():
 
 def build():
     layout = room_layout()
-    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout)}
+    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms()}
 
 
 if __name__ == "__main__":
