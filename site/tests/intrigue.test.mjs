@@ -77,7 +77,7 @@ test('after a real success the note points at the phone, the phone hops once and
   assert.deepEqual(r.added.nokia, ['hop']);
   assert.deepEqual(r.added.bubble, ['poked']);
   assert.equal(r.bubble.dataset.mood, 'glad');
-  assert.match(css, /\.win-logo\[data-mood=glad\]~\.belfy-hum \.hum::before\{content:"yay, see you soon"\}/);
+  assert.match(css, /\.win-logo\[data-mood=glad\]~\.belfy-hum \.hum::before\{content:"yay, see you soon"!important\}/);
 });
 
 test('errors stay as they are: no hop, no cheer', async () => {

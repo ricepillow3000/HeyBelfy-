@@ -86,10 +86,10 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .status{margin:0;font-family:var(--mono);font-size:.875rem;font-weight:400;line-height:round(1.4em,1px);color:var(--ink)}
 .belfy-hum{grid-row:1;align-self:center;width:max-content;margin:0;padding:.3rem .9rem}
 .belfy-hum .hum::before{content:"mmm~"}
-.win-logo[data-mood=curious]~.belfy-hum .hum::before{content:"hm?"}
-.win-logo[data-mood=worried]~.belfy-hum .hum::before{content:"hmm..."}
-.win-logo[data-mood=awake]~.belfy-hum .hum::before{content:"hm-hm!"}
-.win-logo[data-mood=glad]~.belfy-hum .hum::before{content:"yay, see you soon"}
+.win-logo[data-mood=curious]~.belfy-hum .hum::before{content:"hm?"!important}
+.win-logo[data-mood=worried]~.belfy-hum .hum::before{content:"hmm..."!important}
+.win-logo[data-mood=awake]~.belfy-hum .hum::before{content:"hm-hm!"!important}
+.win-logo[data-mood=glad]~.belfy-hum .hum::before{content:"yay, see you soon"!important}
 .win-logo{position:relative;z-index:2;grid-row:1;display:block;width:min(13rem,70%);min-width:2.75rem;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:0 0 0 .5rem var(--indigo);cursor:pointer;touch-action:pan-y}
 .rim,.gloss{position:absolute;inset:0;z-index:3;border-radius:50%;pointer-events:none}
 .rim{opacity:.3;box-shadow:inset 0 0 0 .25rem var(--white),inset 0 0 0 .9rem var(--peri)}
@@ -263,6 +263,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes stick-on{from{opacity:0;scale:1.3;translate:0 -.6rem}}
 @keyframes screen-blink{50%{opacity:0}}
 @keyframes hop{40%{translate:0 -.6rem}}
+@keyframes nudge{40%{translate:0 -.6rem}}
+@keyframes label-fade{to{opacity:0;visibility:hidden}}
+@keyframes hum-hint{0%,100%{content:"mmm~"}1%,99%{content:"poke me, i have moods"}}
 @keyframes flash{0%,60%{color:var(--ink);background:var(--pink)}}
 @keyframes shake{20%{rotate:-1.2deg}40%{rotate:1.2deg}60%{rotate:-.8deg}80%{rotate:.8deg}}
 @keyframes beep{50%{opacity:.2}}
@@ -293,6 +296,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .win-logo.poked{animation:poke .5s var(--spring)}
   .win-logo.poked~.belfy-hum{animation:bubble-pop .45s steps(4) backwards}
   .hop{animation:hop .45s steps(4,start)}
+  .nokia svg{animation:nudge .45s steps(4,start) 3s}
+  @media (max-width:47.99rem){.nokia::after{animation:label-fade 1s 8s forwards}}
+  .belfy-hum .hum::before{animation:hum-hint 5s 9s backwards}
   .toy-bin.wobble{animation:wobble .6s ease-in-out}
   .toy-pc.flicker .screen{animation:screen-blink .4s steps(1) 2}
   .eye{animation:blink 6s var(--blink,0s) infinite}
@@ -343,7 +349,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .seal-r{display:none}
   .capsule{display:contents}
   .mountain{grid-area:3 / 1;justify-self:start}
-  .nokia{grid-area:3 / 3;justify-self:end}
+  .nokia{grid-area:3 / 3;justify-self:end;position:relative;inset:auto}
+  .nokia::after{content:"press me: time capsule";position:absolute;right:0;bottom:calc(100% - .25rem);width:max-content;max-width:5rem;padding:.125rem .25rem;border:2px dotted var(--edge);background:var(--white);color:var(--ink);font:500 .75rem/1rem var(--sans);text-align:left;pointer-events:none}
+  .nokia[aria-pressed=true]::after{display:none}
   .win-founder{margin-top:2.25rem}
   .letter{font-size:1rem;line-height:round(1.5em,1px)}
   .letter p{margin-bottom:var(--s2)}
