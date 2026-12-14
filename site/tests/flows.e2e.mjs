@@ -1672,6 +1672,43 @@ for (const w of [320, 390, 768, 1440]) {
   await context.close();
 }
 
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 600 });
+  const page = await context.newPage();
+  const tag = `${w}x${h} the bubble`;
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.goto(base);
+  await page.waitForFunction(() => document.querySelector('.win-logo.rive-on'), null, { timeout: 30000 });
+  const cap = w < 600 ? 28 : 40;
+  const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
+  const [cx, cy] = await centre(page, '.win-logo');
+  const box = await page.locator('.win-logo').boundingBox();
+  const rest = (await read()).shift;
+  const pokes = async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); const at = await read(); await page.mouse.up(); await settled(page); return at; };
+  const left = await pokes(box.x + box.width * 0.12, cy);
+  check(`${tag} a poke at the left edge aims left: x is ${left.px}, the origin sits at ${Math.round(left.origin)}px of ${left.width}px`, left.px < -0.5 && left.origin < left.width / 2);
+  const right = await pokes(box.x + box.width * 0.88, cy);
+  check(`${tag} a poke at the right edge aims right: x is ${right.px}, the origin sits at ${Math.round(right.origin)}px of ${right.width}px`, right.px > 0.5 && right.origin > right.width / 2);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.up();
+  check(`${tag} a quick tap still pokes her`, await page.waitForFunction(() => document.querySelector('.win-logo').classList.contains('poked'), null, { timeout: 2000 }).then(() => true, () => false));
+  await settled(page);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 200, cy + 20, { steps: 8 });
+  const pulled = await read();
+  const away = Math.hypot(pulled.shift[0] - rest[0], pulled.shift[1] - rest[1]);
+  check(`${tag} a 200px drag moves the bubble ${Math.round(away)}px, never past the ${cap}px cap`, away > 10 && away <= cap + 1);
+  await page.mouse.up();
+  const swallowed = await page.evaluate(() => document.querySelector('.win-logo').classList.contains('poked'));
+  check(`${tag} a drag does not count as a click, no poke afterwards`, !swallowed);
+  await page.waitForFunction(() => { const b = document.querySelector('.win-logo'); return b.getAnimations().every((a) => a.playState === 'finished'); });
+  const back = await read();
+  check(`${tag} after release she is back where she started`, Math.hypot(back.shift[0] - rest[0], back.shift[1] - rest[1]) < 0.5, JSON.stringify([back.shift, rest]));
+  await context.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) {

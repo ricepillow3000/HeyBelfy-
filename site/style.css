@@ -95,7 +95,8 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .win-logo[data-mood=curious]~.belfy-hum .hum::before{content:"hm?"}
 .win-logo[data-mood=worried]~.belfy-hum .hum::before{content:"hmm..."}
 .win-logo[data-mood=awake]~.belfy-hum .hum::before{content:"hm-hm!"}
-.win-logo{position:relative;z-index:2;grid-row:1;display:block;width:min(13rem,70%);min-width:2.75rem;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:0 0 0 .5rem var(--indigo);cursor:pointer;touch-action:pan-y}
+.win-logo{position:relative;z-index:2;grid-row:1;display:block;width:min(13rem,70%);min-width:2.75rem;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:0 0 0 .5rem var(--indigo);cursor:pointer;touch-action:none;transform-origin:calc(50% + var(--px,0) * 50%) calc(50% + var(--py,0) * 50%)}
+.win-logo.pulling{scale:.97}
 .rim,.gloss{position:absolute;inset:0;z-index:3;border-radius:50%;pointer-events:none}
 .rim{opacity:.3;box-shadow:inset 0 0 0 .25rem var(--white),inset 0 0 0 .9rem var(--peri)}
 .gloss{opacity:.85;box-shadow:inset .9rem .9rem 0 -.55rem var(--white)}
@@ -103,7 +104,7 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .logo-body{position:relative;display:block;overflow:hidden;aspect-ratio:1;border-radius:50%}
 .logo-body svg,.logo-body canvas{position:absolute;left:0;top:0;display:block;width:100%;max-width:none;height:auto;aspect-ratio:1}
 .logo-body canvas[hidden]{display:none}
-.logo-body canvas{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.logo-body canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .win-logo.rive-on .logo-body>svg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .win-logo.rive-on .logo-body>svg *{animation:none}
 .logo-body svg [fill="#FF9DB8"],.logo-body svg ellipse[rx="12"],.logo-body svg path[stroke="#141C33"]{transform-box:fill-box;transform-origin:center}
@@ -259,7 +260,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .px-icon{flex:none;display:block}
 
 @keyframes enter{from{opacity:0;translate:0 8px}}
-@keyframes poke{20%{rotate:-5deg;scale:1.1 .9}50%{rotate:4deg;scale:.95 1.05}80%{rotate:-2deg}}
+@keyframes poke{20%{rotate:calc(-5deg - var(--px,0) * 5deg);scale:calc(1.1 - var(--px,0) * var(--px,0) * .25) calc(.9 - var(--py,0) * var(--py,0) * .15)}50%{rotate:calc(4deg + var(--px,0) * 4deg);scale:.95 1.05}80%{rotate:-2deg}}
 @keyframes wobble{25%{rotate:-3deg}75%{rotate:3deg}}
 @keyframes puff{from{opacity:1}to{opacity:0;translate:var(--px,0) -3px}}
 @keyframes wave-flag{50%{rotate:5deg}}
@@ -297,6 +298,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .sway .room{animation:sway .6s ease-in-out}
   .ringing .belfy-px{animation:wake 3.6s ease-in-out}
   .ringing .belfy-px img{animation:none}
+  .win-logo{translate:var(--tx,0px) var(--ty,0px);transform:rotate(var(--pa,0rad)) scale(calc(1 + var(--ps,0)) calc(1 - var(--ps,0) / 2)) rotate(calc(var(--pa,0rad) * -1));transition:translate .6s var(--spring),transform .6s var(--spring),scale .2s}
+  .win-logo.pulling{transition:none}
   .win-logo.poked{animation:poke .5s var(--spring)}
   .win-logo.poked~.belfy-hum{animation:bubble-pop .45s steps(4) backwards}
   .hop{animation:hop .45s steps(4,start)}

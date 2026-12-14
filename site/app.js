@@ -293,14 +293,50 @@ const pressing = (e) => e.key === 'Enter' || e.key === ' ';
 const tell = (name) => bubble.dispatchEvent(new CustomEvent(name, { bubbles: true }));
 bubble.addEventListener('pointerenter', () => mark('hover', true));
 bubble.addEventListener('pointerleave', calm);
-bubble.addEventListener('pointerdown', (e) => { if (e.button === 0) mark('down', true); });
-for (const type of ['pointerup', 'pointercancel']) bubble.addEventListener(type, () => mark('down', false));
+const rubber = (d, cap) => cap * Math.tanh(d / cap);
+const grip = { id: null, x: 0, y: 0, dragged: false };
+const vars = (o) => { for (const k in o) bubble.style.setProperty(k, o[k]); };
+const aim = (e) => {
+  const box = bubble.getBoundingClientRect();
+  const at = (v, from, size) => Math.max(-1, Math.min(1, ((v - from) / size) * 2 - 1));
+  vars({ '--px': at(e.clientX, box.left, box.width), '--py': at(e.clientY, box.top, box.height) });
+};
+const reach = (dx, dy) => {
+  const cap = innerWidth < 600 ? 28 : 40;
+  const far = Math.hypot(dx, dy);
+  const give = far ? rubber(far, cap) / far : 0;
+  vars({ '--tx': `${dx * give}px`, '--ty': `${dy * give}px`, '--pa': `${Math.atan2(dy, dx)}rad`, '--ps': rubber(far, cap) / cap * 0.12 });
+};
+const letGo = (e) => {
+  if (e.pointerId !== grip.id) return;
+  grip.id = null;
+  bubble.classList.remove('pulling');
+  vars({ '--tx': '0px', '--ty': '0px', '--ps': 0 });
+  mark('down', false);
+};
+bubble.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || grip.id !== null) return;
+  Object.assign(grip, { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false });
+  bubble.setPointerCapture(e.pointerId);
+  bubble.classList.add('pulling');
+  aim(e);
+  mark('down', true);
+});
+bubble.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== grip.id) return;
+  const [dx, dy] = [e.clientX - grip.x, e.clientY - grip.y];
+  grip.dragged ||= Math.hypot(dx, dy) > 6;
+  reach(dx, dy);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bubble.addEventListener(type, letGo);
 bubble.addEventListener('focus', () => mark('hover', true));
 bubble.addEventListener('blur', calm);
 bubble.addEventListener('keydown', (e) => {
   if (!pressing(e)) return;
   if (e.repeat) e.preventDefault();
   else {
+    grip.dragged = false;
+    vars({ '--px': 0, '--py': 0 });
     mark('down', true);
     tell('belfy-press');
   }
@@ -310,7 +346,13 @@ bubble.addEventListener('keyup', (e) => {
   mark('down', false);
   tell('belfy-let-go');
 });
-bubble.addEventListener('click', () => pulse(bubble, 'poked', 'poke'));
+bubble.addEventListener('click', () => {
+  if (grip.dragged) {
+    grip.dragged = false;
+    return;
+  }
+  pulse(bubble, 'poked', 'poke');
+});
 const scene = document.querySelector('.ring-scene');
 document.querySelector('.ring-btn').addEventListener('click', () => {
   const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
