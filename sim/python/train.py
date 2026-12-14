@@ -1,4 +1,4 @@
-"""Teach Belfy with PPO. Run: python train.py [lesson] [steps]. Saves ../models/belfy_ppo.zip"""
+"""Teach Belfy with PPO. Run: python train.py [lesson] [steps], or python train.py steps. Saves ../models/belfy_ppo.zip"""
 import sys
 from pathlib import Path
 
@@ -23,8 +23,24 @@ def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
     return model
 
 
+def step_count(word):
+    """A whole number above 0, like 300000 or 300_000, else None."""
+    try:
+        steps = int(word)
+    except ValueError:
+        return None
+    return steps if steps > 0 else None
+
+
 if __name__ == "__main__":
-    lesson = next(l for l in LESSONS if l.name == (sys.argv[1] if len(sys.argv) > 1 else "dodge_boxes"))
-    model = train(lesson, steps=int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    args = sys.argv[1:] or ["dodge_boxes"]
+    if step_count(args[0]):
+        args = ["dodge_boxes", *args]
+    lesson = next((l for l in LESSONS if l.name == args[0]), None)
+    steps = step_count(args[1]) if len(args) > 1 else None
+    if lesson is None or (len(args) > 1 and steps is None):
+        sys.exit(f"can't read {' '.join(sys.argv[1:])!r}. Use: python train.py [lesson] [steps], or python train.py steps. "
+                 f"Lessons: {', '.join(l.name for l in LESSONS)}. Steps: a whole number above 0, like 300000")
+    model = train(lesson, steps=steps)
     (SIM / "models").mkdir(exist_ok=True)
     model.save(SIM / "models" / "belfy_ppo")

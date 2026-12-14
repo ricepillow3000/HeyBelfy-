@@ -1,0 +1,64 @@
+"""train.py from the command line: what each kind of argument trains."""
+import runpy
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from lessons import LESSONS
+
+TRAIN = Path(__file__).resolve().parent.parent / "train.py"
+
+
+def run_cli(monkeypatch, *args):
+    """Run train.py as a script with a fake PPO; return (log folder name, steps) it learned."""
+    seen = {}
+
+    class FakePPO:
+        def __init__(self, policy, env, **kw):
+            pass
+
+        def set_logger(self, logger):
+            pass
+
+        def learn(self, steps):
+            seen["steps"] = steps
+
+        def save(self, path):
+            pass
+
+    def fake_configure(folder, formats):
+        seen["log"] = Path(folder).name
+
+    fakes = {
+        "stable_baselines3": {"PPO": FakePPO},
+        "stable_baselines3.common": {},
+        "stable_baselines3.common.env_util": {"make_vec_env": lambda *a, **k: object()},
+        "stable_baselines3.common.logger": {"configure": fake_configure},
+        "stable_baselines3.common.vec_env": {"VecFrameStack": lambda env, n_stack: env},
+    }
+    for name, parts in fakes.items():
+        module = ModuleType(name)
+        module.__dict__.update(parts)
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.setattr(sys, "argv", ["train.py", *args])
+    runpy.run_path(str(TRAIN), run_name="__main__")
+    return seen["log"], seen["steps"]
+
+
+@pytest.mark.parametrize("count, steps", [("12345", 12345), ("12_345", 12345)])
+def test_a_lone_number_is_the_step_count(monkeypatch, count, steps):
+    assert run_cli(monkeypatch, count) == ("dodge_boxes_seed0", steps)
+
+
+def test_a_lesson_and_steps_still_work(monkeypatch):
+    assert run_cli(monkeypatch, "find_bed", "5000") == ("find_bed_seed0", 5000)
+
+
+@pytest.mark.parametrize("args", [["find-bed"], ["find_bed", "0"], ["-5"], ["²"]])
+def test_a_bad_argument_names_the_real_lessons(monkeypatch, args):
+    with pytest.raises(SystemExit) as stop:
+        run_cli(monkeypatch, *args)
+    for lesson in LESSONS:
+        assert lesson.name in str(stop.value)
