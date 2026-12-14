@@ -95,7 +95,6 @@ export const createSound = (Ctx, store) => {
     whoosh: [0.3, (t) => hiss('bandpass', 300, 1400, t, 0.4, 0.4, 0.15, 0.7)],
     yodel: [0.6, (t) => [392, 784, 440, 880, 523].forEach((f, i) => tone('triangle', [[f, 0], [f * 1.02, 0.08]], t + i * 0.09, 0.11, 0.3))],
     jingle: [0.8, (t) => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', [[f, 0], [f, 0.1]], t + i * 0.08, 0.18, 0.3))],
-    ring: [0.8, (t) => [0, 0.08, 0.22, 0.3].forEach((o, i) => tone('square', [[i % 2 ? 1568 : 1318, 0], [i % 2 ? 1568 : 1318, 0.05]], t + o, 0.06, 0.22, 0.004))],
     hum: [0.15, (t) => mm(t, 320, 390, 0.12, 0.28)],
     chime: [1, (t) => {
       tone('sine', [[784, 0], [784, 0.4]], t, 0.45, 0.4, 0.01);
@@ -168,7 +167,6 @@ export const table = [
   ['click', '.ring-btn', 'call'],
   ['click', '.nokia', 'hum'],
   ['click', '.mountain', 'hum'],
-  ['click', '.song', 'ring'],
   ['click', '.belfy-px', 'hum'],
   ...press('.px-seal', 'squeak'),
   ['click', '.toy', 'pick'],

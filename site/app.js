@@ -725,3 +725,31 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   if (document.readyState === 'complete') startRive();
   else addEventListener('load', startRive);
 }
+
+const song = document.querySelector('.song');
+const songBar = document.querySelector('.song-bar');
+let songPlayer;
+let songAsked = false;
+let songBlocked = false;
+song.addEventListener('click', () => {
+  if (songBlocked) return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  if (songPlayer) return songPlayer.togglePlay();
+  if (songAsked) return;
+  songAsked = true;
+  globalThis.onSpotifyIframeApiReady = (api) => {
+    songBar.hidden = false;
+    api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
+      songPlayer = controller;
+      controller.addListener('ready', () => controller.play());
+      controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
+    });
+  };
+  const script = document.createElement('script');
+  script.src = song.dataset.api;
+  script.async = true;
+  script.onerror = () => {
+    songBlocked = true;
+    globalThis.open(song.dataset.page, '_blank', 'noopener');
+  };
+  document.head.append(script);
+});

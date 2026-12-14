@@ -1535,6 +1535,74 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await context.close();
 }
 
+for (const w of [320, 390, 768, 1440]) {
+  const context = await browser.newContext({ viewport: { width: w, height: w < 500 ? 800 : 900 }, reducedMotion: 'no-preference', hasTouch: w < 500 });
+  const page = await context.newPage();
+  const asked = [];
+  const bad = [];
+  page.on('request', (req) => { if (/spotify/i.test(req.url())) asked.push(req.url()); });
+  page.on('pageerror', (e) => bad.push(String(e)));
+  await page.addInitScript(() => { window.violations = []; addEventListener('securitypolicyviolation', (e) => window.violations.push(`${e.violatedDirective} ${e.blockedURI}`)); });
+  await page.route('https://open.spotify.com/embed/iframe-api/v1', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: "document.head.append(Object.assign(document.createElement('script'), { src: 'https://embed-cdn.spotifycdn.com/iframe_api.js' }));" }));
+  await page.route('https://embed-cdn.spotifycdn.com/iframe_api.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: `
+    window.song = { calls: [], paused: true };
+    const heard = {};
+    const say = (name, data) => (heard[name] || []).forEach((fn) => fn({ data }));
+    window.onSpotifyIframeApiReady({ createController(el, opts, done) {
+      window.song.opts = opts;
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'display:block;width:' + opts.width + ';height:' + opts.height + 'px;border:0';
+      el.replaceWith(frame);
+      done({
+        addListener(name, fn) { (heard[name] = heard[name] || []).push(fn); },
+        play() { window.song.calls.push('play'); window.song.paused = false; say('playback_update', { isPaused: false }); },
+        togglePlay() { window.song.calls.push('togglePlay'); window.song.paused = !window.song.paused; say('playback_update', { isPaused: window.song.paused }); },
+      });
+      say('ready');
+    } });
+  ` }));
+  await page.goto(base);
+  await settled(page);
+  const tag = `${w} the profile song`;
+  check(`${tag}: nothing from Spotify is asked for before the tap`, asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify(asked));
+  const pill = await page.locator('.song').evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return { pressed: el.getAttribute('aria-pressed'), bar: document.querySelector('.song-bar')?.hidden }; });
+  check(`${tag}: the pill starts unpressed with the bar hidden`, pill.pressed === 'false' && pill.bar === true, JSON.stringify(pill));
+  await click(page, '.song');
+  const first = await page.waitForFunction(() => window.song?.calls.length === 1, null, { timeout: 5000 }).then(() => true, () => false);
+  check(`${tag}: one tap loads the player and plays`, first && (await page.evaluate(() => window.song.calls.join())) === 'play');
+  const on = await page.evaluate(() => document.querySelector('.song').getAttribute('aria-pressed'));
+  check(`${tag}: the pill says it is playing`, on === 'true', on);
+  const fit = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const bar = r('.song-bar');
+    const frame = document.querySelector('.song-bar iframe').getBoundingClientRect();
+    const others = ['.song', '.founder', '.signature'].map((s) => ({ s, ...r(s).toJSON() }));
+    const row = r('.byline');
+    const hit = others.filter((o) => bar.left < o.right && bar.right > o.left && bar.top < o.bottom && bar.bottom > o.top).map((o) => o.s);
+    return { hit, under: bar.top >= r('.song').bottom, height: Math.round(frame.height), inside: frame.left >= row.left - 1 && frame.right <= row.right + 1, wide: Math.round(frame.width), edge: frame.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth, shown: getComputedStyle(document.querySelector('.song-bar')).visibility === 'visible' && frame.height > 0 };
+  });
+  check(`${tag}: the bar sits under the pill, 80 tall, inside the byline, touching nothing, no sideways scroll`, fit.hit.length === 0 && fit.under && fit.height === 80 && fit.inside && fit.edge && !fit.sideways && fit.shown, JSON.stringify(fit));
+  await click(page, '.song');
+  await page.waitForFunction(() => window.song.calls.length === 2, null, { timeout: 5000 }).catch(() => {});
+  const off = await page.evaluate(() => ({ calls: window.song.calls.join(), pressed: document.querySelector('.song').getAttribute('aria-pressed'), hidden: document.querySelector('.song-bar').hidden }));
+  check(`${tag}: a second tap toggles, the pill lets go, the bar stays`, off.calls === 'play,togglePlay' && off.pressed === 'false' && !off.hidden, JSON.stringify(off));
+  check(`${tag}: only the api script and the script it pulls from Spotify's cdn were asked for, and nothing was blocked`, asked.join() === 'https://open.spotify.com/embed/iframe-api/v1,https://embed-cdn.spotifycdn.com/iframe_api.js' && (await page.evaluate(() => window.violations.length)) === 0 && bad.length === 0, JSON.stringify([asked, bad]));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.route('https://open.spotify.com/embed/iframe-api/v1', (route) => route.abort());
+  await page.goto(base);
+  await settled(page);
+  await centre(page, '.song');
+  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
+  check('1440 the profile song falls back to the track page in a new tab when the script cannot load', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
+  check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('.song-bar').hidden));
+  await context.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) {

@@ -166,6 +166,8 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
 .founder span{display:grid;color:var(--deep)}
 .founder strong{color:var(--ink);font-weight:600}
+.song-bar{flex:1 0 100%}
+.song-bar iframe{display:block;width:100%}
 .signature{align-self:flex-start;margin:.5rem 0 0;color:var(--deep);font-family:var(--mono);font-size:.9375rem;font-weight:500}
 p a,.credits a{padding:.85rem .7rem;margin:0 -.7rem}
 

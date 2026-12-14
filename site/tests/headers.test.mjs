@@ -20,11 +20,13 @@ test('the safety headers are all there with their strict values', () => {
   assert.equal(sent['x-content-type-options'], 'nosniff');
   assert.equal(sent['referrer-policy'], 'strict-origin-when-cross-origin');
   assert.equal(sent['permissions-policy'], 'camera=(), microphone=(), geolocation=()');
+  assert.doesNotMatch(sent['permissions-policy'], /autoplay|encrypted-media/, 'the song player needs both');
 });
 
 test('the content policy only lets the page load its own things, and nothing can frame it or move its base', () => {
   assert.deepEqual(policy['default-src'], ["'self'"]);
-  assert.deepEqual(policy['script-src'], ["'self'", "'wasm-unsafe-eval'"]);
+  assert.deepEqual(policy['script-src'], ["'self'", "'wasm-unsafe-eval'", "'unsafe-eval'", 'https://open.spotify.com', 'https://embed-cdn.spotifycdn.com']);
+  assert.deepEqual(policy['frame-src'], ['https://open.spotify.com']);
   assert.deepEqual(policy['img-src'], ["'self'", 'data:', 'blob:']);
   assert.deepEqual(policy['font-src'], ["'self'"]);
   assert.deepEqual(policy['connect-src'], ["'self'"]);
@@ -32,6 +34,11 @@ test('the content policy only lets the page load its own things, and nothing can
   assert.deepEqual(policy['base-uri'], ["'none'"]);
   assert.deepEqual(policy['form-action'], ["'self'"]);
   assert.deepEqual(policy['frame-ancestors'], ["'none'"]);
+});
+
+test('the whole content policy is pinned: Spotify gets the script and the frame for the profile song, and no other origin gets anything', () => {
+  assert.equal(sent['content-security-policy'], "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  assert.deepEqual(sent['content-security-policy'].match(/https?:\/\/[^\s;]+/g), ['https://open.spotify.com', 'https://embed-cdn.spotifycdn.com', 'https://open.spotify.com']);
 });
 
 test('inline styles are allowed only because the page really has some: a style block in the hero svg and style attributes', () => {
@@ -42,8 +49,13 @@ test('inline styles are allowed only because the page really has some: a style b
   assert.doesNotMatch(js, /setAttribute\(\s*['"]style['"]|insertAdjacentHTML|innerHTML\s*=/);
 });
 
-test('the policy never allows inline or eval script anywhere', () => {
-  assert.doesNotMatch(sent['content-security-policy'], /script-src[^;]*'unsafe-(inline|eval)'/);
+test("eval is allowed only for John's Spotify song player (HB-86): script-src only, never inline script anywhere, and my own scripts never call eval", () => {
+  assert.doesNotMatch(sent['content-security-policy'], /script-src[^;]*('unsafe-inline'|'strict-dynamic'|\*)/);
+  assert.deepEqual(Object.keys(policy).filter((d) => /'unsafe-eval'/.test(policy[d].join(' '))), ['script-src']);
+  assert.deepEqual(Object.keys(policy).filter((d) => d !== 'style-src' && policy[d].includes("'unsafe-inline'")), []);
+  for (const [name, text] of [['app.js', js], ['sound.js', readFileSync(new URL('../sound.js', import.meta.url), 'utf8')]]) {
+    assert.doesNotMatch(text, /\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(|set(Timeout|Interval)\s*\(\s*['\"`]/, `${name} must not run strings as code`);
+  }
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
   assert.doesNotMatch(html, /\son[a-z]+="/);
 });
