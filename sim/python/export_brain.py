@@ -1,7 +1,7 @@
 """Copies Belfy's trained brain into a JSON file Godot can read. Run: python export_brain.py
 Needs ../models/belfy_ppo.zip (python train.py makes it), or name another zip in ../models, like gentle_flying_seed0.zip, then add v2 if it learned the v2 senses. Writes ../godot/brain/belfy_brain.json
 "n_stack" is how many of her last looks the brain sees at once (inputs = look * n_stack).
-"senses" and "look" say what one look holds (v1 is 21 numbers, v2 is 25; a file without them is v1).
+"senses" and "look" say what one look holds (v1 is 21 numbers, v2 is 31; a file without them is v1).
 Each layer is {"w": [out][in] weights, "b": biases, "act": "tanh" or "none"}.
 """
 import json

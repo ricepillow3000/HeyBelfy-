@@ -29,8 +29,8 @@ def test_the_step_cap_grows_with_the_room():
     big = BlankRoomEnv(n_boxes=0, room_sizes=True, held_out=True)
     seed = next(s for s in range(1000, 1100) if (big.reset(seed=s), big.room[0] >= 5.5 and big.room[1] >= 4.5)[1])
     w, h = big.room
-    assert idle_trip_length(big, seed) == round(400 * np.hypot(w, h) / SQUARE)
-    assert idle_trip_length(BlankRoomEnv(n_boxes=0), 0) == 400
+    assert idle_trip_length(big, seed) == round(400 * (0.5 / 0.3) * np.hypot(w, h) / SQUARE)
+    assert idle_trip_length(BlankRoomEnv(n_boxes=0), 0) == 667
 
 
 def test_the_exam_counts_steps_in_4_by_4_terms():

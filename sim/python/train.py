@@ -8,12 +8,19 @@ from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import VecFrameStack
 
-from belfy_env import BlankRoomEnv
+from belfy_env import LOOK, RESERVED, BlankRoomEnv
 from gate import MODELS
 from lessons import LESSONS, refusal
 
 SIM = Path(__file__).resolve().parent.parent
 torch.set_num_threads(1)
+
+
+def zero_reserved(model, stack):
+    """Zero the first-layer weights that read reserved slots, in every stacked look, in both nets."""
+    cols = [k * LOOK["v2"] + i for k in range(stack) for i in sorted(RESERVED)]
+    for net in (model.policy.mlp_extractor.policy_net, model.policy.mlp_extractor.value_net):
+        net[0].weight.data[:, cols] = 0.0
 
 
 def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
@@ -24,6 +31,8 @@ def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
         model = PPO.load(MODELS / f"{lesson.start_from}_seed{seed}.zip", env=env, device="cpu", ent_coef=lesson.ent_coef)
     else:
         model = PPO("MlpPolicy", env, seed=seed, device="cpu", n_steps=256, batch_size=512, ent_coef=lesson.ent_coef, verbose=verbose)
+        if lesson.env_kwargs.get("senses") == "v2":
+            zero_reserved(model, lesson.stack)
     model.set_logger(configure(str(log_dir or SIM / "runs" / f"{lesson.name}_seed{seed}"), ["stdout", "csv"] if verbose else ["csv"]))
     model.learn(steps or lesson.train_steps)
     return model

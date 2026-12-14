@@ -19,7 +19,7 @@ RANDOM_OBS = 50
 ROOM_SEEDS = [11, 23, 29, 55]
 ROOM_CASES = 8
 LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
-SQUEEZE = ([0.6, 2.9], 0.785398, [(E.FORWARD, 100)])  # start, heading, actions: flies into that tight spot
+SQUEEZE = ([0.35, 3.0], -1.3, [(E.FORWARD, 100)])
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
 
 
@@ -36,8 +36,11 @@ class _Env(E.BlankRoomEnv):
         return squeezed
 
 
-def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1"):
+def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1", memory=None):
     env = _Env(senses=senses)
+    if memory:
+        env.nest_seen_at = None if memory["pos"] is None else np.array(memory["pos"])
+        env.nest_since = memory["since"]
     env.room = np.array(room)
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
@@ -57,9 +60,17 @@ def _first_look(brain, obs):
     return np.concatenate([np.zeros(len(obs) * (brain.get("n_stack", 1) - 1)), obs])
 
 
+def _memory(rng, room):
+    """A made-up nest memory for one look: never seen one time in three, else a spot in the room and how long ago."""
+    if rng.integers(3) == 0:
+        return {"pos": None, "since": 0.0}
+    return {"pos": _r(rng.uniform(0.2, room - 0.2)), "since": float(np.round(rng.uniform(0, 70), 1))}
+
+
 def _cases():
     brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))  # so these actions go stale when the brain changes
     rng = np.random.default_rng(59)
+    memory_rng = np.random.default_rng(67)
     cases = []
     for i in range(CASES):
         env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
@@ -75,7 +86,8 @@ def _cases():
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2")._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
+        memory = _memory(memory_rng, np.array([E.ROOM, E.ROOM]))
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory)._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
     return cases
 
 
@@ -111,6 +123,7 @@ def _rollouts(boxes):
 def _rooms():
     """Rooms of other sizes from the same seeds the env makes, each with its boxes, nest and a few looks Godot must reproduce."""
     rng = np.random.default_rng(61)
+    memory_rng = np.random.default_rng(68)
     out = []
     for seed in ROOM_SEEDS:
         env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES, room_sizes=True)
@@ -128,8 +141,25 @@ def _rooms():
             vel = rng.uniform(-0.35, 0.35, size=2)
             pos, heading, vel = _r(pos), float(_r(heading)), _r(vel)
             obs = _env(pos, heading, vel, goal, boxes, size)._obs()
-            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, size, "v2")._obs())})
+            memory = _memory(memory_rng, np.array(size))
+            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "memory": memory, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, size, "v2", memory)._obs())})
         out.append({"seed": seed, "size": size, "layout": _r(boxes), "nest": _r(goal), "cases": cases})
+    return out
+
+
+def _los_cases():
+    """Hand-placed v2 looks for the line of sight: a box beyond the nest, one behind her, and one in the way with and without a memory."""
+    wall = [[1.8, 1.0, 2.2, 3.0]]
+    specs = [
+        ([2.0, 2.0], [[2.5, 1.5, 3.0, 2.5]], {"pos": None, "since": 0.0}),
+        ([2.0, 2.0], [[0.2, 1.5, 0.6, 2.5]], {"pos": [3.0, 3.0], "since": 5.0}),
+        ([3.0, 2.0], wall, {"pos": [3.0, 2.2], "since": 12.5}),
+        ([3.0, 2.0], wall, {"pos": None, "since": 0.0}),
+    ]
+    out = []
+    for goal, boxes, memory in specs:
+        pos, heading, vel = [1.0, 2.0], 0.4, [0.1, -0.05]
+        out.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory)._obs())})
     return out
 
 
@@ -173,7 +203,7 @@ def _stack():
 
 def build():
     layout = room_layout()
-    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms()}
+    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
 
 
 if __name__ == "__main__":
