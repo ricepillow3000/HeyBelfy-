@@ -24,3 +24,22 @@ python -m pip install ziglang==0.17.1
 ```
 
 Then, from this folder: `python -m pytest -q -s`. It records 2,000 looks from validation rooms (seeds 2000 to 2199) with a small test brain (2,048 steps of training) and checks that the float C brain picks the same move as SB3 every time. It prints how often the int8 brain agrees. CI does not run this folder.
+
+## Check a trained brain
+
+From the repo root:
+
+```
+python sim/chip/check_brain.py <brain.zip> [lesson]
+```
+
+The lesson is the name before `_seed` in the zip name (`dodge_boxes_seed0.zip` is `dodge_boxes`), unless you pass one. It uses validation rooms 2000 to 2199 only, never the exam rooms, and 10 looks per room.
+
+It prints how many moves match SB3 for the float and the int8 brain, the worst score gaps, and the flash and RAM bytes of each. It exits 0 only if all four rules pass:
+
+- the float brain picks the same move as SB3 on every look
+- the float scores are within 1e-5 of numpy
+- the int8 scores are within 1e-4 of its own numpy math
+- the int8 brain picks the same move as SB3 on at least 99% of looks
+
+Otherwise it says which rule failed and exits 1.
