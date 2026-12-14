@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from gymnasium import spaces
 
 import gate
 from belfy_env import BlankRoomEnv, IDLE
@@ -9,6 +10,8 @@ SQUARE = np.hypot(4, 4)
 
 
 class Idle:
+    observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
+
     def predict(self, obs, deterministic=True):
         return IDLE, None
 
@@ -23,7 +26,7 @@ def idle_trip_length(env, seed):
 
 
 def test_the_step_cap_grows_with_the_room():
-    big = BlankRoomEnv(n_boxes=0, room_sizes=True)
+    big = BlankRoomEnv(n_boxes=0, room_sizes=True, held_out=True)
     seed = next(s for s in range(1000, 1100) if (big.reset(seed=s), big.room[0] >= 5.5 and big.room[1] >= 4.5)[1])
     w, h = big.room
     assert idle_trip_length(big, seed) == round(400 * np.hypot(w, h) / SQUARE)
@@ -32,7 +35,7 @@ def test_the_step_cap_grows_with_the_room():
 
 def test_the_exam_counts_steps_in_4_by_4_terms():
     lesson = Lesson("mixed", n_boxes=0, train_steps=1, min_success=0.0, max_hits=1.0, max_steps=1000.0, env_kwargs={"room_sizes": True})
-    env = BlankRoomEnv(n_boxes=0, room_sizes=True)
+    env = BlankRoomEnv(n_boxes=0, room_sizes=True, held_out=True)
     raw, scaled = [], []
     for seed in range(1000, 1100):
         steps = gate.run_episode(env, lambda obs: IDLE, seed)[2]
