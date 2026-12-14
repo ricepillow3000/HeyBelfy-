@@ -34,6 +34,7 @@ EXAM_SEEDS = range(1000, 1100)
 VALIDATION_SEEDS = range(2000, 2200)
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 ZONE_GAP = 0.3
+APART = 1.5
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
@@ -220,14 +221,17 @@ def _person_slots(sin, cos, meters):
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
 
-    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False):
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False, homes=None):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
         room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
         senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 31 numbers a look (see V2_SLOTS).
-        held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see."""
+        held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see.
+        homes is a list of layouts {"seed", "size", "boxes", "nest"}: each reset picks one and starts her on a random
+        cell at least APART meters of walking from the nest. A layout keeps its path map under "map", built once."""
         super().__init__()
         self.held_out = held_out
+        self.homes = homes
         self.senses = senses
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK[senses],), dtype=np.float32)
         self.n_boxes = n_boxes
@@ -241,25 +245,47 @@ class BlankRoomEnv(gym.Env):
         self.person = (0.0, 0.0, 0.0)
 
     def reset(self, seed=None, options=None):
-        if not self.held_out and (seed in EXAM_SEEDS or seed in VALIDATION_SEEDS):
-            raise ValueError(f"seed {seed} is a held out room (exam {EXAM_SEEDS.start}-{EXAM_SEEDS.stop - 1}, validation {VALIDATION_SEEDS.start}-{VALIDATION_SEEDS.stop - 1}): training must never see it")
+        self._refuse_held_out(seed)
         super().reset(seed=seed)
         rng = self.np_random
-        if self.room_sizes:
-            self.room = np.array([rng.integers(60, 121), rng.integers(60, 101)]) / 20
-        self.pos = rng.uniform(0.5, self.room - 0.5, size=2)
-        self.goal = rng.uniform(0.5, self.room - 0.5, size=2)
-        self.boxes = self._place_boxes(rng)
+        if self.homes:
+            self._enter_home(rng)
+        else:
+            if self.room_sizes:
+                self.room = np.array([rng.integers(60, 121), rng.integers(60, 101)]) / 20
+            self.pos = rng.uniform(0.5, self.room - 0.5, size=2)
+            self.goal = rng.uniform(0.5, self.room - 0.5, size=2)
+            self.boxes = self._place_boxes(rng)
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.max_steps = round(MAX_STEPS * BAR_SPEED / MAX_SPEED * room_scale(self.room))
-        if self.path_progress:
+        if self.path_progress and not self.homes:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
         self._remember_nest()
         return self._obs(), {}
+
+    def _refuse_held_out(self, seed):
+        """Training never sees an exam or validation room, by seed or by home."""
+        if not self.held_out and (seed in EXAM_SEEDS or seed in VALIDATION_SEEDS):
+            raise ValueError(f"seed {seed} is a held out room (exam {EXAM_SEEDS.start}-{EXAM_SEEDS.stop - 1}, validation {VALIDATION_SEEDS.start}-{VALIDATION_SEEDS.stop - 1}): training must never see it")
+
+    def _enter_home(self, rng):
+        """Pick a home and start her on a random reachable cell, APART or more of walking from its nest."""
+        home = self.homes[rng.integers(len(self.homes))]
+        self._refuse_held_out(home["seed"])
+        room, goal = np.array(home["size"], dtype=float), np.array(home["nest"], dtype=float)
+        boxes = np.asarray(home["boxes"], dtype=float).reshape(-1, 4)
+        if "map" not in home:
+            home["map"] = path_distance_map(goal, boxes, room)
+        d, rep = home["map"]
+        cells = np.argwhere(np.isfinite(d) & (d >= APART))
+        if not len(cells):
+            raise ValueError(f"home {home['seed']} has no spot {APART} m of walking from its nest")
+        self.room, self.goal, self.boxes, self._dmap = room, goal, boxes, home["map"]
+        self.pos = rep[tuple(cells[rng.integers(len(cells))])].copy()
 
     def _goal_distance(self):
         """How far she is from the nest for the progress reward: the walk around boxes, or the straight line."""
