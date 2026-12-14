@@ -98,6 +98,19 @@ def _clear(p, q, boxes):
     return ok
 
 
+def _clear_many(p, q, boxes, valid):
+    """_clear for many segments, only where valid: ones well away from every box and wall skip the full test."""
+    r = RADIUS - TOUCH + 1e-6
+    lo, hi = np.minimum(p, q), np.maximum(p, q)
+    far = ((lo >= r) & (hi <= ROOM - r)).all(-1)
+    for x0, y0, x1, y1 in boxes:
+        far &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
+    ok = far & valid
+    todo = valid & ~far
+    ok[todo] = _clear(p[todo], q[todo], boxes)
+    return ok
+
+
 def _cell_reps(boxes):
     """For every grid cell, the candidate crossing point in its square nearest its middle that she can stand on."""
     h, n = _STEP / 2, len(GRID)
@@ -149,20 +162,21 @@ def path_distance_map(goal, boxes):
     rep, free = _cell_reps(boxes)
     n = len(GRID)
     to_goal = np.hypot(*(rep - goal).transpose(2, 0, 1))
-    d = np.where(free & (to_goal < 2 * _STEP) & _clear(rep, np.asarray(goal, dtype=float), boxes), to_goal, np.inf)
+    near = free & (to_goal < 2 * _STEP)
+    d = np.full((n, n), np.inf)
+    d[near] = np.where(_clear(rep[near], np.asarray(goal, dtype=float), boxes), to_goal[near], np.inf)
     links = []
     for di, dj in _MOVES:
         src = (slice(max(-di, 0), n - max(di, 0)), slice(max(-dj, 0), n - max(dj, 0)))
         dst = (slice(max(di, 0), n - max(-di, 0)), slice(max(dj, 0), n - max(-dj, 0)))
         step = np.hypot(*(rep[dst] - rep[src]).transpose(2, 0, 1))
-        links.append((src, dst, np.where(free[src] & free[dst] & _clear(rep[src], rep[dst], boxes), step, np.inf)))
+        links.append((src, dst, np.where(_clear_many(rep[src], rep[dst], boxes, free[src] & free[dst]), step, np.inf)))
     while True:
-        new = d.copy()
+        before = d.copy()
         for src, dst, cost in links:
-            new[dst] = np.minimum(new[dst], d[src] + cost)
-        if np.array_equal(new, d):
+            np.minimum(d[dst], d[src] + cost, out=d[dst])
+        if np.array_equal(before, d):
             return d, rep
-        d = new
 
 
 class BlankRoomEnv(gym.Env):
