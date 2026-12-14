@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
+import belfy_env
 from belfy_env import BlankRoomEnv, FEELER_RANGE, FORWARD, IDLE, LEFT, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
 
 
@@ -86,10 +87,10 @@ def test_speed_never_exceeds_the_cap():
     assert np.linalg.norm(env.vel) <= MAX_SPEED + 1e-9
 
 
-def test_episode_stops_after_400_steps():
+def test_episode_stops_after_667_steps():
     env = make()
     env.goal = np.array([3.9, 3.9])
-    for _ in range(400):
+    for _ in range(667):
         _, _, terminated, truncated, _ = env.step(IDLE)
         if terminated or truncated:
             break
@@ -163,9 +164,10 @@ def test_obs_has_feelers_and_default_room_has_no_boxes():
 
 
 def overlaps(env):
-    return any(env._gap(b, env.pos) < RADIUS - 1e-9 for b in env.boxes)
+    return any(env._gap(b, env.pos) < belfy_env.RADIUS - 1e-9 for b in env.boxes)
 
 
+@pytest.mark.usefixtures("old_body")
 def test_she_never_overlaps_a_box_in_a_gap_too_narrow_for_her():
     env = boxed()
     env.boxes = np.array([[1.5, 1.0, 2.1, 2.6], [2.37, 1.0, 2.97, 2.6]])  # 0.27 m gap
@@ -178,6 +180,7 @@ def test_she_never_overlaps_a_box_in_a_gap_too_narrow_for_her():
         assert not overlaps(env)
 
 
+@pytest.mark.usefixtures("old_body")
 def test_two_boxes_close_together_cannot_trap_her_inside_one():
     env = boxed()
     env.boxes = np.array([[2.547, 0.214, 3.134, 0.843], [3.408, 0.998, 3.899, 1.658]])
@@ -189,6 +192,7 @@ def test_two_boxes_close_together_cannot_trap_her_inside_one():
     assert not overlaps(env)
 
 
+@pytest.mark.usefixtures("old_body")
 def test_a_near_miss_past_a_box_corner_is_not_a_hit():
     env = boxed()
     env.boxes = np.array([[2.0, 2.0, 2.6, 2.6]])
@@ -268,17 +272,20 @@ def wall_between(**kwargs):
     return env
 
 
+@pytest.mark.usefixtures("old_body")
 def test_path_progress_pays_for_going_around_a_box():
     straight = wall_between().step(IDLE)[1]
     around = wall_between(path_progress=True).step(IDLE)[1]
     assert straight < 0 < around, "gliding up toward the open end of the box is progress when the reward counts the walk around it"
 
 
+@pytest.mark.usefixtures("old_body")
 def test_path_distance_is_the_walk_around_the_box_not_the_straight_line():
     env = wall_between(path_progress=True)
     assert env._goal_distance() > 2.5, "the straight line is 1.0 but the walk over the top is much longer"
 
 
+@pytest.mark.usefixtures("old_body")
 def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off():
     def reward(vx):
         env = wall_between(zone_k=1.5)
@@ -304,6 +311,7 @@ def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it()
     assert jumps.max() <= step + cell + 1e-9, f"one {step} m step moved the path distance by {jumps.max():.2f} m (a legal step can change it by about one step plus one grid cell)"
 
 
+@pytest.mark.usefixtures("old_body")
 def test_a_gap_too_narrow_for_her_is_not_a_shortcut_in_the_path_distance():
     from belfy_env import path_distance_map
     env = BlankRoomEnv(path_progress=True)
@@ -323,10 +331,18 @@ def path_env(boxes, goal):
     return env
 
 
+@pytest.mark.usefixtures("old_body")
 def test_a_corner_gap_too_narrow_for_her_is_not_a_diagonal_shortcut():
     env = path_env([[1, 1, 1.6, 1.6], [1.805, 1.805, 2.405, 2.405]], [2.6, 1])
     env.pos = np.array([1.2, 2.6])
     assert env._goal_distance() >= 2.8, f"the corner gap is 0.29 m, she is 0.30 m wide, but the path distance was {env._goal_distance():.2f} m (the real walk is about 2.89)"
+
+
+@pytest.mark.parametrize("gap, blocked", [(0.58, True), (0.62, False)])
+def test_a_gap_just_under_her_0_60_m_width_is_no_shortcut_and_one_just_over_is(gap, blocked):
+    env = path_env([[1.8, 1.0, 2.2, 2.0 - gap / 2], [1.8, 2.0 + gap / 2, 2.2, 3.0]], [3.3, 2.0])
+    env.pos = np.array([1.0, 2.0])
+    assert (env._goal_distance() > 3.0) == blocked, f"a {gap} m gap against her 0.60 m width: path distance {env._goal_distance():.2f} m (straight through is 2.3)"
 
 
 def test_path_distance_has_no_jump_inside_a_thin_lane_between_two_boxes():
@@ -340,6 +356,7 @@ def test_path_distance_has_no_jump_inside_a_thin_lane_between_two_boxes():
     assert all(d >= 3.3 - x - 1e-9 for x, d in zip(xs, dists)), "the path distance can never be shorter than the straight line"
 
 
+@pytest.mark.usefixtures("old_body")
 @pytest.mark.parametrize("gap", [0.2899, 0.2956, 0.2991])
 def test_no_corner_gap_under_her_width_is_a_shortcut(gap):
     o = gap / np.sqrt(2)
@@ -348,6 +365,7 @@ def test_no_corner_gap_under_her_width_is_a_shortcut(gap):
     assert env._goal_distance() >= 2.8, f"a {gap} m corner gap is under her 0.30 m width but the path distance was {env._goal_distance():.2f} m"
 
 
+@pytest.mark.usefixtures("old_body")
 def test_the_path_map_keeps_its_exact_distances():
     from belfy_env import path_distance_map
     expected = {

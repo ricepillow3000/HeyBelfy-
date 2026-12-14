@@ -18,7 +18,7 @@ class Steer:
         ahead, left, dist = obs[6], obs[7], obs[12] * 4
         if abs(left) > 0.1 or ahead < 0:
             return (LEFT if left >= 0 else RIGHT), None
-        return (FORWARD if dist > 0.6 else IDLE), None
+        return (FORWARD if dist > 0.3 else IDLE), None
 
 
 def test_the_exam_builds_its_room_with_every_env_kwarg_of_the_lesson():

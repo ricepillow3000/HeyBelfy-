@@ -1,12 +1,13 @@
 extends SceneTree
-# Level 2 checks: the numbers Belfy senses (21 in v1, 25 in v2) and her box push-out must match Python (../../python/make_fixtures.py).
+# Level 2 checks: the numbers Belfy senses (21 in v1, 31 in v2) and her box push-out must match Python (../../python/make_fixtures.py).
 # Run: godot --headless --path sim/godot -s res://tests/test_obs.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const TOLERANCE := 0.0001
 const HUD_BOTTOM := 0.13
+const RESERVED := [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
-const EXPECTED_CHECKS := 18
+const EXPECTED_CHECKS := 22
 var fails := 0
 var checks := 0
 
@@ -24,7 +25,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/obs_cases.json"))
-	if not (fixture is Dictionary and fixture.has_all(["layout", "cases", "rollouts", "rooms"])):
+	if not (fixture is Dictionary and fixture.has_all(["layout", "cases", "rollouts", "rooms", "los"])):
 		check(false, "fixtures/obs_cases.json is missing or broken, run make_fixtures.py in sim/python")
 		quit(1)
 		return
@@ -40,14 +41,25 @@ func _run() -> void:
 
 	var worst_v2 := 0.0
 	var v2_cases := 0
+	var reserved_zero := true
 	for c in fixture.cases:
-		worst_v2 = maxf(worst_v2, _gap(BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2"), c.obs_v2))
+		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since)
+		worst_v2 = maxf(worst_v2, _gap(obs, c.obs_v2))
+		reserved_zero = reserved_zero and _reserved_zero(obs)
+		v2_cases += 1
+	for c in fixture.los:
+		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since)
+		worst_v2 = maxf(worst_v2, _gap(obs, c.obs_v2))
+		reserved_zero = reserved_zero and _reserved_zero(obs)
 		v2_cases += 1
 	for room in fixture.rooms:
 		for c in room.cases:
-			worst_v2 = maxf(worst_v2, _gap(BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), room.layout, _v(room.size), "v2"), c.obs_v2))
+			var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), room.layout, _v(room.size), "v2", _seen_at(c.memory), c.memory.since)
+			worst_v2 = maxf(worst_v2, _gap(obs, c.obs_v2))
+			reserved_zero = reserved_zero and _reserved_zero(obs)
 			v2_cases += 1
-	check(v2_cases > 0 and worst_v2 < TOLERANCE, "all %d v2 cases (25 numbers each) match Python, worst gap %.6f" % [v2_cases, worst_v2])
+	check(v2_cases > 0 and worst_v2 < TOLERANCE, "all %d v2 cases (31 numbers each) match Python, worst gap %.6f" % [v2_cases, worst_v2])
+	check(reserved_zero, "Godot gives exactly 0 for every reserved slot in all v2 cases")
 
 	var worst_room := 0.0
 	var room_cases := 0
@@ -85,6 +97,22 @@ func _gap(obs: PackedFloat32Array, want: Array) -> float:
 	for i in want.size():
 		worst = maxf(worst, absf(obs[i] - want[i]))
 	return worst
+
+
+func _ticks(main: Node3D, n: int) -> void:
+	for _i in n * roundi(main.BRAIN_DT * Engine.physics_ticks_per_second):
+		main._physics_process(0.0)
+
+
+func _seen_at(memory: Dictionary):
+	return null if memory.pos == null else _v(memory.pos)
+
+
+func _reserved_zero(obs: PackedFloat32Array) -> bool:
+	for i in RESERVED:
+		if obs[i] != 0.0:
+			return false
+	return true
 
 
 func _zeros(n: int) -> Array:
@@ -135,14 +163,39 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 
 	var v2_path := "user://belfy_test_v2_brain.json"
 	var file := FileAccess.open(v2_path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"inputs": 100, "n_stack": 4, "senses": "v2", "look": 25, "layers": [{"w": range(5).map(func(_k): return _zeros(100)), "b": _zeros(5), "act": "none"}]}))
+	file.store_string(JSON.stringify({"inputs": 124, "n_stack": 4, "senses": "v2", "look": 31, "layers": [{"w": range(5).map(func(_k): return _zeros(124)), "b": _zeros(5), "act": "none"}]}))
 	file.close()
 	check(main.brain.load(v2_path), "a v2 brain loads in the real scene")
 	main.brain_on = true
 	main.brain_frames = 0
 	main._physics_process(0.0)
 	var want := BelfyObs.compute(main.belfy.pos, main.belfy.heading, main.belfy.vel, main._goal_pos(), main.belfy.boxes, main.belfy.room, "v2")
-	check(_gap(main.brain._looks.slice(75), Array(want)) < TOLERANCE, "the scene gives a v2 brain its v2 look")
+	check(_gap(main.brain._looks.slice(93), Array(want)) < TOLERANCE, "the scene gives a v2 brain its v2 look")
+	main.belfy.boxes = []
+	main.belfy.pos = Vector2(1.0, 2.0)
+	main.belfy.heading = 0.0
+	main.belfy.vel = Vector2.ZERO
+	main.goal.position = Vector3(3.0, 0.01, -2.0)
+	main.nest_seen_at = null
+	main.brain_frames = 0
+	main._physics_process(0.0)
+	main.belfy.boxes = [[1.8, 1.0, 2.2, 3.0]]
+	_ticks(main, 2)
+	var seen_look: PackedFloat32Array = main.brain._looks.slice(93)
+	check(absf(seen_look[25]) < TOLERANCE and absf(seen_look[26] - 1.0) < TOLERANCE and absf(seen_look[27] - 2 * main.BRAIN_DT / 60.0) < TOLERANCE, "with a box in the way, the scene's brain remembers the nest ahead and counts 2 ticks since it was seen")
+	main._new_goal()
+	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]]
+	main.brain_frames = 0
+	main._physics_process(0.0)
+	check(_gap(main.brain._looks.slice(93 + 25, 93 + 28), [0.0, 0.0, 1.0]) < TOLERANCE, "a new nest wipes the nest memory")
+	main.nest_seen_at = Vector2(3.0, 2.0)
+	for _i in 2:
+		var key := InputEventKey.new()
+		key.keycode = KEY_B
+		key.pressed = true
+		main._unhandled_key_input(key)
+	main._physics_process(0.0)
+	check(main.brain_on and _gap(main.brain._looks.slice(93 + 25, 93 + 28), [0.0, 0.0, 1.0]) < TOLERANCE, "switching the brain off and on wipes the nest memory")
 	DirAccess.remove_absolute(v2_path)
 	main.brain_on = false
 	main.brain.load(main.BRAIN_PATH)

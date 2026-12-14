@@ -9,20 +9,27 @@ import numpy as np
 from gymnasium import spaces
 
 ROOM = 4.0  # meters, the room is a square from (0, 0) to (4, 4)
-RADIUS = 0.15  # Belfy is a circle this big
-MAX_SPEED = 0.5  # m/s, SAFETY: hard cap
+RADIUS = 0.30
+MAX_SPEED = 0.3
+BAR_SPEED = 0.5
 DT = 0.1  # seconds per step
 THRUST = 0.6  # m/s^2 pushed by her fins
 DRAG = 1.0  # 1/s, air resistance: she glides and slowly stops
 TURN_RATE = 2.0  # rad/s
 GOAL_RADIUS = 0.25  # how close counts as "at the nest"
-GENTLE_SPEED = 0.2  # and she must be slower than this (a soft landing)
+GENTLE_SPEED = 0.12
 MAX_STEPS = 400
 LEVEL2_BOXES = 3  # how many boxes the Level 2 room has
 BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
-LOOK = {"v1": 21, "v2": 25}
+V2_SLOTS = ["heading_sin", "heading_cos", "speed_ahead", "speed_left", "nest_ahead", "nest_left", "nest_distance",
+            *[f"feeler_{k}" for k in range(8)], "bump", "battery_drain",
+            "happy", "sad", "neutral", "no_face", "facing", "looking_away", "waving", "gone",
+            "memory_sin", "memory_cos", "since_seen", "person_sin", "person_cos", "person_closeness"]
+LOOK = {"v1": 21, "v2": len(V2_SLOTS)}
+RESERVED = set(range(15, 25)) | {28, 29, 30}
+MEMORY_SECONDS = 60.0
 EXAM_SEEDS = range(1000, 1100)
 VALIDATION_SEEDS = range(2000, 2200)
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
@@ -193,6 +200,23 @@ def room_scale(room):
     return np.hypot(*room) / np.hypot(ROOM, ROOM)
 
 
+def _blocked(pos, goal, boxes):
+    """True when a box crosses the straight line from her centre to the nest centre."""
+    d = goal - pos
+    d = np.where(np.abs(d) < 1e-12, 1e-12, d)
+    t1, t2 = (boxes[:, :2] - pos) / d, (boxes[:, 2:] - pos) / d
+    near = np.minimum(t1, t2).max(axis=1)
+    far = np.maximum(t1, t2).min(axis=1)
+    return bool(((near <= far) & (far >= 0) & (near <= 1)).any())
+
+
+def _person_slots(sin, cos, meters):
+    """Person bearing and closeness; all zeros means gone, and gone is closeness 0, not 1."""
+    if not (sin or cos):
+        return [0.0, 0.0, 0.0]
+    return [sin, cos, 1.0 - min(meters / FEELER_RANGE, 1.0)]
+
+
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
 
@@ -200,7 +224,7 @@ class BlankRoomEnv(gym.Env):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
         room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
-        senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 25 numbers a look (see LOOK).
+        senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 31 numbers a look (see V2_SLOTS).
         held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see."""
         super().__init__()
         self.held_out = held_out
@@ -213,6 +237,8 @@ class BlankRoomEnv(gym.Env):
         self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
         self.boxes = np.zeros((0, 4))
         self._last = None
+        self.nest_seen_at, self.nest_since = None, 0.0
+        self.person = (0.0, 0.0, 0.0)
 
     def reset(self, seed=None, options=None):
         if not self.held_out and (seed in EXAM_SEEDS or seed in VALIDATION_SEEDS):
@@ -228,9 +254,11 @@ class BlankRoomEnv(gym.Env):
         self.vel = np.zeros(2)
         self.steps = 0
         self._last = None
-        self.max_steps = round(MAX_STEPS * room_scale(self.room))
+        self.nest_seen_at, self.nest_since = None, 0.0
+        self.max_steps = round(MAX_STEPS * BAR_SPEED / MAX_SPEED * room_scale(self.room))
         if self.path_progress:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
+        self._remember_nest()
         return self._obs(), {}
 
     def _goal_distance(self):
@@ -289,6 +317,7 @@ class BlankRoomEnv(gym.Env):
         after = np.linalg.norm(self.goal - self.pos)
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
         self.steps += 1
+        self._remember_nest()
 
         distance = self._goal_distance()
         self._last = self._distance_key(), distance
@@ -366,6 +395,15 @@ class BlankRoomEnv(gym.Env):
                 dist = np.where((near <= far) & (far >= 0) & (near >= 0), np.minimum(dist, near), dist)
         return dist / FEELER_RANGE
 
+    def _remember_nest(self):
+        """V2 only: note where the nest was when she last saw it, and how long ago."""
+        if self.senses != "v2":
+            return
+        if not _blocked(self.pos, self.goal, self.boxes):
+            self.nest_seen_at, self.nest_since = self.goal.copy(), 0.0
+        elif self.nest_seen_at is not None:
+            self.nest_since += DT
+
     @staticmethod
     def _cap(vel):
         speed = np.linalg.norm(vel)
@@ -383,7 +421,16 @@ class BlankRoomEnv(gym.Env):
         dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
         unit = to_goal / dist if dist > 1e-9 else np.zeros(2)
         if self.senses == "v2":
-            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, unit, [min(dist / FEELER_RANGE, 1.0)], self._feelers(), np.zeros(LOOK["v2"] - 15)])
+            seen = not _blocked(self.pos, self.goal, self.boxes)
+            nest = [*unit, min(dist / FEELER_RANGE, 1.0)] if seen else [0.0, 0.0, 1.0]
+            remembered, since = (self.goal, 0.0) if seen else (self.nest_seen_at, self.nest_since)
+            bearing, ago = [0.0, 0.0], 1.0
+            if remembered is not None:
+                ahead, left = to_body(remembered - self.pos)
+                length = np.hypot(ahead, left)
+                bearing = [left / length, ahead / length] if length > 1e-9 else bearing
+                ago = min(since / MEMORY_SECONDS, 1.0)
+            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), np.zeros(10), bearing, [ago], _person_slots(*self.person)])
             return np.clip(obs, -1, 1).astype(np.float32)
         obs = np.concatenate([
             self.pos / self.room * 2 - 1,
