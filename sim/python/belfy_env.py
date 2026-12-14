@@ -27,8 +27,6 @@ ZONE_GAP = 0.3
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
-GRID = np.linspace(0, ROOM, 81)  # 0.05 m steps, used to check she can reach the nest
-
 
 def _axes(room):
     """The grid along each wall of a room, 0.05 m apart."""
@@ -74,7 +72,7 @@ def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
     return True
 
 
-_STEP = GRID[1] - GRID[0]
+_STEP = ROOM / 80
 _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
