@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-from stable_baselines3.common.env_util import make_vec_env
 
 import belfy_env
 from belfy_env import APART, RADIUS, BlankRoomEnv
@@ -94,6 +93,7 @@ def test_a_home_with_no_far_spot_is_refused_before_anything_changes():
 
 def test_training_envs_share_one_pool(monkeypatch):
     builds = count_builds(monkeypatch)
+    make_vec_env = pytest.importorskip("stable_baselines3.common.env_util", reason="CI has no training library").make_vec_env
     pool = layouts()
     vec = make_vec_env(BlankRoomEnv, n_envs=2, seed=0, env_kwargs={"homes": pool, "path_progress": True})
     vec.reset()
