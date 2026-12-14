@@ -3,12 +3,16 @@ extends SceneTree
 # Run: godot --headless --path sim/godot -s res://tests/test_obs.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const TOLERANCE := 0.0001
+const HUD_BOTTOM := 0.13
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
+const EXPECTED_CHECKS := 15
 var fails := 0
+var checks := 0
 
 
 func check(ok: bool, what: String) -> void:
+	checks += 1
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
 		fails += 1
@@ -20,7 +24,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/obs_cases.json"))
-	if not (fixture is Dictionary and fixture.has_all(["layout", "cases", "rollouts"])):
+	if not (fixture is Dictionary and fixture.has_all(["layout", "cases", "rollouts", "rooms"])):
 		check(false, "fixtures/obs_cases.json is missing or broken, run make_fixtures.py in sim/python")
 		quit(1)
 		return
@@ -34,6 +38,16 @@ func _run() -> void:
 			worst = maxf(worst, absf(obs[i] - c.obs[i]))
 	check(worst < TOLERANCE, "all %d cases match Python, worst gap %.6f" % [fixture.cases.size(), worst])
 
+	var worst_room := 0.0
+	var room_cases := 0
+	for room in fixture.rooms:
+		for c in room.cases:
+			room_cases += 1
+			var obs: PackedFloat32Array = BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), room.layout, _v(room.size))
+			for i in 21:
+				worst_room = maxf(worst_room, absf(obs[i] - c.obs[i]))
+	check(room_cases > 0 and worst_room < TOLERANCE, "all %d cases in %d rectangular rooms match Python, worst gap %.6f" % [room_cases, fixture.rooms.size(), worst_room])
+
 	for r in fixture.rollouts:
 		var belfy := _new_belfy(fixture.layout)
 		belfy.pos = _v(r.start.pos)
@@ -45,7 +59,11 @@ func _run() -> void:
 		check(gap < TOLERANCE, "rollout %s ends where Python does, gap %.6f" % [r.name, gap])
 
 	await _check_room(fixture.layout)
+	await _check_rooms(fixture.rooms)
 
+	if checks != EXPECTED_CHECKS:
+		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
+		fails += 1
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)
 
@@ -81,9 +99,57 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 	main.room_size = 4.0
 	check(main._clear_of_boxes(main._goal_pos()), "after the room goes 6 m then 4 m, the nest %s is %s m from every box" % [main._goal_pos(), main.BOX_CLEARANCE])
 
+	var look := PackedFloat32Array()
+	look.resize(BelfyBrain.LOOK)
+	look.fill(1.0)
+	main.brain.observe(look)
+	check(main.brain._looks.has(1.0), "the brain has a look in its memory before a new nest")
+	main._new_goal()
+	check(not main.brain._looks.has(1.0), "a new nest resets the brain's last looks to zeros")
+
 	var before: Vector2 = main._goal_pos()
 	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]] # no spot is clear, so the retries run out
 	main._new_goal()
 	check(main._goal_pos() == before, "when no nest spot is clear, the old nest stays")
+	DirAccess.remove_absolute(BelfySave.path)
+	main.free()
+
+
+func _check_rooms(rooms: Array) -> void:
+	BelfySave.path = "user://belfy_test_rooms_save.json"
+	var main: Node3D = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	var ok := true
+	for r in rooms:
+		main.room_size = r.size[0]
+		main.room_depth = r.size[1]
+		var size := _v(r.size)
+		var inside: bool = main.belfy.room == size and main.belfy.boxes == r.layout and main.desk.x <= size.x - main.belfy.RADIUS and main.desk.y <= size.y - main.belfy.RADIUS
+		inside = inside and main._goal_pos().x <= size.x - main.NEST_MARGIN and main._goal_pos().y <= size.y - main.NEST_MARGIN
+		ok = ok and inside
+	check(ok, "each fixture room builds with its own size, boxes, desk and nest")
+	var big: Vector2 = _v(rooms[-1].size)
+	main.room_size = big.x
+	main.room_depth = big.y
+	main.belfy.boxes = []
+	main.belfy.pos = Vector2(big.x - 0.2, big.y - 0.2)
+	main.belfy.vel = Vector2(0.5, 0.5)
+	main.belfy.step(0, 0, 0.1)
+	check(main.belfy.pos.x <= big.x - main.belfy.RADIUS and main.belfy.pos.y <= big.y - main.belfy.RADIUS and main.belfy.pos.x > 4.0, "in a %s room she stops at its own far walls, not at 4 m" % big)
+	main.room_size = 4.0
+	main.room_depth = 4.0
+	var before := Vector2(main.room_size, main.room_depth)
+	var kept := true
+	for bad in ["5", "axb", "6x", "-1x4", "0x4", "6x5x3", ""]:
+		kept = kept and not main._set_room_from(bad) and Vector2(main.room_size, main.room_depth) == before
+	check(kept and main._set_room_from("6x5") and main.room_size == 6.0 and main.room_depth == 5.0, "a bad --room value leaves the room alone and a good one sets it")
+	var clear := true
+	for room in [Vector2(3, 3), Vector2(3.4, 3.25)] + rooms.map(func(r): return _v(r.size)):
+		main.room_size = room.x
+		main.room_depth = room.y
+		for corner in [Vector3(0, 1.6, -room.y), Vector3(room.x, 1.6, -room.y)]:
+			clear = clear and main.camera.unproject_position(corner).y / main.get_viewport().get_visible_rect().size.y > HUD_BOTTOM
+	check(clear, "in every room the back wall stays below the HUD text")
 	DirAccess.remove_absolute(BelfySave.path)
 	main.free()

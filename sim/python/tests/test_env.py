@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from gymnasium.utils.env_checker import check_env
 
 from belfy_env import BlankRoomEnv, FEELER_RANGE, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
@@ -254,3 +255,123 @@ def test_the_nest_is_always_reachable_after_reset():
         env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
         env.reset(seed=seed)
         assert nest_reachable(env.pos, env.goal, env.boxes), seed
+
+
+def wall_between(**kwargs):
+    """She is left of a tall box and the nest is right of it, so the way there goes up and over."""
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(**kwargs)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 3.5]])
+    env.pos, env.goal = np.array([1.5, 2.0]), np.array([2.5, 2.0])
+    env.vel, env.heading = np.array([0.0, 0.4]), np.pi / 2
+    if kwargs.get("path_progress"):
+        env._dmap = path_distance_map(env.goal, env.boxes)
+    return env
+
+
+def test_path_progress_pays_for_going_around_a_box():
+    straight = wall_between().step(IDLE)[1]
+    around = wall_between(path_progress=True).step(IDLE)[1]
+    assert straight < 0 < around, "gliding up toward the open end of the box is progress when the reward counts the walk around it"
+
+
+def test_path_distance_is_the_walk_around_the_box_not_the_straight_line():
+    env = wall_between(path_progress=True)
+    assert env._goal_distance() > 2.5, "the straight line is 1.0 but the walk over the top is much longer"
+
+
+def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off():
+    def reward(vx):
+        env = wall_between(zone_k=1.5)
+        env.pos, env.vel, env.heading = np.array([1.5, 3.8]), np.array([0.0, vx]), np.pi / 2
+        env.goal = env.pos.copy()
+        return env.step(IDLE)[1]
+    assert reward(0.4) < reward(-0.4) - 0.1, "flying at the wall costs more than flying away from it"
+
+
+def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it():
+    from belfy_env import GRID, path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.0, 0.93, 1.7, 1.53], [1.0, 1.84, 1.7, 2.44]])
+    env.goal = np.array([3.3, 1.685])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    step, cell = 0.05, GRID[1] - GRID[0]
+    dists = []
+    for x in np.arange(0.9, 1.81, step):
+        env.pos = np.array([x, 1.685])
+        dists.append(env._goal_distance())
+    jumps = np.abs(np.diff(dists))
+    assert jumps.max() <= step + cell + 1e-9, f"one {step} m step moved the path distance by {jumps.max():.2f} m (a legal step can change it by about one step plus one grid cell)"
+
+
+def test_a_gap_too_narrow_for_her_is_not_a_shortcut_in_the_path_distance():
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes = np.array([[1.8, 0.5, 2.2, 1.875], [1.8, 2.125, 2.2, 4.0]])
+    env.goal, env.pos = np.array([3.3, 2.0]), np.array([1.0, 2.0])
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    assert env._goal_distance() > 3.0, f"a 0.25 m gap is too tight for her but the path distance was {env._goal_distance():.2f} m (straight through is 2.3)"
+
+
+def path_env(boxes, goal):
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes, env.goal = np.array(boxes), np.array(goal)
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    return env
+
+
+def test_a_corner_gap_too_narrow_for_her_is_not_a_diagonal_shortcut():
+    env = path_env([[1, 1, 1.6, 1.6], [1.805, 1.805, 2.405, 2.405]], [2.6, 1])
+    env.pos = np.array([1.2, 2.6])
+    assert env._goal_distance() >= 2.8, f"the corner gap is 0.29 m, she is 0.30 m wide, but the path distance was {env._goal_distance():.2f} m (the real walk is about 2.89)"
+
+
+def test_path_distance_has_no_jump_inside_a_thin_lane_between_two_boxes():
+    env = path_env([[1.0, 0.93, 1.7, 1.5315], [1.0, 1.8335, 1.7, 2.44]], [3.3, 1.6825])
+    xs = np.arange(1.02, 1.681, 0.01)
+    dists = []
+    for x in xs:
+        env.pos = np.array([x, 1.6825])
+        dists.append(env._goal_distance())
+    assert np.abs(np.diff(dists)).max() <= 0.05, f"a 0.01 m step moved the path distance by {np.abs(np.diff(dists)).max():.2f} m"
+    assert all(d >= 3.3 - x - 1e-9 for x, d in zip(xs, dists)), "the path distance can never be shorter than the straight line"
+
+
+@pytest.mark.parametrize("gap", [0.2899, 0.2956, 0.2991])
+def test_no_corner_gap_under_her_width_is_a_shortcut(gap):
+    o = gap / np.sqrt(2)
+    env = path_env([[1, 1, 1.6, 1.6], [1.6 + o, 1.6 + o, 2.2 + o, 2.2 + o]], [2.6, 1])
+    env.pos = np.array([1.2, 2.6])
+    assert env._goal_distance() >= 2.8, f"a {gap} m corner gap is under her 0.30 m width but the path distance was {env._goal_distance():.2f} m"
+
+
+def test_the_path_map_keeps_its_exact_distances():
+    from belfy_env import path_distance_map
+    expected = {
+        0: {(10, 10): 0.13472776536457443, (40, 40): 2.1599751004227112, (70, 20): 2.9796781770355545},
+        7: {(10, 10): 2.484649215995919, (40, 40): np.inf, (70, 20): 0.7127221347554584},
+        31: {(10, 10): 2.60939388661899, (40, 40): 0.537286903752929, (70, 20): 1.3502536338008126},
+    }
+    env = BlankRoomEnv(n_boxes=3)
+    for seed, cells in expected.items():
+        env.reset(seed=seed)
+        d, _ = path_distance_map(env.goal, env.boxes)
+        for cell, want in cells.items():
+            assert np.isclose(d[cell], want, rtol=0, atol=1e-9), f"seed {seed} cell {cell}: {d[cell]} not {want}"
+
+
+def test_the_fast_clear_agrees_with_the_full_clear():
+    from belfy_env import ROOM, _clear, _clear_many
+    rng = np.random.default_rng(0)
+    env = BlankRoomEnv(n_boxes=3)
+    for seed in range(5):
+        env.reset(seed=seed)
+        p = rng.uniform(0, ROOM, (100000, 2))
+        q = p + rng.normal(0, 0.15, p.shape)
+        fast = _clear_many(p, q, env.boxes, np.ones(len(p), bool))
+        assert np.array_equal(fast, _clear(p, q, env.boxes)), f"seed {seed}: {np.sum(fast != _clear(p, q, env.boxes))} segments disagree"

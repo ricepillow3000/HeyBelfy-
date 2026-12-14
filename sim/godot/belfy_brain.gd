@@ -2,19 +2,22 @@ class_name BelfyBrain
 # Belfy's trained brain: the weights from ../python/export_brain.py, run as plain loops (it is tiny).
 # It only picks a move. The speed cap and the walls stay in belfy.gd, so no brain can switch them off.
 
-const INPUTS := 21
+const LOOK := 21 # numbers in one look, the same as BelfyObs.compute gives
 const MOVES := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
+var n_stack := 1 # how many of her last looks the brain sees at once (from "n_stack" in the file)
+var _looks := PackedFloat32Array() # her last n_stack looks side by side, oldest first, like SB3's VecFrameStack
 var _layers: Array = [] # each {"w": Array of PackedFloat64Array rows, "b": PackedFloat64Array, "tanh": bool}
 
 
 func load(path: String) -> bool:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	if not (data is Dictionary and data.get("inputs") == INPUTS and data.get("layers") is Array):
-		push_error("%s is not a brain for %d inputs, run export_brain.py in sim/python" % [path, INPUTS])
+	var stack := float(data.get("n_stack", 1)) if data is Dictionary else 0.0 # old 21 number brains have no n_stack: one look
+	if not (data is Dictionary and stack >= 1 and data.get("inputs") == LOOK * stack and data.get("layers") is Array):
+		push_error("%s is not a brain for %d numbers per look, run export_brain.py in sim/python" % [path, LOOK])
 		return false
 	var layers: Array = []
-	var width := INPUTS
+	var width := LOOK * int(stack)
 	for l in data.layers:
 		var rows: Array = []
 		for r in l.get("w", []):
@@ -28,7 +31,19 @@ func load(path: String) -> bool:
 		push_error("%s picks from %d moves, not %d" % [path, width, MOVES.size()])
 		return false
 	_layers = layers
+	n_stack = int(stack)
+	reset()
 	return true
+
+
+func reset() -> void: # a new trip: no looks yet, so zeros
+	_looks = PackedFloat32Array()
+	_looks.resize(LOOK * n_stack)
+
+
+func observe(look: PackedFloat32Array) -> PackedFloat32Array: # slide the newest look in, the oldest out, and return what the brain sees
+	_looks = _looks.slice(LOOK) + look
+	return _looks
 
 
 func pick(obs: PackedFloat32Array) -> int: # the move with the biggest score (the first one on a tie, like numpy)
