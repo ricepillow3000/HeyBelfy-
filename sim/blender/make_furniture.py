@@ -1,4 +1,4 @@
-"""Builds the furniture kit for Belfy's decorated bedroom: 27 glb files in sim/godot/models/furniture/.
+"""Builds the furniture kit for Belfy's decorated bedroom: 29 glb files in sim/godot/models/furniture/.
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_furniture.py
 Every glb has the same rules: glTF Y is up, width is on X, depth is on Z, the back (the wall side) is toward -Z,
@@ -150,12 +150,12 @@ def shelf_unit(p, w, d):
         p.box(PAINTED, (0, -0.005, z - 0.01), (w - 0.04, d - 0.01, 0.02))
 
 
-def bedstead(p, w, d, mattress):
-    p.box(WOOD, (0, 0.0, 0.28), (w, d, 0.14))
-    p.box(WOOD, (0, d / 2 - 0.02, 0.5), (w, 0.04, 1.0))
-    p.box(WOOD, (0, 0.02 - d / 2, 0.19), (w, 0.04, 0.38))
+def bedstead(p, w, d, mattress, frame=WOOD):
+    p.box(frame, (0, 0.0, 0.28), (w, d, 0.14))
+    p.box(frame, (0, d / 2 - 0.02, 0.5), (w, 0.04, 1.0))
+    p.box(frame, (0, 0.02 - d / 2, 0.19), (w, 0.04, 0.38))
     for x, y in corners(w - 0.05, d - 0.05):
-        p.box(WOOD, (x, y, 0.105), (0.05, 0.05, 0.21))
+        p.box(frame, (x, y, 0.105), (0.05, 0.05, 0.21))
     p.box(WHITE, (0, 0, 0.45), (*mattress, 0.20))
     p.box(WHITE, (0, d / 2 - 0.325, 0.60), (0.60, 0.36, 0.10))
     p.box(BLANKET, (0, -0.3, 0.57), (w - 0.11, 1.2, 0.04))
@@ -177,6 +177,25 @@ def twin_bed():
     p = Piece()
     bedstead(p, 1.12, 1.99, (0.97, 1.89))
     return p.fit(1.12, 1.99, 1.00)
+
+
+def king_bed():
+    p = Piece()
+    bedstead(p, 2.089, 2.111, (1.94, 2.01), PAINTED)
+    return p.fit(2.089, 2.111, 1.00)
+
+
+def armchair():
+    p = Piece()
+    for x, y in corners(0.70, 0.80):
+        p.box(WOOD, (x, y, 0.05), (0.05, 0.05, 0.10))
+    p.box(FABRIC, (0, 0, 0.20), (0.819, 0.959, 0.20))
+    p.box(FABRIC, (0, -0.12, 0.376), (0.54, 0.72, 0.15))
+    p.box(FABRIC, (0, 0.3795, 0.555), (0.819, 0.20, 0.91))
+    for side in (-1, 1):
+        p.box(FABRIC, (side * 0.342, -0.03, 0.45), (0.135, 0.899, 0.30))
+        p.box(FABRIC, (side * 0.3595, 0.3095, 0.785), (0.10, 0.34, 0.45))
+    return p.fit(0.819, 0.959, 1.010)
 
 
 def wardrobe():
@@ -430,7 +449,8 @@ def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
 
 
 PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug,
-          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks, twin_bed, wardrobe, toy_storage]
+          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks, twin_bed, wardrobe, toy_storage,
+          king_bed, armchair]
 
 out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)

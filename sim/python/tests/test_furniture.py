@@ -16,6 +16,7 @@ FOOTPRINTS = {
     "daybed": (1.99, 1.05, 0.83), "guest_bed": (1.50, 1.99, 1.00), "small_dresser": (0.80, 0.48, 0.78), "side_table": (0.55, 0.55, 0.45),
     "luggage_rack": (0.756, 0.381, 0.489), "floor_mirror": (0.78, 0.06, 1.96), "reading_chair": (0.68, 0.82, 1.00),
     "twin_bed": (1.12, 1.99, 1.00), "wardrobe": (0.78, 0.50, 1.90), "toy_storage": (0.99, 0.44, 0.56),
+    "king_bed": (2.089, 2.111, 1.00), "armchair": (0.819, 0.959, 1.010),
 }
 EXPECT = {
     name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in FOOTPRINTS.items()
@@ -40,7 +41,9 @@ FACING = {
     "daybed": (0.76, -1, "the back panel goes at the wall side, -Z"),
     "guest_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
     "twin_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
+    "king_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
     "reading_chair": (0.75, -1, "the backrest goes at the wall side, -Z, its seat faces +Z"),
+    "armchair": (0.75, -1, "the tall wing back goes at the wall side, -Z, its seat faces +Z"),
 }
 
 
