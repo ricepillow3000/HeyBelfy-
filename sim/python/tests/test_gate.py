@@ -232,5 +232,5 @@ def test_a_lesson_that_starts_from_a_brain_trains_when_every_seed_has_one(tmp_pa
     assert ran == [0, 1]
 
 
-def test_only_find_bed_has_passed_on_the_new_body():
-    assert [l.passed for l in LESSONS[:3]] == [True, False, False], "find_bed passed 3/3 on 93c9b95 (attempt find_bed@87c1e0aabb8d5a109b4ef81ff457eed44838b7d8); the rest still need their own pass on the new body"
+def test_only_find_bed_and_dodge_boxes_have_passed_on_the_new_body():
+    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "find_bed passed 3/3 on 93c9b95 (attempt find_bed@87c1e0aabb8d5a109b4ef81ff457eed44838b7d8) and dodge_boxes passed 3/3 on its official attempt; the rest still need their own pass on the new body"
