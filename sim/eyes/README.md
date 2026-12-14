@@ -284,6 +284,25 @@ Turned sad faces read as happy: 4.
 Plainly: on these photos Belfy mostly says neutral for a sad face, even straight on (3 of 39 read as sad), and often finds
 no face at all when the head is turned. The turn limit is not the main reason sad turns neutral.
 
+### Control: are small grey photos the problem?
+
+Real run on John's desktop PC, 14 Dec 2026: `python control.py CMU_FOLDER`. Measurement only: nothing in `eyes.py` was changed or tuned.
+I took the 102 London front photos from the half of the people we never used to pick any setting (neutral_front and smiling_front).
+I made them look like CMU's photos: black and white, still stored with the 3 usual color layers, then shrunk smoothly.
+The shrink makes the face box as tall as on CMU's straight photos.
+The face finder measured both medians: 52.4 pixels on 152 full size CMU straight photos (the `.bad` files and the `_2` and `_4` copies are skipped),
+and 290.3 pixels on the 102 London photos at the size the Eyes sees them (longest side 640). The scale is 52.4 / 290.3 = 0.180.
+The CMU photos are only read, never copied into the repo. The London photos come from the same cached files as `accuracy.py`.
+
+| photos | happy read as happy | neutral read as neutral | face found |
+|---|---|---|---|
+| full-size | 45/51 (88.2%) | 48/51 (94.1%) | 102/102 (100.0%) |
+| CMU-like | 41/51 (80.4%) | 49/51 (96.1%) | 102/102 (100.0%) |
+
+The full-size row matches the 91.2% front feeling number above (93 of 102).
+Plainly: happy stayed close to its full-size number (88.2% to 80.4%, 4 photos fewer) and neutral did not drop, so small grey photos are not the main reason sad reads so badly on CMU (3 of 39). So the likely reason is sad itself: it looks like the model's weak spot.
+The London Set has no sad photos, so how well sad reads at full size is still unmeasured. This control only shows that tiny grey photos are fine for happy and neutral.
+
 ## Credits
 
 - YuNet face finder, OpenCV Zoo, MIT license.
