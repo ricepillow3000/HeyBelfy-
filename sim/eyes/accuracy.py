@@ -2,12 +2,14 @@ import argparse
 import hashlib
 import json
 import re
+import statistics
 import time
 import urllib.request
 import zipfile
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 import eyes
 from eyes import LABELS, TO_LABEL, Eyes
@@ -158,10 +160,15 @@ def pick_turn_limit(facing, away):
     return max(candidates, key=lambda c: sum(t is not None and t <= c for t in facing) + sum(t is not None and t > c for t in away))
 
 
+def split_people(photos):
+    """All person ids and the lower half of them, which is used for picking numbers."""
+    people = sorted({path.stem[:3] for path, _ in photos})
+    return people, set(people[: len(people) // 2])
+
+
 def doing_report(seeing):
     photos = doing_photos()
-    people = sorted({path.stem[:3] for path, _ in photos})
-    calibration = set(people[: len(people) // 2])
+    people, calibration = split_people(photos)
     turns = {kind: [seeing.turn(cv2.imread(str(path))) for path, k in photos if k == kind and path.stem[:3] in calibration] for kind in set(DOING_ZIPS.values())}
     picked = pick_turn_limit(turns["facing"], turns["three_quarter"] + turns["side"])
     rooms = [(path, "gone") for path, _, _ in no_face_photos()]
@@ -183,6 +190,32 @@ def doing_report(seeing):
     print(f"\nSide photos with no face found: {side.count('gone')} of {len(side)}")
 
 
+def where_report(seeing):
+    photos = doing_photos()
+    people, calibration = split_people(photos)
+    ratios = [gap_ratio_of(seeing, path) for path, kind in photos if kind == "facing" and path.stem[:3] in calibration]
+    picked = statistics.median(r for r in ratios if r is not None)
+    held_out = [person for person in people if person not in calibration]
+    front, quarter = {}, {}
+    for path, kind in photos:
+        person = path.stem[:3]
+        if person in held_out and kind in ("facing", "three_quarter") and (meters := seeing.sense(cv2.imread(str(path)))[4]):
+            (front if kind == "facing" else quarter).setdefault(person, []).append(meters)
+    middles = {person: statistics.median(m) for person, m in front.items()}
+    low, high = np.percentile(list(middles.values()), (10, 90))
+    turned = [statistics.median(quarter[p]) / middles[p] for p in middles if p in quarter]
+    print(f"\n### Where the person is, held-out people only ({len(held_out)} of {len(people)})\n")
+    print(f"FACE_PER_EYE_GAP picked on the other {len(calibration)} people: {picked:.4f}. eyes.py uses: {eyes.FACE_PER_EYE_GAP}\n")
+    print(f"Front distance over {len(middles)} people, in meters: median {statistics.median(middles.values()):.3f}, spread (p90 - p10) / median {100 * (high - low) / statistics.median(middles.values()):.1f}%")
+    print(f"Three-quarter distance / front distance, median over {len(turned)} people: {statistics.median(turned):.3f}")
+    print("absolute distance and bearing error: UNCONFIRMED (no photo set with known distances or angles)")
+
+
+def gap_ratio_of(seeing, path):
+    face = seeing.find(cv2.imread(str(path)))[1]
+    return None if face is None else eyes.gap_ratio(face)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--vexpr", help="folder of V_Expression JPGs downloaded by hand")
@@ -198,6 +231,7 @@ def main():
     else:
         print("\nsad: not measured (no freely licensed photo set we can download by script; pass --vexpr DIR)")
     doing_report(Eyes())
+    where_report(Eyes())
     print(f"\nMean time per photo: {sum(r[4] for r in results) / len(results):.1f} ms over {len(results)} photos")
 
 
