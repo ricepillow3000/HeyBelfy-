@@ -87,7 +87,7 @@ func _physics_process(_dt: float) -> void:
 		_new_goal()
 	if brain_on:
 		if brain_frames % roundi(BRAIN_DT * Engine.physics_ticks_per_second) == 0: # a new pick every 0.1 s, counted in physics frames
-			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room)
+			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room, brain.senses)
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())

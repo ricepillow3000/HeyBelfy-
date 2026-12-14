@@ -86,7 +86,7 @@ Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 
-The Level 2 boxes and the 21 feeler numbers are checked against Python with `sim/godot/fixtures/obs_cases.json`.
+The Level 2 boxes and the numbers she senses (21 a look, or 25 with the v2 senses) are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
 `gate.py` is Belfy's exam: `python gate.py dodge_boxes` trains her on 3 seeds, then grades each brain on 100 rooms she never saw.

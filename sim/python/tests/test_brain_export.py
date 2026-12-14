@@ -29,7 +29,7 @@ def test_export_refuses_wrong_input_size(tmp_path):
     out = tmp_path / "brain.json"
     with pytest.raises(SystemExit) as stop:
         export_brain.export(old, out)
-    assert stop.value.code not in (0, None) and "21" in str(stop.value.code), "the old brain must be refused with a message about 21 inputs"
+    assert stop.value.code not in (0, None) and "21" in str(stop.value.code) and "v2" in str(stop.value.code), "the old brain must be refused with a message about 21 inputs and the v2 hint"
     assert not out.exists(), "a refused brain must not leave a file behind"
 
 

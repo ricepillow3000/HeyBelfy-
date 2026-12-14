@@ -72,7 +72,7 @@ def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
     import math
     data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
     assert len(data["layout"]) == belfy_env.LEVEL2_BOXES
-    assert len(data["cases"]) == 30 and all(len(c["obs"]) == 21 for c in data["cases"])
+    assert len(data["cases"]) == 30 and all(len(c["obs"]) == belfy_env.LOOK["v1"] and len(c["obs_v2"]) == belfy_env.LOOK["v2"] for c in data["cases"])
     for target in (0.0, math.pi / 2, -math.pi / 2, math.pi):
         assert any(abs(c["heading"] - target) < 0.2 for c in data["cases"]), f"no case near heading {target:.2f}: a flipped axis could slip by"
     assert all(r["touched"] for r in data["rollouts"]), "every rollout should reach a box, or the push-out is never tested"
