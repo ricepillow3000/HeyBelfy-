@@ -9,7 +9,12 @@ const SILL := 0.6
 const WINDOW_TOP := 1.35
 const CURTAIN_BOTTOM := 0.5
 const CREAM := Color(1.0, 0.95, 0.88)
-const TRIM := Color(0.97, 0.95, 0.9)
+const TRIM := Color(0.6, 0.57, 0.52)
+const RUG_DARKEN := 0.35
+const FURNITURE_DARKEN := 0.3
+const SHADE := Color(0.5, 0.41, 0.3)
+const SHADE_GLOW := Color(1.0, 0.78, 0.5)
+const SHADE_GLOW_ENERGY := 0.35
 
 
 func build(room: Vector2, boxes: Array) -> void:
@@ -33,7 +38,9 @@ func build(room: Vector2, boxes: Array) -> void:
 	var sun_blocker := _box("Ceiling", Vector3(room.x + 2 * WALL, 0.05, room.y + 2 * WALL), Vector3(room.x / 2, WALL_HEIGHT, -room.y / 2), paint)
 	sun_blocker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_window(room, win_x, win_w)
-	_model("rugRounded", Vector3(1.7, 0.01, 1.15), Vector3(room.x / 2, 0.002, -room.y / 2)).name = "Rug"
+	var rug := _model("rugRounded", Vector3(1.7, 0.01, 1.15), Vector3(room.x / 2, 0.002, -room.y / 2))
+	rug.name = "Rug"
+	_darken(rug, RUG_DARKEN)
 	for i in boxes.size():
 		_furniture(i, boxes[i])
 	var sun := DirectionalLight3D.new()
@@ -41,6 +48,7 @@ func build(room: Vector2, boxes: Array) -> void:
 	sun.basis = Basis.looking_at(Vector3(0.15, -0.55, 0.8))
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
+	sun.light_energy = 0.75
 	sun.shadow_blur = 3.0
 	add_child(sun)
 
@@ -72,10 +80,13 @@ func _furniture(i: int, b: Array) -> void:
 	add_child(piece)
 	var size := Vector3(b[2] - b[0], pick[1], b[3] - b[1])
 	_fit(load(KIT + pick[0] + ".glb").instantiate(), size, piece)
+	_darken(piece, FURNITURE_DARKEN)
 	if pick[0] != "cabinetBedDrawerTable":
 		return
 	var top := Vector3(size.x / 2, pick[1], size.z / 2)
-	_model("lampRoundTable", Vector3(0.22, 0.4, 0.22), top, piece).name = "Lamp"
+	var lamp := _model("lampRoundTable", Vector3(0.22, 0.4, 0.22), top, piece)
+	lamp.name = "Lamp"
+	_light_up(lamp)
 	var glow := OmniLight3D.new()
 	glow.name = "LampLight"
 	glow.position = top + Vector3(0, 0.3, 0)
@@ -92,6 +103,25 @@ func _model(model: String, size: Vector3, base: Vector3, parent: Node = self) ->
 	parent.add_child(holder)
 	_fit(load(KIT + model + ".glb").instantiate(), size, holder)
 	return holder
+
+
+func _darken(node: Node3D, amount: float) -> void:
+	for mesh in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var mat: StandardMaterial3D = mesh.get_active_material(i).duplicate()
+			mat.albedo_color = mat.albedo_color.darkened(amount)
+			mesh.set_surface_override_material(i, mat)
+
+
+func _light_up(node: Node3D) -> void:
+	for mesh in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var mat: StandardMaterial3D = mesh.get_active_material(i).duplicate()
+			mat.albedo_color = SHADE
+			mat.emission_enabled = true
+			mat.emission = SHADE_GLOW
+			mat.emission_energy_multiplier = SHADE_GLOW_ENERGY
+			mesh.set_surface_override_material(i, mat)
 
 
 func _fit(model: Node3D, size: Vector3, holder: Node3D) -> void:

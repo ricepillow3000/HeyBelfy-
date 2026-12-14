@@ -33,8 +33,11 @@ bottom_radius = 0.25
 height = 0.02
 
 [sub_resource type="StandardMaterial3D" id="GoalMat"]
-albedo_color = Color(0.32, 0.34, 0.38, 1)
-roughness = 0.4
+albedo_color = Color(0.25, 0.6, 0.75, 1)
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.3, 0.8, 1, 1)
+emission_energy_multiplier = 0.5
 
 [sub_resource type="TorusMesh" id="GlowRing"]
 inner_radius = 0.19
@@ -44,7 +47,25 @@ outer_radius = 0.25
 albedo_color = Color(0, 0, 0, 1)
 emission_enabled = true
 emission = Color(0.2, 0.8, 1, 1)
-emission_energy_multiplier = 1.2
+emission_energy_multiplier = 3.0
+
+[sub_resource type="Gradient" id="ShadowGradient"]
+colors = PackedColorArray(0, 0, 0, 0.45, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="ShadowFade"]
+gradient = SubResource("ShadowGradient")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="QuadMesh" id="ShadowMesh"]
+size = Vector2(0.36, 0.36)
+orientation = 1
+
+[sub_resource type="StandardMaterial3D" id="ShadowMat"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("ShadowFade")
 
 [sub_resource type="CylinderMesh" id="YouMesh"]
 top_radius = 0.2
@@ -85,6 +106,7 @@ visible = false
 [node name="Camera" type="Camera3D" parent="." unique_id=1319614739]
 transform = Transform3D(1, 0, 0, 0, 0.6273295, 0.77875394, 0, -0.77875394, 0.6273295, 3, 5.4, 1.35)
 current = true
+fov = 40.0
 
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=1491824318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.05, -3)
@@ -128,6 +150,18 @@ surface_material_override/0 = SubResource("GoalMat")
 transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 0.01, 0)
 mesh = SubResource("GlowRing")
 surface_material_override/0 = SubResource("GlowMat")
+
+[node name="DockLight" type="OmniLight3D" parent="Goal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+light_color = Color(0.2, 0.8, 1, 1)
+light_energy = 0.3
+omni_range = 0.6
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.025, -3)
+mesh = SubResource("ShadowMesh")
+surface_material_override/0 = SubResource("ShadowMat")
+cast_shadow = 0
 
 [node name="Decor" type="Node3D" parent="."]
 script = ExtResource("3_decor")

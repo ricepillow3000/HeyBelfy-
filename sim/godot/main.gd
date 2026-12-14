@@ -9,6 +9,12 @@ const NEST_MARGIN := 0.5
 const BOX_CLEARANCE := 0.4 # the nest stays this far from every box
 const BOX_HEIGHT := 0.5
 const MAX_NEST_TRIES := 1000
+const CAMERA_PITCH := deg_to_rad(55.0)
+const CAMERA_MARGIN := 0.03
+const CAMERA_TOP_MARGIN := 0.14
+const CAMERA_AIM_HEIGHT := 1.1
+const CAMERA_STEP := 0.1
+const CAMERA_MAX_AWAY := 100.0
 const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
 const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
@@ -103,6 +109,10 @@ func _physics_process(_dt: float) -> void:
 	mood_label.text = "Belfy: %s%s   pout %d   you look: %s   brain: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away", "on" if brain_on else "off"]
 
 
+func _process(_delta: float) -> void:
+	_shadow_under_belfy()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -141,7 +151,6 @@ func _notification(what: int) -> void:
 
 func _build_room() -> void:
 	var s := Vector2(room_size, room_depth)
-	var big := maxf(maxf(s.x, s.y), BelfyObs.ROOM)
 	var mid := Vector3(s.x / 2, 0, -s.y / 2)
 	$Floor.mesh.size = Vector3(s.x, 0.1, s.y)
 	$Floor.position = mid + Vector3(0, -0.05, 0)
@@ -151,19 +160,38 @@ func _build_room() -> void:
 	$WallNorth.position = Vector3(s.x / 2, 0.15, -s.y - 0.05)
 	$WallWest.position = Vector3(-0.05, 0.15, -s.y / 2)
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
-	camera.look_at_from_position(Vector3(s.x / 2, 0.9 * big, 0.225 * big), mid)
+	_frame_room(s)
 	_build_boxes()
 	$Decor.build(s, belfy.boxes)
 	belfy.room = s
 	belfy.pos = s / 2
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
+	_shadow_under_belfy()
 	you.position = Vector3(s.x / 2, 0.01, -0.3)
 	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
 	if not _clear_of_boxes(nest):
 		_new_goal()
 	_pick_desk()
+
+
+func _frame_room(s: Vector2) -> void:
+	var mid := Vector3(s.x / 2, CAMERA_AIM_HEIGHT, -s.y / 2)
+	var corners := [Vector3(0, 0, 0), Vector3(s.x, 0, 0), Vector3(0, 0, -s.y), Vector3(s.x, 0, -s.y), Vector3(0, $Decor.WALL_HEIGHT, -s.y), Vector3(s.x, $Decor.WALL_HEIGHT, -s.y)]
+	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	view = view.grow_individual(-CAMERA_MARGIN * view.size.x, -CAMERA_TOP_MARGIN * view.size.y, -CAMERA_MARGIN * view.size.x, -CAMERA_MARGIN * view.size.y)
+	var away := 0.0
+	while away < CAMERA_MAX_AWAY:
+		away += CAMERA_STEP
+		camera.look_at_from_position(mid + Vector3(0, sin(CAMERA_PITCH), cos(CAMERA_PITCH)) * away, mid)
+		if corners.all(func(c): return not camera.is_position_behind(c) and view.has_point(camera.unproject_position(c))):
+			return
+	push_warning("the camera can't fit a %s by %s m room" % [s.x, s.y])
+
+
+func _shadow_under_belfy() -> void:
+	$Shadow.position = Vector3(belfy.pos.x, 0.025, -belfy.pos.y)
 
 
 func _pick_desk() -> void:

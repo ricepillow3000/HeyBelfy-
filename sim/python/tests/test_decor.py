@@ -32,3 +32,14 @@ def test_every_asset_is_credited_cc0_and_small():
         assert "https://" in line and "CC0" in line, f"CREDITS.md needs a line for `{folder.name}/` with its URL and CC0 license"
     size = sum(f.stat().st_size for f in ASSETS.rglob("*") if f.is_file())
     assert size < 20_000_000, f"assets are {size / 1e6:.1f} MB, keep them under 20 MB (1k textures)"
+
+
+def test_the_look_pass_stays_in_the_scene():
+    main = (GODOT / "main.gd").read_text(encoding="utf-8")
+    scene = (GODOT / "main.tscn").read_text(encoding="utf-8")
+    assert "_frame_room(s)" in main.split("func _build_room()", 1)[1].split("\nfunc ", 1)[0], "_build_room must frame the camera with _frame_room so any room size fits (HB-104)"
+    assert "_shadow_under_belfy()" in main.split("func _process(", 1)[1].split("\nfunc ", 1)[0], "keep her shadow under her every frame in _process, after she has moved (HB-104)"
+    assert "fov = 40.0" in scene.split('[node name="Camera" type="Camera3D"', 1)[1].split("\n[node", 1)[0], "the Camera needs fov = 40.0 in main.tscn (HB-104)"
+    assert '[node name="Shadow" type="MeshInstance3D" parent="."' in scene, "Belfy's soft shadow node is gone from main.tscn (HB-104)"
+    assert '[node name="DockLight" type="OmniLight3D" parent="Goal"' in scene, "the dock's light is gone from main.tscn (HB-104)"
+    assert "#" not in (GODOT / "tests/test_camera.gd").read_text(encoding="utf-8"), "tests/test_camera.gd: no code comments (John 2026-12-14)"
