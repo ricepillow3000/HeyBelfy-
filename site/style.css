@@ -98,6 +98,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .logo-body{position:relative;display:block;overflow:hidden;aspect-ratio:1;border-radius:50%}
 .logo-body svg,.logo-body canvas{position:absolute;left:0;top:0;display:block;width:100%;max-width:none;height:auto;aspect-ratio:1}
 .logo-body canvas[hidden]{display:none}
+.logo-body svg *{animation-delay:-2s}
 .logo-body canvas{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .win-logo.rive-on .logo-body>svg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .win-logo.rive-on .logo-body>svg *{animation:none}
@@ -350,7 +351,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .stage{grid-area:3 / 2;width:7.5rem;row-gap:0;grid-template-columns:none}
   .win-logo{width:7.25rem}
   .hero .privacy{margin-top:.25rem;padding-inline:1.25rem}
+  .hero .waitlist{grid-template-rows:auto auto minmax(4.25rem,auto)}
   .hero .form-note{order:1;min-height:4.25rem}
+  .hero .form-note[data-state]{align-self:start;min-height:0}
   .belfy-hum{grid-row:2;position:absolute;left:calc(100% + .75rem);top:-8.25rem;max-width:6.5rem}
   .stage .belfy-hum::before,.stage .belfy-hum::after{left:auto;right:100%;bottom:auto;top:.6rem;width:.6rem;height:.8rem}
   .stage .belfy-hum::before{clip-path:polygon(100% 0,0 50%,100% 100%)}

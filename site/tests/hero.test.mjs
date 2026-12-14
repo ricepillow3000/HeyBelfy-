@@ -113,9 +113,10 @@ test('the small label stays at the allowed 16px in Geist Mono, never shrunk to f
   }
 });
 
-test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone', () => {
+test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {
   assert.equal(declaredAt('.hero .form-note', 90)['min-height'], '2.75rem');
   assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem');
+  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
   const shown = declared('.form-note[data-state=ok]');
   assert.deepEqual([shown.padding, shown['line-height'], shown['text-wrap']], ['.625rem .75rem', '1.5rem', 'balance']);
 });
