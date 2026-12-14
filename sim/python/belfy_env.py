@@ -237,8 +237,14 @@ class BlankRoomEnv(gym.Env):
         j0 = int(np.clip(np.floor(self.pos[1] / _STEP), 0, ny - 2))
         d, rep = (a[max(i0 - 1, 0):i0 + 3, max(j0 - 1, 0):j0 + 3].reshape(-1, *a.shape[2:]) for a in self._dmap)
         near = np.isfinite(d)
-        near[near] = _clear(self.pos, rep[near], self.boxes, self.room)
-        best = (d[near] + np.hypot(*(rep[near] - self.pos).T)).min(initial=np.inf)
+        reps = rep[near]
+        gap = np.hypot(*(reps - self.pos).T)
+        x0, y0, x1, y1 = self.boxes.T
+        away = np.hypot(np.maximum(np.maximum(x0 - self.pos[0], self.pos[0] - x1), 0), np.maximum(np.maximum(y0 - self.pos[1], self.pos[1] - y1), 0))
+        reach = gap.max(initial=0) + 2 * RADIUS + 1e-6
+        ok = _clear(self.pos, reps, self.boxes[away <= reach], self.room)
+        near[near] = ok
+        best = (d[near] + gap[ok]).min(initial=np.inf)
         return max(best, straight) if np.isfinite(best) else straight
 
     def _clearance(self):
