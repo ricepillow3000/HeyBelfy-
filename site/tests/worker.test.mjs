@@ -140,6 +140,15 @@ test('a streamed body over 4 KB with no content-length still gets 413, and nothi
   assert.equal(WAITLIST.m.size, 0);
 });
 
+test('a body stream that breaks mid-read gets a 400 JSON answer, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const body = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"email":')); c.error(new Error('connection dropped')); } });
+  const res = await worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' }), { WAITLIST });
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: 'Please send an email.' });
+  assert.equal(WAITLIST.m.size, 0);
+});
+
 test('every reply from the sign-up route says nosniff and never lets another site frame it', async () => {
   const WAITLIST = fakeKV();
   const replies = [
