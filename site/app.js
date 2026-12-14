@@ -15,7 +15,6 @@ const mountain = document.querySelector('.mountain');
 const release = (slot) => {
   slot.removeAttribute('data-from');
   nokia.setAttribute('aria-pressed', 'false');
-  mountain.setAttribute('aria-pressed', 'false');
 };
 
 const BAD = 'That email does not look right. Can you check it and try again?';
@@ -134,7 +133,6 @@ const slotNote = (who, text) => {
   slot.dataset.from = who;
   slot.scrollIntoView({ block: 'nearest' });
   nokia.setAttribute('aria-pressed', String(who === 'nokia'));
-  mountain.setAttribute('aria-pressed', String(who === 'matter'));
 };
 nokia.addEventListener('click', () => {
   const day = joinedDay();
@@ -219,22 +217,15 @@ addEventListener('click', (e) => {
   if (link) jump(e, link);
 });
 
-const sticker = document.querySelector('.word-note');
 const plant = () => {
   if (!onPhone()) restCapsule();
-  sticker.hidden = false;
-  tidy();
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);
 };
-let typed = '';
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !menu.hidden) open(false, true);
-  if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return;
-  typed = (typed + e.key.toLowerCase()).slice(-10);
-  if (typed === 'matterhorn') plant();
 });
-const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy';
+const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
@@ -258,14 +249,11 @@ movable(mountain);
 mountain.addEventListener('click', (e) => {
   const dragged = mountain.moved && e.detail !== 0;
   if (dragged) return;
-  if (!onPhone()) return plant();
-  mountain.classList.add('planted');
-  slotNote('matter', sticker.querySelector('span').textContent);
+  plant();
 });
 mountain.addEventListener('pointerup', () => {
   if (mountain.moved) pulse(mountain, 'dropped', 'puff');
 });
-sticker.addEventListener('click', (e) => { if (e.target.closest('button')) sticker.hidden = true; });
 
 const bubble = document.querySelector('.win-logo');
 const mood = document.querySelector('.mood');
@@ -504,7 +492,7 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll('.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .word-note, .hero .waitlist, .hero .gif')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll('.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
 const tidy = () => {

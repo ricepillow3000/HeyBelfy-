@@ -85,7 +85,7 @@ test('the retro texture is a pixel dither of two colours at each step, not a dot
 });
 
 test('nothing on the desk casts a shadow: windows, clippings, seals and toys keep their bevels and nothing else', () => {
-  for (const sel of ['.window', '.mountain', '.nokia', '.prop', '.cat', '.word-note']) {
+  for (const sel of ['.window', '.mountain', '.nokia', '.prop', '.cat']) {
     const exact = new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'gm');
     const bodies = [...css.matchAll(exact)].map((m) => m[2]);
     assert.ok(bodies.length > 0, `${sel} should still have a rule`);

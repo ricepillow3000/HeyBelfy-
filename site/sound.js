@@ -176,7 +176,6 @@ export const table = [
   ['click', '.gif', 'pick'],
   ['click', '.spot', 'pick'],
   ['click', '.tile .bevel', 'winbtn'],
-  ['click', '.word-note button', 'winbtn'],
   ['click', 'a[href], .button', 'tap'],
   ...press('.window-bar i', 'winbtn'),
   ['focusin', 'input[type=email]', 'pick'],
