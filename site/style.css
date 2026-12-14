@@ -357,6 +357,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .nav{justify-content:center}
   .nav-join{display:none}
   .join-row .button{min-height:2.75rem}
+  .join-row{row-gap:var(--s2)}
   .taskbar{gap:10px}
   .taskbar>.start,.taskbar>.join-now{flex:0 0 auto}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;align-content:center;column-gap:var(--s3);padding-top:2.5rem;padding-bottom:var(--s4)}

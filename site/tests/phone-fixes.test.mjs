@@ -38,3 +38,7 @@ test('HB-95: the song pill says it is loading from the first tap until the playe
   assert.equal([...js.matchAll(/song\.removeAttribute\('aria-busy'\)/g)].length >= 2, true, 'cleared on ready and on the fallback tap');
   assert.match(css, /\.song\[aria-busy="true"\]::after\{content:"loading\.\.\."/);
 });
+
+test('HB-95: on phones the taller 44px buttons give back their height in the row gap, so the joined note still clears the taskbar at 375x812', () => {
+  assert.match(css, /\n  \.join-row \.button\{min-height:2\.75rem\}\n  \.join-row\{row-gap:var\(--s2\)\}\n/);
+});
