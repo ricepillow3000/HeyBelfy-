@@ -1259,7 +1259,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const desk = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
     const sprites = ['.hero .mountain', '.hero .nokia'].map((q) => document.querySelector(q));
-    const toys = [...document.querySelectorAll('.hero svg.px-seal, .hero canvas.px-seal, .hero svg.toy')].filter((e) => e.getClientRects().length);
+    const toys = [...document.querySelectorAll('.hero svg.px-seal, .hero canvas.px-seal, .hero .toy')].filter((e) => e.getClientRects().length);
     const art = sprites.map((b) => b.querySelector('svg'));
     const style = sprites.map((b) => getComputedStyle(b));
     const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
@@ -1288,7 +1288,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero svg.toy']) {
+  for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero .toy']) {
     const first = await page.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); e?.setAttribute('data-probe', ''); return Boolean(e); }, sel);
     if (!first) {
       check(`${tag}: ${sel} is on the desk to tap`, wantToys === 0 && sel.includes('toy'));
@@ -1302,13 +1302,21 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
   for (const [name, move] of w >= 1280 ? [['bin', 'wobble'], ['floppy', 'hop'], ['pc', 'screen-blink']] : []) {
-    const q = `.hero svg.toy-${name}`;
+    const q = `.hero button.toy-${name}`;
     const label = await page.evaluate((q) => { const e = document.querySelector(q); e.setAttribute('data-probe', ''); window.did = false; addEventListener('animationstart', (a) => { if (a.target.closest('[data-probe]') && a.animationName === window.move) window.did = true; }, { capture: true }); return e.getAttribute('aria-label'); }, q);
     await page.evaluate((m) => { window.move = m; }, move);
     const [x, y] = await centre(page, '[data-probe]');
     await page.mouse.click(x, y);
     const did = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
     check(`${tag}: tapping the ${name} toy does its ${move} and it has a label`, did && Boolean(label), `${did} ${label}`);
+    await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+    for (const key of ['Enter', 'Space']) {
+      await page.evaluate(() => { window.did = false; document.querySelector('[data-probe]').focus(); });
+      await page.keyboard.press(key);
+      const keyed = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
+      check(`${tag}: the ${name} toy is a focusable button and ${key} does its ${move}`, keyed);
+      await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+    }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
   if (h >= 900 && w >= 768) {

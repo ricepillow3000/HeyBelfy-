@@ -5,7 +5,7 @@ import { declared, strays, noPills } from './css.mjs';
 import { faces, logo, resolve, ratio, grey, rootVars } from './colour.mjs';
 
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
-const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<svg class="toy [\s\S]*?<\/svg>/g, '');
+const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
 
 test('the page colours are exactly the ones measured from the logo, nothing else', () => {
   const root = declared(':root');

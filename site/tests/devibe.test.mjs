@@ -95,10 +95,12 @@ test('joining pulses the confirmation once, for people who allow motion', () => 
   assert.ok(keyframes('confirm').length, 'the pulse keyframe exists');
 });
 
+const shown = (minutes) => new Date(2026, 11, 13, 22, minutes).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
 test('the taskbar clock shows the visitor\'s own time, not a fixed 7:00', () => {
   const clock = node();
   boot({ pieces: { '.tray-clock': clock }, extra: { Date: class extends Date { constructor() { super(2026, 11, 13, 22, 41); } } } });
-  assert.match(clock.textContent ?? '', /10:41/, 'ten forty one at night, in the visitor\'s own clock');
+  assert.equal(clock.textContent, shown(41), 'ten forty one at night, in the visitor\'s own clock');
 });
 
 test('the taskbar clock catches up when the tab comes back, in text and in its datetime', () => {
@@ -108,7 +110,7 @@ test('the taskbar clock catches up when the tab comes back, in text and in its d
   assert.equal(clock.dateTime, '22:41');
   minutes = 58;
   env.sandbox.document.fire('visibilitychange');
-  assert.match(clock.textContent, /10:58/, 'the words moved on');
+  assert.equal(clock.textContent, shown(58), 'the words moved on');
   assert.equal(clock.dateTime, '22:58', 'and so did the machine readable time');
 });
 
