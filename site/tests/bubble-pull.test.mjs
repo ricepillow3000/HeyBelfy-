@@ -42,3 +42,15 @@ test('the bubble shows the real logo, byte for byte', () => {
   const art = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
   assert.equal(art, readFileSync(new URL('../../brand/belfy-logo.svg', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim());
 });
+
+test('a poke leans toward the side you poke: left leans left and right leans right, by the same amount', () => {
+  const frame = css.match(/@keyframes poke\{20%\{rotate:([^;]+);/)[1];
+  const at = (px) => Function(`return ${frame.replace(/var\(--px,0\)/g, `(${px})`).replace(/calc/g, '').replace(/deg/g, '')}`)();
+  assert.ok(at(-1) <= -6, `left poke leans ${at(-1)}deg`);
+  assert.ok(at(1) >= 6, `right poke leans ${at(1)}deg`);
+  assert.equal(at(-1), -at(1), 'both sides lean the same amount');
+});
+
+test('after joining, the phone label steps aside so Belfy\'s yay bubble is never covered', () => {
+  assert.match(css, /\.hero:has\(\.form-note\[data-state=ok\]\) \.nokia::after\{display:none\}/);
+});
