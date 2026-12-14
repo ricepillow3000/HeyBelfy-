@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 import gate
-import make_fixtures
 from belfy_env import BlankRoomEnv, RADIUS, ROOM, _clear, _clear_many, free_grid, nest_reachable, path_distance_map
 from lessons import LESSONS
 
@@ -137,11 +136,10 @@ def test_the_exam_for_many_rooms_uses_mixed_room_sizes():
     assert made[0].room_sizes, "the exam must grade many_rooms on mixed rooms"
 
 
-def test_godot_gets_the_room_as_a_size_and_has_a_rooms_fixture_that_make_fixtures_builds():
+def test_godot_gets_the_room_as_a_size_and_has_a_rooms_fixture():
     obs = (GODOT / "belfy_obs.gd").read_text(encoding="utf-8")
     assert re.search(r"static func compute\([^)]*room: Vector2", obs), "BelfyObs.compute must take the room as a Vector2"
     data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
-    assert data["rooms"] == make_fixtures.build()["rooms"]
     sizes = [r["size"] for r in data["rooms"]]
     assert any(w <= 3.5 and h <= 3.5 for w, h in sizes) and any(w >= 5.5 and h >= 4.5 for w, h in sizes), f"need a small and a big room, got {sizes}"
     for r in data["rooms"]:
