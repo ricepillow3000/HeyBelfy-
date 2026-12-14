@@ -205,6 +205,7 @@ class BlankRoomEnv(gym.Env):
         self.max_steps = MAX_STEPS
         self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
         self.boxes = np.zeros((0, 4))
+        self._last = None
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -217,6 +218,7 @@ class BlankRoomEnv(gym.Env):
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
+        self._last = None
         self.max_steps = round(MAX_STEPS * room_scale(self.room))
         if self.path_progress:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
@@ -241,8 +243,11 @@ class BlankRoomEnv(gym.Env):
         x, y = self.pos
         return min([x, self.room[0] - x, y, self.room[1] - y] + [self._gap(b, self.pos) for b in self.boxes]) - RADIUS
 
+    def _distance_key(self):
+        return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
+
     def step(self, action):
-        before = self._goal_distance()
+        before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
         gap_before = self._clearance() if self.zone_k else 0.0
         prev = self.pos.copy()  # she was legal here
 
@@ -270,7 +275,9 @@ class BlankRoomEnv(gym.Env):
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
         self.steps += 1
 
-        reward = 2.0 * (before - self._goal_distance()) - self.step_cost
+        distance = self._goal_distance()
+        self._last = self._distance_key(), distance
+        reward = 2.0 * (before - distance) - self.step_cost
         if wall_hit:
             reward -= self.hit_penalty
         if self.zone_k:
