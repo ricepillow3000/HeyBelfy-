@@ -18,8 +18,8 @@ const rig = ({ valid, reply = { ok: true, json: async () => ({ message: 'ok' }) 
   return { form, email, attrs, note, calls, env };
 };
 
-test('a bad email is answered in the page, not by the browser bubble: both forms skip the native check, and the script says it inline', () => {
-  assert.equal((html.match(/<form class="waitlist"[^>]*\snovalidate>/g) ?? []).length, 2);
+test('a bad email is answered in the page, not by the browser bubble: the form skips the native check, and the script says it inline', () => {
+  assert.equal((html.match(/<form class="waitlist"[^>]*\snovalidate>/g) ?? []).length, 1);
 });
 
 test('submitting a bad email shows the error in the note, marks the field, puts the cursor back in it and sends nothing', async () => {
@@ -44,13 +44,13 @@ test('a good email after a bad one clears the mark and sends', async () => {
 });
 
 test('the error is reachable: each field is described by its own note, and the note is a live region so a screen reader says it on submit', () => {
-  for (const s of sections().filter((x) => x.cls === 'hero' || x.cls === 'join')) {
+  for (const s of sections().filter((x) => x.cls === 'hero')) {
     const field = s.html.match(/<input id="(email[\w-]*)"[^>]*aria-describedby="([\w-]+)"/);
     assert.ok(field, `${s.cls}: the email field names its note`);
     assert.match(s.html, new RegExp(`<p class="form-note" id="${field[2]}" role="status" aria-live="polite"></p>`));
   }
   const ids = [...html.matchAll(/id="(note-[\w-]+)"/g)].map((m) => m[1]);
-  assert.equal(new Set(ids).size, 2, 'two different notes');
+  assert.equal(new Set(ids).size, 1, 'one note');
 });
 
 test('the error looks like an error without colour alone: ink on pink, and the bad field gets a heavy ink line', () => {

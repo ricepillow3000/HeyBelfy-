@@ -20,10 +20,8 @@ const release = (slot) => {
 
 const BAD = 'That email does not look right. Can you check it and try again?';
 const params = new URLSearchParams(location.search);
-const notes = [];
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
-  notes.push(note);
   const button = form.querySelector('button');
   const email = form.email;
   const write = (text, state) => {
@@ -66,10 +64,6 @@ for (const form of document.querySelectorAll('.waitlist')) {
         form.reset();
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
         show(data.message || "You're on the list! We'll email you as we build her.", true, true);
-        for (const other of notes) if (other !== note && other.dataset.state === 'error') {
-          other.textContent = '';
-          delete other.dataset.state;
-        }
       } else {
         show(data.error || 'Something went wrong. Please try again in a bit.', false, true);
         if (res.status === 400) {
@@ -130,7 +124,7 @@ matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (m
 });
 const slotNote = (who, text) => {
   const slot = document.getElementById('note-hero');
-  if (slot.dataset.state && slot.dataset.state !== 'capsule') return;
+  if (slot.dataset.state === 'busy') return;
   if (slot.dataset.from === who && slot.dataset.state === 'capsule') {
     clearNote(slot);
     return;
@@ -216,8 +210,8 @@ const pulse = (el, name, keyframes = OWNED[name]) => {
 };
 addEventListener('click', (e) => {
   if (!menu.hidden && !e.target.closest('.start, .start-menu')) open(false);
-  const toy = e.target.closest('.prop, .nokia, .mountain');
-  if (toy && !toy.moved) pulse(toy, 'hop', 'hop');
+  const toy = e.target.closest('.prop, .nokia, .mountain, .px-seal, .toy');
+  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : toy.matches('.toy-pc') ? ['flicker', 'screen-blink'] : ['hop', 'hop']));
   if (toy) toy.moved = false;
   const px = e.target.closest('.belfy-px');
   if (px) pulse(px, 'squish', 'squish');
@@ -240,7 +234,7 @@ addEventListener('keydown', (e) => {
   typed = (typed + e.key.toLowerCase()).slice(-10);
   if (typed === 'matterhorn') plant();
 });
-const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note';
+const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
@@ -370,7 +364,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .tile-copy p, .privacy, .nokia, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .privacy, .nokia, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -489,6 +483,15 @@ addEventListener('resize', () => {
   }
 });
 
+const clock = document.querySelector('.tray-clock');
+const setClock = () => {
+  const now = new Date();
+  clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+};
+setClock();
+document.addEventListener('visibilitychange', setClock);
+
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const seal = bubble.querySelector('.logo-body > svg');
 
@@ -550,10 +553,12 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');
   const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      for (const el of entry.target.querySelectorAll('.reveal')) el.classList.toggle('in', entry.intersectionRatio >= 0.03);
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in');
+      seen.unobserve(entry.target);
     }
-  }, { rootMargin: '0px 0px -10% 0px', threshold: [0, 0.03] });
-  new Set([...document.querySelectorAll('.reveal')].map((el) => el.parentElement)).forEach((holder) => seen.observe(holder));
+  }, { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));
   const pieces = new Map();
   const shown = new Set();
   const resting = new Set();
@@ -598,8 +603,9 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         ...options,
         onLoad: () => {
           const fit = () => {
-            const width = Math.round(canvas.offsetWidth * devicePixelRatio);
-            const height = Math.round(canvas.offsetHeight * devicePixelRatio);
+            const pad = getComputedStyle(canvas);
+            const width = Math.round((canvas.offsetWidth - (parseFloat(pad.paddingLeft) || 0) * 2) * devicePixelRatio);
+            const height = Math.round((canvas.offsetHeight - (parseFloat(pad.paddingTop) || 0) * 2) * devicePixelRatio);
             if (canvas.width === width && canvas.height === height) return;
             canvas.width = width;
             canvas.height = height;

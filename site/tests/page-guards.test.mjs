@@ -82,7 +82,7 @@ test('R7-7 a20: a toy that was just dragged does not hop when the drag ends, a p
   const run = (moved) => {
     const toy = node({ moved, getAnimations: () => [], classList: Object.assign(node().classList, { *[Symbol.iterator]() { yield 'toy'; yield 'toy-ball'; } }) });
     const env = boot({ lists: { '.secret': Array.from({ length: 6 }, () => node()) } });
-    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .nokia, .mountain' ? toy : null) } });
+    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .nokia, .mountain, .px-seal, .toy' ? toy : null) } });
     return toy.classList.contains('hop');
   };
   assert.equal(run(false), true, 'a press hops it');

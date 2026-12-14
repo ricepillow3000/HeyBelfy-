@@ -10,15 +10,15 @@ const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' 
 
 test('the first screen is action first: an upright sans headline, one value line, the email field, the pink join pill and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a tiny seal companion who cheers you on<\/h1>/);
-  assert.match(copy, /<p class="lede">She answers you in little hums and is there for the small moments that mean a lot\.<\/p>/);
-  assert.match(html, /<meta name="description" content="Belfy is a tiny seal friend we are building in public\. She answers you in little hums, cheers you on and is there for the small moments that mean a lot\. Join the waitlist\.">/, 'John 2026-12-12: the Google line says the same as the hero line');
+  assert.match(copy, /<p class="lede">She hums back when you say hi, like a night light left on in the next room\.<\/p>/);
+  assert.match(html, /<meta name="description" content="Belfy is a tiny seal friend we are building in public\. She hums back when you say hi, like a night light left on in the next room\. Join the waitlist\.">/, 'John 2026-12-12: the Google line says the same as the hero line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
 });
 
-test('the hero is centred like a poster: eyebrow, headline, lede, field and pills in the middle column, with no left text and right picture split, at every width', () => {
+test('the hero is centred like a poster: headline, lede, field and pills in the middle column, with no left text and right picture split, at every width', () => {
   for (const rem of [23.4, 48, 90]) {
     const hero = declaredAt('.hero', rem);
     assert.equal(hero['text-align'], 'center', `${rem}rem`);
@@ -70,10 +70,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('the hero keeps two desk pieces, at the edges: the matterhorn and the Nokia, and no toys until the toy ring ticket', () => {
+test('the hero keeps seven desk pieces: the matterhorn and the Nokia, and the ball, the folder, the bin, the floppy and the old computer', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + tokens.filter((t) => t === c).length, 0);
-  assert.equal(pieces, 2, 'one matterhorn and one Nokia');
+  assert.equal(pieces, 7, 'one matterhorn, one Nokia and five toys');
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
@@ -97,8 +97,8 @@ test('the hero hum bubble sits on Belfy left shoulder with its tail pointing rig
   const tail = declaredAt('.stage .belfy-hum::before', 90);
   assert.equal(tail.left, '100%', 'the tail is on the right of the bubble');
   assert.equal(tail['clip-path'], 'polygon(0 0,100% 50%,0 100%)', 'and points right, at her');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) * .47)');
-  for (const sel of ['.mountain', '.nokia']) assert.equal(declaredAt(sel, 90).height, 'var(--th)');
+  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
+  for (const sel of ['.mountain', '.nokia']) assert.equal(declaredAt(sel, 90).height, '5rem');
   assert.equal(declared('.belfy-hum')['margin'], '0');
 });
 
@@ -106,15 +106,11 @@ test('the laptop hum bubble is drawn above the globe so it is seen, and the phon
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], '2.5rem', 'the footnote stays inside the 6 percent sparkles on a phone');
 });
 
-test('the two small labels stay at the allowed 16px in Geist Mono, never shrunk to fit', () => {
-  for (const sel of ['.pixel-note', '.nokia-note']) {
+test('the small label stays at the allowed 16px in Geist Mono, never shrunk to fit', () => {
+  for (const sel of ['.nokia-note']) {
     const d = declared(sel);
     assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '1rem', '500'], sel);
   }
-});
-
-test('the join band copy adds no top padding of its own: the band itself leaves 20px under the dither edge', () => {
-  assert.equal(declared('.join-copy')['padding-top'], undefined);
 });
 
 test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone', () => {

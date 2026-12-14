@@ -11,8 +11,7 @@ const capsule = html.match(/<div class="capsule">[\s\S]*?<\/div>\s*<\/div>/)?.[0
 const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)?.[0] ?? '';
 
 test('the matterhorn is a real labelled button on the desk, next to the time capsule, so it shows on phones too', () => {
-  assert.match(capsule, /<button class="bevel mountain" type="button" aria-pressed="false" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
-  assert.match(capsule, /<span class="mountain-label">matterhorn<\/span>/);
+  assert.match(capsule, /<button class="mountain" type="button" aria-pressed="false" title="matterhorn" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
   assert.match(capsule, /<g class="flag"[\s\S]*?fill="#FF9DB8"/, 'a pink flag');
   assert.equal((capsule.match(/class="puff"/g) || []).length, 3, 'three snow puffs');
   assert.notEqual(declared('.mountain').display, 'none');
@@ -180,7 +179,7 @@ const desk = (blockers) => {
     removeEventListener() {},
   });
   mountain.setAttribute = () => {};
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note': blockers } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy': blockers } });
   return { mountain, style, env };
 };
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
@@ -204,7 +203,7 @@ test('the matterhorn can be dropped on empty desk, and never on a window, the ti
 });
 
 test('the matterhorn never lands on the Nokia, its bubble or the sticker, and slides along them instead of sticking', () => {
-  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia, its bubble and the sticker');
+  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia, its bubble and the sticker');
   const wall = desk([rect(300, 0, 500, 150)]);
   drag(wall, [380, 120]);
   assert.equal(wall.style['--dx'], '240px', 'it slides sideways past the thing it would land on');

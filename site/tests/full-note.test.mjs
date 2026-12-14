@@ -7,7 +7,7 @@ const section = html.match(/<section class="note"[\s\S]*?<\/section>/)[0];
 const letter = section.match(/<div class="letter">([\s\S]*?)<\/div>\s*<div class="byline">/)[1];
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const NOTE = [
-  'hi friend,',
+  'hi,',
   'some days feel amazing, like you could chase every dream at once. other days feel heavy, and it&#39;s hard to shake off what&#39;s holding you back.',
   'on those days, the little things help most.',
   'and who doesn&#39;t love seals? they&#39;re cute, they&#39;re kind, and they always look happy to see you.',

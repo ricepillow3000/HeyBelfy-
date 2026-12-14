@@ -63,12 +63,10 @@ test('nav and taskbar words stay in the flat middle: at least 10 percent in from
   assert.match(css, /@media \(orientation:portrait\)\{[^@]*?\.taskbar\{padding-inline:max\(4px,9vw\)\}/, 'and exactly 9vw in on a portrait phone');
 });
 
-test('the matterhorn and the phone toy are the same size on one top line on a phone, and the footnote line is Geist Mono 16px with no extra tracking', () => {
+test('the matterhorn and the phone toy are the same size on one top line on a phone', () => {
   const [m, n] = [declaredAt('.mountain', 23.4), declaredAt('.nokia', 23.4)];
   assert.deepEqual([m.width, m.height, m['align-self'], m['margin-top']], [n.width, n.height, n['align-self'], n['margin-top']]);
-  assert.deepEqual([m.width, m.height], ['5.75rem', '4.5rem']);
-  const note = declared('.pixel-note');
-  assert.deepEqual([note['font-family'], note['font-size'], note['font-weight'], note['letter-spacing']], ['var(--mono)', '1rem', '500', '0']);
+  assert.deepEqual([m.width, m['min-width']], ['auto', '2.75rem']);
 });
 
 test('on a phone the hum bubble hangs 8px under the tagline and the notes window leaves room for its clippings', () => {
@@ -86,11 +84,11 @@ test('a note shown in the message slot is 14px Geist Mono with a tight 20px line
   assert.deepEqual([d['font-family'], d['font-size'], d['line-height'], d.border, d['font-weight']], ['var(--mono)', '.875rem', '1.25rem', '2px dotted var(--edge)', '500']);
 });
 
-test('from a tablet to 64rem the two tiles are exactly 5.5rem square, at both ends of the range', () => {
+test('from a tablet to 64rem the two buttons are exactly 5rem square, at both ends of the range', () => {
   for (const rem of [48, 56, 63.9]) {
     for (const sel of ['.mountain', '.nokia']) {
       const d = declaredAt(sel, rem);
-      assert.deepEqual([d.width, d.height], ['5.5rem', '5.5rem'], `${sel} at ${rem}rem`);
+      assert.deepEqual([d.width, d.height], ['5rem', '5rem'], `${sel} at ${rem}rem`);
     }
   }
 });

@@ -21,10 +21,10 @@ test('the retro lives in containers and props: one Win98 window (the note) and f
   assert.equal(has(by('join'), 'window'), 0, 'the last band has room to breathe');
 });
 
-test('the hero has at most six desk pieces, all at its edges: the matterhorn, the Nokia and the four Rive toys', () => {
+test('the hero has at most seven desk pieces, all at its edges: the matterhorn, the Nokia and five pixel toys', () => {
   const hero = by('hero');
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + has(hero, c), 0);
-  assert.ok(pieces >= 2 && pieces <= 6, `${pieces} pieces`);
+  assert.ok(pieces >= 2 && pieces <= 7, `${pieces} pieces`);
   for (const must of ['mountain', 'nokia']) assert.equal(has(hero, must), 1, `${must} stays`);
   for (const c of ['mountain', 'nokia', 'toy']) assert.equal(has(by('meet') + by('note') + by('join'), c), 0, `no ${c} after the hero`);
   const centre = declaredAt('.hero-copy', 23.4);
@@ -36,7 +36,6 @@ test('after the hero each section has at most one prop, and the whole page has a
   for (const p of parts) assert.ok(has(p.html, 'stick') <= (p.cls === 'note' ? 4 : 1), `${p.cls} has too many clippings: only the note wears four, a mirrored pair on top and a mirrored pair below`);
   assert.equal(count(html, /sparkle|<svg class="gem"|<svg class="bub"|class="px-art"/g), 0, 'no scattered stars, gems or bubbles');
   assert.equal(count(html, /class="sticky|class="note-it|class="scribble|class="polaroid/g), 0, 'no sticky notes at all');
-  assert.equal(count(by('join'), /class="prop /g), 2, 'two props in the last band, one each side of the form');
   assert.equal(count(by('note'), /class="prop /g), 3, 'one small cat to find by the note, and John\'s small matterhorn on each side in the bare sky on a laptop');
   assert.equal(count(by('note'), /class="doodles"/g), 0, 'no doodle strip: the note is one plain window');
 });
@@ -48,14 +47,14 @@ test('the taskbar is calm: start, join, the sound button and the clock, nothing 
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
-  assert.equal(count(bar, /<(a|button)\b/g), 7, 'three controls and four menu links');
+  assert.equal(count(bar, /<(a|button)\b/g), 6, 'three controls and three menu links');
 });
 
 test('at most three things loop on the whole page: Belfy, and one gentle bob for the pixel Belfy in the rooms', () => {
   const loops = count(css, /infinite/g);
   assert.ok(loops + 1 <= 3, `${loops} css loops plus Belfy`);
   assert.equal(loops, 2);
-  assert.match(css, /\.belfy-px img\{animation:bob 2\.4s ease-in-out infinite\}/, 'one loop is the pixel Belfy bob');
+  assert.match(css, /\.belfy-px img\{animation:bob 4\.8s ease-in-out infinite\}/, 'one loop is the pixel Belfy bob');
   assert.match(css, /\.eye\{animation:blink 6s var\(--blink,0s\) infinite\}/, 'the other is the seal blink, only until its Rive file takes over');
   assert.doesNotMatch(css, /@keyframes (float|drift|bars|waves|ticker)\b/, 'the old loops are gone');
 });

@@ -10,9 +10,7 @@ const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)
 const tile = (name) => tiles.find((t) => t.cls.includes(`tile-${name}`));
 
 test('a bento of four capability cards replaces the three step row: alarm wide, then desk, shelf and door as small rooms', () => {
-  assert.match(meet, /<p class="eyebrow">what she does<\/p>/);
   assert.match(meet, /<h2 id="meet-title">she lives in your room<\/h2>/);
-  assert.match(meet, /<p class="lede">a little friend for every corner<\/p>/);
   assert.equal(tiles.length, 4);
   assert.deepEqual(tiles.map((t) => t.cls.filter((c) => c !== 'tile' && c !== 'reveal' && !c.startsWith('rv-'))), [['tile-alarm', 'tile-wide'], ['tile-study'], ['tile-cheer'], ['tile-checkin', 'tile-wide']]);
   assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm pill and the bar link land here');

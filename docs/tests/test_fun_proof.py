@@ -24,7 +24,7 @@ LOOP = r"animation:\s*([\w-]+)[^;}\"]*infinite"
 SECTIONS = ["Latency, laptop", "Latency, phone", "Slow machine check", "Idle loops", "Reduced motion", "What you can play with", "Sound", "Playtest sheet"]
 WHERE = {"belfy": "belfy", "clippings": "clipping", "desk": "toy", "sea": "seal|ocean"}
 SAMPLE_WHERE = {"belfy": "Belfy, always", "desk": "phone toy, held", "sea": "the ocean and seals"}
-DEMOS = {"ring-alarm": 'class="glossy button ring-btn"', "pillow": "spot-pillow", "blanket": "spot-blanket", "lamp": "spot-lamp", "plant": "spot-plant", "door": "spot-door", "pixel-belfy": 'class="belfy-px"'}
+DEMOS = {"ring-alarm": 'class="glossy button ring-btn"', "pillow": "spot-pillow", "blanket": "spot-blanket", "plant": "spot-plant", "door": "spot-door", "pixel-belfy": 'class="belfy-px"'}
 QUESTIONS = ["poke first", "keep doing", "bugged", "too much", "1 to 5"]
 
 
@@ -55,8 +55,8 @@ def playable(html, sound, css):
     prop_gone = bool(re.search(r"\.(cat|prop)[^{}]*\{[^{}]*display:none", css))
     peak_gone = ".join-peak{display:none" in css
     note_peaks_gone = ".note-peak{display:none" in css
-    mountain = html.count('class="bevel mountain"')
-    nokia = html.count('class="bevel nokia"')
+    mountain = html.count('class="mountain"')
+    nokia = html.count('class="nokia"')
     props = len(re.findall(r'<svg class="prop\b', html))
     stamps = len(re.findall(r'class="[^"]*\bj-piece\b', html))
     belfy = int('class="win-logo"' in html)

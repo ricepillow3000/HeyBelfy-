@@ -1,7 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-
-export const readPng = (file) => decodePng(readFileSync(new URL(`../${file}`, import.meta.url)));
 
 export const decodePng = (buf) => {
   let at = 8;

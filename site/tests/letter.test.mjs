@@ -9,7 +9,7 @@ const drafts = [...letter.matchAll(/<p data-draft hidden>([\s\S]*?)<\/p>/g)].map
 
 test('the letter keeps every one of John\'s words, plain, in short paragraphs', () => {
   assert.equal(shown.join(' '), [
-    'hi friend,',
+    'hi,',
     "some days feel amazing, like you could chase every dream at once. other days feel heavy, and it's hard to shake off what's holding you back.",
     'on those days, the little things help most.',
     "and who doesn't love seals? they're cute, they're kind, and they always look happy to see you.",

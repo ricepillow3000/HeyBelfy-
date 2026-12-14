@@ -10,7 +10,6 @@ routes = [
 [assets]
 directory = "./"
 
-# The WAITLIST save box in Cloudflare (made 10 Dec 2026, title heybelfy-waitlist-WAITLIST).
 [[kv_namespaces]]
 binding = "WAITLIST"
 id = "bcbf1565f675434886b14ad0e93958e5"

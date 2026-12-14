@@ -6,7 +6,7 @@ import { table } from '../sound.js';
 
 test('the hero toys answer a tap with a hum and a small spring: the matterhorn and the time capsule hum (the ball already squishes), and all of them hop with motion allowed', () => {
   for (const sel of ['.nokia', '.mountain']) assert.ok(table.some(([ev, s, name]) => ev === 'click' && s === sel && name === 'hum'), `${sel} hums when tapped`);
-  assert.match(js, /const toy = e\.target\.closest\('\.prop, \.nokia, \.mountain'\);\n\s*if \(toy && !toy\.moved\) pulse\(toy, 'hop', 'hop'\);\n\s*if \(toy\) toy\.moved = false;/, 'a tap that was not a drag makes the toy hop, and the click clears the drag flag');
+  assert.match(js, /const toy = e\.target\.closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\);\n\s*if \(toy && !toy\.moved\) pulse\(toy, \.\.\.\(toy\.matches\('\.toy-bin'\) \? \['wobble', 'wobble'\] : toy\.matches\('\.toy-pc'\) \? \['flicker', 'screen-blink'\] : \['hop', 'hop'\]\)\);\n\s*if \(toy\) toy\.moved = false;/, 'a tap that was not a drag makes the toy hop, and the click clears the drag flag');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.hop'))?.decls.animation, 'hop .45s steps(4,start)', 'the spring is css and only with motion');
 });
 

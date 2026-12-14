@@ -7,16 +7,16 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
 
-test('the note is one centred window in its own section, right before the waitlist, with a plain name and no big heading above it', () => {
+test('the note is one centred window in its own section, right before the footer, with a plain name and no big heading above it', () => {
   assert.match(note, /^<section class="note" id="founder" aria-label="a note from john">/);
   assert.match(note, /<span class="window-name">notes<\/span>/, 'a small plain label in the title bar, nothing else');
   assert.doesNotMatch(note, /<h[1-6]/, 'no heading above or inside it: the window is the note');
-  assert.ok(html.indexOf('id="alarm"') < html.indexOf('id="founder"') && html.indexOf('id="founder"') < html.indexOf('id="join"'));
+  assert.ok(html.indexOf('id="alarm"') < html.indexOf('id="founder"') && html.indexOf('id="founder"') < html.indexOf('<footer'));
   assert.equal((note.match(/class="window win-founder/g) || []).length, 1);
 });
 
 test("the note says what John wrote, in his casual voice, in plain words: no bold lead-ins, no highlighter", () => {
-  for (const line of ['hi friend,', 'she can&#39;t fold your laundry or walk your dog', 'she&#39;d never say it out loud, but she&#39;s totally rooting for you.', 'making physical AI cute, for millions of people to use', 'as long as we keep going, we&#39;re still in the game.', '(not that i&#39;m getting sentimental or anything.)', 'join the waitlist &amp; lmk what you think! :)']) assert.ok(note.includes(line), `the note should say: ${line}`);
+  for (const line of ['hi,', 'she can&#39;t fold your laundry or walk your dog', 'she&#39;d never say it out loud, but she&#39;s totally rooting for you.', 'making physical AI cute, for millions of people to use', 'as long as we keep going, we&#39;re still in the game.', '(not that i&#39;m getting sentimental or anything.)', 'join the waitlist &amp; lmk what you think! :)']) assert.ok(note.includes(line), `the note should say: ${line}`);
   assert.doesNotMatch(note, /<strong>(?!john, founder)|<mark|<b>/, 'nothing bold and nothing highlighted inside the letter');
   assert.doesNotMatch(note, /==/);
   assert.doesNotMatch(note, /—/, 'no em dashes');
@@ -51,7 +51,7 @@ test('on a phone the aside of the signature sits on its own line, with John\'s w
   const { declaredAt } = await import('./css.mjs');
   const aside = declaredAt('.signature .aside', 23.4);
   assert.deepEqual([aside.display, aside['font-size'], aside['white-space']], [undefined, '.875rem', undefined], 'the aside stays inline with john, in 14px mono, never smaller');
-  assert.match(css, /\.lede,\.caption,\.tile-copy p,\.privacy,\.pixel-note,\.signature,\.foot p\{text-wrap:balance\}/);
+  assert.match(css, /\.lede,\.caption,\.privacy,\.signature,\.foot p\{text-wrap:balance\}/);
 });
 
 test('the signature stays in the text column: it never gets a negative side margin that pushes it left of the avatar', async () => {

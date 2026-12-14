@@ -36,21 +36,17 @@ test('HB-44 r8: the heyclicky-like pieces are gone from the desk: no kaomoji box
 
 test('the hero keeps John\'s own pieces at its edges: the Nokia time capsule, the matterhorn ', () => {
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
-  for (const kept of ['class="bevel nokia"', 'class="bevel mountain"']) assert.ok(hero.includes(kept), kept);
+  for (const kept of ['class="nokia"', 'class="mountain"']) assert.ok(hero.includes(kept), kept);
   assert.doesNotMatch(js, /svg\.float|rive\/desk\.riv/, 'no desk toy code or file until the toy ring ticket brings them back');
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('John, 2026-12-12: on a laptop the hero is the phone composition scaled up, the two tiles hug Belfy in one row and the desk toys are not in it', () => {
-  const hero = declaredAt('.hero', 90);
-  assert.equal(hero['--tw'], 'calc(var(--belfy) * .79)', 'the tile is 0.79 of Belfy wide, as on the phone');
-  assert.equal(hero['--th'], 'calc(var(--belfy) * .62)', 'and 0.62 tall');
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) * 1.57)', 'half Belfy, a 0.28 gap and a tile from the middle');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) * .47)', 'the tiles hang from the same spot on her as on the phone');
-  assert.equal(declaredAt('.nokia-note', 90).left, 'max(calc(100% - var(--mx) - var(--tw) / 2),calc(50% + var(--belfy) / 2 + .5rem + 7.1rem))', 'the label sits right above the Nokia, centred on its middle, never nearer Belfy than its own half width');
-  assert.equal(declaredAt('.nokia-note', 90).translate, '-50% 0', 'one line, hanging evenly over both sides of the tile');
-  assert.doesNotMatch(html, /class="toy /, 'no desk toys in the hero until the toy ring ticket');
-  assert.doesNotMatch(css, /\.toy\b|\.float\b/, 'and no css for them');
+test('John, 2026-12-13: on a laptop the matterhorn and the Nokia are small frameless sprites that hug Belfy, with two seals and five toys scattered around them', () => {
+  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
+  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'the sprites stand on the same line as her bottom edge');
+  assert.equal(declaredAt('.nokia-note', 90).left, 'calc(100% - var(--mx) - 5rem)', 'the opened note starts at the left edge of the Nokia button');
+  assert.equal([...html.matchAll(/<svg class="toy /g)].length, 5, 'the ball, the folder, the bin, the floppy and the old computer');
+  assert.doesNotMatch(css, /\.float\b/, 'and nothing floats or drags but the matterhorn');
 });
 
 test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every clipping shows a focus ring and eases only with motion', () => {

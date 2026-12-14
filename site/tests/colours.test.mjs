@@ -67,13 +67,11 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.taskbar', '.taskbar', 4.5],
     ['.foot', '.foot', 4.5],
     ['.hero-copy', '.hero', 4.5],
-    ['.join', '.join', 4.5],
     ['h2', '.meet', 4.5],
     ['.caption', '.window', 4.5],
     ['a', '.nav', 4.5],
     ['.founder span', '.window', 4.5],
     ['.word-note', '.word-note', 4.5],
-    ['.mountain-label', '.mountain-label', 4.5],
   ];
   const own = (sel, prop) => declared(sel.split(',')[0])[prop];
   const back = (sel) => own(sel, 'background') ?? own(sel, 'background-color');

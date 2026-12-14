@@ -56,7 +56,7 @@ test('a taskbar with a start button, window buttons and a clock', () => {
   assert.match(bar, /class="glossy start"/, 'add a start button');
   assert.ok((bar.match(/href="#/g) || []).length >= 4, 'add buttons that jump to the windows');
   assert.match(bar, /class="tray-clock"/, 'add a clock in the corner');
-  assert.match(bar, /<time class="tray-clock" datetime="07:00">7:00 AM<\/time>/, 'the clock shows the 7:00 AM alarm time, no ticking timer');
+  assert.match(bar, /<time class="tray-clock"><\/time>/, 'the clock waits empty for the real time, no ticking timer');
 });
 
 test('boxes look pressed in, buttons sink when you press them', () => {
@@ -85,7 +85,7 @@ test('the retro texture is a pixel dither of two colours at each step, not a dot
 });
 
 test('nothing on the desk casts a shadow: windows, clippings, seals and toys keep their bevels and nothing else', () => {
-  for (const sel of ['.window', '.mountain', '.nokia', '.prop', '.cat', '.join-prop', '.word-note']) {
+  for (const sel of ['.window', '.mountain', '.nokia', '.prop', '.cat', '.word-note']) {
     const exact = new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'gm');
     const bodies = [...css.matchAll(exact)].map((m) => m[2]);
     assert.ok(bodies.length > 0, `${sel} should still have a rule`);

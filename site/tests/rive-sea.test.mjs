@@ -29,7 +29,8 @@ test('the seal canvas has one pixel of headroom: 40 by 36 with a margin-top of -
   const seal = css.match(/canvas\.px-seal\{([^}]*)\}/)?.[1] ?? '';
   assert.match(seal, /width:40px/);
   assert.match(seal, /height:36px/);
-  assert.match(seal, /margin-top:-4px/);
-  assert.match(seal, /animation:none/, 'a canvas made after the page opens must not replay the desk fade-up and vanish for half a second');
+  assert.match(seal, /--hy:4px/);
+  assert.match(seal, /margin-top:calc\(-4px - var\(--hy\)\)/, 'the 4px of headroom stays above the art, past its hit padding');
+  assert.doesNotMatch(seal, /animation/, 'a tap hop has to be able to run on the canvas');
 });
 

@@ -60,3 +60,8 @@ def test_belfy_idles_on_one_seven_second_loop_with_a_squish_an_eye_dart_and_a_bl
     assert eyes_shut and all(0.60 * 420 <= f <= 0.67 * 420 for f in eyes_shut), f"she blinks between 60 and 67 percent of the loop, found frames {eyes_shut}"
     assert re.search(r'<KeyedObject objectId="0:22">\s*<KeyedProperty property="x">', idle), "the eyes dart sideways: the Blink node keys x"
     assert re.search(r'<KeyedObject objectId="0:75">\s*<KeyedProperty property="scaleY">', idle), "the body squishes a little: the Body keys scaleY"
+
+
+def test_rive_belfy_has_no_feather_and_no_glow_layer():
+    assert "<Feather" not in SCENE, "no feathered edge anywhere: shadow, gloss and glow are crisp"
+    assert 'name="Glow' not in SCENE, "the inner glow layer is gone"

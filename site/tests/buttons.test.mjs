@@ -31,16 +31,16 @@ const isButton = (t) =>
   inNav(t, 'start-menu') ||
   (inNav(t, 'taskbar') && !t.cls.includes('download'));
 
-test('eight buttons wear the one pill class: nav join, hero join and see the alarm, ring the alarm, my profile song, the last join, taskbar start and join, and nothing else', () => {
+test('seven buttons wear the one pill class: nav join, hero join and see the alarm, ring the alarm, my profile song, taskbar start and join, and nothing else', () => {
   const pills = everything().filter((t) => t.cls.includes('glossy'));
-  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'my profile song', 'join the waitlist', 'start', 'join']);
-  assert.equal((html.match(/\bglossy\b/g) || []).length, 8);
+  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'my profile song', 'start', 'join']);
+  assert.equal((html.match(/\bglossy\b/g) || []).length, 7);
 });
 
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !(t.cls.join(' ') === 'gif' && /data-gif="gif\/(babyseal|harbor|sandseal|furpup|nap|whiskers|kitty|alarm)\.gif"/.test(t.attrs)));
+  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('nokia') && !(t.cls.join(' ') === 'gif' && /data-gif="gif\/(babyseal|harbor|sandseal|furpup|nap|whiskers|kitty|alarm)\.gif"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('glossy') && t.cls.includes('bevel')), 'a button is a pill or a bevel, never both');
 });
@@ -96,12 +96,16 @@ test('bevels never get a pill radius, a shine, a drop shadow or a hover glow, so
   assert.doesNotMatch(css, /\.bevel[^{]*:hover\s*\{[^}]*(box-shadow|background)/);
 });
 
+test('every pill is set in Inter', () => {
+  assert.match(declared('.glossy').font, /\bInter,/);
+});
+
 test('the pills are one family: a full capsule, aqua on the joins, the same plain pill for see the alarm and the song', () => {
   assert.equal(declared('.glossy')['border-radius'], '999px');
   assert.equal(declared('.glossy.button-soft').background, undefined, 'see the alarm is the plain pill');
   assert.match(html, /<button class="glossy song" type="button">/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)', 'the join pill is the aqua one');
-  assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 2, 'the join pill is the submit button of both forms');
+  assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 1, 'the join pill is the submit button of the form');
   assert.match(html, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
 });
 
@@ -168,11 +172,9 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
   for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '40px', `${rem}rem: a pill looks 40px tall at every width, on every pointer, and taps 44px`);
 });
 
-test('the start button wears a small pink pixel star, never a pixel Belfy', () => {
+test('the start button is just the word, no star and no pixel Belfy', () => {
   const start = html.match(/<button class="glossy start"[\s\S]*?<\/button>/)[0];
-  assert.match(start, /<svg class="pixel" viewBox="0 0 7 7"/);
-  assert.match(start, /fill="#FF9DB8"/);
-  assert.doesNotMatch(start, /fill="#141C33"|<rect/, 'the old pixel seal drew itself from many dark and white squares');
+  assert.doesNotMatch(start, /<svg/);
   assert.match(start, /<span>start<\/span>/);
 });
 

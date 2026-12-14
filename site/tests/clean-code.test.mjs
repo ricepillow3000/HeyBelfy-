@@ -12,6 +12,10 @@ test('no code comments anywhere in the shipped files: not in the page, the style
   for (const f of ['app.js', 'sound.js', 'worker.js']) assert.doesNotMatch(shipped[f], /(^|\s)\/\/|\/\*/m, f);
 });
 
+test('no comments in the shipped config either: not in wrangler.toml, the headers file or the asset ignore list', () => {
+  for (const f of ['wrangler.toml', '_headers', '.assetsignore']) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /(^|\s)#/m, f);
+});
+
 test('no em or en dashes in anything the shipped files say: page text, css content values, script strings', () => {
   for (const [f, text] of Object.entries(shipped)) assert.doesNotMatch(text, /[\u2014\u2013]/, `${f} has a long dash: use a comma, a colon or a new sentence`);
 });
@@ -62,4 +66,33 @@ test('app.js names each top level thing once: no second settle', () => {
 
 test('the drag code has no window bar lookup left: no piece on the desk has a title bar', () => {
   assert.doesNotMatch(js, /querySelector\('\.window-bar'\)/);
+});
+
+const inContext = (text, ctx = '') => {
+  const out = [];
+  for (let at = 0; at < text.length;) {
+    const open = text.indexOf('{', at);
+    if (open < 0) break;
+    let depth = 0;
+    let close = open;
+    for (let i = open; i < text.length; i++) {
+      if (text[i] === '{') depth++;
+      if (text[i] === '}' && --depth === 0) { close = i; break; }
+    }
+    const head = text.slice(at, open).trim();
+    const body = text.slice(open + 1, close);
+    if (head.startsWith('@media') || head.startsWith('@supports')) out.push(...inContext(body, `${ctx}${head} `));
+    else if (!head.startsWith('@')) out.push(`${ctx}${head}`);
+    at = close + 1;
+  }
+  return out;
+};
+
+test('a selector is written once in each place: no rule is split in two, even if the halves would add up the same', () => {
+  const seen = inContext(shipped['style.css']);
+  assert.deepEqual(seen.filter((r, i) => seen.indexOf(r) !== i), []);
+});
+
+test('the 48rem layout lives in one media block, not two', () => {
+  assert.equal(shipped['style.css'].split('@media (min-width:48rem){').length - 1, 1);
 });

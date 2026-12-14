@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from '../worker.js';
 
 function fakeKV() {
@@ -128,6 +129,35 @@ test('bodies over 4 KB get 413 before parsing', async () => {
   const res = await post({ email: 'big@b.co' }, { WAITLIST }, { headers: { 'content-length': '5000' } });
   assert.equal(res.status, 413);
   assert.equal(WAITLIST.m.size, 0);
+});
+
+test('a streamed body over 4 KB with no content-length still gets 413, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const big = new TextEncoder().encode(JSON.stringify({ email: 'big@b.co', pad: 'x'.repeat(200_000) }));
+  const body = new ReadableStream({ start(c) { for (let i = 0; i < big.length; i += 8192) c.enqueue(big.slice(i, i + 8192)); c.close(); } });
+  const res = await worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' }), { WAITLIST });
+  assert.equal(res.status, 413);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('every reply from the sign-up route says nosniff and never lets another site frame it', async () => {
+  const WAITLIST = fakeKV();
+  const replies = [
+    await post({ email: 'a@b.co' }, { WAITLIST }),
+    await post({ email: 'nope' }, { WAITLIST }),
+    await post({ email: 'a@b.co' }, { WAITLIST }, { form: true }),
+    await worker.fetch(new Request('https://heybelfy.test/api/waitlist'), { WAITLIST }),
+    await worker.fetch(new Request('https://heybelfy.test/nope'), { WAITLIST }),
+  ];
+  assert.deepEqual(replies.map((r) => r.status), [200, 400, 303, 405, 404]);
+  for (const r of replies) {
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', String(r.status));
+    assert.equal(r.headers.get('content-security-policy'), "frame-ancestors 'none'", String(r.status));
+  }
+});
+
+test('the worker reads the content-type header once and hands it on', () => {
+  assert.equal((readFileSync(new URL('../worker.js', import.meta.url), 'utf8').match(/headers\.get\('content-type'\)/g) || []).length, 1);
 });
 
 test('emails with < > " \' or doubled dots are rejected', async () => {

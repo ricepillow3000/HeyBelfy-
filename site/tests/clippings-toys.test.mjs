@@ -280,7 +280,7 @@ test('a hidden protected element has no box, so it never pushes a clipping dropp
 
 test('the protected list names every kind of thing a clipping must not cover, written out here and not read back from the app', () => {
   assert.doesNotMatch(PROTECT_SELECTORS, /(^|, )[.]glossy/, 'the fixed taskbar pills are never a no-drop zone on the page');
-  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .tile-copy p, .privacy, .nokia, .mountain');
+  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .privacy, .nokia, .mountain');
 });
 
 test('a small protected piece, narrower than 100px, still pushes a clipping away', () => {

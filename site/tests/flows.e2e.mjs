@@ -7,6 +7,7 @@ import { decodePng } from './png.mjs';
 const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
+const safety = Object.fromEntries((await readFile(new URL('../_headers', import.meta.url), 'utf8')).split(/\r?\n/).slice(1).filter(Boolean).map((l) => [l.slice(0, l.indexOf(':')).trim().toLowerCase(), l.slice(l.indexOf(':') + 1).trim()]));
 const server = createServer(async (req, res) => {
   const asked = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const path = asked === '/' ? '/index.html' : asked;
@@ -14,7 +15,7 @@ const server = createServer(async (req, res) => {
     const full = resolve(root, `.${path}`);
     if (!full.startsWith(root.endsWith(sep) ? root : root + sep)) throw new Error('outside site/');
     const file = await readFile(full);
-    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+    res.writeHead(200, { ...safety, 'content-type': types[extname(path)] ?? 'application/octet-stream' });
     res.end(file);
   } catch {
     res.writeHead(404);
@@ -63,14 +64,14 @@ const firstScreen = async (page, tag) => {
     const reach = ['.hero .mountain', '.hero .nokia'].every((q) => { const e = document.querySelector(q); const r = box(e); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
     const ring = box(document.querySelector('.win-logo'));
     const level = tiles.map((t) => Math.round(Math.abs((t.top + t.bottom) / 2 - (ring.top + ring.bottom) / 2)));
-    return { privacy: box(document.querySelector('.taskbar')).top - box(document.querySelector('.hero .privacy')).bottom, level, reach, gap: box(document.querySelector('.taskbar')).top - box(document.querySelector('.hero .join-row')).bottom, hit, sizes: tiles.map((t) => [Math.round(t.width), Math.round(t.height)]) };
+    return { privacy: box(document.querySelector('.taskbar')).top - box(document.querySelector('.hero .privacy')).bottom, level, reach, gap: box(document.querySelector('.taskbar')).top - box(document.querySelector('.hero .join-row')).bottom, hit, feet: tiles.map((t) => Math.round(t.bottom)) };
   });
   check(`${tag} the join pills end 16px or more above the taskbar on the first screen`, g.gap >= 16, `${Math.round(g.gap)}px`);
   check(`${tag} the tiles never touch the headline or lede`, !g.hit);
   check(`${tag} the hero footnote ends 8px or more above the taskbar on the first screen`, g.privacy >= 8, `${Math.round(g.privacy)}px`);
   if (page.viewportSize().width >= 700 && page.viewportSize().width <= 1100) check(`${tag} the middles of both tiles are within 8px of the middle of the globe`, g.level.every((d) => d <= 8), JSON.stringify(g.level));
   check(`${tag} both tiles can be pressed, nothing covers them`, g.reach);
-  check(`${tag} the two tiles are the same size`, g.sizes[0].join() === g.sizes[1].join(), JSON.stringify(g.sizes));
+  check(`${tag} the two sprites stand on one line`, Math.abs(g.feet[0] - g.feet[1]) <= 2, JSON.stringify(g.feet));
 };
 
 const slotNoteCheck = async (page, tag) => {
@@ -129,7 +130,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2), w >= 1280, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 3400, 375: 4500, 360: 4500 }[w];
+  const limit = { 1440: 2720, 375: 3550, 360: 3550 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
@@ -138,8 +139,8 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   check(`${tag} page height when it opens ${height} is within ${limit}`, height <= limit);
 
-  const edge = await page.evaluate(() => { const band = 24; const gap = (sel, from) => document.querySelector(sel).getBoundingClientRect().top - document.querySelector(from).getBoundingClientRect().top - band; return { eyebrow: gap('.meet .eyebrow', '.meet'), join: gap('.join h2', '.join') }; });
-  check(`${tag} the section headings clear the dither edge by 20px`, edge.eyebrow >= 20 && edge.join >= 20, JSON.stringify(edge));
+  await centre(page, '.ring-btn');
+  await settled(page);
   await click(page, '.ring-btn');
   const onPillow = ([x, y]) => Math.abs(x - 25) < 3 && Math.abs(y - 37) < 3;
   await page.waitForFunction(() => document.querySelector('.tile-alarm .belfy-px').getAnimations().some((a) => a.animationName === 'wake'));
@@ -241,7 +242,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const a = (s.querySelector('canvas') ?? s).getBoundingClientRect();
     const slack = 5;
     const spot = (el) => { let left = 0; let top = 0; for (let n = el; n; n = n.offsetParent) { left += n.offsetLeft; top += n.offsetTop; } return [left - scrollX, top - scrollY, left - scrollX + el.offsetWidth, top - scrollY + el.offsetHeight]; };
-    return [...document.querySelectorAll('.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, .glossy, .tile-copy p, .privacy')]
+    return [...document.querySelectorAll('.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, .glossy, .privacy')]
       .filter((e) => e.offsetWidth)
       .map((e) => [e.className || e.tagName, ...spot(e)])
       .filter(([, l, t, r, b]) => a.right > l - slack && a.left < r + slack && a.bottom > t - slack && a.top < b + slack)
@@ -778,8 +779,8 @@ for (const [w, h, minType, minBelfy] of pcHero) {
       order: [box('.hero h1').top, box('.hero .lede').top, Math.min(hill.top, belfy.top, phone.top), email.top, box('.hero .privacy').top],
       rowLeft: hill.left, rowRight: phone.right, email: [email.left, email.right, email.top], pills: [join.height, see.height, join.top, see.top, join.width, see.width, join.right, see.left],
       row: box('.hero .join-row'), levels: [hill.top < belfy.bottom && hill.bottom > belfy.top, phone.top < belfy.bottom && phone.bottom > belfy.top],
-      toysShown: [...document.querySelectorAll('.hero .toy')].filter((e) => e.offsetWidth).length, hits,
-      note: [note.left - phone.left, note.right - phone.right, phone.top - note.bottom], noteLines: Math.round(note.height / parseFloat(getComputedStyle(document.querySelector('.hero .nokia-note')).lineHeight) - 0.45),
+      hits,
+      hint: [Math.round(note.width), document.querySelector('.hero .nokia').title],
       above: box('.taskbar').top - Math.max(box('#note-hero').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
       edges: [hill.left, innerWidth - phone.right], underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
       sideways: document.documentElement.scrollWidth > innerWidth, page: document.documentElement.scrollHeight,
@@ -788,18 +789,17 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   const tag = `${w}x${h}`;
   check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
   check(`${tag} Belfy is ${minBelfy}px or bigger and centred`, g.belfy >= minBelfy && Math.abs(g.mid - w / 2) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
-  check(`${tag} the tiles keep the phone's shape: about 0.8 Belfy wide, 0.6 tall, level with her, and the same size as each other`, g.tiles[0] === g.tiles[2] && g.tiles[1] === g.tiles[3] && Math.abs(g.tiles[0] / g.belfy - 0.79) < 0.03 && Math.abs(g.tiles[1] / g.belfy - 0.62) < 0.03 && g.levels.every(Boolean), JSON.stringify(g.tiles.map(Math.round)));
-  check(`${tag} both tiles hug Belfy with a gap under half a tile and over 24px`, [g.gapL, g.gapR].every((d) => d >= 24 && d < g.tiles[0] / 2), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
+  check(`${tag} the sprite buttons are the same 80px square and level with her`, g.tiles.every((t) => Math.round(t) === 80) && g.levels.every(Boolean), JSON.stringify(g.tiles.map(Math.round)));
+  check(`${tag} both sprites hug Belfy with a gap of 24px to 64px`, [g.gapL, g.gapR].every((d) => d >= 24 && d <= 64), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
   check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
   check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
   check(`${tag} the pills are 40px tall`, g.pills[0] === 40 && g.pills[1] === 40, JSON.stringify(g.pills.slice(0, 2)));
-  check(`${tag} the desk toys are not in the hero, like on the phone`, g.toysShown === 0, `${g.toysShown}`);
-  check(`${tag} the time capsule label is one line, centred right above the Nokia tile`, g.noteLines <= 1 && Math.abs(g.note[0] + g.note[1]) <= 2 && g.note[2] >= 0 && g.note[2] <= 16, JSON.stringify([g.noteLines, ...g.note.map(Math.round)]));
+  check(`${tag} the time capsule hint is out of sight until it opens, and the Nokia keeps it as its title`, g.hint[0] <= 1 && /time capsule/.test(g.hint[1]), JSON.stringify(g.hint));
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
-  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3400), `${g.page}px`);
+  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 2720), `${g.page}px`);
   const glass = await page.evaluate(() => {
     const e = document.querySelector('.crt');
     const c = getComputedStyle(e);
@@ -879,7 +879,7 @@ const drag = async (page, from, to, touch) => {
 };
 
 for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, true], [360, 740, true], [360, 800, true], [375, 752, true], [375, 812, true], [412, 780, true], [390, 844, true], [430, 932, true]]) {
-  const cramped = touch && w >= 406 && h <= 784;
+  const cramped = touch && h <= 784 && (w >= 406 || (w >= 340 && h <= 752));
   const tag = `${w}x${h}`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, reducedMotion: 'no-preference' });
   const page = await context.newPage();
@@ -1194,7 +1194,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
     return { type: getComputedStyle(document.querySelector('.hero h1')).fontSize, belfy: Math.round(box('.hero .win-logo').width), tiles: [box('.hero .mountain'), box('.hero .nokia')].map((t) => [Math.round(t.width), Math.round(t.height)]), email: Math.round(box('#email').width) };
   });
-  check('390 the phone hero keeps its 40px headline, 116px Belfy and 92x72 tiles', g.type === '40px' && g.belfy === 116 && g.tiles.every(([tw, th]) => tw === 92 && th === 72), JSON.stringify(g));
+  check('390 the phone hero keeps its 40px headline, 116px Belfy and two sprite buttons from 44px to 64px', g.type === '40px' && g.belfy === 116 && g.tiles.every(([tw, th]) => tw >= 44 && th >= 44 && th <= 64), JSON.stringify(g));
   await context.close();
 }
 
@@ -1264,6 +1264,107 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
     check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
     await context.close();
   }
+}
+
+for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 844], [412, 780], [430, 932], [320, 720]]) {
+  const tag = `${w}x${h} desk`;
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 600, isMobile: w < 600 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 5 : w >= 352 && w < 768 ? 1 : 0];
+  const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
+  await riveSeals.dispose();
+  const desk = await page.evaluate(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    const sprites = ['.hero .mountain', '.hero .nokia'].map((q) => document.querySelector(q));
+    const toys = [...document.querySelectorAll('.hero svg.px-seal, .hero canvas.px-seal, .hero svg.toy')].filter((e) => e.getClientRects().length);
+    const art = sprites.map((b) => b.querySelector('svg'));
+    const style = sprites.map((b) => getComputedStyle(b));
+    const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
+    const others = ['.hero .join-row', '.win-logo', '.belfy-hum', '.nav', '.taskbar'].map((q) => [q, box(document.querySelector(q))]);
+    const sparks = [...document.querySelectorAll('.hero .spark')].filter((e) => e.getClientRects().length).map((e) => ['.spark', box(e)]);
+    const pieces = [...sprites.map((b, i) => [b.className, box(b)]), ...toys.map((e) => [`${e.tagName}.${e.getAttribute('class')}`, box(e)])];
+    const hits = [];
+    pieces.forEach(([name, a], i) => {
+      for (const [other, b] of [...lines, ...others, ...sparks, ...pieces.filter((_, j) => j !== i)]) if (a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3]) hits.push(`${name} x ${other}`);
+      if (a[0] < 0 || a[2] > innerWidth) hits.push(`${name} off screen`);
+    });
+    return {
+      framed: style.map((s) => [s.backgroundColor, s.boxShadow, s.borderTopWidth, s.borderRadius].join(' | ')),
+      artSizes: art.map((a) => Math.round(Math.max(a.getBoundingClientRect().width, a.getBoundingClientRect().height))),
+      taps: [...sprites, ...toys].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
+      seals: toys.filter((e) => /px-seal/.test(e.getAttribute('class'))).length,
+      props: toys.filter((e) => /toy/.test(e.getAttribute('class'))).length,
+      hits,
+      sideways: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  check(`${tag}: the matterhorn and the Nokia have no box, shadow, border or round corners`, desk.framed.every((f) => f === 'rgba(0, 0, 0, 0) | none | 0px | 0px'), desk.framed.join(' ; '));
+  check(`${tag}: both sprites are small: art at most ${w >= 1000 ? 80 : 56}px`, desk.artSizes.every((s) => s <= (w >= 1000 ? 80 : 56)), desk.artSizes.join());
+  check(`${tag}: every sprite, seal and toy is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
+  check(`${tag}: ${wantSeals} pixel seals and ${wantToys} toys sit on the hero desk`, desk.seals === wantSeals && desk.props === wantToys, `${desk.seals} seals, ${desk.props} toys`);
+  check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
+  check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero svg.toy']) {
+    const first = await page.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); e?.setAttribute('data-probe', ''); return Boolean(e); }, sel);
+    if (!first) {
+      check(`${tag}: ${sel} is on the desk to tap`, wantToys === 0 && sel.includes('toy'));
+      continue;
+    }
+    await page.evaluate(() => { window.hopped = false; addEventListener('animationstart', (e) => { if (e.target.hasAttribute('data-probe') && e.animationName === 'hop') window.hopped = true; }, { capture: true }); });
+    const [x, y] = await centre(page, '[data-probe]');
+    await page.mouse.click(x, y);
+    const hopped = await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false);
+    check(`${tag}: tapping ${sel} makes it hop`, hopped);
+    await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
+  }
+  for (const [name, move] of w >= 1280 ? [['bin', 'wobble'], ['floppy', 'hop'], ['pc', 'screen-blink']] : []) {
+    const q = `.hero svg.toy-${name}`;
+    const label = await page.evaluate((q) => { const e = document.querySelector(q); e.setAttribute('data-probe', ''); window.did = false; addEventListener('animationstart', (a) => { if (a.target.closest('[data-probe]') && a.animationName === window.move) window.did = true; }, { capture: true }); return e.getAttribute('aria-label'); }, q);
+    await page.evaluate((m) => { window.move = m; }, move);
+    const [x, y] = await centre(page, '[data-probe]');
+    await page.mouse.click(x, y);
+    const did = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
+    check(`${tag}: tapping the ${name} toy does its ${move} and it has a label`, did && Boolean(label), `${did} ${label}`);
+    await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
+  }
+  if (h >= 900 && w >= 768) {
+    const covered = (sel) => page.evaluate((q) => {
+      const n = document.querySelector(q).getBoundingClientRect();
+      const lines = ['.hero h1', '.hero .lede'].flatMap((l) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(l)); return [...range.getClientRects()]; });
+      const things = [...document.querySelectorAll('.hero .px-seal, .hero .toy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .join-row')].filter((e) => e.getClientRects().length).map((e) => [e.getAttribute('class'), e.getBoundingClientRect()]);
+      return [...things, ...lines.map((r) => ['text', r])].filter(([, r]) => n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom).map(([c]) => c);
+    }, sel);
+    await click(page, '.hero .nokia');
+    await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
+    await settled(page);
+    const noteHits = (await covered('.nokia-note')).filter((c) => !/nokia/.test(c));
+    check(`${tag}: the opened time capsule note covers no seal, toy, Belfy or text`, noteHits.length === 0, noteHits.join());
+    await click(page, '.hero .nokia');
+    await click(page, '.hero .mountain');
+    await page.waitForFunction(() => !document.querySelector('.word-note').hidden);
+    await settled(page);
+    const wordHits = (await covered('.word-note')).filter((c) => !/mountain/.test(c));
+    check(`${tag}: the planted word sticker covers no seal, toy, Belfy or text`, wordHits.length === 0, wordHits.join());
+    const hill = await page.locator('.hero .mountain').boundingBox();
+    const pieces = await page.evaluate(() => [...document.querySelectorAll('.hero .px-seal, .hero .toy')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+    for (const [x, y] of pieces) {
+      await page.mouse.move(hill.x + hill.width / 2, hill.y + hill.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 12 });
+      await page.mouse.up();
+      const landed = await page.evaluate(() => {
+        const m = document.querySelector('.hero .mountain').getBoundingClientRect();
+        return [...document.querySelectorAll('.hero .px-seal, .hero .toy')].filter((e) => e.getClientRects().length).filter((e) => { const r = e.getBoundingClientRect(); return m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom; }).map((e) => e.getAttribute('class'));
+      });
+      check(`${tag}: a matterhorn dragged onto (${Math.round(x)}, ${Math.round(y)}) never lands on a seal or toy`, landed.length === 0, landed.join());
+      hill.x = (await page.locator('.hero .mountain').boundingBox()).x;
+      hill.y = (await page.locator('.hero .mountain').boundingBox()).y;
+    }
+  }
+  await context.close();
 }
 
 {
@@ -1366,8 +1467,119 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     return out;
   });
   check(`${tag} never put a 3D tilt on a window, card, button or sticker`, flat.length === 0, flat.join());
-  const decor = await page.evaluate(() => ['.meet', '.join'].map((q) => { const c = getComputedStyle(document.querySelector(q), '::before'); return [c.pointerEvents, c.content, c.clipPath.startsWith('ellipse')]; }).concat([[getComputedStyle(document.querySelector('.crt')).pointerEvents, document.querySelector('.crt').getAttribute('aria-hidden'), document.querySelector('.crt').textContent.trim() === '']]));
-  check(`${tag} layers stay out of taps and out of screen readers, with no text, and the curtains curved`, JSON.stringify(decor) === JSON.stringify([['none', '""', true], ['none', '""', true], ['none', 'true', true]]), JSON.stringify(decor));
+  const decor = await page.evaluate(() => { const c = document.querySelector('.crt'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
+  check(`${tag} glass stays out of taps and out of screen readers, with no text`, JSON.stringify(decor) === JSON.stringify(['none', 'true', true]), JSON.stringify(decor));
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  for (let i = 0; i < 4; i++) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.addStyleTag({ content: '.js-reveal .reveal.in::after{animation-duration:600s!important}' });
+    await page.locator('.belfy-px').nth(i).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
+    await frames(page, 2);
+    await page.evaluate((i) => { const card = document.querySelectorAll('.belfy-px')[i].closest('.reveal'); window.wipingAtTap = null; window.squishAtTap = null; addEventListener('pointerdown', () => { window.wipingAtTap = card.getAnimations({ subtree: true }).some((a) => a.animationName === 'wipe' && a.playState === 'running'); }, { capture: true, once: true }); addEventListener('click', () => { window.squishAtTap = document.querySelectorAll('.belfy-px')[i].getAnimations({ subtree: true }).some((a) => a.animationName === 'squish'); }, { once: true }); }, i);
+    const box = await page.locator('.belfy-px').nth(i).boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const tapped = await page.evaluate(() => ({ wiping: window.wipingAtTap, squish: window.squishAtTap }));
+    check(`${w} pixel Belfy ${i} squishes when tapped two frames after her window starts to wipe in`, tapped.wiping && tapped.squish, JSON.stringify(tapped));
+    await context.close();
+  }
+}
+
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.evaluate(() => { window.wipes = []; addEventListener('animationstart', (e) => { if (e.animationName === 'wipe') window.wipes.push(e.target.className); }, true); });
+  const before = await page.evaluate(() => getComputedStyle(document.querySelector('.tile-cheer')).opacity);
+  await centre(page, '.tile-cheer');
+  await page.waitForFunction(() => document.querySelector('.tile-cheer').classList.contains('in'));
+  await settled(page);
+  await centre(page, '.hero h1');
+  await centre(page, '.tile-cheer');
+  await settled(page);
+  const seen = await page.evaluate(() => { const el = document.querySelector('.tile-cheer'); const style = getComputedStyle(el, '::after'); return { wipes: window.wipes.filter((c) => c.includes('tile-cheer')).length, name: style.animationName, timing: style.animationTimingFunction, opacity: getComputedStyle(el).opacity }; });
+  check(`${w} a section waits unseen, then wipes in once in steps, and scrolling away and back never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(6/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
+  await centre(page, '.foot');
+  await click(page, '.join-now');
+  await page.waitForFunction(() => document.activeElement.id === 'email');
+  await scrolled(page);
+  const field = await page.evaluate(() => { const r = document.querySelector('#email').getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight]; });
+  check(`${w} the taskbar join, pressed from the bottom of the page, lands in the one email box and shows it`, field.every(Boolean), JSON.stringify(field));
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  const blocked = [];
+  page.on('console', (m) => { if (m.type() === 'error' && /content security policy|refused to/i.test(m.text())) blocked.push(m.text()); });
+  page.on('pageerror', (e) => blocked.push(String(e)));
+  await page.addInitScript(() => { window.violations = []; addEventListener('securitypolicyviolation', (e) => window.violations.push(`${e.violatedDirective} ${e.blockedURI}`)); });
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  const doc = await page.goto(base);
+  const tag = `${w}x${h} the content policy`;
+  check(`${tag} comes with the page as the headers file says`, doc.headers()['content-security-policy'] === safety['content-security-policy'] && doc.headers()['x-content-type-options'] === 'nosniff', JSON.stringify(doc.headers()));
+  await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2) && document.querySelector('.win-logo.rive-on') && document.querySelector('svg.px-seal.rive-on'), w >= 1280, { timeout: 30000 });
+  await page.waitForFunction(() => !document.querySelector('.speaker').hidden);
+  await click(page, '.speaker');
+  await click(page, '.speaker');
+  await click(page, '.gif');
+  await page.waitForFunction(() => document.querySelector('.gif').getAttribute('aria-pressed') === 'true' && document.querySelector('.gif img').src.endsWith('.gif') && document.querySelector('.gif img').complete && document.querySelector('.gif img').naturalWidth > 0);
+  await click(page, '.belfy-px');
+  await settled(page);
+  const seen = await page.evaluate(() => window.violations);
+  check(`${tag} blocks nothing while Rive, the GIFs, the sound and the fonts all run`, seen.length === 0 && blocked.length === 0, JSON.stringify([seen, blocked]));
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  let reply = { status: 200, body: '{"message":"saved"}' };
+  await page.route('**/api/**', (route) => route.fulfill({ status: reply.status, contentType: 'application/json', body: reply.body }));
+  await page.goto(base);
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
+  await settled(page);
+  const shown = () => page.evaluate(() => {
+    const phone = getComputedStyle(document.querySelector('.nokia-note')).display === 'none';
+    const text = (phone ? document.querySelector('#note-hero') : document.querySelector('.nokia-note')).textContent;
+    const day = new Date(localStorage.getItem('heybelfy-joined'));
+    const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+    return { phone, text, saved: `${day.getDate()} ${months[day.getMonth()]} ${day.getFullYear()}`, pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), slot: document.querySelector('#note-hero').dataset.state };
+  });
+  for (const [mode, state, answer] of [['join', 'ok', { status: 200, body: '{"message":"saved"}' }], ['error', 'error', { status: 500, body: '{"error":"nope"}' }]]) {
+    const tag = `${w}x${h} after a fake ${mode}`;
+    reply = answer;
+    await scrolled(page, 0);
+    await page.locator('#email').fill('capsule@example.com');
+    await page.locator('#email').press('Enter');
+    await page.waitForFunction((state) => document.querySelector('#note-hero').dataset.state === state, state);
+    await click(page, '.nokia');
+    await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true');
+    const open = await shown();
+    check(`${tag} the Nokia tells the day and time you joined`, open.text.startsWith(`You joined on ${open.saved} at `) && /at \d{1,2}:\d\d (AM|PM)$/.test(open.text), JSON.stringify(open));
+    check(`${tag} the Nokia is pressed, and on a phone its note took the slot from the ${state} message`, open.pressed === 'true' && (!open.phone || open.slot === 'capsule'), JSON.stringify(open));
+    await click(page, '.nokia');
+    await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'false');
+    const closed = await shown();
+    check(`${tag} a second tap closes the note`, closed.pressed === 'false' && (!closed.phone || closed.slot === undefined), JSON.stringify(closed));
+  }
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('.glossy')].filter((e) => e.offsetWidth).map((e) => `${e.className.split(' ').slice(1).join('.')}: ${getComputedStyle(e).fontFamily}`));
+  const off = fonts.filter((f) => !/: "?Inter"?,/.test(f));
+  check('1440x900 every visible glossy pill is set in Inter', fonts.length > 0 && off.length === 0, off.join(' | '));
   await context.close();
 }
 

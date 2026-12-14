@@ -15,9 +15,22 @@ const person = (ip) => {
   return [...h, ...Array(8 - h.length - t.length).fill('0'), ...t].slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
 };
 
+const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'" };
+
+const capped = async (request, type) => {
+  const parts = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY) return null;
+    parts.push(chunk);
+  }
+  return new Response(new Blob(parts), { headers: { 'content-type': type } });
+};
+
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
 
-export default {
+const routes = {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== '/api/waitlist') return new Response('Not found', { status: 404 });
@@ -40,9 +53,12 @@ export default {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
 
+    const read = await capped(request, type);
+    if (!read) return json({ error: 'That request is too big.' }, 413);
+
     let body;
     try {
-      body = form ? Object.fromEntries(await request.formData()) : await request.json();
+      body = form ? Object.fromEntries(await read.formData()) : await read.json();
     } catch {
       return json({ error: 'Please send an email.' }, 400);
     }
@@ -60,5 +76,13 @@ export default {
       await env.WAITLIST.put(email, JSON.stringify({ email, createdAt: new Date().toISOString() }));
     }
     return ok();
+  },
+};
+
+export default {
+  async fetch(request, env) {
+    const res = await routes.fetch(request, env);
+    for (const [name, value] of Object.entries(SAFE)) res.headers.set(name, value);
+    return res;
   },
 };
