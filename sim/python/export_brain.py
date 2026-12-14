@@ -1,5 +1,6 @@
 """Copies Belfy's trained brain into a JSON file Godot can read. Run: python export_brain.py
-Needs ../models/belfy_ppo.zip (python train.py makes it). Writes ../godot/brain/belfy_brain.json
+Needs ../models/belfy_ppo.zip (python train.py makes it), or pass another zip, like ../models/gentle_flying_seed0.zip. Writes ../godot/brain/belfy_brain.json
+"n_stack" is how many of her last looks the brain sees at once (inputs = 21 * n_stack).
 Each layer is {"w": [out][in] weights, "b": biases, "act": "tanh" or "none"}.
 """
 import json
@@ -16,12 +17,12 @@ INPUTS = 21
 
 def export(model, out):
     inputs = model.observation_space.shape[0]
-    if inputs != INPUTS:
-        sys.exit(f"this brain senses {inputs} numbers but Belfy's room gives {INPUTS}: run `python train.py` to teach her again")
+    if inputs % INPUTS:
+        sys.exit(f"this brain senses {inputs} numbers but Belfy's room gives {INPUTS} each look: run `python train.py` to teach her again")
     policy = model.policy
     layers = [(m, "tanh") for m in policy.mlp_extractor.policy_net if hasattr(m, "weight")]  # each Linear there is followed by a Tanh
     layers.append((policy.action_net, "none"))
-    brain = {"inputs": inputs, "layers": [
+    brain = {"inputs": inputs, "n_stack": inputs // INPUTS, "layers": [
         {"w": m.weight.detach().numpy().astype(float).tolist(), "b": m.bias.detach().numpy().astype(float).tolist(), "act": act}
         for m, act in layers]}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -45,7 +46,8 @@ def pick(brain, obs):
 
 if __name__ == "__main__":
     from stable_baselines3 import PPO
-    if not MODEL.exists():
-        sys.exit(f"no brain at {MODEL}: run `python train.py` first")
-    export(PPO.load(MODEL, device="cpu"), BRAIN)
+    model = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else MODEL
+    if not model.exists():
+        sys.exit(f"no brain at {model}: run `python train.py` first")
+    export(PPO.load(model, device="cpu"), BRAIN)
     print("wrote", BRAIN)

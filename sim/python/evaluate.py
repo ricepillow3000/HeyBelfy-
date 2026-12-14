@@ -9,16 +9,16 @@ import numpy as np
 from stable_baselines3 import PPO
 
 from belfy_env import BlankRoomEnv, GOAL_RADIUS, LEVEL2_BOXES, RADIUS, ROOM
-from gate import run_episode
+from gate import run_episode, stack_of
 
 SIM = Path(__file__).resolve().parent.parent
 PNG = Path(__file__).resolve().parents[1] / "runs" / "sim-paths.png"
 N = 100
 
 
-def score(name, pick):
+def score(name, pick, stack=1):
     env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)
-    runs = [run_episode(env, pick, seed=1000 + i) for i in range(N)]
+    runs = [run_episode(env, pick, seed=1000 + i, stack=stack) for i in range(N)]
     print(f"{name:8s} success {100 * np.mean([r[0] for r in runs]):5.1f}%   "
           f"wall hits {np.mean([r[1] for r in runs]):5.2f}   steps {np.mean([r[2] for r in runs]):6.1f}")
     return runs
@@ -27,7 +27,7 @@ def score(name, pick):
 model = PPO.load(SIM / "models" / "belfy_ppo", device="cpu")
 rng = np.random.default_rng(0)
 score("random", lambda obs: int(rng.integers(5)))
-trained = score("trained", lambda obs: int(model.predict(obs, deterministic=True)[0]))
+trained = score("trained", lambda obs: int(model.predict(obs, deterministic=True)[0]), stack_of(model))
 
 fig, axes = plt.subplots(1, 4, figsize=(14, 3.8))
 for ax, (ok, hits, steps, path, goal, boxes) in zip(axes, trained[:4]):

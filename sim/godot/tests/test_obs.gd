@@ -5,10 +5,13 @@ extends SceneTree
 const TOLERANCE := 0.0001
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
+const EXPECTED_CHECKS := 10 # a check that never ran, after a script error, must fail the run too
 var fails := 0
+var checks := 0
 
 
 func check(ok: bool, what: String) -> void:
+	checks += 1
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
 		fails += 1
@@ -46,6 +49,9 @@ func _run() -> void:
 
 	await _check_room(fixture.layout)
 
+	if checks != EXPECTED_CHECKS:
+		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
+		fails += 1
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)
 
@@ -80,6 +86,14 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 	main.room_size = 6.0
 	main.room_size = 4.0
 	check(main._clear_of_boxes(main._goal_pos()), "after the room goes 6 m then 4 m, the nest %s is %s m from every box" % [main._goal_pos(), main.BOX_CLEARANCE])
+
+	var look := PackedFloat32Array()
+	look.resize(BelfyBrain.LOOK)
+	look.fill(1.0)
+	main.brain.observe(look)
+	check(main.brain._looks.has(1.0), "the brain has a look in its memory before a new nest")
+	main._new_goal()
+	check(not main.brain._looks.has(1.0), "a new nest resets the brain's last looks to zeros")
 
 	var before: Vector2 = main._goal_pos()
 	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]] # no spot is clear, so the retries run out
