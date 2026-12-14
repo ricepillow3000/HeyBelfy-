@@ -81,6 +81,12 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .window-bar i:nth-of-type(3){margin-left:2px}
 .window-bar i:nth-of-type(3)::before{content:"\00D7"}
 .window-body{padding:var(--s4)}
+dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw - 2rem);max-height:calc(100svh - 2rem);overflow:auto}
+.photo::backdrop{background:none}
+.photo .window-bar{height:auto;padding:.125rem .125rem .125rem .5rem}
+.photo .bevel{--px:0;width:2.75rem;font-size:1.25rem}
+.photo .window-body{padding:var(--s2)}
+.photo img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100svh - 9rem)}
 
 .stage{position:relative;display:grid;justify-items:center;gap:var(--s3);width:100%;max-width:30rem;order:4;margin-bottom:var(--s3)}
 .status{margin:0;font-family:var(--mono);font-size:.875rem;font-weight:400;line-height:round(1.4em,1px);color:var(--ink)}
@@ -455,7 +461,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .nokia-note[data-open]{width:min(18rem,calc(50vw - var(--belfy) * .78 - 1rem))}
   .toy{display:block}
   .seal-l{left:calc(var(--mx) - 3.5rem);bottom:.25rem}
-  .toy-folder{left:calc(var(--mx) - 9.5rem);bottom:6rem}
+  .toy-lab{left:calc(var(--mx) - 9.5rem);bottom:6rem}
+  .toy-nap{right:calc(var(--mx) - 9.5rem);bottom:10rem}
   .toy-ball{right:calc(var(--mx) - 5rem);bottom:.25rem}
   .toy-bin{left:calc(var(--mx) - 11rem);bottom:-.25rem}
   .toy-floppy{right:calc(var(--mx) - 15rem);bottom:-5.5rem}

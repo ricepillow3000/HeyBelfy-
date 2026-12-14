@@ -46,7 +46,7 @@ test('windows are a light ice with raised edges, a step lighter than the ice sec
 test('title bars are deep indigo with the name on the left and the three buttons on the right', () => {
   assert.match(rule('.window-bar'), /background:\s*linear-gradient\(var\(--edge\) 50%,var\(--deep\) 50%\)/, 'title bars are deep indigo with a lighter glassy top half');
   for (const [bar] of html.matchAll(/<div class="window-bar">[\s\S]*?<\/div>/g)) {
-    assert.ok(bar.indexOf('window-name') < bar.indexOf('<i '), 'put the window name first, then the 3 buttons');
+    assert.ok(bar.indexOf('window-name') < bar.search(/<(?:i|button)[ >]/), 'put the window name first, then the buttons');
   }
 });
 
