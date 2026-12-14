@@ -74,13 +74,13 @@ Where it is weak, plainly:
 
 ## Live
 
-Belfy can watch a camera or a folder of photos and say one line, like `happy facing`, when what she sees changes.
+Belfy can watch a camera or a folder of photos and say one line, like `happy facing 20 1.25`, when what she sees changes.
 
 - Camera: `python live.py` (or `python live.py --camera 1` for another camera).
 - Folder: `python live.py --folder photos --fps 10` reads the .jpg and .png files in name order, as if they came 10 a second.
 
-The line is two words with one space: the feeling, then what the person is doing. It prints a new line only when
-either word changes, so another program can read it.
+The line is the feeling, what the person is doing, the bearing and the meters, with one space between. It prints a new line only when
+something in it changes, so another program can read it.
 Belfy keeps about 1 second of answers for each word and goes with the one that shows up most. This stops one blurry
 frame from making the line flicker. Other messages go to the side, so they never mix with the lines.
 
@@ -89,31 +89,67 @@ It saves nothing: no photos, no video, no files, and nothing goes over the inter
 
 ## For Belfy's brain
 
-The line is `<feeling> <doing>`, for example `sad gone`. The feeling is `happy`, `sad`, `neutral` or `no_face`.
+The line is `<feeling> <doing> <bearing> <meters>`, for example `happy facing 20 1.25`.
+The feeling is `happy`, `sad`, `neutral` or `no_face`.
 The doing is `facing`, `looking_away`, `waving` or `gone`.
 
-`eyes.slots(label, doing)` turns the pair into 8 numbers, 1.0 for the word and 0.0 for the rest.
-They fill the brain's senses slots 17 to 24, in this order:
+`Eyes().sense(image)` gives `(feeling, doing, sin, cos, meters)` from one look. `see()` still gives the first two.
 
-| slots | word |
-|---|---|
-| 17 | happy |
-| 18 | sad |
-| 19 | neutral |
-| 20 | no_face |
-| 21 | facing |
-| 22 | looking_away |
-| 23 | waving |
-| 24 | gone |
+`eyes.slots(label, doing)` turns the pair into 8 numbers, 1.0 for the word and 0.0 for the rest, in this order:
+happy, sad, neutral, no_face, then facing, looking_away, waving, gone. Pod 8 decides where they sit in the brain's senses.
 
 - All 8 zeros means no label yet (`slots(None, None)`). A `None` half gives zeros for that half.
 - A word that is not in the lists raises a `ValueError`.
-- Slot 23 (waving) is always 0 for now, because Belfy cannot see waving yet.
+- The waving number is always 0 for now, because Belfy cannot see waving yet.
 - Each word changes once it wins more than half of the last second of answers. The two words change on their own,
   so two lines can come close together, and for a moment the halves can disagree, like `no_face facing`.
 - How a person feels is only read well on faces turned toward the camera. A smiling face seen from the side
   came out `sad` in a check, so the brain should trust the feeling most when the doing is `facing`.
 - Everything stays on this PC. Nothing is saved and nothing goes over the internet.
+
+### Where the person is
+
+The two numbers at the end of the line come from the same face as the two words. Their order for the brain is
+bearing as sin then cos, then distance in meters.
+
+- Bearing: the angle to the person, in degrees on the line (whole degrees, nearest 10). 0 is straight ahead, a
+  positive number means the person is to Belfy's left, same as the brain's goal direction, and a negative number
+  to her right. This assumes the camera picture is not mirrored.
+  `sense()` gives it as sin and cos of that angle.
+- Meters: how far away the person is, to the nearest 0.25, always with 2 decimals.
+- Both are the middle value of the faces seen in the last second, so one wild frame does not move them.
+- When the person is gone, the line says `0 0.00` and `sense()` gives 0.0 for sin, cos and meters.
+
+How it works: the face box tells where the face sits across the picture (bearing) and how tall it is (distance,
+using the height so a turned head still works). The numbers behind it:
+
+- Camera view: 55.35 degrees across the picture. The Espressif ESP32-S3-EYE guide
+  (https://documentation.espressif.com/esp-who/master/docs/en/get-started/ESP32-S3-EYE_Getting_Started_Guide.md)
+  says its OV2640 camera has a 66.5 degree field of view. Belfy takes that as the corner to corner angle, and a 4:3 picture is
+  2 x atan(tan(33.25 degrees) x 0.8) = 55.35 degrees across. A test checks that sum.
+- Eye gap: 0.063 meters, the average adult (Dodgson 2004, Proc. SPIE 5291).
+- Face height is 2.93 eye gaps. Belfy picked this by `python accuracy.py`: the middle value over the facing London set photos of the
+  lower half of the people by id (51 people). The run below is on the upper half only, which never helped pick it.
+- John's webcam has its own view angle, so its bearing is off by the ratio of the two angles until we measure it.
+
+Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`, on the upper half (51 held-out people). "The other 51 people" in its first line means the lower half:
+
+```
+FACE_PER_EYE_GAP picked on the other 51 people: 2.9340. eyes.py uses: 2.93
+
+Front distance over 51 people, in meters: median 0.388, spread (p90 - p10) / median 12.9%
+Three-quarter distance / front distance, median over 51 people: 1.019
+absolute distance and bearing error: UNCONFIRMED (no photo set with known distances or angles)
+```
+
+What that says, plainly:
+
+- The spread is 12.9%: different people at the same kind of studio spot gave distances that vary that much. That is how
+  steady it is, not how right it is.
+- Turning the head to three quarters changed the distance by only 1.9%, so a turned head does not fool it much.
+- The absolute error is UNCONFIRMED. We have no photo set with known distances or angles, and the London photos came
+  from an unknown camera, so the 0.388 meters is not a real distance.
+- Bearing was only checked by moving a photo left and right in a test, not against real angles.
 
 ## Privacy
 

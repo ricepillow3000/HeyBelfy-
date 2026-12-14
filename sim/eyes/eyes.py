@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import cv2
@@ -18,6 +19,9 @@ TO_LABEL = {
 DOINGS = ("facing", "looking_away", "waving", "gone")
 SLOT_FEELINGS = ("happy", "sad", "neutral", "no_face")
 TURN_LIMIT = 0.17
+FOV_DEG = 55.35
+EYE_GAP_M = 0.063
+FACE_PER_EYE_GAP = 2.93
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 FACE_MODEL = "face_detection_yunet_2023mar.onnx"
@@ -41,6 +45,18 @@ def turn_of(face):
     """Nose offset from the eyes' middle, divided by the gap between the eyes."""
     right_eye_x, left_eye_x, nose_x = face[4], face[6], face[8]
     return abs(nose_x - (right_eye_x + left_eye_x) / 2) / max(abs(left_eye_x - right_eye_x), 1e-6)
+
+
+def gap_ratio(face):
+    """Face box height divided by the gap between the eyes, in pixels."""
+    return face[3] / max(abs(face[6] - face[4]), 1e-6)
+
+
+def where_of(face, width):
+    """The (sin, cos, meters) of a face box in a picture this many pixels wide, bearing positive to Belfy's left."""
+    focal = (width / 2) / math.tan(math.radians(FOV_DEG / 2))
+    angle = math.atan((width / 2 - face[0] - face[2] / 2) / focal)
+    return math.sin(angle), math.cos(angle), focal * EYE_GAP_M * FACE_PER_EYE_GAP / face[3]
 
 
 def slots(label, doing):
@@ -93,13 +109,17 @@ class Eyes:
         """How far the nose sits from the middle of the eyes, in eye gaps, or None when there is no face."""
         return None if (face := self.find(image_bgr)[1]) is None else turn_of(face)
 
-    def see(self, image_bgr):
-        """The (label, doing) pair from one look at the photo."""
+    def sense(self, image_bgr):
+        """The (label, doing, sin, cos, meters) of the biggest face, all zeros for the numbers when there is none."""
         image_bgr, face = self.find(image_bgr)
         if face is None:
-            return "no_face", "gone"
+            return "no_face", "gone", 0.0, 0.0, 0.0
         label = TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
-        return label, "looking_away" if turn_of(face) > TURN_LIMIT else "facing"
+        return (label, "looking_away" if turn_of(face) > TURN_LIMIT else "facing") + where_of(face, image_bgr.shape[1])
+
+    def see(self, image_bgr):
+        """The (label, doing) pair from one look at the photo."""
+        return self.sense(image_bgr)[:2]
 
     def feeling(self, image_bgr):
         """One of the 7 feeling names, or None when there is no face."""
