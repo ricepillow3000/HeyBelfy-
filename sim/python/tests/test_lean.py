@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -45,3 +46,13 @@ def test_no_unsafe_calls():
     assert ruff.returncode == 0, (
         "This call is unsafe (eval, exec, pickle, a shell, a network call, a secret, a temp path). Load only our own files "
         "with json, pass subprocess a fixed list, and keep secrets out of the code:\n" + ruff.stdout)
+
+
+def test_no_copied_blocks():
+    seen = defaultdict(list)
+    for script in [*Path(PYTHON).glob("*.py"), *Path(BLENDER).glob("*.py")]:
+        rows = [(n, line.strip()) for n, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1) if line.strip() and not line.strip().startswith(("#", "import ", "from "))]
+        for k in range(len(rows) - 3):
+            seen[tuple(line for _, line in rows[k:k + 4])].append(f"{script.name}:{rows[k][0]}")
+    copies = [places for places in seen.values() if len(places) > 1]
+    assert not copies, f"These 4 lines are copied: {copies}. Move them into one small function and call it from each place"

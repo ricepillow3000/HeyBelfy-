@@ -57,6 +57,12 @@ def _first_look(brain, obs):
     return np.concatenate([np.zeros(export_brain.INPUTS * (brain.get("n_stack", 1) - 1)), obs])
 
 
+def _beside(box, rng):
+    x0, y0, x1, y1 = box
+    left = x0 - 0.5 >= E.RADIUS
+    return np.array([x0 - 0.5 if left else x1 + 0.5, (y0 + y1) / 2]), (0.0 if left else np.pi) + rng.uniform(-0.3, 0.3)
+
+
 def _cases():
     brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))  # so these actions go stale when the brain changes
     rng = np.random.default_rng(59)
@@ -68,10 +74,7 @@ def _cases():
         if i < len(HEADINGS):
             heading = HEADINGS[i]
         if i >= 20:  # stand a little way from a box and look at it, so feelers touch it
-            x0, y0, x1, y1 = boxes[0]
-            left = x0 - 0.5 >= E.RADIUS
-            pos = np.array([x0 - 0.5 if left else x1 + 0.5, (y0 + y1) / 2])
-            heading = (0.0 if left else np.pi) + rng.uniform(-0.3, 0.3)
+            pos, heading = _beside(boxes[0], rng)
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
@@ -121,10 +124,7 @@ def _rooms():
         for i in range(ROOM_CASES):
             pos, heading = env.pos, HEADINGS[i]
             if i >= ROOM_CASES // 2:
-                x0, y0, x1, y1 = boxes[0]
-                left = x0 - 0.5 >= E.RADIUS
-                pos = np.array([x0 - 0.5 if left else x1 + 0.5, (y0 + y1) / 2])
-                heading = (0.0 if left else np.pi) + rng.uniform(-0.3, 0.3)
+                pos, heading = _beside(boxes[0], rng)
             vel = rng.uniform(-0.35, 0.35, size=2)
             pos, heading, vel = _r(pos), float(_r(heading)), _r(vel)
             obs = _env(pos, heading, vel, goal, boxes, size)._obs()
