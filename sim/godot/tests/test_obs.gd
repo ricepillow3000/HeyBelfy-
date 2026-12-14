@@ -1,12 +1,12 @@
 extends SceneTree
-# Level 2 checks: the 21 numbers Belfy senses and her box push-out must match Python (../../python/make_fixtures.py).
+# Level 2 checks: the numbers Belfy senses (21 in v1, 25 in v2) and her box push-out must match Python (../../python/make_fixtures.py).
 # Run: godot --headless --path sim/godot -s res://tests/test_obs.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const TOLERANCE := 0.0001
 const HUD_BOTTOM := 0.13
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
-const EXPECTED_CHECKS := 15
+const EXPECTED_CHECKS := 18
 var fails := 0
 var checks := 0
 
@@ -31,12 +31,23 @@ func _run() -> void:
 	var worst := 0.0
 	for c in fixture.cases:
 		var obs: PackedFloat32Array = BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes)
-		if obs.size() != 21:
+		if obs.size() != c.obs.size():
 			worst = INF
 			continue
-		for i in 21:
+		for i in c.obs.size():
 			worst = maxf(worst, absf(obs[i] - c.obs[i]))
 	check(worst < TOLERANCE, "all %d cases match Python, worst gap %.6f" % [fixture.cases.size(), worst])
+
+	var worst_v2 := 0.0
+	var v2_cases := 0
+	for c in fixture.cases:
+		worst_v2 = maxf(worst_v2, _gap(BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2"), c.obs_v2))
+		v2_cases += 1
+	for room in fixture.rooms:
+		for c in room.cases:
+			worst_v2 = maxf(worst_v2, _gap(BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), room.layout, _v(room.size), "v2"), c.obs_v2))
+			v2_cases += 1
+	check(v2_cases > 0 and worst_v2 < TOLERANCE, "all %d v2 cases (25 numbers each) match Python, worst gap %.6f" % [v2_cases, worst_v2])
 
 	var worst_room := 0.0
 	var room_cases := 0
@@ -44,8 +55,7 @@ func _run() -> void:
 		for c in room.cases:
 			room_cases += 1
 			var obs: PackedFloat32Array = BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), room.layout, _v(room.size))
-			for i in 21:
-				worst_room = maxf(worst_room, absf(obs[i] - c.obs[i]))
+			worst_room = maxf(worst_room, _gap(obs, c.obs))
 	check(room_cases > 0 and worst_room < TOLERANCE, "all %d cases in %d rectangular rooms match Python, worst gap %.6f" % [room_cases, fixture.rooms.size(), worst_room])
 
 	for r in fixture.rollouts:
@@ -66,6 +76,22 @@ func _run() -> void:
 		fails += 1
 	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)
+
+
+func _gap(obs: PackedFloat32Array, want: Array) -> float:
+	if obs.size() != want.size():
+		return INF
+	var worst := 0.0
+	for i in want.size():
+		worst = maxf(worst, absf(obs[i] - want[i]))
+	return worst
+
+
+func _zeros(n: int) -> Array:
+	var z := []
+	z.resize(n)
+	z.fill(0.0)
+	return z
 
 
 func _v(a: Array) -> Vector2:
@@ -100,12 +126,26 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 	check(main._clear_of_boxes(main._goal_pos()), "after the room goes 6 m then 4 m, the nest %s is %s m from every box" % [main._goal_pos(), main.BOX_CLEARANCE])
 
 	var look := PackedFloat32Array()
-	look.resize(BelfyBrain.LOOK)
+	look.resize(main.brain.look_size)
 	look.fill(1.0)
 	main.brain.observe(look)
 	check(main.brain._looks.has(1.0), "the brain has a look in its memory before a new nest")
 	main._new_goal()
 	check(not main.brain._looks.has(1.0), "a new nest resets the brain's last looks to zeros")
+
+	var v2_path := "user://belfy_test_v2_brain.json"
+	var file := FileAccess.open(v2_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"inputs": 100, "n_stack": 4, "senses": "v2", "look": 25, "layers": [{"w": range(5).map(func(_k): return _zeros(100)), "b": _zeros(5), "act": "none"}]}))
+	file.close()
+	check(main.brain.load(v2_path), "a v2 brain loads in the real scene")
+	main.brain_on = true
+	main.brain_frames = 0
+	main._physics_process(0.0)
+	var want := BelfyObs.compute(main.belfy.pos, main.belfy.heading, main.belfy.vel, main._goal_pos(), main.belfy.boxes, main.belfy.room, "v2")
+	check(_gap(main.brain._looks.slice(75), Array(want)) < TOLERANCE, "the scene gives a v2 brain its v2 look")
+	DirAccess.remove_absolute(v2_path)
+	main.brain_on = false
+	main.brain.load(main.BRAIN_PATH)
 
 	var before: Vector2 = main._goal_pos()
 	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]] # no spot is clear, so the retries run out

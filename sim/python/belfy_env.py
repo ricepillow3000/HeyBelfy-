@@ -22,6 +22,7 @@ LEVEL2_BOXES = 3  # how many boxes the Level 2 room has
 BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
+LOOK = {"v1": 21, "v2": 25}
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 ZONE_GAP = 0.3
 
@@ -192,13 +193,15 @@ def room_scale(room):
 
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
-    observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
 
-    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False):
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1"):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
-        room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms."""
+        room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
+        senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 25 numbers a look (see LOOK)."""
         super().__init__()
+        self.senses = senses
+        self.observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK[senses],), dtype=np.float32)
         self.n_boxes = n_boxes
         self.room_sizes = room_sizes
         self.room = np.array([ROOM, ROOM])
@@ -366,11 +369,15 @@ class BlankRoomEnv(gym.Env):
         walls = np.array([x, self.room[0] - x, y, self.room[1] - y]) / self.room[[0, 0, 1, 1]]
         to_goal = to_body(self.goal - self.pos)
         dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
+        unit = to_goal / dist if dist > 1e-9 else np.zeros(2)
+        if self.senses == "v2":
+            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, unit, [min(dist / FEELER_RANGE, 1.0)], self._feelers(), np.zeros(LOOK["v2"] - 15)])
+            return np.clip(obs, -1, 1).astype(np.float32)
         obs = np.concatenate([
             self.pos / self.room * 2 - 1,
             [s, c],
             to_body(self.vel) / MAX_SPEED,
-            to_goal / dist if dist > 1e-9 else np.zeros(2),
+            unit,
             walls,
             [min(dist / self.room.max(), 1.0)],
             self._feelers(),
