@@ -27,6 +27,20 @@ print(Eyes().label(cv2.imread("me.jpg")))
 4. The 7 feelings become 4 words: happy is happy, neutral is neutral, sad is sad.
    Angry, disgust and fearful become sad. Surprised becomes neutral.
 
+## Live
+
+Belfy can watch a camera or a folder of photos and say one word when the steady feeling changes.
+
+- Camera: `python live.py` (or `python live.py --camera 1` for another camera).
+- Folder: `python live.py --folder photos --fps 10` reads the .jpg and .png files in name order, as if they came 10 a second.
+
+It prints one word per line, only when the feeling changes, so another program can read it.
+Belfy keeps about 1 second of answers and goes with the one that shows up most. This stops one blurry
+frame from making the word flicker. Other messages go to the side, so they never mix with the words.
+
+When the camera is on, its light shows. Press Ctrl+C to stop and the camera turns off.
+It saves nothing: no photos, no video, no files, and nothing goes over the internet.
+
 ## Privacy
 
 The reading code never saves a photo, never opens a network connection and
