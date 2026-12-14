@@ -8,7 +8,9 @@ SIM = Path(__file__).resolve().parents[2]
 PYTHON, BLENDER = str(SIM / "python"), str(SIM / "blender")
 BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type lens levels "
                  "material_index operation position render_levels resolution_x resolution_y rotation_euler samples smooth use "
-                 "use_denoising use_nodes use_smooth view_transform").split()
+                 "use_denoising use_nodes use_smooth view_transform active adaptive_threshold aperture_fstop denoising_input_passes energy "
+                 "focus_object fps frame_end frame_start image motion_blur_shutter parent resolution_percentage rotation_mode scale "
+                 "size target track_axis up_axis use_adaptive_sampling use_animated_seed use_dof use_motion_blur").split()
 OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",
