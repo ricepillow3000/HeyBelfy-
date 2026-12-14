@@ -7,12 +7,12 @@ const flows = readFileSync(new URL('./flows.e2e.mjs', import.meta.url), 'utf8');
 
 const lines = readFileSync(new URL('../_headers', import.meta.url), 'utf8').replace(/\r\n/g, '\n').split('\n').filter(Boolean);
 const rule = lines[0];
-const sent = Object.fromEntries(lines.slice(1).map((l) => { assert.match(l, /^ {2}[A-Za-z-]+: \S/, l); const [k, ...v] = l.trim().split(': '); return [k.toLowerCase(), v.join(': ')]; }));
+const sent = Object.fromEntries(lines.slice(1, lines.findIndex((l, i) => i && !l.startsWith(' '))).map((l) => { assert.match(l, /^ {2}[A-Za-z-]+: \S/, l); const [k, ...v] = l.trim().split(': '); return [k.toLowerCase(), v.join(': ')]; }));
 const policy = Object.fromEntries(sent['content-security-policy'].split('; ').map((d) => { const [name, ...values] = d.split(' '); return [name, values]; }));
 
-test('the headers file covers every path with one rule', () => {
+test('the first rule covers every path, and the cache rules for fonts and pictures come after it', () => {
   assert.equal(rule, '/*');
-  assert.equal(lines.filter((l) => !l.startsWith(' ')).length, 1);
+  assert.deepEqual(lines.filter((l) => !l.startsWith(' ')), ['/*', '/fonts/*', '/vendor/*', '/gif/*', '/img/*']);
 });
 
 test('the safety headers are all there with their strict values', () => {
