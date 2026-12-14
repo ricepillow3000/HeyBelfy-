@@ -79,3 +79,8 @@ def test_the_stack_fixture_matches_sb3_frame_stack():
     brain = fx["brain"]
     assert brain["inputs"] == 84 and brain["n_stack"] == 4
     assert [export_brain.pick(brain, np.array(i)) for i in fx["inputs"]] == fx["picks"]
+
+
+def test_the_export_docs_name_the_v2_look_size():
+    import belfy_env
+    assert f"v2 is {belfy_env.LOOK['v2']}" in export_brain.__doc__

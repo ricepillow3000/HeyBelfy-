@@ -22,7 +22,7 @@ She learns by trying things and getting points (this is called reinforcement lea
 Level 2 (HB-58) puts 3 solid boxes in the room, and the nest is always easy to reach.
 Belfy gets 8 feelers, like whiskers, that tell her how far the nearest wall or box is in each direction.
 
-Safety rule: the speed limit (0.5 meters per second) and the walls are plain code in the room
+Safety rule: the speed limit (0.3 meters per second) and the walls are plain code in the room
 (`belfy_env.py` and `belfy.gd`). The learned brain can never switch them off.
 
 ## Run the learning part (Windows or Mac)
@@ -86,11 +86,18 @@ Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 
-The Level 2 boxes and the numbers she senses (21 a look, or 25 with the v2 senses) are checked against Python with `sim/godot/fixtures/obs_cases.json`.
+The Level 2 boxes and the numbers she senses (21 a look, or 31 with the v2 senses) are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
 `gate.py` is Belfy's exam: `python gate.py dodge_boxes` trains her on 3 seeds, then grades each brain on 100 rooms she never saw.
 A lesson passes only if every seed beats its gate (how often she lands, how few bumps, how few steps); the gates live in `lessons.py`.
+The step gates count raw steps. She is slower now (0.3 meters per second, and 0.6 meters wide).
+A test pilot that only flies straight at the nest (not a trained brain) tried the 200 validation rooms (seeds 2000 to 2199) at her new size.
+Its average steps, for every trip (and for the trips that landed), against the gate:
+- find_bed: 67.6 (61.5) of 80
+- dodge_boxes: 79.0 (63.9) of 100
+- gentle_flying: 79.0 (63.9) of 120
+- many_rooms: 106.2 (60.8) of 120
 It prints a table and PASS or FAIL, adds one line per seed to `sim/runs/exams.jsonl`, and logs to TensorBoard (`tensorboard --logdir sim/runs/tb`).
 
 ## What is next

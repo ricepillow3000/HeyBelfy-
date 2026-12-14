@@ -159,6 +159,7 @@ def test_godot_main_has_a_room_depth_slider_and_a_room_arg():
     assert "--room=" in main, "main.gd should read --room=WxH for demos"
 
 
+@pytest.mark.usefixtures("old_body")
 @pytest.mark.parametrize("pos, goal, box", [
     ([5.0, 2.4], [5.8, 2.4], [5.3, 1.2, 5.5, 3.6]),
     ([2.4, 4.4], [2.4, 3.2], [1.2, 3.6, 3.6, 3.9]),
