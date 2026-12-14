@@ -220,6 +220,7 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
   folder.addEventListener('click', () => photo.showModal());
   photo.querySelector('.bevel').addEventListener('click', () => photo.close());
+  photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
 
@@ -738,13 +739,20 @@ let songPlayer;
 let songAsked = false;
 song.addEventListener('click', () => {
   if (songPlayer) return songPlayer.togglePlay();
-  if (songAsked) return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  if (songAsked) {
+    song.removeAttribute('aria-busy');
+    return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  }
   songAsked = true;
+  song.setAttribute('aria-busy', 'true');
   globalThis.onSpotifyIframeApiReady = (api) => {
     songBar.hidden = false;
     api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
       songPlayer = controller;
-      controller.addListener('ready', () => controller.play());
+      controller.addListener('ready', () => {
+        song.removeAttribute('aria-busy');
+        controller.play();
+      });
       controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
     });
   };

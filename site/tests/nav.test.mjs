@@ -47,10 +47,11 @@ test('the bar is calm: not sticky, the ice face with a crisp 1px deep line under
   assert.equal(declared('.nav-links a')['min-width'], '2.75rem');
 });
 
-test('on a phone the three links step aside and the wordmark and join stay, on a laptop they all show', () => {
+test('on a phone the links step aside and the wordmark stays, the top join waits for the laptop, on a laptop they all show', () => {
   assert.equal(declaredAt('.nav-links', 23.4).display, 'none');
   assert.notEqual(declaredAt('.nav-links', 90).display, 'none');
-  assert.notEqual(declaredAt('.nav-join', 23.4).display, 'none');
+  assert.equal(declaredAt('.nav-join', 23.4).display, 'none', 'the join in the taskbar stays in thumb reach');
+  assert.notEqual(declaredAt('.nav-join', 90).display, 'none');
 });
 
 test('link text meets 4.5 to 1: deep on ice, and the link under the pointer is underlined', () => {

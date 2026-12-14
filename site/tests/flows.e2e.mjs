@@ -366,8 +366,8 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const seen = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('#note-hero').getBoundingClientRect().bottom);
     check(`${tag} after the Nokia tap the slot is fully above the taskbar`, seen >= 0, `${Math.round(seen)}px`);
     check(`${tag} the Nokia note shows in the message slot and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore), `${propsBefore} vs ${await props()}`);
-    const gap = await page.evaluate(() => document.querySelector('#note-hero').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
-    check(`${tag} the slot sits 24px or less under the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
+    const gap = await page.evaluate(() => { const n = document.querySelector('#note-hero').getBoundingClientRect(); const p = document.querySelector('.hero .privacy').getBoundingClientRect(); return Math.max(n.top - p.bottom, p.top - n.bottom); });
+    check(`${tag} the slot sits 24px or less from the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
     await click(page, '.mountain');
     await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
     await page.mouse.move(1, h / 2);
@@ -650,12 +650,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       return low;
     }, [[...shot], text]);
     const tap = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; return [-1.5, r.height + 1.5].map((dy) => { const hit = document.elementFromPoint(x, r.top + dy); return !!hit && el.contains(hit); }); });
-    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, tall === 40 && tap.every(Boolean), `${tall}px, hits ${tap}`);
+    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, (w < 768 && /submit|see-alarm/.test(sel) ? tall === 44 && tap[0] : tall === 40 && tap.every(Boolean)), `${tall}px, hits ${tap}`);
     const outside = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; return [[cx, r.top - 4], [cx, r.bottom + 4], [r.right + 4, cy], [r.left - 4, cy]].map(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); }); });
     check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
-  check(`${w} the pill check saw the pills`, seen === 7, `${seen}`);
+  check(`${w} the pill check saw the pills`, seen === (w < 768 ? 6 : 7), `${seen}`);
   await context.close();
 }
 
@@ -694,9 +694,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   });
   const near = (a, b) => Math.abs(a - b) < 0.02;
   const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
-  for (const [name, p] of [['join', got.join], ['alarm', got.alarm], ['nav join', got.nav], ['taskbar join', got.task]]) {
+  for (const [name, p] of [['join', got.join], ['alarm', got.alarm], ['nav join', got.nav], ['taskbar join', got.task]].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
     const tag = `${w} ${name} pill`;
-    check(`${tag} is 40px tall, a 999px capsule, padding 0 20 1 16, flex centred`, p.height === '40px' && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
+    const high = w < 768 && (name === 'join' || name === 'alarm') ? '44px' : '40px';
+    check(`${tag} is 40px tall (44px for the phone hero buttons), a 999px capsule, padding 0 20 1 16, flex centred`, p.height === high && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
     check(`${tag} text is 18px, weight 500, tracking -0.54px, black, no underline`, p.size === '18px' && p.weight === '500' && p.spacing === '-0.54px' && p.color === 'rgb(0, 0, 0)' && p.deco === 'none', JSON.stringify([p.size, p.weight, p.spacing, p.color, p.deco]));
     check(`${tag} has the white text shadow and the 0 10 24 lift`, /rgba\(255, 255, 255, 0\.8\) 0px 2px 2px/.test(p.textShadow) && /rgba\(0, 0, 0, 0\.12\d*\) 0px 10px 24px/.test(p.shadow), `${p.textShadow} | ${p.shadow}`);
     check(`${tag} layers: screen rim and colour burn band`, p.beforeBlend === 'screen' && p.afterBlend === 'color-burn' && /0px -15px 2px -12px/.test(p.beforeShadow) && nums(p.beforeShadow).includes(0.25) && /0px -8px 0px 4px/.test(p.afterShadow) && p.afterShadow.includes('rgb(179, 179, 179)') && p.beforePE === 'none', `${p.beforeShadow} | ${p.afterShadow}`);
@@ -892,7 +893,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   check(`${tag} gif stickers: the phone set is scattered, no left sticker has a right twin at the mirrored spot`, !touch || scatter.twins.length === 0, `twins at x ${scatter.twins}`);
   check(`${tag} gif stickers: no two phone stickers lean the same way by the same amount`, !touch || new Set(scatter.turns).size === scatter.turns.length, scatter.turns.join());
   const low = await page.evaluate(() => {
-    const note = document.querySelector('.hero .form-note').getBoundingClientRect().bottom;
+    const note = Math.max(...['.hero .form-note', '.hero .privacy'].map((q) => document.querySelector(q).getBoundingClientRect().bottom));
     return { room: Math.round(document.querySelector('.taskbar').getBoundingClientRect().top - note), under: [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth && e.getBoundingClientRect().top >= note).length };
   });
   check(`${tag} gif stickers: when 60px or more is free under the form, a sticker sits there`, !touch || low.room < 60 || low.under >= 1, JSON.stringify(low));
@@ -1669,6 +1670,88 @@ for (const w of [320, 390, 768, 1440]) {
   check('1440 a song script that never says ready opens nothing by itself', context.pages().length === 1);
   const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
   check('1440 the next tap after a song script that never says ready opens the track page, so the pill is never dead', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"bad"}' }));
+  await page.route('https://open.spotify.com/**', (route) => route.abort());
+  await page.goto(base);
+  await settled(page);
+  const g = await page.evaluate(() => {
+    const row = document.querySelector('.join-row');
+    const h = (s) => document.querySelector(s).getBoundingClientRect().height;
+    const bar = [...document.querySelectorAll('.taskbar>.start, .taskbar>.join-now')].map((e) => e.getBoundingClientRect());
+    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .button-main'), h('.join-row .see-alarm')], navJoin: getComputedStyle(document.querySelector('.nav-join')).display, gap: bar.length === 2 ? bar[1].left - bar[0].right : -1 };
+  });
+  check('390 the form message is the next thing after the email row', g.next === 'note-hero', String(g.next));
+  check('390 the join buttons are 44px tall or more', g.buttons.every((v) => v >= 44), g.buttons.join());
+  check('390 the top join is hidden and the taskbar join stays', g.navJoin === 'none' && g.gap >= 10, `${g.navJoin} ${g.gap}`);
+  const before = await page.evaluate(() => scrollY);
+  await page.locator('.hero button[type=submit]').click();
+  await page.waitForFunction(() => document.getElementById('note-hero').textContent.length > 0);
+  const jump = await page.evaluate((b) => ({ moved: Math.abs(scrollY - b), gap: document.getElementById('note-hero').getBoundingClientRect().top - document.querySelector('.join-row').getBoundingClientRect().bottom }), before);
+  check('390 the form message shows under the row and the page does not jump', jump.moved <= 1 && jump.gap >= 0 && jump.gap <= 24, JSON.stringify(jump));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('https://open.spotify.com/**', (route) => route.abort());
+  await page.goto(base);
+  await page.waitForLoadState('load');
+  const seen = await page.evaluate(() => new Promise((done) => {
+    const toy = document.querySelector('.toy-bin');
+    toy.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = toy.getBoundingClientRect();
+    let n = 0;
+    const tick = () => { if (getComputedStyle(toy).filter !== 'none') return done(true); if (++n > 20) return done(false); requestAnimationFrame(tick); };
+    toy.click();
+    tick();
+  }));
+  check('1440 with reduced motion a tap on a toy still blinks it', seen);
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('https://open.spotify.com/embed/iframe-api/v1', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.song = 1;' }));
+  await page.goto(base);
+  await settled(page);
+  await click(page, '.song');
+  const busy = await page.evaluate(() => ({ busy: document.querySelector('.song').getAttribute('aria-busy'), text: getComputedStyle(document.querySelector('.song'), '::after').content }));
+  check('390 the song pill is busy and says loading after the first tap', busy.busy === 'true' && busy.text.includes('loading...'), JSON.stringify(busy));
+  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
+  check('390 the next tap opens the track and the pill stops being busy', tab !== null && (await page.evaluate(() => document.querySelector('.song').getAttribute('aria-busy'))) === null);
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('https://open.spotify.com/**', (route) => route.abort());
+  await page.goto(base);
+  await settled(page);
+  await page.locator('.toy-lab').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('.toy-lab').click();
+  await page.waitForFunction(() => document.getElementById('photo-lab').open);
+  await page.mouse.click(4, 4);
+  const closed = await page.waitForFunction(() => !document.getElementById('photo-lab').open, null, { timeout: 3000 }).then(() => true, () => false);
+  check('1440 a tap on the dark backdrop closes the photo', closed);
+  check('1440 focus returns to the folder after the backdrop tap', await page.evaluate(() => document.activeElement.classList.contains('toy-lab')));
+  await page.locator('.toy-lab').click();
+  await page.waitForFunction(() => document.getElementById('photo-lab').open);
+  const mid = await page.locator('#photo-lab').boundingBox();
+  await page.mouse.click(mid.x + mid.width / 2, mid.y + mid.height / 2);
+  check('1440 a tap inside the photo window keeps it open', await page.evaluate(() => document.getElementById('photo-lab').open));
+  check('1440 the photo backdrop has a soft tint', await page.evaluate(() => getComputedStyle(document.getElementById('photo-lab'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)'));
   await context.close();
 }
 

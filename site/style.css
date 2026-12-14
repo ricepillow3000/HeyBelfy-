@@ -82,7 +82,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .window-bar i:nth-of-type(3)::before{content:"\00D7"}
 .window-body{padding:var(--s4)}
 dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw - 2rem);max-height:calc(100svh - 2rem);overflow:auto}
-.photo::backdrop{background:none}
+.photo::backdrop{background:rgba(20,28,51,.35)}
 .photo .window-bar{height:auto;padding:.125rem .125rem .125rem .5rem}
 .photo .bevel{--px:0;width:2.75rem;font-size:1.25rem}
 .photo .window-body{padding:var(--s2)}
@@ -172,6 +172,7 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
 .founder span{display:grid;color:var(--deep)}
 .founder strong{color:var(--ink);font-weight:600}
+.song[aria-busy="true"]::after{content:"loading...";margin-left:.4em}
 .song-bar{flex:1 0 100%}
 .song-bar iframe{display:block;width:100%}
 .signature{align-self:flex-start;margin:.5rem 0 0;color:var(--deep);font-family:var(--mono);font-size:.9375rem;font-weight:500}
@@ -339,6 +340,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 @media (max-width:47.99rem){
   .tray-clock{display:none}
+  .nav{justify-content:center}
+  .nav-join{display:none}
+  .join-row .button{min-height:2.75rem}
+  .taskbar{gap:10px}
   .taskbar>.start,.taskbar>.join-now{flex:0 0 auto}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;align-content:center;column-gap:var(--s3);padding-top:2.5rem;padding-bottom:var(--s4)}
   .hero-copy h1,.hero-copy .lede,.hero-copy .waitlist{grid-column:1 / -1}
@@ -369,6 +374,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .tile-body{--pad:var(--s4);gap:var(--s2)}
   .try{padding:var(--s2) var(--s3);gap:var(--s2)}
   .tile-cheer .place{margin-bottom:calc(var(--pad) * -1 - 2.75rem)}
+}
+@media (max-width:47.99rem) and (min-height:52rem){
+  .hero .form-note{order:0}
 }
 @media (min-width:22rem) and (max-width:47.99rem){
   .px-seal.seal-r{display:block;grid-area:3 / 3;justify-self:start;align-self:start;margin:2.25rem 0 0 -.5rem}
@@ -556,7 +564,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .nokia-note{display:none}
   .stage{margin-bottom:var(--s2)}
 }
+@keyframes tap-blink{from{filter:brightness(1.6)}}
 @media (prefers-reduced-motion:reduce){
+  .hop,.wobble,.flicker,.squish,.poked{animation:tap-blink .15s}
   .woke .belfy-px{translate:calc(var(--fx) - 50%) calc(var(--fy) - 50%)}
   html{scroll-behavior:auto}
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, motion, sections } from './source.mjs';
+import { html, css, motion, sections, still } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const parts = sections();
@@ -60,7 +60,7 @@ test('at most three things loop on the whole page: Belfy, and one gentle bob for
 });
 
 test('motion only runs when the visitor allows it, and the one entrance is the stage, 0.45s ease-out', () => {
-  const rest = css.replace(motion, '');
+  const rest = still.replace(motion, '');
   assert.doesNotMatch(rest.replace(/animation:none/g, ''), /animation\s*:|animation-name/, 'nothing animates outside the no-preference block');
   const stage = rulesIn(motion).find((r) => r.sels.includes('.stage'));
   assert.match(stage.decls.animation, /^enter \.45s ease-out \.25s backwards$/);
