@@ -10,7 +10,7 @@ def test_the_bedroom_decor_is_its_own_node_built_from_the_box_layout():
     scene = (GODOT / "main.tscn").read_text(encoding="utf-8")
     assert 'path="res://decor.gd"' in scene and '[node name="Decor" type="Node3D" parent="."' in scene, "add a Decor node with decor.gd to main.tscn (HB-92)"
     build_room = (GODOT / "main.gd").read_text(encoding="utf-8").split("func _build_room()", 1)[1].split("\nfunc ", 1)[0]
-    assert "$Decor.build(s, belfy.boxes)" in build_room, "dress the room from belfy.boxes, the same boxes she bumps into, so furniture can't drift from physics"
+    assert "$Decor.build(s, belfy.boxes, home)" in build_room, "dress the room from belfy.boxes, the same boxes she bumps into, so furniture can't drift from physics"
 
 
 def test_the_decor_can_never_touch_physics():

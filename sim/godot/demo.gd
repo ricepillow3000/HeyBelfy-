@@ -15,6 +15,8 @@ const DEMOS := {
 	"hug": ["3", 420, "shot"],
 	"takeover": ["3", 420, "W+", 90, "shot", "W-", 300, "shot"],
 	"brain": ["B", "fly"],
+	"home": [60, "shot"],
+	"homedesk": [60, "desk", 2, "shot"],
 	"body": [30, "closeup", 2, "shot", "wide", "B", 150, "shot"],
 }
 const BRAIN_NEST := Vector2(3.2, 2.0)
@@ -33,6 +35,10 @@ func _ready() -> void:
 		printerr("No demo called '%s'. Try one of: %s" % [demo_name, ", ".join(DEMOS.keys())])
 		get_tree().quit(1)
 		return
+	if demo_name == "homedesk" and get_parent().home.is_empty():
+		printerr("FAIL the homedesk demo needs a home, add -- --home=1:5")
+		get_tree().quit(1)
+		return
 	seed(1) # same nest spot every run, so pictures are comparable
 	await get_tree().physics_frame # let main.gd finish loading her mood first
 	for step in DEMOS[demo_name]:
@@ -43,6 +49,8 @@ func _ready() -> void:
 			await _shot()
 		elif step == "closeup" or step == "wide":
 			_camera(step == "closeup")
+		elif step == "desk":
+			_desk_view()
 		elif step == "fly":
 			await _fly()
 		else:
@@ -71,6 +79,13 @@ func _camera(close: bool) -> void:
 		main.camera.look_at_from_position(main.belfy.position + Vector3(0.6, 0.3, 0.5), main.belfy.position)
 	else:
 		main.camera.transform = home
+
+
+func _desk_view() -> void:
+	var main = get_parent()
+	var f: Array = main.home.furniture
+	var desk: Node3D = main.get_node("Decor/Piece%d" % f.find_custom(func(x): return x.type == "desk"))
+	main.camera.look_at_from_position(desk.position + Vector3(0.9, 1.1, 1.6), desk.position + Vector3(0, 0.75, 0))
 
 
 func _fly() -> void:

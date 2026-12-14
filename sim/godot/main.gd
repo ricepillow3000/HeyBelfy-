@@ -18,6 +18,7 @@ const CAMERA_MAX_AWAY := 100.0
 const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
 const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
+const HOMES_PATHS := ["res://fixtures/homes.json", "res://tests/homes_sample.json"]
 
 ## How big the square room is, in meters. Belfy's brain was trained in a 4 m room.
 @export_range(2.0, 10.0, 0.5, "suffix:m") var room_size := 4.0:
@@ -49,6 +50,7 @@ var brain := BelfyBrain.new()
 var brain_ok := false # the brain file loaded
 var brain_on := false # key B: her trained brain flies her (WASD still takes over)
 var brain_frames := 0 # physics frames since the brain was switched on
+var home := {}
 var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
 
 
@@ -56,6 +58,8 @@ func _enter_tree() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--room="):
 			_set_room_from(arg.trim_prefix("--room="))
+		elif arg.begins_with("--home="):
+			_set_home_from(arg.trim_prefix("--home="))
 
 
 func _set_room_from(text: String) -> bool:
@@ -66,6 +70,31 @@ func _set_room_from(text: String) -> bool:
 	room_size = float(size[0])
 	room_depth = float(size[1])
 	return true
+
+
+func _set_home_from(text: String) -> bool:
+	var parts := text.split(":")
+	if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+		for h in homes():
+			if h.seed == int(parts[0]) and h.level == int(parts[1]):
+				show_home(h)
+				return true
+	push_error("--home needs the SEED:LEVEL of a home in %s like --home=1:3, not '%s', so the room stays as it is" % [HOMES_PATHS, text])
+	return false
+
+
+func homes() -> Array:
+	for path in HOMES_PATHS:
+		if FileAccess.file_exists(path):
+			var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+			return data.homes if data is Dictionary and data.has("homes") else []
+	return []
+
+
+func show_home(h: Dictionary) -> void:
+	home = h
+	room_size = h.size[0]
+	room_depth = h.size[1]
 
 
 func _ready() -> void:
@@ -80,7 +109,8 @@ func _ready() -> void:
 				add_child(demo)
 				break # one demo at a time
 		brain_ok = brain.load(BRAIN_PATH) # if it can't load, B does nothing and the HUD says brain: off
-		_new_goal()
+		if home.is_empty():
+			_new_goal()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
 
@@ -162,16 +192,17 @@ func _build_room() -> void:
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
 	_frame_room(s)
 	_build_boxes()
-	$Decor.build(s, belfy.boxes)
+	$Decor.build(s, belfy.boxes, home)
+	var at_home := not home.is_empty()
 	belfy.room = s
-	belfy.pos = s / 2
+	belfy.pos = Vector2(home.start[0], home.start[1]) if at_home else s / 2
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
 	_shadow_under_belfy()
 	you.position = Vector3(s.x / 2, 0.01, -0.3)
-	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
+	var nest := Vector2(home.nest[0], home.nest[1]) if at_home else _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
-	if not _clear_of_boxes(nest):
+	if not at_home and not _clear_of_boxes(nest):
 		_new_goal()
 	_pick_desk()
 
@@ -179,6 +210,7 @@ func _build_room() -> void:
 func _frame_room(s: Vector2) -> void:
 	var mid := Vector3(s.x / 2, CAMERA_AIM_HEIGHT, -s.y / 2)
 	var corners := [Vector3(0, 0, 0), Vector3(s.x, 0, 0), Vector3(0, 0, -s.y), Vector3(s.x, 0, -s.y), Vector3(0, $Decor.WALL_HEIGHT, -s.y), Vector3(s.x, $Decor.WALL_HEIGHT, -s.y)]
+	corners.append_array(_piece_tops())
 	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
 	view = view.grow_individual(-CAMERA_MARGIN * view.size.x, -CAMERA_TOP_MARGIN * view.size.y, -CAMERA_MARGIN * view.size.x, -CAMERA_MARGIN * view.size.y)
 	var away := 0.0
@@ -188,6 +220,15 @@ func _frame_room(s: Vector2) -> void:
 		if corners.all(func(c): return not camera.is_position_behind(c) and view.has_point(camera.unproject_position(c))):
 			return
 	push_warning("the camera can't fit a %s by %s m room" % [s.x, s.y])
+
+
+func _piece_tops() -> Array:
+	var tops := []
+	for f in home.get("furniture", []):
+		for x in [f.rect[0], f.rect[2]]:
+			for y in [f.rect[1], f.rect[3]]:
+				tops.append(Vector3(x, $Decor.HEIGHTS[f.type], -y))
+	return tops
 
 
 func _shadow_under_belfy() -> void:
@@ -214,6 +255,9 @@ func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (be
 	belfy.boxes = []
 	for old in boxes_node.get_children():
 		old.free()
+	if not home.is_empty():
+		belfy.boxes = home.furniture.map(func(f): return f.rect) + home.walls
+		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 	if not (data is Dictionary and data.has_all(["layout", "rooms"])):
 		push_error("no box layout in " + LAYOUT_PATH + ", run make_fixtures.py in sim/python")

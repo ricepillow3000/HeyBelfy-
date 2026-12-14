@@ -1,0 +1,484 @@
+{
+ "homes": [
+  {
+   "seed": 1,
+   "level": 0,
+   "size": [
+    4.0,
+    3.6
+   ],
+   "rooms": [
+    [
+     0.0,
+     0.0,
+     4.0,
+     3.6
+    ]
+   ],
+   "walls": [],
+   "doors": [],
+   "furniture": [],
+   "decor": [],
+   "start": [
+    1.3,
+    1.0
+   ],
+   "nest": [
+    3.0,
+    2.6
+   ]
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "size": [
+    4.0,
+    3.6
+   ],
+   "rooms": [
+    [
+     0.0,
+     0.0,
+     4.0,
+     3.6
+    ]
+   ],
+   "walls": [],
+   "doors": [],
+   "furniture": [
+    {
+     "type": "bed",
+     "rect": [
+      1.91,
+      0.8,
+      4.0,
+      1.85
+     ],
+     "wall": "E",
+     "level": 1
+    },
+    {
+     "type": "nightstand",
+     "rect": [
+      3.52,
+      1.9,
+      4.0,
+      2.3
+     ],
+     "wall": "E",
+     "level": 2
+    },
+    {
+     "type": "desk",
+     "rect": [
+      0.1,
+      3.1,
+      1.15,
+      3.6
+     ],
+     "wall": "N",
+     "level": 2
+    },
+    {
+     "type": "chair",
+     "rect": [
+      0.275,
+      2.35,
+      0.975,
+      3.05
+     ],
+     "wall": "N",
+     "level": 3
+    },
+    {
+     "type": "bookshelf",
+     "rect": [
+      0.0,
+      0.5,
+      0.28,
+      1.3
+     ],
+     "wall": "W",
+     "level": 3
+    }
+   ],
+   "decor": [],
+   "start": [
+    1.3,
+    1.0
+   ],
+   "nest": [
+    3.0,
+    2.6
+   ]
+  },
+  {
+   "seed": 1,
+   "level": 5,
+   "size": [
+    4.0,
+    3.6
+   ],
+   "rooms": [
+    [
+     0.0,
+     0.0,
+     4.0,
+     3.6
+    ]
+   ],
+   "walls": [],
+   "doors": [],
+   "furniture": [
+    {
+     "type": "bed",
+     "rect": [
+      1.91,
+      0.8,
+      4.0,
+      1.85
+     ],
+     "wall": "E",
+     "level": 1
+    },
+    {
+     "type": "nightstand",
+     "rect": [
+      3.52,
+      1.9,
+      4.0,
+      2.3
+     ],
+     "wall": "E",
+     "level": 2
+    },
+    {
+     "type": "desk",
+     "rect": [
+      0.1,
+      3.1,
+      1.15,
+      3.6
+     ],
+     "wall": "N",
+     "level": 2
+    },
+    {
+     "type": "chair",
+     "rect": [
+      0.275,
+      2.35,
+      0.975,
+      3.05
+     ],
+     "wall": "N",
+     "level": 3
+    },
+    {
+     "type": "bookshelf",
+     "rect": [
+      0.0,
+      0.5,
+      0.28,
+      1.3
+     ],
+     "wall": "W",
+     "level": 3
+    },
+    {
+     "type": "dresser",
+     "rect": [
+      2.35,
+      3.12,
+      3.95,
+      3.6
+     ],
+     "wall": "N",
+     "level": 4
+    },
+    {
+     "type": "pc_tower",
+     "rect": [
+      1.17,
+      3.15,
+      1.4,
+      3.6
+     ],
+     "wall": "N",
+     "level": 5
+    },
+    {
+     "type": "figure_shelf",
+     "rect": [
+      0.0,
+      1.45,
+      0.28,
+      1.85
+     ],
+     "wall": "W",
+     "level": 5
+    }
+   ],
+   "decor": [
+    {
+     "type": "rug",
+     "level": 4,
+     "rect": [
+      1.1,
+      1.9,
+      2.9,
+      3.0
+     ]
+    },
+    {
+     "type": "books",
+     "level": 5,
+     "on": 4
+    },
+    {
+     "type": "figures",
+     "level": 5,
+     "on": 7
+    },
+    {
+     "type": "monitor",
+     "level": 5,
+     "on": 2
+    },
+    {
+     "type": "keyboard",
+     "level": 5,
+     "on": 2
+    },
+    {
+     "type": "lamp",
+     "level": 5,
+     "on": 1
+    },
+    {
+     "type": "poster",
+     "level": 5,
+     "wall": "N",
+     "at": [
+      3.5,
+      3.6
+     ]
+    },
+    {
+     "type": "poster",
+     "level": 5,
+     "wall": "E",
+     "at": [
+      4.0,
+      3.0
+     ]
+    }
+   ],
+   "start": [
+    1.3,
+    1.0
+   ],
+   "nest": [
+    3.0,
+    2.6
+   ]
+  },
+  {
+   "seed": 2,
+   "level": 7,
+   "size": [
+    5.0,
+    4.0
+   ],
+   "rooms": [
+    [
+     0.0,
+     0.0,
+     3.45,
+     4.0
+    ],
+    [
+     3.55,
+     0.0,
+     5.0,
+     4.0
+    ]
+   ],
+   "walls": [
+    [
+     3.45,
+     0.0,
+     3.55,
+     1.4
+    ],
+    [
+     3.45,
+     2.4,
+     3.55,
+     4.0
+    ]
+   ],
+   "doors": [
+    [
+     3.45,
+     1.4,
+     3.55,
+     2.4
+    ]
+   ],
+   "furniture": [
+    {
+     "type": "bed",
+     "rect": [
+      0.0,
+      0.3,
+      2.09,
+      1.35
+     ],
+     "wall": "W",
+     "level": 1
+    },
+    {
+     "type": "nightstand",
+     "rect": [
+      0.0,
+      1.4,
+      0.48,
+      1.8
+     ],
+     "wall": "W",
+     "level": 2
+    },
+    {
+     "type": "desk",
+     "rect": [
+      0.3,
+      3.5,
+      1.35,
+      4.0
+     ],
+     "wall": "N",
+     "level": 2
+    },
+    {
+     "type": "chair",
+     "rect": [
+      0.5,
+      2.75,
+      1.2,
+      3.45
+     ],
+     "wall": "N",
+     "level": 3
+    },
+    {
+     "type": "bookshelf",
+     "rect": [
+      0.0,
+      2.0,
+      0.28,
+      2.8
+     ],
+     "wall": "W",
+     "level": 3
+    },
+    {
+     "type": "dresser",
+     "rect": [
+      1.85,
+      3.52,
+      3.45,
+      4.0
+     ],
+     "wall": "N",
+     "level": 4
+    },
+    {
+     "type": "pc_tower",
+     "rect": [
+      1.4,
+      3.55,
+      1.63,
+      4.0
+     ],
+     "wall": "N",
+     "level": 5
+    },
+    {
+     "type": "figure_shelf",
+     "rect": [
+      4.72,
+      0.4,
+      5.0,
+      0.8
+     ],
+     "wall": "E",
+     "level": 5
+    }
+   ],
+   "decor": [
+    {
+     "type": "rug",
+     "level": 4,
+     "rect": [
+      1.4,
+      1.8,
+      3.3,
+      3.3
+     ]
+    },
+    {
+     "type": "books",
+     "level": 5,
+     "on": 4
+    },
+    {
+     "type": "figures",
+     "level": 5,
+     "on": 7
+    },
+    {
+     "type": "monitor",
+     "level": 5,
+     "on": 2
+    },
+    {
+     "type": "keyboard",
+     "level": 5,
+     "on": 2
+    },
+    {
+     "type": "lamp",
+     "level": 5,
+     "on": 1
+    },
+    {
+     "type": "poster",
+     "level": 5,
+     "wall": "N",
+     "at": [
+      4.2,
+      4.0
+     ]
+    },
+    {
+     "type": "poster",
+     "level": 5,
+     "wall": "S",
+     "at": [
+      4.2,
+      0.0
+     ]
+    }
+   ],
+   "start": [
+    2.5,
+    1.0
+   ],
+   "nest": [
+    4.2,
+    2.2
+   ]
+  }
+ ]
+}
