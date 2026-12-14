@@ -1,4 +1,4 @@
-"""Procedural bedrooms: one seed gives one layout dict that Python, Godot and Blender all read."""
+"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room."""
 import copy
 import functools
 import json
@@ -9,7 +9,8 @@ import numpy as np
 
 import belfy_env as E
 
-LEVELS = 5
+BEDROOM = 5
+LEVELS = 6
 EXAM = range(1000, 1100)
 VALID = range(2000, 2200)
 FIRST_TRAIN_SEED = 10_000
@@ -28,6 +29,8 @@ WALKWAY = 76
 DOCK_INSET = 30
 TUCKED = (frozenset(("chair", "desk")), frozenset(("chair", "pc_tower")))
 TALL = ("bookshelf", "figure_shelf")
+GUEST_PIECES = tuple((name, LEVELS, *rest) for name, _, *rest in PIECES if name in ("bed", "nightstand", "dresser", "bookshelf"))
+GUEST_ITEMS = tuple(item for item in ITEMS if item[0] in ("books", "lamp"))
 APART = 150
 WALL, DOOR = 10, 90
 TRIES = 200
@@ -78,10 +81,10 @@ def _spots(rng, name, a, made, w, h):
     return [every[i] for i in rng.permutation(len(every))]
 
 
-def _furnish(rng, w, h, taken):
+def _furnish(rng, w, h, taken, pieces):
     """Every piece in order, or None if one has no spot. Whatever is in taken stays clear."""
     made, taken, furniture, placed = {}, list(taken), [], []
-    for name, level, width, depth, height in PIECES:
+    for name, level, width, depth, height in pieces:
         a, d = round(width * 100), round(depth * 100)
         for wall, t, near in _spots(rng, name, a, made, w, h):
             rect = _against(wall, t, a, near, near + d if name == "chair" else d, w, h)
@@ -97,7 +100,7 @@ def _furnish(rng, w, h, taken):
 
 
 def _door(rng, w, h):
-    """The doorway the bedroom keeps clear from day one: a 0.9 m spot on the east or north wall, as a cm rect."""
+    """The doorway the room keeps clear from day one: a 0.9 m spot on the east or north wall, as a cm rect."""
     if rng.integers(2):
         s = int(rng.integers(5, (w - DOOR - 25) // 5 + 1)) * 5
         return [s, h, s + DOOR, h + WALL]
@@ -134,10 +137,10 @@ def _inside(rect, p):
     return rect[0] <= p[0] <= rect[2] and rect[1] <= p[1] <= rect[3]
 
 
-def _decor(rng, furniture, w, h, keep):
+def _decor(rng, furniture, w, h, keep, items, levels):
     index = {p["type"]: i for i, p in enumerate(furniture)}
-    decor = [{"type": "rug", "level": 4, "rect": [w // 5 / 100, h // 5 / 100, (w - w // 5) / 100, (h - h // 5) / 100]}]
-    decor += [{"type": t, "level": 5, "on": index[on], "height": height} for t, on, height in ITEMS]
+    decor = [{"type": "rug", "level": levels[0], "rect": [w // 5 / 100, h // 5 / 100, (w - w // 5) / 100, (h - h // 5) / 100]}]
+    decor += [{"type": t, "level": levels[1], "on": index[on], "height": height} for t, on, height in items]
     free = [x for x in "NESW" if not any(p["wall"] == x and p["type"] in TALL for p in furniture)]
     for i in rng.permutation(len(free))[:2]:
         wall = free[i]
@@ -146,7 +149,7 @@ def _decor(rng, furniture, w, h, keep):
             offs = [o for o in span if not _inside(keep, _poster_at(wall, o, w, h))]
             if offs:
                 break
-        decor.append({"type": "poster", "level": 5, "wall": wall, "at": [v / 100 for v in _poster_at(wall, offs[int(rng.integers(len(offs)))], w, h)]})
+        decor.append({"type": "poster", "level": levels[1], "wall": wall, "at": [v / 100 for v in _poster_at(wall, offs[int(rng.integers(len(offs)))], w, h)]})
     return decor
 
 
@@ -155,28 +158,31 @@ def _at_level(full, level):
     return {**full, "level": level, **keep}
 
 
-@functools.lru_cache(maxsize=256)
-def _room(seed):
-    rng = np.random.default_rng(seed)
+@functools.lru_cache(maxsize=4096)
+def _room(seed, top):
+    """The whole room at its top level: the bedroom (top 5) or the guest room (top 6, its own random stream)."""
+    guest = top == LEVELS
+    rng = np.random.default_rng([seed, top] if guest else seed)
+    pieces, items, levels = (GUEST_PIECES, GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
     for _ in range(TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
         keep = _keepout(_door(rng, w, h), 30)
-        furniture = _furnish(rng, w, h, [keep])
+        furniture = _furnish(rng, w, h, [keep], pieces)
         nest = furniture and _dock(furniture, w, h, keep)
         start = nest and _start(rng, w, h, furniture, nest)
         if start:
-            full = {"seed": seed, "level": LEVELS, "size": [w / 100, h / 100], "rooms": [[0.0, 0.0, w / 100, h / 100]], "walls": [],
-                    "doors": [], "furniture": furniture, "decor": _decor(rng, furniture, w, h, keep), "start": start, "nest": nest}
-            if all(not problems(_at_level(full, level)) for level in range(LEVELS + 1)):
+            full = {"seed": seed, "level": top, "size": [w / 100, h / 100], "rooms": [[0.0, 0.0, w / 100, h / 100]], "walls": [],
+                    "doors": [], "furniture": furniture, "decor": _decor(rng, furniture, w, h, keep, items, levels), "start": start, "nest": nest}
+            if all(not problems(_at_level(full, level)) for level in ([top] if guest else range(top + 1))):
                 return full
-    raise RuntimeError(f"could not furnish a bedroom for seed {seed}")
+    raise RuntimeError(f"could not furnish a room for seed {seed}")
 
 
 def make_home(seed, level):
-    """The bedroom for this seed at this level, as a plain dict that json can write."""
+    """The room for this seed at this level (bedroom 0 to 5, guest room 6), as a plain dict that json can write."""
     if level not in range(LEVELS + 1):
         raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    return copy.deepcopy(_at_level(_room(seed), level))
+    return copy.deepcopy(_at_level(_room(seed, max(level, BEDROOM)), level))
 
 
 def boxes(home):
