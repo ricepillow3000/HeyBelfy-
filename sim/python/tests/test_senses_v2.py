@@ -1,4 +1,5 @@
 import numpy as np
+from gymnasium import spaces
 
 import gate
 from belfy_env import FEELER_RANGE, BlankRoomEnv
@@ -81,6 +82,8 @@ def test_the_exam_for_a_v2_lesson_builds_a_v2_env():
             made.append(self)
 
     class Idle:
+        observation_space = spaces.Box(-1.0, 1.0, shape=(25,), dtype=np.float32)
+
         def predict(self, obs, deterministic=True):
             return 0, None
 

@@ -18,6 +18,8 @@ OUTSIDE_API = {
     "formats": "the fake configure matches SB3's configure(folder, formats)",
     "n_stack": "the fake VecFrameStack is called with n_stack=",
     "models_in_a_temp_folder": "pytest runs autouse fixtures by itself",
+    "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
+    "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",
