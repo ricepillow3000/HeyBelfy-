@@ -10,16 +10,20 @@ books sit inside the bookshelf box, figures inside the figure_shelf box, the mon
 (toward the front) stand on the desk top at y 0.75, the lamp stands on the nightstand top at y 0.55.
 The wall pieces (poster, wall_art, coat_hooks) have their origin at the middle of the bottom edge on the wall plane, and the rug is centered for Godot to scale.
 Each piece is one object with one mesh and no node transforms. Sizes and sources: sim/godot/models/furniture/README.md.
-Renders (800 x 800) go to sim/runs/furniture/<type>.png, plus figures_close.png to see the faces.
+Renders (800 x 800, Cycles, with the real textures when sim/godot/textures has them) go to sim/runs/furniture/<type>.png, plus figures_close.png to see the faces.
 """
 import math
 import os
 import pathlib
+import sys
 from itertools import product
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from textures import apply_set_materials
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RENDERS = ROOT / "sim" / "runs" / "furniture"
@@ -37,12 +41,16 @@ def material(name, color, roughness=0.6):
     return mat
 
 
-WOOD = material("Wood", (0.62, 0.45, 0.28))
+WOOD = material("wood_oak", (0.62, 0.45, 0.28))
+WALNUT = material("wood_walnut", (0.30, 0.19, 0.12))
+PAINTED = material("painted_white", (0.93, 0.93, 0.91))
 WHITE = material("White", (0.93, 0.93, 0.91))
-FABRIC = material("Fabric", (0.36, 0.52, 0.78), 0.9)
+FABRIC = material("fabric", (0.36, 0.52, 0.78), 0.9)
+RUG = material("rug", (0.36, 0.52, 0.78), 0.9)
+BLUE = material("Blue", (0.36, 0.52, 0.78), 0.9)
 BLANKET = material("Blanket", (0.93, 0.55, 0.62), 0.9)
 DARK = material("Dark", (0.13, 0.13, 0.15))
-METAL = material("Metal", (0.62, 0.63, 0.68), 0.3)
+METAL = material("metal_brushed", (0.62, 0.63, 0.68), 0.3)
 SCREEN = material("Screen", (0.12, 0.25, 0.45), 0.2)
 MIRROR = material("Mirror", (0.72, 0.84, 0.9), 0.05)
 SHADE = material("Shade", (1.0, 0.93, 0.75), 0.9)
@@ -98,6 +106,13 @@ class Piece:
                 want = (size or (None,) * 3)[i]
                 shift = at[i] - low[i] if at else 0.0
                 v.co[i] = low[i] + (v.co[i] - low[i]) * (want / (high[i] - low[i]) if want else 1.0) + shift
+        self.bm.normal_update()
+        uv = self.bm.loops.layers.uv.new("UVMap")
+        for face in self.bm.faces:
+            main = max(range(3), key=lambda i: abs(face.normal[i]))
+            across, up = [i for i in range(3) if i != main]
+            for loop in face.loops:
+                loop[uv].uv = (loop.vert.co[across], loop.vert.co[up])
         mesh = bpy.data.meshes.new("piece")
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -123,16 +138,16 @@ def chest(p, w, d, h, cols, rows):
     cell_w, cell_h = w / cols, (h - foot) / rows
     for col, row in product(range(cols), range(rows)):
         x, z = -w / 2 + (col + 0.5) * cell_w, foot + (row + 0.5) * cell_h
-        p.box(WHITE, (x, -d / 2 + 0.012, z), (cell_w - 0.02, 0.016, cell_h - 0.02))
+        p.box(PAINTED, (x, -d / 2 + 0.012, z), (cell_w - 0.02, 0.016, cell_h - 0.02))
         p.box(DARK, (x, -d / 2 + 0.004, z), (min(cell_w * 0.4, 0.12), 0.008, 0.015))
 
 
 def shelf_unit(p, w, d):
     for side in (-1, 1):
-        p.box(WHITE, (side * (w / 2 - 0.01), 0, 1.01), (0.02, d, 2.02))
-    p.box(WHITE, (0, d / 2 - 0.0025, 1.01), (w - 0.04, 0.005, 2.02))
+        p.box(PAINTED, (side * (w / 2 - 0.01), 0, 1.01), (0.02, d, 2.02))
+    p.box(PAINTED, (0, d / 2 - 0.0025, 1.01), (w - 0.04, 0.005, 2.02))
     for z in [*LEVELS, 2.02]:
-        p.box(WHITE, (0, -0.005, z - 0.01), (w - 0.04, d - 0.01, 0.02))
+        p.box(PAINTED, (0, -0.005, z - 0.01), (w - 0.04, d - 0.01, 0.02))
 
 
 def bedstead(p, w, d, mattress):
@@ -177,9 +192,9 @@ def small_dresser():
 
 def side_table():
     p = Piece()
-    p.box(WHITE, (0, 0, 0.435), (0.55, 0.55, 0.03))
+    p.box(PAINTED, (0, 0, 0.435), (0.55, 0.55, 0.03))
     for x, y in corners(0.50, 0.50):
-        p.box(WHITE, (x, y, 0.21), (0.05, 0.05, 0.42))
+        p.box(PAINTED, (x, y, 0.21), (0.05, 0.05, 0.42))
     return p.fit(0.55, 0.55, 0.45)
 
 
@@ -208,12 +223,12 @@ def floor_mirror():
 def reading_chair():
     p = Piece()
     for side in (-1, 1):
-        p.box(WOOD, (side * 0.32, 0, 0.02), (0.04, 0.82, 0.04))
-        p.box(WOOD, (side * 0.32, 0, 0.26), (0.04, 0.74, 0.04))
-        p.box(WOOD, (side * 0.32, -0.36, 0.14), (0.04, 0.04, 0.24))
-        p.box(WOOD, (side * 0.32, 0.37, 0.465), (0.04, 0.04, 0.93))
-    p.box(DARK, (0, 0, 0.36), (0.60, 0.60, 0.12))
-    p.box(DARK, (0, 0.35, 0.69), (0.60, 0.10, 0.62))
+        p.box(WALNUT, (side * 0.32, 0, 0.02), (0.04, 0.82, 0.04))
+        p.box(WALNUT, (side * 0.32, 0, 0.26), (0.04, 0.74, 0.04))
+        p.box(WALNUT, (side * 0.32, -0.36, 0.14), (0.04, 0.04, 0.24))
+        p.box(WALNUT, (side * 0.32, 0.37, 0.465), (0.04, 0.04, 0.93))
+    p.box(FABRIC, (0, 0, 0.36), (0.60, 0.60, 0.12))
+    p.box(FABRIC, (0, 0.35, 0.69), (0.60, 0.10, 0.62))
     return p.fit(0.68, 0.82, 1.00)
 
 
@@ -227,7 +242,7 @@ def desk():
     p = Piece()
     p.box(WOOD, (0, 0, 0.735), (1.05, 0.50, 0.03))
     for x, y in corners(0.94, 0.42):
-        p.box(WHITE, (x, y, 0.36), (0.04, 0.04, 0.72))
+        p.box(PAINTED, (x, y, 0.36), (0.04, 0.04, 0.72))
     return p.fit(1.05, 0.50, 0.75)
 
 
@@ -239,10 +254,10 @@ def chair():
         p.box(METAL, way * 0.15 + Vector((0, 0, 0.065)), (0.30, 0.04, 0.03), spin=a)
         p.cyl(DARK, way * 0.27 + Vector((0, 0, 0.02)), 0.02, 0.04)
     p.cyl(METAL, (0, 0, 0.25), 0.03, 0.34)
-    p.box(DARK, (0, 0, 0.46), (0.50, 0.50, 0.08))
+    p.box(FABRIC, (0, 0, 0.46), (0.50, 0.50, 0.08))
     p.box(DARK, (0, -0.27, 0.55), (0.06, 0.05, 0.20))
-    p.box(DARK, (0, -0.24, 0.85), (0.48, 0.07, 0.70))
-    p.box(DARK, (0, -0.24, 1.245), (0.30, 0.07, 0.09))
+    p.box(FABRIC, (0, -0.24, 0.85), (0.48, 0.07, 0.70))
+    p.box(FABRIC, (0, -0.24, 1.245), (0.30, 0.07, 0.09))
     for side in (-1, 1):
         p.box(DARK, (side * 0.28, 0, 0.63), (0.04, 0.30, 0.03))
         p.box(DARK, (side * 0.28, 0, 0.56), (0.03, 0.03, 0.14))
@@ -339,9 +354,9 @@ def lamp():
 
 def poster():
     p = Piece()
-    p.box(WOOD, (0, -0.003, 0.35), (0.50, 0.006, 0.70))
+    p.box(WALNUT, (0, -0.003, 0.35), (0.50, 0.006, 0.70))
     p.box(WHITE, (0, -0.007, 0.35), (0.46, 0.002, 0.66))
-    p.box(FABRIC, (-0.08, -0.0085, 0.40), (0.20, 0.002, 0.30))
+    p.box(BLUE, (-0.08, -0.0085, 0.40), (0.20, 0.002, 0.30))
     p.ball(BLANKET, (0.1, -0.0085, 0.5), (0.09, 0.001, 0.09))
     p.box(SHADE, (0.0, -0.0085, 0.2), (0.30, 0.002, 0.08))
     return p.finish((0.50, None, 0.70), (-0.25, -0.0095, 0))
@@ -355,24 +370,24 @@ def wall_art():
     p.box(DARK, (0.245, -0.01, 0.36), (0.03, 0.02, 0.66))
     p.box(WHITE, (0, -0.01, 0.36), (0.46, 0.012, 0.66))
     p.box(SHADE, (0, -0.017, 0.37), (0.34, 0.002, 0.50))
-    p.box(FABRIC, (0, -0.018, 0.21), (0.34, 0.002, 0.18))
+    p.box(BLUE, (0, -0.018, 0.21), (0.34, 0.002, 0.18))
     p.ball(BLANKET, (0.08, -0.018, 0.5), (0.05, 0.001, 0.05))
     return p.finish((0.52, None, 0.72), (-0.26, -0.02, 0))
 
 
 def coat_hooks():
     p = Piece()
-    p.box(WHITE, (0, -0.008, 0.04), (0.60, 0.016, 0.08))
+    p.box(PAINTED, (0, -0.008, 0.04), (0.60, 0.016, 0.08))
     for x in (-0.2, 0.0, 0.2):
-        p.box(WHITE, (x, -0.023, 0.04), (0.008, 0.014, 0.008))
-        p.ball(WHITE, (x, -0.024, 0.04), (0.016, 0.016, 0.016))
+        p.box(PAINTED, (x, -0.023, 0.04), (0.008, 0.014, 0.008))
+        p.ball(PAINTED, (x, -0.024, 0.04), (0.016, 0.016, 0.016))
     return p.finish((0.60, None, 0.08), (-0.30, -0.04, 0))
 
 
 def rug():
     p = Piece()
-    p.box(FABRIC, (0, 0, 0.006), (1.0, 1.0, 0.012))
-    p.box(WHITE, (0, 0, 0.015), (0.8, 0.8, 0.006))
+    p.box(RUG, (0, 0, 0.006), (1.0, 1.0, 0.012))
+    p.box(RUG, (0, 0, 0.015), (0.8, 0.8, 0.006))
     p.box(BLANKET, (0, 0, 0.0185), (0.4, 0.4, 0.001))
     return p.finish((1.0, 1.0, None), (-0.5, -0.5, 0))
 
@@ -392,15 +407,21 @@ out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)
 scene = bpy.context.scene
 RENDERS.mkdir(parents=True, exist_ok=True)
-scene.render.engine = "BLENDER_WORKBENCH"
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 32
 scene.view_settings.view_transform = "Standard"
 scene.render.resolution_x = scene.render.resolution_y = 800
 scene.world = bpy.data.worlds.new("World")
-scene.world.color = (0.86, 0.89, 0.93)
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.86, 0.89, 0.93, 1)
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
 bpy.context.collection.objects.link(cam)
 scene.camera = cam
+sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+sun.data.energy = 2.0
+bpy.context.collection.objects.link(sun)
 
+built = []
 for build in PIECES:
     obj = build()
     obj.name = obj.data.name = build.__name__
@@ -414,7 +435,12 @@ for build in PIECES:
     finally:
         tmp.unlink(missing_ok=True)
     print("wrote", target)
+    built.append(obj)
+
+apply_set_materials(built, ROOT / "sim" / "godot" / "textures")
+for obj in built:
+    for other in built:
+        other.hide_render = other is not obj
     shoot(obj.name, sum((Vector(c) for c in obj.bound_box), Vector()) / 8, 2.2 * obj.dimensions.length)
     if obj.name == "figures":
         shoot("figures_close", Vector((0, 0, LEVELS[1] + 0.05)), 0.5, (0.25, -1.0, 0.15))
-    bpy.data.objects.remove(obj)

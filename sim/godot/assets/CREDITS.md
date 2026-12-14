@@ -9,3 +9,17 @@ Each download lives in its own folder. Only the bedroom skin (decor.gd) uses the
 - `polyhaven_fabric_pattern_07/`: Fabric Pattern 07 by Rob Tuytel, https://polyhaven.com/a/fabric_pattern_07, license CC0 1.0. 1k color and normal (GL) maps.
 
 Poly Haven license: https://polyhaven.com/license. Kenney license: https://creativecommons.org/publicdomain/zero/1.0/
+
+## Fetched textures (not in git)
+
+`python sim/blender/fetch_textures.py` downloads these into `sim/godot/textures/<folder>/` (git ignores it), each file checked against its sha256 in `sim/blender/textures.json`. Only the film and the Blender previews use them.
+
+- `wood_oak/`: ambientCG Wood049, https://ambientcg.com/view?id=Wood049, CC0.
+- `wood_walnut/`: ambientCG Wood051, https://ambientcg.com/view?id=Wood051, CC0.
+- `painted_white/`: ambientCG Plastic013A, https://ambientcg.com/view?id=Plastic013A, CC0.
+- `fabric/`: ambientCG Fabric030, https://ambientcg.com/view?id=Fabric030, CC0.
+- `metal_brushed/`: ambientCG Metal009, https://ambientcg.com/view?id=Metal009, CC0.
+- `ceramic_white/`: ambientCG Porcelain001, https://ambientcg.com/view?id=Porcelain001, CC0.
+- `stone_marble/`: ambientCG Marble012, https://ambientcg.com/view?id=Marble012, CC0.
+- `rug/`: ambientCG Fabric045, https://ambientcg.com/view?id=Fabric045, CC0.
+- `lebombo/`: lebombo HDRI by Greg Zaal, Poly Haven, CC0, https://polyhaven.com/a/lebombo.
