@@ -16,6 +16,7 @@ TO_LABEL = {
 }
 
 DOINGS = ("facing", "looking_away", "waving", "gone")
+SLOT_FEELINGS = ("happy", "sad", "neutral", "no_face")
 TURN_LIMIT = 0.17
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
@@ -40,6 +41,14 @@ def turn_of(face):
     """Nose offset from the eyes' middle, divided by the gap between the eyes."""
     right_eye_x, left_eye_x, nose_x = face[4], face[6], face[8]
     return abs(nose_x - (right_eye_x + left_eye_x) / 2) / max(abs(left_eye_x - right_eye_x), 1e-6)
+
+
+def slots(label, doing):
+    """The 8 brain numbers: one-hot of the feeling, then one-hot of the doing, zeros for a None half."""
+    for word, words in ((label, SLOT_FEELINGS), (doing, DOINGS)):
+        if word is not None and word not in words:
+            raise ValueError(f"unknown word {word!r}")
+    return [float(word == label) for word in SLOT_FEELINGS] + [float(word == doing) for word in DOINGS]
 
 
 class Eyes:

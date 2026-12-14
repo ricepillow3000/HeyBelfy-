@@ -56,14 +56,15 @@ def folder_frames(folder, fps):
 
 
 def run(frames, eyes, say):
-    """Says a word each time the steady feeling changes."""
-    steady = Steady()
+    """Says "<feeling> <doing>" each time either steady word changes."""
+    feelings, doings = Steady(), Steady()
     spoken = None
     for now, frame in frames:
-        word = steady.add(eyes.label(frame), now)
-        if word != spoken:
-            say(word)
-            spoken = word
+        label, doing = eyes.see(frame)
+        line = f"{feelings.add(label, now)} {doings.add(doing, now)}"
+        if line != spoken:
+            say(line)
+            spoken = line
 
 
 def main():
