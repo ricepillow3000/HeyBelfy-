@@ -17,7 +17,7 @@ const release = (slot) => {
   nokia.setAttribute('aria-pressed', 'false');
 };
 
-const BAD = 'That email does not look right. Can you check it and try again?';
+const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
@@ -38,7 +38,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     show(BAD, false);
     reject();
   }
-  if (params.get('error') === 'busy') show('Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.', false);
+  if (params.get('error') === 'busy') show("Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", false);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -64,14 +64,14 @@ for (const form of document.querySelectorAll('.waitlist')) {
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
         show(data.message || "You're on the list! We'll email you as we build her.", true, true);
       } else {
-        show(data.error || 'Something went wrong. Please try again in a bit.', false, true);
+        show(data.error || "Oops, that one's on us. Your email didn't save, so try again in a minute?", false, true);
         if (res.status === 400) {
           reject();
           email.focus();
         }
       }
     } catch {
-      show('Something went wrong. Please try again in a bit.', false, true);
+      show("Oops, that one's on us. Your email didn't save, so try again in a minute?", false, true);
     } finally {
       button.disabled = false;
     }

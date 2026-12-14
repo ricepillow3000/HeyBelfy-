@@ -105,7 +105,7 @@ test('the menu sits right after the start button, so Tab walks straight into it 
 test('the menu lists the three parts with their plain names, and each one points at a real heading on the page', () => {
   const menu = html.match(/<div class="start-menu" id="start-menu"[^>]*hidden>[\s\S]*?<\/ul>/)[0];
   const links = [...menu.matchAll(/<a class="bevel" href="#([\w-]+)">(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(links.map((l) => l[1]), ['what she does', 'notes from John', 'join the waitlist']);
+  assert.deepEqual(links.map((l) => l[1]), ['what she does', "john's note", 'join the waitlist']);
   for (const [id] of links) {
     const at = html.search(new RegExp(`<(h[23]|section|article|input)[^>]* id="${id}"`));
     assert.ok(at > 0, `#${id} is on the page`);
