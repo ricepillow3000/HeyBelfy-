@@ -1,4 +1,4 @@
-"""The exam: grade a brain on rooms it never saw. Run: python gate.py <lesson> --seeds 0 1 2 [--steps N]
+"""The exam: grade a brain on rooms it never saw. Run: python gate.py <lesson> --seeds 0 1 2 [--steps N] [--precheck]
 Trains one brain per seed, grades each, prints PASS only if every seed passes. Exit code 0 = PASS, 1 = FAIL."""
 import argparse
 import json
@@ -10,8 +10,16 @@ from pathlib import Path
 
 import numpy as np
 
-from belfy_env import EXAM_SEEDS, LOOK, BlankRoomEnv, room_scale
-from lessons import LESSONS, refusal
+from belfy_env import (
+    EXAM_SEEDS,
+    GOAL_RADIUS,
+    LOOK,
+    VALIDATION_SEEDS,
+    BlankRoomEnv,
+    path_distance_map,
+    room_scale,
+)
+from lessons import LESSONS, home, refusal
 
 FIRST_SEED = EXAM_SEEDS.start
 RUNS = Path(__file__).resolve().parents[1] / "runs"
@@ -23,6 +31,7 @@ class Result:
     success: float
     hits: float
     steps: float
+    spl: float
     passed: bool
     why: str
 
@@ -55,17 +64,65 @@ def judge(lesson, success, hits, steps):
     return "; ".join(m for m in misses if m)
 
 
-def exam(model, lesson, rooms=100, senses=None):
+def trip_spl(env, trip, lesson):
+    """Success times shortest walk over the longer of shortest and walked, for one trip."""
+    reached, _, _, path, goal, boxes = trip
+    if not reached:
+        return 0.0
+    if lesson.home_level:
+        d, rep = env._dmap
+        shortest = d[(rep == path[0]).all(-1)].min()
+    else:
+        d, rep = path_distance_map(goal, boxes, env.room)
+        gap = np.where(np.isfinite(d), np.hypot(*(rep - path[0]).transpose(2, 0, 1)), np.inf)
+        i, j = np.unravel_index(gap.argmin(), gap.shape)
+        shortest = d[i, j] + gap[i, j]
+    shortest = max(float(shortest) - GOAL_RADIUS, 0.0)
+    walked = float(np.hypot(*np.diff(path, axis=0).T).sum())
+    return 1.0 if walked <= shortest else shortest / walked
+
+
+def exam(model, lesson, rooms=100, senses=None, first=None):
+    first = FIRST_SEED if first is None else first
     env = BlankRoomEnv(n_boxes=lesson.n_boxes, held_out=True, **{**lesson.env_kwargs, **({"senses": senses} if senses else {})})
     stack = stack_of(model, env.senses)
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = []
     for i in range(rooms):
-        r = run_episode(env, pick, FIRST_SEED + i, stack)
-        runs.append((r[0], r[1], r[2] / room_scale(env.room)))
-    success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
+        if lesson.home_level:
+            env.homes = [home(first + i, lesson.home_level)]
+        r = run_episode(env, pick, first + i, stack)
+        runs.append((r[0], r[1], r[2] / room_scale(env.room), trip_spl(env, r, lesson)))
+    success, hits, steps, spl = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs]), np.mean([r[3] for r in runs])))
     why = judge(lesson, success, hits, steps)
-    return Result(success, hits, steps, not why, why)
+    return Result(success, hits, steps, spl, not why, why)
+
+
+def load_model(path):
+    from stable_baselines3 import PPO
+
+    return PPO.load(path, device="cpu")
+
+
+def precheck(lesson, seeds):
+    """Zero-shot split check: each start brain plays the lesson's validation homes. Prints a verdict, returns 0 for GO, 1 for SPLIT."""
+    if not lesson.start_from:
+        raise SystemExit(f"{lesson.name} has no start_from brain to check")
+    paths = [MODELS / f"{lesson.start_from}_seed{seed}.zip" for seed in seeds]
+    if missing := [p.name for p in paths if not p.exists()]:
+        raise SystemExit(f"missing {', '.join(missing)} in {MODELS}")
+    print(f"{lesson.name} precheck: {lesson.start_from} on validation homes {VALIDATION_SEEDS.start}+, need landed >= 90%, steps < {lesson.max_steps}")
+    print("seed  landed  steps  spl")
+    why = []
+    for seed, path in zip(seeds, paths):
+        r = exam(load_model(path), lesson, first=VALIDATION_SEEDS.start)
+        print(f"{seed:4d}  {r.success:5.1f}%  {r.steps:5.1f}  {r.spl:.2f}")
+        if r.success < 90.0:
+            why.append(f"seed {seed} landed {r.success:.1f}%, under 90%")
+        if r.steps >= lesson.max_steps:
+            why.append(f"seed {seed} steps {r.steps:.1f} hit the cap {lesson.max_steps}")
+    print("SPLIT: " + "; ".join(why) if why else "GO")
+    return 1 if why else 0
 
 
 def train_model(lesson, seed, steps):
@@ -107,7 +164,7 @@ def log_tensorboard(lesson, seed, result):
     from torch.utils.tensorboard import SummaryWriter
 
     with SummaryWriter(RUNS / "tb" / lesson.name / f"seed{seed}") as tb:
-        for tag, value in (("success", result.success), ("hits", result.hits), ("steps", result.steps), ("passed", float(result.passed))):
+        for tag, value in (("success", result.success), ("hits", result.hits), ("steps", result.steps), ("spl", result.spl), ("passed", float(result.passed))):
             tb.add_scalar(f"exam/{tag}", value, 0)
 
 
@@ -116,11 +173,14 @@ def main(argv=None):
     ap.add_argument("lesson", choices=[l.name for l in LESSONS])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--steps", type=int, help="training steps (default: the lesson's own)")
+    ap.add_argument("--precheck", action="store_true", help="check the start brain on validation homes: prints GO or SPLIT, writes nothing")
     ap.add_argument("--no-tb", action="store_true", help="skip TensorBoard (it needs torch)")
     args = ap.parse_args(argv)
     if len(set(args.seeds)) != len(args.seeds) or not set(args.seeds) <= {0, 1, 2}:
         raise SystemExit("seeds must be 0, 1 or 2, each once")
     lesson = next(l for l in LESSONS if l.name == args.lesson)
+    if args.precheck:
+        return precheck(lesson, args.seeds)
     if why_not := refusal(lesson, LESSONS, MODELS, args.seeds):
         raise SystemExit(why_not)
     folder = Path(__file__).parent

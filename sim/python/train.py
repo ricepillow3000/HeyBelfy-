@@ -10,7 +10,7 @@ from stable_baselines3.common.vec_env import VecFrameStack
 
 from belfy_env import LOOK, RESERVED, BlankRoomEnv
 from gate import MODELS
-from lessons import LESSONS, refusal
+from lessons import LESSONS, pool, refusal
 
 SIM = Path(__file__).resolve().parent.parent
 torch.set_num_threads(1)
@@ -24,7 +24,8 @@ def zero_reserved(model, stack):
 
 
 def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
-    env = make_vec_env(BlankRoomEnv, n_envs=8, seed=seed, env_kwargs={"n_boxes": lesson.n_boxes, **lesson.env_kwargs})
+    homes = {"homes": pool(lesson.home_level, seed)} if lesson.home_level else {}
+    env = make_vec_env(BlankRoomEnv, n_envs=8, seed=seed, env_kwargs={"n_boxes": lesson.n_boxes, **lesson.env_kwargs, **homes})
     if lesson.stack > 1:
         env = VecFrameStack(env, n_stack=lesson.stack)
     if lesson.start_from:

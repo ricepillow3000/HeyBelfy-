@@ -95,7 +95,7 @@ def test_cli_writes_one_json_line_per_seed_and_exits_0_on_pass(tmp_path, monkeyp
     assert gate.main(["easy", "--seeds", "0", "1", "--no-tb"]) == 0
     lines = [l for l in map(json.loads, (tmp_path / "exams.jsonl").read_text().splitlines()) if "started" not in l]
     assert [l["seed"] for l in lines] == [0, 1]
-    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "retests"}
+    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "spl", "passed", "why", "retests"}
     assert lines[0]["lesson"] == "easy" and lines[0]["passed"] is True
     assert "PASS" in capsys.readouterr().out
 

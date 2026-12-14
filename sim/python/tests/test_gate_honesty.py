@@ -110,7 +110,7 @@ def test_each_line_carries_its_attempt_id_the_clean_commit_and_its_retests(monke
     [line] = lines()
     assert (line["attempt_id"], line["commit"]) == (f"easy@{TREE}", SHA)
     [retest] = line["retests"]
-    assert set(retest) == {"lesson", "success", "hits", "steps", "passed"}
+    assert set(retest) == {"lesson", "success", "hits", "steps", "spl", "passed"}
     assert retest["lesson"] == "base" and retest["passed"] is True
 
 
