@@ -5,14 +5,15 @@ import { html, js } from './source.mjs';
 
 const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 
-const SERVER = "Oops, that one's on us. Your email didn't save, so try again in a minute?";
+const SERVER = "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 const SHARE = "A tiny seal who hums back when you say hi. She's not out yet, so join the list and you'll hear first.";
 
-test('the server error says it is on us and that the email did not save', () => {
+test('a failed send never claims the email did not save, since it may have, and says sending twice is fine', () => {
   assert.equal(js.split(SERVER).length - 1, 2, 'both failure paths in app.js');
   assert.ok(!js.includes('Something went wrong'));
+  assert.ok(!js.includes("on us. Your email didn't save"), 'a dropped connection can happen after the save');
 });
 
 test('the bad email message tells them what to look for, in app.js and the worker', () => {
@@ -28,7 +29,7 @@ test('the too-many-tries message is about one visitor, not a crowd', () => {
 });
 
 test('the share text and the Google text are the new line', () => {
-  assert.ok(html.includes(`<meta name="description" content="${SHARE.replace(/'/g, "'")}">`));
+  assert.ok(html.includes(`<meta name="description" content="${SHARE}">`));
   assert.ok(html.includes(`<meta property="og:description" content="${SHARE}">`));
   assert.ok(!html.includes('building in public'));
 });

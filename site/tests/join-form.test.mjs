@@ -54,7 +54,7 @@ test('a network failure says so', async () => {
   const { a } = one({ fetch: async () => { throw new Error('offline'); } });
   a.fire('submit');
   await flush();
-  assert.equal(a.note.textContent, "Oops, that one's on us. Your email didn't save, so try again in a minute?");
+  assert.equal(a.note.textContent, "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.");
   assert.equal(a.note.dataset.state, 'error');
 });
 
@@ -134,7 +134,7 @@ test('a reply with no message in it (an empty body) still says something: the no
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');
   await flush();
-  assert.match(bad.a.note.textContent, /on us/i, 'a failed join with no error says so');
+  assert.match(bad.a.note.textContent, /didn't go through/i, 'a failed join with no error says so');
   assert.equal(bad.a.note.dataset.state, 'error');
   const { css } = await import('./source.mjs');
   assert.match(css, /\.form-note\[data-state\]:empty\{[^}]*padding:0;background:none;box-shadow:none/, 'and an empty note never paints a bar');

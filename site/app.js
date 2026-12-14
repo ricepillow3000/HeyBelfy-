@@ -73,14 +73,14 @@ for (const form of document.querySelectorAll('.waitlist')) {
         pulse(nokia, 'hop', 'hop');
         cheer();
       } else {
-        show(data.error || "Oops, that one's on us. Your email didn't save, so try again in a minute?", false, true);
+        show(data.error || "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
         if (res.status === 400) {
           reject();
           email.focus();
         }
       }
     } catch {
-      show("Oops, that one's on us. Your email didn't save, so try again in a minute?", false, true);
+      show("Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
     } finally {
       button.disabled = false;
     }
