@@ -66,10 +66,7 @@ def exam(model, lesson, rooms=100, first_seed=1000):
 def train_model(lesson, seed, steps):
     from train import train
 
-    model = train(lesson, seed, steps, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
-    MODELS.mkdir(exist_ok=True)
-    model.save(MODELS / f"{lesson.name}_seed{seed}")
-    return model
+    return train(lesson, seed, steps, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
 
 
 def commit_label(folder):
@@ -94,12 +91,19 @@ def main(argv=None):
     lesson = next(l for l in LESSONS if l.name == args.lesson)
     commit = commit_label(Path(__file__).parent)
     RUNS.mkdir(parents=True, exist_ok=True)
+    MODELS.mkdir(parents=True, exist_ok=True)
 
     print(f"{lesson.name}: need success >= {lesson.min_success}%, hits <= {lesson.max_hits}, steps <= {lesson.max_steps}")
     print("seed  success  hits  steps  result")
     results = []
     for seed in args.seeds:
-        result = exam(train_model(lesson, seed, args.steps), lesson)
+        model = train_model(lesson, seed, args.steps)
+        keep = MODELS / f"{lesson.name}_seed{seed}.zip"
+        try_zip = MODELS / f"{lesson.name}_seed{seed}_try.zip"
+        model.save(try_zip)
+        result = exam(model, lesson)
+        if result.passed:
+            try_zip.replace(keep)
         results.append(result)
         print(f"{seed:4d}  {result.success:6.1f}%  {result.hits:4.2f}  {result.steps:5.1f}  {'PASS' if result.passed else 'FAIL: ' + result.why}")
         line = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lesson": lesson.name, "seed": seed, "commit": commit, **asdict(result)}

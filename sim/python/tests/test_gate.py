@@ -1,5 +1,8 @@
 import json
 import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,12 +14,23 @@ from lessons import LESSONS, Lesson
 EASY = Lesson("easy", n_boxes=0, train_steps=1, min_success=80.0, max_hits=1.0, max_steps=200)
 
 
-class Idle:
+@pytest.fixture(autouse=True)
+def models_in_a_temp_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
+
+
+class Fake:
+    def save(self, path):
+        path = Path(path)
+        (path if path.suffix else path.with_suffix(".zip")).write_text(type(self).__name__)
+
+
+class Idle(Fake):
     def predict(self, obs, deterministic=True):
         return IDLE, None
 
 
-class Steer:
+class Steer(Fake):
     """Turns toward the nest, flies at it, then coasts the last bit."""
 
     def predict(self, obs, deterministic=True):
@@ -26,7 +40,7 @@ class Steer:
         return (FORWARD if dist > 0.6 else IDLE), None
 
 
-def test_all_three_lessons_are_passed():
+def test_the_three_lessons_come_in_order():
     assert [(l.name, l.n_boxes) for l in LESSONS[:2]] == [("find_bed", 0), ("dodge_boxes", 3)]
     assert LESSONS[2].name == "gentle_flying"
 
@@ -88,9 +102,8 @@ def test_cli_fails_if_one_seed_fails(tmp_path, monkeypatch, capsys):
 def test_a_barely_trained_brain_fails_for_real(tmp_path, monkeypatch):
     pytest.importorskip("stable_baselines3", reason="CI has no stable_baselines3, so no real training")
     monkeypatch.setattr(gate, "RUNS", tmp_path)
-    monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
     assert gate.main(["find_bed", "--seeds", "0", "--steps", "512", "--no-tb"]) == 1
-    assert (tmp_path / "models" / "find_bed_seed0.zip").exists(), "the test model must go to the temp folder, never over the real one in sim/models"
+    assert sorted(p.name for p in (tmp_path / "models").iterdir()) == ["find_bed_seed0_try.zip"], "a brain that failed never becomes the real zip"
     assert len((tmp_path / "exams.jsonl").read_text().splitlines()) == 1
     assert (tmp_path / "find_bed_seed0" / "progress.csv").exists()
 
@@ -98,9 +111,32 @@ def test_a_barely_trained_brain_fails_for_real(tmp_path, monkeypatch):
 def test_each_seed_keeps_its_own_training_log(tmp_path, monkeypatch):
     pytest.importorskip("stable_baselines3", reason="CI has no stable_baselines3, so no real training")
     monkeypatch.setattr(gate, "RUNS", tmp_path)
-    monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
     gate.main(["find_bed", "--seeds", "0", "1", "--steps", "512", "--no-tb"])
     assert sorted(p.name for p in tmp_path.glob("find_bed_seed*")) == ["find_bed_seed0", "find_bed_seed1"]
+
+
+def run_with_a_fake_trainer(tmp_path, monkeypatch, brain):
+    monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "LESSONS", [EASY])
+    monkeypatch.setitem(sys.modules, "train", SimpleNamespace(train=lambda *a, **k: brain))
+    gate.MODELS.mkdir()
+    (gate.MODELS / "easy_seed0.zip").write_bytes(b"a brain that passed before")
+    return gate.main(["easy", "--seeds", "0", "--no-tb"])
+
+
+def test_a_failed_exam_leaves_the_old_brain_byte_for_byte(tmp_path, monkeypatch):
+    assert run_with_a_fake_trainer(tmp_path, monkeypatch, Idle()) == 1
+    assert (gate.MODELS / "easy_seed0.zip").read_bytes() == b"a brain that passed before"
+    [failed_try] = [p for p in gate.MODELS.iterdir() if p.name != "easy_seed0.zip"]
+    assert failed_try.read_text() == "Idle", "the failed try waits beside it for a look"
+    real_spot = Path(gate.__file__).resolve().parents[1] / "models" / failed_try.name
+    assert subprocess.run(["git", "check-ignore", "-q", str(real_spot)], cwd=real_spot.parents[1]).returncode == 0, "git must ignore a failed try so it never gets committed"
+
+
+def test_a_passed_exam_swaps_the_new_brain_in(tmp_path, monkeypatch):
+    assert run_with_a_fake_trainer(tmp_path, monkeypatch, Steer()) == 0
+    assert (gate.MODELS / "easy_seed0.zip").read_text() == "Steer"
+    assert sorted(p.name for p in gate.MODELS.iterdir()) == ["easy_seed0.zip"], "no temp file left behind"
 
 
 def test_a_commit_with_unsaved_changes_is_labeled_dirty(tmp_path):
