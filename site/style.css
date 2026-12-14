@@ -203,7 +203,7 @@ p a,.credits a{padding:.85rem .7rem;margin:0 -.7rem}
 .mountain:focus-visible,.nokia:focus-visible,.toy:focus-visible{outline:3px solid var(--ink);outline-offset:0}
 .mountain:active svg,.nokia:active svg,.mountain[aria-pressed=true] svg,.nokia[aria-pressed=true] svg{translate:0 2px}
 .mountain.lifted,.nokia.lifted,.px-seal.lifted,.toy.lifted{z-index:5;cursor:grabbing;transition:none}
-.px-seal,.toy{--hx:0px;--hy:0px;box-sizing:content-box;position:absolute;z-index:2;padding:var(--hy) var(--hx);margin:calc(var(--hy) * -1) calc(var(--hx) * -1);image-rendering:pixelated}
+.px-seal,.toy{--hx:0px;--hy:0px;box-sizing:content-box;position:absolute;z-index:3;padding:var(--hy) var(--hx);margin:calc(var(--hy) * -1) calc(var(--hx) * -1);image-rendering:pixelated}
 button.toy{appearance:none;border:0;background:none;line-height:0;font:inherit;color:inherit}
 .toy>svg{display:block}
 .px-seal{--hx:4px;--hy:6px}
