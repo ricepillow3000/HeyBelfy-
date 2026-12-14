@@ -152,11 +152,11 @@ def shelf_unit(p, w, d):
 
 
 def bedstead(p, w, d, mattress, frame=WOOD):
-    p.box(frame, (0, 0.0, 0.28), (w, d, 0.14))
+    p.box(frame, (0, 0.0, 0.28), (w - 0.016, d - 0.08, 0.14))
     p.box(frame, (0, d / 2 - 0.02, 0.5), (w, 0.04, 1.0))
     p.box(frame, (0, 0.02 - d / 2, 0.19), (w, 0.04, 0.38))
-    for x, y in corners(w - 0.05, d - 0.05):
-        p.box(frame, (x, y, 0.105), (0.05, 0.05, 0.21))
+    for x, y in corners(w - 0.058, d - 0.058):
+        p.box(frame, (x, y, 0.107), (0.05, 0.05, 0.206))
     p.box(WHITE, (0, 0, 0.45), (*mattress, 0.20))
     p.box(WHITE, (0, d / 2 - 0.325, 0.60), (0.60, 0.36, 0.10))
     p.box(BLANKET, (0, -0.3, 0.57), (w - 0.11, 1.2, 0.04))
@@ -182,7 +182,7 @@ def twin_bed():
 
 def king_bed():
     p = Piece()
-    bedstead(p, 2.089, 2.111, (1.94, 2.01), PAINTED)
+    bedstead(p, 2.089, 2.111, (1.93, 2.02), PAINTED)
     return p.fit(2.089, 2.111, 1.00)
 
 
@@ -191,11 +191,11 @@ def armchair():
     for x, y in corners(0.70, 0.80):
         p.box(WOOD, (x, y, 0.05), (0.05, 0.05, 0.10))
     p.box(FABRIC, (0, 0, 0.20), (0.819, 0.959, 0.20))
-    p.box(FABRIC, (0, -0.12, 0.376), (0.54, 0.72, 0.15))
-    p.box(FABRIC, (0, 0.3795, 0.555), (0.819, 0.20, 0.91))
+    p.box(FABRIC, (0, 0.0095, 0.376), (0.489, 0.540, 0.15))
+    p.box(FABRIC, (0, 0.3795, 0.655), (0.819, 0.20, 0.71))
     for side in (-1, 1):
-        p.box(FABRIC, (side * 0.342, -0.03, 0.45), (0.135, 0.899, 0.30))
-        p.box(FABRIC, (side * 0.3595, 0.3095, 0.785), (0.10, 0.34, 0.45))
+        p.box(FABRIC, (side * 0.342, -0.1, 0.45), (0.135, 0.759, 0.30))
+        p.box(FABRIC, (side * 0.3615, 0.2095, 0.805), (0.096, 0.14, 0.41))
     return p.fit(0.819, 0.959, 1.010)
 
 
@@ -211,10 +211,10 @@ def wardrobe():
 def toy_storage():
     p = Piece()
     for side in (-1, 1):
-        p.box(PAINTED, (side * 0.485, 0.01, 0.28), (0.02, 0.42, 0.56))
+        p.box(PAINTED, (side * 0.485, 0.005, 0.28), (0.02, 0.41, 0.56))
     for z in (0.01, 0.19, 0.37, 0.55):
-        p.box(PAINTED, (0, 0.01, z), (0.95, 0.42, 0.02))
-    p.box(PAINTED, (0, 0.215, 0.28), (0.95, 0.01, 0.56))
+        p.box(PAINTED, (0, 0.005, z), (0.95, 0.41, 0.02))
+    p.box(PAINTED, (0, 0.215, 0.28), (0.99, 0.01, 0.56))
     for col, row in product(range(3), range(3)):
         x, z = -0.475 + (col + 0.5) * 0.95 / 3, 0.07 + 0.18 * row
         p.box(PAINTED, (x, -0.004, z), (0.30, 0.42, 0.10))
@@ -224,10 +224,10 @@ def toy_storage():
 
 def daybed():
     p = Piece()
-    chest(p, 1.99, 1.05, 0.45, 3, 1)
-    p.box(WOOD, (0, 0.505, 0.415), (1.99, 0.04, 0.83))
+    chest(p, 1.982, 1.042, 0.45, 3, 1)
+    p.box(WOOD, (0, 0.505, 0.417), (1.99, 0.04, 0.826))
     for side in (-1, 1):
-        p.box(WOOD, (side * 0.975, 0, 0.31), (0.04, 1.05, 0.62))
+        p.box(WOOD, (side * 0.975, -0.02, 0.312), (0.04, 1.01, 0.616))
         p.box(WHITE, (side * 0.7, 0.3, 0.70), (0.35, 0.25, 0.10))
     p.box(WHITE, (0, 0, 0.55), (1.89, 0.97, 0.20))
     return p.fit(1.99, 1.05, 0.83)
@@ -252,7 +252,7 @@ def luggage_rack():
     for y in (-0.17, 0.17):
         p.box(WOOD, (0, y, 0.4635), (0.756, 0.025, 0.025))
         for lean in (-1, 1):
-            p.box(METAL, (0, y, 0.2325), (math.hypot(0.68, 0.44), 0.025, 0.025), spin=lean * math.atan2(0.44, 0.68), axis="Y")
+            p.box(METAL, (0, y, 0.2325), (math.hypot(0.68, 0.44), 0.019 + 0.002 * lean, 0.025), spin=lean * math.atan2(0.44, 0.68), axis="Y")
     for x in (-0.3, -0.15, 0.0, 0.15, 0.3):
         p.box(FABRIC, (x, 0, 0.4825), (0.06, 0.381, 0.013))
     return p.fit(0.756, 0.381, 0.489)
@@ -274,8 +274,8 @@ def reading_chair():
     for side in (-1, 1):
         p.box(WALNUT, (side * 0.32, 0, 0.02), (0.04, 0.82, 0.04))
         p.box(WALNUT, (side * 0.32, 0, 0.26), (0.04, 0.74, 0.04))
-        p.box(WALNUT, (side * 0.32, -0.36, 0.14), (0.04, 0.04, 0.24))
-        p.box(WALNUT, (side * 0.32, 0.37, 0.465), (0.04, 0.04, 0.93))
+        p.box(WALNUT, (side * 0.32, -0.36, 0.14), (0.032, 0.04, 0.24))
+        p.box(WALNUT, (side * 0.32, 0.37, 0.467), (0.032, 0.04, 0.926))
     p.box(FABRIC, (0, 0, 0.36), (0.60, 0.60, 0.12))
     p.box(FABRIC, (0, 0.35, 0.69), (0.60, 0.10, 0.62))
     return p.fit(0.68, 0.82, 1.00)
@@ -300,7 +300,7 @@ def chair():
     for i in range(5):
         a = math.radians(90 + 72 * i)
         way = Vector((math.cos(a), math.sin(a), 0))
-        p.box(METAL, way * 0.15 + Vector((0, 0, 0.065)), (0.30, 0.04, 0.03), spin=a)
+        p.box(METAL, way * 0.15 + Vector((0, 0, 0.065)), (0.30, 0.04, 0.03 - 0.002 * i), spin=a)
         p.cyl(DARK, way * 0.27 + Vector((0, 0, 0.02)), 0.02, 0.04)
     p.cyl(METAL, (0, 0, 0.25), 0.03, 0.34)
     p.box(FABRIC, (0, 0, 0.46), (0.50, 0.50, 0.08))
@@ -419,7 +419,7 @@ def wall_art():
     p.box(DARK, (0.245, -0.01, 0.36), (0.03, 0.02, 0.66))
     p.box(WHITE, (0, -0.01, 0.36), (0.46, 0.012, 0.66))
     p.box(SHADE, (0, -0.017, 0.37), (0.34, 0.002, 0.50))
-    p.box(BLUE, (0, -0.018, 0.21), (0.34, 0.002, 0.18))
+    p.box(BLUE, (0, -0.018, 0.212), (0.332, 0.002, 0.176))
     p.ball(BLANKET, (0.08, -0.018, 0.5), (0.05, 0.001, 0.05))
     return p.finish((0.52, None, 0.72), (-0.26, -0.02, 0))
 
@@ -513,13 +513,13 @@ scene.cycles.samples = 32
 scene.view_settings.view_transform = "Standard"
 scene.render.resolution_x = scene.render.resolution_y = 800
 scene.world = bpy.data.worlds.new("World")
-scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.86, 0.89, 0.93, 1)
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.45, 0.48, 0.53, 1)
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
 bpy.context.collection.objects.link(cam)
 scene.camera = cam
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
 sun.rotation_euler = (math.radians(50), 0, math.radians(30))
-sun.data.energy = 2.0
+sun.data.energy = 1.5
 bpy.context.collection.objects.link(sun)
 
 built = []

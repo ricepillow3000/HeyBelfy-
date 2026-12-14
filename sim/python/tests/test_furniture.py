@@ -81,18 +81,18 @@ def check(name):
         assert got_hi - got_lo >= need, f"{name} {axis} span is only {got_hi - got_lo:.3f}, needs {need}: put more {name} on the shelf in make_furniture.py"
 
 
+def read(doc, blob, index, fmt):
+    acc = doc["accessors"][index]
+    view = doc["bufferViews"][acc["bufferView"]]
+    size = struct.calcsize(fmt)
+    first, step = view.get("byteOffset", 0) + acc.get("byteOffset", 0), view.get("byteStride", size)
+    return [struct.unpack_from(fmt, blob, first + i * step) for i in range(acc["count"])]
+
+
 def points(path):
     data, doc = path.read_bytes(), glb_json(path)
-    start = 20 + struct.unpack("<I", data[12:16])[0]
-    blob = data[start + 8:]
-    found = []
-    for mesh in doc["meshes"]:
-        for prim in mesh["primitives"]:
-            acc = doc["accessors"][prim["attributes"]["POSITION"]]
-            view = doc["bufferViews"][acc["bufferView"]]
-            first, step = view.get("byteOffset", 0) + acc.get("byteOffset", 0), view.get("byteStride", 12)
-            found += [struct.unpack_from("<3f", blob, first + i * step) for i in range(acc["count"])]
-    return found
+    blob = data[28 + struct.unpack("<I", data[12:16])[0]:]
+    return [v for mesh in doc["meshes"] for prim in mesh["primitives"] for v in read(doc, blob, prim["attributes"]["POSITION"], "<3f")]
 
 
 def check_facing(name):
@@ -157,3 +157,66 @@ def test_the_folder_readme_names_every_glb_and_the_axes():
     readme = (COMMITTED / "README.md").read_text(encoding="utf-8") if (COMMITTED / "README.md").exists() else ""
     missing = [n for n in NAMES + ["-Z", "origin"] if f"`{n}`" not in readme]
     assert not missing, f"sim/godot/models/furniture/README.md must name {missing} in backticks: it is the loader contract Godot follows"
+
+
+FLUSH_TOL = 0.0005
+FLUSH_AREA = 1e-6
+
+
+def faces(path):
+    data, doc = path.read_bytes(), glb_json(path)
+    blob = data[28 + struct.unpack("<I", data[12:16])[0]:]
+    found = []
+    for prim in (p for mesh in doc["meshes"] for p in mesh["primitives"]):
+        mat = doc["materials"][prim["material"]]["name"]
+        verts = read(doc, blob, prim["attributes"]["POSITION"], "<3f")
+        normals = read(doc, blob, prim["attributes"]["NORMAL"], "<3f")
+        wide = doc["accessors"][prim["indices"]]["componentType"] == 5125
+        ids = [i for (i,) in read(doc, blob, prim["indices"], "<I" if wide else "<H")]
+        for pair in zip(*[iter(ids)] * 6):
+            quad = {tuple(round(c, 5) for c in verts[i]) for i in pair}
+            lows, highs = [min(v[a] for v in quad) for a in range(3)], [max(v[a] for v in quad) for a in range(3)]
+            flat = [a for a in range(3) if lows[a] == highs[a]]
+            mid = [sum(v[a] for v in quad) / 4 for a in range(3)]
+            if len(quad) == 4 and len(flat) == 1 and all(any(max(abs(w[a] + v[a] - 2 * mid[a]) for a in range(3)) < 2e-5 for w in quad) for v in quad):
+                axis = flat[0]
+                one, two = (axis + 1) % 3, (axis + 2) % 3
+                found.append((axis, normals[pair[0]][axis] > 0, lows[axis], [lows[one], lows[two]], [highs[one], highs[two]], mat))
+    return found
+
+
+def flush_faces(path):
+    parts = faces(path)
+    return [(a, b) for n, a in enumerate(parts) for b in parts[n + 1:]
+            if a[:2] == b[:2] and abs(a[2] - b[2]) < FLUSH_TOL
+            and all(min(a[4][k], b[4][k]) - max(a[3][k], b[3][k]) > 0 for k in range(2))
+            and (min(a[4][0], b[4][0]) - max(a[3][0], b[3][0])) * (min(a[4][1], b[4][1]) - max(a[3][1], b[3][1])) > FLUSH_AREA]
+
+
+def test_no_two_boxes_share_an_outer_face():
+    flush = {p.stem: flush_faces(p) for p in sorted(COMMITTED.glob("*.glb"))}
+    flush = {name: pairs for name, pairs in flush.items() if pairs}
+    assert not flush, "boxes share an outer face and z-fight (black patches, flicker): inset the smaller part a few mm in make_furniture.py so no outer face is shared: " + ", ".join(
+        f"{name} ({len(pairs)} shared faces)" for name, pairs in flush.items())
+
+
+@pytest.mark.parametrize("name, material, height, want", [("king_bed", "White", 0.55, (1.93, 2.02)), ("armchair", "fabric", 0.451, (0.489, 0.540))])
+def test_mattress_and_seat_cushion_tops_keep_their_real_size(name, material, height, want):
+    tops = [(f[4][1] - f[3][1], f[4][0] - f[3][0]) for f in faces(COMMITTED / f"{name}.glb") if f[:2] == (1, True) and f[5] == material and abs(f[2] - height) < 0.005]
+    assert any(got == pytest.approx(want, abs=0.005) for got in tops), f"the {name} top at y {height} is {tops}, should be {want} wide by deep: fix {name} in make_furniture.py"
+
+
+def back_pokes(path):
+    parts = [f for f in faces(path) if f[0] == 2 and not f[1]]
+    panel = max(parts, key=lambda f: (f[4][0] - f[3][0]) * (f[4][1] - f[3][1]), default=None)
+    low, high = bounds(path)
+    if panel is None or (panel[4][0] - panel[3][0]) * (panel[4][1] - panel[3][1]) < 0.9 * (high[0] - low[0]) * (high[1] - low[1]) or panel[2] - low[2] > 0.01:
+        return []
+    return [f for f in parts if f[2] < panel[2] - 1e-4]
+
+
+def test_no_part_pokes_past_a_back_panel():
+    pokes = {p.stem: back_pokes(p) for p in sorted(COMMITTED.glob("*.glb"))}
+    pokes = {name: found for name, found in pokes.items() if found}
+    assert not pokes, "a part reaches past the back panel and shows as bright lines: keep the back panel full size and inset the parts in front of it in make_furniture.py: " + ", ".join(
+        f"{name} ({len(found)} faces)" for name, found in pokes.items())
