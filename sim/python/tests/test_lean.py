@@ -20,6 +20,7 @@ OUTSIDE_API = {
     "models_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
+    "old_body": "tests ask for it by name with pytest.mark.usefixtures",
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",

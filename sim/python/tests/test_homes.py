@@ -48,7 +48,7 @@ def _touch(a, b):
     return (abs(dx) < 1e-9 and dy < -1e-9) or (abs(dy) < 1e-9 and dx < -1e-9)
 
 
-def _two_rooms(lo=1.0, hi=1.45):
+def _two_rooms(lo=1.0, hi=1.75):
     return {"seed": 0, "level": 0, "size": [6.0, 4.0], "rooms": [[0.0, 0.0, 3.0, 4.0], [3.0, 0.0, 6.0, 4.0]],
             "walls": [[2.95, 0.0, 3.05, lo], [2.95, hi, 3.05, 4.0]], "doors": [[2.95, lo, 3.05, hi]],
             "furniture": [], "decor": [], "start": [1.0, 2.0], "nest": [5.0, 2.0]}
