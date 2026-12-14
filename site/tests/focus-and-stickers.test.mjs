@@ -55,14 +55,13 @@ test('the matterhorn and its word sticker are placed from the same two numbers a
     assert.match(holder['--mx'] ?? '', /\S/, `a place for it at ${rem}rem`);
     assert.match(holder['--my'] ?? '', /\S/);
     if (rem >= 80) {
-      assert.deepEqual([note.left, note.top, note.bottom], ['var(--mx)', 'auto', 'calc(100% - var(--my) + .25rem)'], 'on a laptop the sticker stands right above the mountain, lined up with its left edge');
+      assert.deepEqual([note.left, note.top, note.bottom], ['calc(var(--mx) - 4rem)', 'auto', 'calc(100% - var(--my) + .25rem)'], 'on a laptop the sticker stands right above the mountain, lined up with its right edge so it stays clear of Belfy');
       continue;
     }
     const across = note.left === 'var(--mx)' ? 0 : parseFloat(note.left.match(/^calc\(var\(--mx\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
     const down = note.top === 'var(--my)' ? 0 : parseFloat(note.top.match(/^calc\(var\(--my\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
     assert.ok(!Number.isNaN(across) && !Number.isNaN(down), `the sticker is placed from --mx and --my at ${rem}rem: ${note.left} ${note.top}`);
-    const wide = rem < 48 ? 6.1 : 6;
-    assert.ok(across >= wide + 0.1 || down >= 6.5, `the sticker clears the mountain button (${wide}rem wide, 6.5rem tall) at ${rem}rem`);
+    assert.ok(across >= 5.1 || down >= 5.1, `the sticker clears the mountain button (5rem wide, 5rem tall) at ${rem}rem`);
   }
 });
 

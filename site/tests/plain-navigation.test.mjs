@@ -17,7 +17,7 @@ test('the first screen says what Belfy is in one short line and has one big pink
 
 test('every section says plainly what it is, with a plain title', () => {
   for (const tag of html.match(/<(section|footer)\b[^>]*>/g)) assert.match(tag, /aria-label|aria-labelledby/, `${tag} needs a plain name`);
-  for (const h of ['what she does', 'by your bed', 'on your desk', 'up on your shelf', 'by your door', 'notes from John', 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
+  for (const h of ['what she does', 'she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home', 'notes from John', 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
   const names = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => !/^(Email|close sticker)$/.test(n));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no two landmarks share a name');
 });
@@ -62,7 +62,7 @@ test('nothing important hides behind hover, double click, long press or typing: 
   for (const form of html.match(/<form[\s\S]*?<\/form>/g)) assert.doesNotMatch(form, /matterhorn/);
 });
 
-test('each join form is one email box, one big button and plain words when it goes wrong, and the taskbar join always reaches the last one', () => {
+test('each join form is one email box, one big button and plain words when it goes wrong, and the taskbar join always reaches it', () => {
   for (const form of html.match(/<form[\s\S]*?<\/form>/g)) {
     const fields = form.match(/<(input|select|textarea)\b[^>]*>/g).filter((f) => !/name="website"/.test(f));
     assert.equal(fields.length, 1, 'one field');
@@ -72,7 +72,6 @@ test('each join form is one email box, one big button and plain words when it go
     assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   }
   for (const text of [js.match(/BAD = '[^']*'/)[0], js.match(/show\('Something went wrong[^']*'/)[0]]) assert.doesNotMatch(text, /\b(error|invalid|exception|failed|server|status|code)\b/i, text);
-  assert.match(html, /<a class="glossy join-now" href="#join"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
+  assert.match(html, /<a class="glossy join-now" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   for (const r of rulesIn()) if (r.sels.includes('.join-now')) assert.notEqual(r.decls.display, 'none');
-  assert.match(html, /<section class="join" id="join"/);
 });

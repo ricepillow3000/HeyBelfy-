@@ -6,15 +6,15 @@ const tags = (text, tag) => [...text.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\
 const parts = sections();
 const by = (cls) => parts.find((p) => p.cls === cls)?.html ?? '';
 
-test('the page is four sections in the join-first order: hero with the live Belfy, what she does, a note from John, join again', () => {
-  assert.deepEqual(parts.map((p) => p.cls), ['hero', 'meet', 'note', 'join']);
+test('the page is three sections in the join-first order: hero with the live Belfy, what she does, a note from John', () => {
+  assert.deepEqual(parts.map((p) => p.cls), ['hero', 'meet', 'note']);
   assert.match(html, /<\/main>\s*<footer class="foot"/, 'a small footer follows');
   assert.equal((html.match(/<footer/g) || []).length, 1);
 });
 
-test('the hero shows a pixel eyebrow, the headline, one line, the email box with the pink join pill and the see the alarm pill, all before the cards', () => {
+test('the hero shows the headline, one line, the email box with the pink join pill and the see the alarm pill, all before the cards', () => {
   const hero = by('hero');
-  assert.match(hero, /<p class="eyebrow">[^<]+<\/p>/);
+  assert.doesNotMatch(hero, /eyebrow/);
   assert.equal(tags(hero, 'h1').length, 1);
   assert.match(tags(hero, 'h1')[0].text, /companion/, 'the headline says what she is');
   assert.equal((hero.match(/<p class="lede">/g) || []).length, 1, 'one lede line');
@@ -25,18 +25,16 @@ test('the hero shows a pixel eyebrow, the headline, one line, the email box with
   assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.match(form, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
   assert.doesNotMatch(hero, /pixel-note/, 'the download first story left the first screen, so the taskbar never half cuts it');
-  assert.match(by('join'), /<\/form>\s*<p class="pixel-note">she's still on her way, join to meet her first<\/p>/, 'it sits under the last form, where the join is');
 });
 
-test('there are two join forms, one in the hero and one at the end, and one join button in the taskbar', () => {
-  assert.equal((html.match(/<form\b/g) || []).length, 2);
+test('there is one join form, in the hero, and one join button in the taskbar', () => {
+  assert.equal((html.match(/<form\b/g) || []).length, 1);
   assert.equal((by('hero').match(/<form\b/g) || []).length, 1);
-  assert.equal((by('join').match(/<form\b/g) || []).length, 1);
   for (const f of html.match(/<form[\s\S]*?<\/form>/g)) {
     assert.match(f, /class="waitlist"/);
     assert.match(f, /action="\/api\/waitlist" method="post"/);
     assert.match(f, /<div class="hp" aria-hidden="true">/, 'the trap field stays');
-    assert.match(f, /<p class="form-note" id="note-(hero|end)" role="status" aria-live="polite"><\/p>/);
+    assert.match(f, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>/);
     assert.equal((f.match(/<input\b/g) || []).length, 2, 'only the email and the trap');
   }
   assert.equal((html.match(/class="glossy join-now"/g) || []).length, 1);
@@ -44,7 +42,7 @@ test('there are two join forms, one in the hero and one at the end, and one join
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'no id is used twice');
   const labels = [...html.matchAll(/<label[^>]*\sfor="([^"]+)"/g)].map((m) => m[1]);
   for (const id of labels) assert.ok(ids.includes(id), `label for ${id} points at a real field`);
-  assert.equal(labels.filter((l) => /email/.test(l)).length, 2, 'both email fields have a label');
+  assert.equal(labels.filter((l) => /email/.test(l)).length, 1, 'the email field has a label');
   for (const form of html.match(/<form class="waitlist"[\s\S]*?<\/form>/g)) {
     const [, target] = form.match(/<label class="sr" for="([^"]+)">Email<\/label>/);
     const [, own] = form.match(/<input id="([^"]+)" name="email"/);
@@ -73,7 +71,7 @@ test('what she does is four place cards, each a tiny pixel room with a title, an
     assert.equal(tags(c.body, 'h3').length, 1);
   }
   assert.match(cards[0].body, /<button/, 'the alarm card has the one thing to press');
-  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['by your bed', 'on your desk', 'up on your shelf', 'by your door']);
+  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home']);
 });
 
 test('John\'s note is one notepad window: a short letter, his whole letter in the open, the signature and the founder link', () => {
@@ -88,14 +86,10 @@ test('John\'s note is one notepad window: a short letter, his whole letter in th
   assert.equal((note.match(/class="stick tape stick-/g) || []).length, 3, 'three taped seal photos on the note: a mirrored pair on top and one below on the left');
 });
 
-test('the last band asks again with the same box, and the footer is plain small text with the licences button', () => {
-  const join = by('join');
-  assert.equal(tags(join, 'h2').length, 1);
-  assert.match(join, /class="privacy"/);
-  assert.match(join, /hello@heybelfy\.com/);
+test('the footer is plain small text with the licences button', () => {
   const foot = html.match(/<footer[\s\S]*<\/footer>/)[0];
   assert.doesNotMatch(foot, /class="window/, 'no window in the footer');
-  assert.match(foot, /<details class="licences reveal rv-late">\s*<summary class="bevel">licences<\/summary>/);
+  assert.match(foot, /<details class="licences">\s*<summary class="bevel">licences<\/summary>/);
   for (const f of ['OFL-figtree.txt', 'OFL-pixelify.txt', 'OFL-geistmono.txt']) assert.match(foot, new RegExp(`href="licenses/${f}"`));
 });
 

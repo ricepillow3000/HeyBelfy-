@@ -14,8 +14,7 @@ test('a card lifts on hover with transform, so the reveal rule (which owns trans
   assert.ok(blocks(css, '@media (hover:hover)').some((b) => b.includes('.tile:hover{transform:translateY(-3px)}')), 'only where a real hover exists');
 });
 
-test('the lift is quick: the card transitions transform in .12s on its own and as a reveal, and nothing else owns the property', () => {
+test('the lift is quick: the card transitions transform in .12s, and nothing else owns the property', () => {
   assert.match(declared('.tile').transition ?? css.match(/\.tile\{transition:([^}]*)\}/)?.[1] ?? '', /transform \.12s ease/);
-  assert.match(declared('.js-reveal .reveal').transition, /transform \.12s ease/);
   assert.doesNotMatch(css, /\.tile[^{}]*\{[^}]*translate:0 -3px/, 'the old dead translate lift is gone');
 });

@@ -49,7 +49,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 });
 
 test('has both slogans and the three-tap alarm story', () => {
-  assert.match(html, /She comes over and hums you awake\./);
+  assert.match(html, /she comes over and hums you awake/);
   assert.match(html, /cheers you on/);
 });
 

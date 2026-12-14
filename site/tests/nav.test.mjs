@@ -7,12 +7,12 @@ import { table } from '../sound.js';
 const header = html.match(/<header class="nav"[\s\S]*?<\/header>/)?.[0] ?? '';
 const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 
-test('a minimal top bar sits above the page: the wordmark at the left, three plain links, then one join button', () => {
+test('a minimal top bar sits above the page: the wordmark at the left, two plain links, then one join button', () => {
   assert.ok(header, 'a <header class="nav">');
   assert.ok(html.indexOf('<header class="nav"') < html.indexOf('<main'), 'the bar comes before the main part');
   const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
-  assert.deepEqual(links.map((l) => l.text), ['', 'what she does', 'alarm', "john's note", 'join']);
-  assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#meet', '#alarm', '#founder', '#email']);
+  assert.deepEqual(links.map((l) => l.text), ['', 'what she does', "john's note", 'join']);
+  assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#meet', '#founder', '#email']);
   assert.match(links[0].attrs, /class="wordmark"/);
   assert.match(links[0].attrs, /aria-label="heybelfy, back to the top"/, 'the picture-only link has a name');
   assert.match(header, /<nav class="nav-links" aria-label="Sections">/);

@@ -32,17 +32,16 @@ test('two roles beside the pixel face: sans for every word and button, mono for 
   assert.equal(root['--serif'], undefined, 'no serif at all');
   assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
   assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars, the signature is mono');
-  assert.deepEqual(using('mono'), ['.clock', '.eyebrow', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.pixel-note', '.signature', '.status', '.tray-clock'].sort());
+  assert.deepEqual(using('mono'), ['.clock', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.signature', '.status', '.tray-clock'].sort());
   const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
   assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
 });
 
 test('micro labels, badges, the version tag, status lines and the clocks are mono and small', () => {
-  for (const sel of ['.eyebrow', '.pixel-note', '.status', '.meta', '.tray-clock', '.nokia-note']) {
+  for (const sel of ['.status', '.meta', '.tray-clock', '.nokia-note']) {
     const size = parseFloat(declaredAt(sel, 90)['font-size']) * 16;
     assert.ok(size >= 12 && size <= 18, `${sel} is ${size}px`);
   }
-  assert.match(html, /<p class="eyebrow">meet belfy<\/p>/);
   assert.match(html, /<time class="tray-clock"/);
 });
 
@@ -68,7 +67,7 @@ test('the time capsule label is set in Geist Mono at a firm weight, so it never 
   assert.equal(label['font-weight'], '500');
 });
 
-test('Inter is one small weight 500 woff2 subset, never italic, and sets only the four heyclicky buttons', () => {
+test('Inter is one small weight 500 woff2 subset, never italic, and sets every pill', () => {
   const face = faces.find((f) => family(f) === 'Inter');
   assert.match(face, /src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap/);
   assert.doesNotMatch(face, /italic/);
@@ -78,5 +77,5 @@ test('Inter is one small weight 500 woff2 subset, never italic, and sets only th
   assert.equal(existsSync(at('fonts/Inter.ttf')), false, 'the big variable file is gone');
   assert.equal(existsSync(at('fonts/Inter-Italic.ttf')), false);
   assert.match(html.match(/<details class="licences[^"]*">[\s\S]*?<\/details>/)[0], /Inter, a small subset/, 'the credits say it is a subset');
-  assert.equal(declared('.glossy.button-soft')['font-family'], 'Inter,-apple-system,BlinkMacSystemFont,sans-serif');
+  assert.match(declared('.glossy').font, /Inter,-apple-system,BlinkMacSystemFont,sans-serif$/);
 });

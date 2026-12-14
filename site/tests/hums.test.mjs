@@ -15,7 +15,7 @@ test('she only responds in hums: the old sound words (arf, awoo, squeak, bark, c
 test('the words for her sounds are hums: the two ring bubbles say mmm~ and hm-hm!, and the lines about her voice say she hums', () => {
   const bubbles = [...html.matchAll(/<(?:span|p) class="noise[^"]*"[^>]*>([^<]+)<\/(?:span|p)>/g)].map((m) => m[1]);
   assert.deepEqual(bubbles, ['&ldquo;hm-hm!&rdquo;', '&ldquo;mmm~&rdquo;', '&ldquo;mmm~&rdquo;', '&ldquo;mmm~&rdquo;'], 'hm-hm! over the bed and one over each empty spot');
-  assert.match(html, /<p>She comes over and hums you awake\.<\/p>/);
+  assert.match(html, /<h3 id="alarm-title">she comes over and hums you awake<\/h3>/);
 });
 
 test('every sound she makes goes through one hum helper and every name in the sound table is a hum or a toy sound, so nothing barks', () => {

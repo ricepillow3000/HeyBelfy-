@@ -62,6 +62,9 @@ test('the gloss band is 12px tall, 3px down and 12px in from each side, white .9
   assert.equal(strip['z-index'], '-1', 'under the words, over the pill colour');
   assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
   assert.doesNotMatch(css, /url\([^)]*gloss/);
+  const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
+  assert.equal(pills.length, 7);
+  for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
 });
 
 test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 2px more above and below to tap', () => {
@@ -73,9 +76,8 @@ test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 
   assert.equal(tap.background, undefined, 'it paints nothing');
 });
 
-test('only the four heyclicky buttons are set in Inter, with heyclicky stack, and Figtree stays everywhere else', () => {
-  assert.equal(declared('.glossy.button-soft')['font-family'], 'Inter,-apple-system,BlinkMacSystemFont,sans-serif');
-  assert.equal(base('.glossy').font.endsWith('var(--sans)'), true, 'the other pills keep the site font');
+test('every pill is set in Inter with the heyclicky stack, and Figtree stays everywhere else', () => {
+  assert.equal(base('.glossy').font.endsWith('Inter,-apple-system,BlinkMacSystemFont,sans-serif'), true);
   assert.match(css, /@font-face\{font-family:Inter;src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap\}/);
   assert.doesNotMatch(css, /font-family:Inter[^}]*italic/);
 });

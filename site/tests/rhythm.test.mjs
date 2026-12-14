@@ -8,39 +8,36 @@ const PHONE = 23.4;
 const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : v?.endsWith('px') ? parseFloat(v) : NaN);
 const ROOT = (rem) => declaredAt(':root', rem);
 
-test('spacing is one scale on a 4px base, and the steps the page uses are 8, 12, 16, 24, 32 and 48', () => {
+test('spacing is one scale on a 4px base, and the steps the page uses are 8, 12, 16, 24 and 32', () => {
   const root = declared(':root');
   const scale = [4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160];
-  const used = ['--s2', '--s3', '--s4', '--s5', '--s6', '--s7'].map((k) => px(root[k]));
-  assert.deepEqual(used, [8, 12, 16, 24, 32, 48]);
+  const used = ['--s2', '--s3', '--s4', '--s5', '--s6'].map((k) => px(root[k]));
+  assert.deepEqual(used, [8, 12, 16, 24, 32]);
   for (const step of used) assert.ok(scale.includes(step), `${step}px is on the scale`);
-  assert.deepEqual(Object.keys(root).filter((k) => /^--s\d+$/.test(k)), ['--s2', '--s3', '--s4', '--s5', '--s6', '--s7'], 'no token the page does not use');
+  assert.deepEqual(Object.keys(root).filter((k) => /^--s\d+$/.test(k)), ['--s2', '--s3', '--s4', '--s5', '--s6'], 'no token the page does not use');
 });
 
 test('the page is one 1120px column with 640px text, and the side room grows with the screen', () => {
   assert.equal(px(declared(':root')['--wrap']), 1120);
   assert.equal(px(declared(':root')['--measure']), 640);
-  for (const sel of ['.hero', '.meet', '.note', '.join']) {
+  for (const sel of ['.hero', '.meet', '.note']) {
     assert.equal(declaredAt(sel, 23.4)['padding-inline'], 'max(1.25rem,calc((100% - var(--wrap)) / 2))', `${sel} keeps 20px on a phone and centres the 1120px column`);
   }
-  for (const sel of ['.meet', '.note', '.join']) assert.equal(declaredAt(sel, 90)['padding-inline'], 'max(1.25rem,calc((100% - var(--wrap)) / 2))', `${sel} on a laptop`);
+  for (const sel of ['.meet', '.note']) assert.equal(declaredAt(sel, 90)['padding-inline'], 'max(1.25rem,calc((100% - var(--wrap)) / 2))', `${sel} on a laptop`);
   assert.equal(declaredAt('.hero', 90)['padding-inline'], 'max(7.25rem,calc((100% - var(--wrap)) / 2))', 'the hero keeps 116px at least, so the desk pieces fit the margin on a 1280px screen');
   assert.equal(declared('.lede')['max-width'], 'var(--measure)', '.lede reads at 640px');
   assert.equal(declared('.waitlist')['max-width'], '36rem', 'the form is 576px at most');
 });
 
-test('between sections there is 96px on a laptop and 64px on a phone, split evenly above and below', () => {
-  assert.equal(px(ROOT(LAPTOP)['--section']), 60);
-  assert.equal(px(ROOT(PHONE)['--section']), 52);
-  for (const sel of ['.meet', '.note', '.join']) {
+test('between sections there is 96px or less on a laptop and 80px or less on a phone, split evenly above and below', () => {
+  assert.equal(px(ROOT(LAPTOP)['--section']), 48);
+  assert.equal(px(ROOT(PHONE)['--section']), 40);
+  for (const sel of ['.meet', '.note']) {
     assert.equal(declared(sel)['padding-block'], 'calc(var(--section) / 2)', `${sel} gives half the gap on each side`);
   }
-  assert.equal(declared('.meet')['padding-top'], '2.75rem', 'the top is the 24px dither edge plus 20px, so the eyebrow is never cut by it');
-  assert.equal(declared('.join')['padding-top'], '2.75rem', 'and the join band heading too');
 });
 
-test('inside a section: eyebrow 12px above its title, title 16px above the lede, 32px before the cards', () => {
-  assert.equal(declared('.eyebrow').margin, '0 0 var(--s3)');
+test('inside a section: title 16px under it, 32px before the cards', () => {
   assert.equal(declared('h2').margin, '0 0 var(--s4)');
   assert.equal(px(ROOT(LAPTOP)['--lead']), 32);
   assert.equal(px(ROOT(PHONE)['--lead']), 32);
@@ -69,7 +66,7 @@ test('Belfy\'s bubble is 128px on a phone, 256px on a tablet and 304px on a lapt
 
 test('the note window is one centred column about 720px wide and no section hides a fixed height that could clip it', () => {
   assert.equal(declared('.win-founder')['max-width'], '45rem', 'the note window is about 720px wide');
-  for (const sel of ['.hero', '.meet', '.note', '.join']) assert.equal(declared(sel).height, undefined, `${sel} grows with its content`);
+  for (const sel of ['.hero', '.meet', '.note']) assert.equal(declared(sel).height, undefined, `${sel} grows with its content`);
   assert.doesNotMatch(css, /overflow-x:\s*scroll/);
 });
 

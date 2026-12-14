@@ -36,12 +36,12 @@ test('little pixel seals that blink', () => {
   assert.match(css, /@keyframes blink/);
 });
 
-test('clicky motion: stickers stick on, wiggle on hover, windows pop in', () => {
+test('clicky motion: stickers stick on, wiggle on hover, windows wipe in', () => {
   assert.match(css, /@keyframes stick-on/);
   assert.match(css, /@keyframes wiggle/);
   const moving = css.match(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/)?.[0] ?? '';
   assert.match(moving, /@media \(hover:hover\)\{[^}]*\.clip:hover\{[^}]*animation:\s*wiggle/, 'wiggle only on mouse hover');
-  assert.match(moving, /@supports \(animation-timeline:\s*view\(\)\)\{[\s\S]*animation-timeline:\s*view\(\)/, 'windows pop in as you scroll, where the browser can');
+  assert.match(moving, /\.js-reveal \.reveal\.in::after\{[^}]*animation:wipe/, 'windows wipe in once as they show');
   assert.match(moving, /\.eye\{[^}]*animation:\s*blink/);
   assert.match(moving, /\.stick\{[^}]*animation:\s*stick-on/);
 });

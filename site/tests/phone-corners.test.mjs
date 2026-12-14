@@ -5,7 +5,7 @@ import { declared, declaredAt } from './css.mjs';
 
 test('on a tablet the two props stand in the side margins level with the globe: the matterhorn at the left, the Nokia at the right, nothing below the hero', () => {
   for (const rem of [48, 60]) {
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.75rem)', `${rem}rem: the middle of the 5.5rem tile sits at 50 percent of Belfy's row, where the globe is`);
+    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', `${rem}rem: the middle of the 5rem button sits at 50 percent of Belfy's row, where the globe is`);
     assert.equal(declaredAt('.mountain', rem).left, 'var(--mx)');
     assert.equal(declaredAt('.nokia', rem).right, 'var(--mx)');
     assert.equal(declaredAt('.nokia', rem).top, 'var(--my)');

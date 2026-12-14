@@ -9,20 +9,18 @@ const meet = html.match(/<section class="meet"[\s\S]*?<\/section>/)[0];
 const cards = [...meet.matchAll(/<article class="tile ([^"]*)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1], body: m[2] }));
 const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, 'x').trim().split(/\s+/).filter(Boolean).length;
 
-test('each card is a tiny room: a title by place, one short line, a pixel scene and a pixel Belfy at her spot, tappable, with the empty spot left empty', () => {
+test('each card is a tiny room: one short line about her, a pixel scene and a pixel Belfy at her spot, tappable, with the empty spot left empty', () => {
   assert.equal(cards.length, 4);
   const rooms = ['bed', 'desk', 'shelf', 'door'];
   cards.forEach((c, i) => {
     assert.match(c.body, new RegExp(String.raw`<div class="place( up)?" style="--bx:\d+;--by:\d+(;--px:\d+;--py:\d+)?"><img class="room" src="img/room-${rooms[i]}\.svg" width="160" height="96" alt="" decoding="async"><button class="belfy-px" type="button" aria-label="Belfy [^"]+: tap to hear her hum"><img src="img/belfy-pixel\.svg" width="32" height="32" alt="" decoding="async"><\/button>`), 'a drawn room with a pixel Belfy you can tap');
     const title = c.body.match(/<h3[^>]*>([^<]+)<\/h3>/)[1];
-    assert.ok(words(title) <= 4, `"${title}" is 4 words or fewer`);
+    assert.ok(words(title) <= 8, `"${title}" stays short`);
     assert.equal((c.body.match(/<h3/g) || []).length, 1);
-    const lines = [...c.body.matchAll(/<div class="tile-copy">[\s\S]*?<p>([^<]+)<\/p>/g)].map((m) => m[1]);
-    assert.equal(lines.length, 1, 'one short line under the title');
-    assert.ok(words(lines[0]) <= 12, `"${lines[0]}" stays short`);
+    assert.doesNotMatch(c.body, /<div class="tile-copy">[\s\S]*?<p>/, 'the window names the place, so the one line is all the card says');
   });
   assert.deepEqual(cards.map((c) => [...c.body.matchAll(/--bx:(\d+);--by:(\d+)/g)].map((m) => `${m[1]},${m[2]}`)[0]), ['62,42', '42,49', '100,41', '40,70'], 'her anchors from the art');
-  assert.deepEqual(cards.map((c) => c.body.match(/<h3[^>]*>([^<]+)<\/h3>/)[1]), ['by your bed', 'on your desk', 'up on your shelf', 'by your door']);
+  assert.deepEqual(cards.map((c) => c.body.match(/<h3[^>]*>([^<]+)<\/h3>/)[1]), ['she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home']);
 });
 
 test('no app screen is left in the cards: no timer ring, no start focus button, no check in chips or face readout, no song player, no sticky note', () => {
@@ -36,7 +34,7 @@ test('her presence is a small pixel Belfy and a hum: the cards use only the room
 
 test('the pixel Belfy bobs gently, squishes when tapped, and flies to the pillow while the alarm rings, with motion allowed only', () => {
   assert.equal(declared('.belfy-px')['aspect-ratio'], '1');
-  assert.equal(declared('.belfy-px img', motion).animation, 'bob 2.4s ease-in-out infinite');
+  assert.equal(declared('.belfy-px img', motion).animation, 'bob 4.8s ease-in-out infinite');
   assert.equal(declared('.belfy-px.squish img', motion).animation, 'squish .4s steps(4)');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.ringing .belfy-px'))?.decls.animation, 'wake 3.6s ease-in-out', 'fly in 0.5s, hold about 2s, fly back');
   assert.match(css, /@keyframes wake\{0%\{translate:-50% -50%\}15%\{translate:calc\(var\(--fx\) \* \.55 - 50%\) calc\(var\(--fy\) - 90%\)\}22%,94%\{translate:calc\(var\(--fx\) - 50%\) calc\(var\(--fy\) - 50%\)\}100%\{translate:-50% -50%\}\}/);
@@ -118,11 +116,6 @@ test('each room art runs edge to edge in its card: the card padding is one varia
   assert.equal(declared('.tile-body', outsideMedia).padding, 'var(--pad)');
   assert.equal(declared('.place').margin, 'auto calc(var(--pad) * -1) calc(var(--pad) * -1)');
   assert.equal(declared('.place').background, undefined, 'the rooms sit on the card colour, with no dark fill');
-});
-
-test('the pixel Belfy is never faded out, so a bubble never points at nothing: the scroll pop is size only, over the first 40 percent of the card entering', () => {
-  assert.match(css, /@keyframes pop-in\{from\{scale:\.85\}\}/);
-  assert.match(css, /\.belfy-px\{animation:pop-in ease-out both;animation-timeline:view\(\);animation-range:entry 0% entry 40%\}/);
 });
 
 test('while she rings her bob stops, so she lands flat on the pillow, and the hm-hm bubble sits exactly over her head with its tail at her', async () => {

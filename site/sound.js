@@ -171,6 +171,7 @@ export const table = [
   ['click', '.song', 'ring'],
   ['click', '.belfy-px', 'hum'],
   ...press('.px-seal', 'squeak'),
+  ['click', '.toy', 'pick'],
   ['click', '.stick', 'pick'],
   ['click', '.gif', 'pick'],
   ['click', '.spot', 'pick'],

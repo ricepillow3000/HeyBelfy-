@@ -6,14 +6,14 @@ import { declared, declaredAt, rulesIn } from './css.mjs';
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 
 test('short headings and short paragraphs balance their lines so no lonely last word is left', () => {
-  for (const sel of ['h1', 'h2', 'h3', '.lede', '.caption', '.tile-copy p', '.privacy', '.signature', '.foot p']) assert.equal(declared(sel)['text-wrap'], 'balance', `${sel} balances`);
+  for (const sel of ['h1', 'h2', 'h3', '.lede', '.caption', '.privacy', '.signature', '.foot p']) assert.equal(declared(sel)['text-wrap'], 'balance', `${sel} balances`);
   assert.equal(declared('p')['text-wrap'], 'pretty', 'long reading stays pretty');
 });
 
 test('title bar words are 13px, and the other pixel and mono micro labels are at least 12px', () => {
   assert.equal(px(declaredAt('.window-name', 23.4)['font-size']), 16);
   assert.ok(px(declaredAt('.window-name', 90)['font-size']) >= 13);
-  for (const sel of ['.eyebrow', '.pixel-note', '.caption']) assert.ok(px(declaredAt(sel, 23.4)['font-size']) >= 12, sel);
+  for (const sel of ['.caption']) assert.ok(px(declaredAt(sel, 23.4)['font-size']) >= 12, sel);
   const small = rulesIn().filter((r) => px(r.decls['font-size'] ?? 'x') < 12).map((r) => `${r.sels} ${r.decls['font-size']}`);
   assert.deepEqual(small.filter((s) => !/window-bar i/.test(s)), [], 'nothing is under 12px but the tiny window glyphs');
 });

@@ -56,12 +56,11 @@ test('the pixel font only sets the title bars at 16px or 20px with open tracking
   }
   assert.equal(face('.window-name', PHONE).size, 16, 'title bars are 16px on a phone');
   assert.equal(face('.window-name', LAPTOP).size, 20, 'and 20px on a laptop');
-  assert.equal(declaredAt('.eyebrow', LAPTOP)['text-transform'], 'uppercase');
 });
 
 test('the mono face sets the alarm digits, the Nokia words, the taskbar clock, the status lines and the micro labels', () => {
   const mono = rulesIn().filter((r) => /var\(--mono\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? ''))).flatMap((r) => r.sels).sort();
-  assert.deepEqual(mono, ['.clock', '.eyebrow', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.pixel-note', '.signature', '.status', '.tray-clock']);
+  assert.deepEqual(mono, ['.clock', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.signature', '.status', '.tray-clock']);
   assert.equal(face('.clock', LAPTOP).size, 48);
   assert.equal(face('.clock', PHONE).size, 40);
 });
@@ -88,9 +87,9 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
   }
 });
 
-test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, the sans of the page', () => {
+test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, in Inter', () => {
   assert.equal(declared('.bevel').font, '500 1rem/1 var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px var(--sans)');
+  assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px Inter,-apple-system,BlinkMacSystemFont,sans-serif');
   assert.equal(declaredAt('.glossy', LAPTOP).height, '40px', '40px to look at on a laptop, 44px to tap');
   assert.equal(declaredAt('.glossy', PHONE).height, '40px', '40px to look at on a phone, 44px to tap');
 });
