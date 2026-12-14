@@ -20,11 +20,11 @@ test('there is something to poke at every width: the matterhorn and the time cap
 });
 
 test('her mood is a hum bubble, not a readout: it says mmm~ and changes with her mood, and when you tap her she gives a quick squish and the bubble pops, every time, with motion allowed only', () => {
-  const hum = (mood) => css.match(new RegExp(String.raw`\.win-logo\[data-mood=${mood}\]~\.belfy-hum \.hum::before\{content:"([^"]+)"\}`))?.[1];
+  const hum = (mood) => css.match(new RegExp(String.raw`\.win-logo\[data-mood=${mood}\]~\.belfy-hum \.hum::before\{content:"([^"]+)"!important\}`))?.[1];
   assert.equal(outsideMedia.match(/\.belfy-hum \.hum::before\{content:"([^"]+)"\}/)[1], 'mmm~');
   assert.deepEqual(['curious', 'worried', 'awake'].map(hum), ['hm?', 'hmm...', 'hm-hm!']);
-  assert.match(css, /@keyframes poke\{20%\{rotate:-5deg;scale:1\.1 \.9\}50%\{rotate:4deg;scale:\.95 1\.05\}80%\{rotate:-2deg\}\}/, 'a squish, wide then tall');
+  assert.match(css, /@keyframes poke\{20%\{rotate:calc\(var\(--px,0\) \* 8deg\);scale:calc\(1\.1 - var\(--px,0\) \* var\(--px,0\) \* \.25\) calc\(\.9 - var\(--py,0\) \* var\(--py,0\) \* \.15\)\}50%\{rotate:calc\(var\(--px,0\) \* -4deg\);scale:\.95 1\.05\}80%\{rotate:calc\(var\(--px,0\) \* 2deg\)\}\}/, 'a squish toward the spot you poked');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.poked~.belfy-hum'))?.decls.animation, 'bubble-pop .45s steps(4) backwards');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.poked'))?.decls.animation, 'poke .5s var(--spring)');
-  assert.match(js, /bubble\.addEventListener\('click', \(\) => pulse\(bubble, 'poked', 'poke'\)\);/, 'every tap pulses again');
+  assert.match(js, /bubble\.addEventListener\('click', \(\) => \{\n\s*if \(grip\.dragged\) \{\n\s*grip\.dragged = false;\n\s*return;\n\s*\}\n\s*pulse\(bubble, 'poked', 'poke'\);\n\}\);/, 'every tap pulses again, a drag does not');
 });

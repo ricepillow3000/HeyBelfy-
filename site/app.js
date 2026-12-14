@@ -17,7 +17,8 @@ const release = (slot) => {
   nokia.setAttribute('aria-pressed', 'false');
 };
 
-const BAD = 'That email does not look right. Can you check it and try again?';
+const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
+const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
@@ -33,12 +34,18 @@ for (const form of document.querySelectorAll('.waitlist')) {
     if (scroll) note.scrollIntoView({ block: 'nearest' });
   };
   const reject = () => email.setAttribute('aria-invalid', 'true');
-  if (params.get('joined') === '1') show("You're on the list! We'll email you as we build her.", true);
+  email.addEventListener('input', () => {
+    if (!email.validity.valid || note.dataset.state !== 'error') return;
+    note.textContent = '';
+    delete note.dataset.state;
+    email.removeAttribute('aria-invalid');
+  });
+  if (params.get('joined') === '1') show(JOINED_NOTE, true);
   if (params.get('error') === 'email') {
     show(BAD, false);
     reject();
   }
-  if (params.get('error') === 'busy') show('Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.', false);
+  if (params.get('error') === 'busy') show("Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", false);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -62,16 +69,18 @@ for (const form of document.querySelectorAll('.waitlist')) {
         const trapped = Boolean(form.website.value);
         form.reset();
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
-        show(data.message || "You're on the list! We'll email you as we build her.", true, true);
+        show(JOINED_NOTE, true, true);
+        pulse(nokia, 'hop', 'hop');
+        cheer();
       } else {
-        show(data.error || 'Something went wrong. Please try again in a bit.', false, true);
+        show(data.error || "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
         if (res.status === 400) {
           reject();
           email.focus();
         }
       }
     } catch {
-      show('Something went wrong. Please try again in a bit.', false, true);
+      show("Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
     } finally {
       button.disabled = false;
     }
@@ -134,7 +143,8 @@ const slotNote = (who, text) => {
   slot.scrollIntoView({ block: 'nearest' });
   nokia.setAttribute('aria-pressed', String(who === 'nokia'));
 };
-nokia.addEventListener('click', () => {
+nokia.addEventListener('click', (e) => {
+  if (nokia.moved && e.detail) return;
   const day = joinedDay();
   const text = !day
     ? "Join the list and I'll keep the day you joined."
@@ -218,8 +228,12 @@ addEventListener('click', (e) => {
 });
 document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
-  folder.addEventListener('click', () => photo.showModal());
+  folder.addEventListener('click', (e) => {
+    if (folder.moved && e.detail) return;
+    photo.showModal();
+  });
   photo.querySelector('.bevel').addEventListener('click', () => photo.close());
+  photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
 
@@ -268,14 +282,16 @@ let model = null;
 let pout = false;
 let held = 0;
 let awake = false;
+let glad = false;
 let wake = () => {};
 const feel = () => {
-  const word = awake ? 'awake' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
+  const word = awake ? 'awake' : glad ? 'glad' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
   mood.textContent = word;
   bubble.dataset.mood = word;
 };
 const mark = (name, on) => {
   awake = false;
+  glad = false;
   flags[name] = on;
   if (name === 'down' && !on) {
     pout = false;
@@ -289,18 +305,59 @@ const calm = () => {
   mark('down', false);
   mark('hover', false);
 };
+const cheer = () => {
+  glad = true;
+  feel();
+  pulse(bubble, 'poked', 'poke');
+};
 const pressing = (e) => e.key === 'Enter' || e.key === ' ';
 const tell = (name) => bubble.dispatchEvent(new CustomEvent(name, { bubbles: true }));
 bubble.addEventListener('pointerenter', () => mark('hover', true));
 bubble.addEventListener('pointerleave', calm);
-bubble.addEventListener('pointerdown', (e) => { if (e.button === 0) mark('down', true); });
-for (const type of ['pointerup', 'pointercancel']) bubble.addEventListener(type, () => mark('down', false));
+const rubber = (d, cap) => cap * Math.tanh(d / cap);
+const grip = { id: null, x: 0, y: 0, dragged: false };
+const vars = (o) => { for (const k in o) bubble.style.setProperty(k, o[k]); };
+const aim = (e) => {
+  const box = bubble.getBoundingClientRect();
+  const at = (v, from, size) => Math.max(-1, Math.min(1, ((v - from) / size) * 2 - 1));
+  vars({ '--px': at(e.clientX, box.left, box.width), '--py': at(e.clientY, box.top, box.height) });
+};
+const reach = (dx, dy) => {
+  const cap = innerWidth < 600 ? 28 : 40;
+  const far = Math.hypot(dx, dy);
+  const give = far ? rubber(far, cap) / far : 0;
+  vars({ '--tx': `${dx * give}px`, '--ty': `${dy * give}px`, '--pa': `${Math.atan2(dy, dx)}rad`, '--ps': rubber(far, cap) / cap * 0.12 });
+};
+const letGo = (e) => {
+  if (e.pointerId !== grip.id) return;
+  grip.id = null;
+  bubble.classList.remove('pulling');
+  vars({ '--tx': '0px', '--ty': '0px', '--ps': 0 });
+  mark('down', false);
+};
+bubble.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || grip.id !== null) return;
+  Object.assign(grip, { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false });
+  bubble.setPointerCapture(e.pointerId);
+  bubble.classList.add('pulling');
+  aim(e);
+  mark('down', true);
+});
+bubble.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== grip.id) return;
+  const [dx, dy] = [e.clientX - grip.x, e.clientY - grip.y];
+  grip.dragged ||= Math.hypot(dx, dy) > 6;
+  reach(dx, dy);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bubble.addEventListener(type, letGo);
 bubble.addEventListener('focus', () => mark('hover', true));
 bubble.addEventListener('blur', calm);
 bubble.addEventListener('keydown', (e) => {
   if (!pressing(e)) return;
   if (e.repeat) e.preventDefault();
   else {
+    grip.dragged = false;
+    vars({ '--px': 0, '--py': 0 });
     mark('down', true);
     tell('belfy-press');
   }
@@ -310,7 +367,13 @@ bubble.addEventListener('keyup', (e) => {
   mark('down', false);
   tell('belfy-let-go');
 });
-bubble.addEventListener('click', () => pulse(bubble, 'poked', 'poke'));
+bubble.addEventListener('click', () => {
+  if (grip.dragged) {
+    grip.dragged = false;
+    return;
+  }
+  pulse(bubble, 'poked', 'poke');
+});
 const scene = document.querySelector('.ring-scene');
 document.querySelector('.ring-btn').addEventListener('click', () => {
   const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
@@ -498,50 +561,51 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll('.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
+const PIECES = '.gif, .toy, .nokia, .px-seal';
 const tidy = () => {
-  const moved = () => [...document.querySelectorAll('.gif')].filter((gif) => gif.style.getPropertyValue('--dx') || gif.style.getPropertyValue('--dy'));
+  const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
   for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
 };
-for (const gif of document.querySelectorAll('.gif')) {
+const wander = (piece) => {
   let home = [];
-  drag(gif);
-  gif.addEventListener('pointerdown', (e) => { if (e.pointerId === gif.active) home = offset(gif); });
+  drag(piece);
+  piece.addEventListener('pointerdown', (e) => { if (e.pointerId === piece.active) home = offset(piece); });
   for (const type of ['pointerup', 'pointercancel']) {
-    gif.addEventListener(type, (e) => {
-      if (e.pointerId !== gif.active) return;
-      if (gif.moved && crowded(gif)) {
-        gif.style.setProperty('--dx', `${home[0]}px`);
-        gif.style.setProperty('--dy', `${home[1]}px`);
+    piece.addEventListener(type, (e) => {
+      if (e.pointerId !== piece.active) return;
+      if (piece.moved && crowded(piece)) {
+        piece.style.setProperty('--dx', `${home[0]}px`);
+        piece.style.setProperty('--dy', `${home[1]}px`);
       }
       tidy();
     });
   }
-  gif.addEventListener('keydown', (e) => {
+  piece.addEventListener('keydown', (e) => {
     if (!STEPS[e.key]) return;
     e.preventDefault();
-    const was = offset(gif);
-    place(gif, was, STEPS[e.key], gif.getBoundingClientRect(), gif.closest('.hero').getBoundingClientRect());
-    if (crowded(gif)) {
-      gif.style.setProperty('--dx', `${was[0]}px`);
-      gif.style.setProperty('--dy', `${was[1]}px`);
+    const was = offset(piece);
+    place(piece, was, STEPS[e.key], piece.getBoundingClientRect(), piece.closest('.hero').getBoundingClientRect());
+    if (crowded(piece)) {
+      piece.style.setProperty('--dx', `${was[0]}px`);
+      piece.style.setProperty('--dy', `${was[1]}px`);
     }
     tidy();
   });
-  const toggle = () => {
-    const on = !still.matches && gif.getAttribute('aria-pressed') !== 'true';
-    gif.setAttribute('aria-pressed', on);
-    gif.firstElementChild.src = on ? gif.dataset.gif : gif.dataset.gif.replace('.gif', '.webp');
-  };
-  gif.addEventListener('pointerup', (e) => {
-    if (e.button === 0 && e.pointerId === gif.active && !gif.moved && gif.hasPointerCapture(e.pointerId)) toggle();
-  });
-  gif.addEventListener('click', (e) => {
-    if (!e.detail) toggle();
-  });
-}
+};
+document.querySelectorAll(PIECES).forEach(wander);
+const roll = () => document.querySelectorAll('.gif').forEach((gif) => {
+  const frame = gif.firstElementChild;
+  if (still.matches) return frame.frame && frame.replaceWith(frame.frame);
+  if (frame.frame || !gif.offsetWidth) return;
+  const video = Object.assign(document.createElement('video'), { poster: frame.src, width: frame.width, height: frame.height, muted: true, loop: true, playsInline: true, autoplay: true, frame });
+  for (const [type, ext] of [['video/webm', 'webm'], ['video/mp4', 'mp4']]) video.append(Object.assign(document.createElement('source'), { src: `${gif.dataset.video}.${ext}`, type }));
+  frame.replaceWith(video);
+});
+still.addEventListener('change', roll);
+addEventListener('resize', roll);
 addEventListener('resize', tidy);
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');
@@ -674,12 +738,14 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
           seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
           const poke = seal.viewModelInstance.trigger('poke');
           canvas.addEventListener('click', () => poke.trigger());
+          wander(canvas);
           svg.classList.add('rive-on');
         });
       }
     });
   };
   const startRive = () => {
+    roll();
     if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return;
     const player = document.createElement('script');
     player.src = 'vendor/rive/rive.js';
@@ -738,13 +804,20 @@ let songPlayer;
 let songAsked = false;
 song.addEventListener('click', () => {
   if (songPlayer) return songPlayer.togglePlay();
-  if (songAsked) return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  if (songAsked) {
+    song.removeAttribute('aria-busy');
+    return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  }
   songAsked = true;
+  song.setAttribute('aria-busy', 'true');
   globalThis.onSpotifyIframeApiReady = (api) => {
     songBar.hidden = false;
     api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
       songPlayer = controller;
-      controller.addListener('ready', () => controller.play());
+      controller.addListener('ready', () => {
+        song.removeAttribute('aria-busy');
+        controller.play();
+      });
       controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
     });
   };

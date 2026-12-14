@@ -71,7 +71,7 @@ test('what she does is four place cards, each a tiny pixel room with a title, an
     assert.equal(tags(c.body, 'h3').length, 1);
   }
   assert.match(cards[0].body, /<button/, 'the alarm card has the one thing to press');
-  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home']);
+  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home']);
 });
 
 test('John\'s note is one notepad window: a short letter, his whole letter in the open, the signature and the founder link', () => {
