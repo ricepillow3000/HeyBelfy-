@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 
+import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.logger import configure
@@ -11,6 +12,7 @@ from belfy_env import BlankRoomEnv
 from lessons import LESSONS
 
 SIM = Path(__file__).resolve().parent.parent
+torch.set_num_threads(1)
 
 
 def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
