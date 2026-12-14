@@ -3,8 +3,8 @@ extends Node3D
 # Same floating model as ../python/belfy_env.py. Room coordinates match the
 # Python room: x and y run 0..room (y is minus z in Godot). Keep the numbers in sync!
 
-const RADIUS := 0.15
-const MAX_SPEED := 0.5 # SAFETY: hard cap, lives here and not in any brain
+const RADIUS := 0.30
+const MAX_SPEED := 0.3
 const THRUST := 0.6
 const DRAG := 1.0
 const TURN_RATE := 2.0
