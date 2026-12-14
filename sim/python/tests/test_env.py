@@ -252,6 +252,15 @@ def test_nest_reachable_sees_a_sealed_pocket():
     assert nest_reachable(start, goal, np.zeros((0, 4)))
 
 
+def test_grow_spreads_one_cell_to_the_four_sides():
+    reached = np.zeros((5, 5), dtype=bool)
+    reached[2, 2] = True
+    grown = belfy_env.grow(reached)
+    assert grown.sum() == 5
+    assert grown[2, 2] and grown[1, 2] and grown[3, 2] and grown[2, 1] and grown[2, 3]
+    assert reached.sum() == 1
+
+
 def test_the_nest_is_always_reachable_after_reset():
     for seed in range(200):
         env = BlankRoomEnv(n_boxes=LEVEL2_BOXES)

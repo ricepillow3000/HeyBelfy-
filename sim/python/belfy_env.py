@@ -59,6 +59,15 @@ def free_grid(boxes, room=(ROOM, ROOM)):
     return legal_points(gx, gy, boxes, room)
 
 
+def grow(reached):
+    grown = reached.copy()
+    grown[1:] |= reached[:-1]
+    grown[:-1] |= reached[1:]
+    grown[:, 1:] |= reached[:, :-1]
+    grown[:, :-1] |= reached[:, 1:]
+    return grown
+
+
 def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
     """Can a circle of her size slide from start to the nest without touching a wall or box?"""
     axes = _axes(room)
@@ -71,11 +80,7 @@ def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
     reached[i, j] = True
     target = free & (np.hypot(gx - goal[0], gy - goal[1]) < GOAL_RADIUS)
     while not (reached & target).any():
-        grown = reached.copy()
-        grown[1:] |= reached[:-1]
-        grown[:-1] |= reached[1:]
-        grown[:, 1:] |= reached[:, :-1]
-        grown[:, :-1] |= reached[:, 1:]
+        grown = grow(reached)
         grown &= free
         if (grown == reached).all():
             return False
