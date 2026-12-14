@@ -42,3 +42,9 @@ test('HB-95: the song pill says it is loading from the first tap until the playe
 test('HB-95: on phones the taller 44px buttons give back their height in the row gap, so the joined note still clears the taskbar at 375x812', () => {
   assert.match(css, /\n  \.join-row \.button\{min-height:2\.75rem\}\n  \.join-row\{row-gap:var\(--s2\)\}\n/);
 });
+
+test('HB-95: on a phone the time capsule label sits above the desk pieces, so no seal or toy hides its words', () => {
+  const label = Number(declaredAt('.nokia', 23.4)['z-index']);
+  assert.ok(label > Number(declaredAt('.px-seal', 23.4)['z-index']), `nokia z ${label}`);
+  assert.ok(label > Number(declaredAt('.toy', 23.4)['z-index']), `nokia z ${label}`);
+});
