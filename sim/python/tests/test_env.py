@@ -348,3 +348,30 @@ def test_no_corner_gap_under_her_width_is_a_shortcut(gap):
     env = path_env([[1, 1, 1.6, 1.6], [1.6 + o, 1.6 + o, 2.2 + o, 2.2 + o]], [2.6, 1])
     env.pos = np.array([1.2, 2.6])
     assert env._goal_distance() >= 2.8, f"a {gap} m corner gap is under her 0.30 m width but the path distance was {env._goal_distance():.2f} m"
+
+
+def test_the_path_map_keeps_its_exact_distances():
+    from belfy_env import path_distance_map
+    expected = {
+        0: {(10, 10): 0.13472776536457443, (40, 40): 2.1599751004227112, (70, 20): 2.9796781770355545},
+        7: {(10, 10): 2.484649215995919, (40, 40): np.inf, (70, 20): 0.7127221347554584},
+        31: {(10, 10): 2.60939388661899, (40, 40): 0.537286903752929, (70, 20): 1.3502536338008126},
+    }
+    env = BlankRoomEnv(n_boxes=3)
+    for seed, cells in expected.items():
+        env.reset(seed=seed)
+        d, _ = path_distance_map(env.goal, env.boxes)
+        for cell, want in cells.items():
+            assert np.isclose(d[cell], want, rtol=0, atol=1e-9), f"seed {seed} cell {cell}: {d[cell]} not {want}"
+
+
+def test_the_fast_clear_agrees_with_the_full_clear():
+    from belfy_env import ROOM, _clear, _clear_many
+    rng = np.random.default_rng(0)
+    env = BlankRoomEnv(n_boxes=3)
+    for seed in range(5):
+        env.reset(seed=seed)
+        p = rng.uniform(0, ROOM, (100000, 2))
+        q = p + rng.normal(0, 0.15, p.shape)
+        fast = _clear_many(p, q, env.boxes, np.ones(len(p), bool))
+        assert np.array_equal(fast, _clear(p, q, env.boxes)), f"seed {seed}: {np.sum(fast != _clear(p, q, env.boxes))} segments disagree"
