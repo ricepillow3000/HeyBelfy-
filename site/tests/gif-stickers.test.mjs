@@ -19,7 +19,7 @@ const CREDITS = {
   alarm: ['Alarm Clock GIF Animation High Res.gif', 'Amada44', 'CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:Alarm_Clock_GIF_Animation_High_Res.gif', 'https://creativecommons.org/licenses/by-sa/3.0/'],
 };
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const nameOf = (button) => button.match(/data-gif="gif\/(\w+)\.gif"/)?.[1];
+const nameOf = (button) => button.match(/data-video="gif\/(\w+)"/)?.[1];
 
 test('the hero has the eight stickers, mostly seals with some cats and the alarm clock', () => {
   assert.deepEqual(stickers.map(nameOf).sort(), [...NAMES].sort());
@@ -34,30 +34,30 @@ test('a sticker is only the picture in a frame: no caption, no label, no file na
     assert.doesNotMatch(button, /figcaption|<span|<p[ >]|title=/);
     const alt = inner.match(/\salt="([^"]+)"/)?.[1];
     assert.ok(alt && alt.length <= 20 && !/[.\d]|gif|webp/i.test(alt), `alt ${alt}`);
-    assert.match(button, /^<button class="gif" type="button" aria-pressed="false" aria-label="/);
-    assert.equal(button.match(/aria-label="([^"]+)"/)[1], alt);
+    assert.match(button, /^<button class="gif" type="button" aria-label="/);
+    assert.equal(button.match(/aria-label="([^"]+)"/)[1], `${alt} GIF`);
   }
 });
 
-test('each sticker shows its still first and keeps the animated file for the tap', () => {
+test('each sticker shows its still first and keeps its two silent videos for the page to play after it loads', () => {
   assert.equal(stickers.length, NAMES.length);
   for (const button of stickers) {
     const name = nameOf(button);
-    assert.match(button, new RegExp(`<img [^>]*src="gif/${name}\\.webp"`));
+    assert.match(button, new RegExp(`<img [^>]*src="gif/${name}\.webp"`));
     assert.match(button, /width="\d+" height="\d+"/);
-    for (const kind of ['webp', 'gif']) assert.ok(existsSync(new URL(`../gif/${name}.${kind}`, import.meta.url)), `${name}.${kind}`);
+    for (const kind of ['webp', 'webm', 'mp4']) assert.ok(existsSync(new URL(`../gif/${name}.${kind}`, import.meta.url)), `${name}.${kind}`);
   }
-  assert.doesNotMatch(css + js, /gif\/\w+\.gif/, 'only the page names a gif, so none can load before a tap');
+  assert.doesNotMatch(css + js, /gif\/\w+\.(gif|mp4|webm)/, 'only the page names a video file, so none can load before the page is up');
 });
 
-test('the gif folder holds the eight stickers and nothing else', () => {
+test('the gif folder holds the eight stickers as a still and two videos each, and nothing else', () => {
   const files = readdirSync(new URL('../gif/', import.meta.url)).sort();
-  assert.deepEqual(files, NAMES.flatMap((n) => [`${n}.gif`, `${n}.webp`]).sort());
+  assert.deepEqual(files, NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort());
 });
 
-test('a finger drags a sticker without scrolling the page, and a mouse sees a grab hand', () => {
+test('a finger swipe up or down on a sticker still scrolls the page, and a mouse sees a grab hand', () => {
   const rule = declared('.gifs .gif');
-  assert.equal(rule['touch-action'], 'none');
+  assert.equal(rule['touch-action'], 'pan-y');
   assert.equal(rule.cursor, 'grab');
 });
 
