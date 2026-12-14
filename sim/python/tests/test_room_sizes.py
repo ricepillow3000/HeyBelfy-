@@ -4,6 +4,7 @@ import re
 
 import numpy as np
 import pytest
+from gymnasium import spaces
 
 import gate
 from belfy_env import BlankRoomEnv, RADIUS, ROOM, _clear, _clear_many, free_grid, nest_reachable, path_distance_map
@@ -17,7 +18,7 @@ OLD_LESSONS = json.loads((pathlib.Path(__file__).parent / "old_lessons.json").re
 def rooms():
     out = []
     for seed in SEEDS:
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=seed)
         out.append(env)
     return out
@@ -52,7 +53,7 @@ def test_bigger_rooms_get_more_boxes_than_smaller_ones():
 def test_a_random_flight_in_any_room_never_leaves_the_walls_and_the_obs_stays_in_range():
     rng = np.random.default_rng(5)
     for seed in range(1000, 1030):
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         obs, _ = env.reset(seed=seed)
         w, h = env.room
         for _ in range(300):
@@ -75,7 +76,7 @@ def test_the_path_map_covers_a_rectangular_room_and_matches_the_straight_line_wi
 def test_the_fast_clear_agrees_with_the_full_clear_in_a_6_by_5_room():
     rng = np.random.default_rng(0)
     for seed in range(1000, 1005):
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=seed)
         room = (6.0, 5.0)
         p = rng.uniform(0, 1, (100000, 2)) * room
@@ -124,6 +125,8 @@ def test_the_exam_for_many_rooms_uses_mixed_room_sizes():
             made.append(self)
 
     class Idle:
+        observation_space = spaces.Box(-1.0, 1.0, shape=(84,), dtype=np.float32)
+
         def predict(self, obs, deterministic=True):
             return 0, None
 
@@ -143,7 +146,7 @@ def test_godot_gets_the_room_as_a_size_and_has_a_rooms_fixture():
     sizes = [r["size"] for r in data["rooms"]]
     assert any(w <= 3.5 and h <= 3.5 for w, h in sizes) and any(w >= 5.5 and h >= 4.5 for w, h in sizes), f"need a small and a big room, got {sizes}"
     for r in data["rooms"]:
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=r["seed"])
         assert list(env.room) == r["size"] and np.allclose(env.boxes, r["layout"], atol=1e-6) and np.allclose(env.goal, r["nest"], atol=1e-6)
         assert r["cases"] and all(len(c["obs"]) == 21 for c in r["cases"])
@@ -161,7 +164,7 @@ def test_godot_main_has_a_room_depth_slider_and_a_room_arg():
     ([2.4, 4.4], [2.4, 3.2], [1.2, 3.6, 3.6, 3.9]),
 ])
 def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
-    env = BlankRoomEnv(n_boxes=3, path_progress=True, room_sizes=True)
+    env = BlankRoomEnv(n_boxes=3, path_progress=True, room_sizes=True, held_out=True)
     env.reset(seed=1017)
     w, h = env.room
     assert env._dmap[0].shape == (round(w / 0.05) + 1, round(h / 0.05) + 1), "the path map must cover the whole room"
