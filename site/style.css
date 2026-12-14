@@ -138,15 +138,17 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .place .noise::before,.place .noise::after{left:auto;right:100%;bottom:auto;top:.6rem;width:.6rem;height:.8rem}
 .place .noise::before{clip-path:polygon(100% 0,0 50%,100% 100%)}
 .place .noise::after{margin:0 -2px 0 0;clip-path:polygon(100% 25%,35% 50%,100% 75%)}
-.up .noise{left:calc(var(--ax) / 160 * 100% - 3.6rem);top:calc((var(--ay) - 16) / 96 * 100% - 2.4rem - 6px)}
-.up .noise::before,.up .noise::after{right:auto;left:3.2rem;top:100%;width:.8rem;height:.6rem}
+.up .noise{left:calc(var(--ax) / 160 * 100% - var(--lean,3.6rem));top:calc((var(--ay) - 16) / 96 * 100% - 2.4rem - 6px + var(--rise,0rem))}
+.up .noise::before,.up .noise::after{right:auto;left:calc(var(--lean,3.6rem) - .4rem);top:100%;width:.8rem;height:.6rem}
 .up .noise::before{clip-path:polygon(0 0,50% 100%,100% 0)}
 .up .noise::after{margin:-2px 0 0;clip-path:polygon(25% 0,50% 65%,75% 0)}
-.tile-study .place{--rise:-3.4rem}
-.tile-alarm .place{--rise:-1rem}
+.tile-cheer .place{--lean:5.6rem}
+.tile-checkin .noise{translate:0 calc(2.4rem - 100%);white-space:normal;width:min-content;padding-inline:.5rem;text-align:center}
+.tile-study .place{--rise:-2.3rem;--lean:10.5rem}
+.tile-alarm .place{--rise:-1rem;--lean:8rem}
 .tile-alarm .noise{visibility:hidden}
-.tile-alarm .n2{left:calc(var(--ax) / 160 * 100% - 2rem);top:calc((var(--ay) - 16) / 96 * 100% - 2.1rem - 6px);padding-block:.2rem;padding-inline:.5rem}
-.tile-alarm .n2::before,.tile-alarm .n2::after{right:auto;left:1.6rem;top:100%;width:.8rem;height:.6rem}
+.tile-alarm .n2{left:calc(var(--ax) / 160 * 100% - var(--lean));top:calc((var(--ay) - 16) / 96 * 100% - 2.6rem - 6px);padding-block:.2rem;padding-inline:.5rem}
+.tile-alarm .n2::before,.tile-alarm .n2::after{right:auto;left:calc(var(--lean) - .4rem);top:100%;width:.8rem;height:.6rem}
 .tile-alarm .n2::before{clip-path:polygon(0 0,50% 100%,100% 0)}
 .tile-alarm .n2::after{margin:-2px 0 0;clip-path:polygon(25% 0,50% 65%,75% 0)}
 .woke .noise{visibility:visible}

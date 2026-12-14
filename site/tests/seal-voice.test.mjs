@@ -4,7 +4,7 @@ import { html, js } from './source.mjs';
 import { createSound, table } from '../sound.js';
 import { FakeCtx, Osc, Buf, Gain, memory } from './fake-audio.mjs';
 
-const NOISES = /^&ldquo;(mmm~|hm-hm!)&rdquo;$/;
+const NOISES = /^&ldquo;(found me! hm-hm~|psst, water break\?|up here~|welcome home!)&rdquo;$/;
 
 test('Belfy never says her own name: "Bel!" and "Fy!" appear nowhere on the page, in its code or in its sounds', () => {
   const sound = createSound.toString();

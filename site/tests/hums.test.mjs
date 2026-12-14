@@ -12,10 +12,10 @@ test('she only responds in hums: the old sound words (arf, awoo, squeak, bark, c
   assert.doesNotMatch(words, /seal noises|seal calls?|8-bit win sound/i, 'and no line promises noises or a win sound');
 });
 
-test('the words for her sounds are hums: the two ring bubbles say mmm~ and hm-hm!, and the lines about her voice say she hums', () => {
+test('the words for her sounds are hums: each room bubble is her own line with a hum in it or a friendly word, and the lines about her voice say she hums', () => {
   const bubbles = [...html.matchAll(/<(?:span|p) class="noise[^"]*"[^>]*>([^<]+)<\/(?:span|p)>/g)].map((m) => m[1]);
-  assert.deepEqual(bubbles, ['&ldquo;hm-hm!&rdquo;', '&ldquo;mmm~&rdquo;', '&ldquo;mmm~&rdquo;', '&ldquo;mmm~&rdquo;'], 'hm-hm! over the bed and one over each empty spot');
-  assert.match(html, /<h3 id="alarm-title">she comes over and hums you awake<\/h3>/);
+  assert.deepEqual(bubbles, ['&ldquo;found me! hm-hm~&rdquo;', '&ldquo;psst, water break?&rdquo;', '&ldquo;up here~&rdquo;', '&ldquo;welcome home!&rdquo;'], 'one line of her own in each room');
+  assert.match(html, /<h3 id="alarm-title">she hides and hums till you find her<\/h3>/);
 });
 
 test('every sound she makes goes through one hum helper and every name in the sound table is a hum or a toy sound, so nothing barks', () => {
