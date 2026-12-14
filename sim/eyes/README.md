@@ -114,6 +114,27 @@ frame from making the line flicker. Other messages go to the side, so they never
 When the camera is on, its light shows. Press Ctrl+C to stop and the camera turns off.
 It saves nothing: no photos, no video, no files, and nothing goes over the internet.
 
+## Check with a real camera (John)
+
+This measures what is not proven yet: how far off the distance and the direction are, and whether Belfy sees fake faces in a messy room.
+No picture is saved and nothing leaves your PC. You can stop any time with Ctrl+C.
+
+1. Do this on your laptop, because the desktop PC has no camera.
+2. On the laptop, get the newest HeyBelfy code: open the HeyBelfy folder and run `git pull` (or copy the folder over from the desktop).
+3. Get a tape measure and painter's tape.
+4. Put the laptop so the camera is at face height and points straight out.
+5. Measure 1 meter straight out from the camera lens and put a tape mark there.
+6. Do the same at 2 meters and at 3 meters.
+7. At the 2 meter mark, put one more mark half a meter to the left of it and one half a meter to the right of it.
+8. In the `sim/eyes` folder, run `python check.py` (add `--camera 1` for another camera).
+9. Read the step on the screen. Left and right mean your own left and right as you face the camera.
+10. Press Enter. A countdown from 10 starts, so walk to that mark before it ends. Need more time? Run with `--wait 20`.
+11. Stand still, facing the camera, until the screen says "got it".
+12. Do the same for each step. For the last step, press Enter, leave the room before the countdown ends, and wait outside and count to 20. Then come back.
+13. Copy the table that prints at the end and send it.
+
+The direction numbers also include the difference between your webcam's view angle and the ESP32 camera's 55.35 degrees.
+
 ## For Belfy's brain
 
 The line is `<feeling> <doing> <bearing> <meters>`, for example `happy facing 20 1.25`.
