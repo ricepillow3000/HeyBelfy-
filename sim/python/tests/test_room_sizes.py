@@ -86,7 +86,7 @@ def test_the_fast_clear_agrees_with_the_full_clear_in_a_6_by_5_room():
 
 
 def test_the_first_three_lessons_play_out_as_before():
-    actions = np.random.default_rng(7).choice(5, 60, p=[0.05, 0.7, 0.0, 0.125, 0.125])
+    actions = np.random.default_rng(7).choice(5, 60, p=[0.05, 0.6, 0.1, 0.125, 0.125])
     runs = iter(OLD_LESSONS)
     for lesson in LESSONS[:3]:
         for seed in range(20):
