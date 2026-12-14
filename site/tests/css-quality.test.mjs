@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, motion, outsideMedia, blocks } from './source.mjs';
+import { css, html, motion, outsideMedia, blocks, still } from './source.mjs';
 import { declared, anim, keyframes, rulesIn } from './css.mjs';
 
 const num = (v) => parseFloat(String(v).match(/-?[\d.]+/)[0]);
@@ -11,7 +11,7 @@ test('hopping seals and icons: one 450 ms stepped hop that nudges 0.6rem up, mot
   assert.equal(declared('.live.react', motion).animation, undefined, 'one hop rule for every seal, no second one for the switch seal');
   const peak = keyframes('hop').find((f) => f.at.includes(40));
   assert.equal(num(peak.decls.translate.split(' ')[1]), -0.6);
-  assert.ok(!rulesIn(css.replace(motion, '')).some((r) => r.sels.some((s) => /\.hop\b/.test(s))), 'nothing moves without motion');
+  assert.ok(!rulesIn(still.replace(motion, '')).some((r) => r.sels.some((s) => /\.hop\b/.test(s))), 'nothing moves without motion');
 });
 
 test('ringing the alarm: the clock flashes pink once for 600 ms, the two bubbles pop once, 150 ms apart', () => {

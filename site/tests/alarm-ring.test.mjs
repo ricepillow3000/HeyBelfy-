@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, js, rule, motion } from './source.mjs';
+import { html, css, js, rule, motion, still } from './source.mjs';
 import { rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
@@ -10,7 +10,7 @@ test('ringing the alarm shows it: the clock flashes pink once and mmm~ hm-hm! bu
   assert.match(html, /<span class="noise n2">&ldquo;found me! hm-hm~&rdquo;<\/span>/, 'one hum bubble floats over the bed, where she would be, and the idle mmm~ never shows beside it');
   assert.ok(html.indexOf('class="clock-row"') > html.indexOf('id="alarm"'), 'it lives in the alarm card');
   assert.doesNotMatch(rule('.noise'), /opacity|display:none|animation/, 'the bubbles are plainly there without motion');
-  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /\.ringing/, 'no ringing styles outside the motion block');
+  assert.doesNotMatch(still.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /\.ringing/, 'no ringing styles outside the motion block');
   assert.match(js, /pulse\(scene, 'ringing'\)/);
 });
 
@@ -20,7 +20,7 @@ test('the snack.gif window is gone: no seal sits in a window of its own on the d
 });
 
 test('a poked toy hops in the motion block only', () => {
-  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /\.hop\b/, 'nothing moves without motion');
+  assert.doesNotMatch(still.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /\.hop\b/, 'nothing moves without motion');
 });
 
 

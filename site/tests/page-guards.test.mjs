@@ -148,7 +148,7 @@ test('R7-5: a phone rule that hides something is never undone by a later plain r
       for (const sel of hidden) {
         checked++;
         const wearers = [...html.matchAll(/<(\w+)\b[^>]*class="([^"]*)"/g)].filter((m) => m[2].split(/\s+/).includes(sel.slice(1))).map((m) => m.index);
-        const spots = [['<div class="start-menu"', '</ul>'], ['<form', '</form>'], ['<div class="actions">', '</div>']].map(([a, b]) => [html.indexOf(a), html.indexOf(b, html.indexOf(a))]);
+        const spots = [['<div class="start-menu"', '</ul>'], ['<form', '</form>'], ['<div class="actions">', '</div>']].map(([a, b]) => [html.indexOf(a), html.indexOf(b, html.indexOf(a))]).filter(([a]) => a >= 0);
         assert.deepEqual(wearers.filter((at) => spots.some(([a, b]) => at > a && at < b)), [], `${sel} is hidden on phones but worn by something in the start menu, the form or the hero buttons`);
         const mates = new Set([...html.matchAll(/<\w+[^>]*\sclass="([^"]*)"/g)].map((m) => m[1].split(/\s+/)).filter((c) => c.includes(sel.slice(1))).flat());
         const shown = [...later.matchAll(/(?:^|[{}])\s*([^{}@]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((s) => s.trim()).some((s) => /^\.[\w-]+$/.test(s) && mates.has(s.slice(1))) && /\bdisplay:(?!none)/.test(m[2]));

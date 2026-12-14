@@ -10,7 +10,7 @@ const TRACK = 'https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH';
 
 const setup = () => {
   const attrs = {};
-  const pill = node({ setAttribute(k, v) { attrs[k] = v; }, dataset: { api: API, uri: URI, page: TRACK } });
+  const pill = node({ setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; }, dataset: { api: API, uri: URI, page: TRACK } });
   const target = node();
   const bar = node({ hidden: true, firstElementChild: target });
   const opened = [];
