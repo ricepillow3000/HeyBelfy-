@@ -26,6 +26,8 @@ EXPECT.update({
     "books": ((None, None, None), (-0.40, 0, -0.14), (0.40, 2.02, 0.14)),
     "figures": ((None, None, None), (-0.20, 0, -0.14), (0.20, 2.02, 0.14)),
     "poster": ((0.50, 0.70, None), (-0.25, 0, 0), (0.25, 0.70, 0.01)),
+    "wall_art": ((0.52, 0.72, None), (-0.26, 0, 0), (0.26, 0.72, 0.02)),
+    "coat_hooks": ((0.60, 0.08, None), (-0.30, 0, 0), (0.30, 0.08, 0.04)),
     "rug": ((1.0, None, 1.0), (-0.5, 0, -0.5), (0.5, 0.02, 0.5)),
 })
 MIN_SPAN = {"books": (0.6, 1.0, 0.1), "figures": (0.25, 1.0, 0.05)}
@@ -103,6 +105,16 @@ def test_floor_mirror_glass_is_on_the_room_side():
     doc = glb_json(COMMITTED / "floor_mirror.glb")
     glass = next(p for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == "Mirror")
     assert doc["accessors"][glass["attributes"]["POSITION"]]["min"][2] > 0, "the mirror face goes on +Z, the room side: fix floor_mirror in make_furniture.py"
+
+
+def test_wall_art_picture_faces_the_room():
+    art = [z for x, y, z in points(COMMITTED / "wall_art.glb") if abs(x) < 0.22 and 0.04 < y < 0.68]
+    assert sum(art) / len(art) > 0.01, "the wall_art picture faces the wall: put the picture on +Z, the room side, in make_furniture.py"
+
+
+def test_coat_hooks_rail_sits_on_the_wall():
+    rail = [z for x, y, z in points(COMMITTED / "coat_hooks.glb") if abs(x) > 0.28]
+    assert max(rail) < 0.02, "the coat_hooks rail sits away from the wall: put the rail on the wall side, -Z, in make_furniture.py"
 
 
 def test_the_folder_readme_names_every_glb_and_the_axes():

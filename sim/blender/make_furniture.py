@@ -1,4 +1,4 @@
-"""Builds the furniture kit for Belfy's decorated bedroom: 22 glb files in sim/godot/models/furniture/.
+"""Builds the furniture kit for Belfy's decorated bedroom: 24 glb files in sim/godot/models/furniture/.
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_furniture.py
 Every glb has the same rules: glTF Y is up, width is on X, depth is on Z, the back (the wall side) is toward -Z,
@@ -8,7 +8,7 @@ The reading chair is not: it stands with its back to its wall, so its backrest i
 Decor that sits on a piece shares that piece's origin, so Godot places it with the host's transform:
 books sit inside the bookshelf box, figures inside the figure_shelf box, the monitor (toward the back) and the keyboard
 (toward the front) stand on the desk top at y 0.75, the lamp stands on the nightstand top at y 0.55.
-The poster's origin is the middle of its bottom edge on the wall plane, and the rug is centered for Godot to scale.
+The wall pieces (poster, wall_art, coat_hooks) have their origin at the middle of the bottom edge on the wall plane, and the rug is centered for Godot to scale.
 Each piece is one object with one mesh and no node transforms. Sizes and sources: sim/godot/models/furniture/README.md.
 Renders (800 x 800) go to sim/runs/furniture/<type>.png, plus figures_close.png to see the faces.
 """
@@ -347,6 +347,28 @@ def poster():
     return p.finish((0.50, None, 0.70), (-0.25, -0.0095, 0))
 
 
+def wall_art():
+    p = Piece()
+    p.box(DARK, (0, -0.01, 0.705), (0.52, 0.02, 0.03))
+    p.box(DARK, (0, -0.01, 0.015), (0.52, 0.02, 0.03))
+    p.box(DARK, (-0.245, -0.01, 0.36), (0.03, 0.02, 0.66))
+    p.box(DARK, (0.245, -0.01, 0.36), (0.03, 0.02, 0.66))
+    p.box(WHITE, (0, -0.01, 0.36), (0.46, 0.012, 0.66))
+    p.box(SHADE, (0, -0.017, 0.37), (0.34, 0.002, 0.50))
+    p.box(FABRIC, (0, -0.018, 0.21), (0.34, 0.002, 0.18))
+    p.ball(BLANKET, (0.08, -0.018, 0.5), (0.05, 0.001, 0.05))
+    return p.finish((0.52, None, 0.72), (-0.26, -0.02, 0))
+
+
+def coat_hooks():
+    p = Piece()
+    p.box(WHITE, (0, -0.008, 0.04), (0.60, 0.016, 0.08))
+    for x in (-0.2, 0.0, 0.2):
+        p.box(WHITE, (x, -0.023, 0.04), (0.008, 0.014, 0.008))
+        p.ball(WHITE, (x, -0.024, 0.04), (0.016, 0.016, 0.016))
+    return p.finish((0.60, None, 0.08), (-0.30, -0.04, 0))
+
+
 def rug():
     p = Piece()
     p.box(FABRIC, (0, 0, 0.006), (1.0, 1.0, 0.012))
@@ -364,7 +386,7 @@ def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
 
 
 PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug,
-          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair]
+          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks]
 
 out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)

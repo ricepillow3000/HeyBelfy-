@@ -9,7 +9,7 @@ How Godot places each piece, one rule each:
 - The `origin` is the middle of the piece's footprint, on the floor.
 - `books`, `figures`, `monitor`, `keyboard` and `lamp` share their host's origin, so give them the host's transform. They already sit in place: books in the `bookshelf`, figures in the `figure_shelf`, monitor and keyboard on the desk top at 0.75 m, lamp on the nightstand top at 0.55 m.
 - `rug` is 1 x 1 m: scale it to its rect.
-- `poster` has its origin at the middle of its bottom edge, on the wall: lift it to the height you want.
+- `poster`, `wall_art` and `coat_hooks` have their origin at the middle of their bottom edge, on the wall: lift each to the height you want.
 - Belfy's physics never reads these files. Her boxes come from homes.py.
 
 Sizes (width x depth x height, meters) and where they come from:
@@ -30,6 +30,8 @@ Sizes (width x depth x height, meters) and where they come from:
 | `books` | each 0.129 deep, 0.197 tall | a Penguin Classics paperback: https://www.penguin.co.uk/books/55632/dracula-by-stoker-bram/9780141439846 |
 | `figures` | each about 0.10 tall | small figures are about 100 mm: https://www.goodsmile.com/en/product/8865 (my figures are my own designs) |
 | `poster` | 0.50 x 0.01 x 0.70 | 50x70 cm, close to A2: https://www.ikea.com/gb/en/rooms/living-room/how-to/finding-the-right-picture-frame-pubb930a400/ |
+| `wall_art` | 0.52 x 0.02 x 0.72 | IKEA KNOPPANG frame 50x70 (frame 52 x 72 cm, depth 2 cm): https://www.ikea.com/fi/en/p/knoppaeng-frame-black-70387140. Mount with the bottom edge at 1.09 m (picture center 57 in, https://www.framebridge.com/blog/how-to-hang-your-art), it sticks out 0.02 m |
+| `coat_hooks` | 0.60 x 0.04 x 0.08 | IKEA TJUSIG wall rack 60 cm (length 60, depth 4, height 8 cm): https://www.ikea.com/ca/en/p/tjusig-wall-door-rack-with-knobs-white-70242656. Mount with the bottom edge at 1.48 m (5 ft center, https://www.hunker.com/13412449/the-height-on-a-wall-to-hang-a-coat-rack), it sticks out 0.04 m |
 | `rug` | 1.00 x 1.00 x 0.02 | scaled to its rect in Godot |
 | `daybed` | 1.99 x 1.05 x 0.83 | IKEA HEMNES daybed frame with 3 drawers, closed (drawer fronts face +Z, back panel on -Z): https://www.ikea.com/us/en/p/hemnes-daybed-frame-with-3-drawers-white-30349329/ |
 | `guest_bed` | 1.50 x 1.99 x 1.00 | IKEA MALM bed frame, Full, headboard on -Z: https://www.ikea.com/us/en/p/malm-bed-frame-white-s69931603/ |
