@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html } from './source.mjs';
+import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
@@ -9,4 +10,45 @@ test('the hero lede says she is not out yet and that joining means you hear firs
   assert.match(lede, /night light left on in the next room\./);
   assert.match(lede, /she's not out yet, so join the list and you'll hear first\.$/);
   assert.doesNotMatch(lede, /\u2014/);
+});
+
+const BAD = 'That email does not look right. Can you check it and try again?';
+const rig = (valid) => {
+  const note = node({ textContent: '' });
+  const attrs = {};
+  const email = node({ validity: { valid }, setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; }, focus() {} });
+  const form = node({ email, website: { value: '' }, action: '/api/waitlist', reset() {}, querySelector: (sel) => (sel === '.form-note' ? note : node()) });
+  boot({ lists: { '.waitlist': [form] }, fetch: async () => ({ ok: true, json: async () => ({}) }) });
+  return { form, email, note, attrs };
+};
+
+test('after a bad email, fixing it clears the red note and the mark right away, before any resubmit', () => {
+  const r = rig(false);
+  r.form.fire('submit');
+  assert.equal(r.note.textContent, BAD);
+  assert.equal(r.attrs['aria-invalid'], 'true');
+  r.email.fire('input');
+  assert.equal(r.note.textContent, BAD, 'still wrong, still told');
+  r.email.validity.valid = true;
+  r.email.fire('input');
+  assert.equal(r.note.textContent, '');
+  assert.equal(r.note.dataset.state, undefined);
+  assert.equal(r.attrs['aria-invalid'], undefined);
+});
+
+test('typing before any submit never nags: no note and no mark while the email is half typed', () => {
+  const r = rig(false);
+  r.email.fire('input');
+  assert.equal(r.note.textContent, '');
+  assert.equal(r.note.dataset.state, undefined);
+  assert.equal(r.attrs['aria-invalid'], undefined);
+});
+
+test('a good email typed after the thank you leaves the thank you alone', async () => {
+  const r = rig(true);
+  r.form.fire('submit');
+  await flush();
+  assert.equal(r.note.dataset.state, 'ok');
+  r.email.fire('input');
+  assert.equal(r.note.dataset.state, 'ok');
 });

@@ -68,7 +68,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
   const doc = node();
   const button = node();
   const formNote = node();
-  const form = node({ email: { validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }, website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? formNote : button) });
+  const form = node({ email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? formNote : button) });
   const docEl = node({ clientWidth: 1440, clientHeight: 900, scrollHeight: 3000, ...page });
   const sandbox = {
     URLSearchParams,

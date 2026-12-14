@@ -12,7 +12,7 @@ const BUSY = 'Whoa, that is a lot of sign-ups. Your email was not saved, so plea
 const form = (name, trapped = false) => {
   const note = node({ textContent: '' });
   const button = node();
-  const f = node({ name, email: { validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }, website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
+  const f = node({ name, email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
   return Object.assign(f, { note, button });
 };
 const one = (options = {}) => {

@@ -33,6 +33,12 @@ for (const form of document.querySelectorAll('.waitlist')) {
     if (scroll) note.scrollIntoView({ block: 'nearest' });
   };
   const reject = () => email.setAttribute('aria-invalid', 'true');
+  email.addEventListener('input', () => {
+    if (!email.validity.valid || note.dataset.state !== 'error') return;
+    note.textContent = '';
+    delete note.dataset.state;
+    email.removeAttribute('aria-invalid');
+  });
   if (params.get('joined') === '1') show("You're on the list! We'll email you as we build her.", true);
   if (params.get('error') === 'email') {
     show(BAD, false);
