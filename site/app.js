@@ -17,6 +17,7 @@ const release = (slot) => {
   nokia.setAttribute('aria-pressed', 'false');
 };
 
+const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
@@ -33,7 +34,13 @@ for (const form of document.querySelectorAll('.waitlist')) {
     if (scroll) note.scrollIntoView({ block: 'nearest' });
   };
   const reject = () => email.setAttribute('aria-invalid', 'true');
-  if (params.get('joined') === '1') show("You're on the list! We'll email you as we build her.", true);
+  email.addEventListener('input', () => {
+    if (!email.validity.valid || note.dataset.state !== 'error') return;
+    note.textContent = '';
+    delete note.dataset.state;
+    email.removeAttribute('aria-invalid');
+  });
+  if (params.get('joined') === '1') show(JOINED_NOTE, true);
   if (params.get('error') === 'email') {
     show(BAD, false);
     reject();
@@ -62,7 +69,9 @@ for (const form of document.querySelectorAll('.waitlist')) {
         const trapped = Boolean(form.website.value);
         form.reset();
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
-        show(data.message || "You're on the list! We'll email you as we build her.", true, true);
+        show(JOINED_NOTE, true, true);
+        pulse(nokia, 'hop', 'hop');
+        cheer();
       } else {
         show(data.error || "Oops, that one's on us. Your email didn't save, so try again in a minute?", false, true);
         if (res.status === 400) {
@@ -268,14 +277,16 @@ let model = null;
 let pout = false;
 let held = 0;
 let awake = false;
+let glad = false;
 let wake = () => {};
 const feel = () => {
-  const word = awake ? 'awake' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
+  const word = awake ? 'awake' : glad ? 'glad' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
   mood.textContent = word;
   bubble.dataset.mood = word;
 };
 const mark = (name, on) => {
   awake = false;
+  glad = false;
   flags[name] = on;
   if (name === 'down' && !on) {
     pout = false;
@@ -288,6 +299,11 @@ const mark = (name, on) => {
 const calm = () => {
   mark('down', false);
   mark('hover', false);
+};
+const cheer = () => {
+  glad = true;
+  feel();
+  pulse(bubble, 'poked', 'poke');
 };
 const pressing = (e) => e.key === 'Enter' || e.key === ' ';
 const tell = (name) => bubble.dispatchEvent(new CustomEvent(name, { bubbles: true }));

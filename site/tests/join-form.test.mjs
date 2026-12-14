@@ -5,14 +5,14 @@ import { html, js } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
-const THANKS = "You're on the list! We'll email you as we build her.";
+const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
 const form = (name, trapped = false) => {
   const note = node({ textContent: '' });
   const button = node();
-  const f = node({ name, email: { validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }, website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
+  const f = node({ name, email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
   return Object.assign(f, { note, button });
 };
 const one = (options = {}) => {

@@ -16,7 +16,7 @@ test('on a phone the matterhorn and the time capsule sit either side of Belfy, m
   for (const rem of [20, 23.4, 30, 47.9]) {
     assert.equal(declaredAt('.capsule', rem).display, 'contents', `${rem}rem: the matterhorn and the capsule join Belfy's row`);
     assert.equal(declaredAt('.nokia', rem).display, 'grid', `${rem}rem: the Nokia is a button on a phone`);
-    assert.equal(declaredAt('.nokia', rem).position, 'static');
+    assert.equal(declaredAt('.nokia', rem).position, 'relative', 'in the row, not lifted out: relative only so the hint label can sit on it');
     assert.equal(declaredAt('.mountain', rem).position, 'static', `${rem}rem: the matterhorn is in the row, so no toy can ever sit over a button`);
     assert.equal(declaredAt('.mountain', rem)['grid-area'], '3 / 1');
     assert.equal(declaredAt('.nokia', rem)['grid-area'], '3 / 3');
