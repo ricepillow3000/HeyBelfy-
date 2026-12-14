@@ -73,32 +73,95 @@ _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
 
-def path_distance_map(goal, boxes):
-    """Shortest walking distance from every grid point to the nest, going around boxes. Reward only.
-    A cell counts as free if she can legally stand within half a cell of it, so a passage she fits through is never lost between cells."""
+def _clear(p, q, boxes):
+    """Can her center slide from p to q without touching a wall or box, hugging at most one rounded box corner."""
+    d, r = q - p, RADIUS - TOUCH
+    boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
+    corners = boxes[:, [[0, 1], [0, 3], [2, 1], [2, 3]]]
+    t = np.clip(((corners - p[..., None, None, :]) * d[..., None, None, :]).sum(-1) / np.maximum((d * d).sum(-1), 1e-18)[..., None, None], 0, 1)
+    near = np.linalg.norm(p[..., None, None, :] + t[..., None] * d[..., None, None, :] - corners, axis=-1)
+    clip = near < r
+    s = np.where(clip, RADIUS - near, 0).max((-2, -1), initial=0)
+    ok = clip.sum((-2, -1)) <= 1
+    ok &= (clip | (near >= r + s[..., None, None])).all((-2, -1))
+    wall = (r + s)[..., None]
+    ok &= ((p >= wall) & (p <= ROOM - wall) & (q >= wall) & (q <= ROOM - wall)).all(-1)
+    for k, (x0, y0, x1, y1) in enumerate(boxes):
+        e = (r + np.where(clip[..., k, :].any(-1), 0, s))[..., None]
+        for lo, hi in ((np.array([x0, y0]) - e * [1, 0], np.array([x1, y1]) + e * [1, 0]), (np.array([x0, y0]) - e * [0, 1], np.array([x1, y1]) + e * [0, 1])):
+            with np.errstate(divide="ignore", invalid="ignore"):
+                t0, t1 = (lo - p) / d, (hi - p) / d
+            inside = (p >= lo) & (p <= hi)
+            tin = np.where(d == 0, np.where(inside, -np.inf, np.inf), np.minimum(t0, t1)).max(-1)
+            tout = np.where(d == 0, np.where(inside, np.inf, -np.inf), np.maximum(t0, t1)).min(-1)
+            ok &= np.maximum(tin, 0) > np.minimum(tout, 1)
+    return ok
+
+
+def _cell_reps(boxes):
+    """For every grid cell, the candidate crossing point in its square nearest its middle that she can stand on."""
+    h, n = _STEP / 2, len(GRID)
+    xs = np.concatenate([GRID - h, GRID + h, [RADIUS, ROOM - RADIUS], boxes[:, 0] - RADIUS, boxes[:, 2] + RADIUS])
+    ys = np.concatenate([GRID - h, GRID + h, [RADIUS, ROOM - RADIUS], boxes[:, 1] - RADIUS, boxes[:, 3] + RADIUS])
+    cs = boxes[:, [[0, 1], [0, 3], [2, 1], [2, 3]]].reshape(-1, 2)
     gx, gy = np.meshgrid(GRID, GRID, indexing="ij")
-    free = np.zeros_like(gx, dtype=bool)
-    for ox in np.linspace(-_STEP / 2, _STEP / 2, 11):
-        for oy in np.linspace(-_STEP / 2, _STEP / 2, 11):
-            free |= legal_points(gx + ox, gy + oy, boxes)
-    d = np.where(free & (np.hypot(gx - goal[0], gy - goal[1]) < 2 * _STEP),
-                 np.hypot(gx - goal[0], gy - goal[1]), np.inf)
+    pts = [np.stack([a.ravel(), b.ravel()], -1) for a, b in (np.meshgrid(xs, ys), (gx, gy))]
+    for k, lines in enumerate((xs, ys)):
+        off2 = RADIUS ** 2 - (lines[:, None] - cs[:, k]) ** 2
+        hit = off2 > -1e-12
+        for sign in (-1, 1):
+            p = np.empty((hit.sum(), 2))
+            p[:, k] = np.broadcast_to(lines[:, None], off2.shape)[hit]
+            p[:, 1 - k] = (cs[:, 1 - k] + sign * np.sqrt(np.maximum(off2, 0)))[hit]
+            pts.append(p)
+    a, b = np.triu_indices(len(cs), 1)
+    mid, gap = (cs[a] + cs[b]) / 2, cs[b] - cs[a]
+    dist = np.hypot(gap[:, 0], gap[:, 1])
+    ok = (dist > 0) & (dist <= 2 * RADIUS)
+    arm = np.sqrt(np.maximum(RADIUS ** 2 - (dist / 2) ** 2, 0)) / np.where(ok, dist, 1)
+    for sign in (-1, 1):
+        pts.append((mid + sign * arm[:, None] * gap[:, ::-1] * [-1, 1])[ok])
+    pts = np.concatenate(pts)
+    pts = pts[legal_points(pts[:, 0], pts[:, 1], boxes)]
+    i0, j0 = np.rint(pts[:, 0] / _STEP).astype(int), np.rint(pts[:, 1] / _STEP).astype(int)
+    cell, src = [], []
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = i0 + di, j0 + dj
+            inside = (i >= 0) & (i < n) & (j >= 0) & (j < n)
+            i, j = np.clip(i, 0, n - 1), np.clip(j, 0, n - 1)
+            inside &= (np.abs(pts[:, 0] - GRID[i]) <= h + 1e-9) & (np.abs(pts[:, 1] - GRID[j]) <= h + 1e-9)
+            cell.append((i * n + j)[inside])
+            src.append(np.flatnonzero(inside))
+    cell, src = np.concatenate(cell), np.concatenate(src)
+    away = np.hypot(pts[src, 0] - gx.ravel()[cell], pts[src, 1] - gy.ravel()[cell])
+    best = np.full(n * n, np.inf)
+    np.minimum.at(best, cell, away)
+    rep = np.stack([gx.ravel(), gy.ravel()], -1)
+    win = away == best[cell]
+    rep[cell[win]] = pts[src[win]]
+    return rep.reshape(n, n, 2), (best < np.inf).reshape(n, n)
+
+
+def path_distance_map(goal, boxes):
+    """Walking distance from every grid cell to the nest around boxes, for the reward only. Returns (distances, spots). It can read a few mm short at rounded corners."""
+    boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
+    rep, free = _cell_reps(boxes)
     n = len(GRID)
+    to_goal = np.hypot(*(rep - goal).transpose(2, 0, 1))
+    d = np.where(free & (to_goal < 2 * _STEP) & _clear(rep, np.asarray(goal, dtype=float), boxes), to_goal, np.inf)
+    links = []
+    for di, dj in _MOVES:
+        src = (slice(max(-di, 0), n - max(di, 0)), slice(max(-dj, 0), n - max(dj, 0)))
+        dst = (slice(max(di, 0), n - max(-di, 0)), slice(max(dj, 0), n - max(-dj, 0)))
+        step = np.hypot(*(rep[dst] - rep[src]).transpose(2, 0, 1))
+        links.append((src, dst, np.where(free[src] & free[dst] & _clear(rep[src], rep[dst], boxes), step, np.inf)))
     while True:
         new = d.copy()
-        for di, dj in _MOVES:
-            src_i = slice(max(-di, 0), n - max(di, 0))
-            dst_i = slice(max(di, 0), n - max(-di, 0))
-            src_j = slice(max(-dj, 0), n - max(dj, 0))
-            dst_j = slice(max(dj, 0), n - max(-dj, 0))
-            cand = d[src_i, src_j] + _STEP * np.hypot(di, dj)
-            if abs(di) == 2 or abs(dj) == 2:
-                hi, hj = di // 2 if abs(di) == 2 else 0, dj // 2 if abs(dj) == 2 else 0
-                ok = np.roll(free, (hi, hj), (0, 1)) & np.roll(free, (di - hi, dj - hj), (0, 1))
-                cand = np.where(ok[dst_i, dst_j], cand, np.inf)
-            new[dst_i, dst_j] = np.minimum(new[dst_i, dst_j], np.where(free[dst_i, dst_j], cand, np.inf))
+        for src, dst, cost in links:
+            new[dst] = np.minimum(new[dst], d[src] + cost)
         if np.array_equal(new, d):
-            return d
+            return d, rep
         d = new
 
 
@@ -134,11 +197,10 @@ class BlankRoomEnv(gym.Env):
             return straight
         i0 = int(np.clip(np.floor(self.pos[0] / _STEP), 0, len(GRID) - 2))
         j0 = int(np.clip(np.floor(self.pos[1] / _STEP), 0, len(GRID) - 2))
-        best = np.inf
-        for i in range(max(i0 - 1, 0), min(i0 + 3, len(GRID))):
-            for j in range(max(j0 - 1, 0), min(j0 + 3, len(GRID))):
-                if np.isfinite(self._dmap[i, j]):
-                    best = min(best, self._dmap[i, j] + np.hypot(self.pos[0] - GRID[i], self.pos[1] - GRID[j]))
+        d, rep = (a[max(i0 - 1, 0):i0 + 3, max(j0 - 1, 0):j0 + 3].reshape(-1, *a.shape[2:]) for a in self._dmap)
+        near = np.isfinite(d)
+        near[near] = _clear(self.pos, rep[near], self.boxes)
+        best = (d[near] + np.hypot(*(rep[near] - self.pos).T)).min(initial=np.inf)
         return max(best, straight) if np.isfinite(best) else straight
 
     def _clearance(self):

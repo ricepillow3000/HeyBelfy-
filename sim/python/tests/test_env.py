@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from gymnasium.utils.env_checker import check_env
 
 from belfy_env import BlankRoomEnv, FEELER_RANGE, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
@@ -313,3 +314,37 @@ def test_a_gap_too_narrow_for_her_is_not_a_shortcut_in_the_path_distance():
     env.goal, env.pos = np.array([3.3, 2.0]), np.array([1.0, 2.0])
     env._dmap = path_distance_map(env.goal, env.boxes)
     assert env._goal_distance() > 3.0, f"a 0.25 m gap is too tight for her but the path distance was {env._goal_distance():.2f} m (straight through is 2.3)"
+
+
+def path_env(boxes, goal):
+    from belfy_env import path_distance_map
+    env = BlankRoomEnv(path_progress=True)
+    env.reset(seed=0)
+    env.boxes, env.goal = np.array(boxes), np.array(goal)
+    env._dmap = path_distance_map(env.goal, env.boxes)
+    return env
+
+
+def test_a_corner_gap_too_narrow_for_her_is_not_a_diagonal_shortcut():
+    env = path_env([[1, 1, 1.6, 1.6], [1.805, 1.805, 2.405, 2.405]], [2.6, 1])
+    env.pos = np.array([1.2, 2.6])
+    assert env._goal_distance() >= 2.8, f"the corner gap is 0.29 m, she is 0.30 m wide, but the path distance was {env._goal_distance():.2f} m (the real walk is about 2.89)"
+
+
+def test_path_distance_has_no_jump_inside_a_thin_lane_between_two_boxes():
+    env = path_env([[1.0, 0.93, 1.7, 1.5315], [1.0, 1.8335, 1.7, 2.44]], [3.3, 1.6825])
+    xs = np.arange(1.02, 1.681, 0.01)
+    dists = []
+    for x in xs:
+        env.pos = np.array([x, 1.6825])
+        dists.append(env._goal_distance())
+    assert np.abs(np.diff(dists)).max() <= 0.05, f"a 0.01 m step moved the path distance by {np.abs(np.diff(dists)).max():.2f} m"
+    assert all(d >= 3.3 - x - 1e-9 for x, d in zip(xs, dists)), "the path distance can never be shorter than the straight line"
+
+
+@pytest.mark.parametrize("gap", [0.2899, 0.2956, 0.2991])
+def test_no_corner_gap_under_her_width_is_a_shortcut(gap):
+    o = gap / np.sqrt(2)
+    env = path_env([[1, 1, 1.6, 1.6], [1.6 + o, 1.6 + o, 2.2 + o, 2.2 + o]], [2.6, 1])
+    env.pos = np.array([1.2, 2.6])
+    assert env._goal_distance() >= 2.8, f"a {gap} m corner gap is under her 0.30 m width but the path distance was {env._goal_distance():.2f} m"
