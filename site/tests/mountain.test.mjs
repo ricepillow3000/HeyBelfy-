@@ -51,7 +51,6 @@ test('reduced motion still shows the end states: the flag is there once planted,
 });
 
 const mountainBoot = (extra = {}) => {
-  const sticker = node({ hidden: true });
   const style = {};
   const mountain = node({
     moved: false,
@@ -68,31 +67,28 @@ const mountainBoot = (extra = {}) => {
   });
   const attrs = {};
   mountain.setAttribute = (k, v) => { attrs[k] = String(v); };
-  const env = boot({ pieces: { '.mountain': mountain, '.word-note': sticker } });
-  return { env, mountain, sticker, style, attrs };
+  const env = boot({ pieces: { '.mountain': mountain } });
+  return { env, mountain, style, attrs };
 };
 
-test('pressing the mountain plants the flag and shows the sticker; planting is one way, so pressing again leaves it, and nothing is saved', () => {
+test('pressing the mountain plants the flag; planting is one way, so pressing again leaves it, and nothing is saved', () => {
   const m = mountainBoot();
   m.mountain.fire('click');
   assert.equal(m.mountain.classList.contains('planted'), true);
   assert.equal(m.attrs['aria-pressed'], 'true');
-  assert.equal(m.sticker.hidden, false);
   assert.deepEqual(m.env.storage, {});
-  m.sticker.hidden = true;
   m.mountain.fire('click');
   assert.equal(m.mountain.classList.contains('planted'), true, 'a found flag stays up');
   assert.equal(m.attrs['aria-pressed'], 'true');
 });
 
-test('a click that ends a drag plants nothing, and typing the word plants the flag too', () => {
+test('a click that ends a drag plants nothing, and typing the word plants nothing either', () => {
   const m = mountainBoot({ moved: true });
   m.mountain.fire('click');
   assert.equal(m.mountain.classList.contains('planted'), false);
   const t = mountainBoot();
   for (const key of 'matterhorn') t.env.windowEvents.keydown[0]({ key, target: {} });
-  assert.equal(t.mountain.classList.contains('planted'), true);
-  assert.equal(t.sticker.hidden, false);
+  assert.equal(t.mountain.classList.contains('planted'), false);
 });
 
 test('arrow keys move it, one step at a time, and never off the desk or the screen', () => {
@@ -179,7 +175,7 @@ const desk = (blockers) => {
     removeEventListener() {},
   });
   mountain.setAttribute = () => {};
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy': blockers } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy': blockers } });
   return { mountain, style, env };
 };
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
@@ -202,8 +198,8 @@ test('the matterhorn can be dropped on empty desk, and never on a window, the ti
   assert.equal(jump.style['--dx'] ?? '0px', '0px', 'a jump straight on top of text is refused and it stays where it was');
 });
 
-test('the matterhorn never lands on the Nokia, its bubble or the sticker, and slides along them instead of sticking', () => {
-  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note, .px-seal, .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia, its bubble and the sticker');
+test('the matterhorn never lands on the Nokia or its bubble, and slides along them instead of sticking', () => {
+  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia and its bubble');
   const wall = desk([rect(300, 0, 500, 150)]);
   drag(wall, [380, 120]);
   assert.equal(wall.style['--dx'], '240px', 'it slides sideways past the thing it would land on');
@@ -221,9 +217,4 @@ test('the arrow keys stop at text too', () => {
   const open = desk([rect(900, 0, 990, 800)]);
   open.mountain.fire('keydown', { key: 'ArrowRight', preventDefault() {} });
   assert.equal(open.style['--dx'], '16px');
-});
-
-test('the word sticker never floats over the page', () => {
-  const sticker = declared('.word-note');
-  assert.notEqual(sticker.position, 'fixed', 'the planted sticker never floats over the page');
 });

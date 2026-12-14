@@ -224,9 +224,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .nokia-note:not([data-open]){width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .nokia-note{position:absolute;right:calc(var(--mx) + 3.5rem);top:var(--my);display:block;width:max-content;white-space:nowrap;margin:0;padding:.3rem .35rem;border:2px dotted var(--edge);background:var(--white);color:var(--ink);font-family:var(--mono);font-size:1rem;font-weight:500;line-height:round(1.3em,1px);text-align:left;box-shadow:var(--bevel)}
 .nokia-note[data-open]{width:11rem;white-space:normal}
-.word-note{position:absolute;left:calc(var(--mx) + 6.75rem);top:var(--my);z-index:5;display:flex;align-items:center;gap:.4rem;width:9rem;padding:.45rem .5rem;color:var(--ink);background:var(--pink);font-size:.875rem;font-weight:600;line-height:round(1.25em,1px);rotate:-3deg}
-.word-note[hidden]{display:none}
-.word-note button{--px:0;flex:none;width:2.75rem}
 .gifs{display:none}
 .gifs .gif{position:absolute;display:block;width:4.25rem;padding:3px;border:0;background:var(--icy);box-shadow:var(--btn);rotate:var(--r,0deg);translate:var(--dx,0) var(--dy,0);touch-action:none;cursor:grab;user-select:none}
 .gifs .gif.lifted{z-index:5;cursor:grabbing}
@@ -350,7 +347,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .letter{font-size:1rem;line-height:round(1.5em,1px)}
   .letter p{margin-bottom:var(--s2)}
   .win-founder .window-body{padding-inline:var(--s3)}
-  .word-note{position:static;grid-area:4 / 1 / 5 / 4;margin-top:var(--s3);width:10.5rem}
   .stage{grid-area:3 / 2;width:7.5rem;row-gap:0;grid-template-columns:none}
   .win-logo{width:7.25rem}
   .hero .privacy{padding-inline:2.5rem}
@@ -364,7 +360,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .start-menu a{flex-direction:column;justify-content:center;gap:.125rem;padding-inline:.125rem;font-size:.875rem;line-height:round(1.15em,1px);text-align:center}
   .tile-body{--pad:var(--s4);gap:var(--s2)}
   .try{padding:var(--s2) var(--s3);gap:var(--s2)}
-  .signature .aside{font-size:.875rem}
   .tile-cheer .place{margin-bottom:calc(var(--pad) * -1 - 2.75rem)}
 }
 @media (min-width:22rem) and (max-width:47.99rem){
@@ -372,7 +367,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .toy-ball{display:block;position:static;grid-area:3 / 1;justify-self:end;align-self:end;margin:0 -.625rem .375rem 0}
 }
 @media (max-width:79.99rem){
-  .capsule:has(.word-note:not([hidden])) .nokia-note{display:none}
 }
 @media (min-width:48rem){
   :root{--section:3rem;--nav:5rem;--bar:5.5rem}
@@ -418,7 +412,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .capsule{--mx:var(--gutter)}
 }
 @media (min-width:64rem) and (max-width:79.99rem){
-  .word-note{left:var(--mx);top:calc(var(--my) + 5.5rem);flex-direction:column;align-items:flex-start;width:6.25rem}
   .nokia-note{right:var(--gutter);top:calc(var(--my) + 5.5rem)}
   .nokia-note[data-open]{width:18rem}
 }
@@ -460,7 +453,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .capsule{--mx:calc(50% - var(--belfy) / 2 - 7.5rem);--my:calc(var(--belfy) - 5rem)}
   .nokia-note{right:auto;left:calc(100% - var(--mx) - 5rem);top:auto;bottom:calc(100% - var(--my) + .25rem)}
   .nokia-note[data-open]{width:min(18rem,calc(50vw - var(--belfy) * .78 - 1rem))}
-  .word-note{left:calc(var(--mx) - 4rem);top:auto;bottom:calc(100% - var(--my) + .25rem)}
   .toy{display:block}
   .seal-l{left:calc(var(--mx) - 3.5rem);bottom:.25rem}
   .toy-folder{left:calc(var(--mx) - 9.5rem);bottom:6rem}

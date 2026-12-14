@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
 test('on a tablet the two props stand in the side margins level with the globe: the matterhorn at the left, the Nokia at the right, nothing below the hero', () => {
@@ -30,12 +29,4 @@ test('the time capsule note stays on one line beside the Nokia and does not shri
   assert.equal(note.padding, '.3rem .35rem');
   assert.equal(declared('.nokia-note')['font-size'], '1rem', 'the mono is the allowed 16px');
   assert.equal(declaredAt('.nokia-note', 48).right, 'calc(var(--mx) + 3.5rem)', 'it sits beside the Nokia, not under it');
-});
-
-test('the word sticker takes the place of the note on a tablet while it is open, so the two never overlap', () => {
-  assert.match(css, /@media \(max-width:79\.99rem\)\{\s*\.capsule:has\(\.word-note:not\(\[hidden\]\)\) \.nokia-note\{display:none\}/);
-});
-
-test('the sticker is 144px at most', () => {
-  assert.equal(declaredAt('.word-note', 48).width, '9rem');
 });

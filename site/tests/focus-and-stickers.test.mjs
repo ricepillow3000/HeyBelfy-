@@ -45,30 +45,19 @@ test('the bubble ring is an ink 3px line outside a white band and the round indi
 
 const REMS = [20, 23.4, 30, 48, 64, 80, 90, 120];
 
-test('the matterhorn and its word sticker are placed from the same two numbers at every width, the sticker beside or under the mountain, never on it', () => {
+test('the matterhorn is placed from the same two numbers at every width', () => {
   for (const rem of REMS) {
     const hill = declaredAt('.mountain', rem);
-    const note = declaredAt('.word-note', rem);
     assert.equal(hill.left, 'var(--mx)', `mountain left at ${rem}rem`);
     assert.equal(hill.top, 'var(--my)', `mountain top at ${rem}rem`);
     const holder = declaredAt('.capsule', rem);
     assert.match(holder['--mx'] ?? '', /\S/, `a place for it at ${rem}rem`);
     assert.match(holder['--my'] ?? '', /\S/);
-    if (rem >= 80) {
-      assert.deepEqual([note.left, note.top, note.bottom], ['calc(var(--mx) - 4rem)', 'auto', 'calc(100% - var(--my) + .25rem)'], 'on a laptop the sticker stands right above the mountain, lined up with its right edge so it stays clear of Belfy');
-      continue;
-    }
-    const across = note.left === 'var(--mx)' ? 0 : parseFloat(note.left.match(/^calc\(var\(--mx\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
-    const down = note.top === 'var(--my)' ? 0 : parseFloat(note.top.match(/^calc\(var\(--my\) \+ ([\d.]+)rem\)$/)?.[1] ?? NaN);
-    assert.ok(!Number.isNaN(across) && !Number.isNaN(down), `the sticker is placed from --mx and --my at ${rem}rem: ${note.left} ${note.top}`);
-    assert.ok(across >= 5.1 || down >= 5.1, `the sticker clears the mountain button (5rem wide, 5rem tall) at ${rem}rem`);
   }
 });
 
-test('the sticker is narrow enough to sit beside the headline column on a laptop and wraps inside the band on a phone', () => {
-  assert.ok(parseFloat(declared('.word-note').width) <= 11);
-  assert.ok(parseFloat(declaredAt('.word-note', 90).width) * 16 <= 150, 'it fits outside the tile on a 1280px screen');
-  assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'phones set the matterhorn beside Belfy and its sticker under her');
+test('phones set the matterhorn beside Belfy, drop the Nokia note and tuck the time capsule in the row under the form', () => {
+  assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'phones set the matterhorn beside Belfy');
   assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'phones drop the note beside the time capsule, so nothing lands on the headline');
   const nokia = declaredAt('.nokia', 23.4);
   assert.deepEqual([nokia.display, nokia.position], ['grid', 'static'], 'the time capsule is in the row under the form on a phone: it can never cover a button');
@@ -85,12 +74,4 @@ test('every desk piece is placed in the margins or in the band at the end of the
     }
   }
   assert.match(html, /<header class="nav"/);
-});
-
-test('on a phone the planted sticker drops into its own row under Belfy, centred, so it never lands on the headline or a pill', () => {
-  const note = declaredAt('.word-note', 23.4);
-  assert.equal(note.position, 'static');
-  assert.equal(note['grid-area'], '4 / 1 / 5 / 4');
-  assert.equal(note.width, '10.5rem');
-  assert.ok(10.5 * 16 <= 360 - 2 * 20, 'it fits inside the hero padding on the narrowest phone');
 });

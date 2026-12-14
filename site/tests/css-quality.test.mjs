@@ -54,7 +54,7 @@ test('the Win98 raised edge is one custom property and the sunk edge another, wr
 
 test('every piece that starts hidden in the html still hides when its css gives it a display, and nothing opens on its own', () => {
   const starts = [...html.matchAll(/<[a-z0-9]+\b[^>]*\shidden(?=[\s>])[^>]*>/g)].map((m) => m[0]);
-  assert.ok(starts.length >= 5, `${starts.length} hidden pieces looked at`);
+  assert.ok(starts.length >= 4, `${starts.length} hidden pieces looked at`);
   let checked = 0;
   for (const tag of starts) {
     const classes = (tag.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);

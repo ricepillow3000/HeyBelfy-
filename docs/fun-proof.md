@@ -19,7 +19,7 @@ The real mouse, in Chrome with a real graphics chip (Intel Arc, no screen shown)
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
 | belfy | move the mouse onto her | 46 | 52.2 |
-| mountain | click the matterhorn: the flag and the sticker show | 23.5 | 29.2 |
+| mountain | click the matterhorn: the flag shows | 23.5 | 29.2 |
 | toy-ball | click the ball: it hops | 36.2 | 94.8 |
 | toy-folder | click the folder: it hops | 29.2 | 47.3 |
 | toy-bin | click the bin: it wobbles | 23.9 | 43 |
@@ -42,7 +42,7 @@ Real touch events, same method. dpr 2 is a sharp phone screen (2 dots for every 
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
 | belfy | tap her | 63.9 | 66.4 |
-| mountain | tap the matterhorn: the flag and the sticker show | 18.9 | 28.3 |
+| mountain | tap the matterhorn: the flag shows | 18.9 | 28.3 |
 | ring-alarm | tap ring the alarm: the clock flashes pink and the bubbles pop | 42.9 | 48.1 |
 | pillow | tap the pillow: the dent shows | 10.4 | 26.7 |
 | blanket | tap the blanket: it ruffles | 10.4 | 13.7 |
@@ -97,7 +97,7 @@ The test floor row is my own plain canvas that paints inside the press handler. 
 - The phone gate is 375x812 with dpr 2, because that is where my test browser is steadiest (the plain test floor canvas swings up to 154.1 ms at dpr 3 and 136.9 ms at dpr 2, so even dpr 2 has an odd slow tap now and then). dpr 3 numbers stay in the report as info only and are marked "needs a real phone". This is not a looser limit: the limit is still 100 ms and every phone row at dpr 2 must be under it.
 - The pieces drawn in Rive (only the big Belfy now)
 - Belfy waves her fin and blinks, so I only watch her eye area. Since she now rests after 2.5 seconds, I wait until her eyes have been still for 0.9 seconds, then poke. That is how a visitor usually finds her. I only read the pixels of the eye area, because reading her whole picture every frame slowed the page I was timing.
-- The plain page pieces (the matterhorn, ring the alarm, my profile song, the taskbar start button, a check-in answer, the pixel cat) are not canvases, so there are no pixels to read. For these I start the clock at the click and stop at the frame after the first animation frame in which the page itself shows the change (the sticker is visible, the clock flashes pink, a reel has turned, the start menu is open, the reply shows, the cat has lifted). The frame after is there so the number is an upper one like the pixel rows.
+- The plain page pieces (the matterhorn, ring the alarm, my profile song, the taskbar start button, a check-in answer, the pixel cat) are not canvases, so there are no pixels to read. For these I start the clock at the click and stop at the frame after the first animation frame in which the page itself shows the change (the flag is up, the clock flashes pink, a reel has turned, the start menu is open, the reply shows, the cat has lifted). The frame after is there so the number is an upper one like the pixel rows.
 - The clock starts at the event the page listens for. The ball: when you let go. The clipping: the first sideways move that starts a pull. Belfy: the mouse moving onto her (laptop), or the touch (phone). Every other row: the click, which comes when you let go.
 - Browsers: Chrome 158.0.8127.109 with ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) Direct3D11); and the bundled test browser (version 141.0.7390.37) with software graphics (SwiftShader), SwiftShader driver) for the slow check.
 - Other programs were running on this machine at the same time, so numbers wobble a little. The script and the raw numbers are not in the repo.
@@ -164,7 +164,7 @@ Counted on the real page with the animated desk on, only things you can see.
 
 What the rows are: toys are the ball, the folder, the bin, the floppy and the old computer, pixel pictures that hop, wobble or blink (laptop only, 80rem wide or more); clippings are the four taped seal photos (three different pictures, so three rows); props are the pixel cat by John's note and the hopping pixel pieces on the hero desk (all hop when you press them); the mountain is the matterhorn; the time capsule is the Nokia phone; belfy is the big Belfy in her bubble, and the pixel Belfy in the cards counts with the demos: the demos are ring the alarm, the pillow, the blanket, the plant, the door and the pixel Belfy. The laptop numbers are for a screen 64rem wide or more for the clippings. The time capsule is on every screen.
 
-Also clickable, not counted above: the speaker button, the start menu, the little square buttons in the window bars (they click) and the sticker's close button. The four seal photos and the matterhorn can be dragged on a laptop; the photos can be dragged on a phone too.
+Also clickable, not counted above: the speaker button, the start menu and the little square buttons in the window bars (they click). The four seal photos and the matterhorn can be dragged on a laptop; the photos can be dragged on a phone too.
 
 ## Sound on and off
 I counted the sounds the page really starts (tones and noise bursts) while poking 8 things (measured when the ball toy was still on the page): the ball, a clipping pull, Belfy, the matterhorn, the time capsule, ring the alarm, my profile song and the taskbar start button. I pressed the speaker button in the tray to turn it off.

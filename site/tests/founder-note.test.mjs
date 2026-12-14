@@ -27,7 +27,7 @@ test('the bottom of the window: John\'s round avatar, "john, founder" with his G
   assert.match(css, /\.founder-photo\{[^}]*width:3rem;height:3rem;border-radius:50%/, 'a small round avatar');
   assert.match(note, /<a class="founder" href="https:\/\/github\.com\/ricepillow3000" target="_blank" rel="noopener" aria-label="john, founder, on GitHub \(opens in a new tab\)">/);
   assert.match(note, /<strong>john, founder<\/strong>/);
-  assert.match(note, /<p class="signature">john <span class="aside">\(current favorite word: matterhorn\)<\/span><\/p>/);
+  assert.match(note, /<p class="signature">john<\/p>/);
   assert.match(css, /\.signature\{[^}]*font-family:var\(--mono\)/, 'the signature is in Geist Mono');
   assert.ok(note.indexOf('class="letter"') < note.indexOf('class="byline"'), 'the byline is at the bottom');
   const size = statSync(new URL('../img/john.jpg', import.meta.url)).size;
@@ -47,10 +47,7 @@ test('the letter reads in dark ink at a firm weight, never thin or grey', () => 
   assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--ink)', 'the dark ink colour');
 });
 
-test('on a phone the aside of the signature sits on its own line, with John\'s words untouched, and the footnote line wraps in balanced lines', async () => {
-  const { declaredAt } = await import('./css.mjs');
-  const aside = declaredAt('.signature .aside', 23.4);
-  assert.deepEqual([aside.display, aside['font-size'], aside['white-space']], [undefined, '.875rem', undefined], 'the aside stays inline with john, in 14px mono, never smaller');
+test('the footnote line wraps in balanced lines, signature included', () => {
   assert.match(css, /\.lede,\.caption,\.privacy,\.signature,\.foot p\{text-wrap:balance\}/);
 });
 

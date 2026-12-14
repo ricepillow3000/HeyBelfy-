@@ -23,7 +23,6 @@ test('B1: one class name, one meaning: every class app.js pulses only animates a
 });
 
 const secretsBoot = ({ storage = {}, moved = false } = {}) => {
-  const sticker = node({ hidden: true });
   const style = {};
   const attrs = {};
   const mountain = node({
@@ -36,8 +35,8 @@ const secretsBoot = ({ storage = {}, moved = false } = {}) => {
     removeEventListener() {},
   });
   mountain.setAttribute = (k, v) => { attrs[k] = String(v); };
-  const env = boot({ storage, pieces: { '.mountain': mountain, '.word-note': sticker } });
-  return { env, mountain, sticker, attrs };
+  const env = boot({ storage, pieces: { '.mountain': mountain } });
+  return { env, mountain, attrs };
 };
 test('B3: Enter and Space on the mountain always act, even right after a mouse drag, and a drag never leaks into the next press', () => {
   const k = secretsBoot({ moved: true });
@@ -79,15 +78,6 @@ test('G1: the page decides a join was trapped from the hidden field, so a trappe
   await flush();
   assert.ok(real.storage['heybelfy-joined']);
   assert.doesNotMatch(js, /\.ignored/, 'the page never reads a flag from the reply');
-});
-
-test('M45: the little word sticker closes when its button is pressed and not when anything else in it is', () => {
-  const m = secretsBoot();
-  m.sticker.hidden = false;
-  m.sticker.fire('click', { target: { closest: () => null } });
-  assert.equal(m.sticker.hidden, false);
-  m.sticker.fire('click', { target: { closest: (s) => (s === 'button' ? {} : null) } });
-  assert.equal(m.sticker.hidden, true);
 });
 
 test('M61: the ringing clock flashes once and not more', () => {

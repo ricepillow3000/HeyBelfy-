@@ -63,20 +63,6 @@ test('after the note closes the label goes back to press me: time capsule, joine
   }
 });
 
-test('a Nokia press while the matterhorn sticker hides the note never writes the label: close the sticker and the label is back', () => {
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
-  const env = boot({ storage: { [KEY]: joinedAt(21, 0).iso }, pieces: { '.nokia': phone, '.nokia-note': note, '.word-note': sticker, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note && !sticker.hidden ? { display: 'none' } : { display: 'block', position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  for (const key of 'matterhorn') env.windowEvents.keydown.forEach((fn) => fn({ key, target: { closest: () => null } }));
-  assert.equal(sticker.hidden, false);
-  phone.fire('click');
-  assert.match(slot.textContent, /at 9:00 PM$/);
-  sticker.fire('click', { target: { closest: () => true } });
-  assert.equal(note.textContent, LABEL);
-});
-
 test('before joining, or with bad or blocked storage, the phone gives the join line', () => {
   assert.equal(press(setup()), BEFORE);
   assert.equal(press(setup({ storage: { [KEY]: 'not a date' } })), BEFORE);
@@ -184,32 +170,6 @@ test('from 64rem the two props stand in the side gutters at Belfy height, 2rem i
   }
 });
 
-test('on a phone the matterhorn note goes into the same one message slot as the Nokia note: the last tap wins, a second tap clears it, and a join message gives way to either', () => {
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const mountain = node();
-  const span = node({ textContent: "john's favorite word right now: matterhorn" });
-  const sticker = node({ hidden: true, querySelector: () => span });
-  const pressed = [];
-  phone.setAttribute = (k, v) => pressed.push(['nokia', k, v]);
-  mountain.setAttribute = (k, v) => pressed.push(['matter', k, v]);
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '.mountain': mountain, '.word-note': sticker, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  mountain.fire('click', { detail: 1 });
-  assert.deepEqual([slot.textContent, slot.dataset.state, slot.dataset.from, sticker.hidden], [span.textContent, 'capsule', 'matter', true], 'the sticker itself stays hidden on a phone');
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.from], [BEFORE, 'nokia'], 'the last tap wins');
-  mountain.fire('click', { detail: 1 });
-  mountain.fire('click', { detail: 1 });
-  assert.deepEqual([slot.textContent, slot.dataset.state], ['', undefined], 'a second tap on the same one clears it');
-  slot.dataset.state = 'ok';
-  slot.textContent = 'You are on the list';
-  mountain.fire('click', { detail: 1 });
-  assert.deepEqual([slot.textContent, slot.dataset.state, slot.dataset.from], [span.textContent, 'capsule', 'matter'], 'a join message gives way to the matterhorn note');
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.from], [BEFORE, 'nokia'], 'and to the Nokia note after it');
-});
-
 test('a note or a join message that lands in the slot scrolls it into view, nearest, so a slot under the taskbar is lifted', () => {
   const seen = [];
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; }, scrollIntoView(o) { seen.push(o); } });
@@ -222,30 +182,20 @@ test('a note or a join message that lands in the slot scrolls it into view, near
   assert.equal(seen.length, 1, 'closing it scrolls nothing');
 });
 
-test('the slot swaps a join error for a note and tells each button whether its note is showing: the matterhorn is pressed only while its note is in the slot', () => {
+test('the slot swaps a join error for the Nokia note and tells the button whether its note is showing', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
   const note = node({ textContent: LABEL });
   const phone = node();
-  const mountain = node();
-  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
-  const states = { nokia: [], matter: [] };
-  phone.setAttribute = (k, v) => states.nokia.push(v);
-  mountain.setAttribute = (k, v) => states.matter.push(v);
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '.mountain': mountain, '.word-note': sticker, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  mountain.fire('click', { detail: 1 });
+  const states = [];
+  phone.setAttribute = (k, v) => states.push(v);
+  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
-  mountain.fire('click', { detail: 1 });
-  assert.deepEqual(states.matter, ['true', 'false', 'true'], 'pressed, replaced by the Nokia note, pressed again');
-  assert.deepEqual(states.nokia, ['false', 'true', 'false']);
+  phone.fire('click');
+  assert.deepEqual(states, ['true', 'false'], 'pressed, then rested');
   slot.dataset.state = 'error';
   slot.textContent = 'That email does not look right.';
   phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.state, states.nokia.at(-1)], [BEFORE, 'capsule', 'true'], 'an error gives way to the Nokia note');
-  slot.dataset.state = 'error';
-  delete slot.dataset.from;
-  slot.textContent = 'That email does not look right.';
-  mountain.fire('click', { detail: 1 });
-  assert.deepEqual([slot.textContent, slot.dataset.state, states.matter.at(-1)], ['matterhorn words', 'capsule', 'true'], 'and to the matterhorn note');
+  assert.deepEqual([slot.textContent, slot.dataset.state, states.at(-1)], [BEFORE, 'capsule', 'true'], 'an error gives way to the Nokia note');
 });
 
 test('a new join takes the slot back from the note: the note goes, the button lets go, and the result shows in its place', async () => {
@@ -300,24 +250,21 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
   }
 });
 
-test('clearing the slot also forgets who put the note there and resets both buttons, on a second tap and on a resize', () => {
+test('clearing the slot also forgets who put the note there and resets the button, on a second tap and on a resize', () => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
   const note = node({ textContent: LABEL });
   const phone = node();
-  const mountain = node();
-  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
-  const pressed = { nokia: null, matter: null };
-  phone.setAttribute = (k, v) => { pressed.nokia = v; };
-  mountain.setAttribute = (k, v) => { pressed.matter = v; };
+  let pressed = null;
+  phone.setAttribute = (k, v) => { pressed = v; };
   const changes = [];
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '.mountain': mountain, '.word-note': sticker, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
   phone.fire('click');
-  assert.deepEqual([slot.dataset.from, slot.dataset.state, pressed.nokia, pressed.matter], [undefined, undefined, 'false', 'false'], 'a second tap clears everything');
-  mountain.fire('click', { detail: 1 });
-  assert.equal(slot.dataset.from, 'matter');
+  assert.deepEqual([slot.dataset.from, slot.dataset.state, pressed], [undefined, undefined, 'false'], 'a second tap clears everything');
+  phone.fire('click');
+  assert.equal(slot.dataset.from, 'nokia');
   changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)')[1]({ matches: true });
-  assert.deepEqual([slot.dataset.from, slot.dataset.state, slot.textContent, pressed.nokia, pressed.matter], [undefined, undefined, '', 'false', 'false'], 'a resize clears everything too');
+  assert.deepEqual([slot.dataset.from, slot.dataset.state, slot.textContent, pressed], [undefined, undefined, '', 'false'], 'a resize clears everything too');
 });
 
 test('on a short laptop screen the note waits in the message slot too, because the opened note would reach the pills: the label hides below 80rem when the screen is 48rem tall or less', async () => {
@@ -330,14 +277,12 @@ const capsuleEnv = ({ phone: onPhone }) => {
   const nokia = node();
   const note = node({ textContent: LABEL });
   const mountain = node();
-  const sticker = node({ hidden: true, querySelector: () => node({ textContent: 'matterhorn words' }) });
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const pressed = { nokia: null, matter: null };
+  const pressed = { nokia: null };
   nokia.setAttribute = (k, v) => { pressed.nokia = v; };
-  mountain.setAttribute = (k, v) => { pressed.matter = v; };
   const changes = [];
-  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '.word-note': sticker, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  return { env, nokia, note, mountain, sticker, slot, pressed, narrow: () => changes.find(([q]) => q === LAPTOP)[1]({ matches: false }) };
+  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  return { env, nokia, note, mountain, slot, pressed, narrow: () => changes.find(([q]) => q === LAPTOP)[1]({ matches: false }) };
 };
 
 test('a join message that takes over the slot also ends a capsule note that was there: nobody owns the slot, both buttons rest, and the join text stays, for pending, error and saved alike', async () => {
@@ -354,7 +299,6 @@ test('a join message that takes over the slot also ends a capsule note that was 
     await flush();
     assert.equal(note.dataset.from, undefined, `${name}: the slot is nobody's`);
     assert.equal(c.pressed.nokia, 'false', `${name}: the Nokia rests`);
-    assert.equal(c.pressed.matter, 'false', `${name}: the matterhorn rests`);
     assert.notEqual(note.dataset.state, 'capsule', `${name}: the join message shows`);
     assert.ok(note.textContent, `${name}: and has words`);
   }
@@ -370,21 +314,16 @@ test('a join message that lands in an empty slot leaves the matterhorn flag and 
   assert.equal(touched, 0, 'a slot nobody owns resets nothing');
 });
 
-test('tapping the matterhorn on a phone plants its flag like a laptop does, while the sticker stays hidden and the note goes to the slot', () => {
-  const c = capsuleEnv({ phone: true });
-  c.mountain.fire('click', { detail: 1 });
-  assert.ok(c.mountain.classList.contains('planted'), 'the flag is up');
-  assert.equal(c.sticker.hidden, true, 'the sticker is not used on a phone');
-  assert.equal(c.slot.dataset.from, 'matter');
-  c.mountain.fire('click', { detail: 1 });
-  assert.ok(c.mountain.classList.contains('planted'), 'a second tap clears the note, the flag stays up like on a laptop');
-});
-
-test('tapping the matterhorn on a laptop still plants the flag and shows the sticker', () => {
-  const c = capsuleEnv({ phone: false });
-  c.mountain.fire('click', { detail: 1 });
-  assert.ok(c.mountain.classList.contains('planted'));
-  assert.equal(c.sticker.hidden, false);
+test('tapping the matterhorn plants its flag on a phone and on a laptop, and never writes a note into the slot', () => {
+  for (const onPhone of [true, false]) {
+    const c = capsuleEnv({ phone: onPhone });
+    c.mountain.fire('click', { detail: 1 });
+    assert.ok(c.mountain.classList.contains('planted'), `${onPhone ? 'phone' : 'laptop'}: the flag is up`);
+    assert.equal(c.slot.dataset.from, undefined, 'no note in the slot');
+    assert.equal(c.slot.textContent, '');
+    c.mountain.fire('click', { detail: 1 });
+    assert.ok(c.mountain.classList.contains('planted'), 'a found flag stays up');
+  }
 });
 
 test('narrowing a laptop to a phone closes an open time capsule note and lets its button rest, so the hidden note never leaves the button pressed', () => {
@@ -395,13 +334,13 @@ test('narrowing a laptop to a phone closes an open time capsule note and lets it
   assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['false', false]);
 });
 
-test('on a wide screen, planting the matterhorn flag while the Nokia note is open closes the Nokia: it rests and its note is not left open behind the flag note', () => {
+test('on a wide screen, planting the matterhorn flag while the Nokia note is open closes the Nokia: it rests and its note is not left open behind the flag', () => {
   const c = capsuleEnv({ phone: false });
   c.nokia.fire('click');
   assert.equal(c.pressed.nokia, 'true', 'the note is open');
   assert.equal(c.note.flags['data-open'], true);
   c.mountain.fire('click', { detail: 1 });
-  assert.equal(c.sticker.hidden, false, 'the flag note shows');
+  assert.ok(c.mountain.classList.contains('planted'), 'the flag is up');
   assert.equal(c.pressed.nokia, 'false', 'the Nokia rests');
   assert.equal(c.note.flags['data-open'], false, 'and its note is closed');
 });

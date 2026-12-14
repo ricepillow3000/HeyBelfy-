@@ -101,7 +101,7 @@ const noteOpen = async (page, tag, w) => {
   await settled(page);
   const bad = await page.evaluate(() => {
     const n = document.querySelector('.nokia-note').getBoundingClientRect();
-    const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .hero .waitlist, .nav, .mountain, .hero .toy, .nokia, .word-note')]
+    const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .hero .waitlist, .nav, .mountain, .hero .toy, .nokia')]
       .filter((e) => e.offsetWidth)
       .filter((e) => {
         const range = document.createRange();
@@ -353,7 +353,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await frames(page, 10);
   if (w < 500) {
     const sig = await page.evaluate(() => { const s = document.querySelector('.signature'); s.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = s.getBoundingClientRect(); const row = document.querySelector('.byline').getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(s).lineHeight)), left: Math.round(r.left - row.left), right: Math.round(innerWidth - r.right), text: s.textContent }; });
-    check(`${tag} the byline keeps john with his aside, in the text column, two lines at most`, sig.lines <= 2 && sig.left >= 0 && sig.right >= 0 && sig.text === 'john (current favorite word: matterhorn)', JSON.stringify(sig));
+    check(`${tag} the byline keeps john in the text column, two lines at most`, sig.lines <= 2 && sig.left >= 0 && sig.right >= 0 && sig.text === 'john', JSON.stringify(sig));
   }
   const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
   const propsBefore = await props();
@@ -369,10 +369,10 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const gap = await page.evaluate(() => document.querySelector('#note-hero').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the slot sits 24px or less under the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
     await click(page, '.mountain');
-    await page.waitForFunction(() => document.querySelector('#note-hero').dataset.from === 'matter');
+    await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
     await page.mouse.move(1, h / 2);
     await frames(page, 10);
-    check(`${tag} the matterhorn note takes the same slot and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('.word-note').hidden), `${propsBefore} vs ${await props()}`);
+    check(`${tag} pressing the matterhorn plants its flag, leaves the slot to the Nokia and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('#note-hero').dataset.from === 'nokia'), `${propsBefore} vs ${await props()}`);
   }
   const [ex, ey] = await centre(page, '#email');
   await page.mouse.click(ex, ey, { button: 'right' });
@@ -462,7 +462,7 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
   await page.goto(base);
   await settled(page);
   await firstScreen(page, `${w}`);
-  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .nokia-note, .hero .toy, .hero .word-note')]
+  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .nokia-note, .hero .toy')]
     .filter((e) => e.offsetWidth)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.className.baseVal ?? e.className, Math.round(r.left), Math.round(innerWidth - r.right)]; })
     .filter(([, left, right]) => left < 24 || right < 24));
@@ -503,7 +503,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   const rested = await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'false' && !document.querySelector('.nokia-note').hasAttribute('data-open'), null, { timeout: 3000 }).then(() => true, () => false);
   check('1440 to 375 an open time capsule note is closed and its button rests', rested);
   await click(page, '.mountain');
-  await page.waitForFunction(() => document.querySelector('#note-hero').dataset.from === 'matter');
+  await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
   const flag = await page.evaluate(() => getComputedStyle(document.querySelector('.mountain .flag')).display);
   check('375 tapping the matterhorn plants its flag, as its label says', flag === 'block', flag);
   await context.close();
@@ -542,25 +542,6 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.waitForFunction(() => !document.querySelector('.nokia-note').hasAttribute('data-open'));
   const label = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
   check('1440 the closed time capsule label is back to press me: time capsule', label === 'press me: time capsule', label);
-  await context.close();
-}
-
-{
-  const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'no-preference' });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' }));
-  await page.goto(base);
-  await page.fill('.hero #email', 'kid@example.com');
-  await page.click('.hero button[type=submit]');
-  await page.waitForFunction(() => localStorage.getItem('heybelfy-joined'));
-  await page.reload();
-  await page.keyboard.type('matterhorn');
-  await page.waitForFunction(() => !document.querySelector('.word-note').hidden);
-  await page.evaluate(() => document.querySelector('.nokia').click());
-  await page.waitForFunction(() => /at \d/.test(document.querySelector('#note-hero').textContent));
-  await page.evaluate(() => document.querySelector('.word-note button').click());
-  const label = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
-  check('1100 a Nokia press under the matterhorn sticker leaves the time capsule label as press me: time capsule', label === 'press me: time capsule', label);
   await context.close();
 }
 
@@ -603,7 +584,7 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
     await click(page, '.nokia');
     const open = await page.evaluate(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true' && document.querySelector('.nokia-note').hasAttribute('data-open'));
     await click(page, '.mountain');
-    const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), open: document.querySelector('.nokia-note').hasAttribute('data-open'), flag: !document.querySelector('.word-note').hidden }));
+    const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), open: document.querySelector('.nokia-note').hasAttribute('data-open'), flag: document.querySelector('.mountain').classList.contains('planted') }));
     check(`${w} pressing the matterhorn while the Nokia note is open closes the Nokia`, open && after.flag && after.pressed === 'false' && !after.open, JSON.stringify({ open, ...after }));
   }
   await context.close();
@@ -848,7 +829,7 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
 
 const overlaps = (page) => page.evaluate(() => {
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero .nokia-note', '.hero .word-note']
+  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero .nokia-note']
     .filter((q) => document.querySelector(q).offsetWidth).map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
   const parts = [...solid, ...['.hero h1', '.hero .lede'].flatMap((q) => lines(q).map((r) => [q, r]))];
   const shown = [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).map((e) => [e.dataset.gif, e.getBoundingClientRect()]);
@@ -1076,7 +1057,7 @@ const freeSpot = (page, query, top) => page.evaluate(([query, top]) => {
   const own = me.getBoundingClientRect();
   const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .word-note, .hero .gif')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .gif')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
   const hero = document.querySelector('.hero').getBoundingClientRect();
   const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
   const found = [];
@@ -1351,11 +1332,6 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     const noteHits = (await covered('.nokia-note')).filter((c) => !/nokia/.test(c));
     check(`${tag}: the opened time capsule note covers no seal, toy, Belfy or text`, noteHits.length === 0, noteHits.join());
     await click(page, '.hero .nokia');
-    await click(page, '.hero .mountain');
-    await page.waitForFunction(() => !document.querySelector('.word-note').hidden);
-    await settled(page);
-    const wordHits = (await covered('.word-note')).filter((c) => !/mountain/.test(c));
-    check(`${tag}: the planted word sticker covers no seal, toy, Belfy or text`, wordHits.length === 0, wordHits.join());
     const hill = await page.locator('.hero .mountain').boundingBox();
     const pieces = await page.evaluate(() => [...document.querySelectorAll('.hero .px-seal, .hero .toy')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
     for (const [x, y] of pieces) {
@@ -1403,30 +1379,6 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   await frames(page, 3);
   const after = await overlaps(page);
   check('320x720 gif stickers: a 3px nudge into the next sticker does not leave them overlapping', after.found.length === 0, after.found.join(', '));
-  await context.close();
-}
-
-{
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-  await page.goto(base);
-  await settled(page);
-  const note = await page.evaluate(() => {
-    const el = document.querySelector('.word-note');
-    el.hidden = false;
-    const r = el.getBoundingClientRect();
-    el.hidden = true;
-    return { x: r.x, y: r.y, width: r.width, height: r.height };
-  });
-  const gif = page.locator('.hero .gif:visible').first();
-  const at = await gif.boundingBox();
-  await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [note.x + note.width / 2, note.y + note.height / 2]);
-  const under = await gif.evaluate((e, n) => { const r = e.getBoundingClientRect(); return r.right > n.x && r.left < n.x + n.width && r.bottom > n.y && r.top < n.y + n.height; }, note);
-  check('1440x900 gif stickers: a sticker can be dropped where the hidden matterhorn note will show up', under, JSON.stringify(note));
-  await click(page, '.mountain');
-  const after = await overlaps(page);
-  check('1440x900 gif stickers: pressing the mountain reveals the matterhorn note and no sticker is under it', await page.evaluate(() => !document.querySelector('.word-note').hidden) && after.found.length === 0, after.found.join(', '));
   await context.close();
 }
 
