@@ -36,8 +36,8 @@ class _Env(E.BlankRoomEnv):
         return squeezed
 
 
-def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM)):
-    env = _Env()
+def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1"):
+    env = _Env(senses=senses)
     env.room = np.array(room)
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
@@ -54,7 +54,7 @@ def room_layout():
 
 def _first_look(brain, obs):
     """What a brain sees on the first step of a trip: zeros for the looks she hasn't had yet, then this one."""
-    return np.concatenate([np.zeros(export_brain.INPUTS * (brain.get("n_stack", 1) - 1)), obs])
+    return np.concatenate([np.zeros(len(obs) * (brain.get("n_stack", 1) - 1)), obs])
 
 
 def _cases():
@@ -75,7 +75,7 @@ def _cases():
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2")._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
     return cases
 
 
@@ -128,7 +128,7 @@ def _rooms():
             vel = rng.uniform(-0.35, 0.35, size=2)
             pos, heading, vel = _r(pos), float(_r(heading)), _r(vel)
             obs = _env(pos, heading, vel, goal, boxes, size)._obs()
-            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "obs": _r(obs)})
+            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, size, "v2")._obs())})
         out.append({"seed": seed, "size": size, "layout": _r(boxes), "nest": _r(goal), "cases": cases})
     return out
 
@@ -155,7 +155,7 @@ def _moves(boxes):
 def _stack():
     """One trip with fixed actions and a small made-up 4-look brain: Godot's last 4 looks must come out in SB3's order (oldest first, zeros at the start)."""
     rng = np.random.default_rng(63)
-    sizes = [export_brain.INPUTS * STACK, 6, 5]
+    sizes = [E.LOOK["v1"] * STACK, 6, 5]
     brain = {"inputs": sizes[0], "n_stack": STACK, "layers": [
         {"w": _r(rng.normal(0, 0.3, (sizes[i + 1], sizes[i]))), "b": _r(rng.normal(0, 0.3, sizes[i + 1])), "act": "tanh" if i == 0 else "none"} for i in range(2)]}
     env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
