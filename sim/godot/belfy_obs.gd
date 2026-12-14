@@ -1,26 +1,32 @@
 class_name BelfyObs
-# The 21 numbers Belfy's brain senses, same order and math as BlankRoomEnv._obs in ../python/belfy_env.py.
+# The numbers Belfy's brain senses (21 in v1, 25 in v2), same order and math as BlankRoomEnv._obs in ../python/belfy_env.py.
 # Everything here is in room coordinates (x, y), the same ones belfy.gd uses. Keep the numbers in sync!
 
 const ROOM := 4.0 # the room her brain was trained in
 const MAX_SPEED := 0.5
 const FEELER_RANGE := 2.0
+const LOOK_V2 := 25
 
 
-static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, boxes: Array, room: Vector2 = Vector2(ROOM, ROOM)) -> PackedFloat32Array:
+static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, boxes: Array, room: Vector2 = Vector2(ROOM, ROOM), senses := "v1") -> PackedFloat32Array:
 	var c := cos(heading)
 	var s := sin(heading)
 	var to_goal := _to_body(goal - pos, c, s)
 	var dist := to_goal.length()
 	var obs := PackedFloat64Array()
-	obs.append_array([pos.x / room.x * 2 - 1, pos.y / room.y * 2 - 1, s, c])
 	var v := _to_body(vel, c, s) / MAX_SPEED
-	obs.append_array([v.x, v.y])
 	var unit := to_goal / dist if dist > 1e-9 else Vector2.ZERO
-	obs.append_array([unit.x, unit.y])
-	obs.append_array([pos.x / room.x, (room.x - pos.x) / room.x, pos.y / room.y, (room.y - pos.y) / room.y])
-	obs.append(minf(dist / maxf(room.x, room.y), 1.0))
-	obs.append_array(_feelers(pos, heading, boxes, room))
+	if senses == "v2":
+		obs.append_array([s, c, v.x, v.y, unit.x, unit.y, minf(dist / FEELER_RANGE, 1.0)])
+		obs.append_array(_feelers(pos, heading, boxes, room))
+		obs.resize(LOOK_V2)
+	else:
+		obs.append_array([pos.x / room.x * 2 - 1, pos.y / room.y * 2 - 1, s, c])
+		obs.append_array([v.x, v.y])
+		obs.append_array([unit.x, unit.y])
+		obs.append_array([pos.x / room.x, (room.x - pos.x) / room.x, pos.y / room.y, (room.y - pos.y) / room.y])
+		obs.append(minf(dist / maxf(room.x, room.y), 1.0))
+		obs.append_array(_feelers(pos, heading, boxes, room))
 	var out := PackedFloat32Array()
 	for x in obs:
 		out.append(clampf(x, -1.0, 1.0))
