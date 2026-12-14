@@ -61,7 +61,6 @@ def run_cli(monkeypatch, *args):
 
 @pytest.mark.parametrize("count, steps", [("12345", 12345), ("12_345", 12345)])
 def test_a_lone_number_is_the_step_count(monkeypatch, count, steps):
-    monkeypatch.setattr(lessons, "LESSONS", [replace(LESSONS[0], passed=True), *LESSONS[1:]])
     assert run_cli(monkeypatch, count) == ("dodge_boxes_seed0", steps)
 
 
