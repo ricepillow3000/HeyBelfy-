@@ -38,3 +38,22 @@ def test_best_score_is_the_highest_score_not_the_biggest_box():
     rows[0, 2:4], rows[0, 14] = 100, 0.3
     rows[1, 2:4], rows[1, 14] = 10, 0.86
     assert accuracy.best_score(rows) == pytest.approx(0.86)
+
+
+def test_feel_limit_is_the_one_that_gets_the_most_calibration_photos_right():
+    turns = [0.1, 0.2, 0.3, 1.0, 1.2, 1.5]
+    rights = [True, True, True, False, False, False]
+    truths = ["happy", "happy", "happy", "neutral", "neutral", "neutral"]
+    assert accuracy.pick_feel_limit(turns, rights, truths) == pytest.approx(0.4)
+
+
+def test_feel_limit_counts_a_true_neutral_photo_as_right_beyond_the_limit():
+    turns = [0.2, 1.5, 1.6]
+    rights = [True, True, False]
+    truths = ["happy", "neutral", "neutral"]
+    assert accuracy.pick_feel_limit(turns, rights, truths) == pytest.approx(0.3)
+
+
+def test_feel_limit_tie_goes_to_the_smaller_limit():
+    assert accuracy.pick_feel_limit([0.5], [True], ["happy"]) == pytest.approx(0.6)
+    assert accuracy.pick_feel_limit([0.5], [False], ["neutral"]) == pytest.approx(0.1)
