@@ -2,11 +2,9 @@
 import runpy
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
-import stable_baselines3
-import stable_baselines3.common.env_util as env_util
-import stable_baselines3.common.logger as sb3_logger
 
 from lessons import LESSONS
 
@@ -33,9 +31,17 @@ def run_cli(monkeypatch, *args):
     def fake_configure(folder, formats):
         seen["log"] = Path(folder).name
 
-    monkeypatch.setattr(stable_baselines3, "PPO", FakePPO)
-    monkeypatch.setattr(env_util, "make_vec_env", lambda *a, **k: object())
-    monkeypatch.setattr(sb3_logger, "configure", fake_configure)
+    fakes = {
+        "stable_baselines3": {"PPO": FakePPO},
+        "stable_baselines3.common": {},
+        "stable_baselines3.common.env_util": {"make_vec_env": lambda *a, **k: object()},
+        "stable_baselines3.common.logger": {"configure": fake_configure},
+        "stable_baselines3.common.vec_env": {"VecFrameStack": lambda env, n_stack: env},
+    }
+    for name, parts in fakes.items():
+        module = ModuleType(name)
+        module.__dict__.update(parts)
+        monkeypatch.setitem(sys.modules, name, module)
     monkeypatch.setattr(sys, "argv", ["train.py", *args])
     runpy.run_path(str(TRAIN), run_name="__main__")
     return seen["log"], seen["steps"]
