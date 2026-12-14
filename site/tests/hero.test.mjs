@@ -103,7 +103,7 @@ test('the hero hum bubble sits on Belfy left shoulder with its tail pointing rig
 });
 
 test('the laptop hum bubble is drawn above the globe so it is seen, and the phone footnote keeps clear of the lower sparkles', () => {
-  assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], '2.5rem', 'the footnote stays inside the 6 percent sparkles on a phone');
+  assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], '1.25rem', 'the longer footnote still keeps 20px clear of the screen edge on a phone');
 });
 
 test('the small label stays at the allowed 16px in Geist Mono, never shrunk to fit', () => {

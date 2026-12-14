@@ -53,7 +53,7 @@ p,li{text-wrap:pretty}
 .hero-copy h1{order:2}
 .hero-copy .lede{order:3}
 .hero-copy .waitlist{order:5}
-.waitlist{display:grid;gap:var(--s2);width:100%;max-width:36rem;margin:0 auto}
+.waitlist{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);width:100%;max-width:36rem;margin:0 auto}
 .join-row{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s3)}
 .join-row input{flex:1 1 100%;min-width:0}
 .join-row .glossy{flex:0 0 auto}
@@ -69,7 +69,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .form-note[data-state=ok]{color:var(--deep)}
 .form-note[data-state=capsule]{padding:.5rem .6rem;border:2px dotted var(--edge);color:var(--ink);font-family:var(--mono);font-size:.875rem;font-weight:500;line-height:1.25rem;box-shadow:none}
 .form-note[data-state=error]{color:var(--ink);background:var(--pink)}
-.privacy{margin:var(--s3) 0 0;font-size:.875rem}
+.privacy{margin:var(--s3) 0 0;font-size:.875rem;line-height:round(1.4em,1px)}
 .privacy a{color:var(--ink)}
 
 .window{position:relative;margin:0;padding:3px;border:2px solid var(--deep);background:linear-gradient(var(--white),var(--icy));border-radius:0;box-shadow:var(--bevel),var(--lift);text-align:left;color:var(--ink)}
@@ -84,7 +84,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 
 .stage{position:relative;display:grid;justify-items:center;gap:var(--s3);width:100%;max-width:30rem;order:4;margin-bottom:var(--s3)}
 .status{margin:0;font-family:var(--mono);font-size:.875rem;font-weight:400;line-height:round(1.4em,1px);color:var(--ink)}
-.belfy-hum{grid-row:1;align-self:center;margin:0;padding:.3rem .9rem}
+.belfy-hum{grid-row:1;align-self:center;width:max-content;margin:0;padding:.3rem .9rem}
 .belfy-hum .hum::before{content:"mmm~"}
 .win-logo[data-mood=curious]~.belfy-hum .hum::before{content:"hm?"}
 .win-logo[data-mood=worried]~.belfy-hum .hum::before{content:"hmm..."}
@@ -161,6 +161,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 
 .letter{margin:0;padding:var(--s3);font-size:1.0625rem;font-weight:500;line-height:round(1.65em,1px);background:var(--white);box-shadow:var(--bevel-in)}
 .letter p{margin:0 0 var(--s3)}
+.letter .button{display:flex;width:max-content;margin:var(--s4) auto 0}
 .win-founder{max-width:45rem;margin:0 auto}
 .byline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s5);margin-top:var(--s3)}
 .founder{display:flex;align-items:center;gap:var(--s3);color:var(--ink);text-decoration:none}
@@ -334,7 +335,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;align-content:center;column-gap:var(--s3);padding-top:2.5rem;padding-bottom:var(--s4)}
   .hero-copy h1,.hero-copy .lede,.hero-copy .waitlist{grid-column:1 / -1}
   .hero-copy h1{grid-row:1}
-  .hero-copy .lede{grid-row:2;margin-bottom:var(--s4)}
+  .hero-copy .lede{grid-row:2;margin:.25rem auto var(--s2);font-size:1rem;line-height:round(1.4em,1px)}
   .hero-copy .waitlist{grid-row:5}
   .mountain,.nokia{position:static;align-self:end;width:auto;min-width:2.75rem}
   .px-seal.seal-l{position:static;grid-area:3 / 1;justify-self:start;align-self:start;margin-left:calc(.5rem - var(--hx))}
@@ -348,9 +349,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .win-founder .window-body{padding-inline:var(--s3)}
   .stage{grid-area:3 / 2;width:7.5rem;row-gap:0;grid-template-columns:none}
   .win-logo{width:7.25rem}
-  .hero .privacy{padding-inline:2.5rem}
+  .hero .privacy{margin-top:.25rem;padding-inline:1.25rem}
   .hero .form-note{order:1;min-height:4.25rem}
-  .belfy-hum{grid-row:2;position:absolute;left:calc(100% + .75rem);top:-8.25rem}
+  .belfy-hum{grid-row:2;position:absolute;left:calc(100% + .75rem);top:-8.25rem;max-width:6.5rem}
   .stage .belfy-hum::before,.stage .belfy-hum::after{left:auto;right:100%;bottom:auto;top:.6rem;width:.6rem;height:.8rem}
   .stage .belfy-hum::before{clip-path:polygon(100% 0,0 50%,100% 100%)}
   .stage .belfy-hum::after{margin:0 -2px 0 0;clip-path:polygon(100% 25%,35% 50%,100% 75%)}
@@ -396,6 +397,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .stage{max-width:44rem;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:1.5rem;grid-area:4 / 2;margin-bottom:0}
   .hero-copy .lede{grid-area:3 / 1 / 4 / -1}
   .hero-copy .waitlist{grid-area:5 / 1 / 6 / -1;margin-top:2.75rem}
+  .hero .privacy{justify-self:center;width:max-content;max-width:min(64rem,calc(100vw - 4rem))}
   .win-logo{grid-column:2;width:16rem}
   .belfy-hum{grid-column:3;justify-self:start;margin-left:-.75rem;translate:0 4.5rem}
   .stage .belfy-hum::before,.stage .belfy-hum::after{left:auto;right:100%;bottom:auto;top:.6rem;width:.6rem;height:.8rem}
@@ -435,14 +437,17 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 @media (min-width:48rem) and (max-width:79.99rem) and (max-height:46rem){
   .hero-copy .waitlist{margin-top:.75rem}
+  .hero{padding-bottom:var(--s2)}
+  .hero-copy .lede{margin-bottom:var(--s2)}
+  .hero .privacy{margin-top:.25rem}
 }
 @media (min-width:80rem){
-  .hero{--f:clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem);--belfy:clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)));padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1.25rem 0}
+  .hero{--f:clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem);--belfy:clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)));padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1rem 0}
   h1{max-width:12em;margin-bottom:0;font-size:var(--f)}
-  .hero-copy .lede{max-width:52rem;margin-top:.5rem;margin-bottom:.75rem}
-  .hero-copy .waitlist{gap:0;margin-top:calc(var(--belfy) * .1 + .75rem)}
+  .hero-copy .lede{max-width:52rem;margin-top:.375rem;margin-bottom:.5rem}
+  .hero-copy .waitlist{gap:0;margin-top:calc(var(--belfy) * .04 + .75rem)}
   .hero .form-note{margin-top:.5rem}
-  .hero .privacy{margin:.5rem 0 0}
+  .hero .privacy{margin:.25rem 0 0}
   .stage{width:var(--belfy);max-width:none;grid-template-columns:none}
   .win-logo{grid-column:1;width:100%}
   .belfy-hum{position:absolute;left:auto;right:calc(100% + .75rem);top:-.25rem;grid-column:auto;margin-left:0;translate:none}

@@ -63,7 +63,7 @@ test('the gloss band is 12px tall, 3px down and 12px in from each side, white .9
   assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
   assert.doesNotMatch(css, /url\([^)]*gloss/);
   const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
-  assert.equal(pills.length, 7);
+  assert.equal(pills.length, 8);
   for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
 });
 
@@ -104,7 +104,7 @@ test('black text holds 4.5 to 1 on every stop of both gradients', () => {
 
 test('every pill on the page wears the one class: eight of them, and none is also a square bevel', () => {
   const all = [...new Set([...tag('glossy'), ...tag('nav-join'), ...tag('start'), ...tag('join-now'), ...tag('ring-btn')])];
-  assert.equal(all.length, 7, 'seven different tags, the join form twice');
+  assert.equal(all.length, 8, 'eight different tags: the join in the hero form and the one after the founder note');
   for (const t of all) {
     assert.match(t, /class="[^"]*\bglossy\b/, t);
     assert.doesNotMatch(t, /\bbevel\b/, t);

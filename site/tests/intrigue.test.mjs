@@ -98,3 +98,15 @@ test('her yay line ends the next time she is touched', async () => {
   r.bubble.fire('pointerenter');
   assert.equal(r.bubble.dataset.mood, 'curious');
 });
+
+test('the founder note ends on one ask: a join pill like the hero one that goes up to the email box', () => {
+  const letter = html.match(/<div class="letter">([\s\S]*?)<\/div>/)[1].trim();
+  assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>$/);
+  assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
+});
+
+test('the privacy line says what mail you get and that the list hears first, keeps the two things we save and the way off', () => {
+  const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
+  assert.equal(line, "We'll only email you when she has news, and people on the list hear first. We only save your email and the day you joined. Want off the list? Email hello@heybelfy.com.");
+  assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
+});
