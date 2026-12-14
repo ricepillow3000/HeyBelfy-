@@ -92,15 +92,30 @@ test('later taps toggle play and pause, and aria-pressed follows what the player
   assert.equal(env.appended.length, 1, 'still one script');
 });
 
-test('if the script cannot load, the pill opens the track in a new tab with noopener, then keeps doing that', () => {
+test('if the script fails, nothing opens by itself, and the next tap opens the track in a new tab with noopener, again and again', () => {
+  const env = setup();
+  env.pill.fire('click');
+  env.appended[0].onerror?.();
+  assert.deepEqual(env.opened, [], 'a failure is not a tap, so a popup blocker would stop it');
+  env.pill.fire('click');
+  env.pill.fire('click');
+  assert.deepEqual(env.opened, [[TRACK, '_blank', 'noopener'], [TRACK, '_blank', 'noopener']]);
+  assert.equal(env.appended.length, 1);
+});
+
+test('if the script loads but never calls ready, the pill is not dead: the next tap opens the track', () => {
   const env = setup();
   env.pill.fire('click');
   assert.deepEqual(env.opened, []);
-  env.appended[0].onerror();
-  assert.deepEqual(env.opened, [[TRACK, '_blank', 'noopener']]);
   env.pill.fire('click');
-  assert.deepEqual(env.opened.at(-1), [TRACK, '_blank', 'noopener']);
-  assert.equal(env.appended.length, 1);
+  assert.deepEqual(env.opened, [[TRACK, '_blank', 'noopener']]);
+  assert.equal(env.bar.hidden, true);
+});
+
+test('once the player exists, taps toggle and never open a tab', () => {
+  const env = tapped();
+  env.pill.fire('click');
+  assert.deepEqual(env.opened, []);
 });
 
 test('the song code uses no timers', () => {

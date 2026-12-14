@@ -1596,10 +1596,28 @@ for (const w of [320, 390, 768, 1440]) {
   await page.route('https://open.spotify.com/embed/iframe-api/v1', (route) => route.abort());
   await page.goto(base);
   await settled(page);
-  await centre(page, '.song');
+  const failed = page.waitForEvent('requestfailed', (r) => r.url().includes('iframe-api'));
+  await click(page, '.song');
+  await failed;
+  check('1440 a failed song script opens nothing by itself', context.pages().length === 1);
   const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
-  check('1440 the profile song falls back to the track page in a new tab when the script cannot load', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
+  check('1440 the next tap after a failed song script opens the track page in a new tab', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
   check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('.song-bar').hidden));
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.route('https://open.spotify.com/embed/iframe-api/v1', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.song = 1;' }));
+  await page.goto(base);
+  await settled(page);
+  const loaded = page.waitForEvent('requestfinished', (r) => r.url().includes('iframe-api'));
+  await click(page, '.song');
+  await loaded;
+  check('1440 a song script that never says ready opens nothing by itself', context.pages().length === 1);
+  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
+  check('1440 the next tap after a song script that never says ready opens the track page, so the pill is never dead', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
   await context.close();
 }
 

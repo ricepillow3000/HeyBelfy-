@@ -730,11 +730,9 @@ const song = document.querySelector('.song');
 const songBar = document.querySelector('.song-bar');
 let songPlayer;
 let songAsked = false;
-let songBlocked = false;
 song.addEventListener('click', () => {
-  if (songBlocked) return globalThis.open(song.dataset.page, '_blank', 'noopener');
   if (songPlayer) return songPlayer.togglePlay();
-  if (songAsked) return;
+  if (songAsked) return globalThis.open(song.dataset.page, '_blank', 'noopener');
   songAsked = true;
   globalThis.onSpotifyIframeApiReady = (api) => {
     songBar.hidden = false;
@@ -747,9 +745,5 @@ song.addEventListener('click', () => {
   const script = document.createElement('script');
   script.src = song.dataset.api;
   script.async = true;
-  script.onerror = () => {
-    songBlocked = true;
-    globalThis.open(song.dataset.page, '_blank', 'noopener');
-  };
   document.head.append(script);
 });
