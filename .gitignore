@@ -8,3 +8,6 @@ sim/models/*.zip
 *.import
 .DS_Store
 sim/godot/.godot-path
+
+sim/eyes/models/
+sim/eyes/testset/
