@@ -43,14 +43,18 @@ in eye gaps. More than 0.17 means `looking_away`. Less means `facing`. No face m
 The limit was picked (0.167, rounded to 0.17) by `python accuracy.py` on the first 51 of 102 people in the London set (by their number). The report
 below uses only the other 51 people, who were never used for picking. The 25 empty rooms were never used for picking either.
 
-Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`:
+The face finder only counts a face when it is at least 0.85 sure (`FACE_CUTOFF`). It was 0.90 before HB-133, and a head turned all the way
+to the side scores about 0.86 to 0.90, so those faces were thrown away and Belfy said `gone`. The new cutoff is the biggest step of 0.05 that is not above the
+lowest best-face score of the side and three quarter photos of the same first 51 people (lowest 0.857). Nothing from the other 51 people or the rooms helped pick it.
+
+Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`, after HB-133 (before HB-133: side 131 of 204, looking_away 335 of 408):
 
 | true doing | photos | right | accuracy |
 |---|---|---|---|
 | facing | 102 | 102 | 100.0% |
-| looking_away | 408 | 335 | 82.1% |
+| looking_away | 408 | 408 | 100.0% |
 | three_quarter | 204 | 204 | 100.0% |
-| side | 204 | 131 | 64.2% |
+| side | 204 | 204 | 100.0% |
 | gone | 25 | 25 | 100.0% |
 
 Confusion (rows true, columns given):
@@ -58,14 +62,16 @@ Confusion (rows true, columns given):
 | true \ given | facing | looking_away | gone |
 |---|---|---|---|
 | facing | 102 | 0 | 0 |
-| looking_away | 0 | 335 | 73 |
+| looking_away | 0 | 408 | 0 |
 | gone | 0 | 0 | 25 |
 
-Side photos with no face found: 73 of 204.
+Side photos with no face found: 0 of 204. Before HB-133: 73 of 204 (side 131 of 204, looking_away 335 of 408).
 
 Where it is weak, plainly:
 
-- A head turned all the way to the side often has no face found. Belfy then says `gone`, which is wrong: 73 of the 204 side photos.
+- The 25 Poly Haven rooms are only clean, empty rooms (best face score on any of them 0.297, far under 0.85), so false alarms in
+  a messy home with posters, shelves or clothes on a chair are UNMEASURED.
+- The side face has only 5 points (the eyes, nose and mouth corners are guessed), so how a person feels on a side face is not checked.
 - Facing was only tested on straight studio photos, so 100% there says little about a real room.
 - The limit is one number for everyone. A person looking down or up is not measured at all.
 - The margin is thin: some held-out people facing the camera turned 0.15, close to the 0.17 limit.
@@ -194,7 +200,8 @@ Where it is weak, plainly:
   neutral and smiling left and right 3quarter and profile zips for the looking away test).
   Changes made: resized. `tests/happy.jpg` is `smiling_front/172_08.jpg` (picked by eye as a clear smile) and
   `tests/neutral.jpg` is `neutral_front/002_03.jpg`, both resized. `tests/away.jpg` is `neutral_right_3quarter/002_04.jpg`, longest side 480, JPEG 85.
-- Test photos with no face: indoor pictures from Poly Haven, CC0.
+  `tests/side.jpg` is `neutral_left_profile/038_01.jpg` (a person from the first 51), longest side 480, JPEG 85.
+- Test photos with no face: indoor pictures from Poly Haven, CC0. `tests/room.jpg` is `photo_studio_01`, longest side 480, JPEG 85.
 - Optional sad test (`python accuracy.py --vexpr DIR`): V_Expression dataset by Hoang-Anh Nguyen The,
   Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://data.mendeley.com/datasets/9gr9cn3bbn/1.
   Download the photos by hand and point `--vexpr` at the folder. Nothing from it is stored in this repo.
