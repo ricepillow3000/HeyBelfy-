@@ -11,7 +11,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'pop', 'wave', 'pout', 'ring', 'hum', 'chime', 'boop', 'squeak', 'tug', 'rip', 'carry', 'retape', 'whoosh', 'yodel', 'jingle', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'pop', 'wave', 'pout', 'hum', 'chime', 'boop', 'squeak', 'tug', 'rip', 'carry', 'retape', 'whoosh', 'yodel', 'jingle', 'call'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -233,9 +233,10 @@ const dom = parse();
 
 test('every interactable element in index.html is wired to a sound', () => {
   const touchable = ['a[href]', 'button', 'input', '.window-bar i', '.win-logo'];
+  const playsItsOwnSong = '.song';
   const missing = [];
   for (const n of dom) {
-    if (n.up.some((a) => a.classes.includes('hp'))) continue;
+    if (n.up.some((a) => a.classes.includes('hp')) || hits(n, playsItsOwnSong)) continue;
     for (const sel of touchable) if (hits(n, sel) && !table.some(([, s]) => hits(n, s))) missing.push(`${sel}: <${n.tag} class="${n.classes.join(' ')}">`);
   }
   assert.deepEqual(missing, [], 'add a row for these in the table in sound.js');
@@ -493,7 +494,6 @@ test('multi-part sounds start their parts at the right moments', () => {
   assert.deepEqual(offsets('chime'), [0, 130, 130]);
   assert.deepEqual(offsets('retape'), [0, 200]);
   assert.deepEqual(offsets('winbtn'), [0, 50]);
-  assert.deepEqual(offsets('ring'), [0, 80, 220, 300]);
   assert.deepEqual(offsets('pout'), [0, 0], 'one long low hum');
 });
 

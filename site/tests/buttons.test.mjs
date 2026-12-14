@@ -103,7 +103,7 @@ test('every pill is set in Inter', () => {
 test('the pills are one family: a full capsule, aqua on the joins, the same plain pill for see the alarm and the song', () => {
   assert.equal(declared('.glossy')['border-radius'], '999px');
   assert.equal(declared('.glossy.button-soft').background, undefined, 'see the alarm is the plain pill');
-  assert.match(html, /<button class="glossy song" type="button">/);
+  assert.match(html, /<button class="glossy song" type="button" aria-pressed="false" data-api="[^"]+" data-uri="[^"]+" data-page="[^"]+">/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)', 'the join pill is the aqua one');
   assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 1, 'the join pill is the submit button of the form');
   assert.match(html, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
