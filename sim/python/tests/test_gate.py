@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,7 +27,7 @@ def models_in_a_temp_folder(tmp_path, monkeypatch):
 
 
 class Fake:
-    observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
+    observation_space = spaces.Box(-1.0, 1.0, shape=(31,), dtype=np.float32)
 
     def save(self, path):
         path = Path(path)
@@ -152,7 +153,7 @@ def test_gentle_flying_has_the_recipe_and_the_same_hard_gate():
     flying = LESSONS[2]
     assert (flying.min_success, flying.max_hits, flying.max_steps) == (98.0, 0.20, 120.0)
     assert flying.stack == 4 and flying.env_kwargs["path_progress"] and flying.env_kwargs["zone_k"] > 0
-    assert all(l.stack == 1 and not l.env_kwargs and l.ent_coef == 0.0 for l in LESSONS[:2]), "the two lessons she passed train the way they did"
+    assert all(l.stack == 1 and l.env_kwargs == {"senses": "v2"} and l.ent_coef == 0.0 for l in LESSONS[:2]), "the first two lessons train the way they did, only with the real robot senses"
 
 
 class Spy:
@@ -198,6 +199,7 @@ def test_a_lesson_after_an_unpassed_one_is_refused_before_any_training(monkeypat
 def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path, monkeypatch):
     ran = []
     monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), LESSONS[2]])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
     for name in ("find_bed", "gentle_flying"):
         gate.main([name, "--seeds", "0", "--no-tb"])
@@ -230,5 +232,5 @@ def test_a_lesson_that_starts_from_a_brain_trains_when_every_seed_has_one(tmp_pa
     assert ran == [0, 1]
 
 
-def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
-    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
+def test_no_lesson_is_marked_passed_until_all_three_seeds_pass_the_exam_with_the_new_body():
+    assert [l.passed for l in LESSONS[:3]] == [False, False, False], "the old passes were for the old body and senses, so nothing counts until it passes again"

@@ -109,6 +109,10 @@ def test_the_first_three_lessons_play_out_as_before():
             assert np.isclose(reward_sum, want["reward_sum"], rtol=0, atol=1e-6), f"{where}: rewards changed"
 
 
+def test_every_lesson_uses_the_real_robot_senses_and_none_starts_passed():
+    assert [(l.name, l.env_kwargs.get("senses"), l.passed) for l in LESSONS] == [(l.name, "v2", False) for l in LESSONS]
+
+
 def test_lesson_four_is_many_rooms_with_the_same_gate_as_gentle_flying():
     flying, many = LESSONS[2], LESSONS[3]
     assert many.name == "many_rooms" and not many.passed and many.n_boxes == 3
