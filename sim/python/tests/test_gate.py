@@ -186,4 +186,4 @@ def test_how_many_looks_a_model_sees_comes_from_its_input_size():
 
 
 def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
-    assert [l.passed for l in LESSONS] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
+    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"

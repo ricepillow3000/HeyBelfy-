@@ -12,28 +12,28 @@ const CREAM := Color(1.0, 0.95, 0.88)
 const TRIM := Color(0.97, 0.95, 0.9)
 
 
-func build(room: float, boxes: Array) -> void:
+func build(room: Vector2, boxes: Array) -> void:
 	for old in get_children():
 		old.free()
 	var wood := _textured("polyhaven_wood_floor/wood_floor", Color(0.88, 0.8, 0.72), 1.5)
 	wood.ao_enabled = true
 	wood.ao_texture = load("res://assets/polyhaven_wood_floor/wood_floor_arm_1k.jpg")
-	_box("WoodFloor", Vector3(room, 0.1, room), Vector3(room / 2, -0.05, -room / 2), wood)
+	_box("WoodFloor", Vector3(room.x, 0.1, room.y), Vector3(room.x / 2, -0.05, -room.y / 2), wood)
 	var paint := _textured("polyhaven_painted_plaster_wall/painted_plaster_wall", CREAM, 2.0)
-	var win_w := minf(1.6, room - 1.0)
-	var win_x := room / 2 - win_w / 2
-	var z_north := -room - WALL / 2
+	var win_w := minf(1.6, room.x - 1.0)
+	var win_x := room.x / 2 - win_w / 2
+	var z_north := -room.y - WALL / 2
 	_box("WallNorthL", Vector3(win_x + WALL, WALL_HEIGHT, WALL), Vector3((win_x - WALL) / 2, WALL_HEIGHT / 2, z_north), paint)
-	_box("WallNorthR", Vector3(room - win_x - win_w + WALL, WALL_HEIGHT, WALL), Vector3((room + win_x + win_w + WALL) / 2, WALL_HEIGHT / 2, z_north), paint)
-	_box("WallNorthLow", Vector3(win_w, SILL, WALL), Vector3(room / 2, SILL / 2, z_north), paint)
-	_box("WallNorthHigh", Vector3(win_w, WALL_HEIGHT - WINDOW_TOP, WALL), Vector3(room / 2, (WALL_HEIGHT + WINDOW_TOP) / 2, z_north), paint)
-	_box("WallWest", Vector3(WALL, WALL_HEIGHT, room), Vector3(-WALL / 2, WALL_HEIGHT / 2, -room / 2), paint)
-	_box("WallEast", Vector3(WALL, WALL_HEIGHT, room), Vector3(room + WALL / 2, WALL_HEIGHT / 2, -room / 2), paint)
-	_box("WallSouthLow", Vector3(room + 2 * WALL, 0.4, WALL), Vector3(room / 2, 0.2, WALL / 2), paint)
-	var sun_blocker := _box("Ceiling", Vector3(room + 2 * WALL, 0.05, room + 2 * WALL), Vector3(room / 2, WALL_HEIGHT, -room / 2), paint)
+	_box("WallNorthR", Vector3(room.x - win_x - win_w + WALL, WALL_HEIGHT, WALL), Vector3((room.x + win_x + win_w + WALL) / 2, WALL_HEIGHT / 2, z_north), paint)
+	_box("WallNorthLow", Vector3(win_w, SILL, WALL), Vector3(room.x / 2, SILL / 2, z_north), paint)
+	_box("WallNorthHigh", Vector3(win_w, WALL_HEIGHT - WINDOW_TOP, WALL), Vector3(room.x / 2, (WALL_HEIGHT + WINDOW_TOP) / 2, z_north), paint)
+	_box("WallWest", Vector3(WALL, WALL_HEIGHT, room.y), Vector3(-WALL / 2, WALL_HEIGHT / 2, -room.y / 2), paint)
+	_box("WallEast", Vector3(WALL, WALL_HEIGHT, room.y), Vector3(room.x + WALL / 2, WALL_HEIGHT / 2, -room.y / 2), paint)
+	_box("WallSouthLow", Vector3(room.x + 2 * WALL, 0.4, WALL), Vector3(room.x / 2, 0.2, WALL / 2), paint)
+	var sun_blocker := _box("Ceiling", Vector3(room.x + 2 * WALL, 0.05, room.y + 2 * WALL), Vector3(room.x / 2, WALL_HEIGHT, -room.y / 2), paint)
 	sun_blocker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_window(room, win_x, win_w)
-	_model("rugRounded", Vector3(1.7, 0.01, 1.15), Vector3(room / 2, 0.002, -room / 2)).name = "Rug"
+	_model("rugRounded", Vector3(1.7, 0.01, 1.15), Vector3(room.x / 2, 0.002, -room.y / 2)).name = "Rug"
 	for i in boxes.size():
 		_furniture(i, boxes[i])
 	var sun := DirectionalLight3D.new()
@@ -45,23 +45,23 @@ func build(room: float, boxes: Array) -> void:
 	add_child(sun)
 
 
-func _window(room: float, x: float, w: float) -> void:
+func _window(room: Vector2, x: float, w: float) -> void:
 	var win := Node3D.new()
 	win.name = "Window"
 	add_child(win)
-	var z := -room - WALL / 2
+	var z := -room.y - WALL / 2
 	var h := WINDOW_TOP - SILL
 	var trim := _plain(TRIM)
-	for bar in [[Vector3(w + 0.1, 0.06, 0.14), Vector3(room / 2, SILL - 0.01, z + 0.03)], [Vector3(w + 0.1, 0.05, 0.12), Vector3(room / 2, WINDOW_TOP, z)], [Vector3(0.05, h, 0.12), Vector3(x, SILL + h / 2, z)], [Vector3(0.05, h, 0.12), Vector3(x + w, SILL + h / 2, z)], [Vector3(0.035, h, 0.05), Vector3(room / 2, SILL + h / 2, z)], [Vector3(w, 0.035, 0.05), Vector3(room / 2, SILL + h * 0.55, z)]]:
+	for bar in [[Vector3(w + 0.1, 0.06, 0.14), Vector3(room.x / 2, SILL - 0.01, z + 0.03)], [Vector3(w + 0.1, 0.05, 0.12), Vector3(room.x / 2, WINDOW_TOP, z)], [Vector3(0.05, h, 0.12), Vector3(x, SILL + h / 2, z)], [Vector3(0.05, h, 0.12), Vector3(x + w, SILL + h / 2, z)], [Vector3(0.035, h, 0.05), Vector3(room.x / 2, SILL + h / 2, z)], [Vector3(w, 0.035, 0.05), Vector3(room.x / 2, SILL + h * 0.55, z)]]:
 		_box("Frame", bar[0], bar[1], trim, win)
 	var sky := StandardMaterial3D.new()
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sky.albedo_color = Color(0.78, 0.9, 1.0)
-	_box("Outside", Vector3(w + 0.3, h + 0.3, 0.02), Vector3(room / 2, SILL + h / 2, z - 0.2), sky, win).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_box("Outside", Vector3(w + 0.3, h + 0.3, 0.02), Vector3(room.x / 2, SILL + h / 2, z - 0.2), sky, win).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var gingham := _textured("polyhaven_fabric_pattern_07/fabric_pattern_07", Color.WHITE, 0.6, "col_1")
 	var curtain_h := WINDOW_TOP + 0.12 - CURTAIN_BOTTOM
 	for side in [["CurtainL", x - 0.1], ["CurtainR", x + w + 0.1]]:
-		_box(side[0], Vector3(0.36, curtain_h, 0.03), Vector3(side[1], CURTAIN_BOTTOM + curtain_h / 2, -room + 0.03), gingham, win)
+		_box(side[0], Vector3(0.36, curtain_h, 0.03), Vector3(side[1], CURTAIN_BOTTOM + curtain_h / 2, -room.y + 0.03), gingham, win)
 
 
 func _furniture(i: int, b: Array) -> void:
