@@ -184,3 +184,9 @@ def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
 
 def test_find_bed_trains_long_enough_for_the_slow_body():
     assert LESSONS[0].train_steps == 1_000_000, "a validation pilot passed every check from 700k to 1.2M steps; 300k failed the exam"
+
+
+def test_dodge_boxes_trains_with_the_gentle_flying_recipe_for_6m_steps():
+    dodge, flying = LESSONS[1], LESSONS[2]
+    assert (dodge.stack, dodge.ent_coef, dodge.env_kwargs, dodge.train_steps) == (flying.stack, flying.ent_coef, flying.env_kwargs, 6_000_000), "dodge_boxes should train with the gentle_flying recipe"
+    assert (dodge.min_success, dodge.max_hits, dodge.max_steps) == (90.0, 1.0, 100.0), "the dodge_boxes bars stay the same"

@@ -153,7 +153,7 @@ def test_gentle_flying_has_the_recipe_and_the_same_hard_gate():
     flying = LESSONS[2]
     assert (flying.min_success, flying.max_hits, flying.max_steps) == (98.0, 0.20, 120.0)
     assert flying.stack == 4 and flying.env_kwargs["path_progress"] and flying.env_kwargs["zone_k"] > 0
-    assert all(l.stack == 1 and l.env_kwargs == {"senses": "v2"} and l.ent_coef == 0.0 for l in LESSONS[:2]), "the first two lessons train the way they did, only with the real robot senses"
+    assert all(l.stack == 1 and l.env_kwargs == {"senses": "v2"} and l.ent_coef == 0.0 for l in LESSONS[:1]), "find_bed trains the way it did, only with the real robot senses"
 
 
 class Spy:
