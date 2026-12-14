@@ -64,7 +64,7 @@ def test_a_stack_brain_says_so_in_its_file(tmp_path):
 
 
 def test_the_stack_fixture_matches_sb3_frame_stack():
-    sb3 = pytest.importorskip("stable_baselines3", reason="CI has no training library")
+    pytest.importorskip("stable_baselines3", reason="CI has no training library")
     from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack
     from belfy_env import BlankRoomEnv
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))["stack"]
