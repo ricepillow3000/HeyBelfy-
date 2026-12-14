@@ -40,3 +40,6 @@ Sizes (width x depth x height, meters) and where they come from:
 | `luggage_rack` | 0.756 x 0.381 x 0.489 | Flora Home folding luggage rack (IKEA has none): https://www.target.com/p/luggage-rack-white-flora-home/-/A-54616997 |
 | `floor_mirror` | 0.78 x 0.06 x 1.96 | IKEA HOVET mirror, mirror face on +Z, back on -Z: https://www.ikea.com/us/en/p/hovet-mirror-aluminum-40507196/ |
 | `reading_chair` | 0.68 x 0.82 x 1.00 | IKEA POANG armchair; it stands with its back to its wall, so its backrest is on -Z and its seat faces +Z, unlike the desk `chair`: https://www.ikea.com/us/en/p/poaeng-armchair-birch-veneer-knisa-black-s79305927/ |
+| `twin_bed` | 1.12 x 1.99 x 1.00 | IKEA MALM bed frame, high, Twin (headboard 100 cm, footboard 38 cm, headboard on -Z, mattress 0.97 x 1.89): https://www.ikea.com/ca/en/p/malm-bed-frame-high-white-40249490/ |
+| `wardrobe` | 0.78 x 0.50 x 1.90 | IKEA BRIMNES wardrobe with 2 doors, doors and knobs on +Z: https://www.ikea.com/gb/en/p/brimnes-wardrobe-with-2-doors-white-40400478/ |
+| `toy_storage` | 0.99 x 0.44 x 0.56 | IKEA TROFAST storage combination, a frame plus 9 white boxes 42x30x10 (3 x 3), box fronts and handles toward +Z: https://www.ikea.com/de/en/p/trofast-storage-combination-with-boxes-white-white-s29574451 |

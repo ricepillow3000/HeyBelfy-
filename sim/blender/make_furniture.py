@@ -1,4 +1,4 @@
-"""Builds the furniture kit for Belfy's decorated bedroom: 24 glb files in sim/godot/models/furniture/.
+"""Builds the furniture kit for Belfy's decorated bedroom: 27 glb files in sim/godot/models/furniture/.
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_furniture.py
 Every glb has the same rules: glTF Y is up, width is on X, depth is on Z, the back (the wall side) is toward -Z,
@@ -171,6 +171,35 @@ def guest_bed():
     p = Piece()
     bedstead(p, 1.50, 1.99, (1.35, 1.89))
     return p.fit(1.50, 1.99, 1.00)
+
+
+def twin_bed():
+    p = Piece()
+    bedstead(p, 1.12, 1.99, (0.97, 1.89))
+    return p.fit(1.12, 1.99, 1.00)
+
+
+def wardrobe():
+    p = Piece()
+    p.box(PAINTED, (0, 0.0025, 0.95), (0.78, 0.465, 1.90))
+    for side in (-1, 1):
+        p.box(PAINTED, (side * 0.1955, -0.239, 0.95), (0.388, 0.018, 1.86))
+        p.ball(METAL, (side * 0.03, -0.255, 0.95), (0.01, 0.01, 0.01))
+    return p.fit(0.78, 0.50, 1.90)
+
+
+def toy_storage():
+    p = Piece()
+    for side in (-1, 1):
+        p.box(PAINTED, (side * 0.485, 0.01, 0.28), (0.02, 0.42, 0.56))
+    for z in (0.01, 0.19, 0.37, 0.55):
+        p.box(PAINTED, (0, 0.01, z), (0.95, 0.42, 0.02))
+    p.box(PAINTED, (0, 0.215, 0.28), (0.95, 0.01, 0.56))
+    for col, row in product(range(3), range(3)):
+        x, z = -0.475 + (col + 0.5) * 0.95 / 3, 0.07 + 0.18 * row
+        p.box(PAINTED, (x, -0.004, z), (0.30, 0.42, 0.10))
+        p.box(DARK, (x, -0.217, z + 0.02), (0.12, 0.006, 0.03))
+    return p.fit(0.99, 0.44, 0.56)
 
 
 def daybed():
@@ -401,7 +430,7 @@ def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
 
 
 PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug,
-          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks]
+          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks, twin_bed, wardrobe, toy_storage]
 
 out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)

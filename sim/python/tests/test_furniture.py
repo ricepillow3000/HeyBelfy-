@@ -15,6 +15,7 @@ FOOTPRINTS = {
     "bookshelf": (0.80, 0.28, 2.02), "dresser": (1.60, 0.48, 0.78), "pc_tower": (0.23, 0.45, 0.466), "figure_shelf": (0.40, 0.28, 2.02),
     "daybed": (1.99, 1.05, 0.83), "guest_bed": (1.50, 1.99, 1.00), "small_dresser": (0.80, 0.48, 0.78), "side_table": (0.55, 0.55, 0.45),
     "luggage_rack": (0.756, 0.381, 0.489), "floor_mirror": (0.78, 0.06, 1.96), "reading_chair": (0.68, 0.82, 1.00),
+    "twin_bed": (1.12, 1.99, 1.00), "wardrobe": (0.78, 0.50, 1.90), "toy_storage": (0.99, 0.44, 0.56),
 }
 EXPECT = {
     name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in FOOTPRINTS.items()
@@ -38,6 +39,7 @@ FACING = {
     "bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
     "daybed": (0.76, -1, "the back panel goes at the wall side, -Z"),
     "guest_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
+    "twin_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
     "reading_chair": (0.75, -1, "the backrest goes at the wall side, -Z, its seat faces +Z"),
 }
 
@@ -105,6 +107,23 @@ def test_floor_mirror_glass_is_on_the_room_side():
     doc = glb_json(COMMITTED / "floor_mirror.glb")
     glass = next(p for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == "Mirror")
     assert doc["accessors"][glass["attributes"]["POSITION"]]["min"][2] > 0, "the mirror face goes on +Z, the room side: fix floor_mirror in make_furniture.py"
+
+
+FRONT_PARTS = {"wardrobe": "metal_brushed", "toy_storage": "Dark"}
+
+
+@pytest.mark.parametrize("name", FRONT_PARTS)
+def test_door_knobs_and_bin_handles_are_on_the_room_side(name):
+    doc = glb_json(COMMITTED / f"{name}.glb")
+    parts = [p for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == FRONT_PARTS[name]]
+    assert parts, f"{name} has no {FRONT_PARTS[name]} knobs or handles: add them in make_furniture.py"
+    assert min(doc["accessors"][p["attributes"]["POSITION"]]["min"][2] for p in parts) > 0, (
+        f"the {name} knobs or handles sit toward the wall: put them on +Z, the room side, in make_furniture.py")
+    rest = [p for p in doc["meshes"][0]["primitives"] if p not in parts]
+    front = max(doc["accessors"][p["attributes"]["POSITION"]]["max"][2] for p in parts)
+    body = max(doc["accessors"][p["attributes"]["POSITION"]]["max"][2] for p in rest)
+    assert front >= body + 0.004, (
+        f"the {name} knobs or handles sit flush with the front, so Godot flickers them: move the handles or bins in make_furniture.py so the handles stick out")
 
 
 def test_wall_art_picture_faces_the_room():
