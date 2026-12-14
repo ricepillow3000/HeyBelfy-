@@ -38,6 +38,14 @@ def folder(tmp_path):
     return tmp_path
 
 
+@pytest.fixture
+def turning_folder(tmp_path):
+    pictures = [cv2.imread(str(HERE / "happy.jpg"))] * 15 + [cv2.imread(str(HERE / "away.jpg"))] * 15
+    for number, picture in enumerate(pictures):
+        cv2.imwrite(str(tmp_path / f"{number:03}.jpg"), picture)
+    return tmp_path
+
+
 def feed(steady, steps):
     return [steady.add(label, now) for label, now in steps]
 
@@ -85,10 +93,21 @@ def test_a_tie_without_the_last_steady_word_takes_the_newest():
     assert steady.add("sad", 1.1) == "sad"
 
 
-def test_a_folder_gives_steady_words_only_when_they_change(seeing, folder):
+def test_a_folder_says_a_line_only_when_a_steady_word_changes(seeing, folder):
     said = []
     live.run(live.folder_frames(folder, 10), seeing, said.append)
-    assert said == ["happy", "no_face"]
+    assert said == ["happy facing", "no_face gone"]
+
+
+def test_a_new_line_comes_when_only_the_doing_changes(seeing, turning_folder):
+    said = []
+    live.run(live.folder_frames(turning_folder, 10), seeing, said.append)
+    assert said == ["happy facing", "happy looking_away"]
+
+
+def test_a_folder_never_sets_the_waving_slot(seeing, folder):
+    for _, frame in live.folder_frames(folder, 10):
+        assert eyes.slots(*seeing.see(frame))[6] == 0
 
 
 def test_folder_frames_skip_files_cv2_cannot_read(folder):
@@ -146,7 +165,7 @@ def test_camera_is_always_released(fake_camera, capsys):
 
 def test_ctrl_c_ends_quietly_and_frees_the_camera(fake_camera, monkeypatch, capsys):
     class Stopper:
-        def label(self, frame):
+        def see(self, frame):
             raise KeyboardInterrupt
 
     monkeypatch.setattr(sys, "argv", ["live.py", "--camera", "0"])
@@ -177,7 +196,7 @@ def test_live_never_saves_or_touches_the_network(seeing, folder, monkeypatch):
         ):
             patch.setattr(owner, name, refuse)
         live.run(live.folder_frames(folder, 10), seeing, said.append)
-    assert said == ["happy", "no_face"]
+    assert said == ["happy facing", "no_face gone"]
 
 
 def test_live_only_imports_what_it_needs():
@@ -200,4 +219,22 @@ def test_command_line_prints_only_the_words(seeing, folder):
         timeout=120,
     )
     assert done.returncode == 0
-    assert done.stdout.splitlines() == ["happy", "no_face"]
+    assert done.stdout.splitlines() == ["happy facing", "no_face gone"]
+
+
+class Scripted:
+    """Gives a fixed list of (feeling, doing) answers, one per frame."""
+
+    def __init__(self, pairs):
+        self.pairs = iter(pairs)
+
+    def see(self, frame):
+        return next(self.pairs)
+
+
+def test_the_two_words_steady_on_their_own():
+    pairs = [("happy", "facing"), ("sad", "facing")] * 5 + [("no_face", "gone")] * 12
+    said = []
+    live.run([(i / 10, None) for i in range(len(pairs))], Scripted(pairs), said.append)
+    assert "no_face facing" in said
+    assert said.index("no_face facing") < said.index("no_face gone")

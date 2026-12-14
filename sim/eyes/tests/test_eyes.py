@@ -118,3 +118,35 @@ def test_see_never_says_waving(seeing):
 
 def test_see_a_head_turned_the_other_way_is_looking_away_too(seeing):
     assert seeing.see(cv2.flip(photo("away.jpg"), 1))[1] == "looking_away"
+
+
+def test_slots_keep_their_order():
+    assert eyes.SLOT_FEELINGS == ("happy", "sad", "neutral", "no_face")
+    assert eyes.slots("sad", "gone") == [0, 1, 0, 0, 0, 0, 0, 1]
+    assert eyes.slots("happy", "facing") == [1, 0, 0, 0, 1, 0, 0, 0]
+    assert eyes.slots("no_face", "waving") == [0, 0, 0, 1, 0, 0, 1, 0]
+
+
+def test_a_missing_half_gives_zeros():
+    assert eyes.slots(None, None) == [0.0] * 8
+    assert eyes.slots("neutral", None) == [0, 0, 1, 0, 0, 0, 0, 0]
+    assert eyes.slots(None, "looking_away") == [0, 0, 0, 0, 0, 1, 0, 0]
+
+
+def test_every_pair_has_one_one_in_each_half():
+    for label in eyes.SLOT_FEELINGS:
+        for doing in eyes.DOINGS:
+            result = eyes.slots(label, doing)
+            assert len(result) == 8
+            assert sum(result[:4]) == 1 and sum(result[4:]) == 1
+
+
+def test_an_unknown_word_is_refused():
+    with pytest.raises(ValueError):
+        eyes.slots("angry", "facing")
+    with pytest.raises(ValueError):
+        eyes.slots("happy", "dancing")
+
+
+def test_slot_feelings_are_the_same_words_as_labels():
+    assert set(eyes.SLOT_FEELINGS) == set(eyes.LABELS)
