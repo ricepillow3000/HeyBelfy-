@@ -5,7 +5,7 @@ import { declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { boot, node, flush } from './boot.mjs';
 
-const BAD = 'That email does not look right. Can you check it and try again?';
+const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 
 const rig = ({ valid, reply = { ok: true, json: async () => ({ message: 'ok' }) } }) => {
   const note = node({ textContent: '' });
@@ -59,11 +59,11 @@ test('the error looks like an error without colour alone: ink on pink, and the b
 });
 
 test('an address the browser accepts but the server rejects (a@b) is marked and focused exactly like a client error: the field gets aria-invalid, the cursor goes back, the server words show in the note', async () => {
-  const r = rig({ valid: true, reply: { ok: false, status: 400, json: async () => ({ error: 'That email does not look right. Can you check it?' }) } });
+  const r = rig({ valid: true, reply: { ok: false, status: 400, json: async () => ({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }) } });
   r.form.fire('submit');
   await flush();
   assert.equal(r.calls.length, 1, 'it was sent, the browser said it was fine');
-  assert.equal(r.note.textContent, 'That email does not look right. Can you check it?');
+  assert.equal(r.note.textContent, "Hmm, that email doesn't look quite right. Is the @ or the dot missing?");
   assert.equal(r.note.dataset.state, 'error');
   assert.equal(r.attrs['aria-invalid'], 'true', 'the field is marked');
   assert.equal(r.email.focused, true, 'and the cursor is back in it');
