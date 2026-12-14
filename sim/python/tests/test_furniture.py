@@ -1,0 +1,99 @@
+import pathlib
+import struct
+
+import pytest
+
+from test_blender_body import glb_json
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+COMMITTED = ROOT / "sim" / "godot" / "models" / "furniture"
+SIZE_TOL = 0.01
+EDGE_TOL = 0.001
+
+SOLIDS = {
+    "bed": (1.05, 2.09, 1.00), "nightstand": (0.40, 0.48, 0.55), "desk": (1.05, 0.50, 0.75), "chair": (0.62, 0.60, 1.29),
+    "bookshelf": (0.80, 0.28, 2.02), "dresser": (1.60, 0.48, 0.78), "pc_tower": (0.23, 0.45, 0.466), "figure_shelf": (0.40, 0.28, 2.02),
+}
+EXPECT = {
+    name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in SOLIDS.items()
+}
+EXPECT.update({
+    "monitor": ((0.539, 0.364, 0.182), (-0.525, 0.75, -0.25), (0.525, 0.75 + 0.364, 0.0)),
+    "keyboard": ((0.45, 0.024, 0.155), (-0.525, 0.75, 0.0), (0.525, 0.75 + 0.024, 0.25)),
+    "lamp": ((0.127, 0.229, 0.127), (-0.20, 0.55, -0.24), (0.20, 0.55 + 0.229, 0.24)),
+    "books": ((None, None, None), (-0.40, 0, -0.14), (0.40, 2.02, 0.14)),
+    "figures": ((None, None, None), (-0.20, 0, -0.14), (0.20, 2.02, 0.14)),
+    "poster": ((0.50, 0.70, None), (-0.25, 0, 0), (0.25, 0.70, 0.01)),
+    "rug": ((1.0, None, 1.0), (-0.5, 0, -0.5), (0.5, 0.02, 0.5)),
+})
+MIN_SPAN = {"books": (0.6, 1.0, 0.1), "figures": (0.25, 1.0, 0.05)}
+NAMES = sorted(EXPECT)
+FACING = {
+    "chair": (0.75, 1, "the backrest goes on +Z, its seat faces the desk"),
+    "bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
+}
+
+
+def bounds(path):
+    doc = glb_json(path)
+    lows, highs = [], []
+    for node in doc["nodes"]:
+        if "mesh" not in node:
+            continue
+        assert set(node) <= {"mesh", "name"}, f"{path.name} has a node transform: apply transforms in make_furniture.py"
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            acc = doc["accessors"][prim["attributes"]["POSITION"]]
+            lows.append(acc["min"])
+            highs.append(acc["max"])
+    return [min(c) for c in zip(*lows)], [max(c) for c in zip(*highs)]
+
+
+def check(name):
+    path = COMMITTED / f"{name}.glb"
+    assert path.exists(), f"{path} is missing: run make_furniture.py in Blender to write it"
+    size, floor, ceiling = EXPECT[name]
+    low, high = bounds(path)
+    for axis, want, lo_ok, hi_ok, got_lo, got_hi in zip("xyz", size, floor, ceiling, low, high):
+        fix = f"fix the {name} builder in make_furniture.py"
+        assert got_lo >= lo_ok - EDGE_TOL and got_hi <= hi_ok + EDGE_TOL, (
+            f"{name} {axis} runs {got_lo:.3f} to {got_hi:.3f} but must stay inside {lo_ok:.3f} to {hi_ok:.3f}: {fix}")
+        if want is not None:
+            assert got_hi - got_lo == pytest.approx(want, abs=SIZE_TOL), f"{name} {axis} span is {got_hi - got_lo:.3f}, should be {want}: {fix}"
+    for axis, need, got_lo, got_hi in zip("xyz", MIN_SPAN.get(name, (0, 0, 0)), low, high):
+        assert got_hi - got_lo >= need, f"{name} {axis} span is only {got_hi - got_lo:.3f}, needs {need}: put more {name} on the shelf in make_furniture.py"
+
+
+def points(path):
+    data, doc = path.read_bytes(), glb_json(path)
+    start = 20 + struct.unpack("<I", data[12:16])[0]
+    blob = data[start + 8:]
+    found = []
+    for mesh in doc["meshes"]:
+        for prim in mesh["primitives"]:
+            acc = doc["accessors"][prim["attributes"]["POSITION"]]
+            view = doc["bufferViews"][acc["bufferView"]]
+            first, step = view.get("byteOffset", 0) + acc.get("byteOffset", 0), view.get("byteStride", 12)
+            found += [struct.unpack_from("<3f", blob, first + i * step) for i in range(acc["count"])]
+    return found
+
+
+def check_facing(name):
+    above, side, help_text = FACING[name]
+    high = [z for _, y, z in points(COMMITTED / f"{name}.glb") if y > above]
+    assert sum(high) / len(high) * side > 0, f"the {name} faces the wrong way: turn it 180 degrees about the vertical in make_furniture.py ({help_text})"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_committed_glb_matches_its_spec(name):
+    check(name)
+
+
+@pytest.mark.parametrize("name", FACING)
+def test_committed_glb_faces_the_right_way(name):
+    check_facing(name)
+
+
+def test_the_folder_readme_names_every_glb_and_the_axes():
+    readme = (COMMITTED / "README.md").read_text(encoding="utf-8") if (COMMITTED / "README.md").exists() else ""
+    missing = [n for n in NAMES + ["-Z", "origin"] if f"`{n}`" not in readme]
+    assert not missing, f"sim/godot/models/furniture/README.md must name {missing} in backticks: it is the loader contract Godot follows"
