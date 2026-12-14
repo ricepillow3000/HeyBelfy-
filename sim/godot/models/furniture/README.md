@@ -1,0 +1,33 @@
+# Furniture kit
+
+Made by `sim/blender/make_furniture.py` (my own work, built from simple shapes). `sim/python/tests/test_furniture.py` checks every piece's size within 1 cm; books and figures only have to stay inside their shelf.
+
+How Godot places each piece, one rule each:
+
+- Y is up, width runs along X, depth runs along Z.
+- `-Z` points at the piece's `wall` in homes.json (written by Pod 12's homes.py, HB-115). For the chair that is its desk's wall, so the chair faces the desk.
+- The `origin` is the middle of the piece's footprint, on the floor.
+- `books`, `figures`, `monitor`, `keyboard` and `lamp` share their host's origin, so give them the host's transform. They already sit in place: books in the `bookshelf`, figures in the `figure_shelf`, monitor and keyboard on the desk top at 0.75 m, lamp on the nightstand top at 0.55 m.
+- `rug` is 1 x 1 m: scale it to its rect.
+- `poster` has its origin at the middle of its bottom edge, on the wall: lift it to the height you want.
+- Belfy's physics never reads these files. Her boxes come from homes.py.
+
+Sizes (width x depth x height, meters) and where they come from:
+
+| piece | size | source |
+|---|---|---|
+| `bed` | 1.05 x 2.09 x 1.00 | IKEA MALM bed frame, high, 90x200: https://www.ikea.com/eg/en/p/malm-bed-frame-high-white-00249487/ |
+| `nightstand` | 0.40 x 0.48 x 0.55 | IKEA MALM chest of 2 drawers: https://www.ikea.com/ie/en/p/malm-chest-of-2-drawers-white-80214549/ |
+| `desk` | 1.05 x 0.50 x 0.75 | IKEA MICKE desk: https://www.ikea.com/de/en/p/micke-desk-white-s09903014/ |
+| `chair` | 0.62 x 0.60 x 1.29 | IKEA MARKUS office chair, lowest height: https://www.ikea.com/de/en/p/markus-office-chair-vissle-dark-grey-70261150/ (homes.py still gives it a 0.70 x 0.70 box until Pod 12's HB-131, so it sits centered in that box) |
+| `bookshelf` | 0.80 x 0.28 x 2.02 | IKEA BILLY 80x28x202: https://www.ikea.com/gb/en/p/billy-bookcase-white-00263850/ |
+| `dresser` | 1.60 x 0.48 x 0.78 | IKEA MALM chest of 6 drawers: https://www.ikea.com/ie/en/p/malm-chest-of-6-drawers-white-60403584/ |
+| `pc_tower` | 0.23 x 0.45 x 0.466 | Corsair 4000D mid tower, 230 x 453 x 466 mm (corsair.com 4000D page) |
+| `figure_shelf` | 0.40 x 0.28 x 2.02 | IKEA BILLY 40x28x202: https://www.ikea.com/ee/en/p/billy-bookcase-white-50263838/ |
+| `monitor` | 0.539 x 0.182 x 0.364 | Dell P2425H with stand, lowest: https://www.dell.com/en-hr/shop/dell-monitors/dell-24-monitor-p2425h/spd/p2425h-monitor |
+| `keyboard` | 0.45 x 0.155 x 0.024 | a full-size keyboard (Logitech K120 size from a search result, not a spec page) |
+| `lamp` | 0.127 x 0.127 x 0.229 | IKEA SPETSBOJ table lamp: https://www.ikea.com/us/en/p/spetsboj-table-lamp-dimmable-white-70589119/ |
+| `books` | each 0.129 deep, 0.197 tall | a Penguin Classics paperback: https://www.penguin.co.uk/books/55632/dracula-by-stoker-bram/9780141439846 |
+| `figures` | each about 0.10 tall | small figures are about 100 mm: https://www.goodsmile.com/en/product/8865 (my figures are my own designs) |
+| `poster` | 0.50 x 0.01 x 0.70 | 50x70 cm, close to A2: https://www.ikea.com/gb/en/rooms/living-room/how-to/finding-the-right-picture-frame-pubb930a400/ |
+| `rug` | 1.00 x 1.00 x 0.02 | scaled to its rect in Godot |
