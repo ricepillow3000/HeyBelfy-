@@ -54,7 +54,8 @@ def test_the_int8_c_brain_runs_the_int8_math_and_says_how_close_it_is(brain, tmp
     layers, looks, wanted, *_ = brain
     for w, _, _ in layers:
         q, s = export.quantize(w)
-        assert np.abs(q).max() == 127 and np.abs(q * s - w).max() <= s / 2 * (1 + 1e-6)
+        assert s.shape == (len(w), 1) and ((np.abs(q).max(axis=1) == 127) | ~w.any(axis=1)).all()
+        assert (np.abs(q * s - w) <= s / 2 * (1 + 1e-6)).all()
     moves, scores = run(build(layers, tmp_path, "brain_int8.wasm", "-DBELFY_INT8"), looks, tmp_path)
     int8_layers = [(q * s, b, t) for (w, b, t) in layers for q, s in [export.quantize(w)]]
     assert np.abs(scores - export.scores(int8_layers, looks)).max() < 1e-4
@@ -92,3 +93,23 @@ def test_the_looks_are_stacked_the_way_training_stacks_them(brain):
             look, *_ = venv.step(model.predict(look, deterministic=True)[0])
     assert np.array_equal(looks[:100], np.array(trained))
 
+
+def test_one_neuron_with_huge_weights_does_not_squash_the_others_in_int8(tmp_path):
+    pytest.importorskip("ziglang", reason="the C compiler: python -m pip install ziglang==0.17.1")
+    rng = np.random.default_rng(0)
+    w1, w2 = rng.normal(0, 0.5, (16, 8)), rng.normal(0, 0.5, (5, 16))
+    w2[0] *= 50
+    layers = [(w1.astype(np.float32), rng.normal(0, 0.2, 16).astype(np.float32), True), (w2.astype(np.float32), np.array([-300, 0, 0, 0, 0], dtype=np.float32), False)]
+    looks = rng.normal(0, 1, (2000, 8)).astype(np.float32)
+    wanted = export.scores(layers, looks).argmax(axis=1)
+    one_scale = [(np.round(w / (np.abs(w).max() / 127)) * (np.abs(w).max() / 127), b, t) for w, b, t in layers]
+    assert (export.scores(one_scale, looks).argmax(axis=1) == wanted).sum() < 0.99 * len(looks)
+    assert export.footprint(layers)["int8"][0] == 16 * 8 + 5 * 16 + 4 * 21 + 4 * 21 + 4 * 3
+    moves, scores = run(build(layers, tmp_path, "tiny_int8.wasm", "-DBELFY_INT8"), looks, tmp_path)
+    int8_layers = [(q * s, b, t) for (w, b, t) in layers for q, s in [export.quantize(w)]]
+    assert np.abs(scores - export.scores(int8_layers, looks)).max() < 1e-4
+    assert (moves == wanted).sum() >= 0.99 * len(looks), f"{(moves == wanted).sum()}/{len(looks)} int8 moves match float"
+
+
+def test_a_row_of_zeros_gets_scale_one():
+    assert export.quantize(np.zeros((2, 3), np.float32))[1].tolist() == [[1.0], [1.0]]

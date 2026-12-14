@@ -1,6 +1,6 @@
 """Turns Belfy's trained brain into a C header for the robot's chip. Run from sim/chip:
 python export.py ../models/gentle_flying_seed0.zip belfy_weights.h
-The header holds float32 weights, and int8 weights with one scale per layer (compile with -DBELFY_INT8 to use those).
+The header holds float32 weights, and int8 weights with one scale per output neuron (compile with -DBELFY_INT8 to use those).
 belfy_brain.c runs the same math as SB3: each layer is weights x input + bias, tanh between layers, the biggest score wins."""
 import sys
 from pathlib import Path
@@ -16,7 +16,8 @@ def layers(model):
 
 
 def quantize(w):
-    scale = float(np.float32(np.abs(w).max() / 127)) or 1.0
+    scale = (np.abs(w).max(axis=1, keepdims=True) / 127).astype(np.float32)
+    scale[scale == 0] = 1.0
     return np.clip(np.round(w / scale), -127, 127).astype(np.int8), scale
 
 
@@ -31,9 +32,10 @@ def scores(layers, obs):
 
 def footprint(layers):
     weights = sum(w.size for w, _, _ in layers)
-    rest = 4 * sum(b.size for _, b, _ in layers) + 4 * (len(layers) + 1)
+    neurons = sum(b.size for _, b, _ in layers)
+    rest = 4 * neurons + 4 * (len(layers) + 1)
     ram = 4 * (layers[0][0].shape[1] + 2 * max(w.shape[0] for w, _, _ in layers[:-1]) + layers[-1][0].shape[0])
-    return {"float": (4 * weights + rest, ram), "int8": (weights + 4 * len(layers) + rest, ram)}
+    return {"float": (4 * weights + rest, ram), "int8": (weights + 4 * neurons + rest, ram)}
 
 
 def _array(kind, name, values, fmt):
@@ -53,7 +55,7 @@ def header(layers):
         _array("float", "belfy_b", np.concatenate([b for _, b, _ in layers]), real),
         "#ifdef BELFY_INT8",
         _array("signed char", "belfy_w", np.concatenate([w.ravel() for w, _ in q]), str),
-        _array("float", "belfy_scale", [s for _, s in q], real),
+        _array("float", "belfy_scale", np.concatenate([s.ravel() for _, s in q]), real),
         "#else",
         _array("float", "belfy_w", flat, real),
         "#endif", "#endif", ""])

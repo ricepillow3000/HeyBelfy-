@@ -2,7 +2,7 @@
 
 Belfy's trained brain, as plain C that a small robot chip (ESP32 class) can run. No malloc, no libraries beyond `tanhf` from the C math header.
 
-- `export.py` turns a trained SB3 brain (zip) into `belfy_weights.h`: float32 weights, plus int8 weights with one scale per layer.
+- `export.py` turns a trained SB3 brain (zip) into `belfy_weights.h`: float32 weights, plus int8 weights with one scale per output neuron.
 - `belfy_brain.c` and `belfy_brain.h`: `belfy_pick(obs, scores)` gives her move (0 to 4: idle, forward, back, left, right). C++ (an Arduino sketch) can include it too.
 - Build with `-DBELFY_INT8` to use the int8 weights (about 4 times less flash).
 - She picks the move with the biggest score. SB3 picks the biggest chance after softmax, which is the same move unless the top two scores are closer than about 0.0000001.
