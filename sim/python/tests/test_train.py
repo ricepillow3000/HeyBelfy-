@@ -37,6 +37,7 @@ def run_cli(monkeypatch, *args):
         "stable_baselines3.common.env_util": {"make_vec_env": lambda *a, **k: object()},
         "stable_baselines3.common.logger": {"configure": fake_configure},
         "stable_baselines3.common.vec_env": {"VecFrameStack": lambda env, n_stack: env},
+        "torch": {"set_num_threads": lambda n: None},
     }
     for name, parts in fakes.items():
         module = ModuleType(name)
@@ -62,3 +63,12 @@ def test_a_bad_argument_names_the_real_lessons(monkeypatch, args):
         run_cli(monkeypatch, *args)
     for lesson in LESSONS:
         assert lesson.name in str(stop.value)
+
+
+def test_training_uses_one_cpu_thread_so_the_tiny_brain_is_not_slowed_down(monkeypatch):
+    torch = pytest.importorskip("torch", reason="CI has no training library")
+    pytest.importorskip("stable_baselines3", reason="CI has no training library")
+    torch.set_num_threads(2)
+    monkeypatch.delitem(sys.modules, "train", raising=False)
+    import train
+    assert train.torch.get_num_threads() == 1, f"torch uses {train.torch.get_num_threads()} threads: a tiny MLP trained 11x slower (121 vs 1404 fps) when its threads fought the PC's other work"
