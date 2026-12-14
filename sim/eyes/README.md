@@ -135,6 +135,27 @@ No picture is saved and nothing leaves your PC. You can stop any time with Ctrl+
 
 The direction numbers also include the difference between your webcam's view angle and the ESP32 camera's 55.35 degrees.
 
+### Check the faces (laptop only)
+
+This asks if Belfy reads your happy, sad and plain faces right. Nothing is saved and nothing leaves your PC.
+
+1. Stay at your laptop, with the tape marks at 1 meter and 2 meters from before.
+2. In the `sim/eyes` folder, run `python check.py --feelings`.
+3. Read the step on the screen.
+4. Press Enter.
+5. Walk to the mark it names (1 meter first, later 2 meters) before the countdown ends.
+6. Make the face it asks for.
+7. Hold still until it says got it.
+8. Walk back to the laptop.
+9. Do steps 3 to 8 again until all 6 faces are done (happy, sad, plain at 1 meter, then the same at 2 meters).
+10. Copy the table that prints at the end and send it.
+
+How to read the table: each row is the face you were asked to make.
+"Read right" is how many of the pictures Belfy got right, like 25/30.
+The next four columns count what Belfy said for that row: happy, sad, neutral, or no_face (it could not find a face).
+If a sad row has a big number under neutral, Belfy mixes up a sad face with a plain one. A big number under happy is a different mix-up.
+It is one person making acted faces and nothing was tuned, so it is a check, not a score.
+
 ## For Belfy's brain
 
 The line is `<feeling> <doing> <bearing> <meters>`, for example `happy facing 20 1.25`.
