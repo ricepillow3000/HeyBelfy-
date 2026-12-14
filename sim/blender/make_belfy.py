@@ -16,13 +16,13 @@ import bpy
 from mathutils import Vector
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+RENDER = str(ROOT / "sim" / "runs" / "belfy_render.png")
+FRONT = str(ROOT / "sim" / "runs" / "belfy_render_front.png")
 A, B, C = 0.15, 0.13, 0.12  # half length, half width, half height (wider than tall)
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--no-render", action="store_true")
 parser.add_argument("--out", default=str(ROOT / "sim" / "godot" / "models" / "belfy.glb"))
-parser.add_argument("--render-out", default=str(ROOT / "sim" / "runs" / "belfy_render.png"))
-parser.add_argument("--front-out", default=str(ROOT / "sim" / "runs" / "belfy_render_front.png"))
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
 bpy.ops.object.select_all(action="SELECT")
@@ -227,7 +227,6 @@ for dev in prefs.devices:
 scene.cycles.device = "GPU"
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
 scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = args.render_out
 scene.view_settings.view_transform = "AgX"
 
 
@@ -243,8 +242,8 @@ def shoot(cam_loc, target, path):
     print("rendered", path)
 
 
-shoot((0.95, -0.7, 0.2), (0.05, 0, 0.0), args.render_out)
-shoot((1.25, 0, 0.12), (0.05, 0, 0.0), args.front_out)
+shoot((0.95, -0.7, 0.2), (0.05, 0, 0.0), RENDER)
+shoot((1.25, 0, 0.12), (0.05, 0, 0.0), FRONT)
 
 os.replace(tmp, args.out)
 print("wrote", args.out)
