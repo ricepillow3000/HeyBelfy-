@@ -17,7 +17,7 @@ test('the first screen says what Belfy is in one short line and has one big pink
 
 test('every section says plainly what it is, with a plain title', () => {
   for (const tag of html.match(/<(section|footer)\b[^>]*>/g)) assert.match(tag, /aria-label|aria-labelledby/, `${tag} needs a plain name`);
-  for (const h of ['what she does', 'she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home', 'notes from John', 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
+  for (const h of ['what she does', 'she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home', 'notes from John', 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
   const names = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => !/^(Email|close sticker)$/.test(n));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no two landmarks share a name');
 });

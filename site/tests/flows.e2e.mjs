@@ -142,7 +142,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await centre(page, '.ring-btn');
   await settled(page);
   await click(page, '.ring-btn');
-  const onPillow = ([x, y]) => Math.abs(x - 25) < 3 && Math.abs(y - 37) < 3;
+  const onSpot = ([x, y]) => Math.abs(x - 132) < 3 && Math.abs(y - 70) < 3;
   await page.waitForFunction(() => document.querySelector('.tile-alarm .belfy-px').getAnimations().some((a) => a.animationName === 'wake'));
   const marks = await page.evaluate(async () => {
     const place = document.querySelector('.tile-alarm .place');
@@ -160,8 +160,8 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     wake.startTime = started;
     return at;
   });
-  check(`${tag} ring: Belfy lands on the pillow`, onPillow(marks[0]), JSON.stringify(marks[0]));
-  check(`${tag} ring: she is still on the pillow at 1.5s and 2.5s`, marks.slice(1).every(onPillow), JSON.stringify(marks.slice(1)));
+  check(`${tag} ring: Belfy lands back where she hides`, onSpot(marks[0]), JSON.stringify(marks[0]));
+  check(`${tag} ring: she is still at her hiding spot at 1.5s and 2.5s`, marks.slice(1).every(onSpot), JSON.stringify(marks.slice(1)));
   await page.waitForFunction(() => document.querySelector('.tile-alarm .belfy-px').getAnimations().some((a) => a.animationName === 'wake' && a.currentTime >= 800));
   const pointing = await page.evaluate(() => new Promise((done) => {
     const scene = document.querySelector('.ring-scene');
@@ -173,7 +173,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     const look = () => {
       const p = place.getBoundingClientRect();
       const s = sprite.getBoundingClientRect();
-      const away = Math.hypot((s.left + s.width / 2 - p.left) / p.width * 160 - 25, (s.top + s.height / 2 - p.top) / p.width * 160 - 37) > 4;
+      const away = Math.hypot((s.left + s.width / 2 - p.left) / p.width * 160 - 132, (s.top + s.height / 2 - p.top) / p.width * 160 - 70) > 4;
       if (away && getComputedStyle(bubble).visibility === 'visible') bad.push(1);
       if (!scene.classList.contains('ringing')) return done(bad.length);
       if (performance.now() > until) return done(-1);
@@ -181,7 +181,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     };
     look();
   }));
-  check(`${tag} ring: the hm-hm bubble is hidden whenever she is off the pillow`, pointing === 0, pointing < 0 ? 'the ring was still going after 8s' : `${pointing} frames pointing at air`);
+  check(`${tag} ring: her bubble is hidden whenever she is off her hiding spot`, pointing === 0, pointing < 0 ? 'the ring was still going after 8s' : `${pointing} frames pointing at air`);
   check(`${tag} ring: no page error`, errors.length === 0, errors.join('|'));
   const ended = await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 }).then(() => true, () => false);
   check(`${tag} ring: the ringing class goes away when the ring is over`, ended);
