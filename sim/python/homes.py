@@ -15,12 +15,22 @@ VALID = range(2000, 2200)
 FIRST_TRAIN_SEED = 10_000
 FIXTURE_SEEDS = (1, 2, 3)
 OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "homes.json"
-PIECES = (("bed", 1, 1.05, 2.09), ("nightstand", 2, 0.40, 0.48), ("desk", 2, 1.05, 0.50), ("chair", 3, 0.70, 0.70),
-          ("bookshelf", 3, 0.80, 0.28), ("dresser", 4, 1.60, 0.48), ("pc_tower", 5, 0.23, 0.45), ("figure_shelf", 5, 0.40, 0.28))
+HOLD_HEIGHT = 1.25
+MARGIN = 0.10
+SOLID_TOP = 0.85
+PIECES = (("bed", 1, 1.05, 2.09, 1.00), ("nightstand", 2, 0.40, 0.48, 0.55), ("desk", 2, 1.05, 0.50, 0.75), ("chair", 3, 0.62, 0.60, 1.29),
+          ("bookshelf", 3, 0.80, 0.28, 2.02), ("dresser", 4, 1.60, 0.48, 0.78), ("pc_tower", 5, 0.23, 0.45, 0.466),
+          ("figure_shelf", 5, 0.40, 0.28, 2.02))
+ITEMS = (("books", "bookshelf", 0.229), ("figures", "figure_shelf", 0.24), ("monitor", "desk", 0.496), ("keyboard", "desk", 0.0235),
+         ("lamp", "nightstand", 0.50))
+DOCK_SIDE, DOCK_FRONT = 50, 120
+WALKWAY = 76
+DOCK_INSET = 30
+TUCKED = (frozenset(("chair", "desk")), frozenset(("chair", "pc_tower")))
 TALL = ("bookshelf", "figure_shelf")
 APART = 150
 WALL, DOOR = 10, 90
-TRIES = 50
+TRIES = 200
 
 
 def _overlap(a, b):
@@ -35,17 +45,26 @@ def _against(wall, t, a, near, far, w, h):
     return {"S": [t, near, t + a, far], "N": [t, h - far, t + a, h - near], "W": [near, t, far, t + a], "E": [w - far, t, w - near, t + a]}[wall]
 
 
-def _fits(rect, taken, points, w, h):
-    box = [v / 100 for v in rect]
-    return (rect[0] >= 0 and rect[1] >= 0 and rect[2] <= w and rect[3] <= h and not any(_overlap(rect, r) for r in taken)
-            and all(E.BlankRoomEnv._gap(box, p) >= E.BOX_CLEARANCE for p in points))
+def _fits(rect, taken, w, h):
+    return rect[0] >= 0 and rect[1] >= 0 and rect[2] <= w and rect[3] <= h and not any(_overlap(rect, r) for r in taken)
+
+
+def _apart(a, b):
+    return math.hypot(max(a[0] - b[2], b[0] - a[2], 0), max(a[1] - b[3], b[1] - a[3], 0))
+
+
+def _walkable(name, wall, rect, placed, w, h):
+    """Touching or at least a walkway away from every side wall and every other piece, except a tucked-in chair."""
+    sides = {"W": rect[0], "E": w - rect[2], "S": rect[1], "N": h - rect[3]}
+    return (not any(0 < gap < WALKWAY for side, gap in sides.items() if side != wall)
+            and not any(0 < _apart(rect, r) < WALKWAY for other, r in placed if frozenset((name, other)) not in TUCKED))
 
 
 def _keepout(rect, gap):
     return [rect[0] - gap, rect[1] - gap, rect[2] + gap, rect[3] + gap]
 
 
-def _spots(rng, name, a, made):
+def _spots(rng, name, a, made, w, h):
     """Where this piece may go, as (wall, offset along the wall, gap from the wall), in the order to try."""
     if name == "chair":
         desk = made["desk"]
@@ -55,22 +74,22 @@ def _spots(rng, name, a, made):
         sides = [base["t"] - a, base["t"] + base["a"]]
         return [(base["wall"], sides[i], 0) for i in rng.permutation(2)]
     walls = [x for x in "NESW" if name != "desk" or x != made["bed"]["wall"]]
-    return [(walls[int(rng.integers(len(walls)))], None, 0) for _ in range(TRIES)]
+    every = [(wall, t, 0) for wall in walls for t in range((w if wall in "NS" else h) - a + 1)]
+    return [every[i] for i in rng.permutation(len(every))]
 
 
-def _furnish(rng, w, h, points, taken=()):
+def _furnish(rng, w, h, taken):
     """Every piece in order, or None if one has no spot. Whatever is in taken stays clear."""
-    made, taken, furniture = {}, list(taken), []
-    for name, level, width, depth in PIECES:
+    made, taken, furniture, placed = {}, list(taken), [], []
+    for name, level, width, depth, height in PIECES:
         a, d = round(width * 100), round(depth * 100)
-        for wall, t, near in _spots(rng, name, a, made):
-            if t is None:
-                t = int(rng.integers((w if wall in "NS" else h) - a + 1))
+        for wall, t, near in _spots(rng, name, a, made, w, h):
             rect = _against(wall, t, a, near, near + d if name == "chair" else d, w, h)
-            if _fits(rect, taken, points, w, h):
+            if _fits(rect, taken, w, h) and _walkable(name, wall, rect, placed, w, h):
+                placed.append((name, rect))
                 made[name] = {"wall": wall, "t": t, "a": a, "d": d}
                 taken.append(rect)
-                furniture.append({"type": name, "rect": [v / 100 for v in rect], "wall": wall, "level": level})
+                furniture.append({"type": name, "rect": [v / 100 for v in rect], "wall": wall, "level": level, "height": height})
                 break
         else:
             return None
@@ -86,6 +105,27 @@ def _door(rng, w, h):
     return [w, s, w + WALL, s + DOOR]
 
 
+def _dock(furniture, w, h, keep):
+    """The nest spot beside furniture with room to dock: sides and front clear, measured from the dock point, off the door keep-out. None if no spot."""
+    rects = [[round(v * 100) for v in p["rect"]] for p in furniture]
+    r = DOCK_INSET
+    found = []
+    for wall in "NESW":
+        for t in range(DOCK_SIDE, (w if wall in "NS" else h) - DOCK_SIDE + 1, 5):
+            x, y = {"S": (t, r), "N": (t, h - r), "W": (r, t), "E": (w - r, t)}[wall]
+            area = _against(wall, t - DOCK_SIDE, 2 * DOCK_SIDE, 0, DOCK_FRONT, w, h)
+            if not _inside(keep, (x, y)) and not any(_overlap(area, b) for b in rects):
+                found.append((min(_apart(b, (x, y, x, y)) for b in rects), [x / 100, y / 100]))
+    return min(found, key=lambda f: f[0])[1] if found else None
+
+
+def _start(rng, w, h, furniture, nest):
+    """A start inset from the walls, far from the nest and clear of every piece, or None."""
+    start = [int(rng.integers(50, w - 50 + 1)) / 100, int(rng.integers(50, h - 50 + 1)) / 100]
+    clear = all(E.BlankRoomEnv._gap(p["rect"], start) >= E.BOX_CLEARANCE for p in furniture)
+    return start if clear and math.dist(start, nest) * 100 >= APART else None
+
+
 def _poster_at(wall, off, w, h):
     return {"N": [w // 2 + off, h], "S": [w // 2 + off, 0], "E": [w, h // 2 + off], "W": [0, h // 2 + off]}[wall]
 
@@ -97,8 +137,7 @@ def _inside(rect, p):
 def _decor(rng, furniture, w, h, keep):
     index = {p["type"]: i for i, p in enumerate(furniture)}
     decor = [{"type": "rug", "level": 4, "rect": [w // 5 / 100, h // 5 / 100, (w - w // 5) / 100, (h - h // 5) / 100]}]
-    decor += [{"type": t, "level": 5, "on": index[on]} for t, on in
-              (("books", "bookshelf"), ("figures", "figure_shelf"), ("monitor", "desk"), ("keyboard", "desk"), ("lamp", "nightstand"))]
+    decor += [{"type": t, "level": 5, "on": index[on], "height": height} for t, on, height in ITEMS]
     free = [x for x in "NESW" if not any(p["wall"] == x and p["type"] in TALL for p in furniture)]
     for i in rng.permutation(len(free))[:2]:
         wall = free[i]
@@ -122,9 +161,10 @@ def _room(seed):
     for _ in range(TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
         keep = _keepout(_door(rng, w, h), 30)
-        start, nest = ([int(rng.integers(50, w - 50 + 1)) / 100, int(rng.integers(50, h - 50 + 1)) / 100] for _ in range(2))
-        furniture = None if math.dist(start, nest) * 100 < APART else _furnish(rng, w, h, (start, nest), taken=[keep])
-        if furniture:
+        furniture = _furnish(rng, w, h, [keep])
+        nest = furniture and _dock(furniture, w, h, keep)
+        start = nest and _start(rng, w, h, furniture, nest)
+        if start:
             full = {"seed": seed, "level": LEVELS, "size": [w / 100, h / 100], "rooms": [[0.0, 0.0, w / 100, h / 100]], "walls": [],
                     "doors": [], "furniture": furniture, "decor": _decor(rng, furniture, w, h, keep), "start": start, "nest": nest}
             if all(not problems(_at_level(full, level)) for level in range(LEVELS + 1)):
@@ -140,8 +180,13 @@ def make_home(seed, level):
 
 
 def boxes(home):
-    """Walls then furniture, the array BlankRoomEnv uses as env.boxes."""
-    return np.array(home["walls"] + [p["rect"] for p in home["furniture"]], dtype=float).reshape(-1, 4)
+    """Walls then the solid furniture (top above SOLID_TOP, with what sits on it), the array BlankRoomEnv uses as env.boxes."""
+    lift = {}
+    for d in home["decor"]:
+        if "on" in d:
+            lift[d["on"]] = max(lift.get(d["on"], 0), d["height"])
+    solid = [p["rect"] for i, p in enumerate(home["furniture"]) if p["height"] + lift.get(i, 0) > SOLID_TOP]
+    return np.array(home["walls"] + solid, dtype=float).reshape(-1, 4)
 
 
 def train_seed(rng):
@@ -195,7 +240,7 @@ def problems(home, margin=0.2):
 
 def fixtures():
     """Every home Godot and Blender check themselves against."""
-    return {"homes": [make_home(s, level) for s in FIXTURE_SEEDS for level in range(LEVELS + 1)]}
+    return {"hold_height": HOLD_HEIGHT, "homes": [make_home(s, level) for s in FIXTURE_SEEDS for level in range(LEVELS + 1)]}
 
 
 if __name__ == "__main__":
