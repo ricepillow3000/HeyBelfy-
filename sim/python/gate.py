@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from belfy_env import BlankRoomEnv
+from belfy_env import BlankRoomEnv, room_scale
 from lessons import LESSONS
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
@@ -57,7 +57,10 @@ def judge(lesson, success, hits, steps):
 def exam(model, lesson, rooms=100, first_seed=1000):
     env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False))
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
-    runs = [run_episode(env, pick, first_seed + i, lesson.stack) for i in range(rooms)]
+    runs = []
+    for i in range(rooms):
+        r = run_episode(env, pick, first_seed + i, lesson.stack)
+        runs.append((r[0], r[1], r[2] / room_scale(env.room)))
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
     why = judge(lesson, success, hits, steps)
     return Result(success, hits, steps, not why, why)

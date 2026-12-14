@@ -12,6 +12,7 @@ from belfy_env import BlankRoomEnv
 from lessons import LESSONS
 
 SIM = Path(__file__).resolve().parent.parent
+MODELS = SIM / "models"
 torch.set_num_threads(1)
 
 
@@ -19,7 +20,10 @@ def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
     env = make_vec_env(BlankRoomEnv, n_envs=8, seed=seed, env_kwargs={"n_boxes": lesson.n_boxes, **lesson.env_kwargs})
     if lesson.stack > 1:
         env = VecFrameStack(env, n_stack=lesson.stack)
-    model = PPO("MlpPolicy", env, seed=seed, device="cpu", n_steps=256, batch_size=512, ent_coef=lesson.ent_coef, verbose=verbose)
+    if lesson.start_from:
+        model = PPO.load(MODELS / f"{lesson.start_from}_seed{seed}.zip", env=env, device="cpu")
+    else:
+        model = PPO("MlpPolicy", env, seed=seed, device="cpu", n_steps=256, batch_size=512, ent_coef=lesson.ent_coef, verbose=verbose)
     model.set_logger(configure(str(log_dir or SIM / "runs" / f"{lesson.name}_seed{seed}"), ["stdout", "csv"] if verbose else ["csv"]))
     model.learn(steps or lesson.train_steps)
     return model
@@ -44,5 +48,5 @@ if __name__ == "__main__":
         sys.exit(f"can't read {' '.join(sys.argv[1:])!r}. Use: python train.py [lesson] [steps], or python train.py steps. "
                  f"Lessons: {', '.join(l.name for l in LESSONS)}. Steps: a whole number above 0, like 300000")
     model = train(lesson, steps=steps)
-    (SIM / "models").mkdir(exist_ok=True)
-    model.save(SIM / "models" / "belfy_ppo")
+    MODELS.mkdir(exist_ok=True)
+    model.save(MODELS / "belfy_ppo")
