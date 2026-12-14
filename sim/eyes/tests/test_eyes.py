@@ -76,6 +76,7 @@ def test_reading_never_saves_or_touches_the_network(seeing, monkeypatch):
             patch.setattr(owner, name, refuse)
         label = seeing.label(image)
     assert label == "happy"
+    assert seeing.see(image) == ("happy", "facing")
 
 
 def test_eyes_only_imports_pathlib_cv2_and_numpy():
@@ -87,3 +88,33 @@ def test_eyes_only_imports_pathlib_cv2_and_numpy():
         elif isinstance(node, ast.ImportFrom):
             imported.add(node.module.split(".")[0])
     assert imported == {"pathlib", "cv2", "numpy"}
+
+
+def test_doings_are_the_agreed_four_in_order():
+    assert eyes.DOINGS == ("facing", "looking_away", "waving", "gone")
+
+
+def test_turn_limit_is_a_sane_number():
+    assert 0 < eyes.TURN_LIMIT < 2
+
+
+def test_see_a_smiling_face_looking_at_the_camera(seeing):
+    assert seeing.see(photo("happy.jpg")) == ("happy", "facing")
+
+
+def test_see_a_plain_image_is_gone(seeing):
+    gray = np.full((480, 640, 3), 128, np.uint8)
+    assert seeing.see(gray) == ("no_face", "gone")
+
+
+def test_see_a_head_turned_a_quarter_way_is_looking_away(seeing):
+    assert seeing.see(photo("away.jpg"))[1] == "looking_away"
+
+
+def test_see_never_says_waving(seeing):
+    for image in (photo("happy.jpg"), photo("neutral.jpg"), photo("away.jpg")):
+        assert seeing.see(image)[1] != "waving"
+
+
+def test_see_a_head_turned_the_other_way_is_looking_away_too(seeing):
+    assert seeing.see(cv2.flip(photo("away.jpg"), 1))[1] == "looking_away"

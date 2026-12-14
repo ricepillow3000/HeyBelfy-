@@ -1,6 +1,7 @@
 # Belfy's eyes
 
-Belfy looks at one photo and says one word: `no_face`, `happy`, `sad` or `neutral`.
+Belfy looks at one photo and says how the person feels (`no_face`, `happy`, `sad` or `neutral`)
+and what they are doing (`facing`, `looking_away` or `gone`).
 It all happens on this computer. Nothing goes over the internet.
 
 ## How to run
@@ -26,6 +27,50 @@ print(Eyes().label(cv2.imread("me.jpg")))
 3. A feeling reader (MobileFaceNet) picks one of 7 feelings.
 4. The 7 feelings become 4 words: happy is happy, neutral is neutral, sad is sad.
    Angry, disgust and fearful become sad. Surprised becomes neutral.
+
+## What you are doing
+
+Belfy can also say what the person is doing, with `Eyes().see(image)`. It gives a pair, like `("happy", "facing")`.
+
+- `facing`: the face points at the camera.
+- `looking_away`: the head is turned to the side.
+- `gone`: no face found.
+- `waving`: not given yet. Waving needs a model that sees arms and hands, and we do not have one. The word is saved in the list so other parts of Belfy can already use it later.
+
+How it decides: the face finder gives the two eyes and the nose. Belfy measures how far the nose sits from the middle of the eyes,
+in eye gaps. More than 0.17 means `looking_away`. Less means `facing`. No face means `gone`.
+
+The limit was picked (0.167, rounded to 0.17) by `python accuracy.py` on the first 51 of 102 people in the London set (by their number). The report
+below uses only the other 51 people, who were never used for picking. The 25 empty rooms were never used for picking either.
+
+Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`:
+
+| true doing | photos | right | accuracy |
+|---|---|---|---|
+| facing | 102 | 102 | 100.0% |
+| looking_away | 408 | 335 | 82.1% |
+| three_quarter | 204 | 204 | 100.0% |
+| side | 204 | 131 | 64.2% |
+| gone | 25 | 25 | 100.0% |
+
+Confusion (rows true, columns given):
+
+| true \ given | facing | looking_away | gone |
+|---|---|---|---|
+| facing | 102 | 0 | 0 |
+| looking_away | 0 | 335 | 73 |
+| gone | 0 | 0 | 25 |
+
+Side photos with no face found: 73 of 204.
+
+Where it is weak, plainly:
+
+- A head turned all the way to the side often has no face found. Belfy then says `gone`, which is wrong: 73 of the 204 side photos.
+- Facing was only tested on straight studio photos, so 100% there says little about a real room.
+- The limit is one number for everyone. A person looking down or up is not measured at all.
+- The margin is thin: some held-out people facing the camera turned 0.15, close to the 0.17 limit.
+- How a person feels was never tested on turned heads. In a check, a calm turned face came out happy.
+- Waving is never said yet.
 
 ## Live
 
@@ -80,9 +125,10 @@ Where it is weak, plainly:
 - YuNet face finder, OpenCV Zoo, MIT license.
 - Facial expression model (MobileFaceNet), OpenCV Zoo, Apache 2.0 license.
 - Test photos of faces: Face Research Lab London Set by Lisa DeBruine and Benedict Jones,
-  CC BY 4.0, https://doi.org/10.6084/m9.figshare.5047666 (neutral_front and smiling_front).
+  CC BY 4.0, https://doi.org/10.6084/m9.figshare.5047666 (neutral_front and smiling_front, plus the
+  neutral and smiling left and right 3quarter and profile zips for the looking away test).
   Changes made: resized. `tests/happy.jpg` is `smiling_front/172_08.jpg` (picked by eye as a clear smile) and
-  `tests/neutral.jpg` is `neutral_front/002_03.jpg`, both resized.
+  `tests/neutral.jpg` is `neutral_front/002_03.jpg`, both resized. `tests/away.jpg` is `neutral_right_3quarter/002_04.jpg`, longest side 480, JPEG 85.
 - Test photos with no face: indoor pictures from Poly Haven, CC0.
 - Optional sad test (`python accuracy.py --vexpr DIR`): V_Expression dataset by Hoang-Anh Nguyen The,
   Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://data.mendeley.com/datasets/9gr9cn3bbn/1.
