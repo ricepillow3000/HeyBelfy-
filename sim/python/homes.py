@@ -1,4 +1,4 @@
-"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub."""
+"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub, level 8 adds a guest room across the hallway."""
 import copy
 import functools
 import json
@@ -12,7 +12,8 @@ import belfy_env as E
 BEDROOM = 5
 GUEST = 6
 HALL = 7
-LEVELS = 7
+BOTH = 8
+LEVELS = 8
 EXAM = range(1000, 1100)
 VALID = range(2000, 2200)
 FIRST_TRAIN_SEED = 10_000
@@ -37,6 +38,8 @@ GUEST_ITEMS = tuple(item for item in ITEMS if item[0] in ("books", "lamp"))
 APART = 150
 WALL, DOOR = 10, 90
 TRIES = 200
+MIN_DETOUR = 1.05
+NORMAL = {"S": (0, -1), "N": (0, 1), "W": (-1, 0), "E": (1, 0)}
 
 
 def _overlap(a, b):
@@ -126,10 +129,10 @@ def _dock(furniture, w, h, keep):
 
 
 def _start(rng, w, h, furniture, nest):
-    """A start inset from the walls, far from the nest and clear of every piece, or None."""
+    """A start inset from the walls, far from the nest (when there is one) and clear of every piece, or None."""
     start = [int(rng.integers(50, w - 50 + 1)) / 100, int(rng.integers(50, h - 50 + 1)) / 100]
     clear = all(E.BlankRoomEnv._gap(p["rect"], start) >= E.BOX_CLEARANCE for p in furniture)
-    return start if clear and math.dist(start, nest) * 100 >= APART else None
+    return start if clear and (nest is None or math.dist(start, nest) * 100 >= APART) else None
 
 
 def _poster_at(wall, off, w, h):
@@ -161,19 +164,10 @@ def _at_level(full, level):
     return {**full, "level": level, **keep}
 
 
-@functools.lru_cache(maxsize=4096)
-def _room(seed, top):
-    """The whole room at its top level, with its reserved door as a cm rect: the bedroom (top 5), the guest room (top 6, its own random stream) or the bedroom with its hallway (top 7)."""
-    if top == HALL:
-        full, door = _room(seed, BEDROOM)
-        home = _hall(_at_level(full, HALL), door)
-        found = problems(home)
-        if found:
-            raise RuntimeError(f"the hallway for seed {seed} has problems: {found}")
-        return home, door
-    guest = top == GUEST
-    rng = np.random.default_rng([seed, top] if guest else seed)
-    pieces, items, levels = (GUEST_PIECES, GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
+def _drawn(rng, seed, top, check=True):
+    """Furnished rooms from this stream, one after another, as (room, its reserved door as a cm rect): the bedroom (top 5) or a guest room (top 6 or 8). Each has passed problems(), unless check is False."""
+    guest = top in (GUEST, BOTH)
+    pieces, items, levels = (tuple((name, top, *rest) for name, _, *rest in GUEST_PIECES), GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
     for _ in range(TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
         door = _door(rng, w, h)
@@ -184,9 +178,26 @@ def _room(seed, top):
         if start:
             full = {"seed": seed, "level": top, "size": [w / 100, h / 100], "rooms": [[0.0, 0.0, w / 100, h / 100]], "walls": [],
                     "doors": [], "furniture": furniture, "decor": _decor(rng, furniture, w, h, keep, items, levels), "start": start, "nest": nest}
-            if all(not problems(_at_level(full, level)) for level in ([top] if guest else range(top + 1))):
-                return full, door
-    raise RuntimeError(f"could not furnish a room for seed {seed}")
+            if not check or all(not problems(_at_level(full, level)) for level in ([top] if guest else range(top + 1))):
+                yield full, door
+
+
+@functools.lru_cache(maxsize=4096)
+def _room(seed, top):
+    """The whole room at its top level, with its reserved door as a cm rect: the bedroom (top 5), the guest room (top 6, its own random stream), the bedroom with its hallway (top 7) or that plus a guest room across the hallway (top 8, the guest's own door as drawn)."""
+    if top == HALL:
+        full, door = _room(seed, BEDROOM)
+        home = _hall(_at_level(full, HALL), door)
+        found = problems(home)
+        if found:
+            raise RuntimeError(f"the hallway for seed {seed} has problems: {found}")
+        return home, door
+    if top == BOTH:
+        return _across(seed)
+    made = next(_drawn(np.random.default_rng([seed, top] if top == GUEST else seed), seed, top), None)
+    if made is None:
+        raise RuntimeError(f"could not furnish a room for seed {seed}")
+    return made
 
 
 def _hall(home, door):
@@ -209,11 +220,110 @@ def _hall(home, door):
             "start": max(starts, key=lambda p: math.dist(p, home["nest"]))}
 
 
+def _flat(rect):
+    return rect[2] - rect[0] > rect[3] - rect[1]
+
+
+def _cm(values):
+    return [round(v * 100, 6) for v in values]
+
+
+def _after(m, n):
+    """The move that does n first, then m. A move is (a, b, c, d, x, y): x' = a*x + b*y + x_shift, y' = c*x + d*y + y_shift, shifts in cm."""
+    return (m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
+            m[0] * n[4] + m[1] * n[5] + m[4], m[2] * n[4] + m[3] * n[5] + m[5])
+
+
+def _move(m, v):
+    """A rect, or a point, in meters moved by m, back in meters."""
+    x0, y0, x1, y1 = _cm(v * 2 if len(v) == 2 else v)
+    (a, b), (c, d) = ([m[0] * x + m[1] * y + m[4], m[2] * x + m[3] * y + m[5]] for x, y in ((x0, y0), (x1, y1)))
+    moved = [min(a, c) / 100, min(b, d) / 100, max(a, c) / 100, max(b, d) / 100]
+    return moved[:2] if len(v) == 2 else moved
+
+
+def _face(m, wall):
+    """The wall letter this wall gets once m has moved the room."""
+    x, y = NORMAL[wall]
+    return next(k for k, n in NORMAL.items() if n == (m[0] * x + m[1] * y, m[2] * x + m[3] * y))
+
+
+def template(home):
+    """Which side of her heading, as she leaves the guest door, the bedroom door's middle lies on, for a level 8 home: R, L, or S when the middles line up. The doors overlap along the hallway, so her shortest path may still run nearly straight. Works on the 5 cm grid in the world frame."""
+    door, bedroom, room = ([round(v * 100) for v in r] for r in (home["doors"][-1], home["doors"][0], home["rooms"][-1]))
+    k = 0 if door[2] - door[0] < door[3] - door[1] else 1
+    heading = 1 if door[k] + door[k + 2] > room[k] + room[k + 2] else -1
+    dx, dy = (bedroom[i] + bedroom[i + 2] - door[i] - door[i + 2] for i in (0, 1))
+    c = heading * dy if k == 0 else -heading * dx
+    return "R" if c < 0 else "L" if c > 0 else "S"
+
+
+def _matters(start, nest, doors):
+    """True if, ignoring furniture, the shortest walk from start through each door's gap (its centre line, a point every 5 cm) in order to the nest is at least MIN_DETOUR times the straight line. Everything is hall-frame cm."""
+    a, b = (np.array([[u, (d[1] + d[3]) / 2] for u in np.arange(d[0], d[2] + 1, 5)]) for d in doors)
+    walk = np.hypot(*(a - start).T)[:, None] + np.hypot(*(a[:, None] - b[None]).transpose(2, 0, 1)) + np.hypot(*(b - nest).T)[None]
+    return walk.min() >= MIN_DETOUR * math.dist(start, nest)
+
+
+def _across(seed):
+    """Level 7 plus a guest room across the hallway: built like level 6 from its own stream, turned so its door faces the hallway (and maybe mirrored to fit), set behind a new wall band with its door cut in it, with a start drawn here that makes the doors matter. The first draw that passes problems() wins. Gives (home, the guest's door as drawn)."""
+    home, door = _room(seed, HALL)
+    out = (1, 0, 0, 1, 0, 0) if _flat(door) else (0, 1, 1, 0, 0, 0)
+    length, end = _cm(_move(out, home["size"]))
+    stub = _cm(_move(out, home["rooms"][1]))
+    bedroom = _cm(_move(out, home["doors"][0]))
+    nest = _cm(_move(out, home["nest"]))
+    rng = np.random.default_rng([seed, BOTH])
+    want = "R" if seed in EXAM else "L"
+    sign = 1 if _flat(door) else -1
+
+    def seats(full, raw):
+        gw, gh = (round(v * 100) for v in full["size"])
+        north = _flat(raw)
+        turn = (1, 0, 0, -1, 0, gh) if north else (0, 1, -1, 0, 0, gw)
+        turns = [turn, _after((-1, 0, 0, 1, gw if north else gh, 0), turn)]
+        for turn in turns[::-1] if rng.integers(2) else turns:
+            gate = _cm(_move(turn, [v / 100 for v in raw]))[::2]
+            opts = [o for o in range(0, int(length) + 1, 5) if stub[0] <= o + gate[0] and o + gate[1] <= stub[2] and (sign * (bedroom[0] - o - gate[0]) < 0) == (want == "R")]
+            for o in (opts[i] for i in rng.permutation(len(opts))):
+                move = _after((1, 0, 0, 1, o, end + WALL), turn)
+                for _ in range(TRIES):
+                    start = _start(rng, gw, gh, full["furniture"], None)
+                    if start and _matters(np.array(_cm(_move(move, start))), nest, [[o + gate[0], end, o + gate[1], end + WALL], bedroom]):
+                        yield move, gate, start
+                        break
+
+    for full, raw in _drawn(rng, seed, BOTH, False):
+        for hall, gate, start in seats(full, raw):
+            room = _cm(_move(hall, full["rooms"][0]))
+            move = _after(out, hall)
+            n = len(home["furniture"])
+            decor = []
+            for d in full["decor"]:
+                if "rect" in d:
+                    d = {**d, "rect": _move(move, d["rect"])}
+                if "on" in d:
+                    d = {**d, "on": d["on"] + n}
+                if "at" in d:
+                    d = {**d, "at": _move(move, d["at"]), "wall": _face(move, d["wall"])}
+                decor.append(d)
+            total, top = max(length, room[2]), room[3]
+            bands = [[0, end, room[0] + gate[0], end + WALL], [room[0] + gate[1], end, total, end + WALL], [0, end + WALL, room[0], top], [room[2], end + WALL, total, top], [length, 0, total, end]]
+            made = {**home, "level": BOTH, "size": _move(out, [total / 100, top / 100]), "rooms": [*home["rooms"], _move(move, full["rooms"][0])],
+                    "doors": [*home["doors"], _move(move, [v / 100 for v in raw])],
+                    "walls": [*home["walls"], *(_move(out, [v / 100 for v in r]) for r in bands if r[2] > r[0] and r[3] > r[1])],
+                    "furniture": [*home["furniture"], *({**p, "rect": _move(move, p["rect"]), "wall": _face(move, p["wall"])} for p in full["furniture"])],
+                    "decor": [*home["decor"], *decor], "start": _move(move, start)}
+            if not problems(made):
+                return made, raw
+    raise RuntimeError(f"could not set a guest room across the hallway for seed {seed}")
+
+
 def make_home(seed, level):
-    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7), as a plain dict that json can write."""
+    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8), as a plain dict that json can write."""
     if level not in range(LEVELS + 1):
         raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    full = _room(seed, level if level in (GUEST, HALL) else BEDROOM)[0]
+    full = _room(seed, level if level in (GUEST, HALL, BOTH) else BEDROOM)[0]
     return copy.deepcopy(_at_level(full, level))
 
 
