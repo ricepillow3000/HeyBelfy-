@@ -243,6 +243,11 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .word-note{position:absolute;left:calc(var(--mx) + 6.75rem);top:var(--my);z-index:5;display:flex;align-items:center;gap:.4rem;width:9rem;padding:.45rem .5rem;color:var(--ink);background:var(--pink);font-size:.875rem;font-weight:600;line-height:round(1.25em,1px);rotate:-3deg}
 .word-note[hidden]{display:none}
 .word-note button{--px:0;flex:none;width:2.75rem}
+.gifs{display:none}
+.gifs .gif{position:absolute;display:block;width:4.25rem;padding:3px;border:0;background:var(--icy);box-shadow:var(--btn);rotate:var(--r,0deg);translate:var(--dx,0) var(--dy,0);touch-action:none;cursor:grab;user-select:none}
+.gifs .gif.lifted{z-index:5;cursor:grabbing}
+.gifs .gif:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.gif img{display:block;width:100%;height:auto;pointer-events:none}
 
 .defs{position:absolute}
 .crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
@@ -509,6 +514,62 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero-copy h1{font-size:2rem}
   .hero .privacy{padding-inline:0}
   .spark.bl,.spark.br{display:none}
+}
+@media (max-width:37.49rem) and (min-height:44rem){
+  .hero{padding-top:3.5rem}
+  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  .gifs .gif{width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
+  .gif img{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
+  .gifs .gif:nth-child(5),.gifs .gif:nth-child(7){display:none}
+  .gifs .gif:nth-child(1){left:1rem;top:.15rem;--r:-5deg}
+  .gifs .gif:nth-child(2){left:1rem;top:11.3rem;--r:6deg}
+  .gifs .gif:nth-child(3){left:4.9rem;top:.3rem;--r:2deg}
+  .gifs .gif:nth-child(4){right:5.6rem;top:.1rem;--r:-3deg}
+  .gifs .gif:nth-child(6){right:2.1rem;top:.2rem;--r:-6deg}
+  .gifs .gif:nth-child(8){right:9.1rem;top:.25rem;--r:4deg}
+}
+@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:44rem) and (max-height:47rem){
+  .gifs .gif:nth-child(2){top:12.4rem}
+}
+@media (max-width:37.49rem) and (min-height:47.01rem){
+  .gifs .gif:nth-child(1){left:4.4rem;top:.15rem}
+  .gifs .gif:nth-child(2){left:1.1rem;top:2.15rem}
+  .gifs .gif:nth-child(3){left:7.9rem;top:.3rem}
+  .gifs .gif:nth-child(4){right:5.3rem;top:.1rem}
+  .gifs .gif:nth-child(6){right:8.6rem;top:.2rem}
+  .gifs .gif:nth-child(8){right:1.8rem;top:1.7rem}
+}
+@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem){
+  .gifs .gif:nth-child(2){top:min(2.15rem,calc(50svh - 24.4rem))}
+  .gifs .gif:nth-child(8){top:min(1.7rem,calc(50svh - 24.4rem))}
+}
+@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem) and (max-height:49rem){
+  .gifs .gif:nth-child(2){top:.2rem}
+  .gifs .gif:nth-child(8){top:.2rem}
+}
+@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:58rem){
+  .gifs .gif:nth-child(3){left:4rem;top:auto;bottom:.5rem}
+  .gifs .gif:nth-child(6){right:3.4rem;top:auto;bottom:1.1rem}
+}
+@media (max-width:21rem) and (min-height:44rem),(max-width:22.49rem) and (min-height:47.01rem){
+  .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
+  .gifs .gif:nth-child(2){left:.75rem;top:2.2rem}
+  .gifs .gif:nth-child(3){left:6.9rem;top:.3rem}
+  .gifs .gif:nth-child(4){right:4.35rem;top:.1rem}
+  .gifs .gif:nth-child(6){right:7.4rem;top:.2rem}
+  .gifs .gif:nth-child(8){right:1.4rem;top:1.2rem}
+}
+@media (min-width:80rem) and (min-height:35rem){
+  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
+  .gifs .gif:nth-child(1){left:12%;top:1.25rem;--r:-4deg}
+  .gifs .gif:nth-child(2){left:2.5%;top:5.5rem;--r:3deg}
+  .gifs .gif:nth-child(3){left:12%;top:9.5rem;--r:-2deg}
+  .gifs .gif:nth-child(4){left:3%;top:14.5rem;--r:4deg}
+  .gifs .gif:nth-child(5){right:12%;top:1.5rem;--r:3deg}
+  .gifs .gif:nth-child(6){right:2.5%;top:5.5rem;--r:-3deg}
+  .gifs .gif:nth-child(7){right:12%;top:11rem;--r:2deg}
+  .gifs .gif:nth-child(8){right:3%;top:17rem;--r:-4deg}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}

@@ -21,7 +21,7 @@ test('the big seal in the bubble is the only Belfy on the page, so no other pict
   assert.ok(pictures.length >= 1, 'the page still has its other pictures to check');
   const allowed = ['john.jpg', 'belfy-pixel.svg', 'room-bed.svg', 'room-desk.svg', 'room-shelf.svg', 'room-door.svg', 'seal-harp-pup.png', 'seal-rock.png', 'seal-swim.png'];
   for (const img of pictures) {
-    assert.ok(allowed.some((f) => img.includes(`src="img/${f}"`)), `${img} is John's photo or John's pixel room art`);
+    assert.ok((allowed.some((f) => img.includes(`src="img/${f}"`)) || /src="gif\/(babyseal|harbor|sandseal|furpup|nap|whiskers|kitty|alarm)\.webp"/.test(img)), `${img} is John's photo or John's pixel room art`);
     assert.doesNotMatch(img.replace('belfy-pixel.svg', ''), /belfy|seal-art|pat\b/, 'no picture file is a Belfy except the pixel sprite John asked for');
   }
   assert.doesNotMatch(rest, /<use\b[^>]*href="#(?!peak)[^"]*"/, 'no symbol but the small pixel decor is reused');

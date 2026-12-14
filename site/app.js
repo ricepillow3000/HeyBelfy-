@@ -172,7 +172,8 @@ const place = (win, [dx0, dy0], [ddx, ddy], box, desk, clear = () => true) => {
 
 const drag = (win, clear) => {
   win.addEventListener('pointerdown', (down) => {
-    if (down.button !== 0) return;
+    if (down.button !== 0 || win.active != null) return;
+    win.active = down.pointerId;
     const from = offset(win);
     const box = win.getBoundingClientRect();
     const desk = win.closest('.hero').getBoundingClientRect();
@@ -181,11 +182,14 @@ const drag = (win, clear) => {
     win.classList.add('lifted');
     win.moved = false;
     const move = (e) => {
+      if (e.pointerId !== down.pointerId) return;
       const [x, y] = [e.clientX, e.clientY];
       win.moved ||= Math.hypot(x - start[0], y - start[1]) > 4;
       place(win, from, [x - start[0], y - start[1]], box, desk, clear);
     };
-    const end = () => {
+    const end = (e) => {
+      if (e.pointerId !== down.pointerId) return;
+      win.active = null;
       win.classList.remove('lifted');
       win.removeEventListener('pointermove', move);
       win.removeEventListener('pointerup', end);
@@ -225,6 +229,7 @@ const sticker = document.querySelector('.word-note');
 const plant = () => {
   if (!onPhone()) restCapsule();
   sticker.hidden = false;
+  tidy();
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);
 };
@@ -236,7 +241,7 @@ addEventListener('keydown', (e) => {
   if (typed === 'matterhorn') plant();
 });
 const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .word-note';
-const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
+const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
 });
@@ -480,11 +485,67 @@ addEventListener('resize', () => {
     const [dx, dy] = offset(piece);
     piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
     piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
+    if (covers(piece.getBoundingClientRect()).length) ['--dx', '--dy'].forEach((name) => piece.style.removeProperty(name));
   }
 });
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const seal = bubble.querySelector('.logo-body > svg');
+
+const crowded = (gif) => {
+  const box = gif.getBoundingClientRect();
+  const hero = gif.closest('.hero').getBoundingClientRect();
+  if (box.left < hero.left - 0.5 || box.right > hero.right + 0.5 || box.top < hero.top - 0.5 || box.bottom > hero.bottom + 0.5) return true;
+  const lines = [...document.querySelectorAll('.hero h1, .hero .lede')].flatMap((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()];
+  });
+  const others = [...document.querySelectorAll('.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .word-note, .hero .waitlist, .hero .gif')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
+};
+const tidy = () => {
+  const moved = () => [...document.querySelectorAll('.gif')].filter((gif) => gif.style.getPropertyValue('--dx') || gif.style.getPropertyValue('--dy'));
+  for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
+};
+for (const gif of document.querySelectorAll('.gif')) {
+  let home = [];
+  drag(gif);
+  gif.addEventListener('pointerdown', (e) => { if (e.pointerId === gif.active) home = offset(gif); });
+  for (const type of ['pointerup', 'pointercancel']) {
+    gif.addEventListener(type, (e) => {
+      if (e.pointerId !== gif.active) return;
+      if (gif.moved && crowded(gif)) {
+        gif.style.setProperty('--dx', `${home[0]}px`);
+        gif.style.setProperty('--dy', `${home[1]}px`);
+      }
+      tidy();
+    });
+  }
+  gif.addEventListener('keydown', (e) => {
+    if (!STEPS[e.key]) return;
+    e.preventDefault();
+    const was = offset(gif);
+    place(gif, was, STEPS[e.key], gif.getBoundingClientRect(), gif.closest('.hero').getBoundingClientRect());
+    if (crowded(gif)) {
+      gif.style.setProperty('--dx', `${was[0]}px`);
+      gif.style.setProperty('--dy', `${was[1]}px`);
+    }
+    tidy();
+  });
+  const toggle = () => {
+    const on = !still.matches && gif.getAttribute('aria-pressed') !== 'true';
+    gif.setAttribute('aria-pressed', on);
+    gif.firstElementChild.src = on ? gif.dataset.gif : gif.dataset.gif.replace('.gif', '.webp');
+  };
+  gif.addEventListener('pointerup', (e) => {
+    if (e.button === 0 && e.pointerId === gif.active && !gif.moved && gif.hasPointerCapture(e.pointerId)) toggle();
+  });
+  gif.addEventListener('click', (e) => {
+    if (!e.detail) toggle();
+  });
+}
+addEventListener('resize', tidy);
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   page.classList.add('js-reveal');
   const seen = new IntersectionObserver((entries) => {
