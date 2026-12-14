@@ -484,7 +484,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .toy{display:block}
   .seal-l{left:calc(var(--mx) - 3.5rem);bottom:.25rem}
   .toy-lab{left:calc(var(--mx) - 9.5rem);bottom:6rem}
-  .toy-nap{right:calc(var(--mx) - 9.5rem);bottom:10rem}
+  .toy-nap{right:calc(var(--mx) - 8.5rem);bottom:10rem}
+  .toy-mirror{left:calc(var(--mx) - 5.5rem);bottom:10rem}
+  .toy-meetup{right:calc(var(--mx) - 4.5rem);bottom:10rem}
   .toy-ball{right:calc(var(--mx) - 5rem);bottom:.25rem}
   .toy-bin{left:calc(var(--mx) - 11rem);bottom:-.25rem}
   .toy-floppy{right:calc(var(--mx) - 15rem);bottom:-5.5rem}
