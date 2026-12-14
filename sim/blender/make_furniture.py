@@ -1,4 +1,4 @@
-"""Builds the furniture kit for Belfy's decorated bedroom: 29 glb files in sim/godot/models/furniture/.
+"""Builds the furniture kit for Belfy's decorated bedroom: 34 glb files in sim/godot/models/furniture/.
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_furniture.py
 Every glb has the same rules: glTF Y is up, width is on X, depth is on Z, the back (the wall side) is toward -Z,
@@ -8,7 +8,7 @@ The reading chair is not: it stands with its back to its wall, so its backrest i
 Decor that sits on a piece shares that piece's origin, so Godot places it with the host's transform:
 books sit inside the bookshelf box, figures inside the figure_shelf box, the monitor (toward the back) and the keyboard
 (toward the front) stand on the desk top at y 0.75, the lamp stands on the nightstand top at y 0.55.
-The wall pieces (poster, wall_art, coat_hooks) have their origin at the middle of the bottom edge on the wall plane, and the rug is centered for Godot to scale.
+The wall pieces (poster, wall_art, coat_hooks, towel_rail) have their origin at the middle of the bottom edge on the wall plane, and the rug is centered for Godot to scale.
 Each piece is one object with one mesh and no node transforms. Sizes and sources: sim/godot/models/furniture/README.md.
 Renders (800 x 800, Cycles, with the real textures when sim/godot/textures has them) go to sim/runs/furniture/<type>.png, plus figures_close.png to see the faces.
 """
@@ -44,6 +44,7 @@ def material(name, color, roughness=0.6):
 WOOD = material("wood_oak", (0.62, 0.45, 0.28))
 WALNUT = material("wood_walnut", (0.30, 0.19, 0.12))
 PAINTED = material("painted_white", (0.93, 0.93, 0.91))
+CERAMIC = material("ceramic_white", (0.95, 0.95, 0.96), 0.2)
 WHITE = material("White", (0.93, 0.93, 0.91))
 FABRIC = material("fabric", (0.36, 0.52, 0.78), 0.9)
 RUG = material("rug", (0.36, 0.52, 0.78), 0.9)
@@ -440,6 +441,57 @@ def rug():
     return p.finish((1.0, 1.0, None), (-0.5, -0.5, 0))
 
 
+def vanity():
+    p = Piece()
+    p.box(PAINTED, (0, 0.018, 0.415), (0.60, 0.508, 0.83))
+    p.box(CERAMIC, (0, 0.01, 0.856), (0.635, 0.532, 0.06))
+    for z in (0.615, 0.225):
+        p.box(PAINTED, (0, -0.244, z), (0.576, 0.016, 0.36))
+        p.box(METAL, (0, -0.263, z), (0.14, 0.026, 0.014))
+    return p.fit(0.635, 0.552, 0.886)
+
+
+def toilet():
+    p = Piece()
+    p.box(CERAMIC, (0, 0.13, 0.125), (0.30, 0.46, 0.25))
+    p.box(CERAMIC, (0, -0.075, 0.30), (0.36, 0.53, 0.20))
+    p.box(CERAMIC, (0, -0.0875, 0.399), (0.447, 0.5745, 0.04))
+    p.box(CERAMIC, (0, 0.2725, 0.498), (0.40, 0.196, 0.516))
+    p.box(CERAMIC, (0, 0.2695, 0.766), (0.42, 0.21, 0.03))
+    return p.fit(0.447, 0.749, 0.781)
+
+
+def bathtub():
+    p = Piece()
+    for side in (-1, 1):
+        p.box(CERAMIC, (0, side * 0.349, 0.178), (1.524, 0.07, 0.356))
+        p.box(CERAMIC, (side * 0.727, 0, 0.178), (0.07, 0.628, 0.356))
+    p.box(CERAMIC, (0, 0, 0.04), (1.384, 0.628, 0.08))
+    p.box(CERAMIC, (0, 0.34, 0.354), (1.516, 0.08, 0.028))
+    return p.fit(1.524, 0.768, 0.368)
+
+
+def towel_rail():
+    p = Piece()
+    for side in (-1, 1):
+        p.box(METAL, (side * 0.30, -0.006, 0.03), (0.04, 0.012, 0.06))
+        p.box(METAL, (side * 0.30, -0.035, 0.03), (0.02, 0.058, 0.016))
+    p.box(METAL, (0, -0.064, 0.03), (0.654, 0.024, 0.024))
+    return p.finish((0.654, None, 0.060), (-0.327, -0.076, 0))
+
+
+def shower():
+    p = Piece()
+    p.box(CERAMIC, (0, 0, 0.02), (1.524, 0.914, 0.04))
+    p.box(CERAMIC, (0, -0.4265, 0.0595), (1.516, 0.053, 0.059))
+    p.box(CERAMIC, (0, 0.442, 0.998), (1.464, 0.03, 1.916))
+    for side in (-1, 1):
+        p.box(CERAMIC, (side * 0.747, 0.0035, 0.998), (0.03, 0.907, 1.916))
+    p.box(METAL, (0, 0.355, 1.75), (0.02, 0.15, 0.02))
+    p.cyl(METAL, (0, 0.28, 1.735), 0.07, 0.03)
+    return p.fit(1.524, 0.914, 1.956)
+
+
 def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
     cam.location = middle + Vector(way).normalized() * distance
     cam.rotation_euler = (middle - cam.location).to_track_quat("-Z", "Y").to_euler()
@@ -450,7 +502,7 @@ def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
 
 PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug,
           daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks, twin_bed, wardrobe, toy_storage,
-          king_bed, armchair]
+          king_bed, armchair, vanity, toilet, bathtub, towel_rail, shower]
 
 out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)

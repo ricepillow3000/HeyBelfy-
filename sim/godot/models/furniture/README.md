@@ -9,7 +9,7 @@ How Godot places each piece, one rule each:
 - The `origin` is the middle of the piece's footprint, on the floor.
 - `books`, `figures`, `monitor`, `keyboard` and `lamp` share their host's origin, so give them the host's transform. They already sit in place: books in the `bookshelf`, figures in the `figure_shelf`, monitor and keyboard on the desk top at 0.75 m, lamp on the nightstand top at 0.55 m.
 - `rug` is 1 x 1 m: scale it to its rect.
-- `poster`, `wall_art` and `coat_hooks` have their origin at the middle of their bottom edge, on the wall: lift each to the height you want.
+- `poster`, `wall_art`, `coat_hooks` and `towel_rail` have their origin at the middle of their bottom edge, on the wall: lift each to the height you want.
 - Belfy's physics never reads these files. Her boxes come from homes.py.
 
 Sizes (width x depth x height, meters) and where they come from:
@@ -45,3 +45,8 @@ Sizes (width x depth x height, meters) and where they come from:
 | `toy_storage` | 0.99 x 0.44 x 0.56 | IKEA TROFAST storage combination, a frame plus 9 white boxes 42x30x10 (3 x 3), box fronts and handles toward +Z: https://www.ikea.com/de/en/p/trofast-storage-combination-with-boxes-white-white-s29574451 |
 | `king_bed` | 2.089 x 2.111 x 1.00 | IKEA MALM bed frame, King, white (width 82 1/4 in, length 83 1/8 in, headboard 39 3/8 in, footboard 15 in, headboard on -Z, mattress 1.94 x 2.01 with the twin's margins): https://www.ikea.com/us/en/p/malm-bed-frame-white-luroey-s49009481/ |
 | `armchair` | 0.819 x 0.959 x 1.010 | IKEA STRANDMON wing chair (width 32 1/4 in, depth 37 3/4 in, height 39 3/4 in, seat height 17 3/4 in), winged back on -Z, its seat faces +Z: https://www.ikea.com/us/en/p/strandmon-wing-chair-nordvalla-dark-gray-90359829/ |
+| `vanity` | 0.635 x 0.552 x 0.886 | IKEA HEMNES / ORRSJON vanity with sink, 25 in (width 25 in, depth 21 3/4 in, height 34 7/8 in, faucet sold separately), drawer fronts and pulls on +Z: https://www.ikea.com/us/en/p/hemnes-orrsjoen-bathroom-vanity-w-drawers-and-sink-gray-s89649359/ |
+| `toilet` | 0.447 x 0.749 x 0.781 | Kohler Cimarron K-3609 (17-5/8 in wide, 29-1/2 in long, 30-3/4 in tall, rim 16-1/2 in = 0.419 m), tall tank on -Z, bowl reaches toward +Z. Place it with its back 0.022 m off the finished wall (the spec's 7/8 in at the wall; bowl front is 0.771 m from the wall): https://techcomm.kohler.com/techcomm/pdf/K-3609_spec_US-CA_Kohler_en.pdf |
+| `bathtub` | 1.524 x 0.768 x 0.368 | Kohler Bellwether K-837 alcove bath (60 in x 30-1/4 in, 14 in apron height = 0.356 m, 14-1/2 in overall), apron on +Z, the higher back edge (tile flange) on -Z: https://techcomm.kohler.com/techcomm/pdf/K-837_spec_US-CA_Kohler_en.pdf |
+| `towel_rail` | 0.654 x 0.076 x 0.060 | Moen P5124 24 in towel bar (2.375 in post), posts on the wall, bar out on +Z. Mount with the bottom edge at 1.189 m (bar center 48 in = 1.219 m, https://www.bobvila.com/articles/towel-bar-height/ and This Old House, "48 inches is the ideal height", https://www.thisoldhouse.com/bathrooms/installing-a-towel-bar), it sticks out 0.076 m: https://assets.moen.com/shared/docs/product-specifications/p5118sp.pdf |
+| `shower` | 1.524 x 0.914 x 1.956 | Sterling Accord 72270100 60x36 alcove shower (60 in, 36 in, 77 in, 3-1/2 in threshold = 0.089 m), walls on -Z, -X and +X, opening and curb on +Z, no glass door: https://techcomm.kohler.com/techcomm/pdf/72270100_spec_US-CA_Sterling_en.pdf |

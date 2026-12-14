@@ -17,6 +17,7 @@ FOOTPRINTS = {
     "luggage_rack": (0.756, 0.381, 0.489), "floor_mirror": (0.78, 0.06, 1.96), "reading_chair": (0.68, 0.82, 1.00),
     "twin_bed": (1.12, 1.99, 1.00), "wardrobe": (0.78, 0.50, 1.90), "toy_storage": (0.99, 0.44, 0.56),
     "king_bed": (2.089, 2.111, 1.00), "armchair": (0.819, 0.959, 1.010),
+    "vanity": (0.635, 0.552, 0.886), "toilet": (0.447, 0.749, 0.781), "bathtub": (1.524, 0.768, 0.368), "shower": (1.524, 0.914, 1.956),
 }
 EXPECT = {
     name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in FOOTPRINTS.items()
@@ -27,9 +28,10 @@ EXPECT.update({
     "lamp": ((0.127, 0.229, 0.127), (-0.20, 0.55, -0.24), (0.20, 0.55 + 0.229, 0.24)),
     "books": ((None, None, None), (-0.40, 0, -0.14), (0.40, 2.02, 0.14)),
     "figures": ((None, None, None), (-0.20, 0, -0.14), (0.20, 2.02, 0.14)),
-    "poster": ((0.50, 0.70, None), (-0.25, 0, 0), (0.25, 0.70, 0.01)),
-    "wall_art": ((0.52, 0.72, None), (-0.26, 0, 0), (0.26, 0.72, 0.02)),
-    "coat_hooks": ((0.60, 0.08, None), (-0.30, 0, 0), (0.30, 0.08, 0.04)),
+    "poster": ((0.50, 0.70, 0.01), (-0.25, 0, 0), (0.25, 0.70, 0.01)),
+    "wall_art": ((0.52, 0.72, 0.02), (-0.26, 0, 0), (0.26, 0.72, 0.02)),
+    "coat_hooks": ((0.60, 0.08, 0.04), (-0.30, 0, 0), (0.30, 0.08, 0.04)),
+    "towel_rail": ((0.654, 0.060, 0.076), (-0.327, 0, 0), (0.327, 0.060, 0.076)),
     "rug": ((1.0, None, 1.0), (-0.5, 0, -0.5), (0.5, 0.02, 0.5)),
 })
 MIN_SPAN = {"books": (0.6, 1.0, 0.1), "figures": (0.25, 1.0, 0.05)}
@@ -44,6 +46,9 @@ FACING = {
     "king_bed": (0.70, -1, "the headboard goes at the wall side, -Z"),
     "reading_chair": (0.75, -1, "the backrest goes at the wall side, -Z, its seat faces +Z"),
     "armchair": (0.75, -1, "the tall wing back goes at the wall side, -Z, its seat faces +Z"),
+    "toilet": (0.60, -1, "the tall tank goes at the wall side, -Z, its bowl reaches toward +Z"),
+    "bathtub": (0.36, -1, "the higher back edge goes at the wall side, -Z, its apron faces +Z"),
+    "shower": (1.50, -1, "the tall back wall goes at the wall side, -Z, its opening and curb face +Z"),
 }
 
 
@@ -112,7 +117,7 @@ def test_floor_mirror_glass_is_on_the_room_side():
     assert doc["accessors"][glass["attributes"]["POSITION"]]["min"][2] > 0, "the mirror face goes on +Z, the room side: fix floor_mirror in make_furniture.py"
 
 
-FRONT_PARTS = {"wardrobe": "metal_brushed", "toy_storage": "Dark"}
+FRONT_PARTS = {"wardrobe": "metal_brushed", "toy_storage": "Dark", "vanity": "metal_brushed"}
 
 
 @pytest.mark.parametrize("name", FRONT_PARTS)
@@ -137,6 +142,15 @@ def test_wall_art_picture_faces_the_room():
 def test_coat_hooks_rail_sits_on_the_wall():
     rail = [z for x, y, z in points(COMMITTED / "coat_hooks.glb") if abs(x) > 0.28]
     assert max(rail) < 0.02, "the coat_hooks rail sits away from the wall: put the rail on the wall side, -Z, in make_furniture.py"
+
+
+def test_towel_rail_bar_is_out_in_the_room_and_its_posts_are_on_the_wall():
+    pts = points(COMMITTED / "towel_rail.glb")
+    depth = [z for x, y, z in pts]
+    bar_ends = [z for x, y, z in pts if abs(x) > 0.325]
+    assert min(bar_ends) > 0.04, "the towel_rail bar sits on the wall: put the bar out on +Z, with the posts flush on the wall, in make_furniture.py"
+    assert max(depth) > 0.07, "the towel_rail bar does not stick out on +Z, the room side: put the bar out on +Z in make_furniture.py"
+    assert min(depth) == pytest.approx(0, abs=EDGE_TOL), f"the towel_rail posts start at z {min(depth):.3f}, not on the wall plane at 0: put the posts flush on the wall, with the bar out on +Z, in make_furniture.py"
 
 
 def test_the_folder_readme_names_every_glb_and_the_axes():
