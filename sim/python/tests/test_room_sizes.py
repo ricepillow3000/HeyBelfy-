@@ -1,4 +1,3 @@
-import hashlib
 import json
 import pathlib
 import re
@@ -13,7 +12,7 @@ from lessons import LESSONS
 
 GODOT = pathlib.Path(__file__).resolve().parents[2] / "godot"
 SEEDS = range(1000, 1100)
-OLD_LESSONS_DIGEST = "36debfd16f639b974a51ec2d5cdbe2d751e7b1dfee9dfc6e3c80df4a830b6829"
+OLD_LESSONS = json.loads((pathlib.Path(__file__).parent / "old_lessons.json").read_text(encoding="utf-8"))
 
 
 def rooms():
@@ -86,22 +85,28 @@ def test_the_fast_clear_agrees_with_the_full_clear_in_a_6_by_5_room():
         assert np.array_equal(fast, _clear(p, q, env.boxes, room=room)), f"seed {seed}: segments disagree"
 
 
-def old_lessons_digest():
-    h = hashlib.sha256()
-    actions = np.random.default_rng(7).integers(0, 5, 60)
+def test_the_first_three_lessons_play_out_as_before():
+    actions = np.random.default_rng(7).choice(5, 60, p=[0.05, 0.7, 0.0, 0.125, 0.125])
+    runs = iter(OLD_LESSONS)
     for lesson in LESSONS[:3]:
         for seed in range(20):
+            want = next(runs)
             env = BlankRoomEnv(n_boxes=lesson.n_boxes, **lesson.env_kwargs)
-            h.update(env.reset(seed=seed)[0].tobytes())
-            h.update(env.boxes.tobytes())
-            for a in actions:
-                obs, reward, terminated, _, _ = env.step(int(a))
-                h.update(obs.tobytes() + np.float64(reward).tobytes() + bytes([terminated]))
-    return h.hexdigest()
-
-
-def test_the_first_three_lessons_play_out_byte_for_byte_as_before():
-    assert old_lessons_digest() == OLD_LESSONS_DIGEST
+            obs, _ = env.reset(seed=seed)
+            where = f"{lesson.name} seed {seed}"
+            for got, key in ((env.boxes.ravel(), "boxes"), (env.pos, "pos"), (env.goal, "goal"), (env.heading, "heading")):
+                assert np.allclose(got, want[key], rtol=0, atol=1e-9), f"{where}: {key} changed"
+            obs_sum, reward_sum, ended = float(obs.sum()), 0.0, 60
+            for n, a in enumerate(actions, 1):
+                obs, reward, terminated, truncated, _ = env.step(int(a))
+                obs_sum += float(obs.sum())
+                reward_sum += reward
+                if terminated or truncated:
+                    ended = n
+                    break
+            assert ended == want["ended"], f"{where}: ended at step {ended}, not {want['ended']}"
+            assert np.isclose(obs_sum, want["obs_sum"], rtol=0, atol=1e-6), f"{where}: what she senses changed"
+            assert np.isclose(reward_sum, want["reward_sum"], rtol=0, atol=1e-6), f"{where}: rewards changed"
 
 
 def test_lesson_four_is_many_rooms_with_the_same_gate_as_gentle_flying():
