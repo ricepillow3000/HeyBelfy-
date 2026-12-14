@@ -11,8 +11,9 @@ from pathlib import Path
 import numpy as np
 
 from belfy_env import BlankRoomEnv, room_scale
-from lessons import LESSONS
+from lessons import LESSONS, refusal
 
+FIRST_SEED = 1000
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 MODELS = Path(__file__).resolve().parents[1] / "models"
 
@@ -54,12 +55,12 @@ def judge(lesson, success, hits, steps):
     return "; ".join(m for m in misses if m)
 
 
-def exam(model, lesson, rooms=100, first_seed=1000):
+def exam(model, lesson, rooms=100):
     env = BlankRoomEnv(n_boxes=lesson.n_boxes, room_sizes=lesson.env_kwargs.get("room_sizes", False))
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = []
     for i in range(rooms):
-        r = run_episode(env, pick, first_seed + i, lesson.stack)
+        r = run_episode(env, pick, FIRST_SEED + i, lesson.stack)
         runs.append((r[0], r[1], r[2] / room_scale(env.room)))
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
     why = judge(lesson, success, hits, steps)
@@ -92,6 +93,8 @@ def main(argv=None):
     ap.add_argument("--no-tb", action="store_true", help="skip TensorBoard (it needs torch)")
     args = ap.parse_args(argv)
     lesson = next(l for l in LESSONS if l.name == args.lesson)
+    if why_not := refusal(lesson, LESSONS, MODELS, args.seeds):
+        raise SystemExit(why_not)
     commit = commit_label(Path(__file__).parent)
     RUNS.mkdir(parents=True, exist_ok=True)
     MODELS.mkdir(parents=True, exist_ok=True)
