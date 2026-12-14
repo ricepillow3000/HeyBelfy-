@@ -14,9 +14,10 @@ from lessons import LESSONS, refusal
 
 SIM = Path(__file__).resolve().parent.parent
 torch.set_num_threads(1)
+CHECK_EVERY = 500_000
 
 
-def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
+def train(lesson, seed=0, steps=None, verbose=1, log_dir=None, check=None):
     env = make_vec_env(BlankRoomEnv, n_envs=8, seed=seed, env_kwargs={"n_boxes": lesson.n_boxes, **lesson.env_kwargs})
     if lesson.stack > 1:
         env = VecFrameStack(env, n_stack=lesson.stack)
@@ -25,7 +26,12 @@ def train(lesson, seed=0, steps=None, verbose=1, log_dir=None):
     else:
         model = PPO("MlpPolicy", env, seed=seed, device="cpu", n_steps=256, batch_size=512, ent_coef=lesson.ent_coef, verbose=verbose)
     model.set_logger(configure(str(log_dir or SIM / "runs" / f"{lesson.name}_seed{seed}"), ["stdout", "csv"] if verbose else ["csv"]))
-    model.learn(steps or lesson.train_steps)
+    callback = None
+    if check is not None:
+        from stable_baselines3.common.callbacks import ConvertCallback, EveryNTimesteps
+
+        callback = EveryNTimesteps(CHECK_EVERY, ConvertCallback(lambda l, _: check(l["self"])))
+    model.learn(steps or lesson.train_steps, callback=callback)
     return model
 
 

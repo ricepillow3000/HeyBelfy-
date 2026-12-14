@@ -92,6 +92,7 @@ Change the Python room, then run `python make_fixtures.py` in `sim/python` and c
 `gate.py` is Belfy's exam: `python gate.py dodge_boxes` trains her on 3 seeds, then grades each brain on 100 rooms she never saw.
 A lesson passes only if every seed beats its gate (how often she lands, how few bumps, how few steps); the gates live in `lessons.py`.
 It prints a table and PASS or FAIL, adds one line per seed to `sim/runs/exams.jsonl`, and logs to TensorBoard (`tensorboard --logdir sim/runs/tb`).
+For lessons longer than 500,000 steps, she is checked on rooms 2000-2199 every 500,000 steps while she trains, each check adds a line to `sim/runs/checks.jsonl`, and training stops early after 2 passing checks in a row.
 
 ## What is next
 

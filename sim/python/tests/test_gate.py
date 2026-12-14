@@ -124,6 +124,48 @@ def run_with_a_fake_trainer(tmp_path, monkeypatch, brain):
     return gate.main(["easy", "--seeds", "0", "--no-tb"])
 
 
+def test_progress_checks_use_rooms_from_2000_log_a_line_and_stop_after_two_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "RUNS", tmp_path)
+    verdicts, played, rooms_per_check = iter([True, False, True, True, True]), [], []
+    real_exam, real_run = gate.exam, gate.run_episode
+
+    def spy_run(env, pick, seed, stack=1):
+        played.append(seed)
+        return real_run(env, pick, seed, stack)
+
+    def spy_exam(*args, **kw):
+        played.clear()
+        real_exam(*args, **kw)
+        rooms_per_check.append(list(played))
+        ok = next(verdicts)
+        return gate.Result(100.0, 0.0, 1.0, ok, "" if ok else "scripted miss")
+
+    brain = Steer()
+    brain.num_timesteps = 500_000
+
+    def fake_train(lesson, seed, steps, check=None, **kw):
+        for _ in range(5):
+            if not check(brain):
+                break
+        return brain
+
+    monkeypatch.setattr(gate, "run_episode", spy_run)
+    monkeypatch.setattr(gate, "exam", spy_exam)
+    monkeypatch.setitem(sys.modules, "train", SimpleNamespace(train=fake_train))
+    gate.train_model(EASY, 0, None)
+    log = tmp_path / "checks.jsonl"
+    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+    assert [l["passed"] for l in lines] == [True, False, True, True], (
+        f"checks.jsonl passed values {[l['passed'] for l in lines]}. gate.train_model's check must say stop only after 2 passes IN A ROW "
+        "(the last two verdicts), not after 2 passes in total, and log one line per check to runs/checks.jsonl")
+    assert rooms_per_check == [list(range(2000, 2200))] * 4, (
+        f"first and last room seeds per check {[(r[0], r[-1]) for r in rooms_per_check if r]}. each check must grade on the 200 "
+        "validation rooms 2000-2199 (first_seed=CHECK_SEED), never the exam's rooms 1000-1099")
+    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "training_steps", "success", "hits", "steps", "passed", "why"}, (
+        f"checks.jsonl keys {sorted(lines[0])}. each line must carry date, lesson, seed, commit, training_steps and the exam result")
+    assert lines[0]["training_steps"] == 500_000 and lines[0]["lesson"] == "easy", f"first line {lines[0]}. each checks.jsonl line must carry the step count it was taken at (model.num_timesteps) and the lesson name"
+
+
 def test_a_failed_exam_leaves_the_old_brain_byte_for_byte(tmp_path, monkeypatch):
     assert run_with_a_fake_trainer(tmp_path, monkeypatch, Idle()) == 1
     assert (gate.MODELS / "easy_seed0.zip").read_bytes() == b"a brain that passed before"

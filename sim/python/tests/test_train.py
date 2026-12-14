@@ -31,7 +31,7 @@ def run_cli(monkeypatch, *args):
         def set_logger(self, logger):
             pass
 
-        def learn(self, steps):
+        def learn(self, steps, **kw):
             seen["steps"] = steps
 
         def save(self, path):
@@ -102,3 +102,16 @@ def test_training_uses_one_cpu_thread_so_the_tiny_brain_is_not_slowed_down(monke
     monkeypatch.delitem(sys.modules, "train", raising=False)
     import train
     assert train.torch.get_num_threads() == 1, f"torch uses {train.torch.get_num_threads()} threads: a tiny MLP trained 11x slower (121 vs 1404 fps) when its threads fought the PC's other work"
+
+
+def test_a_check_that_says_stop_ends_real_training_early(tmp_path, monkeypatch):
+    pytest.importorskip("stable_baselines3", reason="CI has no stable_baselines3, so no real training")
+    import train
+
+    assert train.CHECK_EVERY == 500_000, f"CHECK_EVERY is {train.CHECK_EVERY}. the spec says training is checked every 500_000 steps"
+    monkeypatch.setattr(train, "CHECK_EVERY", 2048)
+    seen = []
+    model = train.train(LESSONS[0], steps=20_000, verbose=0, log_dir=tmp_path, check=lambda m: seen.append(m.num_timesteps) or len(seen) < 2)
+    assert seen == [2048, 4096] and model.num_timesteps == 4096, (
+        f"checks ran at {seen}, training stopped at {model.num_timesteps}. train(check=...) must run check(model) every "
+        "CHECK_EVERY steps with SB3's EveryNTimesteps and stop the moment it returns False")
