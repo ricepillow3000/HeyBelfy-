@@ -1,6 +1,7 @@
 import hashlib
 import itertools
 import json
+import math
 
 import numpy as np
 import pytest
@@ -14,7 +15,7 @@ SEEDS = [*list(homes.EXAM)[:15], *list(homes.VALID)[:5]]
 LEVELS = range(homes.LEVELS + 1)
 BEDROOM_LEVELS = range(homes.BEDROOM + 1)
 GUEST = {"bed", "nightstand", "dresser", "bookshelf"}
-TOP_LEVELS = (homes.BEDROOM, homes.LEVELS)
+TOP_LEVELS = (homes.BEDROOM, homes.GUEST)
 BEDROOM_FIXTURE_HASH = "ac6014994ca0cca7f94936731d88d4d02e41c9cb3e5c26357a6666a63e20e457"
 DOOR_SEEDS = [*range(200), *list(homes.EXAM)[:25], *list(homes.VALID)[:25]]
 PIECE_HEIGHTS = {"bed": 1.00, "nightstand": 0.55, "desk": 0.75, "chair": 1.29, "bookshelf": 2.02, "dresser": 0.78, "pc_tower": 0.466, "figure_shelf": 2.02}
@@ -197,8 +198,8 @@ def test_decor_sits_on_the_right_piece_and_posters_miss_tall_walls():
 
 
 def test_unknown_level_is_refused():
-    for level in (-1, 7):
-        with pytest.raises(ValueError, match="0 to 6"):
+    for level in (-1, 8):
+        with pytest.raises(ValueError, match="0 to 7"):
             homes.make_home(1, level)
 
 
@@ -244,7 +245,7 @@ def _dock_area(home, wall, along):
 
 def test_the_flight_band_is_defined_once():
     assert (homes.HOLD_HEIGHT, homes.MARGIN, homes.SOLID_TOP) == (1.25, 0.10, 0.85)
-    assert (homes.BEDROOM, homes.LEVELS) == (5, 6)
+    assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.LEVELS) == (5, 6, 7, 7)
     assert json.loads(homes.OUT.read_text(encoding="utf-8"))["hold_height"] == 1.25
 
 
@@ -335,9 +336,9 @@ def test_pieces_keep_a_30_inch_walkway_or_touch():
 
 
 def test_a_home_that_always_has_problems_is_never_handed_out(monkeypatch):
-    monkeypatch.setattr(homes, "problems", lambda home: ["sealed"])
     try:
-        for level in TOP_LEVELS:
+        for level in (*TOP_LEVELS, homes.HALL):
+            monkeypatch.setattr(homes, "problems", lambda home, level=level: ["sealed"] if home["level"] == level else [])
             homes._room.cache_clear()
             with pytest.raises(RuntimeError):
                 homes.make_home(777_777, level)
@@ -367,6 +368,35 @@ def test_the_guest_room_has_only_mastered_pieces_at_level_6():
                 assert d["height"] == ITEM_HEIGHTS[d["type"]]
                 assert home["furniture"][d["on"]]["type"] == {"books": "bookshelf", "lamp": "nightstand"}[d["type"]], seed
         assert homes.make_home(seed, 5)["furniture"] != home["furniture"], seed
+
+
+def test_the_hallway_stub_meets_irc_r311_widths_and_hangs_off_the_bedroom_door():
+    for seed in SEEDS:
+        bedroom, hall = homes.make_home(seed, 5), homes.make_home(seed, homes.HALL)
+        assert all(hall[k] == bedroom[k] for k in ("furniture", "decor", "nest")), seed
+        door = [v / 100 for v in homes._room(seed, homes.BEDROOM)[1]]
+        assert hall["doors"] == [door] and hall["walls"], seed
+        assert not any(homes._overlap(door, wall) for wall in hall["walls"]), seed
+        assert len(hall["rooms"]) == 2, seed
+        room, stub = hall["rooms"]
+        assert room == bedroom["rooms"][0] and min(stub[2] - stub[0], stub[3] - stub[1]) >= 0.914, seed
+        assert max(door[2] - door[0], door[3] - door[1]) >= 0.813, seed
+        assert homes._inside(stub, hall["start"]) and homes._inside(room, hall["nest"]), seed
+        flat = door[2] - door[0] > door[3] - door[1]
+        assert flat == (stub[2] - stub[0] > stub[3] - stub[1]), seed
+        edge, span = ((stub[1] - door[3], stub[0] <= door[0] and door[2] <= stub[2]) if flat
+                      else (stub[0] - door[2], stub[1] <= door[1] and door[3] <= stub[3]))
+        assert abs(edge) < 1e-9 and span, seed
+        i = 0 if flat else 1
+        assert abs(max(stub[2] - stub[0], stub[3] - stub[1]) - 2.0) < 1e-9, seed
+        middle = (stub[i] + stub[i + 2]) / 2 - (door[i] + door[i + 2]) / 2
+        assert abs(middle) < 1e-9 or abs(stub[i]) < 1e-9 or abs(stub[i + 2] - room[i + 2]) < 1e-9, seed
+        mid = (stub[1 - i] + stub[3 - i]) / 2
+        ends = [(stub[i] + 0.5, mid), (stub[i + 2] - 0.5, mid)] if flat else [(mid, stub[i] + 0.5), (mid, stub[i + 2] - 0.5)]
+        assert np.allclose(hall["start"], max(ends, key=lambda p: math.dist(p, hall["nest"])), atol=1e-9, rtol=0), seed
+        covers = [[r[0] - 1e-9, r[1] - 1e-9, r[2] + 1e-9, r[3] + 1e-9] for r in (*hall["rooms"], *hall["doors"], *hall["walls"])]
+        gx, gy = (list(axis) for axis in E._axes(tuple(hall["size"])))
+        assert all(any(homes._inside(r, (x, y)) for r in covers) for x in gx for y in gy), seed
 
 
 def test_every_seed_gets_a_bedroom_at_every_level():
