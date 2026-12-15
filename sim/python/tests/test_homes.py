@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import itertools
 import json
@@ -635,3 +636,43 @@ def test_the_third_bedroom_template_matches_the_side_the_bedroom_door_is_on():
 def test_the_exam_always_gets_the_right_side_at_the_third_bedroom_and_everyone_else_the_left():
     assert {homes.template(homes.make_home(seed, homes.THIRD)) for seed in homes.EXAM} == {"R"}
     assert {homes.template(homes.make_home(seed, homes.THIRD)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} == {"L"}
+
+
+def test_problems_builds_the_floor_grid_once_per_different_home(monkeypatch):
+    homes._problems.cache_clear()
+    builds = []
+    real = E.free_grid
+    monkeypatch.setattr(E, "free_grid", lambda *a, **k: builds.append(1) or real(*a, **k))
+    home = homes.make_home(10007, homes.LEVELS)
+    margin = 0.2137
+    first = homes.problems(home, margin)
+    mark = len(builds)
+    second = homes.problems(home, margin)
+    assert len(builds) == mark and first == second == []
+    moved = copy.deepcopy(home)
+    solid = next(p for p in moved["furniture"] if p["height"] > homes.SOLID_TOP)
+    x, y = moved["start"]
+    solid["rect"] = [x - 0.3, y - 0.3, x + 0.3, y + 0.3]
+    assert any("start is not free floor" in f for f in homes.problems(moved, margin))
+    assert len(builds) == mark + 1
+    assert homes.problems(home, margin) == []
+    first.append("scribble")
+    assert homes.problems(home, margin) == []
+    monkeypatch.setattr(E, "RADIUS", 0.151)
+    homes.problems(home, margin)
+    assert len(builds) == mark + 2
+
+
+def test_problems_accepts_numpy_values_like_plain_ones():
+    homes._room.cache_clear()
+    homes._problems.cache_clear()
+    np_home = homes.make_home(np.int64(10001), 5)
+    homes._room.cache_clear()
+    plain = homes.make_home(10001, 5)
+    assert type(plain["seed"]) is int
+    assert np_home == plain
+    assert homes.problems(np_home) == homes.problems(plain)
+    arr = copy.deepcopy(plain)
+    arr["start"] = np.array(plain["start"])
+    arr["size"] = [np.float64(v) for v in plain["size"]]
+    assert homes.problems(arr) == homes.problems(plain)
