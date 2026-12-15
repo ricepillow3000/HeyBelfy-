@@ -563,7 +563,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       return getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1' && el.getAnimations().length === 0 && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     };
     const copy = ['.hero .lede', '.hero .waitlist', '.hero .privacy'].every((q) => { const el = document.querySelector(q); return getComputedStyle(el).opacity === '1' && el.getAnimations().length === 0; });
-    return { h1: seen('h1') && copy, email: seen('#email'), cover: document.documentElement.classList.contains('booting') || getComputedStyle(document.body).visibility !== 'visible' || !!document.querySelector('.crt-boot') };
+    return { h1: seen('h1') && copy, email: seen('#email'), cover: document.documentElement.classList.contains('booting') || getComputedStyle(document.body).visibility !== 'visible' };
   });
   check(`${w}x${h} the headline, the line under it, the email box and the privacy line are fully opaque on the first frame, with no fade and no dark cover or boot canvas`, open.h1 && open.email && !open.cover, JSON.stringify(open));
   await context.close();
@@ -787,16 +787,6 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
   check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 2740), `${g.page}px`);
-  const glass = await page.evaluate(() => {
-    const e = document.querySelector('.crt');
-    const c = getComputedStyle(e);
-    const r = e.getBoundingClientRect();
-    return { position: c.position, pointer: c.pointerEvents, covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, above: +c.zIndex > +getComputedStyle(document.querySelector('.hero')).zIndex || getComputedStyle(document.querySelector('.hero')).zIndex === 'auto' && +c.zIndex > 0 };
-  });
-  check(`${tag} the CRT glass is fixed over the whole screen, above the hero, and lets every tap through`, glass.position === 'fixed' && glass.pointer === 'none' && glass.covers && glass.above, JSON.stringify(glass));
-  const corner = decodePng(await page.screenshot({ clip: { x: 0, y: 0, width: 4, height: 4 } })).at(0, 0);
-  const [cr, cg, cb] = [0, 2, 4].map((i) => parseInt(corner.slice(i, i + 2), 16));
-  check(`${tag} the top-left corner pixel is the dark tube colour, so the rounded glass corner is there`, Math.abs(cr - 0x14) <= 12 && Math.abs(cg - 0x1c) <= 12 && Math.abs(cb - 0x33) <= 12, corner);
   if (w === 1440) {
     await page.locator('#email').fill('real@example.com');
     await click(page, '.hero button[type=submit]');
@@ -1165,74 +1155,6 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
   await context.close();
 }
 
-{
-  const { decodePng } = await import('./png.mjs');
-  const bright = (shot, x, y) => { const h = shot.at(x, y); return 0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4), 16); };
-  const solid = (shot, x, y) => bright(shot, x, y) < 80;
-  const depth = (shot, along, from) => { let n = 0; while (n < 120 && solid(shot, ...from(along, n))) n++; return n; };
-  const average = (shot, [x0, y0, x1, y1]) => { let sum = 0; let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x += 2) { sum += bright(shot, x, y); n++; } return sum / n; };
-  for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [390, 844], [375, 812]]) {
-    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
-    const page = await context.newPage();
-    await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await page.goto(base);
-    await page.waitForFunction(() => document.fonts.status === 'loaded');
-    await settled(page);
-    const tag = `${w}x${h} the glass`;
-    const stops = [];
-    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) + h / 2; y += h / 2) {
-      await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
-      await scrolled(page);
-      stops.push(...await page.evaluate(() => [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((e) => { const r = e.getBoundingClientRect(); const free = r.top >= Math.max(24, document.querySelector('.nav').getBoundingClientRect().bottom) && r.bottom <= Math.min(innerHeight - 24, document.querySelector('.taskbar').getBoundingClientRect().top); return e.offsetWidth && (free || e.closest('.nav,.taskbar')) && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.id || e.tagName, r.left, r.top, r.right, r.bottom]; }).filter((r) => r[1] >= 0 && r[2] >= 0 && r[3] <= innerWidth && r[4] <= innerHeight)));
-    }
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await scrolled(page, 0);
-    let middle = null;
-    {
-      const shot = async () => decodePng(await page.screenshot());
-      const [x0, y0, x1, y1] = [w * 0.25, h * 0.25, w * 0.75, h * 0.75].map(Math.round);
-      const withGlass = average(await shot(), [x0, y0, x1, y1]);
-      await page.addStyleTag({ content: '.crt{display:none!important}' });
-      const without = average(await shot(), [x0, y0, x1, y1]);
-      middle = Math.abs(withGlass - without) / without;
-      await page.evaluate(() => document.head.lastChild.remove());
-    }
-    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.crt){visibility:hidden!important}` });
-    await onlyGlass('#808080');
-    const glass = decodePng(await page.screenshot());
-    if (middle !== null) {
-      check(`${tag} leaves the middle of the screen within 2 percent of how bright it is without the glass`, middle <= 0.02, `${(middle * 100).toFixed(1)}%`);
-      const sides = { top: (a, n) => [a, n], bottom: (a, n) => [a, h - 1 - n], left: (a, n) => [n, a], right: (a, n) => [w - 1 - n, a] };
-      for (const [side, from] of Object.entries(sides)) {
-        const long = side === 'top' || side === 'bottom' ? w : h;
-        const [far, between, mid] = [0.15, 0.3, 0.5].map((at) => depth(glass, Math.round(long * at), from));
-        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more (a phone by 2 percent)`, far > between && between > mid && far - mid >= w * (w < 600 ? 0.02 : 0.005), `${far}px, ${between}px, ${mid}px`);
-      }
-      const rows = Array.from({ length: 12 }, (_, i) => bright(glass, Math.round(w / 2), Math.round(h / 2) + i));
-      for (const [side, from] of Object.entries(sides)) {
-        const long = side === 'top' || side === 'bottom' ? w : h;
-        const [x, y] = from(Math.round(long / 2), 1);
-        check(`${tag} has no frame at the ${side} edge: the sliver in the middle is at most 1.5 percent of the width, and never lighter than the screen`, depth(glass, Math.round(long / 2), from) <= w * 0.015 && bright(glass, x, y) < 150, `${depth(glass, Math.round(long / 2), from)}px, edge pixel ${Math.round(bright(glass, x, y))}`);
-      }
-      check(`${tag} has a near-black sliver in the corners, like the edge of a monitor: brightness 32 or less at the very corner`, bright(glass, 2, 2) <= 32 && bright(glass, w - 3, h - 3) <= 32, `${Math.round(bright(glass, 2, 2))} and ${Math.round(bright(glass, w - 3, h - 3))}`);
-      const column = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => bright(glass, x, y0 + i));
-      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.min(...near)); };
-      let line = column(Math.round(w / 2), 60, 90);
-      line = 60 + line.indexOf(Math.min(...line));
-      const centre = line;
-      for (let x = Math.round(w / 2); x > w * 0.1; x -= 4) line = peak(x, line, 1);
-      check(`${tag} bends its scanlines: a line near the top sits at least 2px lower at 10 percent across than at the middle`, line - centre >= 2, `middle ${centre}, at 10 percent ${line}`);
-      check(`${tag} shows scanlines: rows in the middle differ by 4 levels or more`, Math.max(...rows) - Math.min(...rows) >= 4, rows.map(Math.round).join());
-      const edgeDark = average(glass, [Math.round(w * 0.4), Math.round(h * 0.93), Math.round(w * 0.6), Math.round(h * 0.97)]);
-      const midLight = average(glass, [Math.round(w * 0.4), Math.round(h * 0.45), Math.round(w * 0.6), Math.round(h * 0.55)]);
-      check(`${tag} has a soft dark vignette: just above the bottom edge the glass is at least 6 levels darker than in the middle`, midLight - edgeDark >= 6, `edge ${edgeDark.toFixed(1)}, middle ${midLight.toFixed(1)}`);
-    }
-    const covered = stops.filter(([, x0, y0, x1, y1]) => { for (let y = Math.floor(y0); y < y1; y += 3) for (let x = Math.floor(x0); x < x1; x += 3) if (solid(glass, x, y)) return true; return false; }).map((r) => r[0]);
-    check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
-    await context.close();
-  }
-}
-
 for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 844], [412, 780], [430, 932], [320, 720]]) {
   const tag = `${w}x${h} desk`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 600, isMobile: w < 600 });
@@ -1441,8 +1363,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     return out;
   });
   check(`${tag} never put a 3D tilt on a window, card, button or sticker`, flat.length === 0, flat.join());
-  const decor = await page.evaluate(() => { const c = document.querySelector('.crt'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
-  check(`${tag} glass stays out of taps and out of screen readers, with no text`, JSON.stringify(decor) === JSON.stringify(['none', 'true', true]), JSON.stringify(decor));
+  const glass = await page.evaluate(() => document.querySelectorAll('.crt').length);
+  check(`${tag} there is no glass layer over the page`, glass === 0, String(glass));
   await context.close();
 }
 
@@ -2053,7 +1975,6 @@ for (const engine of [chromium, webkit]) {
     const fixed = getComputedStyle(el).position === 'fixed';
     return [`${el.tagName.toLowerCase()}.${el.className}`, r.left, fixed ? 0 : r.top + scrollY, r.width, r.height, parseFloat(getComputedStyle(el).fontSize)];
   }));
-  const glass = (page) => page.evaluate(() => { const r = document.querySelector('.crt').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, innerWidth, innerHeight]; });
   for (const [from, to] of [[844, 760], [844, 700], [664, 780]]) {
     const tag = `${engine.name()} 390 bars ${from} to ${to}`;
     const context = await shell.newContext({ viewport: { width: 390, height: from }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
@@ -2067,9 +1988,7 @@ for (const engine of [chromium, webkit]) {
       await frames(page, 3);
       const now = await read(page);
       const moved = now.flatMap((n, i) => (n.length === start[i].length && n.slice(1).every((v, k) => Math.abs(v - start[i][k + 1]) <= 0.5) ? [] : [n[0]]));
-      const [gl, gt, gw, gh, iw, ih] = await glass(page);
-      check(`${tag} ${h}: the glass is exactly the window, before and after the bars move`, gl === 0 && gt === 0 && gw === iw && gh === ih && ih === h, `${gl},${gt} ${gw}x${gh} in ${iw}x${ih}`);
-      check(`${tag} ${h}: a height-only resize moves, resizes or restyles nothing in the hero, the taskbar or the glass, so Instagram's bars cannot make the page jump`, now.length === start.length && moved.length === 0, `${moved.length} changed: ${moved.slice(0, 5).join(', ')}`);
+      check(`${tag} ${h}: a height-only resize moves, resizes or restyles nothing in the hero or the taskbar, so Instagram's bars cannot make the page jump`, now.length === start.length && moved.length === 0, `${moved.length} changed: ${moved.slice(0, 5).join(', ')}`);
     }
     await context.close();
   }
@@ -2138,7 +2057,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const g = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
       const back = [...document.querySelectorAll('main a.glossy, .taskbar a.glossy')].map((e) => Math.round(e.getBoundingClientRect().height));
-      return { h1: document.querySelector('h1').textContent, text: document.body.innerText, sideways: document.documentElement.scrollWidth > innerWidth, back, last: box('main').bottom, bar: box('.taskbar').top, ink: getComputedStyle(document.querySelector('.window-body p')).color, crt: !!document.querySelector('.crt'), violations: window.violations };
+      return { h1: document.querySelector('h1').textContent, text: document.body.innerText, sideways: document.documentElement.scrollWidth > innerWidth, back, last: box('main').bottom, bar: box('.taskbar').top, ink: getComputedStyle(document.querySelector('.window-body p')).color, violations: window.violations };
     });
     check(`${tag} shows its heading and the facts it promises`, g.h1.toLowerCase().includes(title.toLowerCase()) && must.every((m) => g.text.includes(m)), g.h1);
     check(`${tag} has no sideways scroll and every pill is 40px or taller`, !g.sideways && g.back.length >= 2 && g.back.every((x) => x >= 40), JSON.stringify(g));
