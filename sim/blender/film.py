@@ -181,6 +181,13 @@ def smoothed(steps, dt):
     return np.array([pad[k:k + 2 * half + 1].mean(axis=0) for k in range(len(xy))])
 
 
+def key_camera(cam, frames, path, offset):
+    for f, (x, y) in zip(frames, path):
+        cam.location = (x + offset[0], y + offset[1], CAM_Z)
+        cam.keyframe_insert("location", frame=f)
+    make_linear(cam)
+
+
 def add_camera_and_light(home, belfy, log, frames):
     w, h = home["size"]
     center = Vector((w / 2, h / 2, 0))
@@ -190,11 +197,17 @@ def add_camera_and_light(home, belfy, log, frames):
     cam.data.dof.use_dof, cam.data.dof.focus_object, cam.data.dof.aperture_fstop = True, belfy, 2.8
     track = cam.constraints.new("TRACK_TO")
     track.target, track.track_axis, track.up_axis = belfy, "TRACK_NEGATIVE_Z", "UP_Y"
-    for f, (x, y) in zip(frames, smoothed(log["steps"], log["dt"])):
-        cam.location = (x - CAM_BACK, y - CAM_BACK, CAM_Z)
-        cam.keyframe_insert("location", frame=f)
-    make_linear(cam)
     bpy.context.scene.camera = cam
+    path, home_angle = smoothed(log["steps"], log["dt"]), math.atan2(-1, -1)
+    for turn in sorted(range(-4, 4), key=abs):
+        angle = home_angle + turn * math.pi / 4
+        key_camera(cam, frames, path, (CAM_BACK * math.sqrt(2) * math.cos(angle), CAM_BACK * math.sqrt(2) * math.sin(angle)))
+        seen = sight(bpy.context.scene, belfy, home, log, frames)
+        if all(s["nest_ok"] and s["belfy_ok"] for s in seen):
+            break
+    else:
+        blocked = [(s["step"], s["nest"], s["belfy"]) for s in seen if not (s["nest_ok"] and s["belfy_ok"])]
+        raise SystemExit(f"no camera angle sees the nest and Belfy near the nest, blocked (step, nest blocker, Belfy blocker) at the last angle: {blocked}")
     sun = bpy.data.objects.new("Window", bpy.data.lights.new("Window", "AREA"))
     bpy.context.collection.objects.link(sun)
     sun.data.size, sun.data.energy = max(w, h), 800
@@ -243,6 +256,37 @@ def set_render(scene, samples):
     scene.view_settings.view_transform = "AgX"
 
 
+def first_seen(scene, origin, target):
+    """The camera-visible object a ray from origin hits first on its way to target, or None."""
+    direction = target - origin
+    far, direction = direction.length, direction.normalized()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    while far > 0:
+        hit, where, _, _, obj, _ = scene.ray_cast(depsgraph, origin, direction, distance=far)
+        if not hit:
+            return None
+        if obj.visible_camera:
+            return obj.name
+        step = (where - origin).length + 1e-4
+        origin, far = origin + direction * step, far - step
+    return None
+
+
+def sight(scene, belfy, home, log, frames):
+    """Per step with Belfy within 1 m of the nest: what the camera sees first on its way to the nest and to her."""
+    nest = Vector((*home["nest"], 0.025))
+    mine = {o.name for o in belfy.children_recursive}
+    out = []
+    for k, (f, step) in enumerate(zip(frames, log["steps"])):
+        if math.dist(step[:2], home["nest"]) > 1:
+            continue
+        scene.frame_set(f)
+        eye = scene.camera.matrix_world.translation.copy()
+        to_nest, to_belfy = first_seen(scene, eye, nest), first_seen(scene, eye, belfy.matrix_world.translation.copy())
+        out.append({"step": k, "nest": to_nest, "belfy": to_belfy, "nest_ok": to_nest == "Nest", "belfy_ok": to_belfy in mine})
+    return out
+
+
 def main():
     a = args()
     if a.site:
@@ -269,6 +313,7 @@ def main():
         for f in frames:
             scene.frame_set(f)
             flown.append([*belfy.matrix_world.translation[:2], belfy.matrix_world.to_euler().z])
+        seen = sight(scene, belfy, home, log, frames)
         scene.frame_set(0)
         first = list(belfy.matrix_world.translation)
         scene.frame_set(last + 2 * FPS)
@@ -277,7 +322,7 @@ def main():
                 for o in bpy.data.objects if o.name.startswith(("Piece", "Decor"))]
         print("SCENE " + json.dumps({"objects": objs, "belfy_first": first, "belfy_last": list(belfy.matrix_world.translation),
                                      "frames": [0, last + 2 * FPS], "last_step_frame": last,
-                                     "flown": flown, "interps": sorted({kp.interpolation for o in (belfy, cam) for fc in fcurves(o) for kp in fc.keyframe_points}),
+                                     "flown": flown, "sight": seen, "interps": sorted({kp.interpolation for o in (belfy, cam) for fc in fcurves(o) for kp in fc.keyframe_points}),
                                      "camera_keys": len(fcurves(cam)[0].keyframe_points),
                                      "walls": {o.name: [o.visible_camera, o.visible_shadow] for o in bpy.data.objects if o.name in ("WallS", "WallW", "WallN", "WallE")}}))
         return
