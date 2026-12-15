@@ -146,6 +146,17 @@ def test_every_gate_step_is_chained_with_and_so_a_failure_stops_the_run():
         assert env.count(" && ") >= count, f"the steps in {name} are chained with &&"
 
 
+def test_the_gate_installs_every_package_it_needs_at_the_pinned_version():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    installed = re.search(r"pip install -q ([^&]*?) &&", _gate(wf)).group(1).split()
+    reqs = WORKFLOW.parents[2] / "sim" / "python" / "requirements.txt"
+    pins = {line.strip() for line in reqs.read_text(encoding="utf-8").splitlines() if "==" in line}
+    for pkg in installed:
+        assert pkg in pins, f"{pkg} in the gate must match its pin in sim/python/requirements.txt"
+    for pkg in ("ruff==0.17.7", "vulture==2.16"):
+        assert pkg in installed, f"add {pkg} to the gate's pip install, or test_lean.py is skipped in CI"
+
+
 def test_merge_looks_again_when_another_app_check_finishes():
     wf = WORKFLOW.read_text(encoding="utf-8")
     on = re.search(r"^on:\n(.*?)^\S", wf, re.S | re.M).group(1)
