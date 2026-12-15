@@ -233,6 +233,57 @@ Where it is weak, plainly:
   before any test and has not been checked on real angry or scared faces.
 - Nothing was tuned on these photos. The models are used exactly as their makers shipped them.
 
+### Turned sad faces (CMU Face Images)
+
+Real run on John's desktop PC, 14 Dec 2026: `python cmu.py FOLDER`, on the full size
+photos of the CMU Face Images set (the `.bad` files and the smaller `_2` and `_4` copies are skipped).
+This is a held-out measure: nothing was tuned on these photos and no setting was changed.
+Nothing is saved and nothing is sent anywhere. The photos are 128x120 grey, unlike the ESP32
+color frames. They are not resized: the finder only shrinks a picture whose longest side is over 640,
+so it sees them at 128x120 as they are. The photos with sunglasses are included.
+
+Photos where the true face is sad:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 5 | 3 | 31 | 0 |
+| left | 0 | 0 | 22 | 18 |
+| right | 1 | 0 | 12 | 25 |
+| up | 3 | 1 | 7 | 28 |
+
+Photos where the true face is happy:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 29 | 0 | 8 | 2 |
+| left | 11 | 0 | 16 | 13 |
+| right | 7 | 2 | 11 | 18 |
+| up | 13 | 0 | 2 | 23 |
+
+Photos where the true face is neutral:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 2 | 0 | 38 | 0 |
+| left | 0 | 0 | 25 | 14 |
+| right | 1 | 0 | 16 | 23 |
+| up | 5 | 1 | 10 | 23 |
+
+Photos where the true face is angry:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 12 | 3 | 21 | 2 |
+| left | 1 | 1 | 20 | 16 |
+| right | 2 | 2 | 9 | 26 |
+| up | 3 | 0 | 8 | 29 |
+
+Sad came out neutral because of the turn limit: straight 0, left 1, right 1, up 0.
+Turned sad faces read as happy: 4.
+
+Plainly: on these photos Belfy mostly says neutral for a sad face, even straight on (3 of 39 read as sad), and often finds
+no face at all when the head is turned. The turn limit is not the main reason sad turns neutral.
+
 ## Credits
 
 - YuNet face finder, OpenCV Zoo, MIT license.
@@ -248,3 +299,5 @@ Where it is weak, plainly:
 - Optional sad test (`python accuracy.py --vexpr DIR`): V_Expression dataset by Hoang-Anh Nguyen The,
   Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://data.mendeley.com/datasets/9gr9cn3bbn/1.
   Download the photos by hand and point `--vexpr` at the folder. Nothing from it is stored in this repo.
+- Turned sad faces test (`python cmu.py FOLDER`): Mitchell, T. (1997). CMU Face Images [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5JC79
+  CC BY 4.0. Download the photos by hand and point `cmu.py` at the `faces` folder. Nothing from it is stored in this repo.
