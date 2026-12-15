@@ -4,7 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { decodePng } from './png.mjs';
 
-const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
+const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 const safety = Object.fromEntries((await readFile(new URL('../_headers', import.meta.url), 'utf8')).split(/\r?\n(?=\S)/)[0].split(/\r?\n/).slice(1).filter(Boolean).map((l) => [l.slice(0, l.indexOf(':')).trim().toLowerCase(), l.slice(l.indexOf(':') + 1).trim()]));
@@ -1871,6 +1871,83 @@ for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
   }
   check(`${w}x${h} keyboard: the email box is reached in 6 Tabs or fewer, the sticker row no longer sits before it`, tabs <= 6, `${tabs} Tabs`);
   await context.close();
+}
+
+for (const engine of [chromium, webkit]) {
+  const shell = await engine.launch();
+  const read = (page) => page.evaluate(() => [...document.querySelectorAll('.hero *, .taskbar')].map((el) => {
+    const r = el.getBoundingClientRect();
+    const fixed = getComputedStyle(el).position === 'fixed';
+    return [`${el.tagName.toLowerCase()}.${el.className}`, r.left, fixed ? 0 : r.top + scrollY, r.width, r.height, parseFloat(getComputedStyle(el).fontSize)];
+  }));
+  const glass = (page) => page.evaluate(() => { const r = document.querySelector('.crt').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, innerWidth, innerHeight]; });
+  for (const [from, to] of [[844, 760], [844, 700], [664, 780]]) {
+    const tag = `${engine.name()} 390 bars ${from} to ${to}`;
+    const context = await shell.newContext({ viewport: { width: 390, height: from }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto(base);
+    await settled(page);
+    await scrolled(page, 120);
+    const start = await read(page);
+    for (const h of [to, from]) {
+      await page.setViewportSize({ width: 390, height: h });
+      await frames(page, 3);
+      const now = await read(page);
+      const moved = now.flatMap((n, i) => (n.length === start[i].length && n.slice(1).every((v, k) => Math.abs(v - start[i][k + 1]) <= 0.5) ? [] : [n[0]]));
+      const [gl, gt, gw, gh, iw, ih] = await glass(page);
+      check(`${tag} ${h}: the glass is exactly the window, before and after the bars move`, gl === 0 && gt === 0 && gw === iw && gh === ih && ih === h, `${gl},${gt} ${gw}x${gh} in ${iw}x${ih}`);
+      check(`${tag} ${h}: a height-only resize moves, resizes or restyles nothing in the hero, the taskbar or the glass, so Instagram's bars cannot make the page jump`, now.length === start.length && moved.length === 0, `${moved.length} changed: ${moved.slice(0, 5).join(', ')}`);
+    }
+    await context.close();
+  }
+  for (const [w, h] of [[360, 640], [375, 667], [390, 664]]) {
+    for (const bars of ['shown', 'hidden', 'back']) {
+      const tag = `${engine.name()} ${w}x${h} bars ${bars}`;
+      const context = await shell.newContext({ viewport: { width: w, height: bars === 'back' ? h + 120 : h }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+      const page = await context.newPage();
+      await page.goto(base);
+      await settled(page);
+      if (bars === 'hidden') await page.setViewportSize({ width: w, height: h + 120 });
+      if (bars === 'back') await page.setViewportSize({ width: w, height: h });
+      await frames(page, 3);
+      const gap = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .join-row').getBoundingClientRect().bottom);
+      check(`${tag}: the join pills end 16px or more above the taskbar`, gap >= 16, `${Math.round(gap)}px`);
+      await context.close();
+    }
+  }
+  {
+    const context = await shell.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await context.route('**/pin.js', (route) => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base);
+    await frames(page, 3);
+    check(`${engine.name()} 390x844 pin.js blocked: the page still runs with no script error`, errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  await shell.close();
+}
+
+for (const engine of [chromium, webkit]) {
+  const shell = await engine.launch();
+  for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
+    const laid = async (withScript) => {
+      const context = await shell.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
+      if (!withScript) await context.route('**/app.js', (route) => route.abort());
+      const page = await context.newPage();
+      await page.goto(base);
+      await frames(page, 3);
+      const boxes = await page.evaluate(() => ['.hero', 'h1', '.lede', '.waitlist', '.join-row', '.form-note', '.privacy', '.win-logo', '.taskbar'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [q, r.left, r.top + scrollY, r.width, r.height]; }));
+      await context.close();
+      return boxes;
+    };
+    const first = await laid(false);
+    const full = await laid(true);
+    const moved = full.filter((b, i) => b.slice(1).some((v, k) => Math.abs(v - first[i][k + 1]) > 0.5)).map((b) => b[0]);
+    check(`${engine.name()} ${w}x${h} first paint: the hero lays out the same before app.js runs as after, so the page never shifts on load`, moved.length === 0, moved.join(', '));
+  }
+  await shell.close();
 }
 
 await browser.close();

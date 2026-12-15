@@ -5,6 +5,7 @@ import { declared, declaredAt } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { readFileSync } from 'node:fs';
 
+const fit = (env, lap, width, height) => { lap.width = width; Object.assign(env.docEl, { clientWidth: width, clientHeight: height }); env.windowEvents.resize.forEach((fn) => fn()); };
 const KEY = 'heybelfy-joined';
 const BEFORE = "Join the list and I'll keep the day you joined.";
 const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
@@ -219,20 +220,32 @@ test('widening a phone to a laptop clears a note left in the message slot, so th
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
   const note = node({ textContent: LABEL });
   const phone = node();
-  const changes = [];
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  const lap = { width: 0 };
+  const env = boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ get matches() { return lap.width >= parseFloat(q.match(/min-width:([\d.]+)rem/)?.[1] ?? Infinity) * 16; }, addEventListener() {} }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
   assert.equal(slot.dataset.state, 'capsule');
-  const wide = changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)');
-  assert.ok(wide, 'the script listens for the laptop width');
-  wide[1]({ matches: false });
+  fit(env, lap, 390, 844);
   assert.equal(slot.dataset.state, 'capsule', 'narrowing leaves it alone');
   slot.dataset.state = 'ok';
-  wide[1]({ matches: true });
+  fit(env, lap, 1440, 900);
   assert.equal(slot.dataset.state, 'ok', 'a join message is never cleared by a resize');
   slot.dataset.state = 'capsule';
-  wide[1]({ matches: true });
+  fit(env, lap, 390, 844);
+  fit(env, lap, 1440, 900);
   assert.deepEqual([slot.textContent, slot.dataset.state], ['', undefined]);
+
+test('a 1100 by 700 screen is not a laptop, the height half counts: only a taller one clears a note left in the message slot', () => {
+  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
+  const note = node({ textContent: LABEL });
+  const phone = node();
+  const lap = { width: 0 };
+  const env = boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ get matches() { return lap.width >= parseFloat(q.match(/min-width:([\d.]+)rem/)?.[1] ?? Infinity) * 16; }, addEventListener() {} }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  phone.fire('click');
+  fit(env, lap, 1100, 700);
+  assert.equal(slot.dataset.state, 'capsule', 'wide enough but too short for a laptop: nothing to clear');
+  fit(env, lap, 1100, 800);
+  assert.deepEqual([slot.textContent, slot.dataset.state], ['', undefined], 'tall enough: now it is a laptop');
+});
 });
 
 test('a join message scrolls its slot into view, nearest, when a join is sent, and never when the page opens with a message already in the address', async () => {
@@ -256,23 +269,22 @@ test('clearing the slot also forgets who put the note there and resets the butto
   const phone = node();
   let pressed = null;
   phone.setAttribute = (k, v) => { pressed = v; };
-  const changes = [];
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  const lap = { width: 0 };
+  const env = boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ get matches() { return lap.width >= parseFloat(q.match(/min-width:([\d.]+)rem/)?.[1] ?? Infinity) * 16; }, addEventListener() {} }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
   phone.fire('click');
   phone.fire('click');
   assert.deepEqual([slot.dataset.from, slot.dataset.state, pressed], [undefined, undefined, 'false'], 'a second tap clears everything');
   phone.fire('click');
   assert.equal(slot.dataset.from, 'nokia');
-  changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)')[1]({ matches: true });
+  fit(env, lap, 1440, 900);
   assert.deepEqual([slot.dataset.from, slot.dataset.state, slot.textContent, pressed], [undefined, undefined, '', 'false'], 'a resize clears everything too');
 });
 
 test('on a short laptop screen the note waits in the message slot too, because the opened note would reach the pills: the label hides below 80rem when the screen is 48rem tall or less', async () => {
   const { css } = await import('./source.mjs');
-  assert.match(css, /@media \(min-width:64rem\) and \(max-width:79\.99rem\) and \(max-height:48rem\)\{\n  \.nokia-note\{display:none\}\n\}/);
+  assert.match(css, /@media \(min-width:64rem\) and \(max-width:79\.99rem\)\{\n  :where\(:root:not\(\[data-h~="gt48"\]\)\) \.nokia-note\{display:none\}\n\}/);
 });
 
-const LAPTOP = '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)';
 const capsuleEnv = ({ phone: onPhone }) => {
   const nokia = node();
   const note = node({ textContent: LABEL });
@@ -280,9 +292,9 @@ const capsuleEnv = ({ phone: onPhone }) => {
   const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
   const pressed = { nokia: null };
   nokia.setAttribute = (k, v) => { pressed.nokia = v; };
-  const changes = [];
-  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  return { env, nokia, note, mountain, slot, pressed, narrow: () => changes.find(([q]) => q === LAPTOP)[1]({ matches: false }) };
+  const lap = { width: 1440 };
+  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '#note-hero': slot }, extra: { matchMedia: (q) => ({ get matches() { return lap.width >= parseFloat(q.match(/min-width:([\d.]+)rem/)?.[1] ?? Infinity) * 16; }, addEventListener() {} }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
+  return { env, nokia, note, mountain, slot, pressed, narrow: () => fit(env, lap, 390, 844) };
 };
 
 test('a join message that takes over the slot also ends a capsule note that was there: nobody owns the slot, both buttons rest, and the join text stays, for pending, error and saved alike', async () => {

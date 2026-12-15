@@ -67,9 +67,9 @@ test('HB-99: the stickers sit last in the hero, so the email is a few Tabs away,
 });
 
 test('HB-99: short phones get the six stickers too, in one row that takes its own space', () => {
-  const short = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem) and (max-height:43.99rem)'))).find((r) => r.sels.includes('.gifs'));
-  assert.ok(css.includes('@media (max-width:37.49rem) and (max-height:43.99rem){'), 'a short phone rule exists');
+  const short = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem){\n  :where(:root:not([data-h~="gt43.99"])) .gifs{'))).find((r) => r.sels.includes(':where(:root:not([data-h~="gt43.99"])) .gifs'));
+  assert.ok(css.includes('@media (max-width:37.49rem){\n  :where(:root:not([data-h~="gt43.99"])) .gifs{'), 'a short phone rule exists');
   assert.equal(short?.decls.display, 'flex');
   assert.equal(short?.decls.position, 'static');
-  assert.match(css, /@media \(max-width:37\.49rem\) and \(max-height:43\.99rem\)\{[^@]*\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/);
+  assert.match(css, /@media \(max-width:37\.49rem\)\{\n  :where\(:root:not\(\[data-h~="gt43\.99"\]\)\) \.gifs\{[^@]*\.gifs \.gif:nth-child\(5\),:where\(:root:not\(\[data-h~="gt43\.99"\]\)\) \.gifs \.gif:nth-child\(7\)\{display:none\}/);
 });

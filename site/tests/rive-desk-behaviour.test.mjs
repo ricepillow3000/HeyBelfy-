@@ -162,7 +162,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     document: {
       addEventListener() {},
       readyState: 'complete',
-      documentElement: { clientWidth: 1600, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
+      documentElement: { clientWidth: 1600, clientHeight: 900, dataset: { h: '' }, style: { setProperty() {} }, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
       querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
