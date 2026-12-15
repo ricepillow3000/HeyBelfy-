@@ -147,3 +147,12 @@ def test_training_seeds_that_look_like_an_exam_room_at_level_0_are_refused():
 def test_an_ordinary_training_home_gets_in():
     for level in (0, 3, homes.LEVELS):
         BlankRoomEnv(homes=[layout_of(homes.FIRST_TRAIN_SEED + 1, level)]).reset(seed=0)
+
+
+def test_a_training_seed_with_a_validation_home_is_refused():
+    for level in range(homes.LEVELS + 1):
+        twin = layout_of(belfy_env.VALIDATION_SEEDS.start + 3, level)
+        twin["seed"] = homes.FIRST_TRAIN_SEED
+        with pytest.raises(ValueError, match="twin of a validation home"):
+            BlankRoomEnv(homes=[twin]).reset(seed=0)
+        BlankRoomEnv(homes=[twin], held_out=True).reset(seed=0)
