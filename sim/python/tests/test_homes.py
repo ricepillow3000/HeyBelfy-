@@ -247,7 +247,25 @@ def test_the_flight_band_is_defined_once():
     assert (homes.HOLD_HEIGHT, homes.MARGIN, homes.SOLID_TOP) == (1.25, 0.10, 0.85)
     assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.BOTH, homes.THIRD, homes.LEVELS) == (5, 6, 7, 8, 9, 9)
     assert homes.MIN_DETOUR == 1.05
-    assert json.loads(homes.OUT.read_text(encoding="utf-8"))["hold_height"] == 1.25
+    committed = json.loads(homes.OUT.read_text(encoding="utf-8"))
+    assert committed["hold_height"] == 1.25
+    assert committed["solid_top"] == homes.SOLID_TOP
+
+
+def test_the_committed_fixture_says_which_pieces_are_solid_the_way_boxes_does():
+    for home in json.loads(homes.OUT.read_text(encoding="utf-8"))["homes"]:
+        flags = [p["solid"] for p in home["furniture"]]
+        assert all(isinstance(f, bool) for f in flags), (home["seed"], home["level"])
+        rects = [p["rect"] for p in home["furniture"] if p["solid"]]
+        built = homes.boxes(homes.make_home(home["seed"], home["level"]))[len(home["walls"]):]
+        assert _same(rects, built.tolist()), (home["seed"], home["level"])
+
+
+def test_solid_means_strictly_above_the_cut_off_with_the_tallest_item_on_top():
+    top = homes.SOLID_TOP
+    assert homes.solid({"furniture": [{"height": top}], "decor": []}) == [False]
+    assert homes.solid({"furniture": [{"height": top}], "decor": [{"on": 0, "height": 0.01}]}) == [True]
+    assert homes.solid({"furniture": [{"height": top - 0.15}], "decor": [{"on": 0, "height": 0.1}, {"on": 0, "height": 0.1}]}) == [False]
 
 
 def test_every_piece_and_every_item_on_a_piece_has_its_height():

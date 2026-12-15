@@ -413,14 +413,18 @@ def make_home(seed, level):
     return copy.deepcopy(_at_level(full, level))
 
 
-def boxes(home):
-    """Walls then the solid furniture (top above SOLID_TOP, with what sits on it), the array BlankRoomEnv uses as env.boxes."""
+def solid(home):
+    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP."""
     lift = {}
     for d in home["decor"]:
         if "on" in d:
             lift[d["on"]] = max(lift.get(d["on"], 0), d["height"])
-    solid = [p["rect"] for i, p in enumerate(home["furniture"]) if p["height"] + lift.get(i, 0) > SOLID_TOP]
-    return np.array(home["walls"] + solid, dtype=float).reshape(-1, 4)
+    return [p["height"] + lift.get(i, 0) > SOLID_TOP for i, p in enumerate(home["furniture"])]
+
+
+def boxes(home):
+    """Walls then the solid furniture, the array BlankRoomEnv uses as env.boxes."""
+    return np.array(home["walls"] + [p["rect"] for p, s in zip(home["furniture"], solid(home)) if s], dtype=float).reshape(-1, 4)
 
 
 def train_seed(rng):
@@ -475,7 +479,14 @@ def problems(home, margin=0.2):
 
 def fixtures():
     """Every home Godot and Blender check themselves against."""
-    return {"hold_height": HOLD_HEIGHT, "homes": [make_home(s, level) for s in FIXTURE_SEEDS for level in range(LEVELS + 1)]}
+    out = []
+    for s in FIXTURE_SEEDS:
+        for level in range(LEVELS + 1):
+            home = make_home(s, level)
+            for piece, flag in zip(home["furniture"], solid(home)):
+                piece["solid"] = flag
+            out.append(home)
+    return {"hold_height": HOLD_HEIGHT, "solid_top": SOLID_TOP, "homes": out}
 
 
 if __name__ == "__main__":
