@@ -22,7 +22,7 @@ LESSONS = [
     Lesson("dodge_boxes", n_boxes=3, train_steps=6_000_000, min_success=90.0, max_hits=1.0, max_steps=100.0, passed=True,
            stack=4, ent_coef=0.01, env_kwargs={"senses": "v2", "path_progress": True, "zone_k": 1.5, "step_cost": 0.03, "hit_penalty": 3.0}),
     Lesson("gentle_flying", n_boxes=3, train_steps=6_000_000, min_success=98.0, max_hits=0.20, max_steps=120.0, passed=False,
-           stack=4, ent_coef=0.01, env_kwargs={"senses": "v2", "path_progress": True, "zone_k": 1.5, "step_cost": 0.03, "hit_penalty": 3.0}),
+           stack=4, ent_coef=0.01, env_kwargs={"senses": "v2", "path_progress": True, "zone_k": 1.5, "step_cost": 0.03, "hit_penalty": 3.0}, start_from="dodge_boxes"),
     Lesson("many_rooms", n_boxes=3, train_steps=6_000_000, min_success=98.0, max_hits=0.20, max_steps=120.0, passed=False,
            stack=4, ent_coef=0.01, env_kwargs={"senses": "v2", "path_progress": True, "zone_k": 1.5, "step_cost": 0.03, "hit_penalty": 3.0, "room_sizes": True}, start_from="gentle_flying"),
 ]

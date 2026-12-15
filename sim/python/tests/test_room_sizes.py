@@ -1,3 +1,4 @@
+import itertools
 import json
 import pathlib
 import re
@@ -186,7 +187,19 @@ def test_find_bed_trains_long_enough_for_the_slow_body():
     assert LESSONS[0].train_steps == 1_000_000, "a validation pilot passed every check from 700k to 1.2M steps; 300k failed the exam"
 
 
-def test_dodge_boxes_trains_with_the_gentle_flying_recipe_for_6m_steps():
+def test_gentle_flying_keeps_training_the_dodge_boxes_brain():
+    """gentle_flying warm starts from dodge_boxes, so the two must share the env the loaded brain fits."""
     dodge, flying = LESSONS[1], LESSONS[2]
-    assert (dodge.stack, dodge.ent_coef, dodge.env_kwargs, dodge.train_steps) == (flying.stack, flying.ent_coef, flying.env_kwargs, 6_000_000), "dodge_boxes should train with the gentle_flying recipe"
+    assert flying.start_from == "dodge_boxes", "gentle_flying should keep training the dodge_boxes brain"
+    assert (dodge.n_boxes, dodge.env_kwargs, dodge.stack) == (flying.n_boxes, flying.env_kwargs, flying.stack), "the loaded brain only fits the same env"
+    assert dodge.train_steps == 6_000_000, "dodge_boxes keeps its 6M recipe"
     assert (dodge.min_success, dodge.max_hits, dodge.max_steps) == (90.0, 1.0, 100.0), "the dodge_boxes bars stay the same"
+
+
+def test_no_two_lessons_train_the_same_way():
+    """Two lessons with one recipe build the same brain from the same seed, so only the exam bar would differ."""
+    def recipe(lesson):
+        return (lesson.n_boxes, lesson.env_kwargs, lesson.stack, lesson.ent_coef, lesson.train_steps, lesson.start_from)
+
+    for a, b in itertools.combinations(LESSONS, 2):
+        assert recipe(a) != recipe(b), f"{a.name} and {b.name} train exactly the same way, so the same seed makes the same brain and the later exam only moves the bar: give the later lesson start_from={a.name} to keep training the earlier brain, or change what it practices"

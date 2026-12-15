@@ -199,7 +199,7 @@ def test_a_lesson_after_an_unpassed_one_is_refused_before_any_training(monkeypat
 def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path, monkeypatch):
     ran = []
     monkeypatch.setattr(gate, "RUNS", tmp_path)
-    monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), LESSONS[2]])
+    monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), replace(LESSONS[2], start_from="")])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
     for name in ("find_bed", "gentle_flying"):
         gate.main([name, "--seeds", "0", "--no-tb"])
