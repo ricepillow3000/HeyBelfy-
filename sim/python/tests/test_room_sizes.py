@@ -1,9 +1,11 @@
+import itertools
 import json
 import pathlib
 import re
 
 import numpy as np
 import pytest
+from gymnasium import spaces
 
 import gate
 from belfy_env import BlankRoomEnv, RADIUS, ROOM, _clear, _clear_many, free_grid, nest_reachable, path_distance_map
@@ -17,7 +19,7 @@ OLD_LESSONS = json.loads((pathlib.Path(__file__).parent / "old_lessons.json").re
 def rooms():
     out = []
     for seed in SEEDS:
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=seed)
         out.append(env)
     return out
@@ -52,7 +54,7 @@ def test_bigger_rooms_get_more_boxes_than_smaller_ones():
 def test_a_random_flight_in_any_room_never_leaves_the_walls_and_the_obs_stays_in_range():
     rng = np.random.default_rng(5)
     for seed in range(1000, 1030):
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         obs, _ = env.reset(seed=seed)
         w, h = env.room
         for _ in range(300):
@@ -75,7 +77,7 @@ def test_the_path_map_covers_a_rectangular_room_and_matches_the_straight_line_wi
 def test_the_fast_clear_agrees_with_the_full_clear_in_a_6_by_5_room():
     rng = np.random.default_rng(0)
     for seed in range(1000, 1005):
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=seed)
         room = (6.0, 5.0)
         p = rng.uniform(0, 1, (100000, 2)) * room
@@ -108,6 +110,10 @@ def test_the_first_three_lessons_play_out_as_before():
             assert np.isclose(reward_sum, want["reward_sum"], rtol=0, atol=1e-6), f"{where}: rewards changed"
 
 
+def test_every_lesson_uses_the_real_robot_senses_and_only_find_bed_and_dodge_boxes_have_passed():
+    assert [(l.name, l.env_kwargs.get("senses"), l.passed) for l in LESSONS] == [(l.name, "v2", l.name in ("find_bed", "dodge_boxes")) for l in LESSONS]
+
+
 def test_lesson_four_is_many_rooms_with_the_same_gate_as_gentle_flying():
     flying, many = LESSONS[2], LESSONS[3]
     assert many.name == "many_rooms" and not many.passed and many.n_boxes == 3
@@ -124,6 +130,8 @@ def test_the_exam_for_many_rooms_uses_mixed_room_sizes():
             made.append(self)
 
     class Idle:
+        observation_space = spaces.Box(-1.0, 1.0, shape=(84,), dtype=np.float32)
+
         def predict(self, obs, deterministic=True):
             return 0, None
 
@@ -143,7 +151,7 @@ def test_godot_gets_the_room_as_a_size_and_has_a_rooms_fixture():
     sizes = [r["size"] for r in data["rooms"]]
     assert any(w <= 3.5 and h <= 3.5 for w, h in sizes) and any(w >= 5.5 and h >= 4.5 for w, h in sizes), f"need a small and a big room, got {sizes}"
     for r in data["rooms"]:
-        env = BlankRoomEnv(n_boxes=3, room_sizes=True)
+        env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
         env.reset(seed=r["seed"])
         assert list(env.room) == r["size"] and np.allclose(env.boxes, r["layout"], atol=1e-6) and np.allclose(env.goal, r["nest"], atol=1e-6)
         assert r["cases"] and all(len(c["obs"]) == 21 for c in r["cases"])
@@ -156,12 +164,13 @@ def test_godot_main_has_a_room_depth_slider_and_a_room_arg():
     assert "--room=" in main, "main.gd should read --room=WxH for demos"
 
 
+@pytest.mark.usefixtures("old_body")
 @pytest.mark.parametrize("pos, goal, box", [
     ([5.0, 2.4], [5.8, 2.4], [5.3, 1.2, 5.5, 3.6]),
     ([2.4, 4.4], [2.4, 3.2], [1.2, 3.6, 3.6, 3.9]),
 ])
 def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
-    env = BlankRoomEnv(n_boxes=3, path_progress=True, room_sizes=True)
+    env = BlankRoomEnv(n_boxes=3, path_progress=True, room_sizes=True, held_out=True)
     env.reset(seed=1017)
     w, h = env.room
     assert env._dmap[0].shape == (round(w / 0.05) + 1, round(h / 0.05) + 1), "the path map must cover the whole room"
@@ -172,3 +181,25 @@ def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
     walk = env._goal_distance()
     assert walk > straight + 0.5, f"the box is in the way, but the walk {walk:.2f} m is close to the straight line {straight:.2f} m"
     assert abs(walk - at_her_cell) < 0.1, f"the walk {walk:.2f} m should match the map at her spot {at_her_cell:.2f} m"
+
+
+def test_find_bed_trains_long_enough_for_the_slow_body():
+    assert LESSONS[0].train_steps == 1_000_000, "a validation pilot passed every check from 700k to 1.2M steps; 300k failed the exam"
+
+
+def test_gentle_flying_keeps_training_the_dodge_boxes_brain():
+    """gentle_flying warm starts from dodge_boxes, so the two must share the env the loaded brain fits."""
+    dodge, flying = LESSONS[1], LESSONS[2]
+    assert flying.start_from == "dodge_boxes", "gentle_flying should keep training the dodge_boxes brain"
+    assert (dodge.n_boxes, dodge.env_kwargs, dodge.stack) == (flying.n_boxes, flying.env_kwargs, flying.stack), "the loaded brain only fits the same env"
+    assert dodge.train_steps == 6_000_000, "dodge_boxes keeps its 6M recipe"
+    assert (dodge.min_success, dodge.max_hits, dodge.max_steps) == (90.0, 1.0, 100.0), "the dodge_boxes bars stay the same"
+
+
+def test_no_two_lessons_train_the_same_way():
+    """Two lessons with one recipe build the same brain from the same seed, so only the exam bar would differ."""
+    def recipe(lesson):
+        return (lesson.n_boxes, lesson.env_kwargs, lesson.stack, lesson.ent_coef, lesson.train_steps, lesson.start_from)
+
+    for a, b in itertools.combinations(LESSONS, 2):
+        assert recipe(a) != recipe(b), f"{a.name} and {b.name} train exactly the same way, so the same seed makes the same brain and the later exam only moves the bar: give the later lesson start_from={a.name} to keep training the earlier brain, or change what it practices"

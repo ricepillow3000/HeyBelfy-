@@ -8,7 +8,7 @@ const STACK_BRAIN := "user://stack_brain.json"
 
 const TOLERANCE := 0.00001
 
-const EXPECTED_CHECKS := 17 # a check that never ran, after a script error, must fail the run too
+const EXPECTED_CHECKS := 19 # a check that never ran, after a script error, must fail the run too
 var fails := 0
 var checks := 0
 
@@ -103,6 +103,18 @@ func _check_stack(fixture: Dictionary) -> void: # the last 4 looks, oldest first
 	var one := BelfyBrain.new()
 	var same := PackedFloat32Array(st.obs[0])
 	check(one.load(STACK_BRAIN) and one.n_stack == 1 and one.observe(same) == same, "a 21 input brain still loads and sees just the latest look")
+	file = FileAccess.open(STACK_BRAIN, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"inputs": 124, "n_stack": 4, "senses": "v2", "look": 31, "layers": [{"w": range(5).map(func(_k): return _zeros(124)), "b": _zeros(5), "act": "none"}]}))
+	file.close()
+	var v2 := BelfyBrain.new()
+	var ok := v2.load(STACK_BRAIN)
+	var look := PackedFloat32Array()
+	look.resize(31)
+	check(ok and v2.senses == "v2" and v2.look_size == 31 and v2.n_stack == 4 and v2.observe(look).size() == 124, "a v2 brain loads with its 31 number looks and says senses v2")
+	var short := PackedFloat32Array()
+	short.resize(21)
+	v2.observe(short)
+	check(v2._looks.size() == 124, "a 21 number look given to a v2 brain is refused and its input stays 124 numbers")
 	DirAccess.remove_absolute(STACK_BRAIN)
 
 

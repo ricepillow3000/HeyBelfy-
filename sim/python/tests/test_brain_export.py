@@ -29,7 +29,7 @@ def test_export_refuses_wrong_input_size(tmp_path):
     out = tmp_path / "brain.json"
     with pytest.raises(SystemExit) as stop:
         export_brain.export(old, out)
-    assert stop.value.code not in (0, None) and "21" in str(stop.value.code), "the old brain must be refused with a message about 21 inputs"
+    assert stop.value.code not in (0, None) and "21" in str(stop.value.code) and "v2" in str(stop.value.code), "the old brain must be refused with a message about 21 inputs and the v2 hint"
     assert not out.exists(), "a refused brain must not leave a file behind"
 
 
@@ -79,3 +79,8 @@ def test_the_stack_fixture_matches_sb3_frame_stack():
     brain = fx["brain"]
     assert brain["inputs"] == 84 and brain["n_stack"] == 4
     assert [export_brain.pick(brain, np.array(i)) for i in fx["inputs"]] == fx["picks"]
+
+
+def test_the_export_docs_name_the_v2_look_size():
+    import belfy_env
+    assert f"v2 is {belfy_env.LOOK['v2']}" in export_brain.__doc__

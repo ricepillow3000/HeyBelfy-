@@ -19,7 +19,11 @@ RANDOM_OBS = 50
 ROOM_SEEDS = [11, 23, 29, 55]
 ROOM_CASES = 8
 LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
-SQUEEZE = ([0.6, 2.9], 0.785398, [(E.FORWARD, 100)])  # start, heading, actions: flies into that tight spot
+SQUEEZE = ([0.35, 3.0], -1.3, [(E.FORWARD, 100)])
+BUMP_RULE = "slot 15 is 1.0 on a look when, at the spot she tried to move to this step (before any push-out), she touches or overlaps a wall or box she was not touching at her last try, and her speed into that new surface is at least bump_min_speed_change m/s; speed into a surface is her velocity along its outward normal, and only the new surfaces count"
+BUMP_CONTACTS = "a contact is named by index: walls 0 to 3 are left (x=0), right (x=room width), bottom (y=0), top (y=room depth), then boxes are 4 plus their index in the boxes list (homes.json order for homes)"
+STUCK_RULE = "slot 16: each look, her stuck count goes up by 1 when her net move (straight distance) from where she was stuck_window looks ago, or from the trip start before that many looks, is under stuck_move m; otherwise it goes back to 0; it is 0 at the start; slot 16 reads stuck_table[min(count, stuck_looks + 1)]"
+STUCK_ACTIONS = [E.IDLE] * 30 + [E.FORWARD, E.BACK] * 15 + [E.FORWARD] * 25 + [E.LEFT, E.RIGHT] * 5
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
 
 
@@ -36,9 +40,12 @@ class _Env(E.BlankRoomEnv):
         return squeezed
 
 
-def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM)):
-    env = _Env()
-    env.room = np.array(room)
+def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1", memory=None, bump=0.0):
+    env = _Env(senses=senses)
+    if memory:
+        env.nest_seen_at = None if memory["pos"] is None else np.array(memory["pos"])
+        env.nest_since = memory["since"]
+    env.room, env.bump = np.array(room), bump
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
     return env
@@ -54,12 +61,20 @@ def room_layout():
 
 def _first_look(brain, obs):
     """What a brain sees on the first step of a trip: zeros for the looks she hasn't had yet, then this one."""
-    return np.concatenate([np.zeros(export_brain.INPUTS * (brain.get("n_stack", 1) - 1)), obs])
+    return np.concatenate([np.zeros(len(obs) * (brain.get("n_stack", 1) - 1)), obs])
+
+
+def _memory(rng, room):
+    """A made-up nest memory for one look: never seen one time in three, else a spot in the room and how long ago."""
+    if rng.integers(3) == 0:
+        return {"pos": None, "since": 0.0}
+    return {"pos": _r(rng.uniform(0.2, room - 0.2)), "since": float(np.round(rng.uniform(0, 70), 1))}
 
 
 def _cases():
     brain = json.loads(export_brain.BRAIN.read_text(encoding="utf-8"))  # so these actions go stale when the brain changes
     rng = np.random.default_rng(59)
+    memory_rng = np.random.default_rng(67)
     cases = []
     for i in range(CASES):
         env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
@@ -75,7 +90,9 @@ def _cases():
         vel = rng.uniform(-0.35, 0.35, size=2)
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "obs": _r(obs), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
+        memory = _memory(memory_rng, np.array([E.ROOM, E.ROOM]))
+        bump = float(i % 3 == 1)
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "bump": bump, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory, bump=bump)._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
     return cases
 
 
@@ -111,6 +128,7 @@ def _rollouts(boxes):
 def _rooms():
     """Rooms of other sizes from the same seeds the env makes, each with its boxes, nest and a few looks Godot must reproduce."""
     rng = np.random.default_rng(61)
+    memory_rng = np.random.default_rng(68)
     out = []
     for seed in ROOM_SEEDS:
         env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES, room_sizes=True)
@@ -128,8 +146,25 @@ def _rooms():
             vel = rng.uniform(-0.35, 0.35, size=2)
             pos, heading, vel = _r(pos), float(_r(heading)), _r(vel)
             obs = _env(pos, heading, vel, goal, boxes, size)._obs()
-            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "obs": _r(obs)})
+            memory = _memory(memory_rng, np.array(size))
+            cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": _r(goal), "memory": memory, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, size, "v2", memory)._obs())})
         out.append({"seed": seed, "size": size, "layout": _r(boxes), "nest": _r(goal), "cases": cases})
+    return out
+
+
+def _los_cases():
+    """Hand-placed v2 looks for the line of sight: a box beyond the nest, one behind her, and one in the way with and without a memory."""
+    wall = [[1.8, 1.0, 2.2, 3.0]]
+    specs = [
+        ([2.0, 2.0], [[2.5, 1.5, 3.0, 2.5]], {"pos": None, "since": 0.0}),
+        ([2.0, 2.0], [[0.2, 1.5, 0.6, 2.5]], {"pos": [3.0, 3.0], "since": 5.0}),
+        ([3.0, 2.0], wall, {"pos": [3.0, 2.2], "since": 12.5}),
+        ([3.0, 2.0], wall, {"pos": None, "since": 0.0}),
+    ]
+    out = []
+    for goal, boxes, memory in specs:
+        pos, heading, vel = [1.0, 2.0], 0.4, [0.1, -0.05]
+        out.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory)._obs())})
     return out
 
 
@@ -155,7 +190,7 @@ def _moves(boxes):
 def _stack():
     """One trip with fixed actions and a small made-up 4-look brain: Godot's last 4 looks must come out in SB3's order (oldest first, zeros at the start)."""
     rng = np.random.default_rng(63)
-    sizes = [export_brain.INPUTS * STACK, 6, 5]
+    sizes = [E.LOOK["v1"] * STACK, 6, 5]
     brain = {"inputs": sizes[0], "n_stack": STACK, "layers": [
         {"w": _r(rng.normal(0, 0.3, (sizes[i + 1], sizes[i]))), "b": _r(rng.normal(0, 0.3, sizes[i + 1])), "act": "tanh" if i == 0 else "none"} for i in range(2)]}
     env = E.BlankRoomEnv(n_boxes=E.LEVEL2_BOXES)
@@ -171,9 +206,22 @@ def _stack():
             "picks": [export_brain.pick(brain, np.array(i)) for i in _r(inputs)]}
 
 
+def _stuck_trip():
+    """A trip that hovers, dithers, flies off and twitches: Godot's slot 16 must follow the same count."""
+    start = {"pos": [2.0, 2.0], "heading": 0.7, "vel": [0.0, 0.0], "goal": [0.5, 0.5]}
+    env = _env(start["pos"], start["heading"], start["vel"], start["goal"], [], senses="v2")
+    env.steps = 0
+    pos, stuck = [], []
+    for a in STUCK_ACTIONS:
+        obs = env.step(a)[0]
+        pos.append(_r(env.pos))
+        stuck.append(float(_r(obs[16])))
+    return {**start, "actions": STUCK_ACTIONS, "pos": pos, "stuck": stuck}
+
+
 def build():
     layout = room_layout()
-    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms()}
+    return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stuck_window": E.STUCK_WINDOW, "stuck_move": E.STUCK_MOVE, "stuck_looks": E.STUCK_LOOKS, "stuck_rule": STUCK_RULE, "stuck_table": [min(n / E.STUCK_LOOKS, 1.0) for n in range(E.STUCK_LOOKS + 2)], "stuck_trip": _stuck_trip(), "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
 
 
 if __name__ == "__main__":

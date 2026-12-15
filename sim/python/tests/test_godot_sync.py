@@ -64,7 +64,8 @@ def test_godot_obs_and_boxes_use_the_same_numbers_as_python():
     main = dict(re.findall(r"^const ([A-Z_]+) := ([0-9.]+)", (GODOT / "main.gd").read_text(encoding="utf-8"), re.M))
     for name in ("ROOM", "MAX_SPEED", "FEELER_RANGE"):
         assert float(obs[name]) == getattr(belfy_env, name), f"{name} differs between belfy_obs.gd and belfy_env.py; change both together"
-    assert float(main["BOX_CLEARANCE"]) == belfy_env.BOX_CLEARANCE, "BOX_CLEARANCE differs between main.gd and belfy_env.py"
+    for name in ("BOX_CLEARANCE", "GOAL_RADIUS", "GENTLE_SPEED"):
+        assert float(main[name]) == getattr(belfy_env, name), f"{name} differs between main.gd and belfy_env.py; change both together"
 
 
 def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
@@ -72,9 +73,15 @@ def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
     import math
     data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
     assert len(data["layout"]) == belfy_env.LEVEL2_BOXES
-    assert len(data["cases"]) == 30 and all(len(c["obs"]) == 21 for c in data["cases"])
+    assert len(data["cases"]) == 30 and all(len(c["obs"]) == belfy_env.LOOK["v1"] and len(c["obs_v2"]) == belfy_env.LOOK["v2"] for c in data["cases"])
     for target in (0.0, math.pi / 2, -math.pi / 2, math.pi):
         assert any(abs(c["heading"] - target) < 0.2 for c in data["cases"]), f"no case near heading {target:.2f}: a flipped axis could slip by"
+    v2 = [c for c in data["cases"] + [c for r in data["rooms"] for c in r["cases"]] if c["obs_v2"][4:7] == [0.0, 0.0, 1.0]]
+    assert len(v2) >= 5 and sum(c["memory"]["pos"] is not None for c in v2) >= 3, "some v2 cases need the nest hidden by a box, with and without a memory of it"
+    beyond, behind, in_the_way, no_memory = data["los"]
+    seen = [np.cos(0.4), -np.sin(0.4), 0.5]
+    assert np.allclose(beyond["obs_v2"][4:7], seen, atol=1e-5) and np.allclose(behind["obs_v2"][4:7], seen, atol=1e-5), "a box beyond the nest or behind her hides nothing"
+    assert in_the_way["obs_v2"][4:7] == [0.0, 0.0, 1.0] and in_the_way["obs_v2"][25:28] != [0.0, 0.0, 1.0] and no_memory["obs_v2"][25:28] == [0.0, 0.0, 1.0]
     assert all(r["touched"] for r in data["rollouts"]), "every rollout should reach a box, or the push-out is never tested"
     for r in data["rollouts"]:
         start = np.array(r["start"]["pos"])
@@ -97,3 +104,33 @@ def test_godot_room_has_the_brain_key_and_steps_at_the_python_rate():
     assert "Engine.physics_ticks_per_second" in main and "get_ticks" not in main, "count physics frames for the brain's rhythm, never a wall clock"
     assert "brain: " in main, "show brain: on/off in the HUD"
     assert re.search(r"\bB:", scene.split('[node name="Help"', 1)[1].split("[node", 1)[0]), "the Help line should explain the B key"
+
+
+def test_the_brain_demo_gives_her_the_same_trip_cap_as_python():
+    env = belfy_env.BlankRoomEnv()
+    env.reset(seed=0)
+    demo = (GODOT / "demo.gd").read_text(encoding="utf-8")
+    assert int(re.search(r"^const MAX_BRAIN_STEPS := (\d+)", demo, re.M).group(1)) == env.max_steps, "demo.gd's step limit must match the 4 x 4 m trip cap in belfy_env.py"
+
+
+def test_the_readme_quotes_her_speed_limit_and_v2_look_size():
+    text = (GODOT.parent / "README.md").read_text(encoding="utf-8")
+    assert float(re.search(r"speed limit \(([0-9.]+) meters per second\)", text).group(1)) == belfy_env.MAX_SPEED
+    assert int(re.search(r"or ([0-9]+) with the v2 senses", text).group(1)) == belfy_env.LOOK["v2"]
+
+
+def test_godot_fixture_and_obs_carry_the_bump_slot():
+    import json
+    data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    bumps = [c["obs_v2"][15] for c in data["cases"] if c.get("bump") == 1.0]
+    assert bumps and set(bumps) == {1.0}, "some v2 fixture cases need bump 1.0, and their slot 15 must read 1.0"
+    assert all(c["obs_v2"][15] == 0.0 for c in data["cases"] if not c.get("bump")), "cases without a bump read 0.0 in slot 15"
+    assert "bump" in (GODOT / "belfy_obs.gd").read_text(encoding="utf-8"), "belfy_obs.gd must take the bump flag and write it to slot 15"
+
+
+def test_godot_fixture_carries_the_bump_threshold_from_python():
+    import json
+    data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    assert data["bump_min_speed_change"] == belfy_env.BUMP_MIN_SPEED_CHANGE, "the fixture and belfy_env.py disagree on the bump threshold: run make_fixtures.py"
+    assert "normal" in data["bump_rule"] and "tried to move" in data["bump_rule"], "the fixture should say in words what the threshold measures"
+    assert "index" in data["bump_contacts"] and "left" in data["bump_contacts"], "the fixture should say how a contact is named"
