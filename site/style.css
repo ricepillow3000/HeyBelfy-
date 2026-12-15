@@ -632,8 +632,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .toy-nap{left:calc(50% + var(--bw) / 2 + 7rem)}
   .toy-meetup{left:calc(50% + var(--bw) / 2 + 11rem)}
 }
-@media (min-width:48rem) and (max-width:79.99rem) and (max-height:60rem){
-  .hero{--bw:clamp(9rem,calc(100svh - 40rem),19rem)}
+@media (min-width:48rem) and (max-width:79.99rem){
+  :where(:root:not([data-h~="gt60"])) .hero{--bw:clamp(9rem,calc(var(--vh,100svh) - 40rem),19rem)}
 }
 @media (min-width:64rem) and (max-width:79.99rem){
   .toy-folder{top:0;bottom:auto}
