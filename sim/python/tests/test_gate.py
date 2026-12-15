@@ -185,5 +185,51 @@ def test_how_many_looks_a_model_sees_comes_from_its_input_size():
     assert (gate.stack_of(Sized(21)), gate.stack_of(Sized(84))) == (1, 4)
 
 
+def no_training(*args, **kwargs):
+    raise AssertionError("training started")
+
+
+def test_a_lesson_after_an_unpassed_one_is_refused_before_any_training(monkeypatch):
+    monkeypatch.setattr(gate, "train_model", no_training)
+    with pytest.raises(SystemExit) as stop:
+        gate.main(["many_rooms", "--seeds", "0", "--no-tb"])
+    assert "pass gentle_flying first: python gate.py gentle_flying --seeds 0 1 2" in str(stop.value)
+
+
+def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path, monkeypatch):
+    ran = []
+    monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
+    for name in ("find_bed", "gentle_flying"):
+        gate.main([name, "--seeds", "0", "--no-tb"])
+    assert ran == ["find_bed", "gentle_flying"]
+
+
+def test_a_lesson_that_starts_from_a_brain_that_is_not_there_is_refused_before_any_training(monkeypatch):
+    child = Lesson("child", n_boxes=0, train_steps=1, min_success=80.0, max_hits=1.0, max_steps=200, start_from="easy")
+    monkeypatch.setattr(gate, "LESSONS", [EASY, child])
+    monkeypatch.setattr(gate, "train_model", no_training)
+    gate.MODELS.mkdir()
+    (gate.MODELS / "easy_seed0.zip").write_bytes(b"seed 0 is there")
+    with pytest.raises(SystemExit) as stop:
+        gate.main(["child", "--seeds", "0", "1", "--no-tb"])
+    message = str(stop.value)
+    assert "easy_seed1.zip" in message and "easy_seed0.zip" not in message and ".zip.zip" not in message
+    assert "python gate.py easy" in message
+
+
+def test_a_lesson_that_starts_from_a_brain_trains_when_every_seed_has_one(tmp_path, monkeypatch):
+    child = Lesson("child", n_boxes=0, train_steps=1, min_success=80.0, max_hits=1.0, max_steps=200, start_from="easy")
+    ran = []
+    monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "LESSONS", [EASY, child])
+    monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(seed) or Steer())
+    gate.MODELS.mkdir()
+    for seed in (0, 1):
+        (gate.MODELS / f"easy_seed{seed}.zip").write_bytes(b"a brain")
+    assert gate.main(["child", "--seeds", "0", "1", "--no-tb"]) == 0
+    assert ran == [0, 1]
+
+
 def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
     assert [l.passed for l in LESSONS[:3]] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
