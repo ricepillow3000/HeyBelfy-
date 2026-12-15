@@ -610,3 +610,24 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .woke .belfy-px{translate:calc(var(--fx) - 50%) calc(var(--fy) - 50%)}
   html{scroll-behavior:auto}
 }
+@media (max-width:47.99rem){
+  .toy-folder{display:block;position:static;grid-area:7 / 1 / 8 / -1;justify-self:center;margin:var(--s4) 0 0}
+  .toy-lab{margin-right:12rem}
+  .toy-mirror{margin-right:4rem}
+  .toy-nap{margin-left:4rem}
+  .toy-meetup{margin-left:12rem}
+}
+@media (min-width:48rem) and (max-width:79.99rem){
+  .hero{--bw:16rem}
+  .toy-folder{display:block;bottom:0;margin:0}
+  .toy-lab{left:calc(50% - var(--bw) / 2 - 11rem)}
+  .toy-mirror{left:calc(50% - var(--bw) / 2 - 7rem)}
+  .toy-nap{left:calc(50% + var(--bw) / 2 + 7rem)}
+  .toy-meetup{left:calc(50% + var(--bw) / 2 + 11rem)}
+}
+@media (min-width:48rem) and (max-width:79.99rem) and (max-height:60rem){
+  .hero{--bw:clamp(9rem,calc(100svh - 40rem),19rem)}
+}
+@media (min-width:64rem) and (max-width:79.99rem){
+  .toy-folder{top:0;bottom:auto}
+}
