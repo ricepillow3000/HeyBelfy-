@@ -1647,6 +1647,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('.win-logo.rive-on'), null, { timeout: 30000 });
+  await settled(page);
   const cap = w < 600 ? 28 : 40;
   const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
   const [cx, cy] = await centre(page, '.win-logo');
