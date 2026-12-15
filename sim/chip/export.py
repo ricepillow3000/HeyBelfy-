@@ -15,10 +15,11 @@ def layers(model):
             for m in linear]
 
 
-def quantize(w):
-    scale = (np.abs(w).max(axis=1, keepdims=True) / 127).astype(np.float32)
+def quantize(w, bits=8):
+    top = 2 ** (bits - 1) - 1
+    scale = (np.abs(w).max(axis=1, keepdims=True) / top).astype(np.float32)
     scale[scale == 0] = 1.0
-    return np.clip(np.round(w / scale), -127, 127).astype(np.int8), scale
+    return np.clip(np.round(w / scale), -top, top).astype(np.int8), scale
 
 
 def scores(layers, obs):

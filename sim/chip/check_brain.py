@@ -1,6 +1,7 @@
 """Proves a trained brain runs the same on the chip. Run from the repo root:
 python sim/chip/check_brain.py sim/models/dodge_boxes_seed0.zip [lesson]
-It builds the float and int8 C brains, runs 2,000 validation looks through both in node, and compares them with SB3."""
+It builds the float and int8 C brains, runs 2,000 validation looks through both in node, and compares them with SB3.
+Then it flies the lesson on the 200 validation rooms with the float brain and with the int8 math, and the int8 brain must meet the lesson's bars."""
 import shutil
 import subprocess
 import sys
@@ -60,13 +61,52 @@ def collect(model, lesson):
     return np.array(looks, dtype=np.float32)
 
 
+def dequantized(layers, bits=8):
+    return [(q * s, b, t) for (w, b, t) in layers for q, s in [export.quantize(w, bits)]]
+
+
+def fly(pick, lesson):
+    from belfy_env import VALIDATION_SEEDS, BlankRoomEnv, room_scale
+    from gate import run_episode
+    env = BlankRoomEnv(n_boxes=lesson.n_boxes, held_out=True, **lesson.env_kwargs)
+    trips = []
+    for seed in VALIDATION_SEEDS:
+        won, hits, steps, *_ = run_episode(env, pick, seed, lesson.stack)
+        trips.append((won, hits, steps / room_scale(env.room)))
+    return np.array(trips, dtype=float)
+
+
+def averaged(trips):
+    won, hits, steps = (column.mean() for column in trips.T)
+    return float(100 * won), float(hits), float(steps)
+
+
+def flying(model, lesson):
+    from gate import judge
+    int8_layers = dequantized(export.layers(model))
+    float_move = lambda look: int(model.predict(look, deterministic=True)[0])
+    differ = []
+
+    def int8_move(look):
+        move = int(np.argmax(export.scores(int8_layers, look)))
+        differ.append(move != float_move(look))
+        return move
+
+    float_trips, int8_trips = fly(float_move, lesson), fly(int8_move, lesson)
+    report = [f"flying {kind} success {success:.1f}%, hits {hits:.3f}, steps {steps:.1f}"
+              for kind, trips in (("float:", float_trips), ("int8: ", int8_trips)) for success, hits, steps in [averaged(trips)]]
+    report += [f"moves where int8 chose differently from SB3: {sum(differ)} of {len(differ)}",
+               f"trips that ended differently from the float trip in the same room: {(int8_trips != float_trips).any(axis=1).sum()} of {len(float_trips)}"]
+    return report, [f"int8 flying: {why}" for why in [judge(lesson, *averaged(int8_trips))] if why]
+
+
 def check(model, lesson, folder, *flags):
     layers = export.layers(model)
     looks = collect(model, lesson)
     wanted = model.predict(looks, deterministic=True)[0]
     float_moves, float_scores = run(build(layers, folder, "brain_float.wasm", *flags), looks, folder)
     int8_moves, int8_scores = run(build(layers, folder, "brain_int8.wasm", "-DBELFY_INT8", *flags), looks, folder)
-    int8_layers = [(q * s, b, t) for (w, b, t) in layers for q, s in [export.quantize(w)]]
+    int8_layers = dequantized(layers)
     float_gap = np.abs(float_scores - export.scores(layers, looks)).max()
     int8_gap = np.abs(int8_scores - export.scores(int8_layers, looks)).max()
     n, float_same, int8_same = len(looks), (float_moves == wanted).sum(), (int8_moves == wanted).sum()
@@ -95,9 +135,13 @@ if __name__ == "__main__":
     from stable_baselines3 import PPO
     with tempfile.TemporaryDirectory() as folder:
         try:
-            report, failures = check(PPO.load(zip_path, device="cpu"), lesson, Path(folder))
+            model = PPO.load(zip_path, device="cpu")
+            report, failures = check(model, lesson, Path(folder))
         except ValueError as e:
             sys.exit(str(e))
+    flown, flying_failures = flying(model, lesson)
+    report += flown
+    failures += flying_failures
     print("\n".join(report))
     for why in failures:
         print("FAILED", why, file=sys.stderr)

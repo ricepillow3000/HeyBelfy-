@@ -35,11 +35,12 @@ python sim/chip/check_brain.py <brain.zip> [lesson]
 
 The lesson is the name before `_seed` in the zip name (`dodge_boxes_seed0.zip` is `dodge_boxes`), unless you pass one. It uses validation rooms 2000 to 2199 only, never the exam rooms, and 10 looks per room.
 
-It prints how many moves match SB3 for the float and the int8 brain, the worst score gaps, and the flash and RAM bytes of each. It exits 0 only if all four rules pass:
+It prints how many moves match SB3 for the float and the int8 brain, the worst score gaps, and the flash and RAM bytes of each. It then flies the lesson on all 200 validation rooms with the float brain and with the int8 math (success, hits and steps, like the lesson's exam). It also counts the moves where int8 chose differently from SB3 and the trips that ended differently from the float trip. It exits 0 only if all five rules pass:
 
 - the float brain picks the same move as SB3 on every look
 - the float scores are within 1e-5 of numpy
 - the int8 scores are within 1e-4 of its own numpy math
 - the int8 brain picks the same move as SB3 on at least 99% of looks
+- the int8 brain flies the lesson within its own bars (success, hits and steps)
 
 Otherwise it says which rule failed and exits 1.

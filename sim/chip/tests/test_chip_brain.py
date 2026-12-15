@@ -1,11 +1,26 @@
+import dataclasses
 import pathlib
+import re
 import subprocess
 import sys
 
 import export
 import numpy as np
 import pytest
-from check_brain import STRICT, ZIG, build, check, collect, run, stage
+from check_brain import (
+    STRICT,
+    ZIG,
+    averaged,
+    build,
+    check,
+    collect,
+    dequantized,
+    fly,
+    flying,
+    run,
+    stage,
+)
+from gate import judge
 
 CHIP = pathlib.Path(__file__).resolve().parents[1]
 
@@ -113,3 +128,54 @@ def test_one_neuron_with_huge_weights_does_not_squash_the_others_in_int8(tmp_pat
 
 def test_a_row_of_zeros_gets_scale_one():
     assert export.quantize(np.zeros((2, 3), np.float32))[1].tolist() == [[1.0], [1.0]]
+
+
+@pytest.fixture(scope="module")
+def float_flight(brain):
+    model, lesson = brain[3:]
+    return averaged(fly(lambda look: int(model.predict(look, deterministic=True)[0]), lesson))
+
+
+def bars_from(lesson, flight):
+    return dataclasses.replace(lesson, min_success=flight[0], max_hits=flight[1], max_steps=flight[2])
+
+
+def test_flying_visits_the_200_validation_rooms_and_averages_the_way_the_gate_does(monkeypatch):
+    from belfy_env import VALIDATION_SEEDS, room_scale
+    from lessons import LESSONS
+    seen, rooms = [], []
+
+    def fake_episode(env, pick, seed, stack):
+        env.reset(seed=seed)
+        seen.append(seed)
+        rooms.append(env.room)
+        return seed < 2007, 0, 50, None
+
+    monkeypatch.setattr("gate.run_episode", fake_episode)
+    success, hits, steps = averaged(fly(None, LESSONS[3]))
+    assert seen == list(VALIDATION_SEEDS)
+    assert len({tuple(room) for room in rooms}) > 1
+    assert (success, hits) == (100 * np.mean([seed < 2007 for seed in VALIDATION_SEEDS]), 0)
+    assert steps == np.mean([50 / room_scale(room) for room in rooms])
+
+
+def test_a_brain_squeezed_to_2_bits_fails_the_bars_its_float_self_sets(brain, float_flight):
+    layers, _, _, _, lesson = brain
+    bars = bars_from(lesson, float_flight)
+    assert judge(bars, *float_flight) == ""
+    squeezed = dequantized(layers, bits=2)
+    assert all(len(np.unique(row)) <= 3 for w, _, _ in squeezed for row in w)
+    assert judge(bars, *averaged(fly(lambda look: int(np.argmax(export.scores(squeezed, look))), lesson))) != ""
+
+
+def test_the_flying_lines_judge_the_int8_brain_against_the_bars(brain, float_flight, monkeypatch):
+    model, lesson = brain[3:]
+    monkeypatch.setattr("check_brain.dequantized", lambda layers: dequantized(layers, bits=2))
+    report, failures = flying(model, bars_from(lesson, float_flight))
+    assert report[0] == "flying float: success {:.1f}%, hits {:.3f}, steps {:.1f}".format(*float_flight)
+    assert report[1].startswith("flying int8:  success ")
+    assert len(failures) == 1 and failures[0].startswith("int8 flying: ")
+    different, moves = map(int, re.search(r"(\d+) of (\d+)", report[2]).groups())
+    changed, trips = map(int, re.search(r"(\d+) of (\d+)", report[3]).groups())
+    assert 0 < different <= moves
+    assert 0 < changed <= trips == 200
