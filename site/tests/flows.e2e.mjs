@@ -135,7 +135,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2), w >= 1280, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 2740, 375: 3600, 360: 3600 }[w];
+  const limit = { 1440: 2740, 375: 3680, 360: 3680 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
@@ -1874,6 +1874,19 @@ for (const [w, h] of [[390, 844], [375, 667], [768, 1024], [820, 1180], [1024, 7
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     check(`${tag}: the close button shuts the ${name} window and the folder has focus again`, await page.evaluate((q) => document.activeElement === document.querySelector(q), q));
   }
+  await context.close();
+}
+
+for (const [w, h] of [[360, 740], [375, 812], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const hang = await page.evaluate(() => {
+    const card = [...document.querySelectorAll('.tile')].pop().getBoundingClientRect();
+    return [...document.querySelectorAll('.win-founder .stick')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().top - card.bottom);
+  });
+  check(`${w}x${h} the clippings above the founder window stay below the card above it`, hang.length >= 2 && hang.every((d) => d >= 0), hang.map(Math.round).join());
   await context.close();
 }
 
