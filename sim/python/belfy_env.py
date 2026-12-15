@@ -4,6 +4,8 @@ Level 1 is a blank room. Level 2 adds solid boxes, and 8 feelers let her sense t
 SAFETY: the hard rules (speed cap, staying inside the walls) live in this file,
 in plain code. The learned brain only picks an action. It can never turn them off.
 """
+import functools
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
@@ -218,6 +220,18 @@ def _person_slots(sin, cos, meters):
     return [sin, cos, 1.0 - min(meters / FEELER_RANGE, 1.0)]
 
 
+def _look(size, boxes, nest):
+    """A home as the robot meets it: room size, solid boxes and nest to the cm, whatever its seed or start."""
+    return (tuple(np.round(size, 2).tolist()), frozenset(map(tuple, np.round(np.reshape(boxes, (-1, 4)), 2).tolist())), tuple(np.round(nest, 2).tolist()))
+
+
+@functools.cache
+def _exam_looks():
+    """Every exam home at every level, as _look sees it."""
+    import homes
+    return {_look(h["size"], homes.boxes(h), h["nest"]) for h in (homes.make_home(s, level) for s in EXAM_SEEDS for level in range(homes.LEVELS + 1))}
+
+
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
 
@@ -278,6 +292,8 @@ class BlankRoomEnv(gym.Env):
         self._refuse_held_out(home["seed"])
         room, goal = np.array(home["size"], dtype=float), np.array(home["nest"], dtype=float)
         boxes = np.asarray(home["boxes"], dtype=float).reshape(-1, 4)
+        if not self.held_out and _look(room, boxes, goal) in _exam_looks():
+            raise ValueError(f"home {home['seed']} is a twin of an exam home (same room size, boxes and nest): training must never see it")
         if "map" not in home:
             home["map"] = path_distance_map(goal, boxes, room)
         d, rep = home["map"]

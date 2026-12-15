@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 import belfy_env
+import homes
 from belfy_env import APART, RADIUS, BlankRoomEnv
 
 
@@ -120,3 +121,29 @@ def test_thin_walls_and_corner_fills_work_like_boxes():
                 around += 1
                 assert walk > np.linalg.norm(env.pos - nest)
     assert far_side > 20 and around > 5
+
+
+def layout_of(seed, level):
+    home = homes.make_home(seed, level)
+    return {"seed": seed, "size": home["size"], "boxes": homes.boxes(home).tolist(), "nest": home["nest"]}
+
+
+def test_a_training_seed_with_an_exam_home_is_refused():
+    for level in range(homes.LEVELS + 1):
+        twin = layout_of(homes.EXAM[3], level)
+        twin["seed"] = homes.FIRST_TRAIN_SEED
+        with pytest.raises(ValueError, match="twin"):
+            BlankRoomEnv(homes=[twin]).reset(seed=0)
+        BlankRoomEnv(homes=[twin], held_out=True).reset(seed=0)
+
+
+def test_training_seeds_that_look_like_an_exam_room_at_level_0_are_refused():
+    for seed in (10059, 10072, 10638, 10682, 10912):
+        twin = layout_of(seed, 0)
+        with pytest.raises(ValueError, match="twin"):
+            BlankRoomEnv(homes=[twin]).reset(seed=0)
+
+
+def test_an_ordinary_training_home_gets_in():
+    for level in (0, 3, homes.LEVELS):
+        BlankRoomEnv(homes=[layout_of(homes.FIRST_TRAIN_SEED + 1, level)]).reset(seed=0)
