@@ -226,10 +226,16 @@ def _look(size, boxes, nest):
 
 
 @functools.cache
-def _exam_looks():
-    """Every exam home at every level, as _look sees it."""
+def _held_out_looks():
+    """Every exam and validation home at every level, as _look sees it, mapped to its kind."""
     import homes
-    return {_look(h["size"], homes.boxes(h), h["nest"]) for h in (homes.make_home(s, level) for s in EXAM_SEEDS for level in range(homes.LEVELS + 1))}
+    looks = {}
+    for kind, seeds in (("exam", EXAM_SEEDS), ("validation", VALIDATION_SEEDS)):
+        for s in seeds:
+            for level in range(homes.LEVELS + 1):
+                h = homes.make_home(s, level)
+                looks.setdefault(_look(h["size"], homes.boxes(h), h["nest"]), kind)
+    return looks
 
 
 class BlankRoomEnv(gym.Env):
@@ -292,8 +298,9 @@ class BlankRoomEnv(gym.Env):
         self._refuse_held_out(home["seed"])
         room, goal = np.array(home["size"], dtype=float), np.array(home["nest"], dtype=float)
         boxes = np.asarray(home["boxes"], dtype=float).reshape(-1, 4)
-        if not self.held_out and _look(room, boxes, goal) in _exam_looks():
-            raise ValueError(f"home {home['seed']} is a twin of an exam home (same room size, boxes and nest): training must never see it")
+        kind = None if self.held_out else _held_out_looks().get(_look(room, boxes, goal))
+        if kind:
+            raise ValueError(f"home {home['seed']} is a twin of {'an' if kind == 'exam' else 'a'} {kind} home (same room size, boxes and nest): training must never see it")
         if "map" not in home:
             home["map"] = path_distance_map(goal, boxes, room)
         d, rep = home["map"]
