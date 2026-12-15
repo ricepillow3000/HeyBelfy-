@@ -43,14 +43,18 @@ in eye gaps. More than 0.17 means `looking_away`. Less means `facing`. No face m
 The limit was picked (0.167, rounded to 0.17) by `python accuracy.py` on the first 51 of 102 people in the London set (by their number). The report
 below uses only the other 51 people, who were never used for picking. The 25 empty rooms were never used for picking either.
 
-Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`:
+The face finder only counts a face when it is at least 0.85 sure (`FACE_CUTOFF`). It was 0.90 before HB-133, and a head turned all the way
+to the side scores about 0.86 to 0.90, so those faces were thrown away and Belfy said `gone`. The new cutoff is the biggest step of 0.05 that is not above the
+lowest best-face score of the side and three quarter photos of the same first 51 people (lowest 0.857). Nothing from the other 51 people or the rooms helped pick it.
+
+Real run on John's desktop PC, 14 Dec 2026, `python accuracy.py`, after HB-133 (before HB-133: side 131 of 204, looking_away 335 of 408):
 
 | true doing | photos | right | accuracy |
 |---|---|---|---|
 | facing | 102 | 102 | 100.0% |
-| looking_away | 408 | 335 | 82.1% |
+| looking_away | 408 | 408 | 100.0% |
 | three_quarter | 204 | 204 | 100.0% |
-| side | 204 | 131 | 64.2% |
+| side | 204 | 204 | 100.0% |
 | gone | 25 | 25 | 100.0% |
 
 Confusion (rows true, columns given):
@@ -58,14 +62,37 @@ Confusion (rows true, columns given):
 | true \ given | facing | looking_away | gone |
 |---|---|---|---|
 | facing | 102 | 0 | 0 |
-| looking_away | 0 | 335 | 73 |
+| looking_away | 0 | 408 | 0 |
 | gone | 0 | 0 | 25 |
 
-Side photos with no face found: 73 of 204.
+Side photos with no face found: 0 of 204. Before HB-133: 73 of 204 (side 131 of 204, looking_away 335 of 408).
+
+### Turned heads (HB-136)
+
+On a profile all 5 face points sit on one side, so the feeling model sees a zoomed eye and cheek and often says "sad".
+Now when the head is turned `FEEL_LIMIT` (0.7 eye gaps of nose offset, the same turn number as above) or more, Belfy says "neutral", which means "I can't tell".
+`FEEL_LIMIT` was picked by `accuracy.py` on the 51 calibration people only (510 photos with a face): it tries 0.1 to 2.0 in steps of 0.1 and keeps the one with the most right answers, a tie goes to the smaller. The held-out people were never used.
+
+On calibration 0.7 and 0.8 tied (369 right each of 510), and the tie rule picks the smaller.
+
+Held-out people only (51 of 102), real run, accuracy per true angle, before (no limit) and after:
+
+| true angle | photos | before | after |
+|---|---|---|---|
+| front | 102 | 91.2% | 91.2% |
+| three quarter | 204 | 88.2% | 85.3% |
+| side | 204 | 36.8% | 50.0% |
+
+After, a side photo is always "neutral": all 102 neutral side photos are right and all 102 smiling ones are wrong (before, 83 of 204 side photos read "sad", now 0).
+A few three quarter photos still read sad: 2 of 204 held-out photos. Smiling three quarter photos read neutral more often (24 of 102, was 16).
+The London Set has no sad photos, so how often a really sad person on a turned head now gets "neutral" is UNMEASURED.
+"Neutral" on a turned head is an honest "I can't tell", not a claim that the person feels nothing.
 
 Where it is weak, plainly:
 
-- A head turned all the way to the side often has no face found. Belfy then says `gone`, which is wrong: 73 of the 204 side photos.
+- The 25 Poly Haven rooms are only clean, empty rooms (best face score on any of them 0.297, far under 0.85), so false alarms in
+  a messy home with posters, shelves or clothes on a chair are UNMEASURED.
+- The side face has only 5 points (the eyes, nose and mouth corners are guessed), so how a person feels on a side face is not checked.
 - Facing was only tested on straight studio photos, so 100% there says little about a real room.
 - The limit is one number for everyone. A person looking down or up is not measured at all.
 - The margin is thin: some held-out people facing the camera turned 0.15, close to the 0.17 limit.
@@ -86,6 +113,27 @@ frame from making the line flicker. Other messages go to the side, so they never
 
 When the camera is on, its light shows. Press Ctrl+C to stop and the camera turns off.
 It saves nothing: no photos, no video, no files, and nothing goes over the internet.
+
+## Check with a real camera (John)
+
+This measures what is not proven yet: how far off the distance and the direction are, and whether Belfy sees fake faces in a messy room.
+No picture is saved and nothing leaves your PC. You can stop any time with Ctrl+C.
+
+1. Do this on your laptop, because the desktop PC has no camera.
+2. On the laptop, get the newest HeyBelfy code: open the HeyBelfy folder and run `git pull` (or copy the folder over from the desktop).
+3. Get a tape measure and painter's tape.
+4. Put the laptop so the camera is at face height and points straight out.
+5. Measure 1 meter straight out from the camera lens and put a tape mark there.
+6. Do the same at 2 meters and at 3 meters.
+7. At the 2 meter mark, put one more mark half a meter to the left of it and one half a meter to the right of it.
+8. In the `sim/eyes` folder, run `python check.py` (add `--camera 1` for another camera).
+9. Read the step on the screen. Left and right mean your own left and right as you face the camera.
+10. Press Enter. A countdown from 10 starts, so walk to that mark before it ends. Need more time? Run with `--wait 20`.
+11. Stand still, facing the camera, until the screen says "got it".
+12. Do the same for each step. For the last step, press Enter, leave the room before the countdown ends, and wait outside and count to 20. Then come back.
+13. Copy the table that prints at the end and send it.
+
+The direction numbers also include the difference between your webcam's view angle and the ESP32 camera's 55.35 degrees.
 
 ## For Belfy's brain
 
@@ -185,6 +233,57 @@ Where it is weak, plainly:
   before any test and has not been checked on real angry or scared faces.
 - Nothing was tuned on these photos. The models are used exactly as their makers shipped them.
 
+### Turned sad faces (CMU Face Images)
+
+Real run on John's desktop PC, 14 Dec 2026: `python cmu.py FOLDER`, on the full size
+photos of the CMU Face Images set (the `.bad` files and the smaller `_2` and `_4` copies are skipped).
+This is a held-out measure: nothing was tuned on these photos and no setting was changed.
+Nothing is saved and nothing is sent anywhere. The photos are 128x120 grey, unlike the ESP32
+color frames. They are not resized: the finder only shrinks a picture whose longest side is over 640,
+so it sees them at 128x120 as they are. The photos with sunglasses are included.
+
+Photos where the true face is sad:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 5 | 3 | 31 | 0 |
+| left | 0 | 0 | 22 | 18 |
+| right | 1 | 0 | 12 | 25 |
+| up | 3 | 1 | 7 | 28 |
+
+Photos where the true face is happy:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 29 | 0 | 8 | 2 |
+| left | 11 | 0 | 16 | 13 |
+| right | 7 | 2 | 11 | 18 |
+| up | 13 | 0 | 2 | 23 |
+
+Photos where the true face is neutral:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 2 | 0 | 38 | 0 |
+| left | 0 | 0 | 25 | 14 |
+| right | 1 | 0 | 16 | 23 |
+| up | 5 | 1 | 10 | 23 |
+
+Photos where the true face is angry:
+
+| pose | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| straight | 12 | 3 | 21 | 2 |
+| left | 1 | 1 | 20 | 16 |
+| right | 2 | 2 | 9 | 26 |
+| up | 3 | 0 | 8 | 29 |
+
+Sad came out neutral because of the turn limit: straight 0, left 1, right 1, up 0.
+Turned sad faces read as happy: 4.
+
+Plainly: on these photos Belfy mostly says neutral for a sad face, even straight on (3 of 39 read as sad), and often finds
+no face at all when the head is turned. The turn limit is not the main reason sad turns neutral.
+
 ## Credits
 
 - YuNet face finder, OpenCV Zoo, MIT license.
@@ -194,7 +293,11 @@ Where it is weak, plainly:
   neutral and smiling left and right 3quarter and profile zips for the looking away test).
   Changes made: resized. `tests/happy.jpg` is `smiling_front/172_08.jpg` (picked by eye as a clear smile) and
   `tests/neutral.jpg` is `neutral_front/002_03.jpg`, both resized. `tests/away.jpg` is `neutral_right_3quarter/002_04.jpg`, longest side 480, JPEG 85.
-- Test photos with no face: indoor pictures from Poly Haven, CC0.
+  `tests/side.jpg` is `neutral_left_profile/038_01.jpg` (a person from the first 51), longest side 480, JPEG 85.
+  `tests/side_smile.jpg` is `smiling_left_profile/102_06.jpg` (a held-out person, never used to pick a number), longest side 480, JPEG 85.
+- Test photos with no face: indoor pictures from Poly Haven, CC0. `tests/room.jpg` is `photo_studio_01`, longest side 480, JPEG 85.
 - Optional sad test (`python accuracy.py --vexpr DIR`): V_Expression dataset by Hoang-Anh Nguyen The,
   Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://data.mendeley.com/datasets/9gr9cn3bbn/1.
   Download the photos by hand and point `--vexpr` at the folder. Nothing from it is stored in this repo.
+- Turned sad faces test (`python cmu.py FOLDER`): Mitchell, T. (1997). CMU Face Images [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5JC79
+  CC BY 4.0. Download the photos by hand and point `cmu.py` at the `faces` folder. Nothing from it is stored in this repo.

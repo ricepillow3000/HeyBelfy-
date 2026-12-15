@@ -199,3 +199,25 @@ def test_distance_follows_the_box_height_not_the_width():
     tall = np.array([100, 50, 80, 400], float)
     assert eyes.where_of(narrow, 640)[2] == pytest.approx(eyes.where_of(wide, 640)[2])
     assert eyes.where_of(narrow, 640)[2] == pytest.approx(2 * eyes.where_of(tall, 640)[2])
+
+
+def test_see_a_head_turned_all_the_way_to_the_side_is_not_gone(seeing):
+    assert seeing.see(photo("side.jpg")) != ("no_face", "gone")
+    assert seeing.see(photo("side.jpg"))[1] == "looking_away"
+
+
+def test_see_an_empty_room_is_still_gone(seeing):
+    assert seeing.see(photo("room.jpg")) == ("no_face", "gone")
+
+
+def test_a_smiling_face_turned_all_the_way_to_the_side_is_not_called_sad(seeing):
+    assert seeing.see(photo("side_smile.jpg"))[0] == "neutral"
+
+
+def test_a_face_looking_straight_at_her_keeps_its_feeling(seeing):
+    assert seeing.see(photo("happy.jpg"))[0] == "happy"
+
+
+def test_a_turn_exactly_at_the_feel_limit_is_already_neutral(seeing, monkeypatch):
+    monkeypatch.setattr(eyes, "FEEL_LIMIT", seeing.turn(photo("side_smile.jpg")))
+    assert seeing.see(photo("side_smile.jpg"))[0] == "neutral"

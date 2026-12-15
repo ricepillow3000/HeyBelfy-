@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import statistics
 import time
@@ -160,10 +161,74 @@ def pick_turn_limit(facing, away):
     return max(candidates, key=lambda c: sum(t is not None and t <= c for t in facing) + sum(t is not None and t > c for t in away))
 
 
+def pick_feel_limit(turns, rights, truths):
+    """The turn on a 0.1 grid, 0.1 to 2.0, where the word turns to neutral and the most photos are right, a tie goes to the smaller."""
+    def right_count(limit):
+        return sum(right if turn < limit else truth == "neutral" for turn, right, truth in zip(turns, rights, truths))
+    return max((k / 10 for k in range(1, 21)), key=right_count)
+
+
+def pick_face_cutoff(scores):
+    """The biggest multiple of 0.05 that is not above the lowest score, so every face in the list is kept."""
+    return round(math.floor(min(scores) / 0.05 + 1e-9) * 0.05, 2)
+
+
 def split_people(photos):
     """All person ids and the lower half of them, which is used for picking numbers."""
     people = sorted({path.stem[:3] for path, _ in photos})
     return people, set(people[: len(people) // 2])
+
+
+def best_score(rows):
+    """The highest face score among the rows YuNet gave, which is the one a cutoff has to keep."""
+    return max(rows[:, 14])
+
+
+def best_scores(paths):
+    """The best face score in each photo, 0.0 when YuNet gives no row at all."""
+    finder = Eyes()
+    finder.finder.setScoreThreshold(0.05)
+    scores = []
+    for path in paths:
+        image = finder.find(cv2.imread(str(path)))[0]
+        rows = finder.finder.detect(image)[1]
+        scores.append(0.0 if rows is None else float(best_score(rows)))
+    return scores
+
+
+def feel_photos():
+    return [(path, kind, "happy" if path.parent.name.startswith("smiling") else "neutral") for path, kind in doing_photos()]
+
+
+def feel_report(seeing):
+    photos = feel_photos()
+    people, calibration = split_people([(path, kind) for path, kind, _ in photos])
+    rows = [(seeing.turn(image), seeing.label(image) == truth, truth) for path, _, truth in photos if path.stem[:3] in calibration and (image := cv2.imread(str(path))) is not None]
+    rows = [row for row in rows if row[0] is not None]
+    picked = pick_feel_limit(*zip(*rows))
+    print(f"\n### Feeling by head turn, held-out people only ({len(people) - len(calibration)} of {len(people)})\n")
+    print(f"FEEL_LIMIT picked on {len(rows)} photos of the other {len(calibration)} people: {picked:.1f}. eyes.py uses: {eyes.FEEL_LIMIT}\n")
+    print("| true angle | true feeling | photos | said happy | said sad | said neutral | said no_face | accuracy |\n|---|---|---|---|---|---|---|---|")
+    for angle in ("facing", "three_quarter", "side"):
+        total = right = 0
+        for truth in ("happy", "neutral"):
+            said = [seeing.see(cv2.imread(str(path)))[0] for path, kind, true in photos if kind == angle and true == truth and path.stem[:3] not in calibration]
+            counts = [said.count(word) for word in ("happy", "sad", "neutral", "no_face")]
+            total += len(said)
+            right += said.count(truth)
+            print(f"| {angle} | {truth} | {len(said)} | " + " | ".join(map(str, counts)) + f" | {100 * said.count(truth) / len(said):.1f}% |")
+        print(f"| {angle} | both | {total} | | | | | {100 * right / total:.1f}% |")
+
+
+def face_report():
+    photos = doing_photos()
+    _, calibration = split_people(photos)
+    scores = best_scores([path for path, kind in photos if kind in ("side", "three_quarter") and path.stem[:3] in calibration])
+    rooms = best_scores([path for path, _, _ in no_face_photos()])
+    print(f"\n### How sure the face finder is, on the {len(calibration)} calibration people\n")
+    print(f"Best face score on {len(scores)} side and three quarter photos: lowest {min(scores):.3f}")
+    print(f"FACE_CUTOFF picked on the other {len(calibration)} people: {pick_face_cutoff(scores):.2f}. eyes.py uses: {eyes.FACE_CUTOFF}")
+    print(f"Highest score on any of the {len(rooms)} empty rooms (a test only, never used to pick): {max(rooms):.3f}")
 
 
 def doing_report(seeing):
@@ -230,7 +295,9 @@ def main():
         vexpr_tables(results[len(photos):])
     else:
         print("\nsad: not measured (no freely licensed photo set we can download by script; pass --vexpr DIR)")
+    face_report()
     doing_report(Eyes())
+    feel_report(Eyes())
     where_report(Eyes())
     print(f"\nMean time per photo: {sum(r[4] for r in results) / len(results):.1f} ms over {len(results)} photos")
 

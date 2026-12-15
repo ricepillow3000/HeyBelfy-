@@ -22,6 +22,8 @@ TURN_LIMIT = 0.17
 FOV_DEG = 55.35
 EYE_GAP_M = 0.063
 FACE_PER_EYE_GAP = 2.93
+FACE_CUTOFF = 0.85
+FEEL_LIMIT = 0.7
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 FACE_MODEL = "face_detection_yunet_2023mar.onnx"
@@ -75,7 +77,7 @@ class Eyes:
         feeling_path = Path(model_dir) / FEELING_MODEL
         if not (face_path.exists() and feeling_path.exists()):
             raise FileNotFoundError(f"model files missing in {model_dir}, run python fetch.py")
-        self.finder = cv2.FaceDetectorYN.create(str(face_path), "", (320, 320), score_threshold=0.9)
+        self.finder = cv2.FaceDetectorYN.create(str(face_path), "", (320, 320), score_threshold=FACE_CUTOFF)
         self.net = cv2.dnn.readNet(str(feeling_path))
 
     def find(self, image_bgr):
@@ -114,8 +116,9 @@ class Eyes:
         image_bgr, face = self.find(image_bgr)
         if face is None:
             return "no_face", "gone", 0.0, 0.0, 0.0
-        label = TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
-        return (label, "looking_away" if turn_of(face) > TURN_LIMIT else "facing") + where_of(face, image_bgr.shape[1])
+        turn = turn_of(face)
+        label = "neutral" if turn >= FEEL_LIMIT else TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
+        return (label, "looking_away" if turn > TURN_LIMIT else "facing") + where_of(face, image_bgr.shape[1])
 
     def see(self, image_bgr):
         """The (label, doing) pair from one look at the photo."""

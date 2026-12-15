@@ -2,9 +2,7 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
-from belfy_env import BlankRoomEnv, FEELER_RANGE, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
-
-IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
+from belfy_env import BlankRoomEnv, FEELER_RANGE, FORWARD, IDLE, LEFT, LEVEL2_BOXES, MAX_SPEED, ROOM, RADIUS, nest_reachable
 
 
 def make(seed=0):
@@ -291,13 +289,13 @@ def test_the_zone_penalty_charges_for_closing_in_on_a_wall_not_for_backing_off()
 
 
 def test_path_distance_has_no_jump_at_a_narrow_passage_with_no_grid_cell_in_it():
-    from belfy_env import GRID, path_distance_map
+    from belfy_env import _STEP, path_distance_map
     env = BlankRoomEnv(path_progress=True)
     env.reset(seed=0)
     env.boxes = np.array([[1.0, 0.93, 1.7, 1.53], [1.0, 1.84, 1.7, 2.44]])
     env.goal = np.array([3.3, 1.685])
     env._dmap = path_distance_map(env.goal, env.boxes)
-    step, cell = 0.05, GRID[1] - GRID[0]
+    step, cell = 0.05, _STEP
     dists = []
     for x in np.arange(0.9, 1.81, step):
         env.pos = np.array([x, 1.685])
