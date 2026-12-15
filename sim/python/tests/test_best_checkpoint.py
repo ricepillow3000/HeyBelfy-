@@ -97,3 +97,22 @@ def test_two_equal_chunks_keep_the_earlier_one(monkeypatch, tmp_path):
 
 def test_chunks_that_differ_only_in_steps_keep_the_one_with_fewer(monkeypatch, tmp_path):
     assert kept(monkeypatch, tmp_path, Dawdling, Careful) == (1, 2)
+
+
+def test_the_gate_counts_the_steps_learning_really_took(monkeypatch, tmp_path):
+    learned = []
+
+    class RoundsUp(drifting(Dawdling, Careful, Idle)):
+        """Learns in whole 2-step rollouts, the way SB3 rounds up."""
+
+        def learn(self, steps, reset_num_timesteps=True):
+            learned.append(steps)
+            super().learn(0, reset_num_timesteps)
+            self.num_timesteps += -(-steps // 2) * 2
+
+    monkeypatch.setattr(gate, "CHECK_EVERY", 1)
+    monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: RoundsUp(steps=2))
+    monkeypatch.setattr(gate, "load_model", lambda path: RoundsUp(int(path.read_text())))
+    model, at = gate.train_best(EASY, 0, 3, tmp_path / "keep.zip")
+    assert len(learned) == 1
+    assert at == model.num_timesteps == 4
