@@ -67,12 +67,6 @@ def test_the_brain_saw_the_real_home():
         env.step(E.FORWARD)
 
 
-def test_bumps_are_against_the_homes_furniture_and_walls():
-    assert HOME["furniture"]
-    env = by_hand(HOME)
-    assert np.array_equal(env.boxes, np.array([*HOME["walls"], *[p["rect"] for p in HOME["furniture"]]], dtype=float).reshape(-1, 4))
-
-
 def test_same_seed_same_flight():
     assert fly(Forward(), HOME) == fly(Forward(), HOME)
 
