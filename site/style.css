@@ -528,7 +528,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(8){top:.625rem;--r:4deg}
 }
 @media (max-width:37.49rem){
-  :where(:root[data-h~="ge44"]) .hero{padding-top:clamp(2rem,calc(var(--vh,100svh) - 47rem),3.5rem)}
+  :where(:root[data-h~="ge44"]) .hero{padding-top:3.5rem}
   :where(:root[data-h~="ge44"]) .gifs{position:absolute;inset:0;display:block;pointer-events:none}
   :where(:root[data-h~="ge44"]) .gifs .gif{width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
   :where(:root[data-h~="ge44"]) .gif img,:where(:root[data-h~="ge44"]) .gif video{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
