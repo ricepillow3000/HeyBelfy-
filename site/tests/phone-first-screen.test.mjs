@@ -71,7 +71,7 @@ test('the matterhorn and the phone toy are the same size on one top line on a ph
 
 test('on a phone the hum bubble hangs 8px under the tagline and the notes window leaves room for its clippings', () => {
   assert.equal(declaredAt('.belfy-hum', 23.4).top, '-8.25rem');
-  assert.equal(declaredAt('.win-founder', 23.4)['margin-top'], '4rem');
+  assert.equal(declaredAt('.win-founder', 23.4)['margin-top'], '6.25rem');
 });
 
 test('on a phone the footnote comes before the reserved message slot, so the footnote is on the first screen and the slot is the part below the fold', () => {

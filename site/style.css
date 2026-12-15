@@ -383,7 +383,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .nokia::after{content:"press me: time capsule";position:absolute;right:0;bottom:calc(100% - .25rem);width:max-content;max-width:5rem;padding:.125rem .25rem;border:2px dotted var(--edge);background:var(--white);color:var(--ink);font:500 .75rem/1rem var(--sans);text-align:left;pointer-events:none}
   .nokia[aria-pressed=true]::after{display:none}
   .hero:has(.form-note[data-state=ok]) .nokia::after{display:none}
-  .win-founder{margin-top:4rem}
+  .win-founder{margin-top:6.25rem}
   .letter{font-size:1rem;line-height:round(1.5em,1px)}
   .letter p{margin-bottom:var(--s2)}
   .win-founder .window-body{padding-inline:var(--s3)}
