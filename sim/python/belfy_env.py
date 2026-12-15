@@ -187,6 +187,11 @@ def path_distance_map(goal, boxes, room=(ROOM, ROOM)):
             return d, rep
 
 
+def room_scale(room):
+    """How far across a room is next to the 4 x 4 m one: its diagonal over that square's diagonal."""
+    return np.hypot(*room) / np.hypot(ROOM, ROOM)
+
+
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
     observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
@@ -199,6 +204,7 @@ class BlankRoomEnv(gym.Env):
         self.n_boxes = n_boxes
         self.room_sizes = room_sizes
         self.room = np.array([ROOM, ROOM])
+        self.max_steps = MAX_STEPS
         self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
         self.boxes = np.zeros((0, 4))
 
@@ -213,6 +219,7 @@ class BlankRoomEnv(gym.Env):
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
+        self.max_steps = round(MAX_STEPS * room_scale(self.room))
         if self.path_progress:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
         return self._obs(), {}
@@ -275,7 +282,7 @@ class BlankRoomEnv(gym.Env):
         if reached:
             reward += 10.0
         info = {"wall_hit": wall_hit, "reached_goal": bool(reached)}
-        return self._obs(), float(reward), bool(reached), self.steps >= MAX_STEPS, info
+        return self._obs(), float(reward), bool(reached), self.steps >= self.max_steps, info
 
     def _place_boxes(self, rng):
         count = round(self.n_boxes * self.room.prod() / 16) if self.room_sizes else self.n_boxes
