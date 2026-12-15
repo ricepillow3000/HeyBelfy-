@@ -72,6 +72,8 @@ const firstScreen = async (page, tag) => {
   check(`${tag} the join pills end 16px or more above the taskbar on the first screen`, g.gap >= 16, `${Math.round(g.gap)}px`);
   check(`${tag} the tiles never touch the headline or lede`, !g.hit);
   check(`${tag} the hero footnote ends 8px or more above the taskbar on the first screen`, g.privacy >= 8, `${Math.round(g.privacy)}px`);
+  const edge = await page.evaluate(() => { const r = document.querySelector('.hero .privacy').getBoundingClientRect(); return Math.round(Math.min(r.left, innerWidth - r.right)); });
+  check(`${tag} the hero footnote keeps 20px clear of the screen edges`, edge >= 20, `${edge}px`);
   if (page.viewportSize().width >= 700 && page.viewportSize().width <= 1100) check(`${tag} the middles of both tiles are within 8px of the middle of the globe`, g.level.every((d) => d <= 8), JSON.stringify(g.level));
   check(`${tag} both tiles can be pressed, nothing covers them`, g.reach);
   check(`${tag} the two sprites stand on one line`, Math.abs(g.feet[0] - g.feet[1]) <= 2, JSON.stringify(g.feet));
@@ -133,7 +135,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2), w >= 1280, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 2720, 375: 3550, 360: 3550 }[w];
+  const limit = { 1440: 2740, 375: 3600, 360: 3600 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
@@ -784,7 +786,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
-  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 2720), `${g.page}px`);
+  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 2740), `${g.page}px`);
   const glass = await page.evaluate(() => {
     const e = document.querySelector('.crt');
     const c = getComputedStyle(e);
@@ -1586,9 +1588,19 @@ for (const w of [320, 390, 768, 1440]) {
   check(`${tag}: nothing from Spotify is asked for before the tap`, asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify(asked));
   const pill = await page.locator('.song').evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return { pressed: el.getAttribute('aria-pressed'), bar: document.querySelector('.song-bar')?.hidden }; });
   check(`${tag}: the pill starts unpressed with the bar hidden`, pill.pressed === 'false' && pill.bar === true, JSON.stringify(pill));
+  const NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  check(`${tag}: before the tap the note is an empty status in the accessibility tree and no spoken note is there yet`, (await page.getByRole('status').filter({ hasText: 'plays from Spotify' }).count()) === 0 && (await page.locator('.song-note').evaluate((el) => el.textContent === '' && el.getAttribute('role') === 'status')));
+  await click(page, '.song');
+  const spoken = await page.getByRole('status').filter({ hasText: NOTE }).count();
+  check(`${tag}: after the first tap the Spotify note is a status in the accessibility tree, so a screen reader hears it`, spoken === 1, String(spoken));
+  const grew = (await page.evaluate(() => document.documentElement.scrollHeight)) - tall;
+  check(`${tag}: the note fills space kept for it, so the page does not grow or shift under the finger`, grew === 0, String(grew));
+  const ask = await page.evaluate(() => ({ note: document.querySelector('.song-note')?.textContent, shown: !!document.querySelector('.song-note') && !document.querySelector('.song-note').hidden && document.querySelector('.song-note').getBoundingClientRect().height > 0, busy: document.querySelector('.song').getAttribute('aria-busy'), sideways: document.documentElement.scrollWidth > innerWidth }));
+  check(`${tag}: the first tap only asks, with the Spotify note showing and no Spotify request made`, ask.note === 'This plays from Spotify, which may set its own cookies. Tap again to play.' && ask.shown && ask.busy === null && !ask.sideways && asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify({ ask, asked }));
   await click(page, '.song');
   const first = await page.waitForFunction(() => window.song?.calls.length === 1, null, { timeout: 5000 }).then(() => true, () => false);
-  check(`${tag}: one tap loads the player and plays`, first && (await page.evaluate(() => window.song.calls.join())) === 'play');
+  check(`${tag}: the second tap loads the player and plays`, first && (await page.evaluate(() => window.song.calls.join())) === 'play');
   const on = await page.evaluate(() => document.querySelector('.song').getAttribute('aria-pressed'));
   check(`${tag}: the pill says it is playing`, on === 'true', on);
   const fit = await page.evaluate(() => {
@@ -1604,7 +1616,7 @@ for (const w of [320, 390, 768, 1440]) {
   await click(page, '.song');
   await page.waitForFunction(() => window.song.calls.length === 2, null, { timeout: 5000 }).catch(() => {});
   const off = await page.evaluate(() => ({ calls: window.song.calls.join(), pressed: document.querySelector('.song').getAttribute('aria-pressed'), hidden: document.querySelector('.song-bar').hidden }));
-  check(`${tag}: a second tap toggles, the pill lets go, the bar stays`, off.calls === 'play,togglePlay' && off.pressed === 'false' && !off.hidden, JSON.stringify(off));
+  check(`${tag}: a third tap toggles, the pill lets go, the bar stays`, off.calls === 'play,togglePlay' && off.pressed === 'false' && !off.hidden, JSON.stringify(off));
   check(`${tag}: only the api script and the script it pulls from Spotify's cdn were asked for, and nothing was blocked`, asked.join() === 'https://open.spotify.com/embed/iframe-api/v1,https://embed-cdn.spotifycdn.com/iframe_api.js' && (await page.evaluate(() => window.violations.length)) === 0 && bad.length === 0, JSON.stringify([asked, bad]));
   await context.close();
 }
@@ -1617,10 +1629,13 @@ for (const w of [320, 390, 768, 1440]) {
   await settled(page);
   const failed = page.waitForEvent('requestfailed', (r) => r.url().includes('iframe-api'));
   await click(page, '.song');
+  await click(page, '.song');
   await failed;
   check('1440 a failed song script opens nothing by itself', context.pages().length === 1);
-  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
-  check('1440 the next tap after a failed song script opens the track page in a new tab', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
+  await page.evaluate(() => { window.opened = []; window.open = (...a) => { window.opened.push(a); return null; }; });
+  await click(page, '.song');
+  const openedA = await page.evaluate(() => window.opened);
+  check('1440 the next tap after a failed song script opens the track page in a new tab', openedA.length === 1 && openedA[0][0].startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH') && openedA[0][1] === '_blank', JSON.stringify(openedA));
   check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('.song-bar').hidden));
   await context.close();
 }
@@ -1633,10 +1648,13 @@ for (const w of [320, 390, 768, 1440]) {
   await settled(page);
   const loaded = page.waitForEvent('requestfinished', (r) => r.url().includes('iframe-api'));
   await click(page, '.song');
+  await click(page, '.song');
   await loaded;
   check('1440 a song script that never says ready opens nothing by itself', context.pages().length === 1);
-  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
-  check('1440 the next tap after a song script that never says ready opens the track page, so the pill is never dead', tab !== null && tab.url().startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH'), tab ? tab.url() : 'no tab');
+  await page.evaluate(() => { window.opened = []; window.open = (...a) => { window.opened.push(a); return null; }; });
+  await click(page, '.song');
+  const openedB = await page.evaluate(() => window.opened);
+  check('1440 the next tap after a song script that never says ready opens the track page, so the pill is never dead', openedB.length === 1 && openedB[0][0].startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH') && openedB[0][1] === '_blank', JSON.stringify(openedB));
   await context.close();
 }
 
@@ -1647,6 +1665,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('.win-logo.rive-on'), null, { timeout: 30000 });
+  await settled(page);
   const cap = w < 600 ? 28 : 40;
   const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
   const [cx, cy] = await centre(page, '.win-logo');
@@ -1729,8 +1748,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.goto(base);
   await settled(page);
   await click(page, '.song');
+  await click(page, '.song');
   const busy = await page.evaluate(() => ({ busy: document.querySelector('.song').getAttribute('aria-busy'), text: getComputedStyle(document.querySelector('.song'), '::after').content }));
-  check('390 the song pill is busy and says loading after the first tap', busy.busy === 'true' && busy.text.includes('loading...'), JSON.stringify(busy));
+  check('390 the song pill is busy and says loading after the second tap', busy.busy === 'true' && busy.text.includes('loading...'), JSON.stringify(busy));
   const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
   check('390 the next tap opens the track and the pill stops being busy', tab !== null && (await page.evaluate(() => document.querySelector('.song').getAttribute('aria-busy'))) === null);
   await context.close();
@@ -1869,6 +1889,46 @@ for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
     tabs++;
   }
   check(`${w}x${h} keyboard: the email box is reached in 6 Tabs or fewer, the sticker row no longer sits before it`, tabs <= 6, `${tabs} Tabs`);
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 600 });
+  const page = await context.newPage();
+  const seen = [];
+  page.on('request', (req) => seen.push(req.url()));
+  await page.addInitScript(() => { window.violations = []; addEventListener('securitypolicyviolation', (e) => window.violations.push(`${e.violatedDirective} ${e.blockedURI}`)); });
+  for (const [file, title, must] of [['privacy.html', 'Privacy', ['We never sell', 'heybelfy-joined', 'heybelfy-sound', 'Cloudflare', 'Spotify', 'inbox hosted by Google']], ['terms.html', 'Terms', ['13 or older', 'Georgia', 'as is']]]) {
+    const tag = `${w}x${h} ${file}`;
+    seen.length = 0;
+    await page.goto(`${base}${file}`);
+    await page.waitForFunction(() => document.fonts.status === 'loaded');
+    const g = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const back = [...document.querySelectorAll('main a.glossy, .taskbar a.glossy')].map((e) => Math.round(e.getBoundingClientRect().height));
+      return { h1: document.querySelector('h1').textContent, text: document.body.innerText, sideways: document.documentElement.scrollWidth > innerWidth, back, last: box('main').bottom, bar: box('.taskbar').top, ink: getComputedStyle(document.querySelector('.window-body p')).color, crt: !!document.querySelector('.crt'), violations: window.violations };
+    });
+    check(`${tag} shows its heading and the facts it promises`, g.h1.toLowerCase().includes(title.toLowerCase()) && must.every((m) => g.text.includes(m)), g.h1);
+    check(`${tag} has no sideways scroll and every pill is 40px or taller`, !g.sideways && g.back.length >= 2 && g.back.every((x) => x >= 40), JSON.stringify(g));
+    check(`${tag} asked only our own files and nothing was blocked`, seen.every((u) => u.startsWith(base) || /^(?:blob|data):/.test(u)) && g.violations.length === 0, JSON.stringify(seen.filter((u) => !u.startsWith(base) && !/^(?:blob|data):/.test(u)).concat(g.violations)));
+    await page.locator('main a.glossy').click();
+    await page.waitForURL(base);
+    check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('seal companion'));
+  }
+  await page.goto(base);
+  await settled(page);
+  const line = await page.evaluate(() => {
+    const p = document.querySelector('.hero .privacy');
+    const b = p.getBoundingClientRect();
+    return { text: p.textContent, links: [...p.querySelectorAll('a')].map((a) => a.getAttribute('href')), above: document.querySelector('.taskbar').getBoundingClientRect().top - b.bottom, sideways: document.documentElement.scrollWidth > innerWidth, inputs: document.querySelectorAll('.hero form input:not([tabindex="-1"])').length, submits: document.querySelectorAll('.hero form button[type=submit]').length };
+  });
+  check(`${w}x${h} the age line sits under the join form with both links, above the taskbar`, line.text.includes("By joining you agree to our terms and privacy page and confirm you're 13 or older.") && line.links.includes('terms.html') && line.links.includes('privacy.html') && line.above >= 8 && !line.sideways && line.inputs === 1 && line.submits === 1, JSON.stringify(line));
+  await page.locator('.foot a[href="privacy.html"]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const tap = await page.evaluate(() => ['privacy.html', 'terms.html'].map((f) => Math.round(document.querySelector(`.foot a[href="${f}"]`).getBoundingClientRect().height)));
+  check(`${w}x${h} the footer links to privacy and terms are 44px or taller`, tap.every((x) => x >= 44), tap.join());
+  await page.locator('.foot a[href="terms.html"]').click();
+  await page.waitForURL(/terms\.html$/);
+  check(`${w}x${h} the footer terms link opens the terms page`, (await page.locator('h1').textContent()).toLowerCase().includes('terms'));
   await context.close();
 }
 

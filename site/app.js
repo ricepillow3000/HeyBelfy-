@@ -800,10 +800,19 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
 
 const song = document.querySelector('.song');
 const songBar = document.querySelector('.song-bar');
+const songNote = document.querySelector('.song-note');
+const SONG_NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
 let songPlayer;
+let songAgreed = false;
 let songAsked = false;
 song.addEventListener('click', () => {
   if (songPlayer) return songPlayer.togglePlay();
+  if (!songAgreed) {
+    songAgreed = true;
+    songNote.textContent = SONG_NOTE;
+    return;
+  }
+  songNote.textContent = '';
   if (songAsked) {
     song.removeAttribute('aria-busy');
     return globalThis.open(song.dataset.page, '_blank', 'noopener');
