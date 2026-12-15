@@ -22,6 +22,7 @@ TURN_LIMIT = 0.17
 FOV_DEG = 55.35
 EYE_GAP_M = 0.063
 FACE_PER_EYE_GAP = 2.93
+FACE_CUTOFF = 0.85
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 FACE_MODEL = "face_detection_yunet_2023mar.onnx"
@@ -75,7 +76,7 @@ class Eyes:
         feeling_path = Path(model_dir) / FEELING_MODEL
         if not (face_path.exists() and feeling_path.exists()):
             raise FileNotFoundError(f"model files missing in {model_dir}, run python fetch.py")
-        self.finder = cv2.FaceDetectorYN.create(str(face_path), "", (320, 320), score_threshold=0.9)
+        self.finder = cv2.FaceDetectorYN.create(str(face_path), "", (320, 320), score_threshold=FACE_CUTOFF)
         self.net = cv2.dnn.readNet(str(feeling_path))
 
     def find(self, image_bgr):
