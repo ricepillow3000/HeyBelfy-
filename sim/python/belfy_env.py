@@ -47,10 +47,16 @@ def _axes(room):
 def legal_points(gx, gy, boxes, room=(ROOM, ROOM)):
     """Which of these points can her center be at without touching a wall or box."""
     free = (gx >= RADIUS) & (gx <= room[0] - RADIUS) & (gy >= RADIUS) & (gy <= room[1] - RADIUS)
+    flat_x, flat_y = (a.ravel() for a in np.broadcast_arrays(gx, gy))
+    flat = np.ravel(free).copy()
+    order = np.argsort(flat_x)
+    sorted_x = flat_x[order]
     for x0, y0, x1, y1 in boxes:
-        gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
-        free &= gap >= RADIUS - TOUCH
-    return free
+        idx = order[np.searchsorted(sorted_x, x0 - _reach(1)):np.searchsorted(sorted_x, x1 + _reach(1), "right")]
+        x, y = flat_x[idx], flat_y[idx]
+        gap = np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0), np.maximum(np.maximum(y0 - y, y - y1), 0))
+        flat[idx] &= gap >= RADIUS - TOUCH
+    return flat.reshape(np.shape(free))
 
 
 def _gaps(boxes, p):
@@ -94,30 +100,45 @@ _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
 
+def _reach(radii):
+    """How far a box can sit from a point (1 radius) or a segment (2: a clipped corner pushes the rest out one more) and still change the answer."""
+    return radii * RADIUS + 1e-6
+
+
 def _clear(p, q, boxes, room=(ROOM, ROOM)):
     """Can her center slide from p to q without touching a wall or box, hugging at most one rounded box corner."""
+    shape = np.broadcast(p, q).shape[:-1]
+    p, q = (np.broadcast_to(a, shape + (2,)).reshape(-1, 2) for a in (p, q))
     d, r = q - p, RADIUS - TOUCH
     boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
-    corners = boxes[:, [[0, 1], [0, 3], [2, 1], [2, 3]]]
-    t = np.clip(((corners - p[..., None, None, :]) * d[..., None, None, :]).sum(-1) / np.maximum((d * d).sum(-1), 1e-18)[..., None, None], 0, 1)
-    near = np.linalg.norm(p[..., None, None, :] + t[..., None] * d[..., None, None, :] - corners, axis=-1)
-    clip = near < r
-    s = np.where(clip, RADIUS - near, 0).max((-2, -1), initial=0)
-    ok = clip.sum((-2, -1)) <= 1
-    ok &= (clip | (near >= r + s[..., None, None])).all((-2, -1))
-    wall = (r + s)[..., None]
+    lo, hi = np.minimum(p, q) - _reach(2), np.maximum(p, q) + _reach(2)
+    count, s, near_boxes = np.zeros(len(p), int), np.zeros(len(p)), []
+    for x0, y0, x1, y1 in boxes:
+        idx = np.flatnonzero((hi[:, 0] >= x0) & (lo[:, 0] <= x1) & (hi[:, 1] >= y0) & (lo[:, 1] <= y1))
+        corners = np.array([[x0, y0], [x0, y1], [x1, y0], [x1, y1]])
+        pk, dk = p[idx, None, :], d[idx, None, :]
+        t = np.clip(((corners - pk) * dk).sum(-1) / np.maximum((dk * dk).sum(-1), 1e-18), 0, 1)
+        near = np.linalg.norm(pk + t[..., None] * dk - corners, axis=-1)
+        clip = near < r
+        count[idx] += clip.sum(-1)
+        s[idx] = np.maximum(s[idx], np.where(clip, RADIUS - near, 0).max(-1))
+        near_boxes.append((x0, y0, x1, y1, idx, near, clip))
+    ok = count <= 1
+    wall = (r + s)[:, None]
     room = np.asarray(room)
     ok &= ((p >= wall) & (p <= room - wall) & (q >= wall) & (q <= room - wall)).all(-1)
-    for k, (x0, y0, x1, y1) in enumerate(boxes):
-        e = (r + np.where(clip[..., k, :].any(-1), 0, s))[..., None]
+    for x0, y0, x1, y1, idx, near, clip in near_boxes:
+        ok[idx] &= (clip | (near >= r + s[idx, None])).all(-1)
+        e = (r + np.where(clip.any(-1), 0, s[idx]))[:, None]
+        pk, dk = p[idx], d[idx]
         for lo, hi in ((np.array([x0, y0]) - e * [1, 0], np.array([x1, y1]) + e * [1, 0]), (np.array([x0, y0]) - e * [0, 1], np.array([x1, y1]) + e * [0, 1])):
             with np.errstate(divide="ignore", invalid="ignore"):
-                t0, t1 = (lo - p) / d, (hi - p) / d
-            inside = (p >= lo) & (p <= hi)
-            tin = np.where(d == 0, np.where(inside, -np.inf, np.inf), np.minimum(t0, t1)).max(-1)
-            tout = np.where(d == 0, np.where(inside, np.inf, -np.inf), np.maximum(t0, t1)).min(-1)
-            ok &= np.maximum(tin, 0) > np.minimum(tout, 1)
-    return ok
+                t0, t1 = (lo - pk) / dk, (hi - pk) / dk
+            inside = (pk >= lo) & (pk <= hi)
+            tin = np.where(dk == 0, np.where(inside, -np.inf, np.inf), np.minimum(t0, t1)).max(-1)
+            tout = np.where(dk == 0, np.where(inside, np.inf, -np.inf), np.maximum(t0, t1)).min(-1)
+            ok[idx] &= np.maximum(tin, 0) > np.minimum(tout, 1)
+    return ok.reshape(shape)
 
 
 def _clear_many(p, q, boxes, valid, room=(ROOM, ROOM)):
