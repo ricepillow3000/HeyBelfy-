@@ -55,6 +55,12 @@ def legal_points(gx, gy, boxes, room=(ROOM, ROOM)):
     return free
 
 
+def _gaps(boxes, p):
+    """How far the point p is from each box (0 inside), all at once."""
+    x0, y0, x1, y1 = boxes.T
+    return np.hypot(np.maximum(np.maximum(x0 - p[0], p[0] - x1), 0), np.maximum(np.maximum(y0 - p[1], p[1] - y1), 0))
+
+
 def free_grid(boxes, room=(ROOM, ROOM)):
     """Grid points where her center can be without touching a wall or box."""
     gx, gy = np.meshgrid(*_axes(room), indexing="ij")
@@ -314,7 +320,7 @@ class BlankRoomEnv(gym.Env):
     def _clearance(self):
         """Space between her skin and the nearest wall or box."""
         x, y = self.pos
-        return min([x, self.room[0] - x, y, self.room[1] - y] + [self._gap(b, self.pos) for b in self.boxes]) - RADIUS
+        return min([x, self.room[0] - x, y, self.room[1] - y] + (_gaps(self.boxes, self.pos).tolist() if len(self.boxes) else [])) - RADIUS
 
     def _distance_key(self):
         return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
@@ -409,9 +415,11 @@ class BlankRoomEnv(gym.Env):
         return found
 
     def _overlaps_a_box(self):
-        return any(self._gap(b, self.pos) < RADIUS - TOUCH for b in self.boxes)
+        return len(self.boxes) > 0 and bool((_gaps(self.boxes, self.pos) < RADIUS - TOUCH).any())
 
     def _push_out_of_boxes(self):
+        if not len(self.boxes) or not (_gaps(self.boxes, self.pos) < RADIUS - TOUCH + 1e-9).any():
+            return False
         hit = False
         for x0, y0, x1, y1 in self.boxes:
             lo, hi = np.array([x0, y0]), np.array([x1, y1])
@@ -436,16 +444,15 @@ class BlankRoomEnv(gym.Env):
         angles = self.heading + FEELER_ANGLES
         d = np.stack([np.cos(angles), np.sin(angles)], axis=1)
         d[np.abs(d) < 1e-12] = 1e-12  # keep the slab division finite
-        dist = np.full(len(d), FEELER_RANGE)
-        for lo, hi, inside in [((0, 0), self.room, True)] + [(b[:2], b[2:], False) for b in self.boxes]:
-            t1, t2 = (np.array(lo) - self.pos) / d, (np.array(hi) - self.pos) / d
-            near = np.minimum(t1, t2).max(axis=1)
-            far = np.maximum(t1, t2).min(axis=1)
-            if inside:
-                dist = np.minimum(dist, far)  # she is inside the room, so the wall is where the ray leaves
-            else:
-                dist = np.where((near <= far) & (far >= 0) & (near >= 0), np.minimum(dist, near), dist)
-        return dist / FEELER_RANGE
+        t1, t2 = (np.zeros(2) - self.pos) / d, (self.room - self.pos) / d
+        dist = np.minimum(np.full(len(d), FEELER_RANGE), np.maximum(t1, t2).min(axis=1))
+        if not len(self.boxes):
+            return dist / FEELER_RANGE
+        t1, t2 = (self.boxes[:, None, :2] - self.pos) / d, (self.boxes[:, None, 2:] - self.pos) / d
+        near = np.minimum(t1, t2).max(axis=-1)
+        far = np.maximum(t1, t2).min(axis=-1)
+        hit = np.where((near <= far) & (far >= 0) & (near >= 0), near, np.inf)
+        return np.minimum(dist, hit.min(axis=0, initial=np.inf)) / FEELER_RANGE
 
     def _remember_nest(self):
         """V2 only: note where the nest was when she last saw it, and how long ago."""
