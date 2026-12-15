@@ -577,8 +577,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   :where(:root[data-h~="ge47.01"]:not([data-h~="gt49"])) .gifs .gif:nth-child(8){top:.2rem}
 }
 @media (min-width:23.4rem) and (max-width:37.49rem){
-  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(3){left:4rem;top:auto;bottom:.5rem}
-  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(6){right:3.4rem;top:auto;bottom:1.1rem}
+  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(3){left:1rem;top:auto;bottom:.5rem}
+  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(6){right:.5rem;top:auto;bottom:1.1rem}
 }
 @media (max-width:21rem){
   :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
