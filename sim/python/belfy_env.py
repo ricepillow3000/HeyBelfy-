@@ -123,14 +123,15 @@ def _clear(p, q, boxes, room=(ROOM, ROOM)):
 
 
 def _clear_many(p, q, boxes, valid, room=(ROOM, ROOM)):
-    """_clear for many segments, only where valid: ones well away from every box and wall skip the full test."""
-    r = RADIUS - TOUCH + 1e-6
+    """_clear for many segments, only where valid: ones away from every box only need the wall test."""
+    w, r = RADIUS - TOUCH, RADIUS - TOUCH + 1e-6
     lo, hi = np.minimum(p, q), np.maximum(p, q)
-    far = ((lo >= r) & (hi <= np.asarray(room) - r)).all(-1)
+    away = np.ones(valid.shape, bool)
     for x0, y0, x1, y1 in boxes:
-        far &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
-    ok = far & valid
-    todo = valid & ~far
+        away &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
+    room = np.asarray(room)
+    ok = away & valid & ((p >= w) & (p <= room - w) & (q >= w) & (q <= room - w)).all(-1)
+    todo = valid & ~away
     ok[todo] = _clear(p[todo], q[todo], boxes, room)
     return ok
 
