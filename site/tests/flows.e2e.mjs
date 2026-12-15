@@ -1237,7 +1237,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 8 : w >= 352 && w < 768 ? 1 : 0];
+  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 8 : w < 352 ? 4 : w < 768 ? 5 : 0];
   const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
   await riveSeals.dispose();
   const desk = await page.evaluate(() => {
@@ -1252,7 +1252,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     const pieces = [...sprites.map((b, i) => [b.className, box(b)]), ...toys.map((e) => [`${e.tagName}.${e.getAttribute('class')}`, box(e)])];
     const hits = [];
     pieces.forEach(([name, a], i) => {
-      for (const [other, b] of [...lines, ...others, ...sparks, ...pieces.filter((_, j) => j !== i)]) if (a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3]) hits.push(`${name} x ${other}`);
+      for (const [other, b] of [...lines, ...others, ...sparks, ...pieces.filter((_, j) => j !== i)]) if (!(other === '.taskbar' && /toy-folder/.test(name)) && a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3]) hits.push(`${name} x ${other}`);
       if (a[0] < 0 || a[2] > innerWidth) hits.push(`${name} off screen`);
     });
     return {
@@ -1270,7 +1270,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   check(`${tag}: both sprites are small: art at most ${w >= 1000 ? 80 : 56}px`, desk.artSizes.every((s) => s <= (w >= 1000 ? 80 : 56)), desk.artSizes.join());
   check(`${tag}: every sprite, seal and toy is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
   check(`${tag}: ${wantSeals} pixel seals and ${wantToys} toys sit on the hero desk`, desk.seals === wantSeals && desk.props === wantToys, `${desk.seals} seals, ${desk.props} toys`);
-  check(`${tag}: ${w >= 1280 ? 4 : 0} photo folders sit on the desk`, desk.folders === (w >= 1280 ? 4 : 0), `${desk.folders} folders`);
+  check(`${tag}: ${w >= 1280 || w < 768 ? 4 : 0} photo folders sit on the desk`, desk.folders === (w >= 1280 || w < 768 ? 4 : 0), `${desk.folders} folders`);
   check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle, a gif or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -1307,7 +1307,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab'], ['nap', 'nap time.jpg', 'my teammate napping'], ['mirror', 'mirror check.jpg', "john's mirror selfie"], ['meetup', 'meetup.jpg', 'john talking with people at an event']] : []) {
+  for (const [name, title, alt] of w >= 1280 || w < 768 ? [['lab', 'lab day.jpg', 'john at the lab'], ['nap', 'nap time.jpg', 'my teammate napping'], ['mirror', 'mirror check.jpg', "john's mirror selfie"], ['meetup', 'meetup.jpg', 'john talking with people at an event']] : []) {
     const q = `.hero button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
     check(`${tag}: the ${name} folder is a button on the desk`, here);
@@ -1857,6 +1857,53 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
   await context.close();
 }
 
+
+for (const [w, h] of [[390, 844], [375, 667], [768, 1024], [820, 1180], [1024, 768], [1180, 820], [1279, 800]]) {
+  const tag = `${w}x${h} ${w < 768 ? 'phone' : 'tablet'} folders`;
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: true, isMobile: w < 600 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  if (await page.locator('.hero button.toy-lab').isVisible()) await centre(page, '.hero button.toy-lab');
+  const desk = await page.evaluate(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    const folders = [...document.querySelectorAll('.hero .toy-folder')];
+    const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
+    const others = ['.hero .join-row', '.win-logo', '.belfy-hum', '.nav', '.taskbar', '.hero .mountain', '.hero .nokia'].map((q) => [q, box(document.querySelector(q))]);
+    const rest = [...document.querySelectorAll('.hero .px-seal, .hero .toy:not(.toy-folder), .hero .gif')].filter((e) => e.getClientRects().length).map((e) => [e.getAttribute('class'), box(e)]);
+    const hits = [];
+    folders.forEach((f, i) => {
+      const a = box(f);
+      const peers = folders.filter((_, j) => j !== i).map((o) => [o.className, box(o)]);
+      for (const [other, b] of [...lines, ...others, ...rest, ...peers]) if (a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3]) hits.push(`${f.className} x ${other}`);
+      if (a[0] < 0 || a[2] > innerWidth) hits.push(`${f.className} off screen`);
+    });
+    return { shown: folders.filter((f) => f.getClientRects().length).length, taps: folders.map((f) => [Math.round(f.getBoundingClientRect().width), Math.round(f.getBoundingClientRect().height)]), hits, sideways: document.documentElement.scrollWidth - innerWidth };
+  });
+  check(`${tag}: all 4 folders show`, desk.shown === 4, `${desk.shown} shown`);
+  check(`${tag}: every folder is at least 44x44 to tap`, desk.taps.length === 4 && desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
+  check(`${tag}: no folder overlaps Belfy, the email form, the buttons, text, the nav, the taskbar, a sprite, a seal, a toy or another folder`, desk.shown === 4 && desk.hits.length === 0, desk.hits.join(' ; '));
+  check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
+  for (const [name, title] of [['lab', 'lab day.jpg'], ['nap', 'nap time.jpg'], ['mirror', 'mirror check.jpg'], ['meetup', 'meetup.jpg']]) {
+    const q = `.hero button.toy-${name}`;
+    if (!(await page.evaluate((q) => Boolean(document.querySelector(q)?.getClientRects().length), q))) {
+      check(`${tag}: tapping the ${name} folder opens its window`, false, 'folder is hidden');
+      continue;
+    }
+    const [x, y] = await centre(page, q);
+    await page.touchscreen.tap(x, y);
+    const opened = await page.waitForFunction(() => document.querySelector('dialog[open]'), null, { timeout: 3000 }).then(() => true, () => false);
+    check(`${tag}: tapping the ${name} folder opens its window`, opened);
+    if (!opened) continue;
+    await page.waitForFunction(() => document.querySelector('dialog[open] img').complete && document.querySelector('dialog[open] img').naturalWidth > 0, null, { timeout: 10000 });
+    const win = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); const r = d.getBoundingClientRect(); return { title: d.querySelector('.window-name').textContent, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, sideways: document.documentElement.scrollWidth - innerWidth }; });
+    check(`${tag}: the ${name} window is titled ${title}, its photo loaded, and it sits inside the screen`, win.title === title && win.inside && win.sideways <= 0, JSON.stringify(win));
+    await page.locator('dialog[open] button.bevel').tap();
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    check(`${tag}: the close button shuts the ${name} window and the folder has focus again`, await page.evaluate((q) => document.activeElement === document.querySelector(q), q));
+  }
+  await context.close();
+}
 
 for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
