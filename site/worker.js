@@ -1,4 +1,3 @@
-const USES = ['alarm', 'study buddy', 'routines', 'just a cute pet'];
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const MAX_BODY = 4096;
 
@@ -8,9 +7,30 @@ const json = (body, status = 200) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
+const person = (ip) => {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  return [...h, ...Array(8 - h.length - t.length).fill('0'), ...t].slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+};
+
+const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'" };
+
+const capped = async (request, type) => {
+  const parts = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY) return null;
+    parts.push(chunk);
+  }
+  return new Response(new Blob(parts), { headers: { 'content-type': type } });
+};
+
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
 
-export default {
+const routes = {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== '/api/waitlist') return new Response('Not found', { status: 404 });
@@ -20,19 +40,24 @@ export default {
     if (request.headers.get('sec-fetch-site') === 'cross-site') {
       return json({ error: 'Cross-site posts are not allowed.' }, 403);
     }
+    const type = request.headers.get('content-type') || '';
+    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
+    if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
+      return form ? redirect('/?error=busy') : json({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }, 429);
+    }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
     }
 
-    const type = request.headers.get('content-type') || '';
-    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (!form && !type.startsWith('application/json')) {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
 
     let body;
     try {
-      body = form ? Object.fromEntries(await request.formData()) : await request.json();
+      const read = await capped(request, type);
+      if (!read) return json({ error: 'That request is too big.' }, 413);
+      body = form ? Object.fromEntries(await read.formData()) : await read.json();
     } catch {
       return json({ error: 'Please send an email.' }, 400);
     }
@@ -43,13 +68,20 @@ export default {
 
     const email = String(body.email ?? '').trim().toLowerCase();
     if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
-      return form ? redirect('/?error=email') : json({ error: 'That email does not look right. Can you check it?' }, 400);
+      return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
     }
 
     if (!(await env.WAITLIST.get(email))) {
-      const use = USES.includes(body.use) ? body.use : '';
-      await env.WAITLIST.put(email, JSON.stringify({ email, use, createdAt: new Date().toISOString() }));
+      await env.WAITLIST.put(email, JSON.stringify({ email, createdAt: new Date().toISOString() }));
     }
     return ok();
+  },
+};
+
+export default {
+  async fetch(request, env) {
+    const res = await routes.fetch(request, env);
+    for (const [name, value] of Object.entries(SAFE)) res.headers.set(name, value);
+    return res;
   },
 };

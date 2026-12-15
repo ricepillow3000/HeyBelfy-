@@ -1,94 +1,454 @@
-const form = document.querySelector('#waitlist-form');
-const note = document.querySelector('#form-note');
-const button = form.querySelector('button');
-
-const show = (text, ok) => {
-  note.textContent = text;
-  note.dataset.state = ok ? 'ok' : 'error';
+const JOINED = 'heybelfy-joined';
+const joinedDay = () => {
+  try {
+    const saved = localStorage.getItem(JOINED);
+    const day = new Date(Date.parse(saved));
+    const age = Date.now() - day.getTime();
+    if (/^\d{4}-\d\d-\d\dT/.test(saved) && age >= 0 && age <= 30 * 86_400_000) return day;
+    if (saved !== null) localStorage.removeItem(JOINED);
+  } catch {}
+  return null;
 };
 
-const params = new URLSearchParams(location.search);
-if (params.get('joined') === '1') {
-  show("You're on the list! We'll email you as we build her.", true);
-}
-if (params.get('error') === 'email') {
-  show('That email does not look right. Can you check it and try again?', false);
-}
+const nokia = document.querySelector('.nokia');
+const mountain = document.querySelector('.mountain');
+const release = (slot) => {
+  slot.removeAttribute('data-from');
+  nokia.setAttribute('aria-pressed', 'false');
+};
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  button.disabled = true;
-  note.textContent = 'Saving your spot on the list...';
-  note.dataset.state = 'busy';
-  try {
-    const res = await fetch(form.action, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      form.reset();
-      show(data.message, true);
-    } else {
-      show(data.error, false);
-    }
-  } catch {
-    show('Something went wrong. Please try again in a bit.', false);
-  } finally {
-    button.disabled = false;
+const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
+const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
+const params = new URLSearchParams(location.search);
+for (const form of document.querySelectorAll('.waitlist')) {
+  const note = form.querySelector('.form-note');
+  const button = form.querySelector('button');
+  const email = form.email;
+  const write = (text, state) => {
+    if (note.dataset.from) release(note);
+    note.textContent = text;
+    note.dataset.state = state;
+  };
+  const show = (text, ok, scroll = false) => {
+    write(text, ok ? 'ok' : 'error');
+    if (scroll) note.scrollIntoView({ block: 'nearest' });
+  };
+  const reject = () => email.setAttribute('aria-invalid', 'true');
+  email.addEventListener('input', () => {
+    if (!email.validity.valid || note.dataset.state !== 'error') return;
+    note.textContent = '';
+    delete note.dataset.state;
+    email.removeAttribute('aria-invalid');
+  });
+  if (params.get('joined') === '1') show(JOINED_NOTE, true);
+  if (params.get('error') === 'email') {
+    show(BAD, false);
+    reject();
   }
+  if (params.get('error') === 'busy') show("Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", false);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!email.validity.valid) {
+      show(BAD, false, true);
+      reject();
+      email.focus();
+      return;
+    }
+    email.removeAttribute('aria-invalid');
+    button.disabled = true;
+    write('Saving your spot on the list...', 'busy');
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const trapped = Boolean(form.website.value);
+        form.reset();
+        if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
+        show(JOINED_NOTE, true, true);
+        pulse(nokia, 'hop', 'hop');
+        cheer();
+      } else {
+        show(data.error || "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
+        if (res.status === 400) {
+          reject();
+          email.focus();
+        }
+      }
+    } catch {
+      show("Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+if (params.has('joined') || params.has('error')) history.replaceState(null, '', location.pathname + location.hash);
+
+const start = document.querySelector('.start');
+const menu = document.querySelector('#start-menu');
+const open = (on, back) => {
+  menu.hidden = !on;
+  start.setAttribute('aria-expanded', on);
+  if (back) start.focus();
+};
+start.addEventListener('click', () => open(menu.hidden));
+for (const part of [start, menu]) {
+  part.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu')) open(false);
+  });
+}
+const jump = (e, link) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const target = document.querySelector(link.hash);
+  const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3')) ?? target;
+  if (!spot.matches('input')) spot.tabIndex = -1;
+  spot.focus({ preventScroll: true });
+  target.scrollIntoView();
+  history.pushState(null, '', link.hash);
+};
+
+const capsule = document.querySelector('.nokia-note');
+const label = capsule.textContent;
+const restCapsule = () => {
+  capsule.toggleAttribute('data-open', false);
+  capsule.textContent = label;
+  nokia.setAttribute('aria-pressed', 'false');
+};
+const onPhone = () => getComputedStyle(capsule).display === 'none';
+const clearNote = (slot) => {
+  slot.textContent = '';
+  slot.removeAttribute('data-state');
+  release(slot);
+};
+matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
+  const slot = document.getElementById('note-hero');
+  if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
+  restCapsule();
+});
+const slotNote = (who, text) => {
+  const slot = document.getElementById('note-hero');
+  if (slot.dataset.state === 'busy') return;
+  if (slot.dataset.from === who && slot.dataset.state === 'capsule') {
+    clearNote(slot);
+    return;
+  }
+  slot.textContent = text;
+  slot.dataset.state = 'capsule';
+  slot.dataset.from = who;
+  slot.scrollIntoView({ block: 'nearest' });
+  nokia.setAttribute('aria-pressed', String(who === 'nokia'));
+};
+nokia.addEventListener('click', (e) => {
+  if (nokia.moved && e.detail) return;
+  const day = joinedDay();
+  const text = !day
+    ? "Join the list and I'll keep the day you joined."
+    : `You joined on ${day.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[day.getMonth()]} ${day.getFullYear()} at ${day.getHours() % 12 || 12}:${String(day.getMinutes()).padStart(2, '0')} ${day.getHours() < 12 ? 'AM' : 'PM'}`;
+  if (onPhone()) slotNote('nokia', text);
+  else if (capsule.toggleAttribute('data-open')) {
+    capsule.textContent = text;
+    nokia.setAttribute('aria-pressed', 'true');
+  } else restCapsule();
 });
 
 const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-const drag = (win) => {
-  const handle = win.querySelector('.window-bar') || win;
-  handle.addEventListener('pointerdown', (down) => {
-    if (down.pointerType !== 'mouse' || down.button !== 0 || getComputedStyle(win).position !== 'absolute') return;
-    const dx0 = parseFloat(win.style.getPropertyValue('--dx')) || 0;
-    const dy0 = parseFloat(win.style.getPropertyValue('--dy')) || 0;
+const offset = (win) => [parseFloat(win.style.getPropertyValue('--dx')) || 0, parseFloat(win.style.getPropertyValue('--dy')) || 0];
+const room = (lo, hi) => [Math.min(0, lo), Math.max(0, hi)];
+const place = (win, [dx0, dy0], [ddx, ddy], box, desk, clear = () => true) => {
+  const [left, right] = room(-box.left, document.documentElement.clientWidth - box.right);
+  const [up, down] = room(desk.top - box.top, desk.bottom - box.bottom);
+  const dx = keep(dx0 + ddx, dx0 + left, dx0 + right);
+  const dy = keep(dy0 + ddy, dy0 + up, dy0 + down);
+  const [cx, cy] = offset(win);
+  const spot = [[dx, dy], [dx, cy], [cx, dy]].find(([x, y]) => clear(box, x - dx0, y - dy0));
+  if (!spot) return;
+  win.style.setProperty('--dx', `${spot[0]}px`);
+  win.style.setProperty('--dy', `${spot[1]}px`);
+};
+
+const drag = (win, clear) => {
+  win.addEventListener('pointerdown', (down) => {
+    if (down.button !== 0 || win.active != null) return;
+    win.active = down.pointerId;
+    const from = offset(win);
     const box = win.getBoundingClientRect();
-    const desk = win.closest('.desk').getBoundingClientRect();
-    handle.setPointerCapture(down.pointerId);
+    const desk = win.closest('.hero').getBoundingClientRect();
+    const start = [down.clientX, down.clientY];
+    win.setPointerCapture(down.pointerId);
     win.classList.add('lifted');
+    win.moved = false;
     const move = (e) => {
-      const dx = keep(dx0 + e.clientX - down.clientX, dx0 - box.left, dx0 + document.documentElement.clientWidth - box.right);
-      const dy = keep(dy0 + e.clientY - down.clientY, dy0 + desk.top - box.top, dy0 + desk.bottom - box.bottom);
-      win.style.setProperty('--dx', `${dx}px`);
-      win.style.setProperty('--dy', `${dy}px`);
+      if (e.pointerId !== down.pointerId) return;
+      const [x, y] = [e.clientX, e.clientY];
+      win.moved ||= Math.hypot(x - start[0], y - start[1]) > 4;
+      place(win, from, [x - start[0], y - start[1]], box, desk, clear);
     };
-    const end = () => {
+    const end = (e) => {
+      if (e.pointerId !== down.pointerId) return;
+      win.active = null;
       win.classList.remove('lifted');
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      handle.removeEventListener('lostpointercapture', end);
+      win.removeEventListener('pointermove', move);
+      win.removeEventListener('pointerup', end);
+      win.removeEventListener('pointercancel', end);
+      win.removeEventListener('lostpointercapture', end);
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-    handle.addEventListener('lostpointercapture', end);
+    win.addEventListener('pointermove', move);
+    win.addEventListener('pointerup', end);
+    win.addEventListener('pointercancel', end);
+    win.addEventListener('lostpointercapture', end);
   });
 };
-document.querySelectorAll('.float').forEach(drag);
+
+const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
+const OWNED = { ringing: ['wake', 'flash', 'shake', 'beep', 'bubble-pop', 'hush'] };
+const started = new WeakMap();
+const pulse = (el, name, keyframes = OWNED[name]) => {
+  const running = finite(el, keyframes);
+  if (running.length) return [...new Set([...(started.get(el) ?? []), ...running])].forEach((a) => { a.currentTime = 0; });
+  if (el.classList.contains(name)) return;
+  el.classList.add(name);
+  started.set(el, finite(el, keyframes));
+  Promise.allSettled(finite(el).map((a) => a.finished)).then(() => el.classList.remove(name));
+};
+addEventListener('click', (e) => {
+  if (!menu.hidden && !e.target.closest('.start, .start-menu')) open(false);
+  const toy = e.target.closest('.prop, .nokia, .mountain, .px-seal, .toy');
+  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : toy.matches('.toy-pc') ? ['flicker', 'screen-blink'] : ['hop', 'hop']));
+  if (toy) toy.moved = false;
+  const px = e.target.closest('.belfy-px');
+  if (px) pulse(px, 'squish', 'squish');
+  const link = e.target.closest('a[href^="#"]');
+  if (link) jump(e, link);
+});
+document.querySelectorAll('.toy-folder').forEach((folder) => {
+  const photo = document.getElementById(folder.getAttribute('aria-controls'));
+  folder.addEventListener('click', (e) => {
+    if (folder.moved && e.detail) return;
+    photo.showModal();
+  });
+  photo.querySelector('.bevel').addEventListener('click', () => photo.close());
+  photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
+  photo.addEventListener('close', () => folder.focus());
+});
+
+const plant = () => {
+  if (!onPhone()) restCapsule();
+  mountain.classList.add('planted');
+  mountain.setAttribute('aria-pressed', true);
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !menu.hidden) open(false, true);
+});
+const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy';
+const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
+  const text = el.getBoundingClientRect();
+  return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
+});
+const emptyDesk = (box, sx, sy) => covers(box, sx, sy).every((el) => covers(box).includes(el));
+const STEPS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+const movable = (piece) => {
+  drag(piece, emptyDesk);
+  piece.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      piece.click();
+      return;
+    }
+    if (!STEPS[e.key]) return;
+    e.preventDefault();
+    place(piece, offset(piece), STEPS[e.key], piece.getBoundingClientRect(), piece.closest('.hero').getBoundingClientRect(), emptyDesk);
+  });
+};
+movable(mountain);
+mountain.addEventListener('click', (e) => {
+  const dragged = mountain.moved && e.detail !== 0;
+  if (dragged) return;
+  plant();
+});
+mountain.addEventListener('pointerup', () => {
+  if (mountain.moved) pulse(mountain, 'dropped', 'puff');
+});
+
+const bubble = document.querySelector('.win-logo');
+const mood = document.querySelector('.mood');
+const flags = { hover: false, down: false };
+let model = null;
+let pout = false;
+let held = 0;
+let awake = false;
+let glad = false;
+let wake = () => {};
+const feel = () => {
+  const word = awake ? 'awake' : glad ? 'glad' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
+  mood.textContent = word;
+  bubble.dataset.mood = word;
+};
+const mark = (name, on) => {
+  awake = false;
+  glad = false;
+  flags[name] = on;
+  if (name === 'down' && !on) {
+    pout = false;
+    held = 0;
+  }
+  if (model) model[name].value = on;
+  feel();
+  wake();
+};
+const calm = () => {
+  mark('down', false);
+  mark('hover', false);
+};
+const cheer = () => {
+  glad = true;
+  feel();
+  pulse(bubble, 'poked', 'poke');
+};
+const pressing = (e) => e.key === 'Enter' || e.key === ' ';
+const tell = (name) => bubble.dispatchEvent(new CustomEvent(name, { bubbles: true }));
+bubble.addEventListener('pointerenter', () => mark('hover', true));
+bubble.addEventListener('pointerleave', calm);
+const rubber = (d, cap) => cap * Math.tanh(d / cap);
+const grip = { id: null, x: 0, y: 0, dragged: false };
+const vars = (o) => { for (const k in o) bubble.style.setProperty(k, o[k]); };
+const aim = (e) => {
+  const box = bubble.getBoundingClientRect();
+  const at = (v, from, size) => Math.max(-1, Math.min(1, ((v - from) / size) * 2 - 1));
+  vars({ '--px': at(e.clientX, box.left, box.width), '--py': at(e.clientY, box.top, box.height) });
+};
+const reach = (dx, dy) => {
+  const cap = innerWidth < 600 ? 28 : 40;
+  const far = Math.hypot(dx, dy);
+  const give = far ? rubber(far, cap) / far : 0;
+  vars({ '--tx': `${dx * give}px`, '--ty': `${dy * give}px`, '--pa': `${Math.atan2(dy, dx)}rad`, '--ps': rubber(far, cap) / cap * 0.12 });
+};
+const letGo = (e) => {
+  if (e.pointerId !== grip.id) return;
+  grip.id = null;
+  bubble.classList.remove('pulling');
+  vars({ '--tx': '0px', '--ty': '0px', '--ps': 0 });
+  mark('down', false);
+};
+bubble.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || grip.id !== null) return;
+  Object.assign(grip, { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false });
+  bubble.setPointerCapture(e.pointerId);
+  bubble.classList.add('pulling');
+  aim(e);
+  mark('down', true);
+});
+bubble.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== grip.id) return;
+  const [dx, dy] = [e.clientX - grip.x, e.clientY - grip.y];
+  grip.dragged ||= Math.hypot(dx, dy) > 6;
+  reach(dx, dy);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bubble.addEventListener(type, letGo);
+bubble.addEventListener('focus', () => mark('hover', true));
+bubble.addEventListener('blur', calm);
+bubble.addEventListener('keydown', (e) => {
+  if (!pressing(e)) return;
+  if (e.repeat) e.preventDefault();
+  else {
+    grip.dragged = false;
+    vars({ '--px': 0, '--py': 0 });
+    mark('down', true);
+    tell('belfy-press');
+  }
+});
+bubble.addEventListener('keyup', (e) => {
+  if (!pressing(e)) return;
+  mark('down', false);
+  tell('belfy-let-go');
+});
+bubble.addEventListener('click', () => {
+  if (grip.dragged) {
+    grip.dragged = false;
+    return;
+  }
+  pulse(bubble, 'poked', 'poke');
+});
+const scene = document.querySelector('.ring-scene');
+document.querySelector('.ring-btn').addEventListener('click', () => {
+  const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  if (calm) scene.classList.toggle('woke');
+  pulse(scene, 'ringing');
+  pulse(bubble, 'poked', 'poke');
+  awake = calm ? scene.classList.contains('woke') : true;
+  feel();
+  const ringing = finite(scene, OWNED.ringing);
+  if (ringing.length) Promise.allSettled(ringing.map((a) => a.finished)).then(() => {
+    awake = false;
+    feel();
+  });
+});
+let near = false;
+addEventListener('pointermove', (e) => {
+  const box = bubble.getBoundingClientRect();
+  const reach = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2);
+  if (!near && reach < box.width * 0.75) {
+    near = true;
+    globalThis.belfySound?.hum();
+  } else if (near && reach > box.width * 0.95) near = false;
+});
+
+for (const spot of document.querySelectorAll('.spot')) {
+  spot.addEventListener('click', () => {
+    if (spot.dataset.reveal) {
+      const piece = document.getElementById(spot.dataset.reveal);
+      piece.hidden = !piece.hidden;
+      spot.setAttribute('aria-pressed', !piece.hidden);
+    }
+    if (spot.dataset.pulse) pulse(spot.parentElement, spot.dataset.pulse);
+  });
+}
 
 const page = document.documentElement;
-const centre = (stick) => {
-  const box = stick.getBoundingClientRect();
-  return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
-};
-const settle = (stick, x, y) => {
+const lay = (stick, x, y) => {
   const box = stick.getBoundingClientRect();
   const art = stick.querySelector('canvas')?.getBoundingClientRect() ?? box;
   const cx = keep(x, box.width / 2 + box.left - art.left, page.clientWidth - box.width / 2 - (art.left + art.width - box.left - box.width));
   const cy = keep(y, box.height / 2 + box.top - art.top, page.scrollHeight - box.height / 2 - (art.top + art.height - box.top - box.height));
   stick.style.inset = `${cy - stick.offsetHeight / 2}px auto auto ${cx - stick.offsetWidth / 2}px`;
 };
-addEventListener('resize', () => {
-  for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) settle(stick, ...centre(stick));
-});
-
+const centre = (stick) => {
+  const box = stick.getBoundingClientRect();
+  return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
+};
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .privacy, .nokia, .mountain';
+const GAP = 8;
+const layoutBox = (el) => {
+  let left = 0;
+  let top = 0;
+  for (let n = el; n; n = n.offsetParent) {
+    left += n.offsetLeft;
+    top += n.offsetTop;
+  }
+  return { left: left - scrollX - GAP, top: top - scrollY - GAP, right: left - scrollX + el.offsetWidth + GAP, bottom: top - scrollY + el.offsetHeight + GAP, width: el.offsetWidth + 2 * GAP, height: el.offsetHeight + 2 * GAP };
+};
+const hitOf = (stick) => {
+  const box = (stick.querySelector('canvas') ?? stick).getBoundingClientRect();
+  const hit = [...document.querySelectorAll(PROTECT)].filter((el) => el.offsetWidth).map(layoutBox).filter((t) => box.right > t.left && box.left < t.right && box.bottom > t.top && box.top < t.bottom).sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  return [box, hit];
+};
+const awayFromText = (stick) => {
+  const art = (stick.querySelector('canvas') ?? stick).getBoundingClientRect();
+  const boxes = [...document.querySelectorAll(PROTECT)].filter((el) => el.offsetWidth).map(layoutBox);
+  const free = (dx, dy) => art.left + dx >= 0 && art.right + dx <= page.clientWidth && art.top + scrollY + dy >= 0 && art.bottom + scrollY + dy <= page.scrollHeight
+    && !boxes.some((t) => art.right + dx > t.left + 0.5 && art.left + dx < t.right - 0.5 && art.bottom + dy > t.top + 0.5 && art.top + dy < t.bottom - 0.5);
+  const xs = [0, -art.left, page.clientWidth - art.right, ...boxes.flatMap((t) => [t.left - art.right, t.right - art.left])];
+  const ys = [0, -art.top - scrollY, page.scrollHeight - scrollY - art.bottom, ...boxes.flatMap((t) => [t.top - art.bottom, t.bottom - art.top])];
+  const [dx, dy] = xs.flatMap((x) => ys.map((y) => [x, y])).filter(([x, y]) => free(x, y)).sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]))[0] ?? [0, 0];
+  if (!dx && !dy) return;
+  const [x, y] = centre(stick);
+  lay(stick, x + dx, y + dy);
+};
 const grab = (stick) => {
   let rig = null;
   let hold = null;
@@ -100,7 +460,7 @@ const grab = (stick) => {
       stick.showPopover();
     }
     hold.drag = [at.clientX + scrollX - x, at.clientY + scrollY - y];
-    settle(stick, x, y);
+    lay(stick, x, y);
     stick.classList.add('lifted');
     if (rig) rig.carried.value = true;
     globalThis.belfySound?.carry();
@@ -109,7 +469,9 @@ const grab = (stick) => {
     if (!hold || e.pointerId !== hold.id) return;
     if (hold.drag) {
       stick.classList.remove('lifted');
+      stick.moved = true;
       ripped = false;
+      awayFromText(stick);
       if (rig) {
         rig.carried.value = false;
         rig.retape.trigger();
@@ -121,17 +483,18 @@ const grab = (stick) => {
   stick.addEventListener('pointerdown', (down) => {
     if (down.button || hold) return;
     stick.setPointerCapture(down.pointerId);
-    hold = { id: down.pointerId, x: down.clientX, y: down.clientY, at: down, drag: null };
+    hold = { id: down.pointerId, at: down, start: [down.clientX, down.clientY], drag: null };
   });
   stick.addEventListener('pointermove', (e) => {
     if (!hold || e.pointerId !== hold.id) return;
     hold.at = e;
-    if (hold.drag) settle(stick, e.clientX + scrollX - hold.drag[0], e.clientY + scrollY - hold.drag[1]);
-    else if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= 8 && (e.pointerType !== 'touch' || Math.abs(e.clientX - hold.x) >= Math.abs(e.clientY - hold.y))) {
+    const [x, y] = [e.clientX, e.clientY];
+    if (hold.drag) lay(stick, e.clientX + scrollX - hold.drag[0], e.clientY + scrollY - hold.drag[1]);
+    else if (Math.hypot(x - hold.start[0], y - hold.start[1]) >= 8 && (e.pointerType !== 'touch' || Math.abs(x - hold.start[0]) >= Math.abs(y - hold.start[1]))) {
       if (!rig || ripped) lift(e);
       else if (!hold.tugged) {
         hold.tugged = true;
-        rig.side.value = e.clientX < hold.x ? -1 : 1;
+        rig.side.value = x < hold.start[0] ? -1 : 1;
         globalThis.belfySound?.tug(rig.side.value);
         rig.tug.trigger();
       }
@@ -139,6 +502,22 @@ const grab = (stick) => {
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, end);
   stick.addEventListener('contextmenu', (e) => e.preventDefault());
+  stick.addEventListener('click', () => {
+    if (!stick.moved) pulse(stick, 'hop', 'hop');
+    stick.moved = false;
+  });
+  stick.addEventListener('keydown', (e) => {
+    if (!STEPS[e.key]) return;
+    e.preventDefault();
+    const [x, y] = centre(stick);
+    const touching = !!hitOf(stick)[1];
+    if (!stick.popover) {
+      stick.popover = 'manual';
+      stick.showPopover();
+    }
+    lay(stick, x + STEPS[e.key][0], y + STEPS[e.key][1]);
+    if (!touching) awayFromText(stick);
+  });
   return (next) => {
     rig = next;
     return () => {
@@ -148,142 +527,269 @@ const grab = (stick) => {
   };
 };
 const clips = [...document.querySelectorAll('img.clip')].map((clip) => [clip, grab(clip.parentElement)]);
+addEventListener('resize', () => {
+  for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) lay(stick, ...centre(stick));
+  for (const piece of document.querySelectorAll('.mountain')) {
+    if (!piece.getClientRects().length) continue;
+    const box = piece.getBoundingClientRect();
+    const desk = piece.closest('.hero').getBoundingClientRect();
+    const [dx, dy] = offset(piece);
+    piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
+    piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
+    if (covers(piece.getBoundingClientRect()).length) ['--dx', '--dy'].forEach((name) => piece.style.removeProperty(name));
+  }
+});
 
-const hero = document.querySelector('.win-logo');
-const heroLogo = hero.querySelector('.logo-body > svg');
+const clock = document.querySelector('.tray-clock');
+const setClock = () => {
+  const now = new Date();
+  clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+};
+setClock();
+document.addEventListener('visibilitychange', setClock);
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const seal = bubble.querySelector('.logo-body > svg');
+
+const crowded = (gif) => {
+  const box = gif.getBoundingClientRect();
+  const hero = gif.closest('.hero').getBoundingClientRect();
+  if (box.left < hero.left - 0.5 || box.right > hero.right + 0.5 || box.top < hero.top - 0.5 || box.bottom > hero.bottom + 0.5) return true;
+  const lines = [...document.querySelectorAll('.hero h1, .hero .lede')].flatMap((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()];
+  });
+  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
+};
+const PIECES = '.gif, .toy, .nokia, .px-seal';
+const tidy = () => {
+  const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
+  for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
+};
+const wander = (piece) => {
+  let home = [];
+  drag(piece);
+  piece.addEventListener('pointerdown', (e) => { if (e.pointerId === piece.active) home = offset(piece); });
+  for (const type of ['pointerup', 'pointercancel']) {
+    piece.addEventListener(type, (e) => {
+      if (e.pointerId !== piece.active) return;
+      if (piece.moved && crowded(piece)) {
+        piece.style.setProperty('--dx', `${home[0]}px`);
+        piece.style.setProperty('--dy', `${home[1]}px`);
+      }
+      tidy();
+    });
+  }
+  piece.addEventListener('keydown', (e) => {
+    if (!STEPS[e.key]) return;
+    e.preventDefault();
+    const was = offset(piece);
+    place(piece, was, STEPS[e.key], piece.getBoundingClientRect(), piece.closest('.hero').getBoundingClientRect());
+    if (crowded(piece)) {
+      piece.style.setProperty('--dx', `${was[0]}px`);
+      piece.style.setProperty('--dy', `${was[1]}px`);
+    }
+    tidy();
+  });
+};
+document.querySelectorAll(PIECES).forEach(wander);
+const roll = () => document.querySelectorAll('.gif').forEach((gif) => {
+  const frame = gif.firstElementChild;
+  if (still.matches) return frame.frame && frame.replaceWith(frame.frame);
+  if (frame.frame || !gif.offsetWidth) return;
+  const video = Object.assign(document.createElement('video'), { poster: frame.src, width: frame.width, height: frame.height, muted: true, loop: true, playsInline: true, autoplay: true, frame });
+  for (const [type, ext] of [['video/webm', 'webm'], ['video/mp4', 'mp4']]) video.append(Object.assign(document.createElement('source'), { src: `${gif.dataset.video}.${ext}`, type }));
+  frame.replaceWith(video);
+});
+still.addEventListener('change', roll);
+addEventListener('resize', roll);
+addEventListener('resize', tidy);
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-  const play = (anchor, canvas, options, ready) => {
+  page.classList.add('js-reveal');
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in');
+      seen.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));
+  const pieces = new Map();
+  const shown = new Set();
+  const resting = new Set();
+  const rest = (canvas) => pieces.get(canvas)?.[shown.has(canvas) && !document.hidden && !resting.has(canvas) && !still.matches ? 'play' : 'pause']();
+  const idle = (canvas, piece, wakers) => {
+    let spent = 0;
+    piece.on(rive.EventType.Advance, (e) => {
+      spent += e.data;
+      if (spent < 2.5) return;
+      resting.add(canvas);
+      piece.pause();
+    });
+    const wake = () => {
+      spent = 0;
+      if (resting.delete(canvas)) rest(canvas);
+    };
+    for (const type of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+      for (const target of wakers) target.addEventListener(type, wake);
+    }
+    return wake;
+  };
+  const watching = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      shown[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+      rest(entry.target);
+    }
+  });
+  document.addEventListener('visibilitychange', () => pieces.forEach((_, canvas) => rest(canvas)));
+  still.addEventListener('change', () => pieces.forEach((_, canvas) => rest(canvas)));
+  const play = (anchor, canvas, options, ready, wakers = [canvas]) => {
     canvas.hidden = true;
     canvas.setAttribute('aria-hidden', 'true');
     anchor.after(canvas);
-    const piece = new rive.Rive({
-      canvas,
-      autoplay: true,
-      autoBind: true,
-      isTouchScrollEnabled: true,
-      useOffscreenRenderer: true,
-      ...options,
-      onLoad: () => {
-        const fit = () => {
-          const width = Math.round(canvas.offsetWidth * devicePixelRatio);
-          const height = Math.round(canvas.offsetHeight * devicePixelRatio);
-          if (canvas.width === width && canvas.height === height) return;
-          canvas.width = width;
-          canvas.height = height;
-          piece.resizeToCanvas();
-        };
-        canvas.hidden = false;
-        ready?.(piece);
-        fit();
-        new ResizeObserver(fit).observe(canvas);
-      },
-    });
+    let piece;
+    try {
+      piece = new rive.Rive({
+        canvas,
+        autoplay: true,
+        autoBind: true,
+        isTouchScrollEnabled: true,
+        useOffscreenRenderer: true,
+        ...options,
+        onLoad: () => {
+          const fit = () => {
+            const pad = getComputedStyle(canvas);
+            const width = Math.round((canvas.offsetWidth - (parseFloat(pad.paddingLeft) || 0) * 2) * devicePixelRatio);
+            const height = Math.round((canvas.offsetHeight - (parseFloat(pad.paddingTop) || 0) * 2) * devicePixelRatio);
+            if (canvas.width === width && canvas.height === height) return;
+            canvas.width = width;
+            canvas.height = height;
+            piece.resizeToCanvas();
+          };
+          canvas.hidden = false;
+          pieces.set(canvas, piece);
+          watching.observe(canvas);
+          ready?.(piece, canvas, idle(canvas, piece, wakers));
+          fit();
+          new ResizeObserver(fit).observe(canvas);
+        },
+      });
+    } catch {
+      canvas.remove();
+    }
     return piece;
   };
-  const riv = (url, use) => fetch(url).then((res) => res.ok && res.arrayBuffer()).then((buffer) => buffer && use(buffer), () => {});
+  const riv = (url, use, fail = () => {}) => fetch(url).then((res) => res.ok && res.arrayBuffer()).then((buffer) => (buffer ? use(buffer) : fail()), fail);
+  const decor = () => {
+    const scraps = [];
+    riv('rive/clippings.riv', (buffer) => {
+      for (const [clip, arm] of clips) {
+        const stick = clip.parentElement;
+        const name = clip.getAttribute('src').slice(9, -4).replace(/(^|-)./g, (m) => m.slice(-1).toUpperCase());
+        const canvas = document.createElement('canvas');
+        play(clip, canvas, { buffer, artboard: name, stateMachine: 'Clipping' }, (piece) => {
+          const { maxX: w, maxY: h } = piece.bounds;
+          Object.assign(canvas.style, {
+            width: `${(w / 332) * 100}%`,
+            aspectRatio: `${w} / ${h}`,
+            translate: `${((-(w - 332) / 2) / w) * 100}% ${(-70 / h) * 100}%`,
+          });
+          stick.classList.add('rive-on');
+          const model = piece.viewModelInstance;
+          const rip = arm({ tug: model.trigger('tug'), retape: model.trigger('retape'), carried: model.boolean('carried'), side: model.number('side') });
+          piece.on(rive.EventType.RiveEvent, (e) => {
+            if (e.data.name !== 'ripped') return;
+            const box = canvas.getBoundingClientRect();
+            const k = canvas.offsetWidth / w;
+            const rotate = getComputedStyle(stick).rotate;
+            const turn = ((parseFloat(rotate) || 0) * Math.PI) / 180;
+            const [vx, vy] = [(211 - w / 2) * k, (50 - h / 2) * k];
+            const scrap = document.createElement('canvas');
+            scrap.className = 'scrap';
+            Object.assign(scrap.style, {
+              inset: `${box.top + box.height / 2 + scrollY + vx * Math.sin(turn) + vy * Math.cos(turn) - 28 * k}px auto auto ${box.left + box.width / 2 + scrollX + vx * Math.cos(turn) - vy * Math.sin(turn) - 60 * k}px`,
+              width: `${120 * k}px`,
+              height: `${56 * k}px`,
+              rotate,
+            });
+            scraps.push([play(document.body.lastElementChild, scrap, { buffer, artboard: 'Scrap', stateMachine: 'Scrap', autoBind: false }), scrap]);
+            if (scraps.length > 6) {
+              const [old, oldCanvas] = scraps.shift();
+              old.cleanup();
+              oldCanvas.remove();
+            }
+            globalThis.belfySound?.rip();
+            rip();
+          });
+        }, [stick]);
+      }
+    });
+
+    riv('rive/sea.riv', (buffer) => {
+      for (const svg of document.querySelectorAll('svg.px-seal')) {
+        if (!svg.getClientRects().length) continue;
+        const canvas = document.createElement('canvas');
+        canvas.className = svg.getAttribute('class');
+        canvas.style.cssText = svg.getAttribute('style') ?? '';
+        play(svg, canvas, { buffer, artboard: 'Seal', stateMachine: 'Seal' }, (seal) => {
+          seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
+          const poke = seal.viewModelInstance.trigger('poke');
+          canvas.addEventListener('click', () => poke.trigger());
+          wander(canvas);
+          svg.classList.add('rive-on');
+        });
+      }
+    });
+  };
   const startRive = () => {
+    roll();
+    if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return;
     const player = document.createElement('script');
     player.src = 'vendor/rive/rive.js';
     player.onload = () => {
       rive.RuntimeLoader.setWasmUrl('vendor/rive/rive.wasm');
       rive.RuntimeLoader.setWasmFallbackUrl(null);
-      play(heroLogo, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, () => hero.classList.add('rive-on'));
-      if (matchMedia('(min-width: 80rem)').matches) {
-        riv('rive/desk.riv', (buffer) => {
-          for (const svg of document.querySelectorAll('svg.toy')) {
-            const scale = svg.width.baseVal.value / (svg.viewBox.baseVal.width * 4);
-            const pad = 20 * scale;
-            const name = svg.classList[1].slice(4).replace(/^./, (c) => c.toUpperCase());
-            const canvas = document.createElement('canvas');
-            canvas.className = svg.getAttribute('class');
-            canvas.style.cssText = svg.getAttribute('style');
-            canvas.style.width = `${svg.width.baseVal.value + pad * 2}px`;
-            canvas.style.height = `${svg.height.baseVal.value + pad * 2}px`;
-            canvas.style.margin = `${-pad}px`;
-            play(svg, canvas, { buffer, artboard: name, stateMachine: name }, (toy) => {
-              svg.classList.add('rive-on');
-              drag(canvas);
-              const held = toy.viewModelInstance.boolean('held');
-              const spin = toy.viewModelInstance.number('spin');
-              canvas.addEventListener('pointerdown', (down) => {
-                if (down.button || held.value) return;
-                held.value = true;
-                const end = (up) => {
-                  if (up.pointerId !== down.pointerId) return;
-                  held.value = false;
-                  if (spin) spin.value = up.clientX < down.clientX ? -1 : 1;
-                  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(type, end);
-                };
-                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, end);
-              });
-            });
-          }
-        });
-      }
-
-      const scraps = [];
-      riv('rive/clippings.riv', (buffer) => {
-        for (const [clip, arm] of clips) {
-          const stick = clip.parentElement;
-          const name = clip.getAttribute('src').slice(9, -4).replace(/(^|-)./g, (m) => m.slice(-1).toUpperCase());
-          const canvas = document.createElement('canvas');
-          play(clip, canvas, { buffer, artboard: name, stateMachine: 'Clipping' }, (piece) => {
-            const { maxX: w, maxY: h } = piece.bounds;
-            Object.assign(canvas.style, {
-              width: `${(w / 332) * 100}%`,
-              aspectRatio: `${w} / ${h}`,
-              translate: `${((-(w - 332) / 2) / w) * 100}% ${(-70 / h) * 100}%`,
-            });
-            stick.classList.add('rive-on');
-            const model = piece.viewModelInstance;
-            const rip = arm({ tug: model.trigger('tug'), retape: model.trigger('retape'), carried: model.boolean('carried'), side: model.number('side') });
-            piece.on(rive.EventType.RiveEvent, (e) => {
-              if (e.data.name !== 'ripped') return;
-              const box = canvas.getBoundingClientRect();
-              const k = canvas.offsetWidth / w;
-              const rotate = getComputedStyle(stick).rotate;
-              const turn = ((parseFloat(rotate) || 0) * Math.PI) / 180;
-              const [vx, vy] = [(211 - w / 2) * k, (50 - h / 2) * k];
-              const scrap = document.createElement('canvas');
-              scrap.className = 'scrap';
-              Object.assign(scrap.style, {
-                inset: `${box.top + box.height / 2 + scrollY + vx * Math.sin(turn) + vy * Math.cos(turn) - 28 * k}px auto auto ${box.left + box.width / 2 + scrollX + vx * Math.cos(turn) - vy * Math.sin(turn) - 60 * k}px`,
-                width: `${120 * k}px`,
-                height: `${56 * k}px`,
-                rotate,
-              });
-              scraps.push([play(document.body.lastElementChild, scrap, { buffer, artboard: 'Scrap', stateMachine: 'Scrap', autoBind: false }), scrap]);
-              if (scraps.length > 6) {
-                const [old, oldCanvas] = scraps.shift();
-                old.cleanup();
-                oldCanvas.remove();
-              }
-              globalThis.belfySound?.rip();
-              rip();
-            });
-          });
-        }
-      });
-
-      const water = document.querySelector('.ocean');
-      riv('rive/sea.riv', (buffer) => {
-        const wake = (canvas, piece, old) => {
-          const poke = piece.viewModelInstance.trigger('poke');
-          canvas.addEventListener('click', () => poke.trigger());
-          old.classList.add('rive-on');
+      decor();
+      play(seal, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, (belfy, canvas, wakeUp) => {
+        wake = wakeUp;
+        bubble.classList.add('rive-on');
+        const inputs = belfy.viewModelInstance;
+        model = { hover: inputs.boolean('hover'), down: inputs.boolean('down') };
+        const sync = () => {
+          flags.hover = model.hover.value;
+          flags.down = model.down.value;
+          feel();
         };
-        for (const svg of document.querySelectorAll('svg.px-seal')) {
-          if (!svg.getClientRects().length) continue;
-          const canvas = document.createElement('canvas');
-          canvas.className = svg.getAttribute('class');
-          canvas.style.cssText = svg.getAttribute('style');
-          play(svg, canvas, { buffer, artboard: 'Seal', stateMachine: 'Seal' }, (seal) => {
-            seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
-            wake(canvas, seal, svg);
-          });
-        }
-        const canvas = document.createElement('canvas');
-        play(water.lastElementChild, canvas, { buffer, artboard: 'Ocean', stateMachine: 'Ocean' }, (ocean) => wake(canvas, ocean, water));
+        model.hover.on(sync);
+        model.down.on(sync);
+        model.hover.value = flags.hover;
+        model.down.value = flags.down;
+        const eyes = belfy.artboard.node('HoverBlink');
+        const turn = belfy.artboard.node('Face').rotation;
+        const aim = [0, 0];
+        const gaze = [0, 0];
+        addEventListener('pointermove', (e) => {
+          const box = bubble.getBoundingClientRect();
+          const sx = Math.tanh((e.clientX - box.left - box.width * 0.37) / 250) * 4;
+          const sy = Math.tanh((e.clientY - box.top - box.height * 0.65) / 250) * 3;
+          aim[0] = sx * Math.cos(turn) + sy * Math.sin(turn);
+          aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
+          wake();
+        });
+        belfy.on(rive.EventType.Advance, (e) => {
+          held = flags.down ? held + e.data : 0;
+          if (held >= 1.2 && !pout) {
+            pout = true;
+            feel();
+          }
+          gaze[0] += (aim[0] - gaze[0]) * 0.25;
+          gaze[1] += (aim[1] - gaze[1]) * 0.25;
+          eyes.x = gaze[0];
+          eyes.y = gaze[1];
+        });
       });
     };
     document.head.append(player);
@@ -291,3 +797,32 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   if (document.readyState === 'complete') startRive();
   else addEventListener('load', startRive);
 }
+
+const song = document.querySelector('.song');
+const songBar = document.querySelector('.song-bar');
+let songPlayer;
+let songAsked = false;
+song.addEventListener('click', () => {
+  if (songPlayer) return songPlayer.togglePlay();
+  if (songAsked) {
+    song.removeAttribute('aria-busy');
+    return globalThis.open(song.dataset.page, '_blank', 'noopener');
+  }
+  songAsked = true;
+  song.setAttribute('aria-busy', 'true');
+  globalThis.onSpotifyIframeApiReady = (api) => {
+    songBar.hidden = false;
+    api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
+      songPlayer = controller;
+      controller.addListener('ready', () => {
+        song.removeAttribute('aria-busy');
+        controller.play();
+      });
+      controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
+    });
+  };
+  const script = document.createElement('script');
+  script.src = song.dataset.api;
+  script.async = true;
+  document.head.append(script);
+});

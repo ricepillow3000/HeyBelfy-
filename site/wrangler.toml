@@ -2,14 +2,19 @@ name = "heybelfy-waitlist"
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
-# This worker only handles POST /api/waitlist. Host the static page (index.html,
-# style.css, app.js) separately on heybelfy.com.
 routes = [
-  { pattern = "heybelfy.com/api/*", zone_name = "heybelfy.com" }
+  { pattern = "heybelfy.com", custom_domain = true },
+  { pattern = "www.heybelfy.com", custom_domain = true }
 ]
-# The WAITLIST save box in Cloudflare (made 10 Dec 2026, title heybelfy-waitlist-WAITLIST).
+
+[assets]
+directory = "./"
+
 [[kv_namespaces]]
 binding = "WAITLIST"
 id = "bcbf1565f675434886b14ad0e93958e5"
 
-# Later step: double opt-in email (confirm link) so nobody can sign up someone else.
+[[ratelimits]]
+name = "SIGNUP_LIMITER"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }

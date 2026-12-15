@@ -6,7 +6,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DESK = ROOT / "rive" / "desk"
 SCENE = (DESK / "scene.rml").read_text(encoding="utf-8")
-SITE = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
 TREE = ET.fromstring(SCENE)
 BOARDS = {a.get("name"): a for a in TREE.iter("Artboard")}
 PALETTE = {"141C33", "25335C", "6086F2", "9FABCF", "FF9DB8", "FFFFFF"}
@@ -69,47 +68,6 @@ def test_desk_artboards_do_not_overlap_on_the_stage():
             bx, by, bw, bh = boxes[two]
             apart = ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay
             assert apart, f"artboards {one} and {two} overlap on the stage, give each its own x and y"
-
-
-def _svg_grid(toy):
-    svg = re.search(rf'<svg class="toy toy-{toy} [^>]*>(.*?)</svg>', SITE, re.S).group(1)
-    grid = {}
-    for x, y, w, h, fill in re.findall(r'<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" fill="#(\w+)"', svg):
-        for cx in range(int(x), int(x) + int(w)):
-            for cy in range(int(y), int(y) + int(h)):
-                grid[(cx, cy)] = fill.upper()
-    return grid
-
-
-def _rest_grid(board, group):
-    grid = {}
-
-    def walk(node, ox, oy):
-        for child in reversed(node):
-            if child.tag == "Node":
-                walk(child, ox + float(child.get("x", 0)), oy + float(child.get("y", 0)))
-            elif child.tag == "Shape" and child.find("Rectangle") is not None:
-                rect = child.find("Rectangle")
-                color = child.find("Fill/SolidColor").get("colorValue")
-                assert color[:2].upper() == "FF", f"{board}: art pixels are solid"
-                x = ox + float(child.get("x", 0))
-                y = oy + float(child.get("y", 0))
-                w, h = float(rect.get("width")), float(rect.get("height"))
-                assert all(v % 4 == 0 for v in (x, y, w, h)), f"{board}: art must sit on the 4 unit pixel grid"
-                for cx in range(int(x // 4), int((x + w) // 4)):
-                    for cy in range(int(y // 4), int((y + h) // 4)):
-                        grid[(cx, cy)] = color[2:].upper()
-
-    walk(group, 0, 0)
-    return grid
-
-
-def test_desk_toys_rest_art_matches_the_site_pixels_cell_by_cell():
-    for board, toy in [("Folder", "folder"), ("Trash", "trash"), ("Phone", "phone"), ("Ball", "ball")]:
-        art = next(n for n in BOARDS[board] if n.tag == "Node" and n.get("name") == "Art")
-        mine, theirs = _rest_grid(board, art), _svg_grid(toy)
-        wrong = sorted(c for c in set(mine) | set(theirs) if mine.get(c) != theirs.get(c))
-        assert not wrong, f"{board} differs from the site art at {[(c, mine.get(c), theirs.get(c)) for c in wrong[:5]]}"
 
 
 def _board_parts(name):

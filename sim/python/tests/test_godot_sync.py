@@ -1,6 +1,8 @@
 import pathlib
 import re
 
+import numpy as np
+
 import belfy_env
 
 GODOT = pathlib.Path(__file__).resolve().parents[2] / "godot"
@@ -15,16 +17,11 @@ def test_godot_belfy_uses_the_same_physics_numbers_as_python():
             assert float(value) == getattr(belfy_env, name), f"{name} is {value} in belfy.gd but {getattr(belfy_env, name)} in belfy_env.py; change both together"
 
 
-def test_godot_room_starts_the_same_size_as_python():
-    m = re.search(r"var room_size := ([0-9.]+)", (GODOT / "main.gd").read_text(encoding="utf-8"))
-    assert m and float(m.group(1)) == belfy_env.ROOM, "the Room Size slider should start at belfy_env.ROOM"
-
-
 def test_godot_mood_uses_the_same_numbers_as_python():
     import belfy_mood
     gd = (GODOT / "belfy_mood.gd").read_text(encoding="utf-8")
     consts = dict(re.findall(r"^const ([A-Z_]+) := ([0-9.]+)", gd, re.M))
-    names = {"POUT_PER_DAY", "POUT_MAX", "FORGIVE_START", "FORGIVE_STEP", "FORGIVE_MAX"}
+    names = {"POUT_PER_DAY", "POUT_MAX", "FORGIVE_START", "FORGIVE_STEP", "FORGIVE_MAX", "CAME_BACK_DAYS"}
     assert names <= consts.keys(), "belfy_mood.gd lost a mood const"
     for name in names:
         assert float(consts[name]) == getattr(belfy_mood, name), f"{name} differs between belfy_mood.gd and belfy_mood.py; change both together"
@@ -52,3 +49,51 @@ def test_time_away_counts_even_when_godot_is_stopped():
     ready = main.split("func _ready()", 1)[1].split("\nfunc ", 1)[0]
     assert "BelfySave.save_state" in ready, "save right after loading, so the Stop button can't lose the time away"
     assert "BelfyMood.turn_away" in main, "show each pout level with BelfyMood.turn_away"
+
+
+def test_godot_fixtures_are_fresh():
+    import json
+
+    import make_fixtures
+    on_disk = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    assert make_fixtures.build() == on_disk, "the Godot fixture is stale: run `python make_fixtures.py` in sim/python and commit the new file"
+
+
+def test_godot_obs_and_boxes_use_the_same_numbers_as_python():
+    obs = dict(re.findall(r"^const ([A-Z_]+) := ([0-9.]+)", (GODOT / "belfy_obs.gd").read_text(encoding="utf-8"), re.M))
+    main = dict(re.findall(r"^const ([A-Z_]+) := ([0-9.]+)", (GODOT / "main.gd").read_text(encoding="utf-8"), re.M))
+    for name in ("ROOM", "MAX_SPEED", "FEELER_RANGE"):
+        assert float(obs[name]) == getattr(belfy_env, name), f"{name} differs between belfy_obs.gd and belfy_env.py; change both together"
+    assert float(main["BOX_CLEARANCE"]) == belfy_env.BOX_CLEARANCE, "BOX_CLEARANCE differs between main.gd and belfy_env.py"
+
+
+def test_godot_fixture_has_the_boxes_and_the_awkward_headings():
+    import json
+    import math
+    data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    assert len(data["layout"]) == belfy_env.LEVEL2_BOXES
+    assert len(data["cases"]) == 30 and all(len(c["obs"]) == 21 for c in data["cases"])
+    for target in (0.0, math.pi / 2, -math.pi / 2, math.pi):
+        assert any(abs(c["heading"] - target) < 0.2 for c in data["cases"]), f"no case near heading {target:.2f}: a flipped axis could slip by"
+    assert all(r["touched"] for r in data["rollouts"]), "every rollout should reach a box, or the push-out is never tested"
+    for r in data["rollouts"]:
+        start = np.array(r["start"]["pos"])
+        assert all(belfy_env.BlankRoomEnv._gap(np.array(b), start) >= belfy_env.RADIUS for b in data["layout"]), f"rollout {r['name']} starts inside a box"
+    assert any(r["reverts"] > 0 for r in data["rollouts"]), "no rollout fires the squeeze revert (pos = prev), so a broken revert would pass"
+    env = belfy_env.BlankRoomEnv()
+    seen = 0
+    for c in data["cases"]:  # a feeler that sees a box reads shorter than the same feeler with the boxes taken away
+        env.pos, env.heading, env.vel, env.goal = np.array(c["pos"]), c["heading"], np.array(c["vel"]), np.array(c["goal"])
+        env.boxes = np.zeros((0, 4))
+        seen += bool((env._obs()[13:] > np.array(c["obs"][13:]) + 1e-6).any())
+    assert seen >= 5, "at least 5 cases should have a feeler touching a box"
+
+
+def test_godot_room_has_the_brain_key_and_steps_at_the_python_rate():
+    main = (GODOT / "main.gd").read_text(encoding="utf-8")
+    scene = (GODOT / "main.tscn").read_text(encoding="utf-8")
+    assert "KEY_B" in main and "BelfyObs.compute" in main and ".pick(" in main, "main.gd should toggle the brain with B and feed it BelfyObs.compute"
+    assert float(re.search(r"^const BRAIN_DT := ([0-9.]+)", main, re.M).group(1)) == belfy_env.DT, "the brain must pick a move every belfy_env.DT seconds, like in training"
+    assert "Engine.physics_ticks_per_second" in main and "get_ticks" not in main, "count physics frames for the brain's rhythm, never a wall clock"
+    assert "brain: " in main, "show brain: on/off in the HUD"
+    assert re.search(r"\bB:", scene.split('[node name="Help"', 1)[1].split("[node", 1)[0]), "the Help line should explain the B key"

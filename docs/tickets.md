@@ -60,3 +60,13 @@ Each ticket: a check that fails first (RED), then the fix (GREEN).
 | HB-54 | Workbook 05: Belfy's brain, memory and limits (camera on, no camera light) | docs/workbook-john.md has 05.1 to 05.5, says the camera is on by default with no light, 13.1 points to 05.5 |
 | HB-55 | Workbook 06: how Belfy learns (sim first, face data stays on her, locked safety limits) | docs/workbook-john.md has 06.1 to 06.5, says face data is never shared and the limits are locked |
 | HB-56 | One master prompt for a local session: what we did, how to work agentically with skills, and my original prompt | docs/prompts/local-session.md has every part and my master prompt word for word |
+| HB-57 | Belfy can see her bed up close, so she lands instead of spinning next to it | `sim/python/tests/test_env.py` close-up check passes; trained success 100% on seeds 0, 1, 2 |
+| HB-58 | Level 2: boxes in Belfy's room and 8 feelers so she can sense them | `sim/python/tests/test_env.py` box and feeler checks pass; trained Belfy beats random in the boxed room |
+| HB-59 | Godot's room gets the 3 Level 2 boxes (solid) and the same 21 feeler numbers as Python | `sim/godot/tests/test_obs.gd` prints ALL PASS and `test_godot_fixtures_are_fresh` passes |
+| HB-60 | Belfy's trained brain flies her in Godot: key B, a JSON export from Python, and the same move picks on both sides | `sim/godot/tests/test_brain.gd` prints ALL PASS, `test_export_refuses_wrong_input_size` passes, and `--demo=brain` lands from 5 starts in under 400 steps |
+| HB-61 | Belfy's first real body: made in Blender, shown in Godot with flapping fins | `sim/godot/tests/test_body.gd` and `sim/python/tests/test_blender_body.py` pass |
+| HB-62 | One command makes gallery clips of Belfy (planned in docs/superpowers/plans/2026-12-11-godot-sim.md, row added late) | see its own PR |
+| HB-63 | Gentle flying: more practice and a path map that skips gaps she can't fit (row added late, work on its own branch) | see its own PR |
+| HB-64 | An exam tool that grades Belfy on new rooms (merged in #62, row added late) | see #62 |
+| HB-65 | New waitlist look: a bent CRT screen, pixel rooms with pixel Belfy, the Rive toys, seals and tape clippings back, and a safe join form | `site/tests/*.test.mjs`, `site/tests/flows.e2e.mjs` (all flows pass) and `docs/tests` pass |
+| HB-66 | The waitlist is live on heybelfy.com: one worker serves the page, www too, and sign-ups are limited to 5 a minute per person | `site/tests/go-live.test.mjs` and the 429 checks in `site/tests/worker.test.mjs` pass; `wrangler deploy --dry-run` lists no private files |
