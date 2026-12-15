@@ -123,5 +123,5 @@ test('the hero reserves the full height of its join message so nothing moves whe
 
 test('on a short screen the globe shrinks with the height so the join pills stay on the first screen, and the hum bubble follows it down by the same share', async () => {
   const { css } = await import('./source.mjs');
-  assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 40rem\),19rem\)\}\n  \.belfy-hum\{translate:0 clamp\(1rem,calc\(\(100svh - 40rem\) \* \.27\),4\.5rem\)\}/);
+  assert.match(css, /@media \(min-width:48rem\)\{\n  :where\(:root:not\(\[data-h~="gt60"\]\)\) \.win-logo\{width:clamp\(9rem,calc\(var\(--vh,100svh\) - 40rem\),19rem\)\}\n  :where\(:root:not\(\[data-h~="gt60"\]\)\) \.belfy-hum\{translate:0 clamp\(1rem,calc\(\(var\(--vh,100svh\) - 40rem\) \* \.27\),4\.5rem\)\}/);
 });
