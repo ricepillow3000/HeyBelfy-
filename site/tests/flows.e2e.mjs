@@ -1873,6 +1873,82 @@ for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
   await context.close();
 }
 
+{
+  const targets = '.toy, .stick, .gif, .nokia, .mountain, .belfy-px, .spot, .win-logo, .glossy, .bevel, .px-seal';
+  const look = (page, sel, nth) => page.locator(sel).nth(nth).evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, shadow: s.boxShadow, fill: s.backgroundColor + s.backgroundImage, pressed: el.hasAttribute('aria-pressed') || el.matches('summary') };
+  });
+  for (const [mode, w, h, touch] of [['mouse click', 1440, 900, false], ['touch tap', 390, 844, true]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await page.goto(base);
+    await settled(page);
+    const tint = await page.evaluate((q) => [document.documentElement, ...document.querySelectorAll(`${q}, a, button, summary, input`)].filter((el) => getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').map((el) => el.tagName + '.' + el.className).slice(0, 4), targets);
+    check(`${mode} ${w}: the tap highlight is fully transparent on html and on every link, button and toy`, tint.length === 0, JSON.stringify(tint));
+    const total = await page.locator(targets).count();
+    let tried = 0;
+    const bad = [];
+    for (let n = 0; n < total; n++) {
+      const sel = targets;
+      const hit = await page.locator(sel).nth(n).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') return false;
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const b = el.getBoundingClientRect();
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return el.contains(top);
+      });
+      if (!hit) continue;
+      await scrolled(page);
+      const before = await look(page, sel, n);
+      const b = await page.locator(sel).nth(n).boundingBox();
+      if (touch) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      else await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await frames(page, 3);
+      const now = await look(page, sel, n);
+      tried++;
+      const name = await page.locator(sel).nth(n).evaluate((el) => el.tagName + '.' + String(el.className.baseVal ?? el.className).replace(/\s+/g, '.'));
+      if (now.ring) bad.push(`${name} shows an outline`);
+      if (!before.pressed && (now.shadow !== before.shadow || now.fill !== before.fill)) bad.push(`${name} changes its box or fill`);
+      await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); document.activeElement?.blur?.(); });
+      await page.mouse.move(0, 0);
+    }
+    check(`${mode} ${w}: pressing at least 8 toys, stickers and buttons leaves no outline, ring or box on any of them`, tried >= 8 && bad.length === 0, `${tried} tried, ${bad.slice(0, 4).join('; ')}`);
+    await context.close();
+  }
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const lum = (hex) => hex.match(/../g).map((v) => parseInt(v, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const seen = new Set();
+  const weak = [];
+  for (let i = 0; i < 80 && seen.size < 3; i++) {
+    await page.keyboard.press('Tab');
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      const kind = ['.toy', '.stick', '.gif', '.nokia', '.mountain'].find((q) => el.matches(q));
+      if (!kind) return null;
+      const s = getComputedStyle(el);
+      const b = el.getBoundingClientRect();
+      return { kind, style: s.outlineStyle, width: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset), colour: s.outlineColor.match(/\d+/g).slice(0, 3).map(Number), box: [b.left, b.top, b.width, b.height] };
+    });
+    if (!info || seen.has(info.kind)) continue;
+    seen.add(info.kind);
+    const gap = Math.ceil(info.width + Math.max(info.offset, 0)) + 4;
+    const x = Math.max(0, Math.round(info.box[0] - gap));
+    const y = Math.round(info.box[1] + info.box[3] / 2);
+    const px = decodePng(await page.screenshot({ clip: { x, y, width: 2, height: 2 } })).at(0, 0);
+    const ink = info.colour.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const [hi, lo] = [lum(ink), lum(px)].sort((a, b) => b - a);
+    if (info.style === 'none' || info.width < 2 || (hi + 0.05) / (lo + 0.05) < 3) weak.push(`${info.kind} ${info.style} ${info.width}px ${ink} on ${px}`);
+  }
+  check('keyboard Tab: a toy, a sticker and a button each show a clear focus ring, 2px or more and 3 to 1 against the desk', seen.size >= 3 && weak.length === 0, `${[...seen]} ${weak.join('; ')}`);
+  await context.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) {
