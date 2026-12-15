@@ -2,6 +2,7 @@ import argparse
 import math
 import statistics
 import sys
+from collections import Counter
 from contextlib import closing
 from itertools import islice
 from time import sleep
@@ -20,6 +21,8 @@ SPOTS = (
     ("stand 2 m ahead and 0.5 m to your left (as you face the camera)", 2.0, -SIDE),
     ("step out of the room so nobody is in view", None, None),
 )
+FEELING_WORDS = ("happy", "sad", "neutral", "no_face")
+FEELING_STEPS = tuple((f"{meters} m {word}", meters, word) for meters in (1, 2) for word in FEELING_WORDS[:3])
 
 
 def score(spot, readings):
@@ -45,11 +48,29 @@ def table(scores):
     return "\n".join(lines)
 
 
+def feelings_table(counts):
+    """A markdown table of the feeling words read per asked face."""
+    lines = ["| Spot | Read right | happy | sad | neutral | no_face |", "|---|---|---|---|---|---|"]
+    for (label, _, word), got in zip(FEELING_STEPS, counts):
+        cells = " | ".join(str(got[key]) for key in FEELING_WORDS)
+        lines.append(f"| {label} | {got[word]}/{sum(got.values())} | {cells} |")
+    return "\n".join(lines)
+
+
+def countdown(wait):
+    """Prints the go-to-your-mark countdown."""
+    print("go to your mark:", flush=True)
+    for left in range(wait, 0, -1):
+        print(left, flush=True)
+        sleep(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Check Belfy's eyes with a real camera.")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--frames", type=int, default=30)
     parser.add_argument("--wait", type=int, default=10)
+    parser.add_argument("--feelings", action="store_true")
     args = parser.parse_args()
     camera = cv2.VideoCapture(args.camera)
     opened = camera.isOpened()
@@ -58,13 +79,21 @@ def main():
         sys.exit("no camera found")
     eyes = Eyes()
     scores = []
+    counts = []
     try:
+        if args.feelings:
+            for number, (label, meters, word) in enumerate(FEELING_STEPS, 1):
+                input(f"Step {number} of {len(FEELING_STEPS)}: stand {meters} m from the camera and make a {word} face. Press Enter, then you get {args.wait} seconds to get there. ")
+                countdown(args.wait)
+                with closing(live.camera_frames(args.camera)) as frames:
+                    counts.append(Counter(eyes.sense(frame)[0] for _, frame in islice(frames, args.frames)))
+                print("got it")
+            print(feelings_table(counts))
+            print("One person, acted faces, nothing tuned: this is a check, not a score.")
+            return
         for number, spot in enumerate(SPOTS, 1):
             input(f"Step {number} of {len(SPOTS)}: {spot[0]}. Press Enter, then you get {args.wait} seconds to get there. ")
-            print("go to your mark:", flush=True)
-            for left in range(args.wait, 0, -1):
-                print(left, flush=True)
-                sleep(1)
+            countdown(args.wait)
             with closing(live.camera_frames(args.camera)) as frames:
                 scores.append(score(spot, [eyes.sense(frame) for _, frame in islice(frames, args.frames)]))
             print("got it")

@@ -1,7 +1,10 @@
 import builtins
+import gc
 import math
+import os
 import socket
 import sys
+import weakref
 from pathlib import Path
 from typing import ClassVar
 
@@ -242,3 +245,173 @@ def test_readme_step_one_says_to_use_the_laptop():
     section = text.split("## Check with a real camera (John)")[1].split("\n## ")[0]
     step_one = next(line for line in section.splitlines() if line.startswith("1. "))
     assert "laptop" in step_one
+
+
+ASKED = ["1 m happy", "1 m sad", "1 m neutral", "2 m happy", "2 m sad", "2 m neutral"]
+LAST_LINE = "One person, acted faces, nothing tuned: this is a check, not a score."
+
+
+def feeling(word):
+    return (word, "facing", 0.0, 1.0, 1.0)
+
+
+def scripted_eyes(per_step):
+    words = [word for step in per_step for word in step]
+
+    class ScriptedEyes:
+        def __init__(self):
+            self.calls = 0
+
+        def sense(self, frame):
+            word = words[self.calls]
+            self.calls += 1
+            return feeling(word)
+
+    return ScriptedEyes
+
+
+def run_feelings(monkeypatch, per_step, extra=()):
+    monkeypatch.setattr(check, "Eyes", scripted_eyes(per_step))
+    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings", "--frames", str(len(per_step[0])), "--wait", "2", *extra])
+
+
+def test_feelings_asks_six_prompts_in_order(fake_camera, monkeypatch):
+    prompts = []
+    run_feelings(monkeypatch, [["happy"] * 3] * 6)
+    answer(monkeypatch, prompts)
+    check.main()
+    assert len(prompts) == 6
+    for prompt, asked in zip(prompts, ASKED):
+        meters, word = asked.split(" m ")
+        assert f"{meters} m" in prompt
+        assert word in prompt
+    assert len(fake_camera.made) == 7
+    assert all(camera.released for camera in fake_camera.made)
+
+
+def test_feelings_table_tells_a_sad_read_as_neutral_from_one_read_as_happy(fake_camera, monkeypatch, capsys):
+    steps = [
+        ["happy", "happy", "happy", "sad"],
+        ["sad", "neutral", "neutral", "neutral"],
+        ["neutral", "happy", "happy", "no_face"],
+        ["happy"] * 4,
+        ["sad", "sad", "sad", "sad"],
+        ["neutral", "neutral", "no_face", "no_face"],
+    ]
+    run_feelings(monkeypatch, steps)
+    answer(monkeypatch, [])
+    check.main()
+    lines = capsys.readouterr().out.splitlines()
+    assert "| Spot | Read right | happy | sad | neutral | no_face |" in lines
+    assert "| 1 m happy | 3/4 | 3 | 1 | 0 | 0 |" in lines
+    assert "| 1 m sad | 1/4 | 0 | 1 | 3 | 0 |" in lines
+    assert "| 1 m neutral | 1/4 | 2 | 0 | 1 | 1 |" in lines
+    assert "| 2 m happy | 4/4 | 4 | 0 | 0 | 0 |" in lines
+    assert "| 2 m sad | 4/4 | 0 | 4 | 0 | 0 |" in lines
+    assert "| 2 m neutral | 2/4 | 0 | 0 | 2 | 2 |" in lines
+    assert lines[-1] == LAST_LINE
+    assert [line.split("|")[1].strip() for line in lines if line.startswith("| ") and " m " in line] == ASKED
+
+
+def test_feelings_countdown_comes_before_the_camera_opens(fake_camera, monkeypatch, capsys):
+    run_feelings(monkeypatch, [["happy"] * 2] * 6)
+    answer(monkeypatch, [])
+    check.main()
+    step = ["input", "sleep", "sleep", "open", "close"]
+    assert fake_camera.events == ["open", "close"] + step * 6
+    assert "go to your mark" in capsys.readouterr().out
+
+
+def test_feelings_has_no_camera_open_at_any_prompt(fake_camera, monkeypatch):
+    open_now = []
+    run_feelings(monkeypatch, [["happy"] * 2] * 6)
+    answer(monkeypatch, [], open_now)
+    check.main()
+    assert open_now == [0] * 6
+
+
+def test_feelings_ctrl_c_while_reading_frees_the_camera(fake_camera, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings", "--wait", "1"])
+    answer(monkeypatch, [])
+    monkeypatch.setattr(check, "Eyes", StoppingEyes)
+    check.main()
+    assert len(fake_camera.made) == 2
+    assert all(camera.released for camera in fake_camera.made)
+    assert "| Spot |" not in capsys.readouterr().out
+
+
+def test_feelings_no_camera_found_exits_before_the_first_prompt(fake_camera, monkeypatch):
+    fake_camera.opened = False
+    prompts = []
+    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings"])
+    answer(monkeypatch, prompts)
+    with pytest.raises(SystemExit) as stop:
+        check.main()
+    assert stop.value.code == "no camera found"
+    assert prompts == []
+
+
+def test_default_run_does_not_ask_for_feelings(fake_camera, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "2", "--wait", "1"])
+    answer(monkeypatch, [])
+    check.main()
+    out = capsys.readouterr().out
+    assert "| Spot | Frames |" in out
+    assert "Read right" not in out
+    assert LAST_LINE not in out
+
+
+def test_feelings_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys):
+    def refuse(*args, **kwargs):
+        raise AssertionError("feelings must never save a frame or touch the network")
+
+    run_feelings(monkeypatch, [["happy"] * 3] * 6)
+    answer(monkeypatch, [])
+    with monkeypatch.context() as patch:
+        for owner, name in (
+            (socket.socket, "connect"),
+            (builtins, "open"),
+            (os, "open"),
+            (cv2, "imwrite"),
+            (cv2, "FileStorage"),
+            (cv2, "VideoWriter"),
+            (np, "save"),
+            (Path, "write_bytes"),
+            (Path, "write_text"),
+        ):
+            patch.setattr(owner, name, refuse)
+        check.main()
+    assert LAST_LINE in capsys.readouterr().out
+
+
+def faces_section():
+    text = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    return text.split("### Check the faces")[1].split("\n#")[0]
+
+
+def test_readme_faces_steps_are_laptop_only_and_enter_comes_before_the_walk():
+    text = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "### Check the faces (laptop only)" in text
+    section = faces_section()
+    assert "python check.py --feelings" in section
+    assert section.index("Press Enter") < section.index("Walk to the mark it names")
+    assert section.index("1 meter") < section.index("2 meters")
+    assert len(section.splitlines()) < 25
+
+
+@pytest.mark.parametrize("flags", [["--feelings"], []])
+def test_no_frame_outlives_its_step(fake_camera, monkeypatch, flags):
+    refs = []
+
+    class Spy:
+        def sense(self, frame):
+            refs.append(weakref.ref(frame))
+            return feeling("happy")
+
+    monkeypatch.setattr(check, "Eyes", Spy)
+    monkeypatch.setattr(sys, "argv", ["check.py", *flags, "--frames", "3", "--wait", "1"])
+    answer(monkeypatch, [])
+    check.main()
+    gc.collect()
+    assert refs
+    assert all(ref() is None for ref in refs)
