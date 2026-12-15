@@ -336,6 +336,9 @@ class BlankRoomEnv(gym.Env):
     def _distance_key(self):
         return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
 
+    def _distance_key(self):
+        return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
+
     def step(self, action):
         before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
         gap_before = self._clearance() if self.zone_k else 0.0

@@ -30,7 +30,7 @@ score("random", lambda obs: int(rng.integers(5)))
 trained = score("trained", lambda obs: int(model.predict(obs, deterministic=True)[0]), stack_of(model))
 
 fig, axes = plt.subplots(1, 4, figsize=(14, 3.8))
-for ax, (ok, hits, steps, path, goal, boxes) in zip(axes, trained[:4]):
+for ax, (ok, _, steps, path, goal, boxes) in zip(axes, trained[:4]):
     for x0, y0, x1, y1 in boxes:
         ax.add_patch(plt.Rectangle((x0, y0), x1 - x0, y1 - y0, color="gray"))
     ax.plot(*path.T, "-", color="tab:blue")
