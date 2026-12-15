@@ -3,6 +3,7 @@ Trains one brain per seed, grades each, prints PASS only if every seed passes. E
 import argparse
 import json
 import subprocess
+import sys
 from collections import deque
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
@@ -110,9 +111,23 @@ def exams_path(folder):
     return common.parent / "sim" / "runs" / "exams.jsonl"
 
 
+def lock(f, on):
+    """Byte 0 of a side lock file, so seed processes take turns writing and readers never get blocked."""
+    f.seek(0)
+    if sys.platform == "win32":
+        import msvcrt
+        msvcrt.locking(f.fileno(), msvcrt.LK_LOCK if on else msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_EX if on else fcntl.LOCK_UN)
+
+
 def log_line(path, **fields):
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), **fields}) + "\n")
+    with open(Path(path).with_name(Path(path).name + ".lock"), "a") as guard:
+        lock(guard, True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), **fields}) + "\n")
+        lock(guard, False)
 
 
 def commit_sha(folder):
