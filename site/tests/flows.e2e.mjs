@@ -1981,6 +1981,7 @@ for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
     await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await page.goto(base);
     await settled(page);
+    await page.evaluate(() => addEventListener('click', (e) => e.target.closest('a[href]') && e.preventDefault(), true));
     const tint = await page.evaluate((q) => [document.documentElement, ...document.querySelectorAll(`${q}, a, button, summary, input`)].filter((el) => getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').map((el) => el.tagName + '.' + el.className).slice(0, 4), targets);
     check(`${mode} ${w}: the tap highlight is fully transparent on html and on every link, button and toy`, tint.length === 0, JSON.stringify(tint));
     const total = await page.locator(targets).count();
