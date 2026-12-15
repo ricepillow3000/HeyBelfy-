@@ -23,6 +23,7 @@ FOV_DEG = 55.35
 EYE_GAP_M = 0.063
 FACE_PER_EYE_GAP = 2.93
 FACE_CUTOFF = 0.85
+FEEL_LIMIT = 0.7
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 FACE_MODEL = "face_detection_yunet_2023mar.onnx"
@@ -115,8 +116,9 @@ class Eyes:
         image_bgr, face = self.find(image_bgr)
         if face is None:
             return "no_face", "gone", 0.0, 0.0, 0.0
-        label = TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
-        return (label, "looking_away" if turn_of(face) > TURN_LIMIT else "facing") + where_of(face, image_bgr.shape[1])
+        turn = turn_of(face)
+        label = "neutral" if turn >= FEEL_LIMIT else TO_LABEL[FEELINGS[int(np.argmax(self.read(image_bgr, face)))]]
+        return (label, "looking_away" if turn > TURN_LIMIT else "facing") + where_of(face, image_bgr.shape[1])
 
     def see(self, image_bgr):
         """The (label, doing) pair from one look at the photo."""
