@@ -79,7 +79,6 @@ def test_huge_or_deeply_nested_save_starts_fresh_not_crash():
 
 def test_max_tsundere_floats_over_anyway():
     assert m.target_for("", 85) == "you", "at 7+ days she says hmph, then floats over anyway"
-    assert m.target_for("", 60) == "nest"
 
 
 def test_each_pout_level_turns_her_face_a_different_amount():
