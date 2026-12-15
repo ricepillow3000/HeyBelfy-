@@ -1464,6 +1464,36 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   }
 }
 
+for (const [w, h] of [[320, 640], [375, 812], [390, 844], [600, 900], [768, 1024], [1440, 900]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  for (let i = 0; i < 4; i++) {
+    await page.locator('.belfy-px').nth(i).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
+    await settled(page);
+    const count = (i) => page.evaluate((i) => {
+      const px = document.querySelectorAll('.belfy-px')[i];
+      const pad = -parseFloat(getComputedStyle(px, '::before').top);
+      const r = px.getBoundingClientRect();
+      let n = 0;
+      for (let x = r.left - pad; x <= r.right + pad; x += 2) for (let y = r.top - pad; y <= r.bottom + pad; y += 2) if (document.elementFromPoint(x, y)?.closest('.stick')) n++;
+      return n;
+    }, i);
+    const rest = await count(i);
+    const posed = await page.evaluate(() => {
+      let n = 0;
+      for (const st of document.querySelectorAll('.stick')) { st.style.animation = 'none'; st.offsetWidth; st.style.animation = ''; }
+      for (const a of document.getAnimations()) if (a.animationName === 'stick-on') { a.pause(); a.currentTime = 0; n++; }
+      return n;
+    });
+    const start = await count(i);
+    await page.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === 'stick-on') a.finish(); });
+    check(`${w}x${h} no photo sticker takes a tap meant for pixel Belfy ${i}, at rest or while it tapes on`, rest === 0 && start === 0 && posed >= 2, JSON.stringify({ rest, start, posed }));
+  }
+  await context.close();
+}
+
 for (const [w, h] of [[1440, 900], [375, 812]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();

@@ -6,7 +6,7 @@ import pytest
 
 SIM = Path(__file__).resolve().parents[2]
 PYTHON, BLENDER = str(SIM / "python"), str(SIM / "blender")
-BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type lens levels "
+BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type hide_render lens levels "
                  "material_index operation position render_levels resolution_x resolution_y rotation_euler samples smooth use "
                  "use_denoising use_nodes use_smooth view_transform").split()
 OUTSIDE_API = {
@@ -21,6 +21,7 @@ OUTSIDE_API = {
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",
+    "S310": "the fetch starts only from https urls, and every file is pinned by sha256 in textures.json",
     "S603": "every subprocess call passes a fixed list and never a shell",
     "S607": "tests start git, godot and blender by name on purpose",
 }
