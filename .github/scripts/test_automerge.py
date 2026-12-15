@@ -1,14 +1,17 @@
 import pathlib
+import re
+import subprocess
+import sys
+import textwrap
 
 WORKFLOW = pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "agent-automerge.yml"
 
 
-def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
-    import re
-    import subprocess
-    import sys
-    import textwrap
+def _gate(wf):
+    return re.search(r'GATE: "(.*)"\n', wf).group(1)
 
+
+def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
     wf = WORKFLOW.read_text(encoding="utf-8")
     script = re.search(r"<<'PY'\n(.*?)\n\s*PY\n", wf, re.S)
     assert script, "the squash step lost its message script"
@@ -41,6 +44,52 @@ def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
     assert not re.search(gate, trailer, re.I), "the gate blocks a co-authored commit"
 
 
+def test_the_gate_ends_with_the_real_browser_flows_at_the_pinned_playwright():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    gate = _gate(wf)
+    last = gate.rsplit("(cd site && ", 1)[-1]
+    assert "playwright@1.56.1" in last and last.rstrip(")").endswith("node tests/flows.e2e.mjs"), "the gate must finish with the flows test run against the pinned playwright"
+    assert "node --test tests/*.test.mjs" in gate.split("flows.e2e")[0], "the unit tests run before the flows"
+
+
+def test_every_gate_step_is_chained_with_and_so_a_failure_stops_the_run():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    gate = _gate(wf)
+    assert "||" not in gate and ";" not in gate, "a step joined by || or ; would let a failing step pass"
+    assert gate.count(" && ") >= 6, "the steps are chained with &&"
+
+
+def test_merge_looks_again_when_another_app_check_finishes():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    on = re.search(r"^on:\n(.*?)^\S", wf, re.S | re.M).group(1)
+    assert re.search(r"check_run:\s*\n\s*types: \[completed\]", on), \
+        "add a check_run completed trigger, or a PR stays green and unmerged when CodeRabbit finishes last"
+    assert "workflow_run" not in wf, "no workflow_run trigger exists, so drop its dead code path"
+    merge = wf[wf.index("  merge:"):]
+    cond = re.search(r"if: >-\n(.*?)\n    runs-on", merge, re.S).group(1)
+    assert "github.event_name == 'check_run'" in cond, "the merge job must run on a finished check"
+    assert "github.event.check_run.app.slug != 'github-actions'" in cond, \
+        "keep a guard in case GitHub Actions' own check runs ever start firing this"
+    assert "startsWith(github.event.check_run.check_suite.head_branch, 'john/')" in cond, \
+        "only john/ branches may merge themselves"
+    assert "github.event.check_run.head_sha" in merge and "github.event.check_run.check_suite.head_branch" in merge, \
+        "find the PR from the finished check's commit and branch"
+    bad = merge[merge.index('if [ -n "$bad" ]'):].split("\n", 1)[0]
+    assert '[ "$GITHUB_EVENT_NAME" = check_run ] && exit 0' in bad, \
+        "on check_run the run belongs to main, so a failed PR check must not paint main red; the PR already shows its own red gate"
+    assert '.app.slug' in merge and "completed success automerge gate github-actions" in merge, \
+        "count the gate only when GitHub Actions made it, or another app could post a fake passing gate"
+    assert '--head "$RUN_BRANCH"' not in merge and "--limit 100" in merge, \
+        "count every ready john/ PR at the commit, not only the event's branch"
+    assert 'gsub("\\\\s+"; " ")' in merge, \
+        "flatten whitespace in check names and contexts, or a name with a newline can forge a passing gate line"
+    assert "need exactly one ready john/ PR" in merge, \
+        "two PRs at one commit must not merge on a guess; require exactly one"
+    assert "actions/checkout" not in merge, "the merge job holds write access, so it never checks out PR code"
+
+
 if __name__ == "__main__":
-    test_merges_flip_a_coin_for_co_author_and_none_links_a_session()
-    print("ok: merges flip a coin for the co-author line and none links a session")
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
+            print("ok:", name.removeprefix("test_").replace("_", " "))

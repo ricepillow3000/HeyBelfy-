@@ -6,7 +6,7 @@ skills of Level 1: move, turn, stop, stay away from walls, and reach the nest (t
 She learns by trying things and getting points (this is called reinforcement learning):
 - +10 points for landing softly on the nest (close and slow)
 - a few small points for getting closer to the nest
-- -1 point for bumping a wall
+- -1 point for bumping a wall or a box
 - a tiny cost for every step, so she does not waste time
 
 ## What is in here
@@ -16,8 +16,11 @@ She learns by trying things and getting points (this is called reinforcement lea
 | `python/belfy_env.py` | The practice room as code. It has the floating rules (push, glide, slow down) and the points. |
 | `python/train.py` | Lets Belfy practice. Saves her brain to `models/belfy_ppo.zip`. |
 | `python/evaluate.py` | A test: 100 tries with random moves, then 100 tries with her trained brain. Also draws a picture of her paths. |
-| `python/tests/test_env.py` | Checks that the room follows its rules (walls, speed limit, drag, same seed gives same run). |
+| `python/tests/test_env.py` | Checks that the room follows its rules (walls, boxes, feelers, speed limit, drag, same seed gives same run). |
 | `godot/` | The same room in 3D, in the Godot game engine. You can fly Belfy yourself with the keyboard. |
+
+Level 2 (HB-58) puts 3 solid boxes in the room, and the nest is always easy to reach.
+Belfy gets 8 feelers, like whiskers, that tell her how far the nearest wall or box is in each direction.
 
 Safety rule: the speed limit (0.5 meters per second) and the walls are plain code in the room
 (`belfy_env.py` and `belfy.gd`). The learned brain can never switch them off.
@@ -60,6 +63,9 @@ want the small CPU-only one, install it first with
 4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
    The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
 
+Press **B** to let her trained brain fly her (HUD says brain: on). Hold W / A / S / D and you take over; let go and the brain flies again.
+The brain comes from `python export_brain.py` in `sim/python`: run it after `train.py`, then run `make_fixtures.py` and commit both files in `sim/godot`.
+
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
 If you change a number in one place, change it in the other too.
 
@@ -71,12 +77,21 @@ From the repo folder in PowerShell:
 ```
 $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
 ```
 
-Demos: `cheerful`, `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go).
+Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go), `brain` (her brain flies her to the nest from 5 starts and prints the steps each took).
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
+
+The Level 2 boxes and the 21 feeler numbers are checked against Python with `sim/godot/fixtures/obs_cases.json`.
+Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
+
+`gate.py` is Belfy's exam: `python gate.py dodge_boxes` trains her on 3 seeds, then grades each brain on 100 rooms she never saw.
+A lesson passes only if every seed beats its gate (how often she lands, how few bumps, how few steps); the gates live in `lessons.py`.
+It prints a table and PASS or FAIL, adds one line per seed to `sim/runs/exams.jsonl`, and logs to TensorBoard (`tensorboard --logdir sim/runs/tb`).
 
 ## What is next
 

@@ -6,8 +6,8 @@ DASHES = ("—", "–")
 
 
 def _our_words():
-    files = subprocess.run(["git", "ls-files", "*.md", "*.html"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    return [f for f in files if not f.startswith(".claude/")]
+    files = subprocess.run(["git", "ls-files", "*.md", "*.html", "*.js", "*.css"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    return [f for f in files if not f.startswith(".claude/") and not f.startswith("site/vendor/")]
 
 
 def test_no_em_dashes_in_anything_people_read():

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from '../worker.js';
 
 function fakeKV() {
@@ -24,14 +25,15 @@ const post = (body, env, { form = false, headers = {} } = {}) =>
     env,
   );
 
-test('good email is saved with use and createdAt', async () => {
+test('only the email and the day joined are saved, and any extra field a visitor sends is ignored, never stored', async () => {
   const WAITLIST = fakeKV();
-  const res = await post({ email: 'a@b.co', use: 'alarm' }, { WAITLIST });
+  const res = await post({ email: 'a@b.co', use: 'alarm', name: 'Pat', phone: '555', extra: { deep: 1 } }, { WAITLIST });
   assert.equal(res.status, 200);
   const saved = JSON.parse(WAITLIST.m.get('a@b.co'));
+  assert.deepEqual(Object.keys(saved).sort(), ['createdAt', 'email']);
   assert.equal(saved.email, 'a@b.co');
-  assert.equal(saved.use, 'alarm');
   assert.ok(!Number.isNaN(Date.parse(saved.createdAt)));
+  assert.doesNotMatch(JSON.stringify({ ...JSON.parse(WAITLIST.m.get('a@b.co')), createdAt: undefined }), /alarm|Pat|555|deep/, 'the saved email and nothing else, ignoring the random digits of the time');
 });
 
 test('bad emails get 400 JSON and nothing is saved', async () => {
@@ -88,12 +90,6 @@ test('form post saves and redirects to /?joined=1', async () => {
   assert.ok(WAITLIST.m.has('f@b.co'));
 });
 
-test('unknown use value is not stored as typed', async () => {
-  const WAITLIST = fakeKV();
-  await post({ email: 'u@b.co', use: '<script>' }, { WAITLIST });
-  assert.equal(JSON.parse(WAITLIST.m.get('u@b.co')).use, '');
-});
-
 test('non-JSON, non-form bodies get 415 JSON, not a crash', async () => {
   const WAITLIST = fakeKV();
   const url = 'https://heybelfy.test/api/waitlist';
@@ -135,6 +131,46 @@ test('bodies over 4 KB get 413 before parsing', async () => {
   assert.equal(WAITLIST.m.size, 0);
 });
 
+test('a streamed body over 4 KB with no content-length still gets 413, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const big = new TextEncoder().encode(JSON.stringify({ email: 'big@b.co', pad: 'x'.repeat(200_000) }));
+  const body = new ReadableStream({ start(c) { for (let i = 0; i < big.length; i += 8192) c.enqueue(big.slice(i, i + 8192)); c.close(); } });
+  const res = await worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' }), { WAITLIST });
+  assert.equal(res.status, 413);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('a body stream that breaks mid-read gets a 400 JSON answer, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  let sent = false;
+  const body = new ReadableStream({ pull(c) { if (sent) return c.error(new Error('connection dropped')); sent = true; c.enqueue(new TextEncoder().encode('{"email":"a@b.co"}')); } });
+  const res = await worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' }), { WAITLIST });
+  assert.equal(sent, true);
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: 'Please send an email.' });
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('every reply from the sign-up route says nosniff and never lets another site frame it', async () => {
+  const WAITLIST = fakeKV();
+  const replies = [
+    await post({ email: 'a@b.co' }, { WAITLIST }),
+    await post({ email: 'nope' }, { WAITLIST }),
+    await post({ email: 'a@b.co' }, { WAITLIST }, { form: true }),
+    await worker.fetch(new Request('https://heybelfy.test/api/waitlist'), { WAITLIST }),
+    await worker.fetch(new Request('https://heybelfy.test/nope'), { WAITLIST }),
+  ];
+  assert.deepEqual(replies.map((r) => r.status), [200, 400, 303, 405, 404]);
+  for (const r of replies) {
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', String(r.status));
+    assert.equal(r.headers.get('content-security-policy'), "frame-ancestors 'none'", String(r.status));
+  }
+});
+
+test('the worker reads the content-type header once and hands it on', () => {
+  assert.equal((readFileSync(new URL('../worker.js', import.meta.url), 'utf8').match(/headers\.get\('content-type'\)/g) || []).length, 1);
+});
+
 test('emails with < > " \' or doubled dots are rejected', async () => {
   const WAITLIST = fakeKV();
   for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', "a'b@c.co", 'a@b..co', 'a..b@c.co']) {
@@ -142,4 +178,54 @@ test('emails with < > " \' or doubled dots are rejected', async () => {
     assert.equal(res.status, 400, email);
   }
   assert.equal(WAITLIST.m.size, 0);
+});
+
+const limiter = (success) => {
+  const keys = [];
+  return { keys, limit: async ({ key }) => (keys.push(key), { success }) };
+};
+
+test('over the sign-up limit gets 429 JSON and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) });
+  assert.equal(res.status, 429);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.ok((await res.json()).error);
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('under the limit saves as before, counted per cf-connecting-ip', async () => {
+  const WAITLIST = fakeKV();
+  const SIGNUP_LIMITER = limiter(true);
+  const res = await post({ email: 'a@b.co' }, { WAITLIST, SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '9.9.9.9', 'x-real-ip': '8.8.8.8' } });
+  assert.equal(res.status, 200);
+  assert.equal(WAITLIST.m.size, 1);
+  assert.deepEqual(SIGNUP_LIMITER.keys, ['1.2.3.4']);
+});
+
+test('a plain form over the sign-up limit goes back to the page, not to raw JSON, and nothing is saved', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'f@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) }, { form: true });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/?error=busy');
+  assert.equal(WAITLIST.m.size, 0);
+});
+
+test('no limiter binding still works', async () => {
+  const WAITLIST = fakeKV();
+  const res = await post({ email: 'a@b.co' }, { WAITLIST });
+  assert.equal(res.status, 200);
+  assert.equal(WAITLIST.m.size, 1);
+});
+
+test('one phone switching IPv6 addresses in its own /64 block shares one sign-up count, other blocks and IPv4 keep their own', async () => {
+  const SIGNUP_LIMITER = limiter(true);
+  for (const ip of ['2001:db8:aa:bb::1', '2001:0DB8:00aa:bb:1:2:3:4', '2001:db8:aa:cc::1', '1.2.3.4', '::ffff:1.2.3.4']) {
+    await post({ email: 'a@b.co' }, { WAITLIST: fakeKV(), SIGNUP_LIMITER }, { headers: { 'cf-connecting-ip': ip } });
+  }
+  const [a, b, c, d, e] = SIGNUP_LIMITER.keys;
+  assert.equal(a, b, 'two addresses in the same /64 are one person');
+  assert.notEqual(a, c, 'a different /64 is someone else');
+  assert.equal(d, '1.2.3.4');
+  assert.notEqual(e, a, 'an IPv4 address written as IPv6 is not lumped with others');
 });

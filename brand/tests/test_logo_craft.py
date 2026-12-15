@@ -128,7 +128,7 @@ def test_cheeks_match_left_and_right():
 
 def _light():
     seal = [g for g in _all("g") if g.get("class") == "peek"][0]
-    shadow = [g for g in seal.iter(NS + "g") if g.get("filter") and "translate" in (g.get("transform") or "")][0]
+    shadow = [g for g in seal.iter(NS + "g") if g.get("opacity") and "translate" in (g.get("transform") or "")][0]
     dx, dy = [float(v) for v in re.findall(r"-?\d*\.?\d+", shadow.get("transform"))[:2]]
     n = math.hypot(dx, dy)
     return (-dx / n, -dy / n)
@@ -207,3 +207,13 @@ def test_no_two_colors_are_almost_the_same():
 
 def test_every_size_uses_the_same_drawing():
     assert len(_all("svg")) == 1, "keep one logo drawing and scale it, never hand-copied sizes"
+
+
+def test_no_blur_filter_anywhere():
+    text = LOGO.read_text()
+    assert "feGaussianBlur" not in text and "<filter" not in text and "filter=" not in text, "no blur or glow: John asked for flat, crisp shapes"
+
+
+def test_nothing_is_drawn_that_cannot_be_seen():
+    far = [p.get("d")[:30] for p in _all("path") if any(abs(float(n)) > 220 for n in re.findall(r"-?\d+\.?\d*", p.get("d", "")))]
+    assert not far, f"these paths reach far outside the picture, so the circle clips them away and they paint nothing visible: {far}"

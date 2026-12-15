@@ -75,7 +75,7 @@
                 </Node>
 
                 <!-- body -->
-                <Shape x="63" y="157" rotation="-0.436332" name="Body">
+                <Shape x="63" y="157" rotation="-0.436332" name="Body" id="0:75">
                     <Ellipse originX="0.5" originY="0.5" width="140" height="120" name="Path"/>
                     <Fill name="Fill">
                         <RadialGradient startX="-18" startY="-47" endX="87" endY="-47" name="Gradient">
@@ -100,20 +100,17 @@
                     </Shape>
                 </Node>
 
-                <!-- soft shadow -->
                 <Node x="4.5" y="12" opacity="0.5" name="Shadow">
                     <Shape x="122" y="178" rotation="-0.349066" name="FinShadow">
                         <Ellipse originX="0.5" originY="0.5" width="36" height="16" name="Path"/>
                         <Fill fillRule="clockwise" name="Fill">
                             <SolidColor colorValue="FF23207A" name="Color"/>
-                            <Feather strength="8" name="Feather"/>
                         </Fill>
                     </Shape>
                     <Shape x="63" y="157" rotation="-0.436332" name="BodyShadow">
                         <Ellipse originX="0.5" originY="0.5" width="140" height="120" name="Path"/>
                         <Fill fillRule="clockwise" name="Fill">
                             <SolidColor colorValue="FF23207A" name="Color"/>
-                            <Feather strength="8" name="Feather"/>
                         </Fill>
                     </Shape>
                 </Node>
@@ -139,7 +136,6 @@
                         <GradientStop colorValue="14FFFFFF" position="0.45"/>
                         <GradientStop colorValue="00FFFFFF" position="1"/>
                     </LinearGradient>
-                    <Feather strength="1.7" name="Feather"/>
                 </Fill>
             </Shape>
             <Shape x="100" y="100" name="Bounce">
@@ -169,23 +165,6 @@
                     </RadialGradient>
                 </Fill>
             </Shape>
-            <!-- inner glow: light blurred in from outside the circle -->
-            <Node opacity="0.6246" name="Glow">
-                <Shape x="100" y="100" name="GlowLow">
-                    <Ellipse originX="0.5" originY="0.5" width="290" height="290" name="Path"/>
-                    <Stroke thickness="90" name="Stroke">
-                        <SolidColor colorValue="FFCFE2FA" name="Color"/>
-                        <Feather strength="18" name="Feather"/>
-                    </Stroke>
-                </Shape>
-                <Shape x="100" y="90.5325" name="GlowHigh">
-                    <Ellipse originX="0.5" originY="0.5" width="290" height="290" name="Path"/>
-                    <Stroke thickness="90" name="Stroke">
-                        <SolidColor colorValue="FFCFE2FA" name="Color"/>
-                        <Feather strength="18" name="Feather"/>
-                    </Stroke>
-                </Shape>
-            </Node>
             <!-- the two stretched radial glows: round gradient in a squashed node -->
             <Node x="37.34" y="46.77" scaleY="0.4997" name="MintSquash">
                 <Shape x="62.66" y="106.6" name="Mint">
@@ -269,7 +248,7 @@
                 <AnimationState x="200" animationId="0:30" id="0:40"/>
             </StateMachineLayer>
 
-            <!-- every 4s she blinks -->
+            <!-- a 7s idle: a squish, an eye dart, a blink at 60 to 67% -->
             <StateMachineLayer name="Blink" id="0:9">
                 <AnyState x="400" y="-120"/>
                 <ExitState x="600" y="-120"/>
@@ -394,14 +373,29 @@
             </KeyedObject>
         </LinearAnimation>
 
-        <!-- blink: 4s loop, eyes shut at 75% (3s) -->
-        <LinearAnimation loopValue="loop" duration="240" name="Blink" id="0:31">
-            <KeyedObject objectId="0:22">
+        <!-- idle: 7s loop. squish 15 to 30%, eyes dart 36 to 50%, blink at 63% (heyclicky feel) -->
+        <LinearAnimation loopValue="loop" duration="420" name="Blink" id="0:31">
+            <KeyedObject objectId="0:75">
                 <KeyedProperty property="scaleY">
                     <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
-                    <KeyFrameDouble value="1" frame="173" interpolationType="linear"/>
-                    <KeyFrameDouble value="0.1" frame="180" interpolationType="linear"/>
-                    <KeyFrameDouble value="1" frame="187" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="63" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.96" frame="95" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="126"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="150" interpolationType="linear"/>
+                    <KeyFrameDouble value="4" frame="170" interpolationType="linear"/>
+                    <KeyFrameDouble value="-3" frame="190" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="210"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="262" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.1" frame="269" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="276"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>

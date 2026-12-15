@@ -13,6 +13,10 @@ test('the hero shows the real Peek4 logo, exactly as in brand/', () => {
   assert.ok(html.includes(logo), 'paste brand/belfy-logo.svg into index.html as is, so the page always matches the brand file');
 });
 
+test('the logo drawing has no blur filter, so Belfy has no soft glow', () => {
+  assert.doesNotMatch(logo, /feGaussianBlur|<filter|filter="/);
+});
+
 test('the old teal look and the old seal drawing are gone', () => {
   for (const old of ['#0b6b7a', '#084f5b', '#e6f6f7', '#cdeef0', '#8fd3d9', '#0b4f5c', '#c9d3d8', '#12333a']) {
     assert.ok(!(html + css).toLowerCase().includes(old), `old color ${old} still used: switch to the navy, white and pink brand colors`);
@@ -30,10 +34,9 @@ test('the headline sells a companion, not just an alarm', () => {
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('the page names every way to set her up, and says each owner picks', () => {
-  for (const word of [/comfort/i, /study buddy/i, /check-ins?/i, /alarm/i]) assert.match(text, word);
-  assert.match(text, /your own way|your way/i);
-  assert.match(text, /small nudges/i);
+test('the page names what she does: hums back, cheers you on, keeps the room company', () => {
+  for (const word of [/hums back when you say hi/i, /cheers? you on/i, /night light left on/i]) assert.match(text, word);
+  assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 
 test('cozy words only, no medical claims', () => {
