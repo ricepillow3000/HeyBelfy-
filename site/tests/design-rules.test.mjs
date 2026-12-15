@@ -70,7 +70,7 @@ test('the form shows what it is doing while it saves', () => {
 
 test('no dead css: every class a rule names is worn by an element or named by the scripts, and no rule is written twice with the same margin', () => {
   const sound = readFileSync(new URL('../sound.js', import.meta.url), 'utf8');
-  const worn = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
+  const worn = new Set([...(html + read('privacy.html') + read('terms.html')).matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
   for (const m of html.matchAll(/\sdata-pulse="([^"]*)"/g)) worn.add(m[1]);
   for (const m of (js + sound).matchAll(/['"`]([\w .-]+)['"`]/g)) for (const t of m[1].split(/[\s.]+/)) worn.add(t);
   const plain = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');

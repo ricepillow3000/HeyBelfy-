@@ -13,6 +13,14 @@ MODELS = {
         "https://huggingface.co/opencv/facial_expression_recognition/resolve/b473270576eabddaacffd08adb4bed27b3fc54e6/facial_expression_recognition_mobilefacenet_2022july.onnx",
         "4f61307602fc089ce20488a31d4e4614e3c9753a7d6c41578c854858b183e1a9",
     ),
+    "object_detection_nanodet_2022nov.onnx": (
+        "https://media.githubusercontent.com/media/opencv/opencv_zoo/510899a2a0adb8c25957915fd030d66dbd553919/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx",
+        "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186",
+    ),
+    "person_detection_mediapipe_2023mar.onnx": (
+        "https://media.githubusercontent.com/media/opencv/opencv_zoo/8e2b658d1007864a24cc2cf0e5b4288c74b32584/models/person_detection_mediapipe/person_detection_mediapipe_2023mar.onnx",
+        "47fd5599d6fa17608f03e0eb0ae230baa6e597d7e8a2c8199fe00abea55a701f",
+    ),
 }
 
 

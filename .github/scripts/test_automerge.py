@@ -1,7 +1,9 @@
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import textwrap
 
 WORKFLOW = pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "agent-automerge.yml"
@@ -44,19 +46,115 @@ def test_merges_flip_a_coin_for_co_author_and_none_links_a_session():
     assert not re.search(gate, trailer, re.I), "the gate blocks a co-authored commit"
 
 
-def test_the_gate_ends_with_the_real_browser_flows_at_the_pinned_playwright():
+def _env(wf, name):
+    return re.search(name + r': "(.*)"\n', wf).group(1)
+
+
+def _step(wf, marker):
+    start = wf.index(marker)
+    start = wf.rindex("      - ", 0, start)
+    nxt = wf.find("\n      - ", start + 1)
+    return wf[start:nxt if nxt != -1 else len(wf)]
+
+
+def test_the_gate_runs_the_website_flows_only_when_the_pr_touches_the_website():
     wf = WORKFLOW.read_text(encoding="utf-8")
-    gate = _gate(wf)
-    last = gate.rsplit("(cd site && ", 1)[-1]
-    assert "playwright@1.56.1" in last and last.rstrip(")").endswith("node tests/flows.e2e.mjs"), "the gate must finish with the flows test run against the pinned playwright"
-    assert "node --test tests/*.test.mjs" in gate.split("flows.e2e")[0], "the unit tests run before the flows"
+    gate, e2e = _gate(wf), _env(wf, "E2E")
+    assert "flows.e2e" not in gate, \
+        "the gate runs the website flows for every PR; move them to E2E and run them only when the PR touches site/"
+    assert "playwright@1.56.1" in e2e and e2e.endswith("node tests/flows.e2e.mjs"), \
+        "E2E must hold the pinned playwright and finish with the flows test run"
+    assert "node --test tests/*.test.mjs" in gate, "the site unit tests stay in the gate for every PR"
+    flows = _step(wf, "name: Website flows in a real browser")
+    assert "if: steps.paths.outputs.site == 'true'" in flows, \
+        "the flows step must only run when the paths step says site=true"
+    assert 'run: eval "$E2E"' in flows, "the flows step must run the E2E string"
+    checkout = _step(wf, "uses: actions/checkout@")
+    assert "fetch-depth: 0" in checkout, \
+        "the gate checkout needs fetch-depth: 0 so git diff can see the base branch"
+
+
+def _paths_block(wf):
+    step = _step(wf, "id: paths")
+    run = step.split("run: |\n", 1)[1]
+    return textwrap.dedent(run)
+
+
+def _run_paths(block, files, base_ref=True, moves=()):
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = pathlib.Path(tmp) / "repo"
+        repo.mkdir()
+        out = pathlib.Path(tmp) / "out"
+        out.write_text("")
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                           cwd=repo, check=True, capture_output=True)
+
+        git("init", "-q", "-b", "main")
+        for name in ("site/index.html", "sim/python/a.py"):
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (repo / name).write_text("base\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        if base_ref:
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("checkout", "-q", "-b", "pr")
+        for name in files:
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (repo / name).write_text("changed\n")
+        for src, dst in moves:
+            (repo / dst).parent.mkdir(parents=True, exist_ok=True)
+            git("mv", src, dst)
+        git("add", "-A")
+        git("commit", "-q", "-m", "pr")
+        env = {"PATH": os.environ["PATH"], "BASE": "main", "GITHUB_OUTPUT": str(out)}
+        done = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", block], cwd=repo, env=env,
+                              capture_output=True, text=True)
+        return done.returncode, out.read_text()
+
+
+def test_only_a_pr_that_touches_the_website_runs_the_browser_flows():
+    block = _paths_block(WORKFLOW.read_text(encoding="utf-8"))
+    cases = [
+        (["sim/python/a.py"], False),
+        (["site/app.js"], True),
+        ([".github/workflows/x.yml"], True),
+        (["sim/python/a.py", "site/index.html"], True),
+        (["docs/readme.md"], False),
+    ]
+    for files, want in cases:
+        code, out = _run_paths(block, files)
+        assert code == 0, f"the paths step failed for {files}"
+        assert ("site=true" in out) == want, f"{files} should give site=true: {want}, got {out!r}"
+    code, out = _run_paths(block, [], moves=[("site/index.html", "other/index.html")])
+    assert code == 0 and "site=true" in out, f"a PR that moves a file out of site/ must run the flows, got {out!r}"
+
+
+def test_the_paths_step_fails_closed_when_the_base_branch_is_missing():
+    block = _paths_block(WORKFLOW.read_text(encoding="utf-8"))
+    code, out = _run_paths(block, ["sim/python/a.py"], base_ref=False)
+    assert code != 0, "a missing base ref must fail the step, never silently skip the website flows"
+    assert "site=true" not in out
 
 
 def test_every_gate_step_is_chained_with_and_so_a_failure_stops_the_run():
     wf = WORKFLOW.read_text(encoding="utf-8")
-    gate = _gate(wf)
-    assert "||" not in gate and ";" not in gate, "a step joined by || or ; would let a failing step pass"
-    assert gate.count(" && ") >= 6, "the steps are chained with &&"
+    for name, count in (("GATE", 5), ("E2E", 3)):
+        env = _env(wf, name)
+        assert "||" not in env and ";" not in env, f"a step in {name} joined by || or ; would let a failing step pass"
+        assert env.count(" && ") >= count, f"the steps in {name} are chained with &&"
+
+
+def test_the_gate_installs_every_package_it_needs_at_the_pinned_version():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    installed = re.search(r"pip install -q ([^&]*?) &&", _gate(wf)).group(1).split()
+    reqs = WORKFLOW.parents[2] / "sim" / "python" / "requirements.txt"
+    pins = {line.strip() for line in reqs.read_text(encoding="utf-8").splitlines() if "==" in line}
+    for pkg in installed:
+        assert pkg in pins, f"{pkg} in the gate must match its pin in sim/python/requirements.txt"
+    for pkg in ("ruff==0.17.7", "vulture==2.16"):
+        assert pkg in installed, f"add {pkg} to the gate's pip install, or test_lean.py is skipped in CI"
 
 
 def test_merge_looks_again_when_another_app_check_finishes():

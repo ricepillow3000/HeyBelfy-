@@ -1,3 +1,5 @@
+import copy
+import functools
 import hashlib
 import itertools
 import json
@@ -20,6 +22,19 @@ BEDROOM_FIXTURE_HASH = "ac6014994ca0cca7f94936731d88d4d02e41c9cb3e5c26357a6666a6
 DOOR_SEEDS = [*range(200), *list(homes.EXAM)[:25], *list(homes.VALID)[:25]]
 PIECE_HEIGHTS = {"bed": 1.00, "nightstand": 0.55, "desk": 0.75, "chair": 1.29, "bookshelf": 2.02, "dresser": 0.78, "pc_tower": 0.466, "figure_shelf": 2.02}
 ITEM_HEIGHTS = {"books": 0.229, "figures": 0.24, "monitor": 0.496, "keyboard": 0.0235, "lamp": 0.50}
+
+
+@functools.cache
+def _built(seed, level):
+    return homes.make_home(seed, level)
+
+
+@functools.cache
+def _problems(seed, level, radius):
+    home = _built(seed, level)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(E, "RADIUS", radius)
+        return homes.problems(home)
 
 
 def _same(a, b):
@@ -57,7 +72,7 @@ def _two_rooms(lo=1.0, hi=1.45):
 
 def test_each_level_keeps_every_piece_of_the_level_before():
     for seed in range(20):
-        rooms = [homes.make_home(seed, level) for level in BEDROOM_LEVELS]
+        rooms = [_built(seed, level) for level in BEDROOM_LEVELS]
         for before, after in itertools.pairwise(rooms):
             added = len(after["furniture"]) - len(before["furniture"])
             assert after["furniture"][:len(before["furniture"])] == before["furniture"], seed
@@ -68,12 +83,12 @@ def test_each_level_keeps_every_piece_of_the_level_before():
 def test_every_level_has_a_clear_path_to_the_nest():
     for seed in SEEDS:
         for level in LEVELS:
-            assert homes.problems(homes.make_home(seed, level)) == [], (seed, level)
+            assert _problems(seed, level, E.RADIUS) == [], (seed, level)
 
 
 def test_pieces_use_real_sizes_and_sit_against_walls():
     for seed in SEEDS:
-        home = homes.make_home(seed, 5)
+        home = _built(seed, 5)
         pieces = _pieces(home)
         assert len(pieces) == len(SIZES)
         for name, piece in pieces.items():
@@ -93,7 +108,7 @@ def test_pieces_use_real_sizes_and_sit_against_walls():
 
 def test_level_0_is_empty_and_level_5_is_fully_furnished():
     for seed in range(10):
-        empty, full = homes.make_home(seed, 0), homes.make_home(seed, 5)
+        empty, full = _built(seed, 0), _built(seed, 5)
         assert empty["furniture"] == [] and empty["decor"] == []
         assert homes.boxes(empty).shape == (0, 4)
         assert {p["type"] for p in full["furniture"]} == set(SIZES)
@@ -163,7 +178,7 @@ def test_train_seed_stays_clear_of_exam_and_validation_at_both_ends():
 
 def test_training_rooms_never_equal_exam_or_validation_rooms():
     rng = np.random.default_rng(0)
-    exam = [homes.boxes(homes.make_home(s, 5)) for s in [*list(homes.EXAM)[:25], *list(homes.VALID)[:25]]]
+    exam = [homes.boxes(_built(s, 5)) for s in [*list(homes.EXAM)[:25], *list(homes.VALID)[:25]]]
     for _ in range(20):
         mine = homes.boxes(homes.make_home(homes.train_seed(rng), 5))
         assert not any(b.shape == mine.shape and np.allclose(b, mine) for b in exam)
@@ -186,7 +201,7 @@ def test_a_room_filled_by_one_box_is_a_problem():
 def test_decor_sits_on_the_right_piece_and_posters_miss_tall_walls():
     on = {"books": "bookshelf", "figures": "figure_shelf", "monitor": "desk", "keyboard": "desk", "lamp": "nightstand"}
     for seed in SEEDS:
-        home = homes.make_home(seed, 5)
+        home = _built(seed, 5)
         seen = {d["type"] for d in home["decor"] if "on" in d}
         assert seen == set(on), seed
         for d in home["decor"]:
@@ -217,7 +232,7 @@ def _has_a_clear_door_spot(home):
 
 def test_the_bedroom_keeps_a_door_spot_clear():
     for seed, level in itertools.product(DOOR_SEEDS, TOP_LEVELS):
-        assert _has_a_clear_door_spot(homes.make_home(seed, level)), (seed, level)
+        assert _has_a_clear_door_spot(_built(seed, level)), (seed, level)
 
 
 def test_levels_0_to_5_stay_as_they_are_now():
@@ -247,12 +262,30 @@ def test_the_flight_band_is_defined_once():
     assert (homes.HOLD_HEIGHT, homes.MARGIN, homes.SOLID_TOP) == (1.25, 0.10, 0.85)
     assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.BOTH, homes.THIRD, homes.LEVELS) == (5, 6, 7, 8, 9, 9)
     assert homes.MIN_DETOUR == 1.05
-    assert json.loads(homes.OUT.read_text(encoding="utf-8"))["hold_height"] == 1.25
+    committed = json.loads(homes.OUT.read_text(encoding="utf-8"))
+    assert committed["hold_height"] == 1.25
+    assert committed["solid_top"] == homes.SOLID_TOP
+
+
+def test_the_committed_fixture_says_which_pieces_are_solid_the_way_boxes_does():
+    for home in json.loads(homes.OUT.read_text(encoding="utf-8"))["homes"]:
+        flags = [p["solid"] for p in home["furniture"]]
+        assert all(isinstance(f, bool) for f in flags), (home["seed"], home["level"])
+        rects = [p["rect"] for p in home["furniture"] if p["solid"]]
+        built = homes.boxes(homes.make_home(home["seed"], home["level"]))[len(home["walls"]):]
+        assert _same(rects, built.tolist()), (home["seed"], home["level"])
+
+
+def test_solid_means_strictly_above_the_cut_off_with_the_tallest_item_on_top():
+    top = homes.SOLID_TOP
+    assert homes.solid({"furniture": [{"height": top}], "decor": []}) == [False]
+    assert homes.solid({"furniture": [{"height": top}], "decor": [{"on": 0, "height": 0.01}]}) == [True]
+    assert homes.solid({"furniture": [{"height": top - 0.15}], "decor": [{"on": 0, "height": 0.1}, {"on": 0, "height": 0.1}]}) == [False]
 
 
 def test_every_piece_and_every_item_on_a_piece_has_its_height():
     for seed in SEEDS:
-        home = homes.make_home(seed, 5)
+        home = _built(seed, 5)
         assert {p["type"]: p["height"] for p in home["furniture"]} == PIECE_HEIGHTS, seed
         assert {d["type"]: d["height"] for d in home["decor"] if "on" in d} == ITEM_HEIGHTS, seed
         assert not any("height" in d for d in home["decor"] if "on" not in d), seed
@@ -260,12 +293,12 @@ def test_every_piece_and_every_item_on_a_piece_has_its_height():
 
 def test_only_solid_pieces_are_boxes():
     for seed in SEEDS:
-        low, full = homes.make_home(seed, 4), homes.make_home(seed, 5)
+        low, full = _built(seed, 4), _built(seed, 5)
         in_low, in_full = ({p["type"] for p in h["furniture"] if _boxed(h, p)} for h in (low, full))
         assert in_low == {"bed", "chair", "bookshelf"}, seed
         assert in_full == {"bed", "chair", "bookshelf", "figure_shelf", "desk", "nightstand"}, seed
         for level in BEDROOM_LEVELS[1:]:
-            before, after = (homes.boxes(homes.make_home(seed, n)).tolist() for n in (level - 1, level))
+            before, after = (homes.boxes(_built(seed, n)).tolist() for n in (level - 1, level))
             assert all(b in after for b in before), (seed, level)
 
 
@@ -280,7 +313,7 @@ def test_a_keyboard_alone_never_makes_the_desk_solid():
 
 def test_the_dock_sits_where_a_real_dock_goes():
     for seed, level in itertools.product(DOOR_SEEDS, TOP_LEVELS):
-        home = homes.make_home(seed, level)
+        home = _built(seed, level)
         wall, along = _wall_and_along(home)
         long = home["size"][0] if wall in "NS" else home["size"][1]
         assert abs(along * 20 - round(along * 20)) < 1e-9 and 0.5 - 1e-9 <= along <= long - 0.5 + 1e-9, seed
@@ -300,30 +333,29 @@ def test_the_dock_picks_the_spot_closest_to_furniture_and_skips_the_door():
     assert homes._dock([{"rect": [0.0, 0.0, 4.0, 4.0]}], 400, 400, [9999, 9999, 9999, 9999]) is None
 
 
-def test_every_bedroom_is_clear_for_her_real_0_30_body(monkeypatch):
-    made = [homes.make_home(seed, level) for seed in DOOR_SEEDS for level in LEVELS]
-    monkeypatch.setattr(E, "RADIUS", 0.30)
-    bad = [(h["seed"], h["level"]) for h in made if homes.problems(h)]
+def test_every_bedroom_is_clear_for_her_real_0_30_body():
+    bad = [(seed, level) for seed in DOOR_SEEDS for level in LEVELS if _problems(seed, level, 0.30)]
     assert bad == [], (len(bad), bad[:10])
 
 
 def test_homes_do_not_change_when_her_body_grows(monkeypatch):
     seeds = [*homes.FIXTURE_SEEDS, *range(10000, 10100)]
-    small = [homes.make_home(seed, level) for seed in seeds for level in LEVELS]
+    small = [_built(seed, level) for seed in seeds for level in LEVELS]
     monkeypatch.setattr(E, "RADIUS", 0.30)
     homes._room.cache_clear()
     try:
         big = [homes.make_home(seed, level) for seed in seeds for level in LEVELS]
     finally:
         homes._room.cache_clear()
+    monkeypatch.undo()
     assert big == small
-    assert [h["seed"] for h in big if homes.problems(h)] == []
+    assert [seed for seed in seeds for level in LEVELS if _problems(seed, level, 0.30)] == []
 
 
 def test_pieces_keep_a_30_inch_walkway_or_touch():
     tucked = ({"chair", "desk"}, {"chair", "pc_tower"})
     for seed, level in itertools.product(DOOR_SEEDS, TOP_LEVELS):
-        home = homes.make_home(seed, level)
+        home = _built(seed, level)
         w, h = home["size"]
         pieces = home["furniture"]
         for i, p in enumerate(pieces):
@@ -355,7 +387,7 @@ def test_items_side_by_side_on_a_desk_do_not_add_up():
 
 def test_the_guest_room_has_only_mastered_pieces_at_level_6():
     for seed in SEEDS:
-        home = homes.make_home(seed, 6)
+        home = _built(seed, 6)
         assert home["level"] == 6 and len(home["rooms"]) == 1
         assert {p["type"] for p in home["furniture"]} == GUEST, seed
         for p in home["furniture"]:
@@ -368,12 +400,12 @@ def test_the_guest_room_has_only_mastered_pieces_at_level_6():
             if "on" in d:
                 assert d["height"] == ITEM_HEIGHTS[d["type"]]
                 assert home["furniture"][d["on"]]["type"] == {"books": "bookshelf", "lamp": "nightstand"}[d["type"]], seed
-        assert homes.make_home(seed, 5)["furniture"] != home["furniture"], seed
+        assert _built(seed, 5)["furniture"] != home["furniture"], seed
 
 
 def test_the_hallway_stub_meets_irc_r311_widths_and_hangs_off_the_bedroom_door():
     for seed in SEEDS:
-        bedroom, hall = homes.make_home(seed, 5), homes.make_home(seed, homes.HALL)
+        bedroom, hall = _built(seed, 5), _built(seed, homes.HALL)
         assert all(hall[k] == bedroom[k] for k in ("furniture", "decor", "nest")), seed
         door = [v / 100 for v in homes._room(seed, homes.BEDROOM)[1]]
         assert hall["doors"] == [door] and hall["walls"], seed
@@ -405,14 +437,14 @@ def test_every_seed_gets_a_bedroom_at_every_level():
     for seed in [*range(200), *homes.EXAM, *homes.VALID]:
         try:
             for level in LEVELS:
-                homes.make_home(seed, level)
+                _built(seed, level)
         except RuntimeError:
             stuck.append(seed)
     assert stuck == [], (len(stuck), stuck[:20])
 
 
 def _across(seed):
-    hall, both = homes.make_home(seed, homes.HALL), homes.make_home(seed, homes.BOTH)
+    hall, both = _built(seed, homes.HALL), _built(seed, homes.BOTH)
     stub, door, room = hall["rooms"][1], both["doors"][-1], both["rooms"][-1]
     i = 0 if homes._flat(door) else 1
     return hall, both, stub, door, room, i
@@ -420,7 +452,7 @@ def _across(seed):
 
 def test_the_guest_room_across_the_hallway_keeps_all_of_level_7():
     for seed in SEEDS:
-        hall, both = homes.make_home(seed, homes.HALL), homes.make_home(seed, homes.BOTH)
+        hall, both = _built(seed, homes.HALL), _built(seed, homes.BOTH)
         assert both["level"] == 8 and both["nest"] == hall["nest"], seed
         for k in ("furniture", "decor", "rooms", "walls", "doors"):
             assert both[k][:len(hall[k])] == hall[k] and len(both[k]) > len(hall[k]), (seed, k)
@@ -454,12 +486,12 @@ def _only_mastered_pieces(seed, before, after, level):
 
 def test_the_guest_across_the_hallway_has_only_mastered_pieces_turned_with_it():
     for seed in SEEDS:
-        _only_mastered_pieces(seed, homes.make_home(seed, homes.HALL), homes.make_home(seed, homes.BOTH), homes.BOTH)
+        _only_mastered_pieces(seed, _built(seed, homes.HALL), _built(seed, homes.BOTH), homes.BOTH)
 
 
 def test_the_third_bedroom_has_only_mastered_pieces_against_its_walls():
     for seed in SEEDS:
-        _only_mastered_pieces(seed, homes.make_home(seed, homes.BOTH), homes.make_home(seed, homes.THIRD), homes.THIRD)
+        _only_mastered_pieces(seed, _built(seed, homes.BOTH), _built(seed, homes.THIRD), homes.THIRD)
 
 
 def test_the_guest_door_sits_in_a_new_band_that_closes_the_rest_of_the_space():
@@ -495,7 +527,7 @@ def test_the_template_is_the_side_the_bedroom_door_is_on_as_she_leaves_the_guest
 
 def test_the_template_matches_the_side_the_bedroom_door_is_on():
     for seed in [*range(10000, 10040), *list(homes.EXAM)[:20]]:
-        home = homes.make_home(seed, homes.BOTH)
+        home = _built(seed, homes.BOTH)
         bed, guest, stub = home["doors"][0], home["doors"][-1], home["rooms"][1]
         g, b, k = ((round((r[0] + r[2]) * 50), round((r[1] + r[3]) * 50)) for r in (guest, bed, stub))
         flat = homes._flat(stub)
@@ -506,15 +538,15 @@ def test_the_template_matches_the_side_the_bedroom_door_is_on():
 
 
 def test_the_exam_always_gets_the_right_side_and_everyone_else_the_left_or_straight():
-    assert {homes.template(homes.make_home(seed, homes.BOTH)) for seed in homes.EXAM} == {"R"}
-    assert {homes.template(homes.make_home(seed, homes.BOTH)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} <= {"L", "S"}
+    assert {homes.template(_built(seed, homes.BOTH)) for seed in homes.EXAM} == {"R"}
+    assert {homes.template(_built(seed, homes.BOTH)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} <= {"L", "S"}
 
 
 def _different_clear_and_turned_both_ways(level):
     seeds = range(10000, 10200)
-    made = [homes.make_home(seed, level) for seed in seeds]
+    made = [_built(seed, level) for seed in seeds]
     assert len({json.dumps(h, sort_keys=True) for h in made}) == 200
-    assert [h["seed"] for h in made if homes.problems(h)] == []
+    assert [seed for seed in seeds if _problems(seed, level, E.RADIUS)] == []
     assert {"north" if homes._flat(homes._room(seed, level)[1]) else "east" for seed in seeds} == {"north", "east"}
 
 
@@ -528,7 +560,7 @@ def test_every_training_third_bedroom_is_different_clear_and_turned_both_ways():
 
 def _walks_around(level):
     for seed in range(10000, 10030):
-        home = homes.make_home(seed, level)
+        home = _built(seed, level)
         walk, spots = E.path_distance_map(home["nest"], homes.boxes(home), tuple(home["size"]))
         near = np.unravel_index(np.argmin(np.hypot(*(spots - home["start"]).transpose(2, 0, 1))), walk.shape)
         assert walk[near] >= 1.05 * math.dist(home["start"], home["nest"]), seed
@@ -543,7 +575,7 @@ def test_the_third_bedroom_door_matters_habitat_walking_is_at_least_1_05_times_t
 
 
 def _levels_8_and_9(seed):
-    both, nine = homes.make_home(seed, homes.BOTH), homes.make_home(seed, homes.THIRD)
+    both, nine = _built(seed, homes.BOTH), _built(seed, homes.THIRD)
     return both, nine, nine["rooms"][0][0] - both["rooms"][0][0], nine["rooms"][0][1] - both["rooms"][0][1]
 
 
@@ -624,7 +656,7 @@ def test_the_third_bedroom_template_is_the_side_the_bedroom_door_is_on_as_she_le
 
 def test_the_third_bedroom_template_matches_the_side_the_bedroom_door_is_on():
     for seed in [*range(10000, 10040), *list(homes.EXAM)[:20]]:
-        home = homes.make_home(seed, homes.THIRD)
+        home = _built(seed, homes.THIRD)
         bed, third, hallway, room = home["doors"][0], home["doors"][-1], home["rooms"][3], home["rooms"][-1]
         g, b, h, r = ((round((r[0] + r[2]) * 50), round((r[1] + r[3]) * 50)) for r in (third, bed, hallway, room))
         face = (-1 if r[0] > h[0] else 1, 0) if homes._flat(hallway) else (0, -1 if r[1] > h[1] else 1)
@@ -633,5 +665,45 @@ def test_the_third_bedroom_template_matches_the_side_the_bedroom_door_is_on():
 
 
 def test_the_exam_always_gets_the_right_side_at_the_third_bedroom_and_everyone_else_the_left():
-    assert {homes.template(homes.make_home(seed, homes.THIRD)) for seed in homes.EXAM} == {"R"}
-    assert {homes.template(homes.make_home(seed, homes.THIRD)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} == {"L"}
+    assert {homes.template(_built(seed, homes.THIRD)) for seed in homes.EXAM} == {"R"}
+    assert {homes.template(_built(seed, homes.THIRD)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} == {"L"}
+
+
+def test_problems_builds_the_floor_grid_once_per_different_home(monkeypatch):
+    homes._problems.cache_clear()
+    builds = []
+    real = E.free_grid
+    monkeypatch.setattr(E, "free_grid", lambda *a, **k: builds.append(1) or real(*a, **k))
+    home = homes.make_home(10007, homes.LEVELS)
+    margin = 0.2137
+    first = homes.problems(home, margin)
+    mark = len(builds)
+    second = homes.problems(home, margin)
+    assert len(builds) == mark and first == second == []
+    moved = copy.deepcopy(home)
+    solid = next(p for p in moved["furniture"] if p["height"] > homes.SOLID_TOP)
+    x, y = moved["start"]
+    solid["rect"] = [x - 0.3, y - 0.3, x + 0.3, y + 0.3]
+    assert any("start is not free floor" in f for f in homes.problems(moved, margin))
+    assert len(builds) == mark + 1
+    assert homes.problems(home, margin) == []
+    first.append("scribble")
+    assert homes.problems(home, margin) == []
+    monkeypatch.setattr(E, "RADIUS", 0.151)
+    homes.problems(home, margin)
+    assert len(builds) == mark + 2
+
+
+def test_problems_accepts_numpy_values_like_plain_ones():
+    homes._room.cache_clear()
+    homes._problems.cache_clear()
+    np_home = homes.make_home(np.int64(10001), 5)
+    homes._room.cache_clear()
+    plain = homes.make_home(10001, 5)
+    assert type(plain["seed"]) is int
+    assert np_home == plain
+    assert homes.problems(np_home) == homes.problems(plain)
+    arr = copy.deepcopy(plain)
+    arr["start"] = np.array(plain["start"])
+    arr["size"] = [np.float64(v) for v in plain["size"]]
+    assert homes.problems(arr) == homes.problems(plain)

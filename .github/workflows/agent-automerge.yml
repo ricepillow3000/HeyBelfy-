@@ -9,7 +9,8 @@ on:
 permissions: {}
 
 env:
-  GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 && python -m pytest -q docs/tests brand/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs) && (cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium webkit && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs)"
+  GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 ruff==0.17.7 vulture==2.16 && python -m pytest -q docs/tests brand/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs)"
+  E2E: "cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium webkit && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs"
   AFTER_MERGE: ""
 
 jobs:
@@ -36,10 +37,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Gate
         if: env.GATE != ''
         run: eval "$GATE"
+
+      - name: Does this PR touch site/ or .github/
+        id: paths
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --no-renames --name-only "origin/$BASE...HEAD")
+          if grep -qE '^(site|\.github)/' <<<"$changed"; then echo "site=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Website flows in a real browser
+        if: steps.paths.outputs.site == 'true'
+        run: eval "$E2E"
 
       - name: No Claude Code links in the commits
         run: |

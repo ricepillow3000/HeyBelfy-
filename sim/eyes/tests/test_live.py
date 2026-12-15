@@ -211,16 +211,18 @@ def test_live_only_imports_what_it_needs():
     assert imported == {"argparse", "collections", "math", "pathlib", "statistics", "sys", "time", "cv2", "eyes"}
 
 
-def test_command_line_prints_only_the_words(seeing, folder):
-    done = subprocess.run(
-        [sys.executable, "live.py", "--folder", str(folder), "--fps", "10"],
-        cwd=EYES_DIR,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
+def test_command_line_prints_only_the_words(seeing, folder, monkeypatch, capsys):
+    monkeypatch.setattr(live, "Eyes", lambda: seeing)
+    live.main(["--folder", str(folder), "--fps", "10"])
+    done = capsys.readouterr()
+    assert done.err == ""
+    assert done.out.splitlines() == ["happy facing 0 0.50", "no_face gone 0 0.00"]
+
+
+def test_the_real_entry_point_answers_help():
+    done = subprocess.run([sys.executable, "live.py", "--help"], cwd=EYES_DIR, capture_output=True, text=True, check=False)
     assert done.returncode == 0
-    assert done.stdout.splitlines() == ["happy facing 0 0.50", "no_face gone 0 0.00"]
+    assert "--folder" in done.stdout
 
 
 class Scripted:

@@ -135,6 +135,27 @@ No picture is saved and nothing leaves your PC. You can stop any time with Ctrl+
 
 The direction numbers also include the difference between your webcam's view angle and the ESP32 camera's 55.35 degrees.
 
+### Check the faces (laptop only)
+
+This asks if Belfy reads your happy, sad and plain faces right. Nothing is saved and nothing leaves your PC.
+
+1. Stay at your laptop, with the tape marks at 1 meter and 2 meters from before.
+2. In the `sim/eyes` folder, run `python check.py --feelings`.
+3. Read the step on the screen.
+4. Press Enter.
+5. Walk to the mark it names (1 meter first, later 2 meters) before the countdown ends.
+6. Make the face it asks for.
+7. Hold still until it says got it.
+8. Walk back to the laptop.
+9. Do steps 3 to 8 again until all 6 faces are done (happy, sad, plain at 1 meter, then the same at 2 meters).
+10. Copy the table that prints at the end and send it.
+
+How to read the table: each row is the face you were asked to make.
+"Read right" is how many of the pictures Belfy got right, like 25/30.
+The next four columns count what Belfy said for that row: happy, sad, neutral, or no_face (it could not find a face).
+If a sad row has a big number under neutral, Belfy mixes up a sad face with a plain one. A big number under happy is a different mix-up.
+It is one person making acted faces and nothing was tuned, so it is a check, not a score.
+
 ## For Belfy's brain
 
 The line is `<feeling> <doing> <bearing> <meters>`, for example `happy facing 20 1.25`.
@@ -284,6 +305,54 @@ Turned sad faces read as happy: 4.
 Plainly: on these photos Belfy mostly says neutral for a sad face, even straight on (3 of 39 read as sad), and often finds
 no face at all when the head is turned. The turn limit is not the main reason sad turns neutral.
 
+### Control: are small grey photos the problem?
+
+Real run on John's desktop PC, 14 Dec 2026: `python control.py CMU_FOLDER`. Measurement only: nothing in `eyes.py` was changed or tuned.
+I took the 102 London front photos from the half of the people we never used to pick any setting (neutral_front and smiling_front).
+I made them look like CMU's photos: black and white, still stored with the 3 usual color layers, then shrunk smoothly.
+The shrink makes the face box as tall as on CMU's straight photos.
+The face finder measured both medians: 52.4 pixels on 152 full size CMU straight photos (the `.bad` files and the `_2` and `_4` copies are skipped),
+and 290.3 pixels on the 102 London photos at the size the Eyes sees them (longest side 640). The scale is 52.4 / 290.3 = 0.180.
+The CMU photos are only read, never copied into the repo. The London photos come from the same cached files as `accuracy.py`.
+
+| photos | happy read as happy | neutral read as neutral | face found |
+|---|---|---|---|
+| full-size | 45/51 (88.2%) | 48/51 (94.1%) | 102/102 (100.0%) |
+| CMU-like | 41/51 (80.4%) | 49/51 (96.1%) | 102/102 (100.0%) |
+
+The full-size row matches the 91.2% front feeling number above (93 of 102).
+Plainly: happy stayed close to its full-size number (88.2% to 80.4%, 4 photos fewer) and neutral did not drop, so small grey photos are not the main reason sad reads so badly on CMU (3 of 39). So the likely reason is sad itself: it looks like the model's weak spot.
+The London Set has no sad photos, so how well sad reads at full size is still unmeasured. This control only shows that tiny grey photos are fine for happy and neutral.
+
+### Find a person when no face shows (HB-176)
+
+Two body finders, measured side by side so Belfy can find a person whose face is hidden (back turned, far away, side on).
+This only measures and picks. It does not change what Eyes says.
+
+Run it: `python fetch.py` (grabs both models), then `python body.py <data folder>`.
+`python openimages.py DATA_DIR` builds the data folder (it downloads the Open Images csv files and the 800 photos, then writes `people2.csv`). The folder holds `people2.csv` (each row is a "person" to find or an "ignore" region that is never a false find) and an `images` folder. Add `--gallery FOLDER` to save 6 blurred example photos with the boxes drawn on them. Without it nothing is written to disk.
+
+A person is "face-hidden" when the face finder sees no face inside their box. A finder "finds" a person when its box center is inside the person's box and the person's center is inside its box. A finder box that finds nobody is a false find.
+Each finder's cutoff was picked on the lower half of the photos only (best face-hidden recall with at most 0.10 false finds per photo), then scored once on the upper half.
+The face finder is the same YuNet that Eyes uses.
+The MediaPipe finder gives a face box of its own, so I use its hip and body circle points instead: the box is centered on the hip middle and reaches as far as the circle point.
+
+| finder | cutoff | face-hidden people found | all people found | false finds per photo | median ms | photos | people | face-hidden |
+|---|---|---|---|---|---|---|---|---|
+| NanoDet | 0.45 | 283/532 (53.2%) | 538/835 (64.4%) | 0.06 | 32.5 | 383 | 835 | 532 |
+| MediaPipe | 0.55 | 123/532 (23.1%) | 312/835 (37.4%) | 0.10 | 23.2 | 383 | 835 | 532 |
+
+Open Images V5 validation, CC BY 2.0 photos, split by photographer: cutoff picked on the lower half, scored on the upper half.
+
+The first run counted only boxes labeled Person; Open Images also labels people as Man, Woman, Boy or Girl, so I fixed the labels using the tuning half only and scored the other half again.
+The MediaPipe boxes were clipped to the picture after review, and both halves were re-run.
+
+The ms numbers depend on how busy the PC is. Three runs on the same photos gave NanoDet 32.5, 86.7 and 148.8 ms and MediaPipe 23.2, 69.3 and 100.4 ms, so MediaPipe was faster each time, but treat one run's ms as rough.
+
+Pick: NanoDet. On the scored half it finds 283 of 532 face-hidden people against 123 for MediaPipe, with 0.06 false finds per photo against 0.10.
+
+Will it fit the robot? Not measured on the chip yet. NanoDet is 3.8 MB as float, and OpenCV Zoo also has a smaller int8 version. Pod 13's notes list 520 KB of chip RAM plus 4 to 8 MB of PSRAM (not yet checked on John's board), and Espressif's ESP-DL tool can turn an ONNX model into int8. How fast it runs there stays unknown until it is tried on the board.
+
 ## Credits
 
 - YuNet face finder, OpenCV Zoo, MIT license.
@@ -301,3 +370,8 @@ no face at all when the head is turned. The turn limit is not the main reason sa
   Download the photos by hand and point `--vexpr` at the folder. Nothing from it is stored in this repo.
 - Turned sad faces test (`python cmu.py FOLDER`): Mitchell, T. (1997). CMU Face Images [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5JC79
   CC BY 4.0. Download the photos by hand and point `cmu.py` at the `faces` folder. Nothing from it is stored in this repo.
+- Body finders (`python body.py DATA`): NanoDet and MediaPipe person detection, OpenCV Zoo, Apache 2.0.
+  Pinned commits: [NanoDet](https://github.com/opencv/opencv_zoo/tree/510899a2a0adb8c25957915fd030d66dbd553919/models/object_detection_nanodet),
+  [MediaPipe person detection](https://github.com/opencv/opencv_zoo/tree/8e2b658d1007864a24cc2cf0e5b4288c74b32584/models/person_detection_mediapipe).
+  Their licenses are in the `licenses/` folder.
+- Open Images V5 (Kuznetsova et al. 2020), boxes CC BY 4.0, photos CC BY 2.0; the photos stay outside the repo.
