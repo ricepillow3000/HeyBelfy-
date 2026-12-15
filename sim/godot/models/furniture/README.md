@@ -31,3 +31,10 @@ Sizes (width x depth x height, meters) and where they come from:
 | `figures` | each about 0.10 tall | small figures are about 100 mm: https://www.goodsmile.com/en/product/8865 (my figures are my own designs) |
 | `poster` | 0.50 x 0.01 x 0.70 | 50x70 cm, close to A2: https://www.ikea.com/gb/en/rooms/living-room/how-to/finding-the-right-picture-frame-pubb930a400/ |
 | `rug` | 1.00 x 1.00 x 0.02 | scaled to its rect in Godot |
+| `daybed` | 1.99 x 1.05 x 0.83 | IKEA HEMNES daybed frame with 3 drawers, closed (drawer fronts face +Z, back panel on -Z): https://www.ikea.com/us/en/p/hemnes-daybed-frame-with-3-drawers-white-30349329/ |
+| `guest_bed` | 1.50 x 1.99 x 1.00 | IKEA MALM bed frame, Full, headboard on -Z: https://www.ikea.com/us/en/p/malm-bed-frame-white-s69931603/ |
+| `small_dresser` | 0.80 x 0.48 x 0.78 | IKEA MALM chest of 3 drawers, fronts face +Z: https://www.ikea.com/au/en/p/malm-chest-of-3-drawers-white-80617305/ |
+| `side_table` | 0.55 x 0.55 x 0.45 | IKEA LACK side table: https://www.ikea.com/us/en/p/lack-side-table-white-30449908/ |
+| `luggage_rack` | 0.756 x 0.381 x 0.489 | Flora Home folding luggage rack (IKEA has none): https://www.target.com/p/luggage-rack-white-flora-home/-/A-54616997 |
+| `floor_mirror` | 0.78 x 0.06 x 1.96 | IKEA HOVET mirror, mirror face on +Z, back on -Z: https://www.ikea.com/us/en/p/hovet-mirror-aluminum-40507196/ |
+| `reading_chair` | 0.68 x 0.82 x 1.00 | IKEA POANG armchair; it stands with its back to its wall, so its backrest is on -Z and its seat faces +Z, unlike the desk `chair`: https://www.ikea.com/us/en/p/poaeng-armchair-birch-veneer-knisa-black-s79305927/ |

@@ -1,9 +1,10 @@
-"""Builds the furniture kit for Belfy's decorated bedroom: 15 glb files in sim/godot/models/furniture/.
+"""Builds the furniture kit for Belfy's decorated bedroom: 22 glb files in sim/godot/models/furniture/.
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_furniture.py
 Every glb has the same rules: glTF Y is up, width is on X, depth is on Z, the back (the wall side) is toward -Z,
 and the origin is the middle of the footprint on the floor. In Blender that means the back is +Y.
-The chair is the one exception: its wall is its desk's wall, so its seat faces -Z (the desk) and its backrest is on the +Z side.
+The desk chair is an exception: its wall is its desk's wall, so its seat faces -Z (the desk) and its backrest is on the +Z side.
+The reading chair is not: it stands with its back to its wall, so its backrest is on -Z and its seat faces +Z.
 Decor that sits on a piece shares that piece's origin, so Godot places it with the host's transform:
 books sit inside the bookshelf box, figures inside the figure_shelf box, the monitor (toward the back) and the keyboard
 (toward the front) stand on the desk top at y 0.75, the lamp stands on the nightstand top at y 0.55.
@@ -43,6 +44,7 @@ BLANKET = material("Blanket", (0.93, 0.55, 0.62), 0.9)
 DARK = material("Dark", (0.13, 0.13, 0.15))
 METAL = material("Metal", (0.62, 0.63, 0.68), 0.3)
 SCREEN = material("Screen", (0.12, 0.25, 0.45), 0.2)
+MIRROR = material("Mirror", (0.72, 0.84, 0.9), 0.05)
 SHADE = material("Shade", (1.0, 0.93, 0.75), 0.9)
 SKIN = material("Skin", (1.0, 0.85, 0.74))
 EYE = material("Eye", (0.05, 0.05, 0.12), 0.2)
@@ -68,9 +70,9 @@ class Piece:
             face.material_index = self.mats.index(mat)
             face.smooth = smooth
 
-    def box(self, mat, c, s, spin=0.0):
+    def box(self, mat, c, s, spin=0.0, axis="Z"):
         verts = bmesh.ops.create_cube(self.bm, size=1.0)["verts"]
-        turn = Matrix.Rotation(spin, 3, "Z")
+        turn = Matrix.Rotation(spin, 3, axis)
         for v in verts:
             v.co = Vector(c) + turn @ Vector((v.co.x * s[0], v.co.y * s[1], v.co.z * s[2]))
         self.tag(verts, mat)
@@ -105,7 +107,7 @@ class Piece:
         bpy.context.collection.objects.link(obj)
         return obj
 
-    def solid(self, w, d, h):
+    def fit(self, w, d, h):
         return self.finish((w, d, h), (-w / 2, -d / 2, 0))
 
 
@@ -133,23 +135,92 @@ def shelf_unit(p, w, d):
         p.box(WHITE, (0, -0.005, z - 0.01), (w - 0.04, d - 0.01, 0.02))
 
 
+def bedstead(p, w, d, mattress):
+    p.box(WOOD, (0, 0.0, 0.28), (w, d, 0.14))
+    p.box(WOOD, (0, d / 2 - 0.02, 0.5), (w, 0.04, 1.0))
+    p.box(WOOD, (0, 0.02 - d / 2, 0.19), (w, 0.04, 0.38))
+    for x, y in corners(w - 0.05, d - 0.05):
+        p.box(WOOD, (x, y, 0.105), (0.05, 0.05, 0.21))
+    p.box(WHITE, (0, 0, 0.45), (*mattress, 0.20))
+    p.box(WHITE, (0, d / 2 - 0.325, 0.60), (0.60, 0.36, 0.10))
+    p.box(BLANKET, (0, -0.3, 0.57), (w - 0.11, 1.2, 0.04))
+
+
 def bed():
     p = Piece()
-    p.box(WOOD, (0, 0.0, 0.28), (1.05, 2.09, 0.14))
-    p.box(WOOD, (0, 1.025, 0.5), (1.05, 0.04, 1.0))
-    p.box(WOOD, (0, -1.025, 0.19), (1.05, 0.04, 0.38))
-    for x, y in corners(1.0, 2.04):
-        p.box(WOOD, (x, y, 0.105), (0.05, 0.05, 0.21))
-    p.box(WHITE, (0, 0, 0.45), (0.90, 2.00, 0.20))
-    p.box(WHITE, (0, 0.72, 0.60), (0.60, 0.36, 0.10))
-    p.box(BLANKET, (0, -0.3, 0.57), (0.94, 1.2, 0.04))
-    return p.solid(1.05, 2.09, 1.00)
+    bedstead(p, 1.05, 2.09, (0.90, 2.00))
+    return p.fit(1.05, 2.09, 1.00)
+
+
+def guest_bed():
+    p = Piece()
+    bedstead(p, 1.50, 1.99, (1.35, 1.89))
+    return p.fit(1.50, 1.99, 1.00)
+
+
+def daybed():
+    p = Piece()
+    chest(p, 1.99, 1.05, 0.45, 3, 1)
+    p.box(WOOD, (0, 0.505, 0.415), (1.99, 0.04, 0.83))
+    for side in (-1, 1):
+        p.box(WOOD, (side * 0.975, 0, 0.31), (0.04, 1.05, 0.62))
+        p.box(WHITE, (side * 0.7, 0.3, 0.70), (0.35, 0.25, 0.10))
+    p.box(WHITE, (0, 0, 0.55), (1.89, 0.97, 0.20))
+    return p.fit(1.99, 1.05, 0.83)
+
+
+def small_dresser():
+    p = Piece()
+    chest(p, 0.80, 0.48, 0.78, 1, 3)
+    return p.fit(0.80, 0.48, 0.78)
+
+
+def side_table():
+    p = Piece()
+    p.box(WHITE, (0, 0, 0.435), (0.55, 0.55, 0.03))
+    for x, y in corners(0.50, 0.50):
+        p.box(WHITE, (x, y, 0.21), (0.05, 0.05, 0.42))
+    return p.fit(0.55, 0.55, 0.45)
+
+
+def luggage_rack():
+    p = Piece()
+    for y in (-0.17, 0.17):
+        p.box(WOOD, (0, y, 0.4635), (0.756, 0.025, 0.025))
+        for lean in (-1, 1):
+            p.box(METAL, (0, y, 0.2325), (math.hypot(0.68, 0.44), 0.025, 0.025), spin=lean * math.atan2(0.44, 0.68), axis="Y")
+    for x in (-0.3, -0.15, 0.0, 0.15, 0.3):
+        p.box(FABRIC, (x, 0, 0.4825), (0.06, 0.381, 0.013))
+    return p.fit(0.756, 0.381, 0.489)
+
+
+def floor_mirror():
+    p = Piece()
+    for side in (-1, 1):
+        p.box(METAL, (side * 0.375, 0, 0.98), (0.03, 0.06, 1.96))
+    for z in (0.015, 1.945):
+        p.box(METAL, (0, 0, z), (0.72, 0.06, 0.03))
+    p.box(MIRROR, (0, -0.02, 0.98), (0.72, 0.01, 1.90))
+    p.box(DARK, (0, 0.02, 0.98), (0.72, 0.01, 1.90))
+    return p.fit(0.78, 0.06, 1.96)
+
+
+def reading_chair():
+    p = Piece()
+    for side in (-1, 1):
+        p.box(WOOD, (side * 0.32, 0, 0.02), (0.04, 0.82, 0.04))
+        p.box(WOOD, (side * 0.32, 0, 0.26), (0.04, 0.74, 0.04))
+        p.box(WOOD, (side * 0.32, -0.36, 0.14), (0.04, 0.04, 0.24))
+        p.box(WOOD, (side * 0.32, 0.37, 0.465), (0.04, 0.04, 0.93))
+    p.box(DARK, (0, 0, 0.36), (0.60, 0.60, 0.12))
+    p.box(DARK, (0, 0.35, 0.69), (0.60, 0.10, 0.62))
+    return p.fit(0.68, 0.82, 1.00)
 
 
 def nightstand():
     p = Piece()
     chest(p, 0.40, 0.48, 0.55, 1, 2)
-    return p.solid(0.40, 0.48, 0.55)
+    return p.fit(0.40, 0.48, 0.55)
 
 
 def desk():
@@ -157,7 +228,7 @@ def desk():
     p.box(WOOD, (0, 0, 0.735), (1.05, 0.50, 0.03))
     for x, y in corners(0.94, 0.42):
         p.box(WHITE, (x, y, 0.36), (0.04, 0.04, 0.72))
-    return p.solid(1.05, 0.50, 0.75)
+    return p.fit(1.05, 0.50, 0.75)
 
 
 def chair():
@@ -175,19 +246,19 @@ def chair():
     for side in (-1, 1):
         p.box(DARK, (side * 0.28, 0, 0.63), (0.04, 0.30, 0.03))
         p.box(DARK, (side * 0.28, 0, 0.56), (0.03, 0.03, 0.14))
-    return p.solid(0.62, 0.60, 1.29)
+    return p.fit(0.62, 0.60, 1.29)
 
 
 def bookshelf():
     p = Piece()
     shelf_unit(p, 0.80, 0.28)
-    return p.solid(0.80, 0.28, 2.02)
+    return p.fit(0.80, 0.28, 2.02)
 
 
 def dresser():
     p = Piece()
     chest(p, 1.60, 0.48, 0.78, 2, 3)
-    return p.solid(1.60, 0.48, 0.78)
+    return p.fit(1.60, 0.48, 0.78)
 
 
 def pc_tower():
@@ -197,13 +268,13 @@ def pc_tower():
     p.box(SHINE, (0, -0.2225, 0.40), (0.03, 0.005, 0.03))
     for z in (0.30, 0.25):
         p.box(DARK, (0, -0.221, z), (0.15, 0.002, 0.02))
-    return p.solid(0.23, 0.45, 0.466)
+    return p.fit(0.23, 0.45, 0.466)
 
 
 def figure_shelf():
     p = Piece()
     shelf_unit(p, 0.40, 0.28)
-    return p.solid(0.40, 0.28, 2.02)
+    return p.fit(0.40, 0.28, 2.02)
 
 
 def books():
@@ -292,7 +363,8 @@ def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
     print("rendered", scene.render.filepath)
 
 
-PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug]
+PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_shelf, books, figures, monitor, keyboard, lamp, poster, rug,
+          daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair]
 
 out_dir = ROOT / "sim" / "godot" / "models" / "furniture"
 out_dir.mkdir(parents=True, exist_ok=True)
