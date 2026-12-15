@@ -10,6 +10,8 @@ from gymnasium import spaces
 
 ROOM = 4.0  # meters, the room is a square from (0, 0) to (4, 4)
 RADIUS = 0.30
+BUMP_MIN_SPEED_CHANGE = 0.05
+"""m/s, UNCONFIRMED until the balloon log. Contacts are worked out from where she tried to go; her speed into a newly touched wall or box (along its normal) must reach this, the slowest hit her IMU can feel."""
 MAX_SPEED = 0.3
 BAR_SPEED = 0.5
 DT = 0.1  # seconds per step
@@ -28,7 +30,7 @@ V2_SLOTS = ["heading_sin", "heading_cos", "speed_ahead", "speed_left", "nest_ahe
             "happy", "sad", "neutral", "no_face", "facing", "looking_away", "waving", "gone",
             "memory_sin", "memory_cos", "since_seen", "person_sin", "person_cos", "person_closeness"]
 LOOK = {"v1": 21, "v2": len(V2_SLOTS)}
-RESERVED = set(range(15, 25)) | {28, 29, 30}
+RESERVED = set(range(16, 25)) | {28, 29, 30}
 MEMORY_SECONDS = 60.0
 EXAM_SEEDS = range(1000, 1100)
 VALIDATION_SEEDS = range(2000, 2200)
@@ -242,6 +244,7 @@ class BlankRoomEnv(gym.Env):
         self.boxes = np.zeros((0, 4))
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
+        self.bump, self.in_contact = 0.0, set()
         self.person = (0.0, 0.0, 0.0)
 
     def reset(self, seed=None, options=None):
@@ -259,6 +262,7 @@ class BlankRoomEnv(gym.Env):
         self.heading = rng.uniform(-np.pi, np.pi)
         self.vel = np.zeros(2)
         self.steps = 0
+        self.bump, self.in_contact = 0.0, set()
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.max_steps = round(MAX_STEPS * BAR_SPEED / MAX_SPEED * room_scale(self.room))
@@ -328,7 +332,9 @@ class BlankRoomEnv(gym.Env):
         forward = np.array([np.cos(self.heading), np.sin(self.heading)])
         self.vel = self.vel + forward * push * DT - DRAG * self.vel * DT
         self.vel = self._cap(self.vel)
+        moving = self.vel.copy()
         self.pos = self.pos + self.vel * DT
+        contacts = self._contacts(self.pos)
 
         wall_hit = self._push_out_of_boxes()
         for axis in (0, 1):
@@ -342,6 +348,10 @@ class BlankRoomEnv(gym.Env):
 
         after = np.linalg.norm(self.goal - self.pos)
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
+        new = contacts.keys() - self.in_contact
+        impact = max([0.0] + [-(moving @ contacts[k]) for k in new])
+        self.bump = float(bool(new) and impact >= BUMP_MIN_SPEED_CHANGE)
+        self.in_contact = set(contacts)
         self.steps += 1
         self._remember_nest()
 
@@ -381,6 +391,22 @@ class BlankRoomEnv(gym.Env):
     @staticmethod
     def _gap(box, p):
         return np.hypot(max(box[0] - p[0], 0, p[0] - box[2]), max(box[1] - p[1], 0, p[1] - box[3]))
+
+    def _contacts(self, pos):
+        """The surfaces her skin touches or overlaps at pos, each with the direction from it to her: walls 0 to 3 (left, right, bottom, top), then boxes from 4."""
+        x, y = pos
+        walls = [(x, (1, 0)), (self.room[0] - x, (-1, 0)), (y, (0, 1)), (self.room[1] - y, (0, -1))]
+        found = {i: np.array(n, dtype=float) for i, (gap, n) in enumerate(walls) if gap - RADIUS <= TOUCH}
+        for i, (x0, y0, x1, y1) in enumerate(self.boxes):
+            if self._gap((x0, y0, x1, y1), pos) - RADIUS > TOUCH:
+                continue
+            lo, hi = np.array([x0, y0]), np.array([x1, y1])
+            away = pos - np.clip(pos, lo, hi)
+            if away.any():
+                found[4 + i] = away / np.linalg.norm(away)
+            else:
+                found[4 + i] = np.array([(-1, 0), (0, -1), (1, 0), (0, 1)][int(np.argmin(np.concatenate([pos - lo, hi - pos])))], dtype=float)
+        return found
 
     def _overlaps_a_box(self):
         return any(self._gap(b, self.pos) < RADIUS - TOUCH for b in self.boxes)
@@ -456,7 +482,7 @@ class BlankRoomEnv(gym.Env):
                 length = np.hypot(ahead, left)
                 bearing = [left / length, ahead / length] if length > 1e-9 else bearing
                 ago = min(since / MEMORY_SECONDS, 1.0)
-            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), np.zeros(10), bearing, [ago], _person_slots(*self.person)])
+            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), [self.bump], np.zeros(9), bearing, [ago], _person_slots(*self.person)])
             return np.clip(obs, -1, 1).astype(np.float32)
         obs = np.concatenate([
             self.pos / self.room * 2 - 1,

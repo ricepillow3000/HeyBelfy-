@@ -4,7 +4,7 @@ extends SceneTree
 
 const TOLERANCE := 0.0001
 const HUD_BOTTOM := 0.13
-const RESERVED := [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
+const RESERVED := [16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
 const EXPECTED_CHECKS := 22
@@ -43,12 +43,12 @@ func _run() -> void:
 	var v2_cases := 0
 	var reserved_zero := true
 	for c in fixture.cases:
-		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since)
+		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since, c.get("bump", 0.0))
 		worst_v2 = maxf(worst_v2, _gap(obs, c.obs_v2))
 		reserved_zero = reserved_zero and _reserved_zero(obs)
 		v2_cases += 1
 	for c in fixture.los:
-		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since)
+		var obs := BelfyObs.compute(_v(c.pos), c.heading, _v(c.vel), _v(c.goal), c.boxes, Vector2(4, 4), "v2", _seen_at(c.memory), c.memory.since, c.get("bump", 0.0))
 		worst_v2 = maxf(worst_v2, _gap(obs, c.obs_v2))
 		reserved_zero = reserved_zero and _reserved_zero(obs)
 		v2_cases += 1

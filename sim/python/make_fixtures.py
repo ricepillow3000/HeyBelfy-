@@ -20,6 +20,8 @@ ROOM_SEEDS = [11, 23, 29, 55]
 ROOM_CASES = 8
 LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can get squeezed and the revert is tested
 SQUEEZE = ([0.35, 3.0], -1.3, [(E.FORWARD, 100)])
+BUMP_RULE = "slot 15 is 1.0 on a look when, at the spot she tried to move to this step (before any push-out), she touches or overlaps a wall or box she was not touching at her last try, and her speed into that new surface is at least bump_min_speed_change m/s; speed into a surface is her velocity along its outward normal, and only the new surfaces count"
+BUMP_CONTACTS = "a contact is named by index: walls 0 to 3 are left (x=0), right (x=room width), bottom (y=0), top (y=room depth), then boxes are 4 plus their index in the boxes list (homes.json order for homes)"
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
 
 
@@ -36,12 +38,12 @@ class _Env(E.BlankRoomEnv):
         return squeezed
 
 
-def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1", memory=None):
+def _env(pos, heading, vel, goal, boxes, room=(E.ROOM, E.ROOM), senses="v1", memory=None, bump=0.0):
     env = _Env(senses=senses)
     if memory:
         env.nest_seen_at = None if memory["pos"] is None else np.array(memory["pos"])
         env.nest_since = memory["since"]
-    env.room = np.array(room)
+    env.room, env.bump = np.array(room), bump
     env.pos, env.heading, env.vel, env.goal = np.array(pos), heading, np.array(vel), np.array(goal)
     env.boxes = np.array(boxes).reshape(-1, 4)
     return env
@@ -87,7 +89,8 @@ def _cases():
         pos, heading, vel, goal, boxes = _r(pos), float(_r(heading)), _r(vel), _r(goal), _r(boxes)
         obs = _env(pos, heading, vel, goal, boxes)._obs()
         memory = _memory(memory_rng, np.array([E.ROOM, E.ROOM]))
-        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory)._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
+        bump = float(i % 3 == 1)
+        cases.append({"pos": pos, "heading": heading, "vel": vel, "goal": goal, "boxes": boxes, "memory": memory, "bump": bump, "obs": _r(obs), "obs_v2": _r(_env(pos, heading, vel, goal, boxes, senses="v2", memory=memory, bump=bump)._obs()), "action": export_brain.pick(brain, _first_look(brain, obs)), "scores": _r(export_brain.scores(brain, _first_look(brain, obs)))})
     return cases
 
 
@@ -203,7 +206,7 @@ def _stack():
 
 def build():
     layout = room_layout()
-    return {"stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
+    return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
 
 
 if __name__ == "__main__":
