@@ -198,8 +198,8 @@ def test_decor_sits_on_the_right_piece_and_posters_miss_tall_walls():
 
 
 def test_unknown_level_is_refused():
-    for level in (-1, 8):
-        with pytest.raises(ValueError, match="0 to 7"):
+    for level in (-1, 9):
+        with pytest.raises(ValueError, match="0 to 8"):
             homes.make_home(1, level)
 
 
@@ -245,7 +245,8 @@ def _dock_area(home, wall, along):
 
 def test_the_flight_band_is_defined_once():
     assert (homes.HOLD_HEIGHT, homes.MARGIN, homes.SOLID_TOP) == (1.25, 0.10, 0.85)
-    assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.LEVELS) == (5, 6, 7, 7)
+    assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.BOTH, homes.LEVELS) == (5, 6, 7, 8, 8)
+    assert homes.MIN_DETOUR == 1.05
     assert json.loads(homes.OUT.read_text(encoding="utf-8"))["hold_height"] == 1.25
 
 
@@ -337,7 +338,7 @@ def test_pieces_keep_a_30_inch_walkway_or_touch():
 
 def test_a_home_that_always_has_problems_is_never_handed_out(monkeypatch):
     try:
-        for level in (*TOP_LEVELS, homes.HALL):
+        for level in (*TOP_LEVELS, homes.HALL, homes.BOTH):
             monkeypatch.setattr(homes, "problems", lambda home, level=level: ["sealed"] if home["level"] == level else [])
             homes._room.cache_clear()
             with pytest.raises(RuntimeError):
@@ -408,3 +409,110 @@ def test_every_seed_gets_a_bedroom_at_every_level():
         except RuntimeError:
             stuck.append(seed)
     assert stuck == [], (len(stuck), stuck[:20])
+
+
+def _across(seed):
+    hall, both = homes.make_home(seed, homes.HALL), homes.make_home(seed, homes.BOTH)
+    stub, door, room = hall["rooms"][1], both["doors"][-1], both["rooms"][-1]
+    i = 0 if homes._flat(door) else 1
+    return hall, both, stub, door, room, i
+
+
+def test_the_guest_room_across_the_hallway_keeps_all_of_level_7():
+    for seed in SEEDS:
+        hall, both = homes.make_home(seed, homes.HALL), homes.make_home(seed, homes.BOTH)
+        assert both["level"] == 8 and both["nest"] == hall["nest"], seed
+        for k in ("furniture", "decor", "rooms", "walls", "doors"):
+            assert both[k][:len(hall[k])] == hall[k] and len(both[k]) > len(hall[k]), (seed, k)
+        old = [0.0, 0.0, *hall["size"]]
+        assert all(b >= a for a, b in zip(hall["size"], both["size"])), seed
+        added = [*both["rooms"][2:], *both["walls"][len(hall["walls"]):], *both["doors"][1:], *(p["rect"] for p in both["furniture"][len(hall["furniture"]):])]
+        assert not any(homes._overlap(r, old) for r in added), seed
+
+
+def test_the_guest_across_the_hallway_has_only_mastered_pieces_turned_with_it():
+    for seed in SEEDS:
+        hall, both, _, _, room, _ = _across(seed)
+        mine = both["furniture"][len(hall["furniture"]):]
+        assert {p["type"] for p in mine} == GUEST and len(mine) == len(GUEST), seed
+        for p in mine:
+            x0, y0, x1, y1 = p["rect"]
+            assert np.allclose(sorted((x1 - x0, y1 - y0)), sorted(SIZES[p["type"]]), atol=1e-9), (seed, p["type"])
+            assert p["height"] == PIECE_HEIGHTS[p["type"]] and p["level"] == 8, (seed, p["type"])
+            edge = {"S": y0 - room[1], "N": room[3] - y1, "W": x0 - room[0], "E": room[2] - x1}[p["wall"]]
+            assert abs(edge) < 1e-9 and room[0] - 1e-9 <= x0 and x1 <= room[2] + 1e-9 and room[1] - 1e-9 <= y0 and y1 <= room[3] + 1e-9, (seed, p["type"])
+        decor = both["decor"][len(hall["decor"]):]
+        assert {d["type"] for d in decor} == {"rug", "poster", "books", "lamp"} and all(d["level"] == 8 for d in decor), seed
+        for d in decor:
+            if "on" in d:
+                assert d["height"] == ITEM_HEIGHTS[d["type"]]
+                assert both["furniture"][d["on"]] in mine
+                assert both["furniture"][d["on"]]["type"] == {"books": "bookshelf", "lamp": "nightstand"}[d["type"]], seed
+            if d["type"] == "poster":
+                x, y = d["at"]
+                edge = {"S": y - room[1], "N": room[3] - y, "W": x - room[0], "E": room[2] - x}[d["wall"]]
+                assert abs(edge) < 1e-9 and homes._inside(room, d["at"]), seed
+
+
+def test_the_guest_door_sits_in_a_new_band_that_closes_the_rest_of_the_space():
+    for seed in [*SEEDS, *range(30)]:
+        _, both, stub, door, room, i = _across(seed)
+        j = 1 - i
+        assert max(door[2] - door[0], door[3] - door[1]) >= 0.813 and abs(min(door[2] - door[0], door[3] - door[1]) - 0.1) < 1e-9, seed
+        assert not any(homes._overlap(door, wall) for wall in both["walls"]), seed
+        assert stub[i] - 1e-9 <= door[i] and door[i + 2] <= stub[i + 2] + 1e-9, seed
+        assert abs(door[j] - stub[j + 2]) < 1e-9 and abs(room[j] - door[j + 2]) < 1e-9, seed
+        assert homes._inside(room, both["start"]) and homes._inside(both["rooms"][0], both["nest"]), seed
+        covers = [[r[0] - 1e-9, r[1] - 1e-9, r[2] + 1e-9, r[3] + 1e-9] for r in (*both["rooms"], *both["doors"], *both["walls"])]
+        gx, gy = (list(axis) for axis in E._axes(tuple(both["size"])))
+        assert all(any(homes._inside(r, (x, y)) for r in covers) for x in gx for y in gy), seed
+
+
+def _hallway_home(bedroom_door, guest_door, east):
+    if east:
+        return {"rooms": [[0.0, 0.0, 3.0, 3.0], [3.1, 0.5, 4.05, 2.5], [4.15, 0.0, 7.0, 3.0]], "doors": [bedroom_door, guest_door]}
+    return {"rooms": [[0.0, 0.0, 3.0, 3.0], [0.5, 3.1, 2.5, 4.05], [0.0, 4.15, 3.0, 7.0]], "doors": [bedroom_door, guest_door]}
+
+
+def test_the_template_is_the_side_the_bedroom_door_is_on_as_she_leaves_the_guest_door():
+    north_door = [1.0, 3.0, 1.9, 3.1]
+    assert homes.template(_hallway_home(north_door, [0.6, 4.05, 1.5, 4.15], False)) == "L"
+    assert homes.template(_hallway_home(north_door, [1.5, 4.05, 2.4, 4.15], False)) == "R"
+    assert homes.template(_hallway_home(north_door, [1.0, 4.05, 1.9, 4.15], False)) == "S"
+    east_door = [3.0, 1.0, 3.1, 1.9]
+    assert homes.template(_hallway_home(east_door, [4.05, 0.6, 4.15, 1.5], True)) == "R"
+    assert homes.template(_hallway_home(east_door, [4.05, 1.5, 4.15, 2.4], True)) == "L"
+    assert homes.template(_hallway_home(east_door, [4.05, 1.0, 4.15, 1.9], True)) == "S"
+
+
+def test_the_template_matches_the_side_the_bedroom_door_is_on():
+    for seed in [*range(10000, 10040), *list(homes.EXAM)[:20]]:
+        home = homes.make_home(seed, homes.BOTH)
+        bed, guest, stub = home["doors"][0], home["doors"][-1], home["rooms"][1]
+        g, b, k = ((round((r[0] + r[2]) * 50), round((r[1] + r[3]) * 50)) for r in (guest, bed, stub))
+        flat = homes._flat(stub)
+        face = (0, 1 if k[1] > g[1] else -1) if flat else (1 if k[0] > g[0] else -1, 0)
+        off = (b[0] - g[0], 0) if flat else (0, b[1] - g[1])
+        cross = face[0] * off[1] - face[1] * off[0]
+        assert homes.template(home) == ("R" if cross < 0 else "L" if cross > 0 else "S"), seed
+
+
+def test_the_exam_always_gets_the_right_side_and_everyone_else_the_left_or_straight():
+    assert {homes.template(homes.make_home(seed, homes.BOTH)) for seed in homes.EXAM} == {"R"}
+    assert {homes.template(homes.make_home(seed, homes.BOTH)) for seed in [*range(200), *homes.VALID, *range(10000, 10200)]} <= {"L", "S"}
+
+
+def test_every_training_guest_across_the_hallway_is_different_clear_and_turned_both_ways():
+    seeds = range(10000, 10200)
+    made = [homes.make_home(seed, homes.BOTH) for seed in seeds]
+    assert len({json.dumps(h, sort_keys=True) for h in made}) == 200
+    assert [h["seed"] for h in made if homes.problems(h)] == []
+    assert {"north" if homes._flat(homes._room(seed, homes.BOTH)[1]) else "east" for seed in seeds} == {"north", "east"}
+
+
+def test_the_door_matters_habitat_walking_is_at_least_1_05_times_the_straight_line():
+    for seed in range(10000, 10030):
+        home = homes.make_home(seed, homes.BOTH)
+        walk, spots = E.path_distance_map(home["nest"], homes.boxes(home), tuple(home["size"]))
+        near = np.unravel_index(np.argmin(np.hypot(*(spots - home["start"]).transpose(2, 0, 1))), walk.shape)
+        assert walk[near] >= 1.05 * math.dist(home["start"], home["nest"]), seed
