@@ -22,6 +22,8 @@ LAYOUT_SEED = 4  # a layout with a tight spot (a box near a wall), so Belfy can 
 SQUEEZE = ([0.35, 3.0], -1.3, [(E.FORWARD, 100)])
 BUMP_RULE = "slot 15 is 1.0 on a look when, at the spot she tried to move to this step (before any push-out), she touches or overlaps a wall or box she was not touching at her last try, and her speed into that new surface is at least bump_min_speed_change m/s; speed into a surface is her velocity along its outward normal, and only the new surfaces count"
 BUMP_CONTACTS = "a contact is named by index: walls 0 to 3 are left (x=0), right (x=room width), bottom (y=0), top (y=room depth), then boxes are 4 plus their index in the boxes list (homes.json order for homes)"
+STUCK_RULE = "slot 16: each look, her stuck count goes up by 1 when her net move (straight distance) from where she was stuck_window looks ago, or from the trip start before that many looks, is under stuck_move m; otherwise it goes back to 0; it is 0 at the start; slot 16 reads stuck_table[min(count, stuck_looks + 1)]"
+STUCK_ACTIONS = [E.IDLE] * 30 + [E.FORWARD, E.BACK] * 15 + [E.FORWARD] * 25 + [E.LEFT, E.RIGHT] * 5
 ROLLOUT_STEPS = [(E.FORWARD, 50), (E.LEFT, 4), (E.FORWARD, 40), (E.RIGHT, 8), (E.BACK, 10), (E.FORWARD, 30)]
 
 
@@ -204,9 +206,22 @@ def _stack():
             "picks": [export_brain.pick(brain, np.array(i)) for i in _r(inputs)]}
 
 
+def _stuck_trip():
+    """A trip that hovers, dithers, flies off and twitches: Godot's slot 16 must follow the same count."""
+    start = {"pos": [2.0, 2.0], "heading": 0.7, "vel": [0.0, 0.0], "goal": [0.5, 0.5]}
+    env = _env(start["pos"], start["heading"], start["vel"], start["goal"], [], senses="v2")
+    env.steps = 0
+    pos, stuck = [], []
+    for a in STUCK_ACTIONS:
+        obs = env.step(a)[0]
+        pos.append(_r(env.pos))
+        stuck.append(float(_r(obs[16])))
+    return {**start, "actions": STUCK_ACTIONS, "pos": pos, "stuck": stuck}
+
+
 def build():
     layout = room_layout()
-    return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
+    return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stuck_window": E.STUCK_WINDOW, "stuck_move": E.STUCK_MOVE, "stuck_looks": E.STUCK_LOOKS, "stuck_rule": STUCK_RULE, "stuck_table": [min(n / E.STUCK_LOOKS, 1.0) for n in range(E.STUCK_LOOKS + 2)], "stuck_trip": _stuck_trip(), "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
 
 
 if __name__ == "__main__":

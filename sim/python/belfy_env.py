@@ -10,6 +10,10 @@ from gymnasium import spaces
 
 ROOM = 4.0  # meters, the room is a square from (0, 0) to (4, 4)
 RADIUS = 0.30
+STUCK_WINDOW = 20
+STUCK_MOVE = 0.08
+STUCK_LOOKS = 50
+"""UNCONFIRMED until the balloon log (Pod 13 HB-201). Each look her stuck count goes up by 1 when her net move from STUCK_WINDOW looks ago (the trip start before that) is under STUCK_MOVE m, else back to 0; slot 16 reads min(count / STUCK_LOOKS, 1)."""
 BUMP_MIN_SPEED_CHANGE = 0.05
 """m/s, UNCONFIRMED until the balloon log. Contacts are worked out from where she tried to go; her speed into a newly touched wall or box (along its normal) must reach this, the slowest hit her IMU can feel."""
 MAX_SPEED = 0.3
@@ -26,11 +30,11 @@ BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
 V2_SLOTS = ["heading_sin", "heading_cos", "speed_ahead", "speed_left", "nest_ahead", "nest_left", "nest_distance",
-            *[f"feeler_{k}" for k in range(8)], "bump", "battery_drain",
+            *[f"feeler_{k}" for k in range(8)], "bump", "stuck",
             "happy", "sad", "neutral", "no_face", "facing", "looking_away", "waving", "gone",
             "memory_sin", "memory_cos", "since_seen", "person_sin", "person_cos", "person_closeness"]
 LOOK = {"v1": 21, "v2": len(V2_SLOTS)}
-RESERVED = set(range(16, 25)) | {28, 29, 30}
+RESERVED = set(range(17, 25)) | {28, 29, 30}
 MEMORY_SECONDS = 60.0
 EXAM_SEEDS = range(1000, 1100)
 VALIDATION_SEEDS = range(2000, 2200)
@@ -220,6 +224,10 @@ def _blocked(pos, goal, boxes):
     return bool(((near <= far) & (far >= 0) & (near <= 1)).any())
 
 
+def next_stuck(count, moved):
+    return count + 1 if moved < STUCK_MOVE else 0
+
+
 def _person_slots(sin, cos, meters):
     """Person bearing and closeness; all zeros means gone, and gone is closeness 0, not 1."""
     if not (sin or cos):
@@ -252,6 +260,7 @@ class BlankRoomEnv(gym.Env):
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.bump, self.in_contact = 0.0, set()
+        self.stuck, self._trail = 0, []
         self.person = (0.0, 0.0, 0.0)
 
     def reset(self, seed=None, options=None):
@@ -270,6 +279,7 @@ class BlankRoomEnv(gym.Env):
         self.vel = np.zeros(2)
         self.steps = 0
         self.bump, self.in_contact = 0.0, set()
+        self.stuck, self._trail = 0, [self.pos.copy()]
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.max_steps = round(MAX_STEPS * BAR_SPEED / MAX_SPEED * room_scale(self.room))
@@ -352,6 +362,8 @@ class BlankRoomEnv(gym.Env):
 
         if self._overlaps_a_box():  # squeezed between a box and something else: stay put
             self.pos, self.vel, wall_hit = prev, np.zeros(2), True
+        self._trail = (self._trail or [prev])[-STUCK_WINDOW:] + [self.pos.copy()]
+        self.stuck = next_stuck(self.stuck, np.linalg.norm(self.pos - self._trail[0]))
 
         after = np.linalg.norm(self.goal - self.pos)
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
@@ -490,7 +502,7 @@ class BlankRoomEnv(gym.Env):
                 length = np.hypot(ahead, left)
                 bearing = [left / length, ahead / length] if length > 1e-9 else bearing
                 ago = min(since / MEMORY_SECONDS, 1.0)
-            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), [self.bump], np.zeros(9), bearing, [ago], _person_slots(*self.person)])
+            obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), [self.bump, min(self.stuck / STUCK_LOOKS, 1.0)], np.zeros(8), bearing, [ago], _person_slots(*self.person)])
             return np.clip(obs, -1, 1).astype(np.float32)
         obs = np.concatenate([
             self.pos / self.room * 2 - 1,

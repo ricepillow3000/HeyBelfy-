@@ -47,7 +47,7 @@ def test_v2_forgets_where_she_is_and_how_big_the_room_is():
 
 
 def test_reserved_slots_are_exactly_zero_over_500_random_steps():
-    assert RESERVED == set(range(16, 25)) | {28, 29, 30}
+    assert RESERVED == set(range(17, 25)) | {28, 29, 30}
     env = BlankRoomEnv(n_boxes=3, senses="v2")
     obs, _ = env.reset(seed=1)
     env.action_space.seed(1)
