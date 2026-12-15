@@ -5,13 +5,7 @@ import subprocess
 from collections import deque
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.collections import LineCollection
-from matplotlib.patches import Circle, Rectangle
 
 import gate
 import homes
@@ -53,6 +47,13 @@ def fly(pick, level, seed, stack=1):
 
 
 def draw(trips, title):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from matplotlib.patches import Circle, Rectangle
+
     if not 1 <= len(trips) <= 3:
         raise ValueError(f"draw 1 to 3 trips, got {len(trips)}")
     fig, axes = plt.subplots(1, len(trips), figsize=(5.5 * len(trips), 5.5), squeeze=False)

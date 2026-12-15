@@ -6,8 +6,6 @@ from types import ModuleType, SimpleNamespace
 import numpy as np
 import pytest
 
-pytest.importorskip("matplotlib")
-
 import gate
 import homes
 import snapshot
@@ -30,6 +28,7 @@ def distance_to(rect, p):
 
 
 def test_a_trip_that_bumps_shows_a_red_dot_where_it_bumped():
+    pytest.importorskip("matplotlib")
     trip = snapshot.fly(lambda obs: FORWARD, level=5, seed=2000)
     assert trip["hits"] >= 1
     dots = hit_dots(snapshot.draw([trip], "t"))
@@ -42,12 +41,14 @@ def test_a_trip_that_bumps_shows_a_red_dot_where_it_bumped():
 
 
 def test_a_clean_trip_shows_no_red_dot():
+    pytest.importorskip("matplotlib")
     trip = snapshot.fly(lambda obs: IDLE, level=5, seed=2000)
     assert trip["hits"] == 0
     assert len(hit_dots(snapshot.draw([trip], "t")).get_offsets()) == 0
 
 
 def test_solid_and_visual_pieces_are_drawn_apart():
+    pytest.importorskip("matplotlib")
     trip = snapshot.fly(lambda obs: IDLE, level=5, seed=2000)
     home = trip["home"]
     ax = snapshot.draw([trip], "t").axes[0]
@@ -95,6 +96,7 @@ def test_a_trip_sees_what_gate_run_episode_shows_her():
 
 @pytest.mark.parametrize("bumps, said", [(1, "1 bump,"), (2, "2 bumps,")])
 def test_the_title_counts_bumps_in_plain_english(bumps, said):
+    pytest.importorskip("matplotlib")
     trip = snapshot.fly(lambda obs: IDLE, level=5, seed=2000)
     title = snapshot.draw([dict(trip, hits=bumps)], "t").axes[0].get_title()
     assert said in title
@@ -141,6 +143,7 @@ def test_a_brain_with_old_21_sense_input_is_refused_plainly(monkeypatch):
 
 
 def test_main_flies_with_the_whole_stack_and_saves_the_picture(tmp_path, monkeypatch):
+    pytest.importorskip("matplotlib")
     shapes = []
 
     def predict(obs, deterministic):
