@@ -4,7 +4,7 @@ extends Node3D
 # moves the nest when Belfy lands on it gently, and runs her pout meter and moods.
 
 const GOAL_RADIUS := 0.25
-const GENTLE_SPEED := 0.2
+const GENTLE_SPEED := 0.12
 const NEST_MARGIN := 0.5
 const BOX_CLEARANCE := 0.4 # the nest stays this far from every box
 const BOX_HEIGHT := 0.5
@@ -43,6 +43,8 @@ var brain := BelfyBrain.new()
 var brain_ok := false # the brain file loaded
 var brain_on := false # key B: her trained brain flies her (WASD still takes over)
 var brain_frames := 0 # physics frames since the brain was switched on
+var nest_seen_at = null
+var nest_since := 0.0
 var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
 
 
@@ -87,7 +89,12 @@ func _physics_process(_dt: float) -> void:
 		_new_goal()
 	if brain_on:
 		if brain_frames % roundi(BRAIN_DT * Engine.physics_ticks_per_second) == 0: # a new pick every 0.1 s, counted in physics frames
-			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room)
+			if BelfyObs.sees_nest(belfy.pos, _goal_pos(), belfy.boxes):
+				nest_seen_at = _goal_pos()
+				nest_since = 0.0
+			elif nest_seen_at != null:
+				nest_since += BRAIN_DT
+			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room, brain.senses, nest_seen_at, nest_since)
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
@@ -115,6 +122,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			brain_on = not brain_on and brain_ok
 			brain_frames = 0
 			brain.reset()
+			nest_seen_at = null
 			belfy.brain_on = brain_on
 		KEY_H: # say hi
 			var after := BelfyMood.say_hi(state.pout, state.forgive, _days_away())
@@ -228,6 +236,7 @@ func _goal_pos() -> Vector2:
 
 func _new_goal() -> void:
 	brain.reset() # a new nest is a new trip, so her brain forgets the last one
+	nest_seen_at = null
 	var far := Vector2(room_size, room_depth) - Vector2(NEST_MARGIN, NEST_MARGIN)
 	for i in MAX_NEST_TRIES:
 		var spot := Vector2(randf_range(NEST_MARGIN, far.x), randf_range(NEST_MARGIN, far.y))

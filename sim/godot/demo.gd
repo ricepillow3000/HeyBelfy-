@@ -19,7 +19,7 @@ const DEMOS := {
 }
 const BRAIN_NEST := Vector2(3.2, 2.0)
 const BRAIN_STARTS := [[Vector2(0.5, 0.6), 0.0], [Vector2(3.4, 3.4), PI], [Vector2(1.0, 3.4), -PI / 2], [Vector2(3.5, 0.5), 2.0], [Vector2(1.8, 2.2), 0.0]] # [spot, heading], all clear of the boxes
-const MAX_BRAIN_STEPS := 400 # the same limit as Python's MAX_STEPS
+const MAX_BRAIN_STEPS := 667
 const MID_FLIGHT_STEP := 15
 
 var demo_name := ""

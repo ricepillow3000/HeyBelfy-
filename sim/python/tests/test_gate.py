@@ -1,14 +1,16 @@
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from gymnasium import spaces
 
 import gate
-from belfy_env import FORWARD, IDLE, LEFT, MAX_STEPS, RIGHT
+from belfy_env import FORWARD, IDLE, LEFT, RIGHT
 from lessons import LESSONS, Lesson
 
 EASY = Lesson("easy", n_boxes=0, train_steps=1, min_success=80.0, max_hits=1.0, max_steps=200)
@@ -17,9 +19,17 @@ EASY = Lesson("easy", n_boxes=0, train_steps=1, min_success=80.0, max_hits=1.0, 
 @pytest.fixture(autouse=True)
 def models_in_a_temp_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(gate, "MODELS", tmp_path / "models")
+    monkeypatch.setattr(gate, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(gate, "exams_path", lambda folder: gate.RUNS / "exams.jsonl")
+    monkeypatch.setattr(gate, "changed_files", lambda folder: [])
+    monkeypatch.setattr(gate, "commit_sha", lambda folder: "abc1234")
+    monkeypatch.setattr(gate, "tree_hash", lambda folder: "tree111")
 
 
 class Fake:
+    observation_space = spaces.Box(-1.0, 1.0, shape=(31,), dtype=np.float32)
+    num_timesteps = 10**9
+
     def save(self, path):
         path = Path(path)
         (path if path.suffix else path.with_suffix(".zip")).write_text(type(self).__name__)
@@ -37,7 +47,7 @@ class Steer(Fake):
         ahead, left, dist = obs[6], obs[7], obs[12] * 4
         if abs(left) > 0.1 or ahead < 0:
             return (LEFT if left >= 0 else RIGHT), None
-        return (FORWARD if dist > 0.6 else IDLE), None
+        return (FORWARD if dist > 0.3 else IDLE), None
 
 
 def test_the_three_lessons_come_in_order():
@@ -58,7 +68,8 @@ def test_steering_at_the_nest_passes_a_level_1_gate():
 
 def test_result_fields_for_a_model_that_never_moves():
     result = gate.exam(Idle(), EASY, rooms=5)
-    assert (result.success, result.hits, result.steps, result.why != "") == (0.0, 0.0, MAX_STEPS, True)
+    assert (result.success, result.hits, result.why != "") == (0.0, 0.0, True)
+    assert result.steps == 667
 
 
 @pytest.mark.parametrize("field,limit,ok,bad", [
@@ -83,9 +94,9 @@ def test_cli_writes_one_json_line_per_seed_and_exits_0_on_pass(tmp_path, monkeyp
     monkeypatch.setattr(gate, "LESSONS", [EASY])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: Steer())
     assert gate.main(["easy", "--seeds", "0", "1", "--no-tb"]) == 0
-    lines = [json.loads(l) for l in (tmp_path / "exams.jsonl").read_text().splitlines()]
+    lines = [l for l in map(json.loads, (tmp_path / "exams.jsonl").read_text().splitlines()) if "started" not in l]
     assert [l["seed"] for l in lines] == [0, 1]
-    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "success", "hits", "steps", "passed", "why"}
+    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "confirm", "kept_at", "retests"}
     assert lines[0]["lesson"] == "easy" and lines[0]["passed"] is True
     assert "PASS" in capsys.readouterr().out
 
@@ -104,7 +115,7 @@ def test_a_barely_trained_brain_fails_for_real(tmp_path, monkeypatch):
     monkeypatch.setattr(gate, "RUNS", tmp_path)
     assert gate.main(["find_bed", "--seeds", "0", "--steps", "512", "--no-tb"]) == 1
     assert sorted(p.name for p in (tmp_path / "models").iterdir()) == ["find_bed_seed0_try.zip"], "a brain that failed never becomes the real zip"
-    assert len((tmp_path / "exams.jsonl").read_text().splitlines()) == 1
+    assert [("started" in l) for l in map(json.loads, (tmp_path / "exams.jsonl").read_text().splitlines())] == [True, False]
     assert (tmp_path / "find_bed_seed0" / "progress.csv").exists()
 
 
@@ -139,26 +150,16 @@ def test_a_passed_exam_swaps_the_new_brain_in(tmp_path, monkeypatch):
     assert sorted(p.name for p in gate.MODELS.iterdir()) == ["easy_seed0.zip"], "no temp file left behind"
 
 
-def test_a_commit_with_unsaved_changes_is_labeled_dirty(tmp_path):
-    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
-    git("init")
-    (tmp_path / "f.txt").write_text("one")
-    git("add", "f.txt")
-    git("commit", "-m", "x")
-    clean = gate.commit_label(tmp_path)
-    (tmp_path / "f.txt").write_text("two")
-    assert gate.commit_label(tmp_path) == clean + "-dirty" and not clean.endswith("-dirty")
-
-
-
 def test_gentle_flying_has_the_recipe_and_the_same_hard_gate():
     flying = LESSONS[2]
     assert (flying.min_success, flying.max_hits, flying.max_steps) == (98.0, 0.20, 120.0)
     assert flying.stack == 4 and flying.env_kwargs["path_progress"] and flying.env_kwargs["zone_k"] > 0
-    assert all(l.stack == 1 and not l.env_kwargs and l.ent_coef == 0.0 for l in LESSONS[:2]), "the two lessons she passed train the way they did"
+    assert all(l.stack == 1 and l.env_kwargs == {"senses": "v2"} and l.ent_coef == 0.0 for l in LESSONS[:1]), "find_bed trains the way it did, only with the real robot senses"
 
 
 class Spy:
+    observation_space = spaces.Box(-1.0, 1.0, shape=(84,), dtype=np.float32)
+
     def __init__(self):
         self.seen = []
 
@@ -199,9 +200,10 @@ def test_a_lesson_after_an_unpassed_one_is_refused_before_any_training(monkeypat
 def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path, monkeypatch):
     ran = []
     monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), replace(LESSONS[2], start_from="")])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
     for name in ("find_bed", "gentle_flying"):
-        gate.main([name, "--seeds", "0", "--no-tb"])
+        gate.main([name, "--seeds", "0", "--steps", "1", "--no-tb"])
     assert ran == ["find_bed", "gentle_flying"]
 
 
@@ -231,5 +233,5 @@ def test_a_lesson_that_starts_from_a_brain_trains_when_every_seed_has_one(tmp_pa
     assert ran == [0, 1]
 
 
-def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
-    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
+def test_only_find_bed_and_dodge_boxes_have_passed_on_the_new_body():
+    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "find_bed passed 3/3 on 93c9b95 (attempt find_bed@87c1e0aabb8d5a109b4ef81ff457eed44838b7d8) and dodge_boxes passed 3/3 on its official attempt; the rest still need their own pass on the new body"

@@ -117,6 +117,7 @@ def test_level_0_is_empty_and_level_5_is_fully_furnished():
         assert not any(np.allclose(row, d["rect"]) for row in homes.boxes(full) for d in full["decor"] if "rect" in d)
 
 
+@pytest.mark.usefixtures("old_body")
 def test_a_narrow_door_is_a_problem_and_the_margin_matters():
     home = _two_rooms()
     assert any("door" in p for p in homes.problems(home, margin=0.2))
