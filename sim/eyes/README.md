@@ -324,6 +324,35 @@ The full-size row matches the 91.2% front feeling number above (93 of 102).
 Plainly: happy stayed close to its full-size number (88.2% to 80.4%, 4 photos fewer) and neutral did not drop, so small grey photos are not the main reason sad reads so badly on CMU (3 of 39). So the likely reason is sad itself: it looks like the model's weak spot.
 The London Set has no sad photos, so how well sad reads at full size is still unmeasured. This control only shows that tiny grey photos are fine for happy and neutral.
 
+### Find a person when no face shows (HB-176)
+
+Two body finders, measured side by side so Belfy can find a person whose face is hidden (back turned, far away, side on).
+This only measures and picks. It does not change what Eyes says.
+
+Run it: `python fetch.py` (grabs both models), then `python body.py <data folder>`.
+`python openimages.py DATA_DIR` builds the data folder (it downloads the Open Images csv files and the 800 photos, then writes `people2.csv`). The folder holds `people2.csv` (each row is a "person" to find or an "ignore" region that is never a false find) and an `images` folder. Add `--gallery FOLDER` to save 6 blurred example photos with the boxes drawn on them. Without it nothing is written to disk.
+
+A person is "face-hidden" when the face finder sees no face inside their box. A finder "finds" a person when its box center is inside the person's box and the person's center is inside its box. A finder box that finds nobody is a false find.
+Each finder's cutoff was picked on the lower half of the photos only (best face-hidden recall with at most 0.10 false finds per photo), then scored once on the upper half.
+The face finder is the same YuNet that Eyes uses.
+The MediaPipe finder gives a face box of its own, so I use its hip and body circle points instead: the box is centered on the hip middle and reaches as far as the circle point.
+
+| finder | cutoff | face-hidden people found | all people found | false finds per photo | median ms | photos | people | face-hidden |
+|---|---|---|---|---|---|---|---|---|
+| NanoDet | 0.45 | 283/532 (53.2%) | 538/835 (64.4%) | 0.06 | 32.5 | 383 | 835 | 532 |
+| MediaPipe | 0.55 | 123/532 (23.1%) | 312/835 (37.4%) | 0.10 | 23.2 | 383 | 835 | 532 |
+
+Open Images V5 validation, CC BY 2.0 photos, split by photographer: cutoff picked on the lower half, scored on the upper half.
+
+The first run counted only boxes labeled Person; Open Images also labels people as Man, Woman, Boy or Girl, so I fixed the labels using the tuning half only and scored the other half again.
+The MediaPipe boxes were clipped to the picture after review, and both halves were re-run.
+
+The ms numbers depend on how busy the PC is. Three runs on the same photos gave NanoDet 32.5, 86.7 and 148.8 ms and MediaPipe 23.2, 69.3 and 100.4 ms, so MediaPipe was faster each time, but treat one run's ms as rough.
+
+Pick: NanoDet. On the scored half it finds 283 of 532 face-hidden people against 123 for MediaPipe, with 0.06 false finds per photo against 0.10.
+
+Will it fit the robot? Not measured on the chip yet. NanoDet is 3.8 MB as float, and OpenCV Zoo also has a smaller int8 version. Pod 13's notes list 520 KB of chip RAM plus 4 to 8 MB of PSRAM (not yet checked on John's board), and Espressif's ESP-DL tool can turn an ONNX model into int8. How fast it runs there stays unknown until it is tried on the board.
+
 ## Credits
 
 - YuNet face finder, OpenCV Zoo, MIT license.
@@ -341,3 +370,8 @@ The London Set has no sad photos, so how well sad reads at full size is still un
   Download the photos by hand and point `--vexpr` at the folder. Nothing from it is stored in this repo.
 - Turned sad faces test (`python cmu.py FOLDER`): Mitchell, T. (1997). CMU Face Images [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5JC79
   CC BY 4.0. Download the photos by hand and point `cmu.py` at the `faces` folder. Nothing from it is stored in this repo.
+- Body finders (`python body.py DATA`): NanoDet and MediaPipe person detection, OpenCV Zoo, Apache 2.0.
+  Pinned commits: [NanoDet](https://github.com/opencv/opencv_zoo/tree/510899a2a0adb8c25957915fd030d66dbd553919/models/object_detection_nanodet),
+  [MediaPipe person detection](https://github.com/opencv/opencv_zoo/tree/8e2b658d1007864a24cc2cf0e5b4288c74b32584/models/person_detection_mediapipe).
+  Their licenses are in the `licenses/` folder.
+- Open Images V5 (Kuznetsova et al. 2020), boxes CC BY 4.0, photos CC BY 2.0; the photos stay outside the repo.
