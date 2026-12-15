@@ -73,5 +73,5 @@ Safety: don't install, update or delete programs, change Windows settings, or to
 - Also read `docs/prompts/master.md`. It is my master prompt, and you follow it here too.
 - Run every task through the pod: a researcher, a builder, a verifier and a reviewer.
 - Pick the skills that fit each task on your own, no need to ask me. Superpowers brainstorming before new features, test-driven-development before code, systematic-debugging for bugs, verification-before-completion before you say done, and learn when you explain Godot.
-- If a skill or plugin is missing, install it yourself without asking. For example the superpowers plugin from GitHub (obra/superpowers): `/plugin marketplace add obra/superpowers` then `/plugin install superpowers@superpowers-marketplace`.
+- If a skill or plugin is missing, install it yourself without asking. For example the superpowers plugin from GitHub (obra/superpowers): `/plugin marketplace add obra/superpowers-marketplace` then `/plugin install superpowers@superpowers-marketplace`.
 - Programs like Godot or Python still need my OK first (see the Safety line above).

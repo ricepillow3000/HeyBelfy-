@@ -76,6 +76,7 @@ From the repo folder in PowerShell:
 
 ```
 $g = Get-Content sim/godot/.godot-path
+& $g --headless --path sim/godot --import                       # once on a fresh copy, so Godot learns the class names (BelfySave and friends)
 & $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL

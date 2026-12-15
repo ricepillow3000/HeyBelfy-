@@ -413,14 +413,18 @@ def make_home(seed, level):
     return copy.deepcopy(_at_level(full, level))
 
 
-def boxes(home):
-    """Walls then the solid furniture (top above SOLID_TOP, with what sits on it), the array BlankRoomEnv uses as env.boxes."""
+def solid(home):
+    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP."""
     lift = {}
     for d in home["decor"]:
         if "on" in d:
             lift[d["on"]] = max(lift.get(d["on"], 0), d["height"])
-    solid = [p["rect"] for i, p in enumerate(home["furniture"]) if p["height"] + lift.get(i, 0) > SOLID_TOP]
-    return np.array(home["walls"] + solid, dtype=float).reshape(-1, 4)
+    return [p["height"] + lift.get(i, 0) > SOLID_TOP for i, p in enumerate(home["furniture"])]
+
+
+def boxes(home):
+    """Walls then the solid furniture, the array BlankRoomEnv uses as env.boxes."""
+    return np.array(home["walls"] + [p["rect"] for p, s in zip(home["furniture"], solid(home)) if s], dtype=float).reshape(-1, 4)
 
 
 def train_seed(rng):
@@ -445,8 +449,15 @@ def _flood(free, i, j):
 
 def problems(home, margin=0.2):
     """What is wrong with this home, in plain English. Empty means good."""
+    return list(_problems(json.dumps(home, sort_keys=True, default=lambda v: v.tolist()), margin, E.RADIUS, E.GOAL_RADIUS))
+
+
+@functools.lru_cache(maxsize=4096)
+def _problems(key, margin, radius, goal_radius):
+    """problems() for one exact home, margin and body size, remembered."""
+    home = json.loads(key)
     found = []
-    need = 2 * E.RADIUS + margin
+    need = 2 * radius + margin
     solid = boxes(home)
     for n, door in enumerate(home["doors"]):
         if _long_side(door) < need - 1e-9:
@@ -468,14 +479,21 @@ def problems(home, margin=0.2):
         for n, (x0, y0, x1, y1) in enumerate(home["rooms"]):
             if not (reached & (gx >= x0) & (gx <= x1) & (gy >= y0) & (gy <= y1)).any():
                 found.append(f"room {n} has no reachable floor")
-    if not (reached & (np.hypot(gx - home["nest"][0], gy - home["nest"][1]) < E.GOAL_RADIUS)).any():
+    if not (reached & (np.hypot(gx - home["nest"][0], gy - home["nest"][1]) < goal_radius)).any():
         found.append("the nest is unreachable from the start")
-    return found
+    return tuple(found)
 
 
 def fixtures():
     """Every home Godot and Blender check themselves against."""
-    return {"hold_height": HOLD_HEIGHT, "homes": [make_home(s, level) for s in FIXTURE_SEEDS for level in range(LEVELS + 1)]}
+    out = []
+    for s in FIXTURE_SEEDS:
+        for level in range(LEVELS + 1):
+            home = make_home(s, level)
+            for piece, flag in zip(home["furniture"], solid(home)):
+                piece["solid"] = flag
+            out.append(home)
+    return {"hold_height": HOLD_HEIGHT, "solid_top": SOLID_TOP, "homes": out}
 
 
 if __name__ == "__main__":

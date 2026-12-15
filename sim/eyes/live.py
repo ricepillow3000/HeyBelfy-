@@ -93,12 +93,12 @@ def run(frames, eyes, say):
             spoken = line
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Belfy's eyes, live.")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--folder")
     parser.add_argument("--fps", type=float, default=10)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     frames = folder_frames(args.folder, args.fps) if args.folder else camera_frames(args.camera)
     try:
         run(frames, Eyes(), lambda word: print(word, flush=True))
