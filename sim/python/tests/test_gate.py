@@ -28,6 +28,7 @@ def models_in_a_temp_folder(tmp_path, monkeypatch):
 
 class Fake:
     observation_space = spaces.Box(-1.0, 1.0, shape=(31,), dtype=np.float32)
+    num_timesteps = 10**9
 
     def save(self, path):
         path = Path(path)
@@ -95,7 +96,7 @@ def test_cli_writes_one_json_line_per_seed_and_exits_0_on_pass(tmp_path, monkeyp
     assert gate.main(["easy", "--seeds", "0", "1", "--no-tb"]) == 0
     lines = [l for l in map(json.loads, (tmp_path / "exams.jsonl").read_text().splitlines()) if "started" not in l]
     assert [l["seed"] for l in lines] == [0, 1]
-    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "retests"}
+    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "confirm", "kept_at", "retests"}
     assert lines[0]["lesson"] == "easy" and lines[0]["passed"] is True
     assert "PASS" in capsys.readouterr().out
 
@@ -202,7 +203,7 @@ def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path
     monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), replace(LESSONS[2], start_from="")])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
     for name in ("find_bed", "gentle_flying"):
-        gate.main([name, "--seeds", "0", "--no-tb"])
+        gate.main([name, "--seeds", "0", "--steps", "1", "--no-tb"])
     assert ran == ["find_bed", "gentle_flying"]
 
 
