@@ -237,6 +237,7 @@ def _person_slots(sin, cos, meters):
 
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
+    observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK["v1"],), dtype=np.float32)
 
     def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False, homes=None):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk

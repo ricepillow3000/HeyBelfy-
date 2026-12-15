@@ -29,6 +29,13 @@ def test_v2_looks_are_31_numbers_and_the_space_says_so():
     assert env.observation_space.contains(obs)
 
 
+def test_the_class_space_is_one_v1_look_and_each_env_keeps_its_own():
+    assert BlankRoomEnv.observation_space == BlankRoomEnv().observation_space
+    assert BlankRoomEnv.observation_space.shape == (LOOK["v1"],)
+    assert BlankRoomEnv(senses="v2").observation_space.shape == (LOOK["v2"],)
+    assert BlankRoomEnv.observation_space.shape == (LOOK["v1"],)
+
+
 def test_v2_forgets_where_she_is_and_how_big_the_room_is():
     far = dict(room=(6, 6), heading=0.4, vel=(0.2, -0.1))
     a = put(BlankRoomEnv(senses="v2"), pos=(3.0, 3.0), goal=(3.5, 3.3), **far)
