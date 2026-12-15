@@ -67,6 +67,27 @@ Confusion (rows true, columns given):
 
 Side photos with no face found: 0 of 204. Before HB-133: 73 of 204 (side 131 of 204, looking_away 335 of 408).
 
+### Turned heads (HB-136)
+
+On a profile all 5 face points sit on one side, so the feeling model sees a zoomed eye and cheek and often says "sad".
+Now when the head is turned `FEEL_LIMIT` (0.7 eye gaps of nose offset, the same turn number as above) or more, Belfy says "neutral", which means "I can't tell".
+`FEEL_LIMIT` was picked by `accuracy.py` on the 51 calibration people only (510 photos with a face): it tries 0.1 to 2.0 in steps of 0.1 and keeps the one with the most right answers, a tie goes to the smaller. The held-out people were never used.
+
+On calibration 0.7 and 0.8 tied (369 right each of 510), and the tie rule picks the smaller.
+
+Held-out people only (51 of 102), real run, accuracy per true angle, before (no limit) and after:
+
+| true angle | photos | before | after |
+|---|---|---|---|
+| front | 102 | 91.2% | 91.2% |
+| three quarter | 204 | 88.2% | 85.3% |
+| side | 204 | 36.8% | 50.0% |
+
+After, a side photo is always "neutral": all 102 neutral side photos are right and all 102 smiling ones are wrong (before, 83 of 204 side photos read "sad", now 0).
+A few three quarter photos still read sad: 2 of 204 held-out photos. Smiling three quarter photos read neutral more often (24 of 102, was 16).
+The London Set has no sad photos, so how often a really sad person on a turned head now gets "neutral" is UNMEASURED.
+"Neutral" on a turned head is an honest "I can't tell", not a claim that the person feels nothing.
+
 Where it is weak, plainly:
 
 - The 25 Poly Haven rooms are only clean, empty rooms (best face score on any of them 0.297, far under 0.85), so false alarms in
@@ -92,6 +113,27 @@ frame from making the line flicker. Other messages go to the side, so they never
 
 When the camera is on, its light shows. Press Ctrl+C to stop and the camera turns off.
 It saves nothing: no photos, no video, no files, and nothing goes over the internet.
+
+## Check with a real camera (John)
+
+This measures what is not proven yet: how far off the distance and the direction are, and whether Belfy sees fake faces in a messy room.
+No picture is saved and nothing leaves your PC. You can stop any time with Ctrl+C.
+
+1. Do this on your laptop, because the desktop PC has no camera.
+2. On the laptop, get the newest HeyBelfy code: open the HeyBelfy folder and run `git pull` (or copy the folder over from the desktop).
+3. Get a tape measure and painter's tape.
+4. Put the laptop so the camera is at face height and points straight out.
+5. Measure 1 meter straight out from the camera lens and put a tape mark there.
+6. Do the same at 2 meters and at 3 meters.
+7. At the 2 meter mark, put one more mark half a meter to the left of it and one half a meter to the right of it.
+8. In the `sim/eyes` folder, run `python check.py` (add `--camera 1` for another camera).
+9. Read the step on the screen. Left and right mean your own left and right as you face the camera.
+10. Press Enter. A countdown from 10 starts, so walk to that mark before it ends. Need more time? Run with `--wait 20`.
+11. Stand still, facing the camera, until the screen says "got it".
+12. Do the same for each step. For the last step, press Enter, leave the room before the countdown ends, and wait outside and count to 20. Then come back.
+13. Copy the table that prints at the end and send it.
+
+The direction numbers also include the difference between your webcam's view angle and the ESP32 camera's 55.35 degrees.
 
 ## For Belfy's brain
 
@@ -201,6 +243,7 @@ Where it is weak, plainly:
   Changes made: resized. `tests/happy.jpg` is `smiling_front/172_08.jpg` (picked by eye as a clear smile) and
   `tests/neutral.jpg` is `neutral_front/002_03.jpg`, both resized. `tests/away.jpg` is `neutral_right_3quarter/002_04.jpg`, longest side 480, JPEG 85.
   `tests/side.jpg` is `neutral_left_profile/038_01.jpg` (a person from the first 51), longest side 480, JPEG 85.
+  `tests/side_smile.jpg` is `smiling_left_profile/102_06.jpg` (a held-out person, never used to pick a number), longest side 480, JPEG 85.
 - Test photos with no face: indoor pictures from Poly Haven, CC0. `tests/room.jpg` is `photo_studio_01`, longest side 480, JPEG 85.
 - Optional sad test (`python accuracy.py --vexpr DIR`): V_Expression dataset by Hoang-Anh Nguyen The,
   Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://data.mendeley.com/datasets/9gr9cn3bbn/1.
