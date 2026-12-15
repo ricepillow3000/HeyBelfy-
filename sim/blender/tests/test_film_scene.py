@@ -25,10 +25,11 @@ def real_kit(tmp_path):
     return tmp_path / "kit" / "sim" / "godot" / "models" / "furniture"
 
 
-def blender(tmp_path, kit, *extra, check=True):
+def blender(tmp_path, kit, *extra, check=True, log=None):
     assert BLENDER.exists(), f"put portable Blender at {BLENDER}"
-    log = tmp_path / "fly.json"
-    log.write_text(json.dumps(fly(Forward(), homes.make_home(SEED, LEVEL))))
+    if log is None:
+        log = tmp_path / "fly.json"
+        log.write_text(json.dumps(fly(Forward(), homes.make_home(SEED, LEVEL))))
     site = pathlib.Path(np.__file__).resolve().parents[1]
     done = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(SCRIPT), "--", "--log", str(log), "--kit",
                            str(kit), "--out", str(tmp_path / "out"), "--site", str(site), *extra, "--check"],
