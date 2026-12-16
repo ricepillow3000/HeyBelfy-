@@ -71,6 +71,15 @@ jobs:
             exit 1
           fi
 
+      - name: The PR title is in my tone
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if grep -qE '^[a-z]+(\([^)]*\))?!?: ' <<<"$TITLE" || grep -q $'\xe2\x80\x94\|\xe2\x80\x93' <<<"$TITLE"; then
+            echo "::error::the PR title becomes the commit on main, so write it short and casual, like 'I fixed the clock', with no 'fix(scope):' and no em dash"
+            exit 1
+          fi
+
       - name: Merges flip a coin for the co-author line and none links a session
         run: python3 .github/scripts/test_automerge.py
 

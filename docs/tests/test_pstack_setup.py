@@ -71,7 +71,7 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
     pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
     assert "/pstack:poteto-mode" in pstack and ".claude/skills/pstack/" in pstack and "/pstack:unslop" in pstack
     assert "pstack:poteto-agent" in pstack, "say how to clone pstack's own agent for parallel work"
-    for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook", "These 3 guards override worker.md", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
+    for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook", "These 3 guards and my writing style override worker.md", "friendly, casual, non-technical, super simple and short", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
         assert promise in pstack, f"CLAUDE.md's pstack section lost {promise!r}: put it back or change this check on purpose"
     for guard in ("Open every PR as a draft", "Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands", "Ask me before changing any file that isn't mine"):
         assert guard in pstack, f"keep the guard {guard!r}, written plainly so pstack's worker.md treats it as an override"

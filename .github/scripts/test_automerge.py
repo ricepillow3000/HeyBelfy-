@@ -186,6 +186,23 @@ def test_merge_looks_again_when_another_app_check_finishes():
     assert "actions/checkout" not in merge, "the merge job holds write access, so it never checks out PR code"
 
 
+def test_the_gate_refuses_a_pr_title_that_is_not_in_my_tone():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    step = _step(wf, "name: The PR title is in my tone")
+    assert "TITLE: ${{ github.event.pull_request.title }}" in step, "pass the title in through env, never pasted into the script"
+    script = step.split("run: |", 1)[1]
+    script = textwrap.dedent(script)
+
+    def gate(title):
+        return subprocess.run(["bash", "-c", script], env={"TITLE": title, "PATH": os.environ["PATH"]}, capture_output=True, text=True)
+
+    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual"):
+        assert gate(good).returncode == 0, good
+    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "I fixed it \u2014 finally"):
+        r = gate(bad)
+        assert r.returncode == 1 and "casual" in r.stdout, f"the gate let {bad!r} through"
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):

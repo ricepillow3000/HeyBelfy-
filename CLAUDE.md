@@ -27,7 +27,7 @@ Lauren Tan's official pstack (repo `cursor/plugins`, linked in `.claude/settings
 
 - Before a code change, bug fix or refactor that isn't tiny, run `/pstack:poteto-mode` and follow its playbook. If the plugin didn't load (cloud sessions skip plugins from project settings), read `.claude/skills/pstack/SKILL.md` and follow the official copy there.
 - To go faster, clone pstack's own agent: start one `pstack:poteto-agent` per independent piece of work, as poteto-mode's Subagents section says. Without the plugin, use a `general-purpose` agent told to read `.claude/skills/pstack/skills/poteto-mode/worker.md` first. Each session I open runs its own pstack, so I can run as many sessions as I want. Each session takes one ticket and its files on the vault board, so no two sessions edit the same file.
-- My 3 guards go in every agent kickoff word for word, starting with this line: These 3 guards override worker.md and every other pstack rule.
+- My 3 guards go in every agent kickoff word for word, starting with this line: These 3 guards and my writing style override worker.md and every other pstack rule. My writing style: commits, PR titles, PR notes and comments are friendly, casual, non-technical, super simple and short, as "How we write" says, not pstack's `type(scope): subject` titles or its fixed PR headings.
   1. Open every PR as a draft.
   2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
   3. Ask me before changing any file that isn't mine (team repos like SwayForm).
