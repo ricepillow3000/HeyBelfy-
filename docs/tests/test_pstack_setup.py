@@ -28,7 +28,7 @@ def test_pstack_agents_replace_my_old_pod():
 
 def test_my_session_hook_is_still_here():
     starts = [h["command"] for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]]
-    assert starts == ["$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"]
+    assert starts[0] == "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
 
 
 UPSTREAM = REPO / "docs" / "tests" / "pstack_upstream.sha256"
@@ -193,3 +193,47 @@ def test_the_stop_hook_lets_a_green_suite_stop(tmp_path):
 
 def test_the_stop_hook_never_loops(tmp_path):
     assert stop(fake_repo(tmp_path, "docs"), True).returncode == 0, "stop_hook_active means Claude already got one block: let it stop"
+
+
+INSTALL = REPO / ".claude" / "hooks" / "pstack-install.sh"
+
+
+def fake_claude(tmp_path, installed, fails=False):
+    bin_dir, log = tmp_path / "bin", tmp_path / "claude.log"
+    bin_dir.mkdir()
+    listing = "  > pstack@cursor-plugins\n    Status: enabled\n" if installed else "No plugins installed.\n"
+    (bin_dir / "claude").write_text(f'#!/bin/sh\necho "$PWD | $*" >> {log}\n[ "$2" = list ] && printf "{listing}"\nexit {1 if fails else 0}\n')
+    (bin_dir / "claude").chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(home), "CLAUDE_PROJECT_DIR": str(REPO)}
+    return env, log, home
+
+
+def run_install(env):
+    return subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
+
+
+def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
+    env, log, home = fake_claude(tmp_path, installed=False)
+    assert run_install(env).returncode == 0
+    calls = log.read_text().splitlines()
+    assert f"{home} | plugin marketplace add cursor/plugins" in calls and f"{home} | plugin install pstack@cursor-plugins --scope user" in calls, "add Lauren's marketplace, then install pstack for the user, from $HOME so the repo's settings.json is never touched"
+
+
+def test_session_start_does_nothing_when_the_plugin_is_there(tmp_path):
+    env, log, _ = fake_claude(tmp_path, installed=True)
+    assert run_install(env).returncode == 0
+    assert not any("install" in c or "add" in c for c in log.read_text().splitlines())
+
+
+def test_session_start_never_blocks_when_the_install_fails(tmp_path):
+    env, _, _ = fake_claude(tmp_path, installed=False, fails=True)
+    assert run_install(env).returncode == 0
+    env["PATH"] = "/usr/bin:/bin"
+    assert run_install(env).returncode == 0, "no claude on PATH must not stop the session from starting"
+
+
+def test_the_install_hook_is_wired_into_session_start():
+    starts = [h["command"] for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]]
+    assert "$CLAUDE_PROJECT_DIR/.claude/hooks/pstack-install.sh" in starts
