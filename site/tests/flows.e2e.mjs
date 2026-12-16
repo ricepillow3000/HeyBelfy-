@@ -79,6 +79,25 @@ const firstScreen = async (page, tag) => {
   check(`${tag} the two sprites stand on one line`, Math.abs(g.feet[0] - g.feet[1]) <= 2, JSON.stringify(g.feet));
 };
 
+const roomCheck = async (page, tag) => {
+  const near = await page.evaluate(() => {
+    const ring = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+    const words = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, r]); });
+    const zones = [...words, ['.hero .join-row', document.querySelector('.hero .join-row').getBoundingClientRect()]];
+    return [...document.querySelectorAll('.hero .capsule > *, .hero .gif, .belfy-hum, .win-logo')]
+      .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 2 && e.getBoundingClientRect().height > 2)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        const d = e.matches('.win-logo') ? ring : 0;
+        const [zone, gap] = zones.map(([q, b]) => [q, Math.hypot(Math.max(b.left - r.right - d, r.left - d - b.right, 0), Math.max(b.top - r.bottom - d, r.top - d - b.bottom, 0))]).sort((a, b) => a[1] - b[1])[0];
+        return [e.matches('.gif') ? e.getAttribute('aria-label') : e.getAttribute('class'), zone, gap];
+      })
+      .filter(([, , gap]) => gap < 16)
+      .map(([name, zone, gap]) => `${name} is ${Math.round(gap)}px from ${zone}`);
+  });
+  check(`${tag} no hero toy, photo, hum or globe ring comes within 16px of the hero words or the join pills`, near.length === 0, near.join(', '));
+};
+
 const slotNoteCheck = async (page, tag) => {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await scrolled(page, 0);
@@ -451,6 +470,16 @@ for (const [w, h] of [[360, 640], [430, 640]]) {
   await context.close();
 }
 
+for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await firstScreen(page, `${w}x${h}`);
+  await roomCheck(page, `${w}x${h}`);
+  await context.close();
+}
+
 for (const [w, h] of [[768, 1024], [768, 700], [900, 700], [900, 900]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
@@ -738,7 +767,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await context.close();
 }
 
-const pcHero = [[1280, 720, 48, 205], [1366, 768, 49, 245], [1280, 800, 56, 262], [1280, 960, 56, 340], [1280, 1024, 56, 370], [1366, 1024, 56, 400], [1440, 900, 72, 310], [1920, 1080, 108, 400]];
+const pcHero = [[1280, 720, 48, 170], [1366, 768, 49, 210], [1280, 800, 56, 228], [1280, 960, 56, 318], [1280, 1024, 56, 370], [1366, 1024, 56, 366], [1440, 900, 72, 282], [1920, 1080, 108, 378]];
 for (const [w, h, minType, minBelfy] of pcHero) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();

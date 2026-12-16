@@ -56,7 +56,7 @@ test('HB-88: the four folders stand on either side of the desk on a laptop and s
   assert.ok(declaredAt('.toy-nap', 90).right, 'the nap folder stands on the right');
   assert.ok(declaredAt('.toy-mirror', 90).left, 'the mirror folder stands on the left');
   assert.ok(declaredAt('.toy-meetup', 90).right, 'the meetup folder stands on the right');
-  assert.equal(declaredAt('.toy-nap', 90).bottom, '10rem', 'high enough to clear the opened time capsule note above the Nokia');
+  assert.equal(declaredAt('.toy-nap', 90).bottom, '.5rem', 'low and out to the side, clear of the opened time capsule note above the Nokia and of the words');
   assert.equal(declaredAt('.toy-folder', 90)['--hy'], '6px');
 });
 
