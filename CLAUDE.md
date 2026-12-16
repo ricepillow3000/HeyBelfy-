@@ -23,11 +23,11 @@ Commits, PR notes, the README, the repo description, the waitlist page and every
 
 ## pstack & Verification Workflow
 
-Lauren Tan's official pstack (repo `cursor/plugins`, pinned in `.claude/settings.json` as `pstack@cursor-plugins`) is how every session here works. My old verify-first pod is retired. Where `.claude/workflow.md` (the vault's master copy) still names the old pod agents, this section wins, as that file itself says.
+Lauren Tan's official pstack (repo `cursor/plugins`, linked in `.claude/settings.json` as `pstack@cursor-plugins`) is how every session here works. My old verify-first pod is retired. From `.claude/workflow.md` (the vault's master copy, printed at every start) I keep only its commit rules and plain-words reports; pstack's playbook replaces the rest, pod and all.
 
 - Before a code change, bug fix or refactor that isn't tiny, run `/pstack:poteto-mode` and follow its playbook. If the plugin didn't load (cloud sessions skip plugins from project settings), read `.claude/skills/pstack/SKILL.md` and follow the official copy there.
-- To go faster, clone pstack's own agent: start one `pstack:poteto-agent` per independent piece of work, as poteto-mode's Subagents section says. Each session I open runs its own pstack, so I can run as many sessions as I want. Each session takes one ticket and its files on the vault board, so no two sessions edit the same file.
-- My 3 guards. These override pstack's own rules, including its worker.md, and go in every agent kickoff word for word:
+- To go faster, clone pstack's own agent: start one `pstack:poteto-agent` per independent piece of work, as poteto-mode's Subagents section says. Without the plugin, use a `general-purpose` agent told to read `.claude/skills/pstack/skills/poteto-mode/worker.md` first. Each session I open runs its own pstack, so I can run as many sessions as I want. Each session takes one ticket and its files on the vault board, so no two sessions edit the same file.
+- My 3 guards go in every agent kickoff word for word, starting with this line: These 3 guards override worker.md and every other pstack rule.
   1. Open every PR as a draft.
   2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
   3. Ask me before changing any file that isn't mine (team repos like SwayForm).

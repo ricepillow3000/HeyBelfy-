@@ -38,10 +38,20 @@ def test_all_of_the_official_pstack_is_here_byte_for_byte():
     header, *rows = UPSTREAM.read_text(encoding="utf-8").splitlines()
     assert "cursor/plugins" in header and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in header
     official = dict(reversed(r.split("  ", 1)) for r in rows)
-    here = {p.relative_to(PSTACK).as_posix() for p in PSTACK.rglob("*") if p.is_file()} - {"SKILL.md"}
+    listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=PSTACK, capture_output=True, text=True, check=True).stdout
+    here = {f for f in listed.split("\0") if f} - {"SKILL.md"}
     assert here == set(official), f"copy the whole harness/pstack/claude-code folder, nothing more or less: missing {sorted(set(official) - here)[:5]}, extra {sorted(here - set(official))[:5]}"
     changed = [p for p, sha in official.items() if hashlib.sha256((PSTACK / p).read_bytes()).hexdigest() != sha]
-    assert not changed, f"these differ from Lauren's official files, copy them again unchanged: {changed[:5]}"
+    assert not changed, f"these differ from Lauren's official files: copy them again unchanged, or if upstream changed, copy the new folder and regenerate docs/tests/pstack_upstream.sha256 and the gate pins together: {changed[:5]}"
+
+
+def test_a_file_git_ignores_does_not_break_the_copy_check():
+    stray = PSTACK / ".DS_Store"
+    stray.write_bytes(b"finder junk")
+    try:
+        test_all_of_the_official_pstack_is_here_byte_for_byte()
+    finally:
+        stray.unlink()
 
 
 def test_the_router_skill_points_at_the_official_layout():
@@ -50,6 +60,7 @@ def test_the_router_skill_points_at_the_official_layout():
     for path in re.findall(r"`((?:skills|docs)/[^`]+\.md)`", index):
         assert (PSTACK / path).exists(), f"the router names {path}, which isn't in the official folder"
     assert "skills/poteto-mode/SKILL.md" in index and "skills/unslop/SKILL.md" in index
+    assert "same text" not in index and "may be newer" in index, "the plugin auto-updates, so say the copy is frozen at ddb8f8d and the plugin may be newer"
 
 
 def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
@@ -60,7 +71,9 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
     pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
     assert "/pstack:poteto-mode" in pstack and ".claude/skills/pstack/" in pstack and "/pstack:unslop" in pstack
     assert "pstack:poteto-agent" in pstack, "say how to clone pstack's own agent for parallel work"
-    for guard in ("Open every PR as a draft", "fresh reviewer", "Ask me before changing any file that isn't mine"):
+    for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook", "These 3 guards override worker.md", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
+        assert promise in pstack, f"CLAUDE.md's pstack section lost {promise!r}: put it back or change this check on purpose"
+    for guard in ("Open every PR as a draft", "Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands", "Ask me before changing any file that isn't mine"):
         assert guard in pstack, f"keep the guard {guard!r}, written plainly so pstack's worker.md treats it as an override"
     assert ".claude/agents/" not in pstack and "next to my pod" not in pstack
     coin = rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0]

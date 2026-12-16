@@ -5,9 +5,9 @@ description: Lauren Tan's official pstack, all of it, for sessions where the pst
 
 # pstack (official copy)
 
-Everything in this folder except this file is Lauren Tan's official pstack for Claude Code, unchanged: the whole `harness/pstack/claude-code` folder of `cursor/plugins` at commit `ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108` (version 0.15.51, MIT, see `LICENSE`), in the same layout. `docs/tests/pstack_upstream.sha256` holds the fingerprint of every file, and a check fails if one changes. The 5 scripts she marks executable are stored as plain files, so run them with `bash` or `bun`.
+Everything in this folder except this file is Lauren Tan's official pstack for Claude Code, unchanged: the whole `harness/pstack/claude-code` folder of `cursor/plugins` at commit `ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108` (version 0.15.51, MIT, see `LICENSE`), in the same layout. `docs/tests/pstack_upstream.sha256` (from the repo root) holds the fingerprint of every file, and a check fails if one changes. The 5 scripts she marks executable are stored as plain files, so run them with `bash` or `bun`.
 
-Use the plugin first. If `/pstack:poteto-mode` works, use it. If it does not (cloud sessions skip plugins from project settings), use this copy, which is the same text:
+Use the plugin first. If `/pstack:poteto-mode` works, use it. If it does not (cloud sessions skip plugins from project settings), use this copy. It is frozen at `ddb8f8d`, and the plugin updates itself, so the plugin may be newer:
 
 1. Read `docs/harness/claude-code.md` once. It maps pstack's Cursor names to Claude Code. In this copy, `<pstack>` means this folder.
 2. Before a non-trivial code change, bug fix or refactor, read `skills/poteto-mode/SKILL.md` and follow it. Its playbooks, principle skills and other skills sit next to it under `skills/`, where its links expect them.
