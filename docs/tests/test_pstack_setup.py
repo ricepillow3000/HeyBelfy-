@@ -395,3 +395,13 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
         for line in text.splitlines():
             prose = re.sub(r"`[^`]*`", "", line.replace("(team repos like SwayForm).", ""))
             assert "(" not in prose, f"{where} has a parenthesis, which unslop rule 13 bans: split it into its own sentence or use a comma. Line: {line.strip()[:120]}"
+
+
+def test_session_start_loads_the_poteto_playbook_and_its_claude_code_guide_into_the_session(tmp_path):
+    env, log, home, plugin = fake_claude(tmp_path, installed=True)
+    (plugin / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\nPick the playbook before any edit.\n")
+    (plugin / "docs" / "harness").mkdir(parents=True)
+    (plugin / "docs" / "harness" / "claude-code.md").write_text("# Claude Code\nSpawn pstack:poteto-agent helpers.\n")
+    out = run_install(env).stdout
+    assert "Pick the playbook before any edit." in out, "print the playbook itself at start-up, so poteto-mode is on before the first reply, not only once someone asks"
+    assert "Spawn pstack:poteto-agent helpers." in out, "print pstack's Claude Code guide too, since the playbook says to read it once per session"
