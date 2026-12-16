@@ -32,7 +32,7 @@ Lauren Tan's official pstack runs every session here. It's the `pstack@cursor-pl
   2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
   3. Ask me before changing any file that isn't mine (team repos like SwayForm).
 - My hard checks stay, whatever pstack says. They are the git gate, the no-em-dash writing test, and the Stop hook that runs the same suites CI runs. The git gate checks the coin flip, my author name, no model names and no hidden lint warnings.
-- Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote. Without the plugin, use the unslop skill in the repo copy.
+- Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote. When the plugin can't be installed, use the unslop skill in the repo copy.
 
 ## 50/50 Commit Coin-Flip Rule
 

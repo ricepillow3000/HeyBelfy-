@@ -255,8 +255,10 @@ def running(pid):
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    stat = Path(f"/proc/{pid}/stat")
-    return not (stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] == "Z")
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return not Path("/proc/self").exists()
 
 
 def still_running(pid_file, within=5):
@@ -332,10 +334,17 @@ def test_session_start_follows_claude_config_dir(tmp_path):
     assert_mode_is_on(run_install(env).stdout, plugin / "skills" / "poteto-mode")
 
 
-def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path):
+STUCK = {
+    "claude and its child both ignore the polite stop": "trap '' TERM\nsleep 40 &",
+    "claude quits on the polite stop but its child ignores it": "(trap '' TERM; exec sleep 40) &",
+}
+
+
+@pytest.mark.parametrize("stuck", STUCK)
+def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path, stuck):
     env, _, _, _ = fake_claude(tmp_path, installed=False)
     child = tmp_path / "child.pid"
-    (tmp_path / "bin" / "claude").write_text(f"#!/bin/sh\nsleep 40 &\necho $! > {child}\ntrap '' TERM\nwait\n")
+    (tmp_path / "bin" / "claude").write_text(f"#!/bin/sh\n{STUCK[stuck]}\necho $! >> {child}\nwait\n")
     tools = tmp_path / "tools"
     tools.mkdir()
     for name in ("sh", "bash", "ls", "sort", "tail", "sed", "sleep", "cat"):
@@ -344,7 +353,7 @@ def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path):
     r = subprocess.run([shutil.which("bash"), str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=29)
     assert r.returncode == 0, "stop each claude call with the shell itself, so start-up speaks within 30 seconds on a computer with no timeout command"
     assert_mode_is_on(r.stdout, REPO_MODE)
-    assert not still_running(child), "a stopped install left a download running: stop the install's whole process group, as timeout did"
+    assert not still_running(child), f"{stuck}, and a download it started kept running: once an install is stopped, force-stop its whole process group, as timeout did"
 
 
 def test_no_plugin_and_no_repo_copy_means_no_message(tmp_path):
@@ -382,6 +391,7 @@ def test_the_rules_say_official_plugin_first_and_the_repo_copy_last():
         assert "the worker.md the start-up message names" in text and "skills/poteto-mode/worker.md` first" not in text, f"{where}: helpers read the worker.md the start-up message names, the official plugin's when it is installed"
     assert "before your first reply" in router.lower(), "the repo copy's guide must match the start-up order"
     assert "turns on `/pstack:poteto-mode` by itself" in rules, "say that John never has to type /pstack:poteto-mode"
+    assert "Without the plugin" not in rules, "the repo copy is only for when the plugin can't be installed, so its unslop is too"
 
 
 def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
@@ -418,7 +428,5 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
     }
     for where, text in mine.items():
         for line in text.splitlines():
-            if line.lstrip().startswith("3. Ask me before"):
-                continue
-            prose = re.sub(r"`[^`]*`", "", line)
+            prose = re.sub(r"`[^`\n]*`", "", line.replace("(team repos like SwayForm).", ""))
             assert "(" not in prose, f"{where} has a parenthesis, which unslop rule 13 bans: split it into its own sentence or use a comma. Line: {line.strip()[:120]}"

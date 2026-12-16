@@ -14,6 +14,7 @@ limit() {
   wait "$job"
   local status=$?
   kill -- -"$dog" 2>/dev/null || kill "$dog" 2>/dev/null
+  [ "$status" -gt 128 ] && kill -KILL -- -"$job" 2>/dev/null
   return "$status"
 }
 mode="$(newest)"
