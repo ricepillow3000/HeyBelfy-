@@ -3,11 +3,12 @@ repo="${CLAUDE_PROJECT_DIR:-$PWD}"
 backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
 limit=""
-command -v timeout >/dev/null 2>&1 && limit="timeout 12"
+command -v timeout >/dev/null 2>&1 && limit="timeout -k 2 12"
 find_plugin() {
   REPO="$repo" python3 -c 'import json,os
 found = json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")))["plugins"]["pstack@cursor-plugins"]
-mine = [e for e in found if e.get("scope") == "user" or e.get("projectPath") == os.environ["REPO"]]
+here = os.path.realpath(os.environ["REPO"])
+mine = [e for e in found if e.get("scope") == "user"] + [e for e in found if e.get("projectPath") and os.path.realpath(e["projectPath"]) == here]
 print(mine[0]["installPath"])' 2>/dev/null
 }
 plugin="$(find_plugin)"

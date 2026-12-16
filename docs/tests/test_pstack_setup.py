@@ -292,6 +292,28 @@ def test_a_plugin_installed_for_this_project_counts_as_installed(tmp_path):
     assert_mode_is_on(out, plugin / "skills" / "poteto-mode")
 
 
+def test_the_user_install_beats_an_old_one_for_this_repo(tmp_path):
+    old = tmp_path / "old" / "pstack" / "0.14.0"
+    (old / "skills" / "poteto-mode").mkdir(parents=True)
+    (old / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
+    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
+    env, _, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "local", "projectPath": str(REPO), "installPath": str(old)}, {"scope": "user", "installPath": str(plugin)}])
+    out = run_install(env).stdout
+    assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "the user's install always wins over an old one for this repo"
+
+
+def test_a_repo_path_with_a_trailing_slash_still_matches(tmp_path):
+    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
+    env, log, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "project", "projectPath": str(REPO), "installPath": str(plugin)}])
+    env["CLAUDE_PROJECT_DIR"] = str(REPO) + "/"
+    out = run_install(env).stdout
+    assert not log.exists() and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "compare real paths, so a trailing slash or a symlink still finds this repo's install"
+
+
+def test_the_time_limit_also_stops_a_stuck_call():
+    assert "timeout -k" in INSTALL.read_text(encoding="utf-8"), "give timeout a -k, so a claude call that ignores the stop signal can't hang start-up"
+
+
 def test_a_slow_network_still_gets_a_start_up_message(tmp_path):
     env, _, _, _ = fake_claude(tmp_path, installed=False, slow=True)
     r = subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=28)
