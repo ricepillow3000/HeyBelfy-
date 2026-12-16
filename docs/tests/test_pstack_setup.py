@@ -47,11 +47,14 @@ def test_all_of_the_official_pstack_is_here_byte_for_byte():
 
 def test_a_file_git_ignores_does_not_break_the_copy_check():
     stray = PSTACK / ".DS_Store"
-    stray.write_bytes(b"finder junk")
+    planted = not stray.exists()
+    if planted:
+        stray.write_bytes(b"finder junk")
     try:
         test_all_of_the_official_pstack_is_here_byte_for_byte()
     finally:
-        stray.unlink()
+        if planted:
+            stray.unlink()
 
 
 def test_the_router_skill_points_at_the_official_layout():
@@ -60,6 +63,7 @@ def test_the_router_skill_points_at_the_official_layout():
     for path in re.findall(r"`((?:skills|docs)/[^`]+\.md)`", index):
         assert (PSTACK / path).exists(), f"the router names {path}, which isn't in the official folder"
     assert "skills/poteto-mode/SKILL.md" in index and "skills/unslop/SKILL.md" in index
+    assert "writing style" in index and "worker.md's PR format" in index, "the router must say my writing style beats worker.md's PR format"
     assert "same text" not in index and "may be newer" in index, "the plugin auto-updates, so say the copy is frozen at ddb8f8d and the plugin may be newer"
 
 
@@ -240,7 +244,8 @@ def run_install(env):
 
 def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
     env, log, home = fake_claude(tmp_path, installed=False)
-    assert run_install(env).returncode == 0
+    r = run_install(env)
+    assert r.returncode == 0 and "may be older" in r.stdout and "same official files" not in r.stdout, "say the repo's copy is frozen and may be older than the plugin"
     calls = log.read_text().splitlines()
     assert f"{home} | plugin marketplace add cursor/plugins" in calls and f"{home} | plugin install pstack@cursor-plugins --scope user" in calls, "add Lauren's marketplace, then install pstack for the user, from $HOME so the repo's settings.json is never touched"
 
@@ -259,5 +264,13 @@ def test_session_start_never_blocks_when_the_install_fails(tmp_path):
 
 
 def test_the_install_hook_is_wired_into_session_start():
-    starts = [h["command"] for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]]
-    assert "$CLAUDE_PROJECT_DIR/.claude/hooks/pstack-install.sh" in starts
+    hooks = {h["command"]: h for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]}
+    install = hooks["$CLAUDE_PROJECT_DIR/.claude/hooks/pstack-install.sh"]
+    assert install.get("timeout", 600) <= 30, "a slow network must not hold a session start more than 30 seconds"
+
+
+def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
+    work = fake_repo(tmp_path)
+    (work / SUITES["sim"]).write_text("")
+    msg = json.loads(stop(work, True).stdout or "{}").get("systemMessage", "")
+    assert "no tests ran" in msg, "the log is gone by then, so when no line says FAILED, put the log's last line in the warning"

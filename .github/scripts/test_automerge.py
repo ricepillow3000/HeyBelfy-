@@ -186,21 +186,32 @@ def test_merge_looks_again_when_another_app_check_finishes():
     assert "actions/checkout" not in merge, "the merge job holds write access, so it never checks out PR code"
 
 
+def _title_check(wf):
+    rule = re.search(r"\n  TITLE_CHECK: \|\n((?:    .*\n|\n)+)", wf)
+    assert rule, "keep one TITLE_CHECK rule in the workflow env, shared by the gate and the merge"
+    return textwrap.dedent(rule.group(1))
+
+
 def test_the_gate_refuses_a_pr_title_that_is_not_in_my_tone():
     wf = WORKFLOW.read_text(encoding="utf-8")
-    step = _step(wf, "name: The PR title is in my tone")
-    assert "TITLE: ${{ github.event.pull_request.title }}" in step, "pass the title in through env, never pasted into the script"
-    script = step.split("run: |", 1)[1]
-    script = textwrap.dedent(script)
+    script = _title_check(wf)
 
     def gate(title):
         return subprocess.run(["bash", "-c", script], env={"TITLE": title, "PATH": os.environ["PATH"]}, capture_output=True, text=True)
 
-    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual"):
-        assert gate(good).returncode == 0, good
-    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "I fixed it \u2014 finally"):
+    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual", "oops: forgot the logo", "update: new logo colors", "x$(touch /tmp/pwned)"):
+        assert gate(good).returncode == 0, f"the gate refused a casual title: {good!r}"
+    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "Fix: stop loop", "Fix(hooks): stop", "fix:stop loop", "I fixed it \u2014 finally"):
         r = gate(bad)
         assert r.returncode == 1 and "casual" in r.stdout, f"the gate let {bad!r} through"
+
+
+def test_the_title_is_checked_at_the_gate_and_again_right_before_the_merge():
+    wf = WORKFLOW.read_text(encoding="utf-8")
+    gate = _step(wf, "name: The PR title is in my tone")
+    assert "TITLE: ${{ github.event.pull_request.title }}" in gate and 'eval "$TITLE_CHECK"' in gate, "pass the title in through env, never pasted into the script"
+    merge = _step(wf, "name: Squash-merge")
+    assert 'eval "$TITLE_CHECK"' in merge and merge.index('eval "$TITLE_CHECK"') < merge.index("gh pr merge"), "a title renamed after the gate must be checked again right before the merge, since the merge uses the live title"
 
 
 if __name__ == "__main__":
