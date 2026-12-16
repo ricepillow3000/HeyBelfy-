@@ -31,7 +31,8 @@ Lauren Tan's official pstack runs every session here. It's the `pstack@cursor-pl
   1. Open every PR as a draft.
   2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
   3. Ask me before changing any file that isn't mine (team repos like SwayForm).
-- My hard checks stay, whatever pstack says. They are the git gate, the no-em-dash writing test, and the Stop hook that runs the same suites CI runs. The git gate checks the coin flip, my author name, no model names and no hidden lint warnings.
+- My hard checks stay, whatever pstack says. They are the git gate, the no-em-dash writing test, and the Stop hook that runs the fast tests. CI runs every test, the slow simulator ones too, before a merge. The git gate checks the coin flip, my author name, no model names and no hidden lint warnings.
+- Keep it quick. Once the building is done, the checks take 10 minutes at most: a test that fails first, the fast tests and the git gate. Only code that saves, loads, deletes or signs in gets a fresh reviewer. Other code gets my own review. One ticket covers a whole feature, not each thing a review finds.
 - Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote.
 
 ## 50/50 Commit Coin-Flip Rule

@@ -45,7 +45,7 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
     assert "/pstack:poteto-mode" in pstack and "/pstack:unslop" in pstack and ".claude/skills/pstack/" not in pstack
     assert "no copy of Lauren's files in this repo" in pstack, "say that HeyBelfy uses only the official plugin, never a copy"
     assert "pstack:poteto-agent" in pstack, "say how to clone pstack's own agent for parallel work"
-    for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook", "These 3 guards and my writing style override worker.md", "friendly, casual, non-technical, super simple and short", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
+    for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook that runs the fast tests", "Other code gets my own review", "One ticket covers a whole feature", "10 minutes at most", "These 3 guards and my writing style override worker.md", "friendly, casual, non-technical, super simple and short", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
         assert promise in pstack, f"CLAUDE.md's pstack section lost {promise!r}: put it back or change this check on purpose"
     for guard in ("Open every PR as a draft", "Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands", "Ask me before changing any file that isn't mine"):
         assert guard in pstack, f"keep the guard {guard!r}, written plainly so pstack's worker.md treats it as an override"
@@ -163,10 +163,14 @@ def stop(work, active):
     return subprocess.run([str(STOP)], input=json.dumps({"stop_hook_active": active}), capture_output=True, text=True, env=env)
 
 
-@pytest.mark.parametrize("broken", [*SUITES, "site"])
+@pytest.mark.parametrize("broken", ["docs", "brand", "github", "site"])
 def test_the_stop_hook_blocks_a_red_suite_with_exit_2(tmp_path, broken):
     r = stop(fake_repo(tmp_path, broken), False)
-    assert r.returncode == 2 and f"planted break in {broken}" in r.stderr, f"the Stop hook must run every suite CI runs, {broken} included"
+    assert r.returncode == 2 and f"planted break in {broken}" in r.stderr, f"the Stop hook must run the fast suites, {broken} included"
+
+
+def test_the_stop_hook_leaves_the_slow_simulator_tests_to_ci(tmp_path):
+    assert stop(fake_repo(tmp_path, "sim"), False).returncode == 0, "the simulator tests take about 5 minutes, so only CI runs them: keep the Stop hook to the fast suites"
 
 
 def test_the_stop_hook_lets_a_green_suite_stop(tmp_path):
@@ -368,7 +372,8 @@ def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
 
 def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
     work = fake_repo(tmp_path)
-    (work / SUITES["sim"]).write_text("")
+    for name in ("docs", "brand", "github"):
+        (work / SUITES[name]).write_text("")
     msg = json.loads(stop(work, True).stdout or "{}").get("systemMessage", "")
     assert "no tests ran" in msg, "the log is gone by then, so when no line says FAILED, put the log's last line in the warning"
 
