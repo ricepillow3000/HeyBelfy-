@@ -1995,6 +1995,7 @@ for (const engine of [chromium, webkit]) {
     await page.goto(base);
     await settled(page);
     await scrolled(page, 120);
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
     const start = await read(page);
     for (const h of [to, from]) {
       await page.setViewportSize({ width: 390, height: h });
