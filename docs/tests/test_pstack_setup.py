@@ -269,6 +269,17 @@ def test_the_install_hook_is_wired_into_session_start():
     assert install.get("timeout", 600) <= 30, "a slow network must not hold a session start more than 30 seconds"
 
 
+def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
+    (tmp_path / "docs" / "tests").mkdir(parents=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "python3").write_text(f'#!/bin/sh\n[ "$1" = -c ] && exec {shutil.which("python3")} "$@"\nexit 1\n')
+    (bin_dir / "python3").chmod(0o755)
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path), "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+    r = subprocess.run([str(STOP)], input='{"stop_hook_active": true}', capture_output=True, text=True, env=env)
+    assert json.loads(r.stdout)["systemMessage"].endswith("see the test output"), "an empty log still needs words after the warning"
+
+
 def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
     work = fake_repo(tmp_path)
     (work / SUITES["sim"]).write_text("")

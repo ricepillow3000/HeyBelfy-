@@ -192,16 +192,18 @@ def _title_check(wf):
     return textwrap.dedent(rule.group(1))
 
 
-def test_the_gate_refuses_a_pr_title_that_is_not_in_my_tone():
+def test_the_gate_refuses_a_pr_title_that_is_not_in_my_tone(tmp_path=None):
     wf = WORKFLOW.read_text(encoding="utf-8")
     script = _title_check(wf)
+    pwned = pathlib.Path(tmp_path or tempfile.mkdtemp()) / "pwned"
 
     def gate(title):
         return subprocess.run(["bash", "-c", script], env={"TITLE": title, "PATH": os.environ["PATH"]}, capture_output=True, text=True)
 
-    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual", "oops: forgot the logo", "update: new logo colors", "x$(touch /tmp/pwned)"):
+    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual", "oops: forgot the logo", "update: new logo colors", f"x$(touch {pwned})", f'a"; touch {pwned}; "'):
         assert gate(good).returncode == 0, f"the gate refused a casual title: {good!r}"
-    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "Fix: stop loop", "Fix(hooks): stop", "fix:stop loop", "I fixed it \u2014 finally"):
+    assert not pwned.exists(), "a PR title ran a command: keep it in env and quoted"
+    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "Fix: stop loop", "Fix(hooks): stop", "fix:stop loop", "deps(npm): bump numpy", "hotfix!: x", "I fixed it \u2014 finally"):
         r = gate(bad)
         assert r.returncode == 1 and "casual" in r.stdout, f"the gate let {bad!r} through"
 
