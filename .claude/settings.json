@@ -17,6 +17,11 @@
   "enabledPlugins": {
     "pstack@cursor-plugins": true
   },
+  "permissions": {
+    "allow": [
+      "Read(~/.claude/plugins/cache/cursor-plugins/pstack/**)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

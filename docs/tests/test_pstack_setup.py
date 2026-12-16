@@ -375,3 +375,9 @@ def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
     msg = json.loads(stop(work, True).stdout or "{}").get("systemMessage", "")
     assert "no tests ran" in msg, "the log is gone by then, so when no line says FAILED, put the log's last line in the warning"
 
+
+
+def test_sessions_may_read_the_official_plugin_without_asking():
+    allow = SETTINGS.get("permissions", {}).get("allow", [])
+    assert "Read(~/.claude/plugins/cache/cursor-plugins/pstack/**)" in allow, "the start-up hook sends every session to read poteto-mode from the plugin folder, outside the repo, so allow reading that one folder"
+    assert not [a for a in allow if not a.startswith("Read(")], "only read access here"
