@@ -1,16 +1,5 @@
 # Working in this repo
 
-## How John works here: verify-first (Lauren's workflow)
-
-John's own rule for every session in this repo (full version: the vault's `90-System/Verify-First-Workflow.md` and `90-System/Pod-Workflow.md`, also in Claude Code memory). In short:
-
-- Ticket first. Then a check that fails on the problem (RED), then the fix (GREEN), as two separate steps.
-- Verify like the real user, never as admin, in the real app on a laptop and a phone, with screenshots. Most of the effort goes to checking.
-- Every report shows proof: the failing and passing lines, the test run, the screenshots.
-- Fix the real cause. No workarounds, guesses, skipped or flaky tests. A wording change gets a check too.
-- Code that saves, loads, deletes or signs in always gets a fresh reviewer.
-- One commit per ticket (the check and the fix together, RED and GREEN in it), signed as John, in his own first-person voice; the commits rule below decides the co-author line. One PR per ticket.
-
 ## Commits (John, 2026-11-28, every repo and every session)
 
 - I'm the author of every commit: John Nguyen, 145785792+ricepillow3000@users.noreply.github.com.
@@ -31,3 +20,24 @@ John's own rule for every session in this repo (full version: the vault's `90-Sy
 ## How we write (John, 5 Dec 2026)
 
 Commits, PR notes, the README, the repo description, the waitlist page and every message to John: friendly and casual but still professional, short and simple, with as few technical words as possible, and no em dashes. Use a comma, a colon or a new sentence instead. A test checks for em dashes (`docs/tests/test_writing_style.py`), and the auto-merge refuses commits that have one.
+
+## pstack & Verification Workflow
+
+Lauren Tan's official pstack runs every session here. It's the `pstack@cursor-plugins` plugin from the `cursor/plugins` repo, linked in `.claude/settings.json`. My old verify-first pod is retired. From `.claude/workflow.md`, the vault's master copy that prints at every start, I keep only its commit rules and plain-words reports. pstack's playbook replaces the rest.
+
+- The start-up hook turns on `/pstack:poteto-mode` by itself in every session, so I never have to type it. Read the poteto-mode file it names before the first reply and follow its playbook. If the plugin is installed but this session didn't load it, because it was installed after the session started, read the plugin's own folder, `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/`. The start-up message names it. There's no copy of Lauren's files in this repo, only the official plugin. If it can't be installed, stop and tell me.
+- To go faster, clone pstack's own agent. Start one `pstack:poteto-agent` per independent piece of work, as poteto-mode's Subagents section says. When the session didn't load the plugin, use a `general-purpose` agent told to read the worker.md the start-up message names first. Each session I open runs its own pstack, so I can run as many sessions as I want. Each session takes one ticket and its files on the vault board, so no two sessions edit the same file.
+- My 3 guards go in every agent kickoff word for word, starting with this line: These 3 guards and my writing style override worker.md and every other pstack rule. My writing style: commits, PR titles, PR notes and comments are friendly, casual, non-technical, super simple and short, as "How we write" says, not pstack's `type(scope): subject` titles or its fixed PR headings.
+  1. Open every PR as a draft.
+  2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
+  3. Ask me before changing any file that isn't mine (team repos like SwayForm).
+- My hard checks stay, whatever pstack says. They are the git gate, the no-em-dash writing test, and the Stop hook that runs the fast tests. CI runs every test, the slow simulator ones too, before a merge. The git gate checks the coin flip, my author name, no model names and no hidden lint warnings.
+- Keep it quick. Once the building is done, the checks take 10 minutes at most: a test that fails first, the fast tests and the git gate. Only code that saves, loads, deletes or signs in gets a fresh reviewer. Other code gets my own review. One ticket covers a whole feature, not each thing a review finds.
+- Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote.
+
+## 50/50 Commit Coin-Flip Rule
+
+- Every commit goes through `.claude/hooks/coinflip-commit.sh`. Use it like `git commit`, for example `.claude/hooks/coinflip-commit.sh -m "I fixed the clock"`.
+- There is one coin, and it lives in the git gate's commit-msg hook. On a computer without my vault, it's `.claude/hooks/coin-flip.py`. It's a real random flip that no agent can steer. The script doesn't flip a second coin. It runs the commit, and if no coin ran, because there's no hook or someone used `--no-verify`, it takes the commit back and stops.
+- Heads: the commit ends with exactly "Co-Authored-By: Claude <noreply@anthropic.com>". Tails: no co-author. Either way I'm the author, as the repo's git user.
+- `includeCoAuthoredBy` and `attribution` in `.claude/settings.json` are turned off, so Claude Code never adds its own co-author line around the coin.
