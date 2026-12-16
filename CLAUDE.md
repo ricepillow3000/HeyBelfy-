@@ -31,3 +31,19 @@ John's own rule for every session in this repo (full version: the vault's `90-Sy
 ## How we write (John, 5 Dec 2026)
 
 Commits, PR notes, the README, the repo description, the waitlist page and every message to John: friendly and casual but still professional, short and simple, with as few technical words as possible, and no em dashes. Use a comma, a colon or a new sentence instead. A test checks for em dashes (`docs/tests/test_writing_style.py`), and the auto-merge refuses commits that have one.
+
+## pstack & Verification Workflow
+
+Lauren Tan's official pstack (repo `cursor/plugins`, pinned in `.claude/settings.json` as `pstack@cursor-plugins`) works next to my pod, not in place of it.
+
+- Before a code change, bug fix or refactor that isn't tiny, run `/pstack:poteto-mode`. If the plugin didn't load (some cloud sessions block plugin downloads), read `.claude/skills/pstack/SKILL.md` and follow the backup copy there.
+- poteto-mode plans the work and holds the bar. My agents in `.claude/agents/` do it: hand each step to the researcher, builder, verifier or reviewer instead of starting a second helper for the same job.
+- When pstack and this file disagree, this file wins: draft PRs, my reviewer rounds, my commit and PR style, and asking me before files that aren't mine.
+- Never say a task is done until my checks pass (the same suites CI runs, and the Stop hook runs them too) and `/pstack:unslop` (or the backup's unslop) has been run over every word I wrote. Clear out dead code, unused imports and comment bloat too: the git gate already refuses unused imports and dead functions.
+
+## 50/50 Commit Coin-Flip Rule
+
+- Every commit goes through `.claude/hooks/coinflip-commit.sh`. Use it like `git commit`, for example `.claude/hooks/coinflip-commit.sh -m "I fixed the clock"`.
+- There is one coin, and it lives in the git gate's commit-msg hook (or `.claude/hooks/coin-flip.py` on a computer without my vault). It's a real random flip that no agent can steer. The script doesn't flip a second coin: it runs the commit, and if no coin ran (no hook, or `--no-verify`), it takes the commit back and stops.
+- Heads: the commit ends with exactly "Co-Authored-By: Claude <noreply@anthropic.com>". Tails: no co-author. Either way I'm the author, as the repo's git user.
+- `includeCoAuthoredBy` and `attribution` in `.claude/settings.json` are turned off, so Claude Code never adds its own co-author line around the coin.

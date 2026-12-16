@@ -1,0 +1,172 @@
+import json, os, re, shutil, subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+SETTINGS = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+PSTACK = REPO / ".claude" / "skills" / "pstack"
+COINFLIP = REPO / ".claude" / "hooks" / "coinflip-commit.sh"
+STOP = REPO / ".claude" / "hooks" / "stop-check.sh"
+TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
+
+
+def test_only_the_official_pstack_marketplace_is_pinned():
+    assert SETTINGS.get("extraKnownMarketplaces") == {"cursor-plugins": {"source": {"source": "github", "repo": "cursor/plugins"}, "autoUpdate": True}}, "pin only Lauren Tan's official repo cursor/plugins, never a fork"
+    assert SETTINGS.get("enabledPlugins") == {"pstack@cursor-plugins": True}
+
+
+def test_claude_code_never_adds_its_own_co_author_line():
+    assert SETTINGS.get("includeCoAuthoredBy") is False
+    assert SETTINGS.get("attribution") == {"commit": "", "pr": "", "sessionUrl": False}, "includeCoAuthoredBy is deprecated: attribution is what turns the automatic lines off now"
+
+
+def test_my_pod_and_session_hook_are_still_here():
+    for agent in ("builder", "researcher", "reviewer", "verifier"):
+        assert (REPO / ".claude" / "agents" / f"{agent}.md").exists()
+    starts = [h["command"] for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]]
+    assert starts == ["$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"]
+
+
+def test_the_pstack_backup_is_the_official_text():
+    index = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
+    assert re.search(r"(?m)^name: pstack$", index) and "cursor/plugins" in index and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in index
+    for skill in ("poteto-mode", "unslop"):
+        text = (PSTACK / skill / "SKILL.md").read_text(encoding="utf-8")
+        assert re.search(rf"(?m)^name: {skill}$", text), f"copy {skill}/SKILL.md word for word from cursor/plugins"
+    assert (PSTACK / "poteto-mode" / "worker.md").exists() and (PSTACK / "poteto-mode" / "playbooks" / "bug-fix.md").exists()
+    assert (PSTACK / "docs" / "harness" / "claude-code.md").exists()
+    assert "Copyright (c) 2026 Lauren Tan" in (PSTACK / "LICENSE").read_text(encoding="utf-8"), "MIT needs her license kept next to the copy"
+
+
+def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
+    rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    for heading in ("## How John works here", "## Commits (John, 2026-11-28", "## How we write", "## pstack & Verification Workflow", "## 50/50 Commit Coin-Flip Rule"):
+        assert heading in rules, f"CLAUDE.md lost or lacks {heading!r}: append, never replace"
+    pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
+    assert "/pstack:poteto-mode" in pstack and ".claude/skills/pstack/" in pstack and "/pstack:unslop" in pstack
+    coin = rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0]
+    assert ".claude/hooks/coinflip-commit.sh" in coin and TRAILER in coin
+
+
+def clone_with_coin_hook(tmp_path):
+    work = tmp_path / "HeyBelfy-"
+    work.mkdir()
+    shutil.copytree(REPO / ".claude", work / ".claude")
+    run = lambda *a: subprocess.run(a, cwd=work, check=True, capture_output=True, text=True)
+    run("git", "init", "-q", "-b", "main")
+    run("git", "config", "user.name", "John Nguyen")
+    run("git", "config", "user.email", "145785792+ricepillow3000@users.noreply.github.com")
+    env = {**os.environ, "HOME": str(tmp_path), "CLAUDE_PROJECT_DIR": str(work)}
+    subprocess.run(["bash", ".claude/hooks/session-start.sh"], cwd=work, env=env, check=True, capture_output=True)
+    return work, run
+
+
+def coinflip_commit(work, run, i, *args, env=None):
+    (work / "f.txt").write_text(str(i))
+    run("git", "add", "f.txt")
+    return subprocess.run([str(work / ".claude" / "hooks" / "coinflip-commit.sh"), *args], cwd=work, capture_output=True, text=True, env=env)
+
+
+def test_coinflip_commit_uses_the_one_coin_and_lands_both_sides(tmp_path):
+    assert os.access(COINFLIP, os.X_OK)
+    work, run = clone_with_coin_hook(tmp_path)
+    seen = set()
+    for i in range(40):
+        r = coinflip_commit(work, run, i, "-m", f"I tried thing {i}\n\n{TRAILER}")
+        assert r.returncode == 0, r.stderr
+        msg = run("git", "log", "-1", "--format=%B").stdout
+        assert run("git", "log", "-1", "--format=%an <%ae>").stdout.strip() == "John Nguyen <145785792+ricepillow3000@users.noreply.github.com>"
+        assert msg.count(TRAILER) <= 1
+        seen.add(msg.strip().endswith(TRAILER))
+    assert seen == {True, False}, "heads adds the co-author line, tails leaves it off: the coin must land both ways"
+
+
+def test_coinflip_commit_undoes_a_commit_the_coin_never_saw(tmp_path):
+    work, run = clone_with_coin_hook(tmp_path)
+    assert coinflip_commit(work, run, 0, "-m", "I started").returncode == 0
+    before = run("git", "rev-parse", "HEAD").stdout
+    r = coinflip_commit(work, run, 1, "--no-verify", "-m", "I skipped the coin")
+    assert r.returncode != 0 and "coin" in r.stderr
+    assert run("git", "rev-parse", "HEAD").stdout == before, "--no-verify skips the coin, so the script must take that commit back"
+    assert run("git", "diff", "--cached", "--name-only").stdout.strip() == "f.txt", "undo the commit, never the work"
+
+
+def test_coinflip_commit_refuses_a_first_commit_with_no_coin_hook(tmp_path):
+    work, run = clone_with_coin_hook(tmp_path)
+    (work / ".git" / "hooks" / "commit-msg").unlink()
+    r = coinflip_commit(work, run, 0, "-m", "I started")
+    assert r.returncode != 0 and "coin" in r.stderr
+    assert subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=work, capture_output=True).returncode != 0
+
+
+def test_coinflip_commit_keeps_a_merge_with_both_parents(tmp_path):
+    work, run = clone_with_coin_hook(tmp_path)
+    coinflip_commit(work, run, "base", "-m", "I started")
+    run("git", "checkout", "-q", "-b", "side")
+    coinflip_commit(work, run, "side", "-m", "I tried the side")
+    run("git", "checkout", "-q", "main")
+    coinflip_commit(work, run, "main", "-m", "I tried main")
+    subprocess.run(["git", "merge", "-q", "side"], cwd=work, capture_output=True)
+    run("git", "add", "f.txt")
+    r = subprocess.run([str(work / ".claude" / "hooks" / "coinflip-commit.sh"), "--no-edit"], cwd=work, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert len(run("git", "log", "-1", "--format=%P").stdout.split()) == 2, "merges flip no coin here: hand them straight to git, or the other branch drops out of history"
+
+
+def test_coinflip_commit_leaves_the_editor_on_the_terminal(tmp_path):
+    work, run = clone_with_coin_hook(tmp_path)
+    editor = tmp_path / "editor.sh"
+    editor.write_text('#!/bin/sh\nif [ -t 1 ]; then echo "I wrote this in a terminal" > "$1"; else echo "no terminal" > "$1"; fi\nprintf "\\n\\nThe editor had a terminal.\\n" >> "$1"\n')
+    editor.chmod(0o755)
+    (work / "f.txt").write_text("x")
+    run("git", "add", "f.txt")
+    env = {**os.environ, "GIT_EDITOR": str(editor)}
+    subprocess.run(["script", "-qec", f"{work}/.claude/hooks/coinflip-commit.sh", "/dev/null"], cwd=work, env=env, capture_output=True, text=True)
+    assert run("git", "log", "-1", "--format=%s").stdout.strip() == "I wrote this in a terminal", "keep git commit's stdout on the screen so vim or nano still work without -m"
+
+
+def test_coinflip_commit_dry_run_takes_nothing_back(tmp_path):
+    work, run = clone_with_coin_hook(tmp_path)
+    coinflip_commit(work, run, 0, "-m", "I started")
+    r = coinflip_commit(work, run, 1, "--dry-run", "-m", "I only looked")
+    assert r.returncode == 0 and "took it back" not in r.stderr, "no new commit means nothing to take back"
+
+
+def stop_hook_commands():
+    return [h["command"] for m in SETTINGS["hooks"]["Stop"] for h in m["hooks"]]
+
+
+def test_the_stop_hook_is_wired_in():
+    assert stop_hook_commands() == ["$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.sh"]
+
+
+SUITES = {"docs": "docs/tests/test_docs.py", "brand": "brand/tests/test_brand.py", "github": ".github/scripts/test_github.py", "sim": "sim/python/test_sim.py"}
+
+
+def fake_repo(tmp_path, broken=None):
+    for name, path in SUITES.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(f"def test_x():\n    assert {name != broken}, 'planted break in {name}'\n")
+    (tmp_path / "site" / "tests").mkdir(parents=True)
+    (tmp_path / "site" / "tests" / "z.test.mjs").write_text(f"import test from 'node:test';\nimport assert from 'node:assert';\ntest('z', () => assert.ok({str(broken != 'site').lower()}, 'planted break in site'));\n")
+    return tmp_path
+
+
+def stop(work, active):
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(work)}
+    return subprocess.run([str(STOP)], input=json.dumps({"stop_hook_active": active}), capture_output=True, text=True, env=env)
+
+
+@pytest.mark.parametrize("broken", [*SUITES, "site"])
+def test_the_stop_hook_blocks_a_red_suite_with_exit_2(tmp_path, broken):
+    r = stop(fake_repo(tmp_path, broken), False)
+    assert r.returncode == 2 and f"planted break in {broken}" in r.stderr, f"the Stop hook must run every suite CI runs, {broken} included"
+
+
+def test_the_stop_hook_lets_a_green_suite_stop(tmp_path):
+    assert stop(fake_repo(tmp_path), False).returncode == 0
+
+
+def test_the_stop_hook_never_loops(tmp_path):
+    assert stop(fake_repo(tmp_path, "docs"), True).returncode == 0, "stop_hook_active means Claude already got one block: let it stop"
