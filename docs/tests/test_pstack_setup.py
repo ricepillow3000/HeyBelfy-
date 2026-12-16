@@ -21,9 +21,12 @@ def test_claude_code_never_adds_its_own_co_author_line():
     assert SETTINGS.get("attribution") == {"commit": "", "pr": "", "sessionUrl": False}, "includeCoAuthoredBy is deprecated: attribution is what turns the automatic lines off now"
 
 
-def test_my_pod_and_session_hook_are_still_here():
+def test_pstack_agents_replace_my_old_pod():
     for agent in ("builder", "researcher", "reviewer", "verifier"):
-        assert (REPO / ".claude" / "agents" / f"{agent}.md").exists()
+        assert not (REPO / ".claude" / "agents" / f"{agent}.md").exists(), f"pstack runs the work now: remove the old pod's {agent}.md"
+
+
+def test_my_session_hook_is_still_here():
     starts = [h["command"] for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]]
     assert starts == ["$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"]
 
@@ -41,12 +44,22 @@ def test_the_pstack_backup_is_the_official_text():
 
 def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
     rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
-    for heading in ("## How John works here", "## Commits (John, 2026-11-28", "## How we write", "## pstack & Verification Workflow", "## 50/50 Commit Coin-Flip Rule"):
-        assert heading in rules, f"CLAUDE.md lost or lacks {heading!r}: append, never replace"
+    for heading in ("## Commits (John, 2026-11-28", "## How we write", "## pstack & Verification Workflow", "## 50/50 Commit Coin-Flip Rule"):
+        assert heading in rules, f"CLAUDE.md lost or lacks {heading!r}"
+    assert "## How John works here" not in rules, "pstack is the workflow now: drop the old verify-first pod section"
     pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
     assert "/pstack:poteto-mode" in pstack and ".claude/skills/pstack/" in pstack and "/pstack:unslop" in pstack
+    assert "pstack:poteto-agent" in pstack, "say how to clone pstack's own agent for parallel work"
+    for guard in ("Open every PR as a draft", "fresh reviewer", "Ask me before changing any file that isn't mine"):
+        assert guard in pstack, f"keep the guard {guard!r}, written plainly so pstack's worker.md treats it as an override"
+    assert ".claude/agents/" not in pstack and "next to my pod" not in pstack
     coin = rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0]
     assert ".claude/hooks/coinflip-commit.sh" in coin and TRAILER in coin
+
+
+def test_the_backup_index_no_longer_sends_work_to_the_old_pod():
+    index = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
+    assert ".claude/agents/" not in index and "pstack:poteto-agent" in index
 
 
 def clone_with_coin_hook(tmp_path):
