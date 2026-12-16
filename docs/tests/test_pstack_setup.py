@@ -230,12 +230,18 @@ def fake_claude(tmp_path, installed, fails=False):
     bin_dir, log = tmp_path / "bin", tmp_path / "claude.log"
     bin_dir.mkdir()
     listing = "  > pstack@cursor-plugins\n    Status: enabled\n" if installed else "No plugins installed.\n"
-    (bin_dir / "claude").write_text(f'#!/bin/sh\necho "$PWD | $*" >> {log}\n[ "$2" = list ] && printf "{listing}"\nexit {1 if fails else 0}\n')
+    home, plugin = tmp_path / "home", tmp_path / "plugin-cache" / "pstack" / "0.15.51"
+    record = home / ".claude" / "plugins" / "installed_plugins.json"
+    entry = json.dumps({"version": 2, "plugins": {"pstack@cursor-plugins": [{"scope": "user", "installPath": str(plugin)}]}})
+    (bin_dir / "claude").write_text(f"#!/bin/sh\necho \"$PWD | $*\" >> {log}\n[ \"$2\" = list ] && printf '{listing}'\n"
+                                    f"[ \"$2\" = install ] && [ {int(not fails)} = 1 ] && mkdir -p {record.parent} && printf '%s' '{entry}' > {record}\nexit {1 if fails else 0}\n")
     (bin_dir / "claude").chmod(0o755)
-    home = tmp_path / "home"
     home.mkdir()
+    if installed:
+        record.parent.mkdir(parents=True)
+        record.write_text(entry)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(home), "CLAUDE_PROJECT_DIR": str(REPO)}
-    return env, log, home
+    return env, log, home, plugin
 
 
 def run_install(env):
@@ -243,7 +249,7 @@ def run_install(env):
 
 
 def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
-    env, log, home = fake_claude(tmp_path, installed=False)
+    env, log, home, plugin = fake_claude(tmp_path, installed=False)
     r = run_install(env)
     assert r.returncode == 0 and "may be older" in r.stdout and "same official files" not in r.stdout, "say the repo's copy is frozen and may be older than the plugin"
     calls = log.read_text().splitlines()
@@ -251,13 +257,28 @@ def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path)
 
 
 def test_session_start_does_nothing_when_the_plugin_is_there(tmp_path):
-    env, log, _ = fake_claude(tmp_path, installed=True)
-    assert run_install(env).returncode == 0
+    env, log, _, plugin = fake_claude(tmp_path, installed=True)
+    r = run_install(env)
+    assert r.returncode == 0
     assert not any("install" in c or "add" in c for c in log.read_text().splitlines())
+    assert f"{plugin}/skills/poteto-mode/SKILL.md" in r.stdout and "not the repo copy" in r.stdout, "a session that started before the install can't load the plugin, so point it at the installed plugin's own folder every start"
+
+
+def test_a_fresh_install_points_this_session_at_the_installed_plugin(tmp_path):
+    env, _, _, plugin = fake_claude(tmp_path, installed=False)
+    out = run_install(env).stdout
+    assert f"{plugin}/skills/poteto-mode/SKILL.md" in out and "not the repo copy" in out, "this session can't load a plugin installed after it started: send it to the plugin's own folder"
+
+
+def test_the_rules_say_official_plugin_first_and_the_repo_copy_last():
+    rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("## pstack & Verification Workflow")[1].split("\n## ")[0]
+    router = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
+    for text, where in ((rules, "CLAUDE.md"), (router, "the repo copy's SKILL.md")):
+        assert "~/.claude/plugins/cache/cursor-plugins/pstack/" in text and "only when the plugin can't be installed" in text, f"{where} must send a session to the installed official plugin before the repo copy"
 
 
 def test_session_start_never_blocks_when_the_install_fails(tmp_path):
-    env, _, _ = fake_claude(tmp_path, installed=False, fails=True)
+    env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
     assert run_install(env).returncode == 0
     env["PATH"] = "/usr/bin:/bin"
     assert run_install(env).returncode == 0, "no claude on PATH must not stop the session from starting"
