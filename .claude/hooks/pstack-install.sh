@@ -1,6 +1,4 @@
 #!/bin/bash
-repo="${CLAUDE_PROJECT_DIR:-$PWD}"
-backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
 cache="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/cursor-plugins/pstack"
 newest() { ls "$cache"/*/skills/poteto-mode/SKILL.md 2>/dev/null | sort -V | tail -n 1 | sed 's|/SKILL\.md$||'; }
@@ -24,12 +22,9 @@ if [ -z "$mode" ] && command -v claude >/dev/null 2>&1; then
     echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
   mode="$(newest)"
 fi
-if [ -n "$mode" ] && [ -f "$mode/SKILL.md" ]; then
-  from="Lauren Tan's official pstack plugin"
-else
-  mode="$backup"
-  from="the repo copy, because the official plugin could not be installed here"
+if [ -z "$mode" ]; then
+  echo "Lauren Tan's official pstack plugin isn't installed, and installing it failed here, so /pstack:poteto-mode is off. Tell John, and install it with: claude plugin install pstack@cursor-plugins --scope user"
+  exit 0
 fi
-[ -f "$mode/SKILL.md" ] || exit 0
-echo "/pstack:poteto-mode is on for every HeyBelfy session, so John never has to type it. It comes from $from. Before your first reply, read $mode/SKILL.md in full and follow it as if John had typed /pstack:poteto-mode. Start every helper's kickoff with: Read $mode/worker.md before anything else. The 3 guards and John's writing style in CLAUDE.md still win over it."
+echo "/pstack:poteto-mode is on for every HeyBelfy session, so John never has to type it. It comes from Lauren Tan's official pstack plugin. Before your first reply, read $mode/SKILL.md in full and follow it as if John had typed /pstack:poteto-mode. Start every helper's kickoff with: Read $mode/worker.md before anything else. The 3 guards and John's writing style in CLAUDE.md still win over it."
 exit 0

@@ -1,11 +1,10 @@
-import hashlib, json, os, re, shutil, subprocess, time
+import json, os, re, shutil, subprocess, time
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 SETTINGS = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
-PSTACK = REPO / ".claude" / "skills" / "pstack"
 COINFLIP = REPO / ".claude" / "hooks" / "coinflip-commit.sh"
 STOP = REPO / ".claude" / "hooks" / "stop-check.sh"
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
@@ -31,40 +30,10 @@ def test_my_session_hook_is_still_here():
     assert starts[0] == "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
 
 
-UPSTREAM = REPO / "docs" / "tests" / "pstack_upstream.sha256"
-
-
-def test_all_of_the_official_pstack_is_here_byte_for_byte():
-    header, *rows = UPSTREAM.read_text(encoding="utf-8").splitlines()
-    assert "cursor/plugins" in header and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in header
-    official = dict(reversed(r.split("  ", 1)) for r in rows)
-    listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=PSTACK, capture_output=True, text=True, check=True).stdout
-    here = {f for f in listed.split("\0") if f} - {"SKILL.md"}
-    assert here == set(official), f"copy the whole harness/pstack/claude-code folder, nothing more or less: missing {sorted(set(official) - here)[:5]}, extra {sorted(here - set(official))[:5]}"
-    changed = [p for p, sha in official.items() if hashlib.sha256((PSTACK / p).read_bytes()).hexdigest() != sha]
-    assert not changed, f"these differ from Lauren's official files: copy them again unchanged, or if upstream changed, copy the new folder and regenerate docs/tests/pstack_upstream.sha256 and the gate pins together: {changed[:5]}"
-
-
-def test_a_file_git_ignores_does_not_break_the_copy_check():
-    stray = PSTACK / ".DS_Store"
-    planted = not stray.exists()
-    if planted:
-        stray.write_bytes(b"finder junk")
-    try:
-        test_all_of_the_official_pstack_is_here_byte_for_byte()
-    finally:
-        if planted:
-            stray.unlink()
-
-
-def test_the_router_skill_points_at_the_official_layout():
-    index = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
-    assert re.search(r"(?m)^name: pstack$", index) and "cursor/plugins" in index and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in index
-    for path in re.findall(r"`((?:skills|docs)/[^`]+\.md)`", index):
-        assert (PSTACK / path).exists(), f"the router names {path}, which isn't in the official folder"
-    assert "skills/poteto-mode/SKILL.md" in index and "skills/unslop/SKILL.md" in index
-    assert "writing style" in index and "worker.md's PR format" in index, "the router must say my writing style beats worker.md's PR format"
-    assert "same text" not in index and "may be newer" in index, "the plugin auto-updates, so say the copy is frozen at ddb8f8d and the plugin may be newer"
+def test_heybelfy_uses_only_the_official_plugin_never_a_copy():
+    files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split("\0")
+    copies = [f for f in files if f.endswith(("poteto-mode/SKILL.md", "poteto-mode/worker.md", "pstack_upstream.sha256")) or f.startswith(".claude/skills/pstack/")]
+    assert not copies, f"delete it: John uses only the official pstack plugin (pstack@cursor-plugins), never a copy: {copies[:3]}"
 
 
 def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
@@ -73,7 +42,8 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
         assert heading in rules, f"CLAUDE.md lost or lacks {heading!r}"
     assert "## How John works here" not in rules, "pstack is the workflow now: drop the old verify-first pod section"
     pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
-    assert "/pstack:poteto-mode" in pstack and ".claude/skills/pstack/" in pstack and "/pstack:unslop" in pstack
+    assert "/pstack:poteto-mode" in pstack and "/pstack:unslop" in pstack and ".claude/skills/pstack/" not in pstack
+    assert "no copy of Lauren's files in this repo" in pstack, "say that HeyBelfy uses only the official plugin, never a copy"
     assert "pstack:poteto-agent" in pstack, "say how to clone pstack's own agent for parallel work"
     for promise in ("Each session takes one ticket", "My hard checks stay", "the git gate", "the no-em-dash writing test", "the Stop hook", "These 3 guards and my writing style override worker.md", "friendly, casual, non-technical, super simple and short", "I keep only its commit rules and plain-words reports", "a `general-purpose` agent told to read"):
         assert promise in pstack, f"CLAUDE.md's pstack section lost {promise!r}: put it back or change this check on purpose"
@@ -82,11 +52,6 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
     assert ".claude/agents/" not in pstack and "next to my pod" not in pstack
     coin = rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0]
     assert ".claude/hooks/coinflip-commit.sh" in coin and TRAILER in coin
-
-
-def test_the_backup_index_no_longer_sends_work_to_the_old_pod():
-    index = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
-    assert ".claude/agents/" not in index and "pstack:poteto-agent" in index
 
 
 def clone_with_coin_hook(tmp_path):
@@ -224,7 +189,6 @@ def test_the_second_stop_stays_quiet_when_checks_are_green(tmp_path):
 
 
 INSTALL = REPO / ".claude" / "hooks" / "pstack-install.sh"
-REPO_MODE = REPO / ".claude" / "skills" / "pstack" / "skills" / "poteto-mode"
 
 
 def plugin_folder(home, version="0.15.51"):
@@ -271,6 +235,11 @@ def still_running(pid_file, within=5):
 
 def run_install(env):
     return subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
+
+
+def assert_plugin_missing_said_plainly(out):
+    assert "isn't installed, and installing it failed here" in out and "claude plugin install pstack@cursor-plugins --scope user" in out and "Tell John" in out, "with no official plugin, say so plainly and how to install it"
+    assert "poteto-mode/SKILL.md" not in out and "Installed" not in out, "never point a session at a poteto-mode file that isn't there"
 
 
 def assert_mode_is_on(out, mode):
@@ -353,23 +322,16 @@ def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path, stuc
     env["PATH"] = f"{tmp_path / 'bin'}:{tools}"
     r = subprocess.run([shutil.which("bash"), str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=29)
     assert r.returncode == 0, "stop each claude call with the shell itself, so start-up speaks within 30 seconds on a computer with no timeout command"
-    assert_mode_is_on(r.stdout, REPO_MODE)
+    assert_plugin_missing_said_plainly(r.stdout)
     assert "Installed" not in r.stdout, f"{stuck}, yet start-up said Installed: say it only when the plugin's folder is really there"
     assert not still_running(child), f"{stuck}, and a download it started kept running: once an install is stopped, force-stop its whole process group, as timeout did"
 
 
-def test_no_plugin_and_no_repo_copy_means_no_message(tmp_path):
-    env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
-    env["CLAUDE_PROJECT_DIR"] = str(tmp_path / "not-a-repo")
-    assert run_install(env).stdout == "", "never point a session at a poteto-mode file that isn't there"
-
-
-def test_session_start_uses_the_repo_copy_only_when_the_plugin_cannot_install(tmp_path):
+def test_session_start_says_plainly_when_the_plugin_cannot_install(tmp_path):
     env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
     r = run_install(env)
-    assert r.returncode == 0 and "Installed" not in r.stdout, "a failed install must not say it installed"
-    assert_mode_is_on(r.stdout, REPO_MODE)
-    assert "could not be installed" in r.stdout
+    assert r.returncode == 0
+    assert_plugin_missing_said_plainly(r.stdout)
 
 
 def test_session_start_never_blocks(tmp_path):
@@ -385,15 +347,12 @@ def test_the_install_hook_is_wired_into_session_start():
     assert install.get("timeout", 600) <= 30, "a slow network must not hold a session start more than 30 seconds"
 
 
-def test_the_rules_say_official_plugin_first_and_the_repo_copy_last():
+def test_the_rules_send_sessions_to_the_official_plugin_folder():
     rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("## pstack & Verification Workflow")[1].split("\n## ")[0]
-    router = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
-    for text, where in ((rules, "CLAUDE.md"), (router, "the repo copy's SKILL.md")):
-        assert "~/.claude/plugins/cache/cursor-plugins/pstack/" in text and "only when the plugin can't be installed" in text, f"{where} must send a session to the installed official plugin before the repo copy"
-        assert "the worker.md the start-up message names" in text and "skills/poteto-mode/worker.md` first" not in text, f"{where}: helpers read the worker.md the start-up message names, the official plugin's when it is installed"
-    assert "before your first reply" in router.lower(), "the repo copy's guide must match the start-up order"
+    assert "~/.claude/plugins/cache/cursor-plugins/pstack/" in rules, "send a session that didn't load the plugin to the installed plugin's own folder"
+    assert "the worker.md the start-up message names" in rules, "helpers read the worker.md the start-up message names"
     assert "turns on `/pstack:poteto-mode` by itself" in rules, "say that John never has to type /pstack:poteto-mode"
-    assert "Without the plugin" not in rules, "the repo copy is only for when the plugin can't be installed, so its unslop is too"
+    assert "repo copy" not in rules and "If it can't be installed, stop and tell me" in rules, "plugin only: with no plugin, stop and tell John"
 
 
 def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
@@ -426,7 +385,6 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
     mine = {
         "CLAUDE.md's pstack section": rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0],
         "CLAUDE.md's coin section": rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0],
-        "the router SKILL.md": (PSTACK / "SKILL.md").read_text(encoding="utf-8"),
     }
     for where, text in mine.items():
         for line in text.splitlines():

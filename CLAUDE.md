@@ -25,14 +25,14 @@ Commits, PR notes, the README, the repo description, the waitlist page and every
 
 Lauren Tan's official pstack runs every session here. It's the `pstack@cursor-plugins` plugin from the `cursor/plugins` repo, linked in `.claude/settings.json`. My old verify-first pod is retired. From `.claude/workflow.md`, the vault's master copy that prints at every start, I keep only its commit rules and plain-words reports. pstack's playbook replaces the rest.
 
-- The start-up hook turns on `/pstack:poteto-mode` by itself in every session, so I never have to type it. Read the poteto-mode file it names before the first reply and follow its playbook. The official plugin always comes first. If it's installed but this session didn't load it, because it was installed after the session started, read the plugin's own folder, `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/`. The start-up message names it. Use the repo copy in `.claude/skills/pstack/` only when the plugin can't be installed at all.
+- The start-up hook turns on `/pstack:poteto-mode` by itself in every session, so I never have to type it. Read the poteto-mode file it names before the first reply and follow its playbook. If the plugin is installed but this session didn't load it, because it was installed after the session started, read the plugin's own folder, `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/`. The start-up message names it. There's no copy of Lauren's files in this repo, only the official plugin. If it can't be installed, stop and tell me.
 - To go faster, clone pstack's own agent. Start one `pstack:poteto-agent` per independent piece of work, as poteto-mode's Subagents section says. When the session didn't load the plugin, use a `general-purpose` agent told to read the worker.md the start-up message names first. Each session I open runs its own pstack, so I can run as many sessions as I want. Each session takes one ticket and its files on the vault board, so no two sessions edit the same file.
 - My 3 guards go in every agent kickoff word for word, starting with this line: These 3 guards and my writing style override worker.md and every other pstack rule. My writing style: commits, PR titles, PR notes and comments are friendly, casual, non-technical, super simple and short, as "How we write" says, not pstack's `type(scope): subject` titles or its fixed PR headings.
   1. Open every PR as a draft.
   2. Code that saves, loads, deletes or signs in gets a fresh reviewer before it lands.
   3. Ask me before changing any file that isn't mine (team repos like SwayForm).
 - My hard checks stay, whatever pstack says. They are the git gate, the no-em-dash writing test, and the Stop hook that runs the same suites CI runs. The git gate checks the coin flip, my author name, no model names and no hidden lint warnings.
-- Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote. When the plugin can't be installed, use the unslop skill in the repo copy.
+- Never say a task is done until those checks pass and `/pstack:unslop` has been run over every word I wrote.
 
 ## 50/50 Commit Coin-Flip Rule
 
