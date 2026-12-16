@@ -195,6 +195,17 @@ def test_the_stop_hook_never_loops(tmp_path):
     assert stop(fake_repo(tmp_path, "docs"), True).returncode == 0, "stop_hook_active means Claude already got one block: let it stop"
 
 
+def test_the_second_stop_warns_me_when_checks_are_still_red(tmp_path):
+    r = stop(fake_repo(tmp_path, "brand"), True)
+    msg = json.loads(r.stdout or "{}").get("systemMessage", "")
+    assert r.returncode == 0 and "checks still red" in msg and "planted break in brand" in msg, "on the second stop, rerun the checks and print a systemMessage naming the first failure, so red never ends a turn silently"
+
+
+def test_the_second_stop_stays_quiet_when_checks_are_green(tmp_path):
+    r = stop(fake_repo(tmp_path), True)
+    assert (r.returncode, r.stdout) == (0, ""), "a green second stop prints nothing"
+
+
 INSTALL = REPO / ".claude" / "hooks" / "pstack-install.sh"
 
 
