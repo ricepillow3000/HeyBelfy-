@@ -5,13 +5,15 @@ cd "$HOME" 2>/dev/null || exit 0
 cache="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/cursor-plugins/pstack"
 newest() { ls "$cache"/*/skills/poteto-mode/SKILL.md 2>/dev/null | sort -V | tail -n 1 | sed 's|/SKILL\.md$||'; }
 limit() {
-  "$@" >/dev/null 2>&1 &
+  set -m
+  "$@" </dev/null >/dev/null 2>&1 &
   local job=$!
-  (sleep 10; kill -TERM "$job"; sleep 2; kill -KILL "$job") >/dev/null 2>&1 &
+  (sleep 10; kill -TERM -- -"$job" || kill -TERM "$job"; sleep 2; kill -KILL -- -"$job" || kill -KILL "$job") >/dev/null 2>&1 &
   local dog=$!
+  set +m
   wait "$job"
   local status=$?
-  kill "$dog" 2>/dev/null
+  kill -- -"$dog" 2>/dev/null || kill "$dog" 2>/dev/null
   return "$status"
 }
 mode="$(newest)"

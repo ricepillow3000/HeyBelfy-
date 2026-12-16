@@ -1,4 +1,4 @@
-import hashlib, json, os, re, shutil, subprocess
+import hashlib, json, os, re, shutil, subprocess, time
 from pathlib import Path
 
 import pytest
@@ -250,6 +250,23 @@ def fake_claude(tmp_path, installed, fails=False):
     return env, log, home, plugin
 
 
+def running(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    stat = Path(f"/proc/{pid}/stat")
+    return not (stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] == "Z")
+
+
+def still_running(pid_file, within=5):
+    pids = {int(n) for n in pid_file.read_text().split()}
+    deadline = time.monotonic() + within
+    while (left := [pid for pid in pids if running(pid)]) and time.monotonic() < deadline:
+        os.sched_yield()
+    return left
+
+
 def run_install(env):
     return subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
 
@@ -261,7 +278,13 @@ def assert_mode_is_on(out, mode):
 
 def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
     env, log, home, plugin = fake_claude(tmp_path, installed=False)
+    timers = tmp_path / "sleep.pid"
+    (tmp_path / "bin" / "sleep").write_text(f"#!/bin/sh\necho $$ >> {timers}\nexec {shutil.which('sleep')} \"$@\"\n")
+    (tmp_path / "bin" / "sleep").chmod(0o755)
+    began = time.monotonic()
     r = run_install(env)
+    assert not still_running(timers), "a finished install left its watchdog's timer running: stop the watchdog's whole group, its sleep too, once the install is done"
+    assert time.monotonic() - began < 5, "a quick install must not wait on the 10 second watchdog: keep the watchdog's output away from the hook's"
     calls = log.read_text().splitlines()
     assert r.returncode == 0 and f"{home} | plugin marketplace add cursor/plugins" in calls and f"{home} | plugin install pstack@cursor-plugins --scope user" in calls, "add Lauren's marketplace, then install pstack for the user, from $HOME so the repo's settings.json is never touched"
     assert "Installed Lauren Tan's official pstack plugin" in r.stdout
@@ -311,7 +334,8 @@ def test_session_start_follows_claude_config_dir(tmp_path):
 
 def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path):
     env, _, _, _ = fake_claude(tmp_path, installed=False)
-    (tmp_path / "bin" / "claude").write_text("#!/bin/sh\ntrap '' TERM\nsleep 40\n")
+    child = tmp_path / "child.pid"
+    (tmp_path / "bin" / "claude").write_text(f"#!/bin/sh\nsleep 40 &\necho $! > {child}\ntrap '' TERM\nwait\n")
     tools = tmp_path / "tools"
     tools.mkdir()
     for name in ("sh", "bash", "ls", "sort", "tail", "sed", "sleep", "cat"):
@@ -320,6 +344,7 @@ def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path):
     r = subprocess.run([shutil.which("bash"), str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=29)
     assert r.returncode == 0, "stop each claude call with the shell itself, so start-up speaks within 30 seconds on a computer with no timeout command"
     assert_mode_is_on(r.stdout, REPO_MODE)
+    assert not still_running(child), "a stopped install left a download running: stop the install's whole process group, as timeout did"
 
 
 def test_no_plugin_and_no_repo_copy_means_no_message(tmp_path):
