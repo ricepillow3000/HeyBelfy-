@@ -1,14 +1,22 @@
 #!/bin/bash
-backup="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/skills/pstack/skills/poteto-mode"
+repo="${CLAUDE_PROJECT_DIR:-$PWD}"
+backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
-if command -v claude >/dev/null 2>&1 && ! claude plugin list 2>/dev/null | grep -q 'pstack@cursor-plugins'; then
-  claude plugin marketplace add cursor/plugins >/dev/null 2>&1
-  claude plugin install pstack@cursor-plugins --scope user >/dev/null 2>&1 &&
-    echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
-fi
-plugin="$(python3 -c 'import json,os
+limit=""
+command -v timeout >/dev/null 2>&1 && limit="timeout 12"
+find_plugin() {
+  REPO="$repo" python3 -c 'import json,os
 found = json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")))["plugins"]["pstack@cursor-plugins"]
-print(next(e["installPath"] for e in found if e.get("scope") == "user"))' 2>/dev/null)"
+mine = [e for e in found if e.get("scope") == "user" or e.get("projectPath") == os.environ["REPO"]]
+print(mine[0]["installPath"])' 2>/dev/null
+}
+plugin="$(find_plugin)"
+if [ -z "$plugin" ] && command -v claude >/dev/null 2>&1; then
+  $limit claude plugin marketplace add cursor/plugins >/dev/null 2>&1
+  $limit claude plugin install pstack@cursor-plugins --scope user >/dev/null 2>&1 &&
+    echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
+  plugin="$(find_plugin)"
+fi
 if [ -n "$plugin" ] && [ -f "$plugin/skills/poteto-mode/SKILL.md" ]; then
   mode="$plugin/skills/poteto-mode"
   from="Lauren Tan's official pstack plugin"
