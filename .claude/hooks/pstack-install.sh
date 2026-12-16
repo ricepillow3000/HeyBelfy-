@@ -3,7 +3,7 @@ repo="${CLAUDE_PROJECT_DIR:-$PWD}"
 backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
 cache="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/cursor-plugins/pstack"
-newest() { ls -d "$cache"/*/skills/poteto-mode 2>/dev/null | sort -V | tail -n 1; }
+newest() { ls "$cache"/*/skills/poteto-mode/SKILL.md 2>/dev/null | sort -V | tail -n 1 | sed 's|/SKILL\.md$||'; }
 limit=""
 command -v timeout >/dev/null 2>&1 && limit="timeout -k 2 12"
 mode="$(newest)"

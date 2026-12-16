@@ -284,6 +284,14 @@ def test_the_newest_installed_version_wins(tmp_path):
     assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "pick the newest version folder (0.15.51 beats 0.9.0), not the last one in plain text order"
 
 
+def test_a_half_written_newer_folder_does_not_win(tmp_path):
+    env, log, home, plugin = fake_claude(tmp_path, installed=True)
+    half = home / ".claude" / "plugins" / "cache" / "cursor-plugins" / "pstack" / "0.16.0" / "skills" / "poteto-mode"
+    half.mkdir(parents=True)
+    out = run_install(env).stdout
+    assert f"{plugin}/skills/poteto-mode/SKILL.md" in out and "0.16.0" not in out, "only count a version folder that has poteto-mode's SKILL.md"
+
+
 def test_session_start_needs_no_python(tmp_path):
     env, log, _, plugin = fake_claude(tmp_path, installed=True)
     (tmp_path / "bin" / "python3").write_text("#!/bin/sh\nexit 9009\n")
