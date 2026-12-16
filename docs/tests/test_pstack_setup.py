@@ -234,14 +234,13 @@ def plugin_folder(home, version="0.15.51"):
     return folder
 
 
-def fake_claude(tmp_path, installed, fails=False, slow=False):
+def fake_claude(tmp_path, installed, fails=False):
     bin_dir, log, home = tmp_path / "bin", tmp_path / "claude.log", tmp_path / "home"
     bin_dir.mkdir()
     home.mkdir()
     plugin = home / ".claude" / "plugins" / "cache" / "cursor-plugins" / "pstack" / "0.15.51"
     made = plugin / "skills" / "poteto-mode"
     (bin_dir / "claude").write_text(f"#!/bin/sh\necho \"$PWD | $*\" >> {log}\n"
-                                    f"[ \"$2\" = install ] && [ {int(slow)} = 1 ] && sleep 15\n"
                                     f"[ \"$2\" = install ] && [ {int(not fails)} = 1 ] && mkdir -p {made} && echo '# Poteto mode' > {made}/SKILL.md\nexit {1 if fails else 0}\n")
     (bin_dir / "claude").chmod(0o755)
     if installed:
@@ -310,14 +309,16 @@ def test_session_start_follows_claude_config_dir(tmp_path):
     assert_mode_is_on(run_install(env).stdout, plugin / "skills" / "poteto-mode")
 
 
-def test_the_time_limit_also_stops_a_stuck_call():
-    assert "timeout -k" in INSTALL.read_text(encoding="utf-8"), "give timeout a -k, so a claude call that ignores the stop signal can't hang start-up"
-
-
-def test_a_slow_network_still_gets_a_start_up_message(tmp_path):
-    env, _, _, _ = fake_claude(tmp_path, installed=False, slow=True)
-    r = subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=28)
-    assert r.returncode == 0, "give each claude call its own short time limit, so the hook speaks before its 30 seconds run out"
+def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path):
+    env, _, _, _ = fake_claude(tmp_path, installed=False)
+    (tmp_path / "bin" / "claude").write_text("#!/bin/sh\ntrap '' TERM\nsleep 40\n")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("sh", "bash", "ls", "sort", "tail", "sed", "sleep", "cat"):
+        (tools / name).symlink_to(shutil.which(name))
+    env["PATH"] = f"{tmp_path / 'bin'}:{tools}"
+    r = subprocess.run([shutil.which("bash"), str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=29)
+    assert r.returncode == 0, "stop each claude call with the shell itself, so start-up speaks within 30 seconds on a computer with no timeout command"
     assert_mode_is_on(r.stdout, REPO_MODE)
 
 

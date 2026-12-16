@@ -4,12 +4,20 @@ backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
 cache="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/cursor-plugins/pstack"
 newest() { ls "$cache"/*/skills/poteto-mode/SKILL.md 2>/dev/null | sort -V | tail -n 1 | sed 's|/SKILL\.md$||'; }
-limit=""
-command -v timeout >/dev/null 2>&1 && limit="timeout -k 2 12"
+limit() {
+  "$@" >/dev/null 2>&1 &
+  local job=$!
+  (sleep 10; kill -TERM "$job"; sleep 2; kill -KILL "$job") >/dev/null 2>&1 &
+  local dog=$!
+  wait "$job"
+  local status=$?
+  kill "$dog" 2>/dev/null
+  return "$status"
+}
 mode="$(newest)"
 if [ -z "$mode" ] && command -v claude >/dev/null 2>&1; then
-  $limit claude plugin marketplace add cursor/plugins >/dev/null 2>&1
-  $limit claude plugin install pstack@cursor-plugins --scope user >/dev/null 2>&1 &&
+  limit claude plugin marketplace add cursor/plugins
+  limit claude plugin install pstack@cursor-plugins --scope user &&
     echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
   mode="$(newest)"
 fi
