@@ -227,24 +227,27 @@ INSTALL = REPO / ".claude" / "hooks" / "pstack-install.sh"
 REPO_MODE = REPO / ".claude" / "skills" / "pstack" / "skills" / "poteto-mode"
 
 
-def fake_claude(tmp_path, installed, fails=False, entries=None, slow=False):
-    bin_dir, log = tmp_path / "bin", tmp_path / "claude.log"
+def plugin_folder(home, version="0.15.51"):
+    folder = home / ".claude" / "plugins" / "cache" / "cursor-plugins" / "pstack" / version
+    (folder / "skills" / "poteto-mode").mkdir(parents=True)
+    (folder / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
+    return folder
+
+
+def fake_claude(tmp_path, installed, fails=False, slow=False):
+    bin_dir, log, home = tmp_path / "bin", tmp_path / "claude.log", tmp_path / "home"
     bin_dir.mkdir()
-    listing = "  > pstack@cursor-plugins\n    Status: enabled\n" if installed else "No plugins installed.\n"
-    home, plugin = tmp_path / "home", tmp_path / "plugin-cache" / "pstack" / "0.15.51"
-    (plugin / "skills" / "poteto-mode").mkdir(parents=True)
-    (plugin / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
-    record = home / ".claude" / "plugins" / "installed_plugins.json"
-    entry = json.dumps({"version": 2, "plugins": {"pstack@cursor-plugins": entries or [{"scope": "user", "installPath": str(plugin)}]}})
-    (bin_dir / "claude").write_text(f"#!/bin/sh\necho \"$PWD | $*\" >> {log}\n[ \"$2\" = list ] && printf '{listing}'\n"
-                                    f"[ \"$2\" = install ] && [ {int(slow)} = 1 ] && sleep 15\n"
-                                    f"[ \"$2\" = install ] && [ {int(not fails)} = 1 ] && mkdir -p {record.parent} && printf '%s' '{entry}' > {record}\nexit {1 if fails else 0}\n")
-    (bin_dir / "claude").chmod(0o755)
     home.mkdir()
+    plugin = home / ".claude" / "plugins" / "cache" / "cursor-plugins" / "pstack" / "0.15.51"
+    made = plugin / "skills" / "poteto-mode"
+    (bin_dir / "claude").write_text(f"#!/bin/sh\necho \"$PWD | $*\" >> {log}\n"
+                                    f"[ \"$2\" = install ] && [ {int(slow)} = 1 ] && sleep 15\n"
+                                    f"[ \"$2\" = install ] && [ {int(not fails)} = 1 ] && mkdir -p {made} && echo '# Poteto mode' > {made}/SKILL.md\nexit {1 if fails else 0}\n")
+    (bin_dir / "claude").chmod(0o755)
     if installed:
-        record.parent.mkdir(parents=True)
-        record.write_text(entry)
+        plugin_folder(home)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(home), "CLAUDE_PROJECT_DIR": str(REPO)}
+    env.pop("CLAUDE_CONFIG_DIR", None)
     return env, log, home, plugin
 
 
@@ -274,40 +277,29 @@ def test_session_start_turns_on_the_installed_official_plugin_every_time(tmp_pat
     assert "official pstack plugin" in r.stdout and ".claude/skills/pstack" not in r.stdout
 
 
-def test_session_start_picks_the_user_install_over_a_project_one(tmp_path):
-    old = tmp_path / "old" / "pstack" / "0.14.0"
-    (old / "skills" / "poteto-mode").mkdir(parents=True)
-    (old / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
-    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
-    env, _, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "project", "installPath": str(old)}, {"scope": "user", "installPath": str(plugin)}])
+def test_the_newest_installed_version_wins(tmp_path):
+    env, _, home, plugin = fake_claude(tmp_path, installed=True)
+    old = plugin_folder(home, "0.9.0")
     out = run_install(env).stdout
-    assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "use the user's install, not an old project copy listed first"
+    assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "pick the newest version folder (0.15.51 beats 0.9.0), not the last one in plain text order"
 
 
-def test_a_plugin_installed_for_this_project_counts_as_installed(tmp_path):
-    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
-    env, log, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "project", "projectPath": str(REPO), "installPath": str(plugin)}])
+def test_session_start_needs_no_python(tmp_path):
+    env, log, _, plugin = fake_claude(tmp_path, installed=True)
+    (tmp_path / "bin" / "python3").write_text("#!/bin/sh\nexit 9009\n")
+    (tmp_path / "bin" / "python3").chmod(0o755)
     out = run_install(env).stdout
-    assert not log.exists(), "a project install counts: don't install it again"
-    assert_mode_is_on(out, plugin / "skills" / "poteto-mode")
+    assert not log.exists() and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "Windows often has no working python3: find the plugin with plain shell"
 
 
-def test_the_user_install_beats_an_old_one_for_this_repo(tmp_path):
-    old = tmp_path / "old" / "pstack" / "0.14.0"
-    (old / "skills" / "poteto-mode").mkdir(parents=True)
-    (old / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
-    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
-    env, _, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "local", "projectPath": str(REPO), "installPath": str(old)}, {"scope": "user", "installPath": str(plugin)}])
-    out = run_install(env).stdout
-    assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "the user's install always wins over an old one for this repo"
-
-
-def test_a_repo_path_with_a_trailing_slash_still_matches(tmp_path):
-    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
-    env, log, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "project", "projectPath": str(REPO), "installPath": str(plugin)}])
-    env["CLAUDE_PROJECT_DIR"] = str(REPO) + "/"
-    out = run_install(env).stdout
-    assert not log.exists() and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "compare real paths, so a trailing slash or a symlink still finds this repo's install"
+def test_session_start_follows_claude_config_dir(tmp_path):
+    env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
+    elsewhere = tmp_path / "config"
+    plugin = elsewhere / "plugins" / "cache" / "cursor-plugins" / "pstack" / "0.15.51"
+    (plugin / "skills" / "poteto-mode").mkdir(parents=True)
+    (plugin / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
+    env["CLAUDE_CONFIG_DIR"] = str(elsewhere)
+    assert_mode_is_on(run_install(env).stdout, plugin / "skills" / "poteto-mode")
 
 
 def test_the_time_limit_also_stops_a_stuck_call():
@@ -333,14 +325,6 @@ def test_session_start_uses_the_repo_copy_only_when_the_plugin_cannot_install(tm
     assert r.returncode == 0 and "Installed" not in r.stdout, "a failed install must not say it installed"
     assert_mode_is_on(r.stdout, REPO_MODE)
     assert "could not be installed" in r.stdout
-
-
-def test_session_start_skips_a_plugin_folder_that_is_gone(tmp_path):
-    env, _, _, plugin = fake_claude(tmp_path, installed=True)
-    shutil.rmtree(plugin)
-    out = run_install(env).stdout
-    assert str(plugin) not in out
-    assert_mode_is_on(out, REPO_MODE)
 
 
 def test_session_start_never_blocks(tmp_path):

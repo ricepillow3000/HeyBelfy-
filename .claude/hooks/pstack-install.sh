@@ -2,24 +2,18 @@
 repo="${CLAUDE_PROJECT_DIR:-$PWD}"
 backup="$repo/.claude/skills/pstack/skills/poteto-mode"
 cd "$HOME" 2>/dev/null || exit 0
+cache="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/cursor-plugins/pstack"
+newest() { ls -d "$cache"/*/skills/poteto-mode 2>/dev/null | sort -V | tail -n 1; }
 limit=""
 command -v timeout >/dev/null 2>&1 && limit="timeout -k 2 12"
-find_plugin() {
-  REPO="$repo" python3 -c 'import json,os
-found = json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")))["plugins"]["pstack@cursor-plugins"]
-here = os.path.realpath(os.environ["REPO"])
-mine = [e for e in found if e.get("scope") == "user"] + [e for e in found if e.get("projectPath") and os.path.realpath(e["projectPath"]) == here]
-print(mine[0]["installPath"])' 2>/dev/null
-}
-plugin="$(find_plugin)"
-if [ -z "$plugin" ] && command -v claude >/dev/null 2>&1; then
+mode="$(newest)"
+if [ -z "$mode" ] && command -v claude >/dev/null 2>&1; then
   $limit claude plugin marketplace add cursor/plugins >/dev/null 2>&1
   $limit claude plugin install pstack@cursor-plugins --scope user >/dev/null 2>&1 &&
     echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
-  plugin="$(find_plugin)"
+  mode="$(newest)"
 fi
-if [ -n "$plugin" ] && [ -f "$plugin/skills/poteto-mode/SKILL.md" ]; then
-  mode="$plugin/skills/poteto-mode"
+if [ -n "$mode" ] && [ -f "$mode/SKILL.md" ]; then
   from="Lauren Tan's official pstack plugin"
 else
   mode="$backup"
