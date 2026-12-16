@@ -382,3 +382,18 @@ def test_sessions_may_read_the_official_plugin_without_asking():
     allow = SETTINGS.get("permissions", {}).get("allow", [])
     assert "Read(~/.claude/plugins/cache/cursor-plugins/pstack/**)" in allow, "the start-up hook sends every session to read poteto-mode from the plugin folder, outside the repo, so allow reading that one folder"
     assert not [a for a in allow if not a.startswith("Read(")], "only read access here"
+
+
+def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
+    rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    mine = {
+        "CLAUDE.md's pstack section": rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0],
+        "CLAUDE.md's coin section": rules.split("## 50/50 Commit Coin-Flip Rule")[1].split("\n## ")[0],
+        "the router SKILL.md": (PSTACK / "SKILL.md").read_text(encoding="utf-8"),
+    }
+    for where, text in mine.items():
+        for line in text.splitlines():
+            if line.lstrip().startswith("3. Ask me before"):
+                continue
+            prose = re.sub(r"`[^`]*`", "", line)
+            assert "(" not in prose, f"{where} has a parenthesis, which unslop rule 13 bans: split it into its own sentence or use a comma. Line: {line.strip()[:120]}"
