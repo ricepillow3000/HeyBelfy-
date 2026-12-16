@@ -1,4 +1,4 @@
-import json, os, re, shutil, subprocess
+import hashlib, json, os, re, shutil, subprocess
 from pathlib import Path
 
 import pytest
@@ -31,15 +31,25 @@ def test_my_session_hook_is_still_here():
     assert starts == ["$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"]
 
 
-def test_the_pstack_backup_is_the_official_text():
+UPSTREAM = REPO / "docs" / "tests" / "pstack_upstream.sha256"
+
+
+def test_all_of_the_official_pstack_is_here_byte_for_byte():
+    header, *rows = UPSTREAM.read_text(encoding="utf-8").splitlines()
+    assert "cursor/plugins" in header and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in header
+    official = dict(reversed(r.split("  ", 1)) for r in rows)
+    here = {p.relative_to(PSTACK).as_posix() for p in PSTACK.rglob("*") if p.is_file()} - {"SKILL.md"}
+    assert here == set(official), f"copy the whole harness/pstack/claude-code folder, nothing more or less: missing {sorted(set(official) - here)[:5]}, extra {sorted(here - set(official))[:5]}"
+    changed = [p for p, sha in official.items() if hashlib.sha256((PSTACK / p).read_bytes()).hexdigest() != sha]
+    assert not changed, f"these differ from Lauren's official files, copy them again unchanged: {changed[:5]}"
+
+
+def test_the_router_skill_points_at_the_official_layout():
     index = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
     assert re.search(r"(?m)^name: pstack$", index) and "cursor/plugins" in index and "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108" in index
-    for skill in ("poteto-mode", "unslop"):
-        text = (PSTACK / skill / "SKILL.md").read_text(encoding="utf-8")
-        assert re.search(rf"(?m)^name: {skill}$", text), f"copy {skill}/SKILL.md word for word from cursor/plugins"
-    assert (PSTACK / "poteto-mode" / "worker.md").exists() and (PSTACK / "poteto-mode" / "playbooks" / "bug-fix.md").exists()
-    assert (PSTACK / "docs" / "harness" / "claude-code.md").exists()
-    assert "Copyright (c) 2026 Lauren Tan" in (PSTACK / "LICENSE").read_text(encoding="utf-8"), "MIT needs her license kept next to the copy"
+    for path in re.findall(r"`((?:skills|docs)/[^`]+\.md)`", index):
+        assert (PSTACK / path).exists(), f"the router names {path}, which isn't in the official folder"
+    assert "skills/poteto-mode/SKILL.md" in index and "skills/unslop/SKILL.md" in index
 
 
 def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
