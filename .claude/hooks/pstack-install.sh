@@ -14,13 +14,13 @@ limit() {
   wait "$job"
   local status=$?
   kill -- -"$dog" 2>/dev/null || kill "$dog" 2>/dev/null
-  [ "$status" -gt 128 ] && kill -KILL -- -"$job" 2>/dev/null
+  kill -KILL -- -"$job" 2>/dev/null
   return "$status"
 }
 mode="$(newest)"
 if [ -z "$mode" ] && command -v claude >/dev/null 2>&1; then
   limit claude plugin marketplace add cursor/plugins
-  limit claude plugin install pstack@cursor-plugins --scope user &&
+  limit claude plugin install pstack@cursor-plugins --scope user && [ -n "$(newest)" ] &&
     echo "Installed Lauren Tan's official pstack plugin (pstack@cursor-plugins from github.com/cursor/plugins)."
   mode="$(newest)"
 fi

@@ -337,6 +337,7 @@ def test_session_start_follows_claude_config_dir(tmp_path):
 STUCK = {
     "claude and its child both ignore the polite stop": "trap '' TERM\nsleep 40 &",
     "claude quits on the polite stop but its child ignores it": "(trap '' TERM; exec sleep 40) &",
+    "claude catches the polite stop and exits 0 but its child ignores it": "trap 'exit 0' TERM\n(trap '' TERM; exec sleep 40) &",
 }
 
 
@@ -353,6 +354,7 @@ def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path, stuc
     r = subprocess.run([shutil.which("bash"), str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=29)
     assert r.returncode == 0, "stop each claude call with the shell itself, so start-up speaks within 30 seconds on a computer with no timeout command"
     assert_mode_is_on(r.stdout, REPO_MODE)
+    assert "Installed" not in r.stdout, f"{stuck}, yet start-up said Installed: say it only when the plugin's folder is really there"
     assert not still_running(child), f"{stuck}, and a download it started kept running: once an install is stopped, force-stop its whole process group, as timeout did"
 
 
@@ -428,5 +430,5 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
     }
     for where, text in mine.items():
         for line in text.splitlines():
-            prose = re.sub(r"`[^`\n]*`", "", line.replace("(team repos like SwayForm).", ""))
+            prose = re.sub(r"`[^`]*`", "", line.replace("(team repos like SwayForm).", ""))
             assert "(" not in prose, f"{where} has a parenthesis, which unslop rule 13 bans: split it into its own sentence or use a comma. Line: {line.strip()[:120]}"
