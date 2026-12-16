@@ -224,15 +224,18 @@ def test_the_second_stop_stays_quiet_when_checks_are_green(tmp_path):
 
 
 INSTALL = REPO / ".claude" / "hooks" / "pstack-install.sh"
+REPO_MODE = REPO / ".claude" / "skills" / "pstack" / "skills" / "poteto-mode"
 
 
-def fake_claude(tmp_path, installed, fails=False):
+def fake_claude(tmp_path, installed, fails=False, entries=None):
     bin_dir, log = tmp_path / "bin", tmp_path / "claude.log"
     bin_dir.mkdir()
     listing = "  > pstack@cursor-plugins\n    Status: enabled\n" if installed else "No plugins installed.\n"
     home, plugin = tmp_path / "home", tmp_path / "plugin-cache" / "pstack" / "0.15.51"
+    (plugin / "skills" / "poteto-mode").mkdir(parents=True)
+    (plugin / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
     record = home / ".claude" / "plugins" / "installed_plugins.json"
-    entry = json.dumps({"version": 2, "plugins": {"pstack@cursor-plugins": [{"scope": "user", "installPath": str(plugin)}]}})
+    entry = json.dumps({"version": 2, "plugins": {"pstack@cursor-plugins": entries or [{"scope": "user", "installPath": str(plugin)}]}})
     (bin_dir / "claude").write_text(f"#!/bin/sh\necho \"$PWD | $*\" >> {log}\n[ \"$2\" = list ] && printf '{listing}'\n"
                                     f"[ \"$2\" = install ] && [ {int(not fails)} = 1 ] && mkdir -p {record.parent} && printf '%s' '{entry}' > {record}\nexit {1 if fails else 0}\n")
     (bin_dir / "claude").chmod(0o755)
@@ -248,36 +251,55 @@ def run_install(env):
     return subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
 
 
+def assert_mode_is_on(out, mode):
+    assert "/pstack:poteto-mode is on for every HeyBelfy session" in out, "turn poteto-mode on at every start, so John never types it"
+    assert f"read {mode}/SKILL.md in full" in out and f"Read {mode}/worker.md before anything else" in out, f"send the session and its helpers to {mode}"
+
+
 def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
     env, log, home, plugin = fake_claude(tmp_path, installed=False)
     r = run_install(env)
-    assert r.returncode == 0 and "may be older" in r.stdout and "same official files" not in r.stdout, "say the repo's copy is frozen and may be older than the plugin"
     calls = log.read_text().splitlines()
-    assert f"{home} | plugin marketplace add cursor/plugins" in calls and f"{home} | plugin install pstack@cursor-plugins --scope user" in calls, "add Lauren's marketplace, then install pstack for the user, from $HOME so the repo's settings.json is never touched"
+    assert r.returncode == 0 and f"{home} | plugin marketplace add cursor/plugins" in calls and f"{home} | plugin install pstack@cursor-plugins --scope user" in calls, "add Lauren's marketplace, then install pstack for the user, from $HOME so the repo's settings.json is never touched"
+    assert "Installed Lauren Tan's official pstack plugin" in r.stdout
+    assert_mode_is_on(r.stdout, plugin / "skills" / "poteto-mode")
 
 
-def test_session_start_does_nothing_when_the_plugin_is_there(tmp_path):
+def test_session_start_turns_on_the_installed_official_plugin_every_time(tmp_path):
     env, log, _, plugin = fake_claude(tmp_path, installed=True)
     r = run_install(env)
-    assert r.returncode == 0
-    assert not any("install" in c or "add" in c for c in log.read_text().splitlines())
-    assert f"{plugin}/skills/poteto-mode/SKILL.md" in r.stdout and "not the repo copy" in r.stdout, "a session that started before the install can't load the plugin, so point it at the installed plugin's own folder every start"
+    assert r.returncode == 0 and not any("install" in c or "add" in c for c in log.read_text().splitlines())
+    assert_mode_is_on(r.stdout, plugin / "skills" / "poteto-mode")
+    assert "official pstack plugin" in r.stdout and ".claude/skills/pstack" not in r.stdout
 
 
-def test_a_fresh_install_points_this_session_at_the_installed_plugin(tmp_path):
-    env, _, _, plugin = fake_claude(tmp_path, installed=False)
+def test_session_start_picks_the_user_install_over_a_project_one(tmp_path):
+    old = tmp_path / "old" / "pstack" / "0.14.0"
+    (old / "skills" / "poteto-mode").mkdir(parents=True)
+    (old / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n")
+    plugin = tmp_path / "plugin-cache" / "pstack" / "0.15.51"
+    env, _, _, _ = fake_claude(tmp_path, installed=True, entries=[{"scope": "project", "installPath": str(old)}, {"scope": "user", "installPath": str(plugin)}])
     out = run_install(env).stdout
-    assert f"{plugin}/skills/poteto-mode/SKILL.md" in out and "not the repo copy" in out, "this session can't load a plugin installed after it started: send it to the plugin's own folder"
+    assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "use the user's install, not an old project copy listed first"
 
 
-def test_the_rules_say_official_plugin_first_and_the_repo_copy_last():
-    rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("## pstack & Verification Workflow")[1].split("\n## ")[0]
-    router = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
-    for text, where in ((rules, "CLAUDE.md"), (router, "the repo copy's SKILL.md")):
-        assert "~/.claude/plugins/cache/cursor-plugins/pstack/" in text and "only when the plugin can't be installed" in text, f"{where} must send a session to the installed official plugin before the repo copy"
+def test_session_start_uses_the_repo_copy_only_when_the_plugin_cannot_install(tmp_path):
+    env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
+    r = run_install(env)
+    assert r.returncode == 0 and "Installed" not in r.stdout, "a failed install must not say it installed"
+    assert_mode_is_on(r.stdout, REPO_MODE)
+    assert "could not be installed" in r.stdout
 
 
-def test_session_start_never_blocks_when_the_install_fails(tmp_path):
+def test_session_start_skips_a_plugin_folder_that_is_gone(tmp_path):
+    env, _, _, plugin = fake_claude(tmp_path, installed=True)
+    shutil.rmtree(plugin)
+    out = run_install(env).stdout
+    assert str(plugin) not in out
+    assert_mode_is_on(out, REPO_MODE)
+
+
+def test_session_start_never_blocks(tmp_path):
     env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
     assert run_install(env).returncode == 0
     env["PATH"] = "/usr/bin:/bin"
@@ -288,6 +310,15 @@ def test_the_install_hook_is_wired_into_session_start():
     hooks = {h["command"]: h for m in SETTINGS["hooks"]["SessionStart"] for h in m["hooks"]}
     install = hooks["$CLAUDE_PROJECT_DIR/.claude/hooks/pstack-install.sh"]
     assert install.get("timeout", 600) <= 30, "a slow network must not hold a session start more than 30 seconds"
+
+
+def test_the_rules_say_official_plugin_first_and_the_repo_copy_last():
+    rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("## pstack & Verification Workflow")[1].split("\n## ")[0]
+    router = (PSTACK / "SKILL.md").read_text(encoding="utf-8")
+    for text, where in ((rules, "CLAUDE.md"), (router, "the repo copy's SKILL.md")):
+        assert "~/.claude/plugins/cache/cursor-plugins/pstack/" in text and "only when the plugin can't be installed" in text, f"{where} must send a session to the installed official plugin before the repo copy"
+        assert "the worker.md the start-up message names" in text and "skills/poteto-mode/worker.md` first" not in text, f"{where}: helpers read the worker.md the start-up message names, the official plugin's when it is installed"
+    assert "turns on `/pstack:poteto-mode` by itself" in rules, "say that John never has to type /pstack:poteto-mode"
 
 
 def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
@@ -306,3 +337,4 @@ def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
     (work / SUITES["sim"]).write_text("")
     msg = json.loads(stop(work, True).stdout or "{}").get("systemMessage", "")
     assert "no tests ran" in msg, "the log is gone by then, so when no line says FAILED, put the log's last line in the warning"
+
