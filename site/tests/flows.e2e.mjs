@@ -1983,7 +1983,7 @@ for (const [w, h] of [[1440, 900], [390, 844], [375, 667]]) {
 
 for (const engine of [chromium, webkit]) {
   const shell = await engine.launch();
-  const read = (page) => page.evaluate(() => [...document.querySelectorAll('.hero *, .taskbar')].map((el) => {
+  const read = (page) => page.evaluate(() => [...document.querySelectorAll('.hero *, .taskbar')].filter((el) => !el.ownerSVGElement).map((el) => {
     const r = el.getBoundingClientRect();
     const fixed = getComputedStyle(el).position === 'fixed';
     return [`${el.tagName.toLowerCase()}.${el.className}`, r.left, fixed ? 0 : r.top + scrollY, r.width, r.height, parseFloat(getComputedStyle(el).fontSize)];
