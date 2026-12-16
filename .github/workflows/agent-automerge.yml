@@ -13,7 +13,7 @@ env:
   E2E: "cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs"
   AFTER_MERGE: ""
   TITLE_CHECK: |
-    if grep -qiE '^ *((feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert)(\([^)]*\))?!?|[a-z]+(\([^)]*\)!?|!)) *:' <<<"$TITLE" || grep -q $'\xe2\x80\x94\|\xe2\x80\x93' <<<"$TITLE"; then
+    if grep -qiE '^ *(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert) *(\([^)]*\))? *!? *:' <<<"$TITLE" || grep -qE '^ *[a-z][a-z0-9-]* *(\([^)]*\) *!?|!) *:' <<<"$TITLE" || grep -q $'\xe2\x80\x94\|\xe2\x80\x93' <<<"$TITLE"; then
       echo "::error::the PR title becomes the commit on main, so write it short and casual, like 'I fixed the clock', with no 'fix(scope):' and no em dash"
       exit 1
     fi

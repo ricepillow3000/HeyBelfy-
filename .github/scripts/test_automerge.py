@@ -200,10 +200,10 @@ def test_the_gate_refuses_a_pr_title_that_is_not_in_my_tone(tmp_path=None):
     def gate(title):
         return subprocess.run(["bash", "-c", script], env={"TITLE": title, "PATH": os.environ["PATH"]}, capture_output=True, text=True)
 
-    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual", "oops: forgot the logo", "update: new logo colors", f"x$(touch {pwned})", f'a"; touch {pwned}; "'):
+    for good in ("I fixed the clock", "I made pstack run the work here", "My tone wins: short and casual", "oops: forgot the logo", "update: new logo colors", "Wow!: it works", "Yay!: shipped it", "Note(s): updated", "Logo(v2): new colors", f"x$(touch {pwned})", f'a"; touch {pwned}; "'):
         assert gate(good).returncode == 0, f"the gate refused a casual title: {good!r}"
     assert not pwned.exists(), "a PR title ran a command: keep it in env and quoted"
-    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "Fix: stop loop", "Fix(hooks): stop", "fix:stop loop", "deps(npm): bump numpy", "hotfix!: x", "I fixed it \u2014 finally"):
+    for bad in ("fix(hooks): stop loop", "feat: add pstack", "chore(deps)!: bump", "Fix: stop loop", "Fix(hooks): stop", "fix:stop loop", "deps(npm): bump numpy", "hotfix!: x", "deps-dev(npm): bump", "pre-commit(hooks): x", "fix (hooks): x", "v2(x): y", "I fixed it \u2014 finally"):
         r = gate(bad)
         assert r.returncode == 1 and "casual" in r.stdout, f"the gate let {bad!r} through"
 
