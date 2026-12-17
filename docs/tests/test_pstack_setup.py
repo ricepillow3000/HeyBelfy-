@@ -57,7 +57,7 @@ def test_claude_md_adds_the_pstack_and_coin_rules_and_keeps_mine():
 def clone_with_coin_hook(tmp_path):
     work = tmp_path / "HeyBelfy-"
     work.mkdir()
-    shutil.copytree(REPO / ".claude", work / ".claude")
+    shutil.copytree(REPO / ".claude", work / ".claude", ignore=shutil.ignore_patterns("worktrees"))
     run = lambda *a: subprocess.run(a, cwd=work, check=True, capture_output=True, text=True)
     run("git", "init", "-q", "-b", "main")
     run("git", "config", "user.name", "John Nguyen")
@@ -405,3 +405,8 @@ def test_session_start_loads_the_poteto_playbook_and_its_claude_code_guide_into_
     out = run_install(env).stdout
     assert "Pick the playbook before any edit." in out, "print the playbook itself at start-up, so poteto-mode is on before the first reply, not only once someone asks"
     assert "Spawn pstack:poteto-agent helpers." in out, "print pstack's Claude Code guide too, since the playbook says to read it once per session"
+
+
+def test_the_coin_hook_copy_skips_worktrees(tmp_path):
+    work, _ = clone_with_coin_hook(tmp_path)
+    assert not (work / ".claude" / "worktrees").exists(), "skip .claude/worktrees when copying: it is gigabytes"
