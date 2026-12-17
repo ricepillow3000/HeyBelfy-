@@ -51,8 +51,8 @@ static func sees_nest(pos: Vector2, goal: Vector2, boxes: Array) -> bool:
 		if absf(d[axis]) < 1e-12:
 			d[axis] = 1e-12
 	for b in boxes:
-		var hit := _slab(pos, d, Vector2(b[0], b[1]), Vector2(b[2], b[3]))
-		if hit.x <= hit.y and hit.y >= 0.0 and hit.x <= 1.0:
+		var hit := Lidar.slab(pos.x, pos.y, d.x, d.y, b[0], b[1], b[2], b[3])
+		if hit[0] <= hit[1] and hit[1] >= 0.0 and hit[0] <= 1.0:
 			return false
 	return true
 
@@ -62,25 +62,4 @@ static func _to_body(w: Vector2, c: float, s: float) -> Vector2: # world vector 
 
 
 static func _feelers(pos: Vector2, heading: float, boxes: Array, room: Vector2) -> PackedFloat64Array:
-	var out := PackedFloat64Array()
-	for k in 8:
-		var a := heading + k * PI / 4
-		var d := Vector2(cos(a), sin(a))
-		for axis in 2:
-			if absf(d[axis]) < 1e-12:
-				d[axis] = 1e-12 # keep the slab division finite
-		var dist := FEELER_RANGE
-		var wall := _slab(pos, d, Vector2.ZERO, room)
-		dist = minf(dist, wall.y) # she is inside the room, so the wall is where the ray leaves
-		for b in boxes:
-			var hit := _slab(pos, d, Vector2(b[0], b[1]), Vector2(b[2], b[3]))
-			if hit.x <= hit.y and hit.y >= 0.0 and hit.x >= 0.0:
-				dist = minf(dist, hit.x)
-		out.append(dist / FEELER_RANGE)
-	return out
-
-
-static func _slab(pos: Vector2, d: Vector2, lo: Vector2, hi: Vector2) -> Vector2: # (near, far) along the ray
-	var t1 := (lo - pos) / d
-	var t2 := (hi - pos) / d
-	return Vector2(maxf(minf(t1.x, t2.x), minf(t1.y, t2.y)), minf(maxf(t1.x, t2.x), maxf(t1.y, t2.y)))
+	return Lidar.lidar(pos, heading, room, boxes, 8, FEELER_RANGE)
