@@ -1,0 +1,58 @@
+import sys, pathlib
+import numpy as np
+sys.path.insert(0, "C:/Users/john4/Claude/Projects/HeyBelfy/sim/python")
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import belfy_env as E
+import mapper
+
+ROOM = np.array([4.0, 4.0])
+BOX = np.array([[3.0, 1.0, 3.5, 3.0]])
+
+
+def feelers(pos, heading):
+    env = E.BlankRoomEnv(n_boxes=0)
+    env.reset(seed=0)
+    env.room, env.boxes, env.pos, env.heading = ROOM, BOX, np.array(pos, float), heading
+    return env._feelers() * E.FEELER_RANGE
+
+
+def test_feelers_mark_open_and_wall_and_leave_the_rest_unknown():
+    m = mapper.FeelerMap(ROOM)
+    m.see(np.array([1.2, 2.0]), 0.0, feelers([1.2, 2.0], 0.0))
+    assert m.grid[m.cell([2.0, 2.0])] == mapper.OPEN
+    assert m.grid[m.cell([3.02, 2.0])] == mapper.WALL
+    assert m.grid[m.cell([3.7, 2.0])] == mapper.UNKNOWN
+
+
+def test_with_the_nest_unseen_she_heads_somewhere_new_and_open():
+    m = mapper.FeelerMap(ROOM)
+    pos = np.array([1.0, 2.0])
+    m.see(pos, 0.0, feelers(pos, 0.0))
+    stop = m.next_stop(pos, None)
+    assert np.linalg.norm(stop - pos) > 0.9, "a stop right next to her looks like a nest, so her brain brakes"
+    assert m.grid[m.cell(stop)] != mapper.WALL
+
+
+def test_small_gaps_between_feelers_are_not_worth_a_trip():
+    m = mapper.FeelerMap(ROOM)
+    m.grid[:, :] = mapper.OPEN
+    m.grid[m.cell([1.0, 1.0])] = mapper.UNKNOWN
+    m.grid[60:, :] = mapper.UNKNOWN
+    stop = m.next_stop(np.array([0.5, 0.5]), None)
+    assert stop[0] > 1.5, "chase the big unexplored side, not a one-square gap next to her"
+
+
+def test_exploring_stops_are_held_far_enough_ahead_that_she_does_not_brake():
+    m = mapper.FeelerMap(ROOM, lead=1.5)
+    m.grid[:, :] = mapper.OPEN
+    m.grid[:, 50:] = mapper.UNKNOWN
+    pos = np.array([2.0, 2.0])
+    stop = m.next_stop(pos, None)
+    assert np.linalg.norm(stop - pos) >= 1.5 - 1e-9
+
+
+def test_a_seen_nest_in_clear_view_is_the_next_stop():
+    m = mapper.FeelerMap(ROOM)
+    pos, nest = np.array([1.0, 2.0]), np.array([2.0, 3.5])
+    m.see(pos, 0.0, feelers(pos, 0.0))
+    assert np.allclose(m.next_stop(pos, nest), nest)
