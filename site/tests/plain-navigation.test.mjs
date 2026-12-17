@@ -26,7 +26,7 @@ test('every pressable thing looks pressable: a button look, and the hero toys sa
   for (const cls of ['song', 'ring-btn', 'button']) assert.match(html, new RegExp(`class="(glossy|bevel)[^"]*\\b${cls}\\b`), `${cls} wears a button look`);
   assert.ok(declared('.glossy')['box-shadow'], 'every pill has the raised lift');
   assert.match(html, /aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
-  assert.match(html, /<p class="nokia-note" id="nokia-note" role="status">press me: time capsule<\/p>/);
+  assert.match(html, /<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
 });
 
 test('every button and link has words or a label, so nothing is a mystery', () => {

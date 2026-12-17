@@ -21,12 +21,14 @@ test('the retro lives in containers and props: one Win98 window (the note), the 
   assert.equal(has(by('join'), 'window'), 0, 'the last band has room to breathe');
 });
 
-test('the hero has at most ten desk pieces, all at its edges: the matterhorn, the Nokia and eight pixel toys', () => {
+test('HB-337: the hero has at most six desk pieces at its edges, and the rest are spread over the page', () => {
   const hero = by('hero');
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + has(hero, c), 0);
-  assert.ok(pieces >= 2 && pieces <= 10, `${pieces} pieces`);
+  assert.ok(pieces >= 2 && pieces <= 6, `${pieces} pieces in the hero`);
   for (const must of ['mountain', 'nokia']) assert.equal(has(hero, must), 1, `${must} stays`);
-  for (const c of ['mountain', 'nokia', 'toy']) assert.equal(has(by('meet') + by('note') + by('join'), c), 0, `no ${c} after the hero`);
+  for (const c of ['mountain', 'nokia']) assert.equal(has(by('meet') + by('note') + by('join'), c), 0, `only the hero has the ${c}`);
+  assert.ok(has(by('meet') + by('note'), 'toy') >= 2, 'the later sections get toys of their own, so the hero is not a pile');
+  assert.ok(has(by('meet') + by('note'), 'toy') <= 4, 'and never so many that a section feels busy');
   const centre = declaredAt('.hero-copy', 23.4);
   assert.equal(centre.display, 'contents', 'the copy has no box of its own: its words are the flex items on a phone');
   assert.equal(declared('.toy')['pointer-events'], undefined);

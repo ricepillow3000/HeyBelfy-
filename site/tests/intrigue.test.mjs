@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
   const added = { nokia: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });

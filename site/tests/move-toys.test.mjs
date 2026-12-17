@@ -9,7 +9,7 @@ const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'nap', 'whiskers', 'k
 const stickers = [...hero.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
-  const toys = [...hero.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
+  const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
   assert.equal(toys.length, 8);
   for (const [tag, name] of toys.map((m) => [m[1], m[0]])) {
     assert.equal(tag, 'button', name);
@@ -17,10 +17,11 @@ test('HB-99: every toy is a real button with a name, the ball too', () => {
     assert.match(name, /aria-label="[^"]+"/);
   }
   assert.match(hero, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
+  assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 
 test('HB-99: the toys, the Nokia, the pixel seals and the matterhorn all use the one drag helper', () => {
-  assert.match(js, /const PIECES = '\.gif, \.toy, \.nokia, \.px-seal';/);
+  assert.match(js, /const PIECES = '\.hero \.gif, \.hero \.toy, \.hero \.nokia, \.hero \.px-seal';/, 'HB-337: only the hero pieces are dragged, the scattered toys just answer a tap');
   assert.match(js, /querySelectorAll\(PIECES\)\.forEach\(wander\)/);
   assert.match(js, /movable\(mountain\)/);
   assert.match(js, /wander\(canvas\)/, 'the Rive seal that replaces a pixel seal stays draggable');
@@ -66,10 +67,10 @@ test('HB-99: the stickers sit last in the hero, so the email is a few Tabs away,
   assert.ok(hero.indexOf('<div class="gifs">') > hero.indexOf('id="email"'));
 });
 
-test('HB-99: short phones get the six stickers too, in one row that takes its own space', () => {
+test('HB-337: short phones get four stickers, in one row that takes its own space', () => {
   const short = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem) and (max-height:43.99rem)'))).find((r) => r.sels.includes('.gifs'));
   assert.ok(css.includes('@media (max-width:37.49rem) and (max-height:43.99rem){'), 'a short phone rule exists');
   assert.equal(short?.decls.display, 'flex');
   assert.equal(short?.decls.position, 'static');
-  assert.match(css, /@media \(max-width:37\.49rem\) and \(max-height:43\.99rem\)\{[^@]*\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/);
+  assert.match(css, /@media \(max-width:37\.49rem\) and \(max-height:43\.99rem\)\{[^@]*\.gifs \.gif:nth-child\(3\),\.gifs \.gif:nth-child\(4\),\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/);
 });

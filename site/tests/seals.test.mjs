@@ -32,7 +32,7 @@ test('every photo says where it came from', () => {
 
 test('little pixel seals that blink', () => {
   const seals = [...html.matchAll(/<svg class="px-seal[^"]*"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
-  assert.ok(seals.length >= 2, 'a mirrored pair of pixel seals');
+  assert.equal(seals.length, 1, 'HB-337: one pixel seal, not a pair');
   for (const s of seals) assert.match(s, /class="eye"/, 'give each pixel seal eyes that can blink');
   assert.match(css, /@keyframes blink/);
 });

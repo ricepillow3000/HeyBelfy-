@@ -49,7 +49,7 @@ test('no word on the page is smaller than 14px, except the 13px mono captions, p
     assert.ok(size >= 14, `${r.sels.join()} is ${size}px`);
   }
   assert.ok(looked >= 15, `${looked} sizes looked at`);
-  for (const sel of ['.window-name', '.caption', '.nokia-note']) {
+  for (const sel of ['.window-name', '.caption', '.capsule-line']) {
     for (const rem of [23.4, 48, 90]) assert.ok(px(declaredAt(sel, rem)['font-size']) >= 13, `${sel} is 13px at the least at ${rem}rem`);
   }
   assert.match(css, /\.window-bar i\{[^}]*font-size:\.75rem/);
