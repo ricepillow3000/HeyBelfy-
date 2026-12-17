@@ -2,6 +2,8 @@ extends SceneTree
 # A saved trip from the Python sim builds its house in Godot and moves Belfy along her real path.
 # Run: godot --headless --path sim/godot -s res://tests/test_replay.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
+const SEATS := ["chair", "armchair", "reading_chair", "bed", "twin_bed", "guest_bed", "king_bed"]
+
 var fails := 0
 
 
@@ -76,7 +78,42 @@ func _house() -> void:
 	for i in 30:
 		await physics_frame
 	check(not main.find_children("TrailDot*", "MeshInstance3D", true, false).is_empty(), "the blue trail dots are still there")
+	_check_person(main, trip, "sit")
 	main.free()
+	for p in trip.furniture:
+		if p.type in SEATS:
+			p.type = "dresser"
+	main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	await process_frame
+	_check_person(main, trip, "stand")
+	main.free()
+
+
+func _check_person(main: Node, trip: Dictionary, pose: String) -> void:
+	var people := main.find_children("*", "Node3D", true, false).filter(func(n): return n is Person)
+	check(people.size() == 1, "one person is in the house (%d)" % people.size())
+	if people.size() != 1:
+		return
+	var person: Person = people[0]
+	var at := Vector2(person.global_position.x, -person.global_position.z)
+	check(person.pose == pose, "with a seat around they sit, with none they stand (%s, wanted %s)" % [person.pose, pose])
+	check(trip.rooms.any(func(r): return Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).has_point(at)), "the person is inside the house at (%.2f, %.2f)" % [at.x, at.y])
+	var near: float = trip.path.reduce(func(m, p): return minf(m, at.distance_to(Vector2(p[0], p[1]))), at.distance_to(Vector2(trip.nest[0], trip.nest[1])))
+	check(near >= 1.0, "the person is at least 1 m from Belfy's whole path and her nest (%.2f m)" % near)
+	if pose == "sit":
+		var seat = trip.furniture.filter(func(p): return p.type in SEATS and _rect(p.rect).has_point(at))
+		check(seat.size() == 1, "the seated person is on a seat piece (%s)" % ", ".join(seat.map(func(p): return p.type)))
+		return
+	var box := _world_aabb(person)
+	var feet := Rect2(box.position.x, -box.end.z, box.size.x, box.size.z)
+	var hit = (trip.furniture.map(func(p): return p.rect) + trip.shell).filter(func(r): return _rect(r).intersects(feet))
+	check(hit.is_empty(), "the standing person touches no wall or furniture (%d hit)" % hit.size())
+
+
+func _rect(r: Array) -> Rect2:
+	return Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
 
 
 func _world_aabb(node: Node) -> AABB:

@@ -6,6 +6,18 @@ const FACING := {"N": 0.0, "E": -PI / 2, "S": PI, "W": PI / 2}
 const INWARD := {"N": Vector2(0, -1), "S": Vector2(0, 1), "E": Vector2(-1, 0), "W": Vector2(1, 0)}
 const LAWN := Color(0.2, 0.27, 0.16)
 const PAD_GLOW := Color(0.2, 0.8, 1.0)
+const SEATS := {
+	"chair": [0.0, PI, 0.06],
+	"armchair": [-0.06, 0.0, 0.01],
+	"reading_chair": [-0.1, 0.0, 0.0],
+	"bed": [0.75, 0.0, 0.15],
+	"twin_bed": [0.75, 0.0, 0.15],
+	"guest_bed": [0.75, 0.0, 0.15],
+	"king_bed": [0.75, 0.0, 0.15],
+}
+const BELFY_GAP := 1.0
+const STAND_STEP := 0.25
+const STAND_FEET := Vector2(0.61, 0.31)
 
 
 func build_house(trip: Dictionary) -> void:
@@ -32,6 +44,7 @@ func build_house(trip: Dictionary) -> void:
 		elif _on_tall_wall(trip.shell, Vector2(d.at[0], d.at[1])):
 			_piece("Decor_" + d.type, d.type, Vector2(d.at[0], d.at[1]) + INWARD[d.wall] * 0.006, FACING[d.wall]).position.y = POSTER_LIFT
 	_charger(Vector2(trip.nest[0], trip.nest[1]))
+	_person(trip)
 	var sun := DirectionalLight3D.new()
 	sun.name = "Daylight"
 	sun.basis = Basis.looking_at(Vector3(0.35, -1.0, 0.5))
@@ -39,6 +52,59 @@ func build_house(trip: Dictionary) -> void:
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.0
 	add_child(sun)
+
+
+func _person(trip: Dictionary) -> void:
+	var spot := _seat_spot(trip)
+	if spot.is_empty():
+		spot = _stand_spot(trip)
+	if spot.is_empty():
+		return
+	var person := Person.new()
+	person.name = "Person"
+	person.pose = spot.pose
+	person.position = _at(spot.at, spot.lift)
+	person.rotation.y = spot.turn
+	add_child(person)
+
+
+func _seat_spot(trip: Dictionary) -> Dictionary:
+	for type in SEATS:
+		for p in trip.furniture:
+			var at: Vector2 = _mid(p.rect) + INWARD[p.wall] * SEATS[type][0]
+			if p.type == type and _clear_of_belfy(trip, at):
+				return {"pose": "sit", "at": at, "turn": FACING[p.wall] + SEATS[type][1], "lift": SEATS[type][2]}
+	return {}
+
+
+func _stand_spot(trip: Dictionary) -> Dictionary:
+	var blocks: Array = trip.furniture.map(func(p): return _rect(p.rect)) + trip.shell.map(_rect)
+	var best := {}
+	var room_most := 0.0
+	for r in trip.rooms:
+		var room := _rect(r)
+		for i in int(room.size.x / STAND_STEP):
+			for j in int(room.size.y / STAND_STEP):
+				var at := room.position + Vector2(i + 0.5, j + 0.5) * STAND_STEP
+				var feet := Rect2(at - STAND_FEET / 2, STAND_FEET)
+				var room_left := minf(minf(at.x - room.position.x, room.end.x - at.x), minf(at.y - room.position.y, room.end.y - at.y))
+				var free: float = blocks.reduce(func(m, b): return minf(m, _gap(b, at)), room_left)
+				if free > room_most and room.encloses(feet) and not blocks.any(func(b): return b.intersects(feet)) and _clear_of_belfy(trip, at):
+					room_most = free
+					best = {"pose": "stand", "at": at, "turn": 0.0, "lift": 0.0}
+	return best
+
+
+func _clear_of_belfy(trip: Dictionary, at: Vector2) -> bool:
+	return at.distance_to(Vector2(trip.nest[0], trip.nest[1])) >= BELFY_GAP and trip.path.all(func(p): return at.distance_to(Vector2(p[0], p[1])) >= BELFY_GAP)
+
+
+func _gap(box: Rect2, at: Vector2) -> float:
+	return Vector2(maxf(maxf(box.position.x - at.x, at.x - box.end.x), 0.0), maxf(maxf(box.position.y - at.y, at.y - box.end.y), 0.0)).length()
+
+
+func _rect(r: Array) -> Rect2:
+	return Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
 
 
 func _on_tall_wall(shell: Array, p: Vector2) -> bool:
