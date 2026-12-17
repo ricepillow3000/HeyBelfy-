@@ -26,6 +26,5 @@ if [ -z "$mode" ]; then
   echo "Lauren Tan's official pstack plugin isn't installed, and installing it failed here, so /pstack:poteto-mode is off. Tell John, and install it with: claude plugin install pstack@cursor-plugins --scope user"
   exit 0
 fi
-echo "/pstack:poteto-mode is on for every HeyBelfy session, so John never has to type it. It comes from Lauren Tan's official pstack plugin. Before your first reply, read $mode/SKILL.md in full and follow it as if John had typed /pstack:poteto-mode. Start every helper's kickoff with: Read $mode/worker.md before anything else. The 3 guards and John's writing style in CLAUDE.md still win over it. Here is the playbook and its Claude Code guide, straight from the plugin:"
-cat "$mode/SKILL.md" "$mode/../../docs/harness/claude-code.md" 2>/dev/null
+echo "/pstack:poteto-mode is on for every HeyBelfy session, so John never has to type it. It comes from Lauren Tan's official pstack plugin. Before your first reply, read $mode/SKILL.md in full and follow it as if John had typed /pstack:poteto-mode. Start every helper's kickoff with: Read $mode/worker.md before anything else. The 3 guards and John's writing style in CLAUDE.md still win over it."
 exit 0
