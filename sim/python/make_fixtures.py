@@ -8,8 +8,13 @@ import numpy as np
 
 import belfy_env as E
 import export_brain
+import homes
+from lidar import lidar
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "obs_cases.json"
+LIDAR_OUT = OUT.parent / "lidar_cases.json"
+LIDAR_KINDS = [(8, 2.0), (8, 4.0), (36, 2.0), (36, 4.0)]
+LIDAR_CASES = 50
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
 HEADINGS = [0.0, 0.05, np.pi / 2, np.pi / 2 + 0.1, -np.pi / 2, -np.pi / 2 - 0.1, np.pi, np.pi - 0.1, -np.pi + 0.1, 1.0]
 CASES = 30
@@ -219,6 +224,23 @@ def _stuck_trip():
     return {**start, "actions": STUCK_ACTIONS, "pos": pos, "stuck": stuck}
 
 
+def lidar_cases():
+    """Scans from random spots in seeded homes (and an empty 4 m room every tenth case), for each ray count and range Godot's lidar must match."""
+    rng = np.random.default_rng(71)
+    out = []
+    for i in range(LIDAR_CASES):
+        if i % 10 == 0:
+            room, boxes = [E.ROOM, E.ROOM], []
+        else:
+            home = homes.make_home(homes.FIRST_TRAIN_SEED + i, int(rng.integers(homes.LEVELS + 1)))
+            room, boxes = [float(v) for v in home["size"]], _r(homes.boxes(home))
+        n_rays, max_range = LIDAR_KINDS[i % len(LIDAR_KINDS)]
+        pos, heading = _r(rng.uniform(0.0, room)), float(_r(rng.uniform(-np.pi, np.pi)))
+        out.append({"pos": pos, "heading": heading, "room": room, "boxes": boxes, "n_rays": n_rays, "max_range": max_range,
+                    "expected": lidar(np.array(pos), heading, np.array(room), np.array(boxes), n_rays, max_range).tolist()})
+    return out
+
+
 def build():
     layout = room_layout()
     return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stuck_window": E.STUCK_WINDOW, "stuck_move": E.STUCK_MOVE, "stuck_looks": E.STUCK_LOOKS, "stuck_rule": STUCK_RULE, "stuck_table": [min(n / E.STUCK_LOOKS, 1.0) for n in range(E.STUCK_LOOKS + 2)], "stuck_trip": _stuck_trip(), "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
@@ -228,3 +250,5 @@ if __name__ == "__main__":
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(build(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     print("wrote", OUT)
+    LIDAR_OUT.write_text(json.dumps(lidar_cases(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print("wrote", LIDAR_OUT)
