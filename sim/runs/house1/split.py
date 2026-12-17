@@ -10,20 +10,40 @@ from stable_baselines3 import PPO
 
 GAPS = tuple(float(g) for g in os.environ.get("GAPS", "").split(",") if g)
 TOL = float(os.environ.get("TOL", "0.5"))
-GOVERN = os.environ.get("GOVERN") == "1"
 OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
+AHEAD, FLOOR, WIDE, FELT = 0.3, 0.11, E.RADIUS + 0.02, 400
 
 
 class SafeEnv(E.BlankRoomEnv):
+    govern, felt = os.environ.get("GOVERN", ""), np.zeros((0, 2))
+
     def _cap(self, vel):
         vel = E.BlankRoomEnv._cap(vel)
-        if not GOVERN:
+        if self.govern == "1":
+            limit = np.interp(self._clearance(), [0.05, E.ZONE_GAP], [E.GENTLE_SPEED, E.MAX_SPEED])
+        elif self.govern == "ahead":
+            limit = np.interp(self._room_ahead(vel), [0.05, AHEAD], [FLOOR, E.MAX_SPEED])
+        else:
             return vel
-        limit = np.interp(self._clearance(), [0.05, E.ZONE_GAP], [E.GENTLE_SPEED, E.MAX_SPEED])
         speed = np.linalg.norm(vel)
         return vel * (limit / speed) if speed > limit else vel
+
+    def _room_ahead(self, vel):
+        reach = self._feelers() * E.FEELER_RANGE
+        angles = self.heading + E.FEELER_ANGLES
+        hit = reach < E.FEELER_RANGE - 1e-6
+        seen = self.pos + reach[hit, None] * np.stack([np.cos(angles[hit]), np.sin(angles[hit])], 1)
+        self.felt = np.vstack([self.felt, seen])[-FELT:]
+        speed = np.linalg.norm(vel)
+        if speed < 1e-9:
+            return np.inf
+        u = vel / speed
+        r = self.felt - self.pos
+        along, side = r @ u, np.abs(r @ [-u[1], u[0]])
+        block = (along > 0) & (side < WIDE - 0.005)
+        return (along[block] - np.sqrt(WIDE ** 2 - side[block] ** 2)).min(initial=np.inf)
 
 
 class Planner:
