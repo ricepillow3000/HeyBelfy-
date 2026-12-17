@@ -36,7 +36,7 @@ test('on a phone the email field and both join pills sit fully above the taskbar
 });
 
 test('the phone hero is one centred grid: the matterhorn and the Nokia flank Belfy on one row, and her mood bubble sits under her, never beside her', () => {
-  assert.equal(phone('.nokia-note').display, 'none', 'no note on a phone, so none can cover the headline or Belfy');
+  assert.equal(phone('.capsule-line')['font-size'], '.875rem', 'HB-337: the day is a small line under the privacy note, never a bubble over the headline');
   assert.equal(phone('.capsule').display, 'contents', 'the matterhorn and the Nokia are grid items of the hero');
   assert.equal(phone('.mountain')['grid-area'], '3 / 1', 'the matterhorn takes the left of the row');
   assert.equal(phone('.nokia')['grid-area'], '3 / 3', 'the Nokia takes the mirrored right');
@@ -79,9 +79,11 @@ test('on a phone the footnote comes before the reserved message slot, so the foo
   assert.equal(declaredAt('.hero .form-note', 90).order, undefined);
 });
 
-test('a note shown in the message slot is 14px Geist Mono with a tight 20px line and the same dotted edge as the desktop note', () => {
-  const d = declared('.form-note[data-state=capsule]');
-  assert.deepEqual([d['font-family'], d['font-size'], d['line-height'], d.border, d['font-weight']], ['var(--mono)', '.875rem', '1.25rem', '2px dotted var(--edge)', '500']);
+test('HB-337: the day the phone remembers is one plain 14px Geist Mono line, with no box around it', () => {
+  const d = declared('.capsule-line');
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
+  assert.equal(d.border, undefined, 'no box: it reads as part of the small print');
+  assert.equal(d['box-shadow'], undefined);
 });
 
 test('from a tablet to 64rem the two buttons are exactly 5rem square, at both ends of the range', () => {

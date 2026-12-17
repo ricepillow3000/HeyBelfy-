@@ -23,10 +23,9 @@ test('on a phone the matterhorn and the time capsule sit either side of Belfy, m
   }
 });
 
-test('the time capsule note stays on one line beside the Nokia and does not shrink the mono text to fit', () => {
-  const note = declaredAt('.nokia-note', 48);
-  assert.deepEqual([note.width, note['white-space']], ['max-content', 'nowrap']);
-  assert.equal(note.padding, '.3rem .35rem');
-  assert.equal(declared('.nokia-note')['font-size'], '1rem', 'the mono is the allowed 16px');
-  assert.equal(declaredAt('.nokia-note', 48).right, 'calc(var(--mx) + 3.5rem)', 'it sits beside the Nokia, not under it');
+test('HB-337: the time capsule writes under the small print instead of floating beside the Nokia', () => {
+  assert.equal(declaredAt('.nokia-note', 48).width, undefined, 'the floating bubble is gone');
+  const line = declared('.capsule-line');
+  assert.equal(line['font-size'], '.875rem', 'the line matches the privacy note');
+  assert.equal(declared('.capsule-line:empty').height, '0', 'and takes no room until it has words');
 });

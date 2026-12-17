@@ -12,12 +12,8 @@ const joinedDay = () => {
 
 const nokia = document.querySelector('.nokia');
 const mountain = document.querySelector('.mountain');
-const release = (slot) => {
-  slot.removeAttribute('data-from');
-  nokia.setAttribute('aria-pressed', 'false');
-};
 
-const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
+const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
@@ -25,7 +21,6 @@ for (const form of document.querySelectorAll('.waitlist')) {
   const button = form.querySelector('button');
   const email = form.email;
   const write = (text, state) => {
-    if (note.dataset.from) release(note);
     note.textContent = text;
     note.dataset.state = state;
   };
@@ -112,48 +107,20 @@ const jump = (e, link) => {
   history.pushState(null, '', link.hash);
 };
 
-const capsule = document.querySelector('.nokia-note');
-const label = capsule.textContent;
-const restCapsule = () => {
-  capsule.toggleAttribute('data-open', false);
-  capsule.textContent = label;
-  nokia.setAttribute('aria-pressed', 'false');
-};
-const onPhone = () => getComputedStyle(capsule).display === 'none';
-const clearNote = (slot) => {
-  slot.textContent = '';
-  slot.removeAttribute('data-state');
-  release(slot);
-};
-matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
-  const slot = document.getElementById('note-hero');
-  if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
-  restCapsule();
-});
-const slotNote = (who, text) => {
-  const slot = document.getElementById('note-hero');
-  if (slot.dataset.state === 'busy') return;
-  if (slot.dataset.from === who && slot.dataset.state === 'capsule') {
-    clearNote(slot);
-    return;
-  }
-  slot.textContent = text;
-  slot.dataset.state = 'capsule';
-  slot.dataset.from = who;
-  slot.scrollIntoView({ block: 'nearest' });
-  nokia.setAttribute('aria-pressed', String(who === 'nokia'));
-};
+const capsuleLine = document.querySelector('.capsule-line');
 nokia.addEventListener('click', (e) => {
   if (nokia.moved && e.detail) return;
+  if (nokia.getAttribute('aria-pressed') === 'true') {
+    capsuleLine.textContent = '';
+    nokia.setAttribute('aria-pressed', 'false');
+    return;
+  }
   const day = joinedDay();
-  const text = !day
+  capsuleLine.textContent = !day
     ? "Join the list and I'll keep the day you joined."
     : `You joined on ${day.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[day.getMonth()]} ${day.getFullYear()} at ${day.getHours() % 12 || 12}:${String(day.getMinutes()).padStart(2, '0')} ${day.getHours() < 12 ? 'AM' : 'PM'}`;
-  if (onPhone()) slotNote('nokia', text);
-  else if (capsule.toggleAttribute('data-open')) {
-    capsule.textContent = text;
-    nokia.setAttribute('aria-pressed', 'true');
-  } else restCapsule();
+  nokia.setAttribute('aria-pressed', 'true');
+  capsuleLine.scrollIntoView({ block: 'nearest' });
 });
 
 const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -238,14 +205,13 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
 });
 
 const plant = () => {
-  if (!onPhone()) restCapsule();
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);
 };
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !menu.hidden) open(false, true);
 });
-const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy';
+const TEXT = '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
@@ -561,10 +527,10 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
-const PIECES = '.gif, .toy, .nokia, .px-seal';
+const PIECES = '.hero .gif, .hero .toy, .hero .nokia, .hero .px-seal';
 const tidy = () => {
   const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
   for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));

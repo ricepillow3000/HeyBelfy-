@@ -70,10 +70,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('the hero keeps ten desk pieces: the matterhorn and the Nokia, and the ball, the four photo folders, the bin, the floppy and the old computer', () => {
+test('HB-337: the hero keeps five desk pieces: the matterhorn and the Nokia, and the ball, the floppy and the old computer', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + tokens.filter((t) => t === c).length, 0);
-  assert.equal(pieces, 10, 'one matterhorn, one Nokia and eight toys');
+  assert.equal(pieces, 5, 'one matterhorn, one Nokia and three toys');
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
@@ -92,7 +92,7 @@ test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone a
 test('the hero hum bubble sits on Belfy left shoulder with its tail pointing right at her ring, and the matterhorn and the Nokia are a same-size pair level with her', async () => {
   const { declaredAt, declared } = await import('./css.mjs');
   assert.equal(declaredAt('.belfy-hum', 90)['margin-left'], '0');
-  assert.deepEqual([declaredAt('.belfy-hum', 90).left, declaredAt('.belfy-hum', 90).right], ['auto', 'calc(100% + .75rem)'], 'it stands 12px outside her left edge, so it never meets the time capsule label over the right tile');
+  assert.deepEqual([declaredAt('.belfy-hum', 90).left, declaredAt('.belfy-hum', 90).right], ['auto', 'calc(100% + .75rem)'], 'it stands 12px outside her left edge, so it never meets the time capsule over the right tile');
   assert.equal(declaredAt('.belfy-hum', 90).translate, 'none', 'and sits just above the tiles, on her shoulder');
   const tail = declaredAt('.stage .belfy-hum::before', 90);
   assert.equal(tail.left, '100%', 'the tail is on the right of the bubble');
@@ -106,11 +106,9 @@ test('the laptop hum bubble is drawn above the globe so it is seen, and the phon
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], undefined, 'the footnote adds no side padding of its own: the hero already keeps it 20px clear of the screen edge, and 20px more would push the longer line to five lines');
 });
 
-test('the small label stays at the allowed 16px in Geist Mono, never shrunk to fit', () => {
-  for (const sel of ['.nokia-note']) {
-    const d = declared(sel);
-    assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '1rem', '500'], sel);
-  }
+test('HB-337: the day the phone remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
+  const d = declared('.capsule-line');
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
 });
 
 test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {

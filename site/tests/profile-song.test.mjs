@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { css, html, js } from './source.mjs';
 import { table } from '../sound.js';
 import { boot, node } from './boot.mjs';
-import { declared } from './css.mjs';
+import { declared, rulesIn } from './css.mjs';
 
 const API = 'https://open.spotify.com/embed/iframe-api/v1';
 const URI = 'spotify:track:1OfHJnrNJABoMwbsdqW3HH';
@@ -136,6 +136,14 @@ test('once the player exists, taps toggle and never open a tab', () => {
   const env = tapped();
   env.pill.fire('click');
   assert.deepEqual(env.opened, []);
+});
+
+test('the second tap never paints extra words on the pill: nothing in the css puts content on the song button', () => {
+  const isPill = (sel) => sel.replace(/::?(before|after)$/, '').replace(/\[[^\]]*\]/g, '').trim() === '.song';
+  const painted = rulesIn(css)
+    .filter((r) => r.sels.some((s) => /::?(before|after)$/.test(s) && isPill(s)) && r.decls.content && !/^(none|''|"")$/.test(r.decls.content))
+    .map((r) => `${r.sels.join()} content:${r.decls.content}`);
+  assert.deepEqual(painted, [], 'words sit on top of the song button');
 });
 
 test('the song code uses no timers', () => {

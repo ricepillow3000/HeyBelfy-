@@ -51,6 +51,6 @@ test('a poke leans toward the side you poke: left leans left and right leans rig
   assert.equal(at(-1), -at(1), 'both sides lean the same amount');
 });
 
-test('after joining, the phone label steps aside so Belfy\'s yay bubble is never covered', () => {
-  assert.match(css, /\.hero:has\(\.form-note\[data-state=ok\]\) \.nokia::after\{display:none\}/);
+test('HB-337: nothing is painted beside the phone, so Belfy\'s yay bubble is never covered', () => {
+  assert.doesNotMatch(css, /\.nokia::after/, 'the phone carries no label of its own any more');
 });

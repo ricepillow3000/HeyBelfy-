@@ -98,45 +98,80 @@ const roomCheck = async (page, tag) => {
   check(`${tag} no hero toy, photo, hum or globe ring comes within 16px of the hero words or the join pills`, near.length === 0, near.join(', '));
 };
 
-const slotNoteCheck = async (page, tag) => {
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await scrolled(page, 0);
-  await click(page, '.nokia');
-  await page.waitForFunction(() => document.querySelector('#note-hero').dataset.from === 'nokia');
-  await frames(page, 30);
-  const seen = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('#note-hero').getBoundingClientRect().bottom);
-  check(`${tag} after the tap the note slot is fully above the taskbar`, seen >= 0, `${Math.round(seen)}px`);
-  const slot = await page.evaluate(() => {
-    const n = document.querySelector('#note-hero').getBoundingClientRect();
-    const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .nav, .mountain, .nokia')]
-      .filter((e) => e.offsetWidth)
-      .filter((e) => { const range = document.createRange(); range.selectNodeContents(e); const boxes = e.matches('h1, .lede, .eyebrow') ? [...range.getClientRects()] : [e.getBoundingClientRect()]; return boxes.some((r) => n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom); })
-      .map((e) => e.tagName);
-    return { hit, shown: getComputedStyle(document.querySelector('.nokia-note')).display, box: [n.left, n.top, n.right, n.bottom].map(Math.round) };
+const coverCheck = async (page, tag) => {
+  const over = await page.evaluate(() => {
+    const words = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, r]); });
+    const zones = [...words, ['.hero .join-row', document.querySelector('.hero .join-row').getBoundingClientRect()]];
+    const hit = (a, b) => a.right > b.left + 0.5 && a.left < b.right - 0.5 && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
+    return [...document.querySelectorAll('.hero .capsule > *, .hero .gif, .belfy-hum, .win-logo')]
+      .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 2 && e.getBoundingClientRect().height > 2)
+      .flatMap((e) => zones.filter(([, b]) => hit(e.getBoundingClientRect(), b)).map(([q]) => `${e.matches('.gif') ? e.getAttribute('aria-label') : e.getAttribute('class')} covers ${q}`));
   });
-  check(`${tag} the Nokia note shows in the message slot, and covers no heading, lede or globe`, slot.hit.length === 0 && slot.shown === 'none', JSON.stringify(slot));
+  check(`${tag} no hero toy, photo, hum or globe ring covers the headline, the words under it, the join pills or the small print`, over.length === 0, over.join(', '));
 };
 
-const noteOpen = async (page, tag, w) => {
+const mixCheck = async (page, tag) => {
+  const sides = await page.evaluate(() => {
+    const pieces = [...document.querySelectorAll('.hero .gif, .hero .toy, .hero .px-seal, .hero .mountain, .hero .nokia')]
+      .filter((e) => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')
+      .map((e) => { const r = e.getBoundingClientRect(); return { kind: e.matches('.gif') ? 's' : 't', x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const order = (list) => list.sort((a, b) => a.y - b.y || a.x - b.x).map((p) => p.kind).join('');
+    return { left: order(pieces.filter((p) => p.x < innerWidth / 2)), right: order(pieces.filter((p) => p.x >= innerWidth / 2)) };
+  });
+  for (const side of ['left', 'right']) {
+    check(`${tag} the ${side} of the hero mixes seal photos and toys: both kinds, and never three of a kind in a row from top to bottom`, /s/.test(sides[side]) && /t/.test(sides[side]) && !/sss|ttt/.test(sides[side]), `${side} is ${sides[side]}`);
+  }
+};
+
+const capsuleCheck = async (page, tag) => {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await scrolled(page, 0);
   await click(page, '.nokia');
-  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
-  await settled(page);
-  const bad = await page.evaluate(() => {
-    const n = document.querySelector('.nokia-note').getBoundingClientRect();
-    const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .hero .waitlist, .nav, .mountain, .hero .toy, .nokia')]
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
+  await frames(page, 30);
+  const g = await page.evaluate(() => {
+    const line = document.querySelector('.capsule-line');
+    const n = line.getBoundingClientRect();
+    const p = document.querySelector('.hero .privacy').getBoundingClientRect();
+    const hit = [...document.querySelectorAll('.hero h1, .hero .lede, .hero .eyebrow, .belfy-hum, .win-logo, .nav, .mountain, .nokia, .hero .toy, .hero .px-seal, .hero .gif')]
       .filter((e) => e.offsetWidth)
-      .filter((e) => {
-        const range = document.createRange();
-        range.selectNodeContents(e);
-        const boxes = e.matches('h1, .lede, .eyebrow') ? [...range.getClientRects()] : [e.getBoundingClientRect()];
-        return boxes.some((r) => n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom);
-      })
+      .filter((e) => { const range = document.createRange(); range.selectNodeContents(e); const boxes = e.matches('h1, .lede, .eyebrow') ? [...range.getClientRects()] : [e.getBoundingClientRect()]; return boxes.some((r) => n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom); })
       .map((e) => `${e.tagName}.${e.className.baseVal ?? e.className}`);
-    return { hit, onscreen: n.left >= 0 && n.right <= innerWidth && n.top >= 0 && n.bottom <= innerHeight, box: [n.left, n.top, n.right, n.bottom].map(Math.round) };
+    return { hit, text: line.textContent, tall: Math.round(n.height), below: Math.round(n.top - p.bottom), bubbles: document.querySelectorAll('.nokia-note').length, above: Math.round(document.querySelector('.taskbar').getBoundingClientRect().top - n.bottom), font: getComputedStyle(line).fontSize };
   });
-  check(`${tag} the opened time capsule note overlaps nothing and is fully on screen`, bad.hit.length === 0 && bad.onscreen, JSON.stringify(bad));
+  check(`${tag} HB-337: the phone writes its line right under the privacy footnote, with no bubble on the page`, g.tall > 0 && g.below >= 0 && g.below <= 24 && g.bubbles === 0 && /joined/.test(g.text), JSON.stringify(g));
+  check(`${tag} HB-337: that line covers nothing and stays above the taskbar`, g.hit.length === 0 && g.above >= 0, JSON.stringify([g.hit, g.above]));
+  await click(page, '.nokia');
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
+  const gone = await page.evaluate(() => ({ text: document.querySelector('.capsule-line').textContent, pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), tall: Math.round(document.querySelector('.capsule-line').getBoundingClientRect().height) }));
+  check(`${tag} HB-337: a second tap clears the line and the phone rests`, gone.text === '' && gone.pressed === 'false' && gone.tall === 0, JSON.stringify(gone));
+};
+
+const scatterCheck = async (page, tag) => {
+  const where = await page.evaluate(() => {
+    const spots = { hero: '.hero', meet: '.meet', founder: '.note', foot: '.foot' };
+    const out = {};
+    for (const [name, sel] of Object.entries(spots)) out[name] = { here: document.querySelectorAll(`${sel} .toy, ${sel} .px-seal`).length, seen: [...document.querySelectorAll(`${sel} .toy, ${sel} .px-seal`)].filter((e) => e.getClientRects().length).length };
+    return { out, toys: innerWidth >= 1280 };
+  });
+  const lived = Object.values(where.out).filter((n) => n.here > 0).length;
+  check(`${tag} HB-337: the little pieces live in three parts of the page at least, not piled in the hero`, lived >= 3, JSON.stringify(where.out));
+  if (where.toys) check(`${tag} HB-337: and on a laptop you can see them in three parts at least`, Object.values(where.out).filter((n) => n.seen > 0).length >= 3, JSON.stringify(where.out));
+};
+
+const calmCheck = async (page, tag) => {
+  const g = await page.evaluate(() => {
+    const pieces = [...document.querySelectorAll('.hero .toy, .hero .px-seal, .hero .mountain, .hero .nokia')].filter((e) => e.getClientRects().length);
+    const words = ['.hero h1', '.hero .lede', '.hero .join-row', '.hero .privacy'].flatMap((q) => { const e = document.querySelector(q); if (!e || !e.offsetWidth) return []; const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()].map((r) => [q, r]); });
+    const near = [];
+    for (const e of pieces) {
+      const r = e.getBoundingClientRect();
+      for (const [q, t] of words) if (r.right > t.left - 16 && r.left < t.right + 16 && r.bottom > t.top - 16 && r.top < t.bottom + 16) near.push(`${e.className.baseVal ?? e.className} + ${q}`);
+    }
+    return { count: pieces.length, near: [...new Set(near)] };
+  });
+  check(`${tag} HB-337: a phone hero keeps three small pieces at most`, g.count <= 3, `${g.count} pieces`);
+  check(`${tag} HB-337: and every one of them stays 16px clear of the words, the join row and the footnote`, g.near.length === 0, g.near.join(', '));
 };
 
 for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
@@ -384,20 +419,24 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   if (w < 500) {
     await scrolled(page, 0);
     await click(page, '.nokia');
-    await page.waitForFunction(() => document.querySelector('#note-hero').dataset.state === 'capsule');
+    await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
     await page.mouse.move(1, h / 2);
     await frames(page, 40);
-    const seen = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('#note-hero').getBoundingClientRect().bottom);
-    check(`${tag} after the Nokia tap the slot is fully above the taskbar`, seen >= 0, `${Math.round(seen)}px`);
-    check(`${tag} the Nokia note shows in the message slot and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore), `${propsBefore} vs ${await props()}`);
-    const gap = await page.evaluate(() => { const n = document.querySelector('#note-hero').getBoundingClientRect(); const p = document.querySelector('.hero .privacy').getBoundingClientRect(); return Math.max(n.top - p.bottom, p.top - n.bottom); });
-    check(`${tag} the slot sits 24px or less from the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
+    const seen = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.capsule-line').getBoundingClientRect().bottom);
+    check(`${tag} after the Nokia tap its line is fully above the taskbar`, seen >= 0, `${Math.round(seen)}px`);
+    check(`${tag} HB-337: the line shows under the footnote and moves no prop`, JSON.stringify(await props()) === JSON.stringify(propsBefore), `${propsBefore} vs ${await props()}`);
+    const gap = await page.evaluate(() => { const n = document.querySelector('.capsule-line').getBoundingClientRect(); const p = document.querySelector('.hero .privacy').getBoundingClientRect(); return n.top - p.bottom; });
+    check(`${tag} the line sits 24px or less under the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
+    await click(page, '.nokia');
+    await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
     await click(page, '.mountain');
     await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
     await page.mouse.move(1, h / 2);
     await frames(page, 10);
-    check(`${tag} pressing the matterhorn plants its flag, leaves the slot to the Nokia and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('#note-hero').dataset.from === 'nokia'), `${propsBefore} vs ${await props()}`);
+    check(`${tag} pressing the matterhorn plants its flag, writes nothing in the capsule line and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('.capsule-line').textContent === ''), `${propsBefore} vs ${await props()}`);
+    await calmCheck(page, tag);
   }
+  await scatterCheck(page, tag);
   const [ex, ey] = await centre(page, '#email');
   await page.mouse.click(ex, ey, { button: 'right' });
   await page.locator('#email').fill('flow@example.com');
@@ -450,7 +489,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => !document.querySelector('#start-menu').hidden);
   check(`${tag} start opens by Enter`, await open());
-  if (w >= 500) await noteOpen(page, tag, w);
+  if (w >= 500) await capsuleCheck(page, tag);
   else {
     await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await scrolled(page);
@@ -477,6 +516,17 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768]]) {
   await settled(page);
   await firstScreen(page, `${w}x${h}`);
   await roomCheck(page, `${w}x${h}`);
+  if (w >= 1280) await mixCheck(page, `${w}x${h}`);
+  await context.close();
+}
+
+for (const [w, h] of [[375, 812], [360, 740]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await coverCheck(page, `${w}x${h}`);
+  await mixCheck(page, `${w}x${h}`);
   await context.close();
 }
 
@@ -486,7 +536,8 @@ for (const [w, h] of [[768, 1024], [768, 700], [900, 700], [900, 900]]) {
   await page.goto(base);
   await settled(page);
   await firstScreen(page, `${w}x${h}`);
-  await slotNoteCheck(page, `${w}x${h}`);
+  await capsuleCheck(page, `${w}x${h}`);
+  await scatterCheck(page, `${w}x${h}`);
   await context.close();
 }
 
@@ -496,21 +547,16 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
   await page.goto(base);
   await settled(page);
   await firstScreen(page, `${w}`);
-  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .nokia-note, .hero .toy')]
+  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .toy, .hero .px-seal')]
     .filter((e) => e.offsetWidth)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.className.baseVal ?? e.className, Math.round(r.left), Math.round(innerWidth - r.right)]; })
     .filter(([, left, right]) => left < 24 || right < 24));
   check(`${w} the hero props stay 24px inside the screen edges`, near.length === 0, JSON.stringify(near));
-  const noteHidden = await page.evaluate(() => getComputedStyle(document.querySelector('.nokia-note')).display === 'none');
-  if (noteHidden) await slotNoteCheck(page, `${w}x${await page.evaluate(() => innerHeight)}`);
-  if (!noteHidden) {
-  const label = await page.evaluate(() => { const n = document.querySelector('.nokia-note'); return [n.getClientRects().length, Math.round(n.getBoundingClientRect().height), parseFloat(getComputedStyle(n).lineHeight)]; });
-  check(`${w} the time capsule label is one line`, label[1] <= label[2] + 16, JSON.stringify(label));
+  await scatterCheck(page, `${w}`);
+  {
   const geo = await page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { nav: r('.nav'), mountain: r('.hero .mountain'), nokia: r('.hero .nokia'), belfy: r('.win-logo') }; });
   check(`${w} the tiles stand 24px below the nav and level with Belfy`, geo.mountain[1] - geo.nav[3] >= 24 && geo.nokia[1] - geo.nav[3] >= 24 && geo.mountain[1] < geo.belfy[3] && geo.mountain[3] > geo.belfy[1], JSON.stringify(geo));
-  await noteOpen(page, `${w}`, w);
-  const under = await page.evaluate(() => { const n = document.querySelector('.nokia-note').getBoundingClientRect(); const t = document.querySelector('.hero .nokia').getBoundingClientRect(); const line = parseFloat(getComputedStyle(document.querySelector('.nokia-note')).lineHeight); return { width: n.width, lines: Math.round((n.height - 12) / line), gap: n.top - t.bottom, right: Math.abs(n.right - t.right) }; });
-  if (w < 1280) check(`${w} the opened note sits under its tile, 220px wide, three lines at most`, under.width >= 220 && under.lines <= 3 && under.gap >= 0 && under.gap <= 24 && under.right <= 2, JSON.stringify(under));
+  await capsuleCheck(page, `${w}`);
   }
   await context.close();
 }
@@ -534,8 +580,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await click(page, '.nokia');
   await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true');
   await page.setViewportSize({ width: 375, height: 812 });
-  const rested = await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'false' && !document.querySelector('.nokia-note').hasAttribute('data-open'), null, { timeout: 3000 }).then(() => true, () => false);
-  check('1440 to 375 an open time capsule note is closed and its button rests', rested);
+  const kept = await page.evaluate(() => ({ text: document.querySelector('.capsule-line').textContent, pressed: document.querySelector('.nokia').getAttribute('aria-pressed') }));
+  check('1440 to 375 HB-337: the capsule line rides the resize, still open and still pressed', /joined/.test(kept.text) && kept.pressed === 'true', JSON.stringify(kept));
+  await click(page, '.nokia');
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
   await click(page, '.mountain');
   await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
   const flag = await page.evaluate(() => getComputedStyle(document.querySelector('.mountain .flag')).display);
@@ -567,15 +615,15 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.click('.hero button[type=submit]');
   await page.waitForFunction(() => localStorage.getItem('heybelfy-joined'));
   await click(page, '.nokia');
-  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
-  const shown = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
+  const shown = await page.evaluate(() => document.querySelector('.capsule-line').textContent);
   const now = new Date();
   const day = `${now.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[now.getMonth()]} ${now.getFullYear()}`;
-  check('1440 after a join the open time capsule shows today and a time', shown.startsWith(`You joined on ${day} at `) && /at (1[0-2]|[1-9]):[0-5]\d (AM|PM)$/.test(shown), shown);
+  check('1440 after a join the capsule line shows today and a time', shown.startsWith(`You joined on ${day} at `) && /at (1[0-2]|[1-9]):[0-5]\d (AM|PM)$/.test(shown), shown);
   await click(page, '.nokia');
-  await page.waitForFunction(() => !document.querySelector('.nokia-note').hasAttribute('data-open'));
-  const label = await page.evaluate(() => document.querySelector('.nokia-note').textContent);
-  check('1440 the closed time capsule label is back to press me: time capsule', label === 'press me: time capsule', label);
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
+  const label = await page.evaluate(() => document.querySelector('.capsule-line').textContent);
+  check('1440 HB-337: a second tap leaves the capsule line empty', label === '', label);
   await context.close();
 }
 
@@ -616,10 +664,10 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
     await page.evaluate(() => document.querySelector('.nokia').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await scrolled(page);
     await click(page, '.nokia');
-    const open = await page.evaluate(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true' && document.querySelector('.nokia-note').hasAttribute('data-open'));
+    const open = await page.evaluate(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true' && document.querySelector('.capsule-line').textContent !== '');
     await click(page, '.mountain');
-    const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), open: document.querySelector('.nokia-note').hasAttribute('data-open'), flag: document.querySelector('.mountain').classList.contains('planted') }));
-    check(`${w} pressing the matterhorn while the Nokia note is open closes the Nokia`, open && after.flag && after.pressed === 'false' && !after.open, JSON.stringify({ open, ...after }));
+    const after = await page.evaluate(() => ({ pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), text: document.querySelector('.capsule-line').textContent, flag: document.querySelector('.mountain').classList.contains('planted') }));
+    check(`${w} HB-337: the matterhorn plants its flag and leaves the capsule line alone`, open && after.flag && after.pressed === 'true' && /joined/.test(after.text), JSON.stringify({ open, ...after }));
   }
   await context.close();
 }
@@ -767,7 +815,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await context.close();
 }
 
-const pcHero = [[1280, 720, 48, 170], [1366, 768, 49, 210], [1280, 800, 56, 228], [1280, 960, 56, 318], [1280, 1024, 56, 370], [1366, 1024, 56, 366], [1440, 900, 72, 282], [1920, 1080, 108, 378]];
+const pcHero = [[1280, 720, 48, 155], [1366, 768, 49, 190], [1280, 800, 56, 205], [1280, 960, 56, 287], [1280, 1024, 56, 339], [1366, 1024, 56, 329], [1440, 900, 72, 254], [1920, 1080, 108, 340]];
 for (const [w, h, minType, minBelfy] of pcHero) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
@@ -781,14 +829,14 @@ for (const [w, h, minType, minBelfy] of pcHero) {
     const [hill, phone] = [box('.hero .mountain'), box('.hero .nokia')];
     const email = box('#email');
     const [join, see] = ['.hero button[type=submit]', '.hero .see-alarm'].map(box);
-    const parts = [['headline', [box('.hero h1')]], ['lede', [box('.hero .lede')]], ['belfy', [belfy]], ['hum', [box('.hero .belfy-hum')]], ['matterhorn', [hill]], ['nokia', [phone]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['privacy', [box('.hero .privacy')]],
-      ...[...document.querySelectorAll('.hero .nokia-note')].filter((e) => e.offsetWidth).map((e) => ['nokia note', [e.getBoundingClientRect()]])];
+    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['hum', [box('.hero .belfy-hum')]], ['matterhorn', [hill]], ['nokia', [phone]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['privacy', [box('.hero .privacy')]],
+      ...[...document.querySelectorAll('.hero .toy, .hero .px-seal')].filter((e) => e.offsetWidth).map((e) => [e.className.baseVal ?? e.className, [e.getBoundingClientRect()]])];
     const hits = [];
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
       if (parts[i][0] === 'belfy' && parts[j][0] === 'hum') continue;
+      if (['headline', 'lede'].includes(parts[i][0]) && ['headline', 'lede'].includes(parts[j][0])) continue;
       if (parts[i][1].some((a) => parts[j][1].some((b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom))) hits.push(`${parts[i][0]} + ${parts[j][0]}`);
     }
-    const note = document.querySelector('.hero .nokia-note').getBoundingClientRect();
     return {
       type: parseFloat(getComputedStyle(document.querySelector('.hero h1')).fontSize), lines: words('.hero h1').length, typeMid: (words('.hero h1')[0].left + words('.hero h1')[0].right) / 2,
       belfy: belfy.width, mid: (belfy.left + belfy.right) / 2, tiles: [hill.width, hill.height, phone.width, phone.height], gapL: belfy.left - hill.right, gapR: phone.left - belfy.right,
@@ -796,8 +844,8 @@ for (const [w, h, minType, minBelfy] of pcHero) {
       rowLeft: hill.left, rowRight: phone.right, email: [email.left, email.right, email.top], pills: [join.height, see.height, join.top, see.top, join.width, see.width, join.right, see.left],
       row: box('.hero .join-row'), levels: [hill.top < belfy.bottom && hill.bottom > belfy.top, phone.top < belfy.bottom && phone.bottom > belfy.top],
       hits,
-      hint: [Math.round(note.width), document.querySelector('.hero .nokia').title],
-      above: box('.taskbar').top - Math.max(box('#note-hero').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
+      hint: [document.querySelectorAll('.nokia-note').length, document.querySelector('.hero .nokia').getAttribute('aria-label')],
+      above: box('.taskbar').top - Math.max(box('#note-hero').bottom, box('.capsule-line').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
       edges: [hill.left, innerWidth - phone.right], underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
       sideways: document.documentElement.scrollWidth > innerWidth, page: document.documentElement.scrollHeight,
     };
@@ -805,12 +853,15 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   const tag = `${w}x${h}`;
   check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
   check(`${tag} Belfy is ${minBelfy}px or bigger and centred`, g.belfy >= minBelfy && Math.abs(g.mid - w / 2) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
+  const trim = { '1440x900': 257, '1280x720': 157 }[tag];
+  if (trim) check(`${tag} Belfy's bubble is ${trim}px or smaller, a tenth smaller than she used to be`, g.belfy <= trim, `${Math.round(g.belfy * 10) / 10}px`);
+  if (w >= 1280) await mixCheck(page, tag);
   check(`${tag} the sprite buttons are the same 80px square and level with her`, g.tiles.every((t) => Math.round(t) === 80) && g.levels.every(Boolean), JSON.stringify(g.tiles.map(Math.round)));
   check(`${tag} both sprites hug Belfy with a gap of 24px to 64px`, [g.gapL, g.gapR].every((d) => d >= 24 && d <= 64), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
   check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
   check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
   check(`${tag} the pills are 40px tall`, g.pills[0] === 40 && g.pills[1] === 40, JSON.stringify(g.pills.slice(0, 2)));
-  check(`${tag} the time capsule hint is out of sight until it opens, and the Nokia keeps it as its title`, g.hint[0] <= 1 && /time capsule/.test(g.hint[1]), JSON.stringify(g.hint));
+  check(`${tag} HB-337: no label floats beside the time capsule, and a screen reader still hears what it does`, g.hint[0] === 0 && /time capsule/i.test(g.hint[1]), JSON.stringify(g.hint));
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
@@ -847,24 +898,21 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const shut = await page.evaluate(() => { const n = document.querySelector('.nokia-note').getBoundingClientRect(); const r = document.querySelector('.hero .win-logo').getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
-  check(`${w}x${h} the closed time capsule label stays clear of Belfy`, !shut);
   await click(page, '.hero .nokia');
-  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open') || document.querySelector('#note-hero').dataset.state === 'capsule');
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
   await settled(page);
   const open = await page.evaluate(() => {
-    const note = document.querySelector('.nokia-note');
-    const n = (note.offsetWidth ? note : document.querySelector('#note-hero')).getBoundingClientRect();
+    const n = document.querySelector('.capsule-line').getBoundingClientRect();
     const hit = ['.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero h1', '.hero .lede'].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom; });
     return { hit, inside: n.left >= 0 && n.right <= innerWidth, box: [n.left, n.top, n.right, n.bottom].map(Math.round) };
   });
-  check(`${w}x${h} the opened time capsule note stays clear of Belfy, the hum bubble, both tiles, the headline and the lede, and inside the screen`, open.hit.length === 0 && open.inside, JSON.stringify(open));
+  check(`${w}x${h} the capsule line stays clear of Belfy, the hum bubble, both tiles, the headline and the lede, and inside the screen`, open.hit.length === 0 && open.inside, JSON.stringify(open));
   await context.close();
 }
 
 const overlaps = (page) => page.evaluate(() => {
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia', '.hero .nokia-note']
+  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia']
     .filter((q) => document.querySelector(q).offsetWidth).map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
   const parts = [...solid, ...['.hero h1', '.hero .lede'].flatMap((q) => lines(q).map((r) => [q, r]))];
   const shown = [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).map((e) => [e.dataset.video, e.getBoundingClientRect()]);
@@ -905,7 +953,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   await page.goto(base);
   await settled(page);
   const first = await overlaps(page);
-  check(`${tag} gif stickers: ${touch ? 'six' : 'all 8'} show in the hero`, first.shown === (touch ? 6 : 8), `${first.shown}`);
+  check(`${tag} gif stickers: ${touch ? 'four' : 'all 8'} show in the hero`, first.shown === (touch ? 4 : 8), `${first.shown}`);
   check(`${tag} gif stickers: none overlaps another sticker, a tile, a label, the text, a control, Belfy or the capsule note, and all sit inside the hero`, first.found.length === 0, first.found.join(', '));
   check(`${tag} gif stickers: no sideways scroll, and the page stays under its height limit`, !first.sideways && first.height <= ({ 1440: 3400, 390: 4500 }[w] ?? Infinity), `${first.height}px`);
   const spread = await page.evaluate(() => {
@@ -914,7 +962,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
     return { names: boxes.map(([n]) => n), left: boxes.filter(([, r]) => r.left + r.width / 2 < innerWidth / 2).length, right: boxes.filter(([, r]) => r.left + r.width / 2 > innerWidth / 2).length, rise: Math.max(...tops) - Math.min(...tops) };
   });
   check(`${tag} gif stickers: both sides of the middle hold stickers, in two loose clusters`, !touch || (spread.left >= 2 && spread.right >= 2), `${spread.left} left, ${spread.right} right`);
-  check(`${tag} gif stickers: the phone set has seals, a cat and the alarm`, !touch || (spread.names.filter((n) => ['babyseal', 'harbor', 'sandseal', 'furpup'].includes(n)).length >= 3 && spread.names.some((n) => ['nap', 'kitty', 'whiskers'].includes(n)) && spread.names.includes('alarm')), spread.names.join());
+  check(`${tag} gif stickers: the phone set has seals, a cat and the alarm`, !touch || (spread.names.filter((n) => ['babyseal', 'harbor', 'sandseal', 'furpup'].includes(n)).length >= 2 && spread.names.some((n) => ['nap', 'kitty', 'whiskers'].includes(n)) && spread.names.includes('alarm')), spread.names.join());
   check(`${tag} gif stickers: on every phone they sit in two bands, 30px or more apart, except where the headline leaves only one band`, !touch || cramped || spread.rise >= 30, `${Math.round(spread.rise)}px`);
   const scatter = await page.evaluate(() => {
     const boxes = [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).map((e) => ({ box: e.getBoundingClientRect(), turn: getComputedStyle(e).rotate }));
@@ -963,7 +1011,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   const spot = await page.evaluate(([own, skip]) => {
     const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
     const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-    const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .px-seal, .hero .gif')].filter((e) => e.offsetWidth && e !== document.querySelectorAll('.hero .gif')[skip]).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+    const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .px-seal, .hero .gif')].filter((e) => e.offsetWidth && e !== document.querySelectorAll('.hero .gif')[skip]).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
     const hero = document.querySelector('.hero').getBoundingClientRect();
     const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
     const found = [];
@@ -1072,7 +1120,7 @@ const freeSpot = (page, query, top) => page.evaluate(([query, top]) => {
   const own = me.getBoundingClientRect();
   const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .gif')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .gif')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
   const hero = document.querySelector('.hero').getBoundingClientRect();
   const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
   const found = [];
@@ -1151,17 +1199,17 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
   await page.goto(base);
   await settled(page);
   await click(page, '.hero .nokia');
-  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open') || document.querySelector('#note-hero').dataset.state === 'capsule');
+  await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
   await page.evaluate(() => { window.layoutChanged = new Promise((done) => matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener('change', () => done(), { once: true })); });
   await page.setViewportSize({ width: 1280, height: to });
   await page.evaluate(() => window.layoutChanged);
   const after = await page.evaluate(() => {
-    const n = document.querySelector('.nokia-note');
+    const n = document.querySelector('.capsule-line');
     const r = n.getBoundingClientRect();
-    const hit = ['.hero .win-logo', '.hero .lede'].filter((q) => { const t = document.querySelector(q).getBoundingClientRect(); return n.offsetWidth > 0 && r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom; });
-    return { text: n.textContent, open: n.hasAttribute('data-open'), pressed: document.querySelector('.hero .nokia').getAttribute('aria-pressed'), hit };
+    const hit = ['.hero .win-logo', '.hero .lede'].filter((q) => { const t = document.querySelector(q).getBoundingClientRect(); return r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom; });
+    return { text: n.textContent, pressed: document.querySelector('.hero .nokia').getAttribute('aria-pressed'), hit };
   });
-  check(`1280x${from} to 1280x${to} after pressing the Nokia, the label is back to its short text, closed, unpressed and clear of Belfy and the lede`, after.text === 'press me: time capsule' && !after.open && after.pressed === 'false' && after.hit.length === 0, JSON.stringify(after));
+  check(`1280x${from} to 1280x${to} HB-337: the capsule line keeps its words through the resize and stays clear of Belfy and the lede`, /joined/.test(after.text) && after.pressed === 'true' && after.hit.length === 0, JSON.stringify(after));
   await context.close();
 }
 
@@ -1268,7 +1316,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const [wantSeals, wantToys] = [w < 352 ? 1 : 2, w >= 1280 ? 8 : w >= 352 && w < 768 ? 1 : 0];
+  const [wantSeals, wantToys] = [1, w >= 1280 ? 3 : 0];
   const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
   await riveSeals.dispose();
   const desk = await page.evaluate(() => {
@@ -1301,7 +1349,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   check(`${tag}: both sprites are small: art at most ${w >= 1000 ? 80 : 56}px`, desk.artSizes.every((s) => s <= (w >= 1000 ? 80 : 56)), desk.artSizes.join());
   check(`${tag}: every sprite, seal and toy is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
   check(`${tag}: ${wantSeals} pixel seals and ${wantToys} toys sit on the hero desk`, desk.seals === wantSeals && desk.props === wantToys, `${desk.seals} seals, ${desk.props} toys`);
-  check(`${tag}: ${w >= 1280 ? 4 : 0} photo folders sit on the desk`, desk.folders === (w >= 1280 ? 4 : 0), `${desk.folders} folders`);
+  check(`${tag}: no photo folders crowd the hero desk, they live further down the page`, desk.folders === 0, `${desk.folders} folders`);
   check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav, a sparkle, a gif or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -1320,7 +1368,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, move] of w >= 1280 ? [['bin', 'wobble'], ['floppy', 'hop'], ['pc', 'screen-blink']] : []) {
+  for (const [name, move] of w >= 1280 ? [['floppy', 'hop'], ['pc', 'screen-blink']] : []) {
     const q = `.hero button.toy-${name}`;
     const label = await page.evaluate((q) => { const e = document.querySelector(q); e.setAttribute('data-probe', ''); window.did = false; addEventListener('animationstart', (a) => { if (a.target.closest('[data-probe]') && a.animationName === window.move) window.did = true; }, { capture: true }); return e.getAttribute('aria-label'); }, q);
     await page.evaluate((m) => { window.move = m; }, move);
@@ -1385,11 +1433,12 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
       return [...things, ...lines.map((r) => ['text', r])].filter(([, r]) => n.right > r.left && n.left < r.right && n.bottom > r.top && n.top < r.bottom).map(([c]) => c);
     }, sel);
     await click(page, '.hero .nokia');
-    await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
+    await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
     await settled(page);
-    const noteHits = (await covered('.nokia-note')).filter((c) => !/nokia/.test(c));
-    check(`${tag}: the opened time capsule note covers no seal, toy, Belfy or text`, noteHits.length === 0, noteHits.join());
+    const noteHits = (await covered('.capsule-line')).filter((c) => !/nokia/.test(c));
+    check(`${tag}: the capsule line covers no seal, toy, Belfy or text`, noteHits.length === 0, noteHits.join());
     await click(page, '.hero .nokia');
+    await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
     const hill = await page.locator('.hero .mountain').boundingBox();
     const pieces = await page.evaluate(() => [...document.querySelectorAll('.hero .px-seal, .hero .toy')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
     for (const [x, y] of pieces) {
@@ -1578,11 +1627,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.waitForFunction(() => document.fonts.status === 'loaded');
   await settled(page);
   const shown = () => page.evaluate(() => {
-    const phone = getComputedStyle(document.querySelector('.nokia-note')).display === 'none';
-    const text = (phone ? document.querySelector('#note-hero') : document.querySelector('.nokia-note')).textContent;
+    const text = document.querySelector('.capsule-line').textContent;
     const day = new Date(localStorage.getItem('heybelfy-joined'));
     const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-    return { phone, text, saved: `${day.getDate()} ${months[day.getMonth()]} ${day.getFullYear()}`, pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), slot: document.querySelector('#note-hero').dataset.state };
+    return { text, saved: `${day.getDate()} ${months[day.getMonth()]} ${day.getFullYear()}`, pressed: document.querySelector('.nokia').getAttribute('aria-pressed'), slot: document.querySelector('#note-hero').dataset.state };
   });
   for (const [mode, state, answer] of [['join', 'ok', { status: 200, body: '{"message":"saved"}' }], ['error', 'error', { status: 500, body: '{"error":"nope"}' }]]) {
     const tag = `${w}x${h} after a fake ${mode}`;
@@ -1595,11 +1643,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'true');
     const open = await shown();
     check(`${tag} the Nokia tells the day and time you joined`, open.text.startsWith(`You joined on ${open.saved} at `) && /at \d{1,2}:\d\d (AM|PM)$/.test(open.text), JSON.stringify(open));
-    check(`${tag} the Nokia is pressed, and on a phone its note took the slot from the ${state} message`, open.pressed === 'true' && (!open.phone || open.slot === 'capsule'), JSON.stringify(open));
+    check(`${tag} HB-337: the Nokia is pressed and the ${state} message keeps its own slot`, open.pressed === 'true' && open.slot === state, JSON.stringify(open));
     await click(page, '.nokia');
     await page.waitForFunction(() => document.querySelector('.nokia').getAttribute('aria-pressed') === 'false');
     const closed = await shown();
-    check(`${tag} a second tap closes the note`, closed.pressed === 'false' && (!closed.phone || closed.slot === undefined), JSON.stringify(closed));
+    check(`${tag} a second tap clears the line`, closed.pressed === 'false' && closed.text === '' && closed.slot === state, JSON.stringify(closed));
   }
   await context.close();
 }
@@ -1809,7 +1857,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await click(page, '.song');
   await click(page, '.song');
   const busy = await page.evaluate(() => ({ busy: document.querySelector('.song').getAttribute('aria-busy'), text: getComputedStyle(document.querySelector('.song'), '::after').content }));
-  check('390 the song pill is busy and says loading after the second tap', busy.busy === 'true' && busy.text.includes('loading...'), JSON.stringify(busy));
+  check('390 after the second tap the pill is busy for a screen reader with no words painted over it', busy.busy === 'true' && (busy.text === 'none' || busy.text === 'normal'), JSON.stringify(busy));
   const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '.song')]);
   check('390 the next tap opens the track and the pill stops being busy', tab !== null && (await page.evaluate(() => document.querySelector('.song').getAttribute('aria-busy'))) === null);
   await context.close();

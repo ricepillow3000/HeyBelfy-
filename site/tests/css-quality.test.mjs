@@ -48,7 +48,7 @@ test('the Win98 raised edge is one custom property and the sunk edge another, wr
   assert.match(root['--bevel-in'], /^inset 1px 1px .*inset -1px -1px .*inset 2px 2px .*inset -2px -2px /, 'sunk edge, four layers');
   const body = css.replace(/:root\{[^}]*\}/, '');
   assert.doesNotMatch(body, /inset -1px -1px var|inset 1px 1px var/, 'no hand written edge outside the two properties');
-  assert.ok((body.match(/var\(--bevel\)/g) || []).length >= 5, 'raised things use var(--bevel)');
+  assert.ok((body.match(/var\(--bevel\)/g) || []).length >= 4, 'raised things use var(--bevel)');
   assert.ok((body.match(/var\(--bevel-in\)/g) || []).length >= 4, 'sunk things use var(--bevel-in)');
 });
 
