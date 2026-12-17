@@ -49,7 +49,7 @@ test('the phone hero is one centred grid: the matterhorn and the Nokia flank Bel
   assert.notEqual(declaredAt('.capsule', 60).display, 'none', 'a tablet keeps the props');
 });
 
-test('the start menu is a 2 by 2 sheet on a phone, inset 16px from the curved edge so the bend never clips it, and on a laptop it sits 56px in', () => {
+test('the start menu is a 2 by 2 sheet on a phone, inset 16px from the screen edge, and on a laptop it sits 56px in', () => {
   assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(2,minmax(0,1fr))', 'four tiles, two by two, never four cramped in a row');
   assert.equal(phone('.start-menu').left, '1rem');
   assert.equal(phone('.start-menu').width, 'calc(100vw - 2rem)');

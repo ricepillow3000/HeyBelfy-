@@ -49,8 +49,10 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
   }
 });
 
-test('HB-88: the four folders stand on either side of the desk on a laptop and stay hidden below it', () => {
-  assert.equal(declaredAt('.toy', 70).display, 'none', 'tablets and phones keep the toys hidden');
+test('HB-88: the four folders stand on either side of the desk on a laptop and beside Belfy on tablets', () => {
+  assert.equal(declaredAt('.toy', 70).display, 'none', 'the other toys stay hidden on tablets');
+  assert.equal(declaredAt('.toy-folder', 70).display, 'block', 'the folders show on tablets');
+  for (const f of FOLDERS) assert.ok(declaredAt(`.toy-${f.name}`, 70).left, `the ${f.name} folder has its own spot beside Belfy`);
   assert.equal(declaredAt('.toy', 90).display, 'block');
   assert.ok(declaredAt('.toy-lab', 90).left, 'the lab folder stands on the left');
   assert.ok(declaredAt('.toy-nap', 90).right, 'the nap folder stands on the right');
@@ -75,4 +77,13 @@ test('HB-88: a tap opens the native dialog and puts focus back on the folder, wi
   assert.match(js, /photo\.close\(\)/, 'the close button shuts it');
   assert.match(js, /folder\.focus\(\)/, 'closing hands focus back to the folder');
   assert.doesNotMatch(js, /setTimeout|setInterval|requestAnimationFrame/);
+});
+
+test('HB-301: the four folders sit in one row under the privacy note on a phone, 44px to tap', () => {
+  const rule = declaredAt('.toy-folder', 23.4);
+  assert.equal(rule.display, 'block', 'the folders show on a phone');
+  assert.equal(rule.position, 'static', 'they are grid items like the ball');
+  assert.equal(rule['grid-area'], '7 / 1 / 8 / -1', 'one row under the privacy note');
+  for (const f of FOLDERS) assert.ok(declaredAt(`.toy-${f.name}`, 23.4)[/lab|mirror/.test(f.name) ? 'margin-right' : 'margin-left'], `the ${f.name} folder has its own spot in the row`);
+  assert.equal(declaredAt('.toy-folder', 23.4)['--hy'], '6px');
 });

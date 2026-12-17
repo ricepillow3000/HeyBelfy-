@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { html, css, js } from './source.mjs';
+import { html, css, js, blocks } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
-const shipped = Object.fromEntries(['index.html', 'style.css', 'app.js', 'sound.js', 'worker.js'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]));
+const shipped = Object.fromEntries(['index.html', 'style.css', 'app.js', 'pin.js', 'sound.js', 'worker.js'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]));
 
 test('no code comments anywhere in the shipped files: not in the page, the styles or the scripts', () => {
   assert.doesNotMatch(shipped['index.html'], /<!--/, 'html');
   assert.doesNotMatch(shipped['style.css'], /\/\*/, 'css');
-  for (const f of ['app.js', 'sound.js', 'worker.js']) assert.doesNotMatch(shipped[f], /(^|\s)\/\/|\/\*/m, f);
+  for (const f of ['app.js', 'pin.js', 'sound.js', 'worker.js']) assert.doesNotMatch(shipped[f], /(^|\s)\/\/|\/\*/m, f);
 });
 
 test('no comments in the shipped config either: not in wrangler.toml, the headers file or the asset ignore list', () => {
@@ -93,6 +93,12 @@ test('a selector is written once in each place: no rule is split in two, even if
   assert.deepEqual(seen.filter((r, i) => seen.indexOf(r) !== i), []);
 });
 
-test('the 48rem layout lives in one media block, not two', () => {
-  assert.equal(shipped['style.css'].split('@media (min-width:48rem){').length - 1, 1);
+test('the 48rem layout lives in one plain media block, and every height-gated 48rem block has a gate of its own that all of its rules carry', () => {
+  const bodies = blocks(shipped['style.css'], '@media (min-width:48rem){');
+  const gate = (rule) => rule.match(/^\s*(:where\(:root[^ ]*\)) /)?.[1];
+  const gated = bodies.filter((body) => gate(body));
+  assert.equal(bodies.length - gated.length, 1, 'one plain block');
+  const gates = gated.map((body) => body.trim().split('\n').map((rule) => gate(rule)));
+  for (const rules of gates) assert.deepEqual([...new Set(rules)].length, 1, 'every rule in a gated block carries the same gate');
+  assert.equal(new Set(gates.map((rules) => rules[0])).size, gates.length, 'two blocks never share a gate, they would be one block');
 });

@@ -125,9 +125,18 @@ const clearNote = (slot) => {
   slot.removeAttribute('data-state');
   release(slot);
 };
-matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
+const wideScreens = [matchMedia('(min-width:80rem)'), matchMedia('(min-width:64rem)')];
+const laptop = () => {
+  const flags = (document.documentElement.dataset.h ?? '').split(' ');
+  return (wideScreens[0].matches && flags.includes('ge30.01')) || (wideScreens[1].matches && flags.includes('ge48.01'));
+};
+let wasLaptop = laptop();
+addEventListener('resize', () => {
+  const now = laptop();
+  if (now === wasLaptop) return;
+  wasLaptop = now;
   const slot = document.getElementById('note-hero');
-  if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
+  if (now && slot.dataset.state === 'capsule') clearNote(slot);
   restCapsule();
 });
 const slotNote = (who, text) => {

@@ -4,7 +4,7 @@
 @font-face{font-family:"Pixelify Sans";src:url(fonts/PixelifySans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url(fonts/GeistMono.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-html{font-synthesis:weight;scroll-behavior:smooth;scroll-padding-top:1rem;scroll-padding-bottom:calc(var(--bar) + .5rem)}
+html{-webkit-tap-highlight-color:transparent;font-synthesis:weight;scroll-behavior:smooth;scroll-padding-top:1rem;scroll-padding-bottom:calc(var(--bar) + .5rem)}
 body{margin:0;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' shape-rendering='crispEdges'%3E%3Cpath d='M2 2v15l4-4 3 6 3-1-3-6h6z' fill='%23FFFFFF' stroke='%23141C33' stroke-width='.8'/%3E%3C/svg%3E") 2 2, auto;padding-bottom:calc(var(--bar) + 1rem);font-family:var(--sans);font-size:1rem;font-weight:400;line-height:round(1.55em,1px);color:var(--ink);background-color:var(--icy)}
 main{overflow-x:clip}
 a{color:var(--deep)}
@@ -48,7 +48,7 @@ p,li{text-wrap:pretty}
 .nav-links a{display:inline-flex;align-items:center;min-width:2.75rem;min-height:2.75rem;padding:0 var(--s3);font-weight:500;text-decoration:none}
 .nav-join{margin-left:auto}
 
-.hero{position:relative;color:var(--ink);background-color:var(--sea);display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:var(--s4);padding-bottom:var(--s5);min-height:max(36rem,calc(100svh - var(--nav) - var(--bar)));text-align:center}
+.hero{position:relative;color:var(--ink);background-color:var(--sea);display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:var(--s4);padding-bottom:var(--s5);min-height:max(36rem,calc(var(--vh,100svh) - var(--nav) - var(--bar)));text-align:center}
 .hero-copy{display:contents;color:var(--ink)}
 .hero-copy h1{order:2}
 .hero-copy .lede{order:3}
@@ -258,9 +258,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .legal li{margin-bottom:var(--s2)}
 .legal .window-body>.button{margin-top:var(--s4)}
 .legal a,.legal code{overflow-wrap:anywhere}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
-.crt::after{content:"";position:absolute;inset:0;background:url(img/pillow-wide.svg) 0 0/100% 100%}
-@media (orientation:portrait){.crt::after{background-image:url(img/pillow-tall.svg)}}
 
 .taskbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:stretch;gap:4px;height:var(--bar);padding:2px max(4px,10vw) calc(var(--bar) - 3rem + 2px);color:var(--white);background:linear-gradient(var(--edge) 50%,var(--indigo) 50%);box-shadow:inset 0 1px var(--peri),inset 0 2px var(--peri)}
 .taskbar .bevel{--px:.9rem}
@@ -361,8 +358,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @media (max-width:63.99rem){
   .nokia-note{display:none}
 }
-@media (min-width:64rem) and (max-width:79.99rem) and (max-height:48rem){
-  .nokia-note{display:none}
+@media (min-width:64rem) and (max-width:79.99rem){
+  :where(:root:not([data-h~="gt48"])) .nokia-note{display:none}
 }
 @media (max-width:47.99rem){
   .tray-clock{display:none}
@@ -407,8 +404,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .try{padding:var(--s2) var(--s3);gap:var(--s2)}
   .tile-cheer .place{margin-bottom:calc(var(--pad) * -1 - 2.75rem)}
 }
-@media (max-width:47.99rem) and (min-height:52rem){
-  .hero .form-note{order:0}
+@media (max-width:47.99rem){
+  :where(:root[data-h~="ge52"]) .hero .form-note{order:0}
 }
 @media (min-width:22rem) and (max-width:47.99rem){
   .px-seal.seal-r{display:block;grid-area:3 / 3;justify-self:start;align-self:start;margin:2.25rem 0 0 -.5rem}
@@ -474,23 +471,22 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .note-peak.l{left:calc(50% - 31rem);top:38%;width:6rem;height:auto}
   .note-peak.r{right:calc(50% - 31rem);top:38%;width:6rem;height:auto;scale:-1 1}
 }
-@media (min-width:48rem) and (max-height:60rem){
-  .win-logo{width:clamp(9rem,calc(100svh - 40rem),19rem)}
-  .belfy-hum{translate:0 clamp(1rem,calc((100svh - 40rem) * .27),4.5rem)}
-  .hero-copy .lede{margin-bottom:var(--s3)}
+@media (min-width:48rem){
+  :where(:root:not([data-h~="gt60"])) .win-logo{width:clamp(9rem,calc(var(--vh,100svh) - 40rem),19rem)}
+  :where(:root:not([data-h~="gt60"])) .belfy-hum{translate:0 clamp(1rem,calc((var(--vh,100svh) - 40rem) * .27),4.5rem)}
+  :where(:root:not([data-h~="gt60"])) .hero-copy .lede{margin-bottom:var(--s3)}
 }
-@media (min-width:48rem) and (max-height:48rem){
-  .hero{padding-top:0}
-  h1{font-size:4rem}
+@media (min-width:48rem){
+  :where(:root:not([data-h~="gt48"])) .hero{padding-top:0}
 }
-@media (min-width:48rem) and (max-width:79.99rem) and (max-height:46rem){
-  .hero-copy .waitlist{margin-top:.75rem}
-  .hero{padding-bottom:var(--s2)}
-  .hero-copy .lede{margin-bottom:var(--s2)}
-  .hero .privacy{margin-top:.25rem}
+@media (min-width:48rem) and (max-width:79.99rem){
+  :where(:root:not([data-h~="gt46"])) .hero-copy .waitlist{margin-top:.75rem}
+  :where(:root:not([data-h~="gt46"])) .hero{padding-bottom:var(--s2)}
+  :where(:root:not([data-h~="gt46"])) .hero-copy .lede{margin-bottom:var(--s2)}
+  :where(:root:not([data-h~="gt46"])) .hero .privacy{margin-top:.25rem}
 }
 @media (min-width:80rem){
-  .hero{--f:clamp(3rem,min(6.667vw,calc(20svh - 6.5rem)),7rem);--belfy:clamp(9rem,calc((100svh - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)));padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1rem 0}
+  .hero{--f:clamp(3rem,min(6.667vw,calc(var(--vh,100svh) * .2 - 6.5rem)),7rem);--belfy:clamp(9rem,calc((var(--vh,100svh) - 24.6rem - 2.04 * var(--f)) / 1.1),min(26.25rem,calc((100vw - 4rem) / 3.14)));padding-inline:max(7.25rem,calc((100% - var(--wrap)) / 2));padding-block:1rem 0}
   h1{max-width:12em;margin-bottom:0;font-size:var(--f)}
   .hero-copy .lede{max-width:52rem;margin-top:.375rem;margin-bottom:.5rem}
   .hero-copy .waitlist{gap:0;margin-top:calc(var(--belfy) * .04)}
@@ -521,85 +517,93 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .tile-checkin{grid-column:span 1;justify-self:stretch;width:auto}
   .tile-body{--pad:var(--s6)}
 }
-@media (max-width:47.99rem) and (max-height:47rem){
-  .hero{padding-top:0}
-  .hero-copy h1{font-size:2rem}
+@media (max-width:47.99rem){
+  :where(:root:not([data-h~="gt47"])) .hero{padding-top:0}
+  :where(:root:not([data-h~="gt47"])) .hero-copy h1{font-size:2rem}
 }
-@media (max-width:37.49rem) and (max-height:43.99rem){
-  .gifs{grid-row:6;grid-column:1 / -1;display:flex;position:static;justify-content:space-between;width:100%;margin-top:var(--s2);pointer-events:none}
-  .gifs .gif{position:relative;width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
-  .gif img,.gif video{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
-  .gifs .gif:nth-child(5),.gifs .gif:nth-child(7){display:none}
-  .gifs .gif:nth-child(1){top:0;--r:-5deg}
-  .gifs .gif:nth-child(2){top:.5rem;--r:6deg}
-  .gifs .gif:nth-child(3){top:.25rem;--r:2deg}
-  .gifs .gif:nth-child(4){top:.75rem;--r:-3deg}
-  .gifs .gif:nth-child(6){top:0;--r:-6deg}
-  .gifs .gif:nth-child(8){top:.625rem;--r:4deg}
+@media (max-width:37.49rem){
+  :where(:root:not([data-h~="gt43.99"])) .gifs{grid-row:6;grid-column:1 / -1;display:flex;position:static;justify-content:space-between;width:100%;margin-top:var(--s2);pointer-events:none}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif{position:relative;width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
+  :where(:root:not([data-h~="gt43.99"])) .gif img,:where(:root:not([data-h~="gt43.99"])) .gif video{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(5),:where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(7){display:none}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(1){top:0;--r:-5deg}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(2){top:.5rem;--r:6deg}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(3){top:.25rem;--r:2deg}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(4){top:.75rem;--r:-3deg}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(6){top:0;--r:-6deg}
+  :where(:root:not([data-h~="gt43.99"])) .gifs .gif:nth-child(8){top:.625rem;--r:4deg}
 }
-@media (max-width:37.49rem) and (min-height:44rem){
-  .hero{padding-top:3.5rem}
-  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
-  .gifs .gif{width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
-  .gif img,.gif video{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
-  .gifs .gif:nth-child(5),.gifs .gif:nth-child(7){display:none}
-  .gifs .gif:nth-child(1){left:1rem;top:.15rem;--r:-5deg}
-  .gifs .gif:nth-child(2){left:1rem;top:11.3rem;--r:6deg}
-  .gifs .gif:nth-child(3){left:4.9rem;top:.3rem;--r:2deg}
-  .gifs .gif:nth-child(4){right:5.6rem;top:.1rem;--r:-3deg}
-  .gifs .gif:nth-child(6){right:2.1rem;top:.2rem;--r:-6deg}
-  .gifs .gif:nth-child(8){right:9.1rem;top:.25rem;--r:4deg}
+@media (max-width:37.49rem){
+  :where(:root[data-h~="ge44"]) .hero{padding-top:3.5rem}
+  :where(:root[data-h~="ge44"]) .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  :where(:root[data-h~="ge44"]) .gifs .gif{width:2.75rem;height:2.75rem;padding:0 0 .6875rem;background:none;box-shadow:none;pointer-events:auto}
+  :where(:root[data-h~="ge44"]) .gif img,:where(:root[data-h~="ge44"]) .gif video{width:2.25rem;margin:0 auto;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--icy);box-shadow:0 0 0 1px var(--ink)}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(5),:where(:root[data-h~="ge44"]) .gifs .gif:nth-child(7){display:none}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(1){left:1rem;top:.15rem;--r:-5deg}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(2){left:1rem;top:11.3rem;--r:6deg}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(3){left:4.9rem;top:.3rem;--r:2deg}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(4){right:5.6rem;top:.1rem;--r:-3deg}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(6){right:2.1rem;top:.2rem;--r:-6deg}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(8){right:9.1rem;top:.25rem;--r:4deg}
 }
-@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:44rem) and (max-height:47rem){
-  .gifs .gif:nth-child(2){top:12.4rem}
+@media (min-width:23.4rem) and (max-width:37.49rem){
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(2){top:12.4rem}
 }
-@media (min-width:21.01rem) and (max-width:37.49rem) and (min-height:44rem) and (max-height:47rem){
-  .gifs .gif:nth-child(1){left:calc(1rem + (100% - 4.75rem) * 0);right:auto;top:.15rem}
-  .gifs .gif:nth-child(2){left:calc(1rem + (100% - 4.75rem) * 0.19);right:auto;top:.2rem}
-  .gifs .gif:nth-child(3){left:calc(1rem + (100% - 4.75rem) * 0.38);right:auto;top:.3rem}
-  .gifs .gif:nth-child(8){left:calc(1rem + (100% - 4.75rem) * 0.57);right:auto;top:.25rem}
-  .gifs .gif:nth-child(4){left:calc(1rem + (100% - 4.75rem) * 0.76);right:auto;top:.1rem}
-  .gifs .gif:nth-child(6){left:calc(1rem + (100% - 4.75rem) * 0.95);right:auto;top:.2rem}
+@media (min-width:21.01rem) and (max-width:37.49rem){
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(1){left:calc(1rem + (100% - 4.75rem) * 0);right:auto;top:.15rem}
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(2){left:calc(1rem + (100% - 4.75rem) * 0.19);right:auto;top:.2rem}
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(3){left:calc(1rem + (100% - 4.75rem) * 0.38);right:auto;top:.3rem}
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(8){left:calc(1rem + (100% - 4.75rem) * 0.57);right:auto;top:.25rem}
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(4){left:calc(1rem + (100% - 4.75rem) * 0.76);right:auto;top:.1rem}
+  :where(:root[data-h~="ge44"]:not([data-h~="gt47"])) .gifs .gif:nth-child(6){left:calc(1rem + (100% - 4.75rem) * 0.95);right:auto;top:.2rem}
 }
-@media (max-width:37.49rem) and (min-height:47.01rem){
-  .gifs .gif:nth-child(1){left:4.4rem;top:.15rem}
-  .gifs .gif:nth-child(2){left:1.1rem;top:2.15rem}
-  .gifs .gif:nth-child(3){left:7.9rem;top:.3rem}
-  .gifs .gif:nth-child(4){right:5.3rem;top:.1rem}
-  .gifs .gif:nth-child(6){right:8.6rem;top:.2rem}
-  .gifs .gif:nth-child(8){right:1.8rem;top:1.7rem}
+@media (max-width:37.49rem){
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(1){left:4.4rem;top:.15rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(2){left:1.1rem;top:2.15rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(3){left:7.9rem;top:.3rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(4){right:5.3rem;top:.1rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(6){right:8.6rem;top:.2rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(8){right:1.8rem;top:1.7rem}
 }
-@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem){
-  .gifs .gif:nth-child(2){top:min(2.15rem,calc(50svh - 24.4rem))}
-  .gifs .gif:nth-child(8){top:min(1.7rem,calc(50svh - 24.4rem))}
+@media (min-width:25.4rem) and (max-width:37.49rem){
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(2){top:min(2.15rem,calc(var(--vh,100svh) / 2 - 24.4rem))}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(8){top:min(1.7rem,calc(var(--vh,100svh) / 2 - 24.4rem))}
 }
-@media (min-width:25.4rem) and (max-width:37.49rem) and (min-height:47.01rem) and (max-height:49rem){
-  .gifs .gif:nth-child(2){top:.2rem}
-  .gifs .gif:nth-child(8){top:.2rem}
+@media (min-width:25.4rem) and (max-width:37.49rem){
+  :where(:root[data-h~="ge47.01"]:not([data-h~="gt49"])) .gifs .gif:nth-child(2){top:.2rem}
+  :where(:root[data-h~="ge47.01"]:not([data-h~="gt49"])) .gifs .gif:nth-child(8){top:.2rem}
 }
-@media (min-width:23.4rem) and (max-width:37.49rem) and (min-height:58rem){
-  .gifs .gif:nth-child(3){left:4rem;top:auto;bottom:.5rem}
-  .gifs .gif:nth-child(6){right:3.4rem;top:auto;bottom:1.1rem}
+@media (min-width:23.4rem) and (max-width:37.49rem){
+  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(3){left:1rem;top:auto;bottom:.5rem}
+  :where(:root[data-h~="ge58"]) .gifs .gif:nth-child(6){right:.5rem;top:auto;bottom:1.1rem}
 }
-@media (max-width:21rem) and (min-height:44rem),(max-width:22.49rem) and (min-height:47.01rem){
-  .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
-  .gifs .gif:nth-child(2){left:.75rem;top:2.2rem}
-  .gifs .gif:nth-child(3){left:6.9rem;top:.3rem}
-  .gifs .gif:nth-child(4){right:4.35rem;top:.1rem}
-  .gifs .gif:nth-child(6){right:7.4rem;top:.2rem}
-  .gifs .gif:nth-child(8){right:1.4rem;top:1.2rem}
+@media (max-width:21rem){
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(2){left:.75rem;top:2.2rem}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(3){left:6.9rem;top:.3rem}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(4){right:4.35rem;top:.1rem}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(6){right:7.4rem;top:.2rem}
+  :where(:root[data-h~="ge44"]) .gifs .gif:nth-child(8){right:1.4rem;top:1.2rem}
 }
-@media (min-width:80rem) and (min-height:35rem){
-  .gifs{position:absolute;inset:0;display:block;pointer-events:none}
-  .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
-  .gifs .gif:nth-child(1){left:12%;top:1.25rem;--r:-4deg}
-  .gifs .gif:nth-child(2){left:2.5%;top:5.5rem;--r:3deg}
-  .gifs .gif:nth-child(3){left:12%;top:9.5rem;--r:-2deg}
-  .gifs .gif:nth-child(4){left:3%;top:14.5rem;--r:4deg}
-  .gifs .gif:nth-child(5){right:12%;top:1.5rem;--r:3deg}
-  .gifs .gif:nth-child(6){right:2.5%;top:5.5rem;--r:-3deg}
-  .gifs .gif:nth-child(7){right:12%;top:11rem;--r:2deg}
-  .gifs .gif:nth-child(8){right:3%;top:17rem;--r:-4deg}
+@media (max-width:22.49rem){
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(1){left:3.875rem;top:.15rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(2){left:.75rem;top:2.2rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(3){left:6.9rem;top:.3rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(4){right:4.35rem;top:.1rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(6){right:7.4rem;top:.2rem}
+  :where(:root[data-h~="ge47.01"]) .gifs .gif:nth-child(8){right:1.4rem;top:1.2rem}
+}
+@media (min-width:80rem){
+  :where(:root[data-h~="ge35"]) .gifs{position:absolute;inset:0;display:block;pointer-events:none}
+  :where(:root[data-h~="ge35"]) .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(1){left:12%;top:1.25rem;--r:-4deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(2){left:2.5%;top:5.5rem;--r:3deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(3){left:12%;top:9.5rem;--r:-2deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(4){left:3%;top:14.5rem;--r:4deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(5){right:12%;top:1.5rem;--r:3deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(6){right:2.5%;top:5.5rem;--r:-3deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(7){right:12%;top:11rem;--r:2deg}
+  :where(:root[data-h~="ge35"]) .gifs .gif:nth-child(8){right:3%;top:17rem;--r:-4deg}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
@@ -618,4 +622,25 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hop,.wobble,.flicker,.squish,.poked{animation:tap-blink .15s}
   .woke .belfy-px{translate:calc(var(--fx) - 50%) calc(var(--fy) - 50%)}
   html{scroll-behavior:auto}
+}
+@media (max-width:47.99rem){
+  .toy-folder{display:block;position:static;grid-area:7 / 1 / 8 / -1;justify-self:center;margin:var(--s4) 0 0}
+  .toy-lab{margin-right:12rem}
+  .toy-mirror{margin-right:4rem}
+  .toy-nap{margin-left:4rem}
+  .toy-meetup{margin-left:12rem}
+}
+@media (min-width:48rem) and (max-width:79.99rem){
+  .hero{--bw:16rem}
+  .toy-folder{display:block;bottom:0;margin:0}
+  .toy-lab{left:calc(50% - var(--bw) / 2 - 11rem)}
+  .toy-mirror{left:calc(50% - var(--bw) / 2 - 7rem)}
+  .toy-nap{left:calc(50% + var(--bw) / 2 + 7rem)}
+  .toy-meetup{left:calc(50% + var(--bw) / 2 + 11rem)}
+}
+@media (min-width:48rem) and (max-width:79.99rem){
+  :where(:root:not([data-h~="gt60"])) .hero{--bw:clamp(9rem,calc(var(--vh,100svh) - 40rem),19rem)}
+}
+@media (min-width:64rem) and (max-width:79.99rem){
+  .toy-folder{top:0;bottom:auto}
 }
