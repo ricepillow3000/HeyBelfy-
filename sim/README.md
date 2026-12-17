@@ -87,6 +87,8 @@ Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
 run when you add `--demo=`. Add new ones in `godot/demo.gd`.
 
+Replay: `--replay=FILE.json` builds a house from a saved Python trip (its walls, furniture and nest) and moves Belfy along the exact path the Python brain flew, leaving blue dots behind her. Add `--quit-at-end` to stop when she is done. It is a replay, so the brain thinks in Python, not in Godot. Check: `& $g --headless --path sim/godot -s res://tests/test_replay.gd`.
+
 The Level 2 boxes and the numbers she senses (21 a look, or 31 with the v2 senses) are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 
