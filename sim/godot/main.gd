@@ -170,7 +170,8 @@ func _build_room() -> void:
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
 	camera.look_at_from_position(Vector3(s.x / 2, 0.9 * big, 0.225 * big), mid)
 	_build_boxes()
-	$Decor.build(s, belfy.boxes)
+	if not replay.has("shell"):
+		$Decor.build(s, belfy.boxes)
 	belfy.room = s
 	belfy.pos = s / 2
 	belfy.vel = Vector2.ZERO

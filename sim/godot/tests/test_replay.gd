@@ -28,5 +28,62 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	check(main.belfy.pos.distance_to(Vector2(1.2, 2.5)) < 0.01, "she walks the trip's path to its last point")
+	main.free()
+	await _house()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
+
+
+func _house() -> void:
+	var trip = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/replay_home.json"))
+	var main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	await process_frame
+	var house: Node3D = main.get_node_or_null("House")
+	check(house != null, "the replay builds a House")
+	if house == null:
+		return
+	check(main.get_node("Decor").get_child_count() == 0, "the one-room decor with its stretched boxes is gone")
+	var pieces := house.find_children("Piece*", "", false, false)
+	check(pieces.size() == trip.furniture.size(), "one real model per furniture piece (%d of %d)" % [pieces.size(), trip.furniture.size()])
+	var worst := 0.0
+	var all_real := true
+	for i in mini(pieces.size(), trip.furniture.size()):
+		var p: Dictionary = trip.furniture[i]
+		all_real = all_real and pieces[i].get_child(0).scene_file_path == "res://models/furniture/%s.glb" % p.type
+		var got := _world_aabb(pieces[i])
+		var r: Array = p.rect
+		worst = maxf(worst, maxf(maxf(absf(got.position.x - r[0]), absf(got.end.x - r[2])), maxf(absf(-got.end.z - r[1]), absf(-got.position.z - r[3]))))
+	check(all_real, "every piece is its own furniture model from models/furniture")
+	check(worst < 0.03, "every piece stands on its own spot, turned to face its wall (worst off by %.3f m)" % worst)
+	var walls := house.find_children("Wall*", "MeshInstance3D", false, false)
+	check(walls.size() == trip.shell.size(), "every painted wall piece is built (%d of %d)" % [walls.size(), trip.shell.size()])
+	var plaster := walls.size() > 0 and walls.all(func(w): return w.material_override.albedo_texture.resource_path.contains("painted_plaster_wall"))
+	check(plaster, "the walls are painted plaster")
+	var heights := walls.map(func(w): return snappedf(w.mesh.size.y, 0.001))
+	check(heights == trip.shell.map(func(s): return snappedf(s[4], 0.001)) and heights.max() >= 2.4, "each wall is as tall as the trip says, the back walls full height")
+	check(house.find_children("Ceiling*", "", true, false).is_empty(), "no ceiling, so the top camera sees in")
+	var eye: Vector3 = main.camera.global_position
+	var spots := [Vector3(trip.nest[0], 0.05, -trip.nest[1]), Vector3(trip.path[0][0], 0.05, -trip.path[0][1])]
+	var blocked := walls.filter(func(w): return spots.any(func(s): return _world_aabb(w).intersects_segment(eye, s) != null))
+	check(blocked.is_empty(), "no wall hides the charger pad or her start from the camera (%d in the way)" % blocked.size())
+	var floors := house.find_children("Floor*", "MeshInstance3D", false, false)
+	check(floors.size() == trip.rooms.size() + trip.doors.size() and floors.all(func(f): return f.material_override.albedo_texture.resource_path.contains("wood_floor")), "every room and doorway has a wood floor")
+	var pad: Node3D = house.get_node_or_null("Charger")
+	check(pad != null and Vector2(pad.position.x, -pad.position.z).distance_to(Vector2(trip.nest[0], trip.nest[1])) < 0.01, "a charger pad sits on the nest")
+	check(pad != null and not pad.find_children("*", "OmniLight3D", true, false).is_empty(), "the charger pad glows")
+	for i in 30:
+		await physics_frame
+	check(not main.find_children("TrailDot*", "MeshInstance3D", true, false).is_empty(), "the blue trail dots are still there")
+	main.free()
+
+
+func _world_aabb(node: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh in ([node] if node is MeshInstance3D else []) + node.find_children("*", "MeshInstance3D", true, false):
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
