@@ -1386,10 +1386,10 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab'], ['nap', 'nap time.jpg', 'my teammate napping'], ['mirror', 'mirror check.jpg', "john's mirror selfie"], ['meetup', 'meetup.jpg', 'john talking with people at an event']] : []) {
-    const q = `.hero button.toy-${name}`;
+  for (const [name, title, alt, home] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab', '.meet'], ['nap', 'nap time.jpg', 'my teammate napping', '.foot'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.meet'], ['meetup', 'meetup.jpg', 'john talking with people at an event', '.foot']] : []) {
+    const q = `${home} button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
-    check(`${tag}: the ${name} folder is a button on the desk`, here);
+    check(`${tag}: the ${name} folder is a button in ${home}`, here);
     if (!here) continue;
     const label = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-label'), q);
     check(`${tag}: the ${name} folder says what it opens`, label === `Folder: ${title}, tap to open`, label);
@@ -1898,7 +1898,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
   const pieces = ['.hero .toy:visible', '.hero .nokia:visible', '.hero .mountain:visible', '.hero .px-seal:visible'];
   const handles = [];
   for (const q of pieces) for (let n = 0; n < (await page.locator(q).count()); n++) handles.push(page.locator(q).nth(n));
-  check(`${tag} the desk has its pieces: ${touch ? 'ball, nokia, matterhorn and seals' : 'six toys, nokia, matterhorn and two seals'}`, handles.length >= (touch ? 4 : 10), `${handles.length}`);
+  check(`${tag} the desk has its pieces: ${touch ? 'nokia, matterhorn and one seal' : 'ball, floppy, pc, nokia, matterhorn and one seal'}`, handles.length === (touch ? 3 : 6), `${handles.length}`);
   const inside = async (piece) => {
     await settled(page);
     const b = await piece.boundingBox();
