@@ -14,8 +14,8 @@ const FOLDERS = [
 
 test('HB-88: the page has four pixel folders, each a real button that says which photo it opens', () => {
   assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders');
-  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-339: all four folders sit together on the hero desk, up top');
-  assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-339: the ball, floppy, computer and bin are scattered down the page, not in the hero');
+  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-343: all four folders sit together on the hero desk, up top');
+  assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin are scattered down the page, not in the hero');
   for (const f of FOLDERS) {
     const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><svg ([^>]*)>`));
     assert.ok(open, `the ${f.name} folder is a button`);
@@ -51,7 +51,7 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
   }
 });
 
-test('HB-339: the four folders sit on the hero desk, two on each side, on a laptop and stay hidden below it', () => {
+test('HB-343: the four folders sit on the hero desk, two on each side, on a laptop and stay hidden below it', () => {
   assert.equal(declaredAt('.toy', 70).display, 'none', 'tablets and phones keep the toys hidden');
   assert.equal(declaredAt('.toy', 90).display, 'block');
   for (const name of ['lab', 'meetup']) assert.ok(declaredAt(`.toy-${name}`, 90).left, `the ${name} folder stands on the left of the desk`);
