@@ -145,7 +145,7 @@ def stop_hook_commands():
 
 
 def test_the_stop_hook_is_wired_in():
-    assert stop_hook_commands() == ["$CLAUDE_PROJECT_DIR/.claude/hooks/read-first.sh", "$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.sh"]
+    assert stop_hook_commands() == ["$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.sh"]
 
 
 SUITES = {"docs": "docs/tests/test_docs.py", "brand": "brand/tests/test_brand.py", "github": ".github/scripts/test_github.py", "sim": "sim/python/test_sim.py"}
@@ -411,3 +411,12 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
 def test_the_coin_hook_copy_skips_worktrees(tmp_path):
     work, _ = clone_with_coin_hook(tmp_path)
     assert not (work / ".claude" / "worktrees").exists(), "skip .claude/worktrees when copying: it is gigabytes"
+
+
+def test_the_start_up_message_fits_without_being_cut(tmp_path):
+    env, log, home, plugin = fake_claude(tmp_path, installed=True)
+    (plugin / "skills" / "poteto-mode" / "SKILL.md").write_text("# Poteto mode\n" + "x" * 11500)
+    (plugin / "docs" / "harness").mkdir(parents=True)
+    (plugin / "docs" / "harness" / "claude-code.md").write_text("# Claude Code\n" + "y" * 6000)
+    out = run_install(env).stdout
+    assert len(out) < 10000, f"Claude Code cuts start-up text over 10,000 characters to a 2 KB preview, so name the files and let read-first.py make the session read them ({len(out)})"
