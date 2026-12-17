@@ -485,9 +485,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .toy-nap{right:12.5rem;bottom:170%}
   .toy-mirror{right:12.5rem;bottom:131%}
   .toy-meetup{left:12.5rem;bottom:131%}
-  .toy-pc{left:3rem;top:52%}
-  .toy-ball{right:3rem;top:80%}
-  .toy-bin{left:2.5rem;top:36%}
+  .toy-pc{left:3rem;top:62%}
+  .toy-ball{left:4.5rem;top:30%}
+  .toy-bin{right:2.5rem;top:36%}
   .toy-floppy{left:2.5rem;top:2.5rem}
   .bento{grid-template-columns:repeat(3,minmax(0,1fr));max-width:60rem;margin-inline:auto}
   .tile-alarm{grid-column:span 3}
@@ -573,14 +573,14 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs{position:absolute;inset:0;display:block;pointer-events:none}
   .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
   .hero{z-index:1}
-  .gifs .gif:nth-child(1){left:1.5rem;top:9%;--r:-6deg}
-  .gifs .gif:nth-child(2){left:4.5rem;top:52%;--r:5deg}
-  .gifs .gif:nth-child(3){left:2rem;top:122%;--r:-3deg}
-  .gifs .gif:nth-child(4){left:1.25rem;top:212%;--r:6deg}
-  .gifs .gif:nth-child(5){right:3.5rem;top:6%;--r:4deg}
-  .gifs .gif:nth-child(6){right:1.5rem;top:40%;--r:-5deg}
-  .gifs .gif:nth-child(7){right:2rem;top:158%;--r:3deg}
-  .gifs .gif:nth-child(8){right:1.75rem;top:236%;--r:-4deg}
+  .gifs .gif:nth-child(1){left:2.75rem;top:13%;--r:-7deg}
+  .gifs .gif:nth-child(2){right:6.25rem;top:61%;--r:5deg}
+  .gifs .gif:nth-child(3){left:1.25rem;top:117%;--r:-8deg}
+  .gifs .gif:nth-child(4){right:.75rem;top:203%;--r:-2deg}
+  .gifs .gif:nth-child(5){right:.5rem;top:4%;--r:6deg}
+  .gifs .gif:nth-child(6){left:6rem;top:49%;--r:-3deg}
+  .gifs .gif:nth-child(7){right:3.25rem;top:149%;--r:3deg}
+  .gifs .gif:nth-child(8){left:3.75rem;top:228%;--r:7deg}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
