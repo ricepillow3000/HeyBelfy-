@@ -48,3 +48,11 @@ test('HB-337: a phone keeps the hero calm: no ball, no second sprite row, and on
   assert.doesNotMatch(grid, /toy-ball/, 'the ball crowds the phone hero. Leave it on bigger screens only');
   assert.match(css, /\.gifs \.gif:nth-child\(3\),\.gifs \.gif:nth-child\(4\),\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/, 'a phone shows four stickers: two seals, the kitten and the alarm. Hide the 3rd, 4th, 5th and 7th');
 });
+
+test('HB-344: on a laptop half the photo stickers drift down the page instead of stacking in two hero columns', () => {
+  const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\)\{([^@]*)\}/)?.[1] ?? '';
+  const tops = [...block.matchAll(/\.gifs \.gif:nth-child\((\d)\)\{[^}]*top:([\d.]+)%/g)].map((m) => Number(m[2]));
+  assert.equal(tops.length, 8, 'each of the eight stickers gets its own laptop spot with a top in %');
+  assert.equal(tops.filter((t) => t > 100).length, 4, 'four stickers sit below the hero, in the side margins of the later sections');
+  assert.match(block, /\.hero\{[^}]*z-index:1/, 'the hero sits above the next sections so the drifting stickers are not hidden under them');
+});
