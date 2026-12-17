@@ -1,0 +1,62 @@
+import sys, pathlib
+import numpy as np
+sys.path.insert(0, "C:/Users/john4/Claude/Projects/HeyBelfy/sim/python")
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import belfy_env as E
+import split
+
+
+def place(room, boxes, pos, heading):
+    env = split.SafeEnv(n_boxes=0)
+    env.reset(seed=0)
+    env.govern = "ahead"
+    env.room, env.boxes = np.array(room, float), np.array(boxes, float).reshape(-1, 4)
+    env.pos, env.heading, env.vel = np.array(pos, float), heading, np.zeros(2)
+    env.goal, env.max_steps = np.array([-9.0, -9.0]), 10 ** 6
+    return env
+
+
+def drive(env, actions):
+    hard, top = 0, 0.0
+    for a in actions:
+        speed = float(np.linalg.norm(env.vel))
+        env.step(a)
+        top = max(top, speed)
+        hard += env.bump and speed > E.GENTLE_SPEED
+    return hard, top
+
+
+def test_sliding_down_a_tight_hallway_stays_fast():
+    env = place([8.0, 0.66], [], [0.5, 0.33], 0.0)
+    drive(env, [E.FORWARD] * 60)
+    assert np.linalg.norm(env.vel) > 0.25, "walls beside her are not in her way"
+
+
+def test_driving_straight_at_a_wall_she_touches_it_gently():
+    env = place([4.0, 4.0], [], [1.0, 2.0], 0.0)
+    hard, top = drive(env, [E.FORWARD] * 120)
+    assert env.pos[0] > 4.0 - E.RADIUS - 1e-6, "she reached the wall"
+    assert top > 0.25, "she was fast on the way"
+    assert hard == 0
+
+
+def test_wandering_among_boxes_never_hits_hard():
+    rng = np.random.default_rng(7)
+    boxes = [[1.0, 1.0, 1.6, 1.5], [2.4, 2.2, 3.0, 3.0], [0.8, 2.8, 1.3, 3.3]]
+    total, fastest = 0, 0.0
+    for trip in range(12):
+        env = place([4.0, 4.0], boxes, [2.0, 0.6], rng.uniform(-np.pi, np.pi))
+        hard, top = drive(env, rng.choice([E.FORWARD] * 6 + [E.LEFT, E.RIGHT, E.IDLE], size=300))
+        total, fastest = total + hard, max(fastest, top)
+    assert fastest > 0.25
+    assert total == 0
+
+
+def test_the_rule_reads_only_her_feelers():
+    box, pos, fast = [[2.0, 1.0, 2.6, 3.0]], [1.6, 2.0], np.array([0.3, 0.0])
+    capped = place([4.0, 4.0], box, pos, 0.0)._cap(fast)
+    free = place([4.0, 4.0], [], pos, 0.0)._cap(fast)
+    blind = place([4.0, 4.0], box, pos, 0.0)
+    blind._feelers = lambda: np.ones(8)
+    assert np.linalg.norm(capped) < np.linalg.norm(free) - 0.05
+    assert np.allclose(blind._cap(fast), free), "a box her feelers miss cannot slow her"
