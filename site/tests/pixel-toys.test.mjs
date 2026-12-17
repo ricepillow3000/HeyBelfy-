@@ -45,9 +45,9 @@ test('HB-81: the sprites show a press-down and a plain focus ring on themselves,
   assert.doesNotMatch(css, /\.(mountain|nokia)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
 });
 
-test('HB-337: one pixel seal and three toys sit on the hero desk, the rest are spread over the page, and they all hop when tapped, each with its tiny sound', () => {
+test('HB-339: one pixel seal and the four folders sit on the hero desk, the toys the rest are spread over the page, and they all hop when tapped, each with its tiny sound', () => {
   assert.equal([...hero.matchAll(/<svg class="px-seal /g)].length, 1, 'one seal in the hero, not a pair');
-  assert.equal([...hero.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 3, 'the ball, the floppy and the old computer stay in the hero');
+  assert.equal([...hero.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 4, 'the four folders stay in the hero');
   assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'all eight toys are still on the page, just not in one pile');
   assert.match(js, /closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\)/, 'a tap on any of them hops');
   assert.ok(table.some(([ev, sel]) => ev === 'click' && sel === '.toy'), 'toys have a sound');

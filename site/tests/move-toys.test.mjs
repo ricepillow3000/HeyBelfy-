@@ -16,7 +16,7 @@ test('HB-99: every toy is a real button with a name, the ball too', () => {
     assert.match(name, /type="button"/);
     assert.match(name, /aria-label="[^"]+"/);
   }
-  assert.match(hero, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
+  assert.match(html, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
   assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 

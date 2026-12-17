@@ -480,15 +480,15 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .stage .belfy-hum::after{margin:0 0 0 -2px;clip-path:polygon(0 25%,65% 50%,0 75%)}
   .capsule{--mx:calc(50% - var(--belfy) / 2 - 7.5rem);--my:calc(var(--belfy) - 5rem);margin-inline:calc(-1 * max(7.25rem,calc((100vw - var(--wrap)) / 2)))}
   .toy{display:block}
-  .toy-pc{left:12.5rem;bottom:166%}
+  .toy-lab{left:12.5rem;bottom:170%}
   .seal-l{left:calc(var(--mx) - 7rem);bottom:75%}
-  .toy-floppy{right:12.5rem;bottom:170%}
-  .toy-ball{right:12.5rem;bottom:131%}
-  .toy-lab{left:3rem;top:28%}
-  .toy-mirror{right:3rem;top:58%}
+  .toy-nap{right:12.5rem;bottom:170%}
+  .toy-mirror{right:12.5rem;bottom:131%}
+  .toy-meetup{left:12.5rem;bottom:131%}
+  .toy-pc{left:3rem;top:28%}
+  .toy-ball{right:3rem;top:58%}
   .toy-bin{left:2.5rem;top:36%}
-  .toy-nap{left:2.5rem;top:2.5rem}
-  .toy-meetup{right:2.5rem;top:2.5rem}
+  .toy-floppy{left:2.5rem;top:2.5rem}
   .bento{grid-template-columns:repeat(3,minmax(0,1fr));max-width:60rem;margin-inline:auto}
   .tile-alarm{grid-column:span 3}
   .tile-checkin{grid-column:span 1;justify-self:stretch;width:auto}
@@ -599,8 +599,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   html{scroll-behavior:auto}
 }
 @media (min-width:80rem) and (min-height:57rem){
-  .toy-ball{bottom:77%}
+  .toy-mirror,.toy-meetup{bottom:77%}
 }
 @media (min-width:80rem) and (max-height:51rem){
-  .toy-ball{bottom:75%}
+  .toy-mirror,.toy-meetup{bottom:75%}
 }

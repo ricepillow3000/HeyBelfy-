@@ -70,10 +70,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('HB-337: the hero keeps five desk pieces: the matterhorn and the Nokia, and the ball, the floppy and the old computer', () => {
+test('HB-339: the hero keeps six desk pieces: the matterhorn, the Nokia and the four photo folders', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + tokens.filter((t) => t === c).length, 0);
-  assert.equal(pieces, 5, 'one matterhorn, one Nokia and three toys');
+  assert.equal(pieces, 6, 'one matterhorn, one Nokia and four folders');
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
