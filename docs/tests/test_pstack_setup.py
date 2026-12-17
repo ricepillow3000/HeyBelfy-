@@ -1,9 +1,10 @@
-import json, os, re, shutil, subprocess, time
+import json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
+LINUX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="builds Linux paths and tools (':' in PATH, /proc, script); CI runs it on Linux")
 SETTINGS = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
 COINFLIP = REPO / ".claude" / "hooks" / "coinflip-commit.sh"
 STOP = REPO / ".claude" / "hooks" / "stop-check.sh"
@@ -70,7 +71,7 @@ def clone_with_coin_hook(tmp_path):
 def coinflip_commit(work, run, i, *args, env=None):
     (work / "f.txt").write_text(str(i))
     run("git", "add", "f.txt")
-    return subprocess.run([str(work / ".claude" / "hooks" / "coinflip-commit.sh"), *args], cwd=work, capture_output=True, text=True, env=env)
+    return subprocess.run(["bash", str(work / ".claude" / "hooks" / "coinflip-commit.sh"), *args], cwd=work, capture_output=True, text=True, env=env)
 
 
 def test_coinflip_commit_uses_the_one_coin_and_lands_both_sides(tmp_path):
@@ -114,11 +115,12 @@ def test_coinflip_commit_keeps_a_merge_with_both_parents(tmp_path):
     coinflip_commit(work, run, "main", "-m", "I tried main")
     subprocess.run(["git", "merge", "-q", "side"], cwd=work, capture_output=True)
     run("git", "add", "f.txt")
-    r = subprocess.run([str(work / ".claude" / "hooks" / "coinflip-commit.sh"), "--no-edit"], cwd=work, capture_output=True, text=True)
+    r = subprocess.run(["bash", str(work / ".claude" / "hooks" / "coinflip-commit.sh"), "--no-edit"], cwd=work, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert len(run("git", "log", "-1", "--format=%P").stdout.split()) == 2, "merges flip no coin here: hand them straight to git, or the other branch drops out of history"
 
 
+@LINUX_ONLY
 def test_coinflip_commit_leaves_the_editor_on_the_terminal(tmp_path):
     work, run = clone_with_coin_hook(tmp_path)
     editor = tmp_path / "editor.sh"
@@ -160,7 +162,7 @@ def fake_repo(tmp_path, broken=None):
 
 def stop(work, active):
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(work)}
-    return subprocess.run([str(STOP)], input=json.dumps({"stop_hook_active": active}), capture_output=True, text=True, env=env)
+    return subprocess.run(["bash", str(STOP)], input=json.dumps({"stop_hook_active": active}), capture_output=True, text=True, env=env)
 
 
 @pytest.mark.parametrize("broken", ["docs", "brand", "github", "site"])
@@ -238,7 +240,7 @@ def still_running(pid_file, within=5):
 
 
 def run_install(env):
-    return subprocess.run([str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", str(INSTALL)], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
 
 
 def assert_plugin_missing_said_plainly(out):
@@ -251,6 +253,7 @@ def assert_mode_is_on(out, mode):
     assert f"read {mode}/SKILL.md in full" in out and f"Read {mode}/worker.md before anything else" in out, f"send the session and its helpers to {mode}"
 
 
+@LINUX_ONLY
 def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path):
     env, log, home, plugin = fake_claude(tmp_path, installed=False)
     timers = tmp_path / "sleep.pid"
@@ -266,6 +269,7 @@ def test_session_start_installs_the_official_plugin_when_it_is_missing(tmp_path)
     assert_mode_is_on(r.stdout, plugin / "skills" / "poteto-mode")
 
 
+@LINUX_ONLY
 def test_session_start_turns_on_the_installed_official_plugin_every_time(tmp_path):
     env, log, _, plugin = fake_claude(tmp_path, installed=True)
     r = run_install(env)
@@ -274,6 +278,7 @@ def test_session_start_turns_on_the_installed_official_plugin_every_time(tmp_pat
     assert "official pstack plugin" in r.stdout and ".claude/skills/pstack" not in r.stdout
 
 
+@LINUX_ONLY
 def test_the_newest_installed_version_wins(tmp_path):
     env, _, home, plugin = fake_claude(tmp_path, installed=True)
     old = plugin_folder(home, "0.9.0")
@@ -281,6 +286,7 @@ def test_the_newest_installed_version_wins(tmp_path):
     assert str(old) not in out and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "pick the newest version folder (0.15.51 beats 0.9.0), not the last one in plain text order"
 
 
+@LINUX_ONLY
 def test_a_half_written_newer_folder_does_not_win(tmp_path):
     env, log, home, plugin = fake_claude(tmp_path, installed=True)
     half = home / ".claude" / "plugins" / "cache" / "cursor-plugins" / "pstack" / "0.16.0" / "skills" / "poteto-mode"
@@ -289,6 +295,7 @@ def test_a_half_written_newer_folder_does_not_win(tmp_path):
     assert f"{plugin}/skills/poteto-mode/SKILL.md" in out and "0.16.0" not in out, "only count a version folder that has poteto-mode's SKILL.md"
 
 
+@LINUX_ONLY
 def test_session_start_needs_no_python(tmp_path):
     env, log, _, plugin = fake_claude(tmp_path, installed=True)
     (tmp_path / "bin" / "python3").write_text("#!/bin/sh\nexit 9009\n")
@@ -297,6 +304,7 @@ def test_session_start_needs_no_python(tmp_path):
     assert not log.exists() and f"{plugin}/skills/poteto-mode/SKILL.md" in out, "Windows often has no working python3: find the plugin with plain shell"
 
 
+@LINUX_ONLY
 def test_session_start_follows_claude_config_dir(tmp_path):
     env, _, _, _ = fake_claude(tmp_path, installed=False, fails=True)
     elsewhere = tmp_path / "config"
@@ -314,6 +322,7 @@ STUCK = {
 }
 
 
+@LINUX_ONLY
 @pytest.mark.parametrize("stuck", STUCK)
 def test_a_stuck_claude_cannot_hold_start_up_even_without_timeout(tmp_path, stuck):
     env, _, _, _ = fake_claude(tmp_path, installed=False)
@@ -359,6 +368,7 @@ def test_the_rules_send_sessions_to_the_official_plugin_folder():
     assert "repo copy" not in rules and "If it can't be installed, stop and tell me" in rules, "plugin only: with no plugin, stop and tell John"
 
 
+@LINUX_ONLY
 def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
     (tmp_path / "docs" / "tests").mkdir(parents=True)
     bin_dir = tmp_path / "bin"
@@ -366,10 +376,11 @@ def test_the_second_stop_still_says_something_when_the_log_is_empty(tmp_path):
     (bin_dir / "python3").write_text(f'#!/bin/sh\n[ "$1" = -c ] && exec {shutil.which("python3")} "$@"\nexit 1\n')
     (bin_dir / "python3").chmod(0o755)
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path), "PATH": f"{bin_dir}:{os.environ['PATH']}"}
-    r = subprocess.run([str(STOP)], input='{"stop_hook_active": true}', capture_output=True, text=True, env=env)
+    r = subprocess.run(["bash", str(STOP)], input='{"stop_hook_active": true}', capture_output=True, text=True, env=env)
     assert json.loads(r.stdout)["systemMessage"].endswith("see the test output"), "an empty log still needs words after the warning"
 
 
+@LINUX_ONLY
 def test_the_second_stop_names_the_last_line_when_no_test_says_failed(tmp_path):
     work = fake_repo(tmp_path)
     for name in ("docs", "brand", "github"):
