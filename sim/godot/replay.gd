@@ -27,6 +27,9 @@ func _ready() -> void:
 	trail_mat.albedo_color = Color(0.2, 0.45, 1.0)
 	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	get_parent().belfy.set_physics_process(false)
+	var rays := LidarView.new()
+	rays.name = "LidarView"
+	get_parent().belfy.add_child(rays)
 	get_parent().mood_label.text = "REPLAY of the Python brain, home %d level %d: %s" % [trip.get("seed"), trip.get("level"), "landed" if trip.get("landed") else "did not land"]
 
 
