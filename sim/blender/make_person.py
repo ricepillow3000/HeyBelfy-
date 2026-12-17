@@ -205,6 +205,6 @@ if not args.no_render:
     bpy.ops.render.render(write_still=True)
     print("rendered", RENDER)
 
-for pose, out in OUTS.items():
+for out in OUTS.values():
     os.replace(out.with_suffix(".tmp.glb"), out)
     print("wrote", out)
