@@ -214,8 +214,8 @@ def test_decor_sits_on_the_right_piece_and_posters_miss_tall_walls():
 
 
 def test_unknown_level_is_refused():
-    for level in (-1, 10):
-        with pytest.raises(ValueError, match="0 to 9"):
+    for level in (-1, 11):
+        with pytest.raises(ValueError, match="0 to 10"):
             homes.make_home(1, level)
 
 
@@ -261,7 +261,7 @@ def _dock_area(home, wall, along):
 
 def test_the_flight_band_is_defined_once():
     assert (homes.HOLD_HEIGHT, homes.MARGIN, homes.SOLID_TOP) == (1.25, 0.10, 0.85)
-    assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.BOTH, homes.THIRD, homes.LEVELS) == (5, 6, 7, 8, 9, 9)
+    assert (homes.BEDROOM, homes.GUEST, homes.HALL, homes.BOTH, homes.THIRD, homes.WING, homes.LEVELS) == (5, 6, 7, 8, 9, 10, 10)
     assert homes.MIN_DETOUR == 1.05
     committed = json.loads(homes.OUT.read_text(encoding="utf-8"))
     assert committed["hold_height"] == 1.25
@@ -371,7 +371,7 @@ def test_pieces_keep_a_30_inch_walkway_or_touch():
 
 def test_a_home_that_always_has_problems_is_never_handed_out(monkeypatch):
     try:
-        for level in (*TOP_LEVELS, homes.HALL, homes.BOTH, homes.THIRD):
+        for level in (*TOP_LEVELS, homes.HALL, homes.BOTH, homes.THIRD, homes.WING):
             monkeypatch.setattr(homes, "problems", lambda home, level=level: ["sealed"] if home["level"] == level else [])
             homes._room.cache_clear()
             with pytest.raises(RuntimeError):
@@ -708,3 +708,15 @@ def test_problems_accepts_numpy_values_like_plain_ones():
     arr["start"] = np.array(plain["start"])
     arr["size"] = [np.float64(v) for v in plain["size"]]
     assert homes.problems(arr) == homes.problems(plain)
+
+
+def test_level_10_is_a_bigger_house_than_level_9_and_every_room_is_reachable_at_her_width():
+    for seed in [*list(homes.VALID)[:10], *list(homes.EXAM)[:5], 10000, 10001]:
+        nine, ten = _built(seed, homes.THIRD), _built(seed, homes.WING)
+        assert ten["level"] == homes.WING == homes.LEVELS == 10, seed
+        assert len(ten["rooms"]) > len(nine["rooms"]) and len(ten["doors"]) > len(nine["doors"]), seed
+        assert len(ten["furniture"]) > len(nine["furniture"]), seed
+        assert math.prod(ten["size"]) > math.prod(nine["size"]), seed
+        assert homes._long_side(ten["rooms"][1]) > homes._long_side(nine["rooms"][1]) + homes._long_side(nine["rooms"][3]), seed
+        assert _problems(seed, homes.WING, E.RADIUS) == [] and _problems(seed, homes.WING, 0.30) == [], seed
+    assert max(math.prod(_built(seed, homes.WING)["size"]) for seed in list(homes.VALID)[:40]) >= 200
