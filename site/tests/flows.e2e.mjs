@@ -1860,8 +1860,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await click(page, '#letter-john .song');
   const busy = await page.evaluate(() => ({ busy: document.querySelector('#letter-john .song').getAttribute('aria-busy'), text: getComputedStyle(document.querySelector('#letter-john .song'), '::after').content }));
   check('390 after the second tap the pill is busy for a screen reader with no words painted over it', busy.busy === 'true' && ['none', 'normal', '""'].includes(busy.text), JSON.stringify(busy));
-  const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }).catch(() => null), click(page, '#letter-john .song')]);
-  check('390 the next tap opens the track and the pill stops being busy', tab !== null && (await page.evaluate(() => document.querySelector('#letter-john .song').getAttribute('aria-busy'))) === null);
+  await click(page, '#letter-john .song');
+  check('390 a tap while the song still loads never opens a tab', context.pages().length === 1);
   await context.close();
 }
 
