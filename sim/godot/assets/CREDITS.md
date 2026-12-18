@@ -7,6 +7,9 @@ Each download lives in its own folder. Only the bedroom skin (decor.gd) uses the
 - `polyhaven_wood_floor/`: Wood Floor by Dimitrios Savva, https://polyhaven.com/a/wood_floor, license CC0 1.0. 1k color, normal (GL) and ARM maps.
 - `polyhaven_painted_plaster_wall/`: Painted Plaster Wall by Amal Kumar, https://polyhaven.com/a/painted_plaster_wall, license CC0 1.0. 1k color and normal (GL) maps.
 - `polyhaven_fabric_pattern_07/`: Fabric Pattern 07 by Rob Tuytel, https://polyhaven.com/a/fabric_pattern_07, license CC0 1.0. 1k color and normal (GL) maps.
+- `polyhaven_laminate_floor_02/`: Laminate Floor 02, https://polyhaven.com/a/laminate_floor_02, license CC0 1.0. 1k color and normal (GL) maps. The real house floors (real_house.gd).
+- `polyhaven_beige_wall_001/`: Beige Wall 001, https://polyhaven.com/a/beige_wall_001, license CC0 1.0. 1k color and normal (GL) maps. The real house walls (real_house.gd).
+- `../models/cc0/`: sofa_02, GothicBed_01, CoffeeTable_01, desk_lamp_arm_01, potted_plant_02, Shelf_01 and side_table_01 from Poly Haven, license CC0 1.0, each 1k glTF packed into one .glb by `sim/python/fetch_cc0_assets.py` (see `LICENSE.txt` there).
 
 Poly Haven license: https://polyhaven.com/license. Kenney license: https://creativecommons.org/publicdomain/zero/1.0/
 
