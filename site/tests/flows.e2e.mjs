@@ -281,7 +281,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
     await page.mouse.up();
     await frames(page, 30);
   }
-  const lb = await page.locator('div.letter').boundingBox();
+  const lb = await page.locator('#letter-john div.letter').boundingBox();
   await page.mouse.move(sx, sy);
   await page.mouse.down();
   await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2, { steps: 15 });
@@ -324,7 +324,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
       await page.mouse.up();
       await frames(page, 30);
     }
-    const letter = await page.locator('div.letter').boundingBox();
+    const letter = await page.locator('#letter-john div.letter').boundingBox();
     await page.mouse.move(px, py);
     await page.mouse.down();
     await page.mouse.move(Math.min(w - 10, Math.max(10, letter.x + letter.width * fx)), Math.min(h - 80, Math.max(10, letter.y + letter.height * fy)), { steps: 15 });
