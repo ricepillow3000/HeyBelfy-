@@ -136,7 +136,6 @@ def test_get_refuses_a_download_cut_off_part_way(monkeypatch):
             self.send_header("Content-Length", "100")
             self.end_headers()
             self.wfile.write(b"x" * 40)
-            self.close_connection = True
 
     cut = _serve(Cut)
     monkeypatch.setattr(F, "SCHEME", "http")
