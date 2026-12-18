@@ -34,6 +34,7 @@ DOCK_INSET = 30
 HALL_WIDTH, HALL_LENGTH = 95, 200
 TUCKED = (frozenset(("chair", "desk")), frozenset(("chair", "pc_tower")))
 TALL = ("bookshelf", "figure_shelf")
+SOFT = ("bed",)
 GUEST_PIECES = tuple((name, GUEST, *rest) for name, _, *rest in PIECES if name in ("bed", "nightstand", "dresser", "bookshelf"))
 GUEST_ITEMS = tuple(item for item in ITEMS if item[0] in ("books", "lamp"))
 APART = 150
@@ -425,6 +426,11 @@ def solid(home):
 def boxes(home):
     """Walls then the solid furniture, the array BlankRoomEnv uses as env.boxes."""
     return np.array(home["walls"] + [p["rect"] for p, s in zip(home["furniture"], solid(home)) if s], dtype=float).reshape(-1, 4)
+
+
+def soft(home):
+    """One bool per box in boxes(home): True where a touch feels soft. Walls and furniture frames are hard, the bed is soft."""
+    return [False] * len(home["walls"]) + [p["type"] in SOFT for p, s in zip(home["furniture"], solid(home)) if s]
 
 
 def train_seed(rng):

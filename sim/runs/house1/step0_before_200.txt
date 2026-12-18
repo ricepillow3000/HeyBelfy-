@@ -1,0 +1,17 @@
+houses 200 level 9 GOVERN=ahead: landed 200/200, mean bumps 35.09, hard hits/trip 0.02, fastest hit 0.300, new touches 829, of them bumps 156
+all touches, speed in the touch step: [0.00,0.03): 1  [0.03,0.05): 1  [0.05,0.08): 3  [0.08,0.11): 240  [0.11,0.12): 570  [0.12,0.15): 1  [0.15,0.20): 0  [0.20,0.25): 3  [0.25,0.30): 10
+bump speed before step (fly's number): [0.00,0.03): 0  [0.03,0.05): 1  [0.05,0.08): 0  [0.08,0.11): 46  [0.11,0.12): 105  [0.12,0.15): 0  [0.15,0.20): 0  [0.20,0.25): 1  [0.25,0.30): 3
+bump speed in the step it touched:    [0.00,0.03): 0  [0.03,0.05): 0  [0.05,0.08): 0  [0.08,0.11): 46  [0.11,0.12): 106  [0.12,0.15): 0  [0.15,0.20): 0  [0.20,0.25): 0  [0.25,0.30): 4
+bump impact into the surface:         [0.00,0.03): 0  [0.03,0.05): 0  [0.05,0.08): 151  [0.08,0.11): 5  [0.11,0.12): 0  [0.12,0.15): 0  [0.15,0.20): 0  [0.20,0.25): 0  [0.25,0.30): 0
+what she bumped: {'bed': 28, 'wall': 121, 'chair': 7}
+motion vs heading at bump (deg): [0.00,30.00): 155  [30.00,60.00): 0  [60.00,90.00): 0  [90.00,135.00): 0  [135.00,180.10): 1
+felt room ahead at bump (m): [-1.00,-0.05): 0  [-0.05,0.00): 149  [0.00,0.05): 3  [0.05,0.10): 0  [0.10,0.20): 0  [0.20,0.30): 0  [0.30,1.00): 3  [1.00,9.10): 1
+true room ahead at bump (m): [-1.00,-0.05): 0  [-0.05,0.00): 156  [0.00,0.05): 0  [0.05,0.10): 0  [0.10,0.20): 0  [0.20,0.30): 0  [0.30,1.00): 0  [1.00,9.10): 0
+fastest: {'seed': 2106, 'prev': 0.3, 'moving': 0.3, 'impact': 0.076, 'bump': True, 'what': 'wall', 'felt': 0.861, 'truth': -0.038, 'motion_vs_heading': 2.973}
+fastest: {'seed': 2167, 'prev': 0.3, 'moving': 0.27, 'impact': 0.062, 'bump': True, 'what': 'wall', 'felt': 0.598, 'truth': -0.035, 'motion_vs_heading': 15.755}
+fastest: {'seed': 2145, 'prev': 0.3, 'moving': 0.27, 'impact': 0.103, 'bump': True, 'what': 'wall', 'felt': 0.817, 'truth': -0.029, 'motion_vs_heading': 5.914}
+fastest: {'seed': 2084, 'prev': 0.243, 'moving': 0.276, 'impact': 0.087, 'bump': True, 'what': 'wall', 'felt': inf, 'truth': -0.042, 'motion_vs_heading': 14.39}
+fastest: {'seed': 2002, 'prev': 0.112, 'moving': 0.11, 'impact': 0.065, 'bump': True, 'what': 'bed', 'felt': 0.044, 'truth': -0.024, 'motion_vs_heading': 1.786}
+fastest: {'seed': 2003, 'prev': 0.11, 'moving': 0.11, 'impact': 0.055, 'bump': True, 'what': 'wall', 'felt': -0.036, 'truth': -0.036, 'motion_vs_heading': 1.245}
+fastest: {'seed': 2028, 'prev': 0.11, 'moving': 0.11, 'impact': 0.076, 'bump': True, 'what': 'wall', 'felt': -0.025, 'truth': -0.025, 'motion_vs_heading': 4.562}
+fastest: {'seed': 2008, 'prev': 0.11, 'moving': 0.11, 'impact': 0.058, 'bump': True, 'what': 'wall', 'felt': -0.023, 'truth': -0.024, 'motion_vs_heading': 2.021}
