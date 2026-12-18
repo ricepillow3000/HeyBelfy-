@@ -23,7 +23,7 @@ test('John\'s note is on the page in his exact words and in order, plain, with n
   const shown = [...letter.matchAll(/<p(?: class="hi")?>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1]));
   assert.deepEqual(shown, NOTE);
   assert.equal((letter.match(/data-draft|<p hidden/g) || []).length, 0, 'no draft paragraph ships: their words wait in copy-for-john.md');
-  assert.doesNotMatch(section, /<details|<summary|read more|read the whole note|<mark|<b>|<strong>(?!john, founder)/);
+  assert.doesNotMatch(section, /<details|<summary|read more|read the whole note|<mark|<b>|<strong>(?!john, founder|mj, co-founder)/);
 });
 
 test('nothing in the css clips, folds or hides the note: no line clamp, no max height, no overflow hidden, no display none on the window, the letter or its paragraphs', () => {

@@ -115,6 +115,9 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       return { ok: true, arrayBuffer: async () => buffer };
     },
     ResizeObserver: class { constructor(fn) { observers.push(fn); } observe() {} },
+    DocumentTimeline: class {},
+    KeyframeEffect: class {},
+    Animation: class { finished = { then() {} }; play() {} },
     IntersectionObserver: class { observe() {} unobserve() {} },
     rive: {
       RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} },

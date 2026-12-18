@@ -2,7 +2,7 @@
 
 person.glb stands, person_sit.glb sits. person_<mood>.glb and person_b_<mood>.glb stand in a mood (happy, sad, calm),
 in look a or look b (different clothes and hair), so a gallery can hold two different people with clear moods.
-Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_person.py -- [--no-render] [--out file.glb] [--tag 1217-HB-346]
+Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_person.py -- [--no-render] [--out file.glb] [--tag name]
 They face -Y in Blender, which is +Z in Godot. Feet are on the floor at the origin. Standing they are about 1.7 m tall.
 Sitting, their bottom rests at 0.45 m, a chair seat, with knees forward.
 Each render puts look a and look b side by side, seen from 3.5 m, in sim/runs/gallery with a .proof.txt card.
