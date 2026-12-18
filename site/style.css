@@ -360,6 +360,11 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .taskbar{padding-inline:max(4px,9vw)}
 }
 @media (max-width:47.99rem){
+  .note-tabs{padding:0}
+  .note-tab{padding:.375rem 1rem}
+  .note-tab[aria-selected="true"]{padding:.5rem 1.25rem calc(.375rem + 2px)}
+  [role="tabpanel"]{margin:0;padding:var(--s2)}
+  .byline{row-gap:var(--s2);margin-top:var(--s2)}
   .tray-clock{display:none}
   .nav{justify-content:center}
   .nav-join{display:none}
@@ -378,8 +383,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .mountain{grid-area:3 / 1;justify-self:start;padding:0}
   .nokia{grid-area:3 / 3;justify-self:end;position:relative;inset:auto;z-index:4}
   .win-founder{margin-top:6.25rem}
-  .letter{font-size:1rem;line-height:round(1.5em,1px)}
-  .letter p{margin-bottom:var(--s2)}
+  .letter{padding:var(--s2);font-size:1rem;line-height:round(1.45em,1px)}
+  .letter p{margin-bottom:.375rem}
   .win-founder .window-body{padding-inline:var(--s3)}
   .stage{grid-area:3 / 2;width:7.5rem;row-gap:0;grid-template-columns:none}
   .win-logo{width:7.25rem}
