@@ -806,3 +806,21 @@ song.addEventListener('click', () => {
   script.async = true;
   document.head.append(script);
 });
+
+const noteTabs = [...document.querySelectorAll('[role="tab"]')];
+const pickNote = (tab) => noteTabs.forEach((each) => {
+  const on = each === tab;
+  each.setAttribute('aria-selected', String(on));
+  each.tabIndex = on ? 0 : -1;
+  document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
+});
+noteTabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => pickNote(tab));
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = noteTabs[(i + step + noteTabs.length) % noteTabs.length];
+    pickNote(next);
+    next.focus();
+  });
+});
