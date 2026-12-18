@@ -9,6 +9,7 @@ NEAR = 20
 HALF = 2.0
 MARGIN = 1.0
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+STRAIGHT, DIAGONAL = STEPS[1][2], STEPS[0][2]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
 
@@ -26,6 +27,7 @@ class FeelerMap:
         self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
+        self.last = None, None
 
     def _index(self, p):
         return np.floor((np.asarray(p, float) - self.origin) / CELL).astype(int)
@@ -67,14 +69,24 @@ class FeelerMap:
         return ~bad
 
     def _field(self, src, ok):
+        key = (self.n, src.tobytes(), ok.tobytes())
+        if self.last[0] == key:
+            return self.last[1]
         d = np.where(src & ok, 0.0, np.inf)
         while True:
-            old = d.copy()
+            for view, keep in ((d, ok), (d[::-1], ok[::-1]), (d.T, ok.T), (d.T[::-1], ok.T[::-1])):
+                for i in range(1, len(view)):
+                    near, slant = view[i - 1] + STRAIGHT, view[i - 1] + DIAGONAL
+                    np.minimum(near[1:], slant[:-1], out=near[1:])
+                    np.minimum(near[:-1], slant[1:], out=near[:-1])
+                    np.minimum(view[i], near, out=view[i], where=keep[i])
+            settled = d.copy()
             for di, dj, c in STEPS:
                 a, b = shift_pairs(self.n, di, dj)
                 np.minimum(d[b], d[a] + c, out=d[b])
             d[~ok] = np.inf
-            if np.array_equal(old, d):
+            if np.array_equal(settled, d):
+                self.last = key, d
                 return d
 
     def _unknown_share(self, unknown):
@@ -87,7 +99,7 @@ class FeelerMap:
 
     def _clear(self, p, q, ok):
         steps = max(int(np.linalg.norm(q - p) / (CELL / 2)), 1)
-        i, j = np.array([self.cell(p + (q - p) * t) for t in np.linspace(0, 1, steps + 1)]).T
+        i, j = np.clip(self._index(p + (q - p) * np.linspace(0, 1, steps + 1)[:, None]), 0, np.array(self.n) - 1).T
         return bool(ok[i, j].all())
 
     def next_stop(self, pos, nest):

@@ -133,3 +133,23 @@ test('John, 2026-12-13: one join form, in the hero, and every join button and me
   assert.match(menu, /href="#email"/);
   assert.doesNotMatch(menu, /#join/);
 });
+
+test('HB-354: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
+  let minutes = 5;
+  let seconds = 40;
+  const waits = [];
+  const clock = node();
+  class DocumentTimeline {}
+  const KeyframeEffect = class { constructor(el, frames, ms) { this.ms = ms; } };
+  const Animation = class { constructor(effect, timeline) { waits.push({ ms: effect.ms, own: timeline instanceof DocumentTimeline }); this.finished = { then: (fn) => { waits.at(-1).next = fn; } }; } play() {} };
+  boot({ pieces: { '.tray-clock': clock }, extra: { DocumentTimeline, KeyframeEffect, Animation, Date: class extends Date { constructor() { super(2026, 11, 13, 21, minutes, seconds); } } } });
+  const at = (m) => new Date(2026, 11, 13, 21, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  assert.equal(clock.textContent, at(5));
+  assert.equal(waits[0].ms, 20000, 'it wakes right when the minute turns over, 20 seconds after 9:05:40');
+  assert.ok(waits[0].own, 'on its own timeline, so nothing that waits for page motion waits on the clock');
+  minutes = 6;
+  seconds = 0;
+  waits[0].next();
+  assert.equal(clock.textContent, at(6), 'at 9:06 it shows 9:06 without a refresh');
+  assert.equal(waits[1].ms, 60000, 'and then waits a full minute for the next one');
+});

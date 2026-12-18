@@ -5,7 +5,7 @@ import { html, css, js, sections } from './source.mjs';
 import { declared } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
-const stickers = [...hero.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'nap', 'whiskers', 'kitty', 'alarm'];
 const SEALS = ['babyseal', 'harbor', 'sandseal', 'furpup'];
 const CREDITS = {
@@ -34,7 +34,7 @@ test('a sticker is only the picture in a frame: no caption, no label, no file na
     assert.doesNotMatch(button, /figcaption|<span|<p[ >]|title=/);
     const alt = inner.match(/\salt="([^"]+)"/)?.[1];
     assert.ok(alt && alt.length <= 20 && !/[.\d]|gif|webp/i.test(alt), `alt ${alt}`);
-    assert.match(button, /^<button class="gif" type="button" aria-label="/);
+    assert.match(button, /^<button class="gif(?: drift)?" type="button" aria-label="/);
     assert.equal(button.match(/aria-label="([^"]+)"/)[1], `${alt} GIF`);
   }
 });

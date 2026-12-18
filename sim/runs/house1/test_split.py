@@ -32,12 +32,28 @@ def test_sliding_down_a_tight_hallway_stays_fast():
     assert np.linalg.norm(env.vel) > 0.25, "walls beside her are not in her way"
 
 
+def test_nosing_into_a_wall_she_already_touches_she_still_slides_fast():
+    env = place([8.0, 4.0], [], [0.5, E.RADIUS], np.radians(-10))
+    drive(env, [E.FORWARD] * 60)
+    assert np.linalg.norm(env.vel) > 0.25, "she cannot newly hit a wall she is already on"
+
+
 def test_driving_straight_at_a_wall_she_touches_it_gently():
     env = place([4.0, 4.0], [], [1.0, 2.0], 0.0)
     hard, top = drive(env, [E.FORWARD] * 120)
     assert env.pos[0] > 4.0 - E.RADIUS - 1e-6, "she reached the wall"
     assert top > 0.25, "she was fast on the way"
     assert hard == 0
+
+
+def test_she_kisses_a_wall_like_a_roomba_without_a_bump():
+    env = place([4.0, 4.0], [], [1.0, 2.0], 0.0)
+    bumps = 0
+    for _ in range(160):
+        env.step(E.FORWARD)
+        bumps += env.bump
+    assert env.pos[0] > 4.0 - E.RADIUS - 1e-6, "she reached the wall"
+    assert bumps == 0, "a kiss is under the speed her bump sensor feels"
 
 
 def test_wandering_among_boxes_never_hits_hard():
@@ -52,14 +68,12 @@ def test_wandering_among_boxes_never_hits_hard():
     assert total == 0
 
 
-def test_the_rule_reads_only_her_feelers():
-    box, pos, fast = [[2.0, 1.0, 2.6, 3.0]], [1.6, 2.0], np.array([0.3, 0.0])
-    capped = place([4.0, 4.0], box, pos, 0.0)._cap(fast)
-    free = place([4.0, 4.0], [], pos, 0.0)._cap(fast)
-    blind = place([4.0, 4.0], box, pos, 0.0)
-    blind._feelers = lambda: np.ones(8)
-    assert np.linalg.norm(capped) < np.linalg.norm(free) - 0.05
-    assert np.allclose(blind._cap(fast), free), "a box her feelers miss cannot slow her"
+def test_the_rule_reads_her_lidar_so_a_corner_between_feelers_slows_her(monkeypatch):
+    corner, pos, fast = [[1.5, 2.2, 1.6, 3.0]], [1.1, 2.0], np.array([0.3, 0.0])
+    monkeypatch.setattr(split, "LIDAR_RAYS", 36)
+    assert np.linalg.norm(place([4.0, 4.0], corner, pos, 0.0)._cap(fast)) < 0.25, "36 rays see the corner in her path"
+    monkeypatch.setattr(split, "LIDAR_RAYS", 8)
+    assert np.allclose(place([4.0, 4.0], corner, pos, 0.0)._cap(fast), fast), "a corner her rays miss cannot slow her"
 
 
 def test_she_counts_the_nest_as_seen_only_inside_her_lidar_range_with_a_clear_line():

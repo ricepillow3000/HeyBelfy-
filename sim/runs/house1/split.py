@@ -13,7 +13,7 @@ TOL = float(os.environ.get("TOL", "0.5"))
 OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
-AHEAD, FLOOR, WIDE, FELT = 0.3, 0.11, E.RADIUS + 0.02, 400
+AHEAD, FLOOR, FELT = 0.3, 0.04, 400
 
 
 class SafeEnv(E.BlankRoomEnv):
@@ -24,26 +24,28 @@ class SafeEnv(E.BlankRoomEnv):
         if self.govern == "1":
             limit = np.interp(self._clearance(), [0.05, E.ZONE_GAP], [E.GENTLE_SPEED, E.MAX_SPEED])
         elif self.govern == "ahead":
-            limit = np.interp(self._room_ahead(vel), [0.05, AHEAD], [FLOOR, E.MAX_SPEED])
+            limit = np.interp(self._room_ahead(vel), [0.0, AHEAD], [FLOOR, E.MAX_SPEED])
         else:
             return vel
         speed = np.linalg.norm(vel)
         return vel * (limit / speed) if speed > limit else vel
 
     def _room_ahead(self, vel):
-        reach = self._feelers() * E.FEELER_RANGE
-        angles = self.heading + E.FEELER_ANGLES
-        hit = reach < E.FEELER_RANGE - 1e-6
+        reach = lidar(self.pos, self.heading, self.room, self.boxes, LIDAR_RAYS, LIDAR_RANGE) * LIDAR_RANGE
+        angles = self.heading + np.arange(LIDAR_RAYS) * 2 * np.pi / LIDAR_RAYS
+        hit = reach < LIDAR_RANGE - 1e-6
         seen = self.pos + reach[hit, None] * np.stack([np.cos(angles[hit]), np.sin(angles[hit])], 1)
         self.felt = np.vstack([self.felt, seen])[-FELT:]
+        for n in self._contacts(self.pos).values():
+            vel = vel - min(vel @ n, 0.0) * n
         speed = np.linalg.norm(vel)
         if speed < 1e-9:
             return np.inf
         u = vel / speed
         r = self.felt - self.pos
         along, side = r @ u, np.abs(r @ [-u[1], u[0]])
-        block = (along > 0) & (side < WIDE - 0.005)
-        return (along[block] - np.sqrt(WIDE ** 2 - side[block] ** 2)).min(initial=np.inf)
+        block = (along > 0) & (side < E.RADIUS - 1e-6)
+        return (along[block] - np.sqrt(E.RADIUS ** 2 - side[block] ** 2)).min(initial=np.inf)
 
 
 class Planner:
