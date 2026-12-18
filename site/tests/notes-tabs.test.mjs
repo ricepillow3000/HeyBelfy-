@@ -5,7 +5,7 @@ import { css, html, js } from './source.mjs';
 const note = html.slice(html.indexOf('<section class="note"'), html.indexOf('</section>', html.indexOf('<section class="note"')));
 const panel = (id) => { const from = note.indexOf(`id="${id}"`); const next = note.indexOf('role="tabpanel"', note.indexOf('role="tabpanel"', from) + 1); return note.slice(from, next === -1 ? note.length : next); };
 
-test('HB-348: the notes window has two big tabs like an old file browser, john first and mj second', () => {
+test('HB-355: the notes window has two big tabs like an old file browser, john first and mj second', () => {
   const tabs = [...note.matchAll(/<button class="bevel note-tab" type="button" role="tab" id="tab-(\w+)" aria-controls="letter-(\w+)" aria-selected="(true|false)"/g)].map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(tabs, [['john', 'john', 'true'], ['mj', 'mj', 'false']], 'two tabs in a role="tablist": john open, mj next');
   assert.match(note, /role="tablist"/);
@@ -14,7 +14,7 @@ test('HB-348: the notes window has two big tabs like an old file browser, john f
   assert.match(js, /\[role="tab"\]/, 'tapping a tab swaps the note');
 });
 
-test('HB-348: each note ends with the join button right next to its profile song, and the name under the text is gone', () => {
+test('HB-355: each note ends with the join button right next to its profile song, and the name under the text is gone', () => {
   for (const who of ['john', 'mj']) {
     const p = panel(`letter-${who}`);
     const byline = p.slice(p.indexOf('class="byline"'));
@@ -24,14 +24,14 @@ test('HB-348: each note ends with the join button right next to its profile song
   assert.doesNotMatch(note, /class="signature"/, 'the extra "john" under the note is gone');
 });
 
-test('HB-348: mj\'s note is his own words, his blue photo and his song', () => {
+test('HB-355: mj\'s note is his own words, his blue photo and his song', () => {
   const p = panel('letter-mj');
   for (const words of ['yurrrrrr', 'when its 3AM', 'she will never judge you for being you', 'help ur homeboy out', 'mj, CEO']) assert.ok(p.includes(words), words);
   assert.match(p, /src="img\/mj\.jpg"/);
   assert.match(p, /spotify:track:0TlLq3lA83rQOYtrqBqSct/, 'Drake, Nonstop');
 });
 
-test('HB-348: the top-right folder now opens mj\'s mirror photo, cropped at the shoulders', () => {
+test('HB-355: the top-right folder now opens mj\'s mirror photo, cropped at the shoulders', () => {
   assert.match(html, /aria-label="Folder: mj\.jpg, tap to open"/);
   assert.match(html, /src="img\/mj-mirror\.webp"/);
   assert.doesNotMatch(html, /img\/meetup\.webp/);

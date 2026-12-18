@@ -134,7 +134,7 @@ test('John, 2026-12-13: one join form, in the hero, and every join button and me
   assert.doesNotMatch(menu, /#join/);
 });
 
-test('HB-347: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
+test('HB-354: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
   let minutes = 5;
   let seconds = 40;
   const waits = [];
