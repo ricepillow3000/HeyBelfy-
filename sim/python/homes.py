@@ -1,4 +1,4 @@
-"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub, level 8 adds a guest room across the hallway, level 9 adds a third bedroom at the end of a longer hallway."""
+"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub, level 8 adds a guest room across the hallway, level 9 adds a third bedroom at the end of a longer hallway, level 10 is the bedroom at the end of a long hallway with 4 to 10 more rooms off both sides."""
 import copy
 import functools
 import json
@@ -14,7 +14,9 @@ GUEST = 6
 HALL = 7
 BOTH = 8
 THIRD = 9
-LEVELS = 9
+WING = 10
+LEVELS = 10
+MORE_ROOMS = (4, 10)
 EXAM = range(1000, 1100)
 VALID = range(2000, 2200)
 FIRST_TRAIN_SEED = 10_000
@@ -168,7 +170,7 @@ def _at_level(full, level):
 
 def _drawn(rng, seed, top, check=True):
     """Furnished rooms from this stream, one after another, as (room, its reserved door as a cm rect): the bedroom (top 5) or a guest room (top 6, 8 or 9). Each has passed problems(), unless check is False."""
-    guest = top in (GUEST, BOTH, THIRD)
+    guest = top in (GUEST, BOTH, THIRD, WING)
     pieces, items, levels = (tuple((name, top, *rest) for name, _, *rest in GUEST_PIECES), GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
     for _ in range(TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
@@ -198,6 +200,8 @@ def _room(seed, top):
         return _across(seed)
     if top == THIRD:
         return _third(seed)
+    if top == WING:
+        return _wing(seed)
     made = next(_drawn(np.random.default_rng([seed, top] if top == GUEST else seed), seed, top), None)
     if made is None:
         raise RuntimeError(f"could not furnish a room for seed {seed}")
@@ -405,11 +409,60 @@ def _third(seed):
     raise RuntimeError(f"could not set a third bedroom at the end of a longer hallway for seed {seed}")
 
 
+def _wing(seed):
+    """The bedroom at the west end of a long east-west hallway, with MORE_ROOMS more rooms built like level 6 from its own stream, each turned to face the hallway, its door cut in the wall band between them. Each room goes on the side that is shorter so far, so the house stays a rectangle. Everything else in the box is wall. The start is drawn in the room whose door is farthest down the hallway, and the walk through its door then the bedroom door must matter. The first draw that passes problems() wins. Gives (home, the bedroom's door as drawn)."""
+    bed, bed_raw = _room(seed, BEDROOM)
+    rng = np.random.default_rng([seed, WING])
+    drawn = _drawn(rng, seed, WING, False)
+    for _ in range(TRIES):
+        rooms = [(bed, bed_raw), *(next(drawn) for _ in range(int(rng.integers(MORE_ROOMS[0], MORE_ROOMS[1] + 1))))]
+        sides, ends, placed = ([], []), [0, 0], []
+        for full, raw in rooms:
+            turn = _turns(rng, full, raw)[0]
+            box = _cm(_move(turn, full["rooms"][0]))
+            k = 0 if not placed else int(ends[1] < ends[0])
+            sides[k].append((full, raw, turn, ends[k], box))
+            placed.append(k)
+            ends[k] += box[2] + WALL
+        low = max(b[3] for *_, b in sides[0]) + WALL
+        high = low + HALL_WIDTH
+        length = max(ends) - WALL
+        top = high + WALL + max((b[3] for *_, b in sides[1]), default=0)
+        made, n, pieces = [], 0, {"furniture": [], "decor": []}
+        for k, side in enumerate(sides):
+            for full, raw, turn, o, box in side:
+                move = _after((1, 0, 0, -1, o, low - WALL) if k == 0 else (1, 0, 0, 1, o, high + WALL), turn)
+                furniture, decor = _moved(full, move, n)
+                n += len(furniture)
+                pieces["furniture"] += furniture
+                pieces["decor"] += decor
+                made.append((full, move, _cm(_move(move, full["rooms"][0])), _cm(_move(move, [v / 100 for v in raw]))))
+        hall = [0, low, length, high]
+        fresh = [[0, 0, length, top]]
+        for cut in [hall, *(r for *_, room, door in made for r in (room, door))]:
+            fresh = [r for piece in fresh for r in _minus(piece, cut)]
+        nest = _cm(_move(made[0][1], bed["nest"]))
+        full, move, room, door = max(made[1:], key=lambda m: m[3][0])
+        gw, gh = (round(v * 100) for v in full["size"])
+        for _ in range(TRIES):
+            start = _start(rng, gw, gh, full["furniture"], None)
+            if start and _matters(np.array(_cm(_move(move, start))), nest, [door, made[0][3]]):
+                break
+        else:
+            continue
+        home = {**bed, "level": WING, "size": [length / 100, top / 100], "rooms": [made[0][2], hall, *(m[2] for m in made[1:])],
+                "doors": [m[3] for m in made], "walls": fresh, **pieces, "start": _move(move, start), "nest": [v / 100 for v in nest]}
+        home = {**home, **{k: [[v / 100 for v in r] for r in home[k]] for k in ("rooms", "doors", "walls")}}
+        if not problems(home):
+            return home, bed_raw
+    raise RuntimeError(f"could not line a long hallway with rooms for seed {seed}")
+
+
 def make_home(seed, level):
-    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9), as a plain dict that json can write."""
+    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9, the bedroom at the end of a long hallway lined with rooms 10), as a plain dict that json can write."""
     if level not in range(LEVELS + 1):
         raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    full = _room(seed, level if level in (GUEST, HALL, BOTH, THIRD) else BEDROOM)[0]
+    full = _room(seed, level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
     return copy.deepcopy(_at_level(full, level))
 
 
