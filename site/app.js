@@ -512,7 +512,12 @@ const setClock = () => {
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
-setClock();
+const tick = () => {
+  setClock();
+  const now = new Date();
+  clock.animate([], { duration: 60000 - now.getSeconds() * 1000 - now.getMilliseconds() }).finished.then(tick);
+};
+tick();
 document.addEventListener('visibilitychange', setClock);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');

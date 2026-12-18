@@ -18,6 +18,7 @@ export const node = (extra = {}) => {
     },
     getAnimations: () => [],
     querySelector: () => null,
+    animate: () => ({ finished: { then() {} } }),
     querySelectorAll: () => [],
     getAttribute() { return null; },
     setAttribute() {},

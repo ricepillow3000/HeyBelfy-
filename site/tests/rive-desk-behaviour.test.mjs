@@ -24,6 +24,7 @@ const node = (extra = {}) => {
       return event;
     },
     querySelector: () => null,
+    animate: () => ({ finished: { then() {} } }),
     getAttribute(name) { return this.attrs?.[name] ?? null; },
     setAttribute() {},
     after() {},

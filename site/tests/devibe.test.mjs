@@ -133,3 +133,20 @@ test('John, 2026-12-13: one join form, in the hero, and every join button and me
   assert.match(menu, /href="#email"/);
   assert.doesNotMatch(menu, /#join/);
 });
+
+test('HB-347: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
+  let minutes = 5;
+  let seconds = 40;
+  const waits = [];
+  let next;
+  const clock = node({ animate: (frames, timing) => { waits.push(timing.duration); return { finished: { then: (fn) => { next = fn; } } }; } });
+  boot({ pieces: { '.tray-clock': clock }, extra: { Date: class extends Date { constructor() { super(2026, 11, 13, 21, minutes, seconds); } } } });
+  const at = (m) => new Date(2026, 11, 13, 21, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  assert.equal(clock.textContent, at(5));
+  assert.equal(waits[0], 20000, 'it wakes right when the minute turns over, 20 seconds after 9:05:40');
+  minutes = 6;
+  seconds = 0;
+  next();
+  assert.equal(clock.textContent, at(6), 'at 9:06 it shows 9:06 without a refresh');
+  assert.equal(waits[1], 60000, 'and then waits a full minute for the next one');
+});
