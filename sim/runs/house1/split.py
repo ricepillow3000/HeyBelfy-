@@ -13,6 +13,7 @@ TOL = float(os.environ.get("TOL", "0.5"))
 OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
+SENSES = os.environ.get("SENSES", "v2")
 AHEAD, FLOOR, WIDE, FELT = 0.3, 0.11, E.RADIUS + 0.02, 400
 
 
@@ -78,7 +79,7 @@ class Planner:
 
 
 def fly(model, home):
-    env = SafeEnv(n_boxes=0, held_out=True, senses="v2")
+    env = SafeEnv(n_boxes=0, held_out=True, senses=SENSES)
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"], dtype=float), homes.boxes(home)
     env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
@@ -100,7 +101,7 @@ def fly(model, home):
         env.goal, env.nest_seen_at, env.nest_since = real
         return obs
 
-    stack = gate.stack_of(model, "v2")
+    stack = gate.stack_of(model, SENSES)
     first = look()
     looks = deque([np.zeros_like(first)] * (stack - 1) + [first], maxlen=stack)
     bumps, hits, steps = 0, [], 0

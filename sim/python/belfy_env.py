@@ -35,7 +35,8 @@ V2_SLOTS = ["heading_sin", "heading_cos", "speed_ahead", "speed_left", "nest_ahe
             *[f"feeler_{k}" for k in range(8)], "bump", "stuck",
             "happy", "sad", "neutral", "no_face", "facing", "looking_away", "waving", "gone",
             "memory_sin", "memory_cos", "since_seen", "person_sin", "person_cos", "person_closeness"]
-LOOK = {"v1": 21, "v2": len(V2_SLOTS)}
+LIDAR_RAYS, LIDAR_RANGE = 36, 6.0
+LOOK = {"v1": 21, "v2": len(V2_SLOTS), "v3": len(V2_SLOTS) + LIDAR_RAYS}
 RESERVED = set(range(17, 25)) | {28, 29, 30}
 MEMORY_SECONDS = 60.0
 EXAM_SEEDS = range(1000, 1100)
@@ -246,6 +247,7 @@ class BlankRoomEnv(gym.Env):
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
         room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
         senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 31 numbers a look (see V2_SLOTS).
+        senses "v3" is v2 plus LIDAR_RAYS lidar reads out to LIDAR_RANGE m, ray 0 straight ahead, 67 numbers a look.
         held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see.
         homes is a list of layouts {"seed", "size", "boxes", "nest"}: each reset picks one and starts her on a random
         cell at least APART meters of walking from the nest. A layout keeps its path map under "map", built once."""
@@ -463,8 +465,8 @@ class BlankRoomEnv(gym.Env):
         return lidar(self.pos, self.heading, self.room, self.boxes, len(FEELER_ANGLES), FEELER_RANGE)
 
     def _remember_nest(self):
-        """V2 only: note where the nest was when she last saw it, and how long ago."""
-        if self.senses != "v2":
+        """V2 and v3 only: note where the nest was when she last saw it, and how long ago."""
+        if self.senses == "v1":
             return
         if not _blocked(self.pos, self.goal, self.boxes):
             self.nest_seen_at, self.nest_since = self.goal.copy(), 0.0
@@ -487,7 +489,7 @@ class BlankRoomEnv(gym.Env):
         to_goal = to_body(self.goal - self.pos)
         dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
         unit = to_goal / dist if dist > 1e-9 else np.zeros(2)
-        if self.senses == "v2":
+        if self.senses != "v1":
             seen = not _blocked(self.pos, self.goal, self.boxes)
             nest = [*unit, min(dist / FEELER_RANGE, 1.0)] if seen else [0.0, 0.0, 1.0]
             remembered, since = (self.goal, 0.0) if seen else (self.nest_seen_at, self.nest_since)
@@ -498,6 +500,8 @@ class BlankRoomEnv(gym.Env):
                 bearing = [left / length, ahead / length] if length > 1e-9 else bearing
                 ago = min(since / MEMORY_SECONDS, 1.0)
             obs = np.concatenate([[s, c], to_body(self.vel) / MAX_SPEED, nest, self._feelers(), [self.bump, min(self.stuck / STUCK_LOOKS, 1.0)], np.zeros(8), bearing, [ago], _person_slots(*self.person)])
+            if self.senses == "v3":
+                obs = np.concatenate([obs, lidar(self.pos, self.heading, self.room, self.boxes, LIDAR_RAYS, LIDAR_RANGE)])
             return np.clip(obs, -1, 1).astype(np.float32)
         obs = np.concatenate([
             self.pos / self.room * 2 - 1,
