@@ -31,8 +31,8 @@ test('two roles beside the pixel face: sans for every word and button, mono for 
   const root = declared(':root');
   assert.equal(root['--serif'], undefined, 'no serif at all');
   assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
-  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars, the signature is mono');
-  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.meta', '.signature', '.status', '.tray-clock'].sort());
+  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars');
+  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock'].sort());
   const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
   assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
 });

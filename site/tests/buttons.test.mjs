@@ -33,8 +33,8 @@ const isButton = (t) =>
 
 test('eight buttons wear the one pill class: nav join, hero join and see the alarm, ring the alarm, the join after the founder note, my profile song, taskbar start and join, and nothing else', () => {
   const pills = everything().filter((t) => t.cls.includes('glossy'));
-  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'join the waitlist', 'my profile song', 'start', 'join']);
-  assert.equal((html.match(/\bglossy\b/g) || []).length, 8);
+  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'start', 'join']);
+  assert.equal((html.match(/\bglossy\b/g) || []).length, 10);
 });
 
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {

@@ -512,7 +512,15 @@ const setClock = () => {
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
-setClock();
+const minutes = new DocumentTimeline();
+const tick = () => {
+  setClock();
+  const now = new Date();
+  const wait = new Animation(new KeyframeEffect(clock, [], 60000 - now.getSeconds() * 1000 - now.getMilliseconds()), minutes);
+  wait.finished.then(tick);
+  wait.play();
+};
+tick();
 document.addEventListener('visibilitychange', setClock);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -764,40 +772,79 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   else addEventListener('load', startRive);
 }
 
-const song = document.querySelector('.song');
-const songBar = document.querySelector('.song-bar');
-const songNote = document.querySelector('.song-note');
 const SONG_NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
-let songPlayer;
+const SONG_FAILED = "Spotify didn't load. Tap to try again.";
+const tunes = [...document.querySelectorAll('.song')].map((song) => {
+  const byline = song.closest('.byline');
+  return { song, note: byline.querySelector('.song-note'), bar: byline.querySelector('.song-bar') };
+});
+let songApi;
 let songAgreed = false;
-let songAsked = false;
-song.addEventListener('click', () => {
-  if (songPlayer) return songPlayer.togglePlay();
+let songScript;
+const makeSongPlayer = (tune) => {
+  tune.bar.hidden = false;
+  songApi.createController(tune.bar.firstElementChild, { uri: tune.song.dataset.uri, width: '100%', height: 80 }, (controller) => {
+    tune.player = controller;
+    controller.addListener('ready', () => {
+      tune.song.removeAttribute('aria-busy');
+      controller.play();
+    });
+    controller.addListener('playback_update', (e) => {
+      tune.playing = !e.data.isPaused;
+      tune.song.setAttribute('aria-pressed', String(tune.playing));
+      if (tune.playing) for (const t of tunes) if (t !== tune && t.playing) t.player.pause();
+    });
+  });
+};
+const loadSongApi = (src) => {
+  globalThis.onSpotifyIframeApiReady = (api) => {
+    songApi = api;
+    for (const tune of tunes) if (tune.asked) makeSongPlayer(tune);
+  };
+  songScript = document.createElement('script');
+  songScript.src = src;
+  songScript.async = true;
+  songScript.addEventListener('error', () => {
+    songScript.remove();
+    songScript = undefined;
+    for (const tune of tunes) {
+      if (!tune.asked) continue;
+      tune.asked = false;
+      tune.song.removeAttribute('aria-busy');
+      tune.note.textContent = SONG_FAILED;
+    }
+  });
+  document.head.append(songScript);
+};
+for (const tune of tunes) tune.song.addEventListener('click', () => {
+  if (tune.player) return tune.player.togglePlay();
   if (!songAgreed) {
     songAgreed = true;
-    songNote.textContent = SONG_NOTE;
+    tune.note.textContent = SONG_NOTE;
     return;
   }
-  songNote.textContent = '';
-  if (songAsked) {
-    song.removeAttribute('aria-busy');
-    return globalThis.open(song.dataset.page, '_blank', 'noopener');
-  }
-  songAsked = true;
-  song.setAttribute('aria-busy', 'true');
-  globalThis.onSpotifyIframeApiReady = (api) => {
-    songBar.hidden = false;
-    api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
-      songPlayer = controller;
-      controller.addListener('ready', () => {
-        song.removeAttribute('aria-busy');
-        controller.play();
-      });
-      controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
-    });
-  };
-  const script = document.createElement('script');
-  script.src = song.dataset.api;
-  script.async = true;
-  document.head.append(script);
+  if (tune.asked) return;
+  tune.asked = true;
+  tune.note.textContent = '';
+  tune.song.setAttribute('aria-busy', 'true');
+  if (songApi) makeSongPlayer(tune);
+  else if (!songScript) loadSongApi(tune.song.dataset.api);
+});
+
+const noteTabs = [...document.querySelectorAll('[role="tab"]')];
+const pickNote = (tab) => noteTabs.forEach((each) => {
+  const on = each === tab;
+  each.setAttribute('aria-selected', String(on));
+  each.tabIndex = on ? 0 : -1;
+  document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
+});
+noteTabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => pickNote(tab));
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = noteTabs[(i + step + noteTabs.length) % noteTabs.length];
+    pickNote(next);
+    next.focus();
+  });
 });

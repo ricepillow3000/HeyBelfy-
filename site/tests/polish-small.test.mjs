@@ -6,7 +6,7 @@ import { declared, declaredAt, rulesIn } from './css.mjs';
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 
 test('short headings and short paragraphs balance their lines so no lonely last word is left', () => {
-  for (const sel of ['h1', 'h2', 'h3', '.lede', '.caption', '.privacy', '.signature', '.foot p']) assert.equal(declared(sel)['text-wrap'], 'balance', `${sel} balances`);
+  for (const sel of ['h1', 'h2', 'h3', '.lede', '.caption', '.privacy', '.foot p']) assert.equal(declared(sel)['text-wrap'], 'balance', `${sel} balances`);
   assert.equal(declared('p')['text-wrap'], 'pretty', 'long reading stays pretty');
 });
 
