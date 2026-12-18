@@ -133,7 +133,12 @@ def fly(model, home):
         if env.bump:
             hits.append(speed)
         if landed or truncated:
-            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits}
+            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "clock": env.max_steps,
+                    "end": "landed" if landed else "stuck" if env.stuck >= E.STUCK_LOOKS else "clock", "left": float(np.linalg.norm(env.pos - env.goal))}
+
+
+def why(log):
+    return "landed" if log["landed"] else "hard hit" if any(h > E.GENTLE_SPEED for h in log["hits"]) else log["end"]
 
 
 if __name__ == "__main__":
@@ -144,7 +149,13 @@ if __name__ == "__main__":
           f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} SEEDS={os.environ.get('SEEDS', 'VALID')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
         t = time.time()
-        logs = [fly(m, homes.make_home(s, level)) for s in houses(n)]
+        logs = []
+        for s in houses(n):
+            logs.append(fly(m, homes.make_home(s, level)))
+            l = logs[-1]
+            print(f"trip seed={s} end={why(l)} steps={l['steps']}/{l['clock']} hard={sum(h > E.GENTLE_SPEED for h in l['hits'])} left={l['left']:.2f}m", flush=True)
+        ends = [why(l) for l in logs]
+        print(f"trips recorded {len(logs)}; miss split: " + ", ".join(f"{k} {ends.count(k)}" for k in ("landed", "hard hit", "stuck", "clock")), flush=True)
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
               f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
