@@ -430,7 +430,7 @@ def _wing(seed):
         top = high + WALL + max((b[3] for *_, b in sides[1]), default=0)
         made, n, pieces = [], 0, {"furniture": [], "decor": []}
         for k, side in enumerate(sides):
-            for full, raw, turn, o, box in side:
+            for full, raw, turn, o, _ in side:
                 move = _after((1, 0, 0, -1, o, low - WALL) if k == 0 else (1, 0, 0, 1, o, high + WALL), turn)
                 furniture, decor = _moved(full, move, n)
                 n += len(furniture)
