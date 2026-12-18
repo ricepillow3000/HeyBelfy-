@@ -8,6 +8,8 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
+from lidar import lidar
+
 ROOM = 4.0  # meters, the room is a square from (0, 0) to (4, 4)
 RADIUS = 0.30
 STUCK_WINDOW = 20
@@ -458,18 +460,7 @@ class BlankRoomEnv(gym.Env):
         return hit
 
     def _feelers(self):
-        angles = self.heading + FEELER_ANGLES
-        d = np.stack([np.cos(angles), np.sin(angles)], axis=1)
-        d[np.abs(d) < 1e-12] = 1e-12  # keep the slab division finite
-        t1, t2 = (np.zeros(2) - self.pos) / d, (self.room - self.pos) / d
-        dist = np.minimum(np.full(len(d), FEELER_RANGE), np.maximum(t1, t2).min(axis=1))
-        if not len(self.boxes):
-            return dist / FEELER_RANGE
-        t1, t2 = (self.boxes[:, None, :2] - self.pos) / d, (self.boxes[:, None, 2:] - self.pos) / d
-        near = np.minimum(t1, t2).max(axis=-1)
-        far = np.maximum(t1, t2).min(axis=-1)
-        hit = np.where((near <= far) & (far >= 0) & (near >= 0), near, np.inf)
-        return np.minimum(dist, hit.min(axis=0, initial=np.inf)) / FEELER_RANGE
+        return lidar(self.pos, self.heading, self.room, self.boxes, len(FEELER_ANGLES), FEELER_RANGE)
 
     def _remember_nest(self):
         """V2 only: note where the nest was when she last saw it, and how long ago."""
