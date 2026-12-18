@@ -1,9 +1,10 @@
 import sys, pathlib
 import numpy as np
-sys.path.insert(0, "C:/Users/john4/Claude/Projects/HeyBelfy/sim/python")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import belfy_env as E
 import mapper
+from lidar import lidar
 
 ROOM = np.array([4.0, 4.0])
 BOX = np.array([[3.0, 1.0, 3.5, 3.0]])
@@ -56,3 +57,12 @@ def test_a_seen_nest_in_clear_view_is_the_next_stop():
     pos, nest = np.array([1.0, 2.0]), np.array([2.0, 3.5])
     m.see(pos, 0.0, feelers(pos, 0.0))
     assert np.allclose(m.next_stop(pos, nest), nest)
+
+
+def test_a_wider_lidar_marks_every_ray_at_its_own_angle_and_range():
+    pos = np.array([1.22, 2.0])
+    m = mapper.FeelerMap(ROOM)
+    m.see(pos, 0.0, lidar(pos, 0.0, ROOM, BOX, 36, 4.0) * 4.0, 4.0)
+    assert m.grid[m.cell([3.02, 2.0 + 1.78 * np.tan(np.radians(10))])] == mapper.WALL
+    assert m.grid[m.cell([1.22, 3.99])] == mapper.WALL
+    assert m.grid[m.cell([0.01, 2.0])] == mapper.WALL

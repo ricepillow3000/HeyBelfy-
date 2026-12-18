@@ -27,13 +27,13 @@ class FeelerMap:
     def cell(self, p):
         return tuple(np.clip((np.asarray(p, float) / CELL).astype(int), 0, np.array(self.n) - 1))
 
-    def see(self, pos, heading, dists):
-        for a, d in zip(heading + E.FEELER_ANGLES, dists):
+    def see(self, pos, heading, dists, max_range=E.FEELER_RANGE):
+        for a, d in zip(heading + np.arange(len(dists)) * (2 * np.pi / len(dists)), dists):
             u = np.array([np.cos(a), np.sin(a)])
             pts = pos + np.arange(0.0, d, CELL / 2)[:, None] * u
             i, j = np.clip((pts / CELL).astype(int), 0, np.array(self.n) - 1).T
             self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
-            if d < E.FEELER_RANGE - 1e-6:
+            if d < max_range - 1e-6:
                 self.grid[self.cell(pos + (d + CELL / 2) * u)] = WALL
 
     def _ok(self, *keep):

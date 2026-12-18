@@ -1,15 +1,18 @@
 import os, sys, time
 from collections import deque
 import numpy as np
-sys.path.insert(0, "C:/Users/john4/Claude/Projects/HeyBelfy/sim/python")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
 import belfy_env as E, gate, homes
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mapper
+from lidar import lidar
 from stable_baselines3 import PPO
 
 GAPS = tuple(float(g) for g in os.environ.get("GAPS", "").split(",") if g)
 TOL = float(os.environ.get("TOL", "0.5"))
 OWN_MAP = os.environ.get("PLANNER") == "map"
+LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
+LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
 AHEAD, FLOOR, WIDE, FELT = 0.3, 0.11, E.RADIUS + 0.02, 400
 
 
@@ -88,7 +91,7 @@ def fly(model, home):
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
         if OWN_MAP:
-            plan.see(env.pos, env.heading, env._feelers() * E.FEELER_RANGE)
+            plan.see(env.pos, env.heading, lidar(env.pos, env.heading, env.room, env.boxes, LIDAR_RAYS, LIDAR_RANGE) * LIDAR_RANGE, LIDAR_RANGE)
             nest = env.goal if not E._blocked(env.pos, env.goal, env.boxes) else env.nest_seen_at
             env.goal = plan.next_stop(env.pos, nest)
         else:

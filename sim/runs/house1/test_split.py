@@ -1,6 +1,6 @@
 import sys, pathlib
 import numpy as np
-sys.path.insert(0, "C:/Users/john4/Claude/Projects/HeyBelfy/sim/python")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import belfy_env as E
 import split
