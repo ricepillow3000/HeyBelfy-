@@ -1,0 +1,2 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 TIME=1 LEAD=0 GAPS= TOL=0.5 LEVELS=9 houses=200 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip
+level 9: landed 127/200, mean bumps 29.75, mean steps 571.0, hard hits/trip 0.02, fastest hit 0.300 m/s  (1848s)

@@ -77,23 +77,37 @@ class Planner:
         return self.stop
 
 
+class NestEye:
+    def __init__(self, reach):
+        self.reach, self.seen_at, self.since = reach, None, 0.0
+
+    def look(self, pos, nest, boxes):
+        boxes = np.asarray(boxes, float).reshape(-1, 4)
+        if np.linalg.norm(nest - pos) <= self.reach and not E._blocked(pos, nest, boxes):
+            self.seen_at, self.since = np.array(nest, float), 0.0
+        elif self.seen_at is not None:
+            self.since += E.DT
+
+
 def fly(model, home):
     env = SafeEnv(n_boxes=0, held_out=True, senses="v2")
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"], dtype=float), homes.boxes(home)
     env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
     env.vel, env.steps = np.zeros(2), 0
-    env.max_steps *= int(os.environ.get("TIME", "1"))
+    env.max_steps = round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale(env.room)) * int(os.environ.get("TIME", "1"))
     env.nest_seen_at, env.nest_since = None, 0.0
     env._remember_nest()
-    plan = mapper.FeelerMap(env.room, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
+    plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
+    eye = NestEye(LIDAR_RANGE)
 
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
         if OWN_MAP:
             plan.see(env.pos, env.heading, lidar(env.pos, env.heading, env.room, env.boxes, LIDAR_RAYS, LIDAR_RANGE) * LIDAR_RANGE, LIDAR_RANGE)
-            nest = env.goal if not E._blocked(env.pos, env.goal, env.boxes) else env.nest_seen_at
-            env.goal = plan.next_stop(env.pos, nest)
+            eye.look(env.pos, env.goal, env.boxes)
+            env.goal = plan.next_stop(env.pos, eye.seen_at)
+            env.nest_seen_at, env.nest_since = eye.seen_at, eye.since
         else:
             env.goal = plan.next_stop(env.pos)
         env.sight = np.inf
@@ -121,6 +135,9 @@ def fly(model, home):
 if __name__ == "__main__":
     m = PPO.load(sys.argv[1], device="cpu")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+    print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
+          f"TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
+          f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
         t = time.time()
         logs = [fly(m, homes.make_home(s, level)) for s in list(homes.VALID)[:n]]
