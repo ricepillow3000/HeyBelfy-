@@ -1,0 +1,30 @@
+planner_check.py, 10 L9 houses, new map vs old map:
+L9 seed 2000: landed=True steps=988 bumps=20 hard=0 plan=55c31a747aee 3.9s  same (was 5.1s)
+L9 seed 2001: landed=True steps=677 bumps=11 hard=0 plan=7b5751b43cf4 2.7s  same (was 3.3s)
+L9 seed 2002: landed=True steps=730 bumps=29 hard=0 plan=ecd3790d5095 3.3s  same (was 3.9s)
+L9 seed 2003: landed=True steps=497 bumps=0 hard=0 plan=13528fd8b85b 1.9s  same (was 2.5s)
+L9 seed 2004: landed=True steps=505 bumps=0 hard=0 plan=5e7eaa113fb7 2.1s  same (was 2.7s)
+L9 seed 2005: landed=True steps=550 bumps=14 hard=0 plan=d8bf22d9eba8 2.1s  same (was 2.6s)
+L9 seed 2006: landed=True steps=565 bumps=0 hard=0 plan=77d8d499e7ae 2.5s  same (was 3.2s)
+L9 seed 2007: landed=True steps=838 bumps=12 hard=0 plan=85c88e7e6391 3.8s  same (was 5.0s)
+L9 seed 2008: landed=True steps=1264 bumps=19 hard=0 plan=db964bb38562 5.6s  same (was 7.1s)
+L9 seed 2009: landed=True steps=839 bumps=29 hard=0 plan=dc5b4d04e300 3.8s  same (was 4.8s)
+total 31.7s, 10 trips the same as C:/Users/john4/AppData/Local/Temp/claude/s/119519051750/scratchpad/hb361/ref_L9.jsonl
+
+planner_check.py, 3 L10 houses (homes.py from john/level-10), new map vs old map:
+L10 seed 2000: landed=False steps=2870 bumps=70 hard=0 plan=fd8b9dd6bf6c 21.5s  same (was 25.4s)
+L10 seed 2001: landed=False steps=3159 bumps=115 hard=0 plan=a30800e4e7ce 17.9s  same (was 21.5s)
+L10 seed 2002: landed=False steps=2762 bumps=102 hard=0 plan=8a96aa1e65ed 15.7s  same (was 18.3s)
+total 55.1s, 3 trips the same as C:/Users/john4/AppData/Local/Temp/claude/s/119519051750/scratchpad/hb361/ref_L10.jsonl
+
+split.py, 20 L9 houses, one house at a time, old and new taking turns (base = old map, w1 = new map):
+round 1 base houses=20 wall=64393ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (62s)
+round 1 w1 houses=20 wall=50620ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (48s)
+round 2 base houses=20 wall=60865ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (58s)
+round 2 w1 houses=20 wall=51684ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (49s)
+round 3 base houses=20 wall=60470ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (58s)
+round 3 w1 houses=20 wall=51338ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (49s)
+round 4 base houses=20 wall=74646ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (72s)
+round 4 w1 houses=20 wall=62334ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (59s)
+round 5 base houses=20 wall=76227ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (73s)
+round 5 w1 houses=20 wall=62844ms | level 9: landed 20/20, mean bumps 12.15, mean steps 666.3, hard hits/trip 0.00, fastest hit 0.000 m/s  (59s)
