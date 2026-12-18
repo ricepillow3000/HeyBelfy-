@@ -23,6 +23,9 @@ func _run() -> void:
 	if script is GDScript:
 		for f in found:
 			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/" + f))
+			if not data.decor.any(func(d): return d.type == "floor_lamp"):
+				var spot: Array = data.rooms[data.people[0].room].rects[0]
+				data.decor.append({"type": "floor_lamp", "rect": [spot[0] + 0.3, spot[1] + 0.3, spot[0] + 0.6, spot[1] + 0.6], "room": data.people[0].room, "height": 1.6})
 			var house: Node3D = script.new()
 			root.add_child(house)
 			house.build_real(data)
@@ -44,7 +47,56 @@ func _check(house: Node3D, data: Dictionary, tag: String) -> void:
 	check(walls.size() == data.walls.size() and walls.all(func(w): return w.material_override.albedo_texture.resource_path.contains("beige_wall_001")), "%s: every wall piece is built in beige plaster (%d of %d)" % [tag, walls.size(), data.walls.size()])
 	var windows := house.find_children("Window*", "Node3D", false, false)
 	check(windows.size() == data.windows.reduce(func(n, w): return n + w.rects.size(), 0), "%s: every window has a sill, a header and glass" % tag)
+	var door_rects: Array = data.doors.reduce(func(a, d): return a + d.rects, [])
+	var leaves := house.find_children("Door*", "Node3D", false, false)
+	check(leaves.size() == door_rects.size(), "%s: every doorway has a door leaf (%d of %d)" % [tag, leaves.size(), door_rects.size()])
+	var door_out := 0.0
+	var door_float := 0.0
+	for i in mini(leaves.size(), door_rects.size()):
+		var c := _clear_box(door_rects[i], house.DOOR_CLEAR)
+		var box := _world_aabb(leaves[i])
+		door_out = maxf(door_out, maxf(maxf(c[0] - box.position.x, box.end.x - c[2]), maxf(c[1] + box.end.z, -box.position.z - c[3])))
+		door_float = maxf(door_float, absf(box.position.y))
+	check(door_out <= 0.01, "%s: every door leaf swings inside its own clear box (worst %.3f m out)" % [tag, door_out])
+	check(door_float <= 0.02, "%s: every door leaf reaches the floor (worst %.3f m)" % [tag, door_float])
+	var curtain_bad := 0
+	var win_rects: Array = data.windows.reduce(func(a, w): return a + w.rects, [])
+	for i in mini(windows.size(), win_rects.size()):
+		var r: Array = win_rects[i]
+		var want := 2 if maxf(r[2] - r[0], r[3] - r[1]) >= house.CURTAIN_MIN else 0
+		var panels := windows[i].find_children("Curtain*", "MeshInstance3D", true, false)
+		if panels.size() != want:
+			curtain_bad += 1
+			continue
+		for c in panels:
+			var box := _world_aabb(c)
+			if not _in_rooms(data, Vector2(box.get_center().x, -box.get_center().z)) or box.position.y > 0.3 or box.end.y < data.ceiling - 0.4:
+				curtain_bad += 1
+	check(curtain_bad == 0, "%s: every window has two cloth panels hanging inside the room (%d wrong)" % [tag, curtain_bad])
+	var mood: WorldEnvironment = house.get_node_or_null("Mood")
+	var sky = mood.environment.sky.sky_material if mood != null and mood.environment.sky != null else null
+	check(mood != null and mood.environment.background_mode == Environment.BG_SKY and sky is ProceduralSkyMaterial and sky.sky_horizon_color.r > sky.sky_horizon_color.b and sky.sky_top_color.b > sky.sky_top_color.r, "%s: the sky is dusk, violet above and warm at the horizon" % tag)
+	var stands := house.find_children("FloorLamp*", "Node3D", false, false)
+	var floor_lamps: Array = data.decor.filter(func(d): return d.type == "floor_lamp")
+	check(stands.size() == floor_lamps.size(), "%s: one floor lamp per floor lamp spot (%d of %d)" % [tag, stands.size(), floor_lamps.size()])
+	var stand_off := 0.0
+	for i in mini(stands.size(), floor_lamps.size()):
+		var box := _world_aabb(stands[i])
+		stand_off = maxf(stand_off, maxf(absf(box.position.y), absf(box.end.y - floor_lamps[i].height)))
+	check(stand_off <= 0.1, "%s: every floor lamp stands on the floor at its full height (worst %.3f m)" % [tag, stand_off])
+	var shine := house.find_children("FloorLight*", "OmniLight3D", true, false)
+	check(shine.size() == floor_lamps.size() and shine.all(func(l): return l.light_color.r > l.light_color.g and l.light_color.g > l.light_color.b and l.light_energy <= 1.5), "%s: every floor lamp glows warm and dim" % tag)
 	var pieces := house.find_children("Piece*", "Node3D", false, false)
+	var dull := []
+	for i in mini(pieces.size(), data.furniture.size()):
+		var p: Dictionary = data.furniture[i]
+		if not (p.get("plan", false) and p.type in house.CERAMIC):
+			continue
+		for m in pieces[i].find_children("*", "MeshInstance3D", true, false):
+			var mat = m.material_override
+			if not (mat is StandardMaterial3D) or minf(minf(mat.albedo_color.r, mat.albedo_color.g), mat.albedo_color.b) < 0.85 or mat.roughness > 0.25:
+				dull.append(p.type)
+	check(dull.is_empty(), "%s: the plan's toilet, bathtub and sink are glossy white china (%s)" % [tag, ", ".join(dull)])
 	check(pieces.size() == data.furniture.size(), "%s: one piece per furniture entry (%d of %d)" % [tag, pieces.size(), data.furniture.size()])
 	var worst_fit := 0.0
 	var worst_float := 0.0
@@ -72,6 +124,25 @@ func _check(house: Node3D, data: Dictionary, tag: String) -> void:
 	for i in mini(lamps.size(), lamp_decor.size()):
 		lamp_float = maxf(lamp_float, absf(_world_aabb(lamps[i]).position.y - _world_aabb(pieces[lamp_decor[i].on]).end.y))
 	check(lamp_float <= 0.01, "%s: each lamp stands on its table top, not floating (worst %.4f m)" % [tag, lamp_float])
+	var murky := 0
+	for mesh in house.find_children("Piece*", "Node3D", false, false).reduce(func(a, p): return a + p.find_children("*", "MeshInstance3D", true, false), []):
+		for s in mesh.mesh.get_surface_count():
+			var m: Material = mesh.mesh.surface_get_material(s)
+			if m != null and m.resource_name.contains("glass"):
+				var shown: Material = mesh.get_surface_override_material(s)
+				if not (shown is StandardMaterial3D and shown.albedo_color.a <= 0.2):
+					murky += 1
+	check(murky == 0, "%s: glass in picture frames is clear, not dark (%d murky)" % [tag, murky])
+	var tops: Array = data.decor.filter(func(d): return d.has("on") and d.type != "lamp")
+	var top_float := 0.0
+	var top_missing := 0
+	for d in tops:
+		var node := house.get_node_or_null("Top%d_%s" % [d.on, d.type])
+		if node == null:
+			top_missing += 1
+			continue
+		top_float = maxf(top_float, absf(_world_aabb(node).position.y - _world_aabb(pieces[d.on]).end.y))
+	check(top_missing == 0 and top_float <= 0.01, "%s: every tv and book set sits on its stand's top (%d missing, worst %.4f m)" % [tag, top_missing, top_float])
 	var glows := house.find_children("LampLight*", "OmniLight3D", true, false)
 	check(glows.size() == lamp_decor.size() and glows.all(func(l): return l.light_color.r > l.light_color.g and l.light_color.g > l.light_color.b and l.light_energy <= 1.5), "%s: every lamp glows warm and dim" % tag)
 	var sun: DirectionalLight3D = house.get_node_or_null("Sun")
@@ -92,6 +163,16 @@ func _check(house: Node3D, data: Dictionary, tag: String) -> void:
 		check(not wall_boxes.any(func(b): return b.intersects(body)) and not pieces.any(func(p): return _world_aabb(p).intersects(body)), "%s: person %d is not in a wall or furniture" % [tag, i])
 	var pad: Node3D = house.get_node_or_null("Charger")
 	check(pad != null and Vector2(pad.position.x, -pad.position.z).distance_to(Vector2(data.nest[0], data.nest[1])) < 0.01, "%s: Belfy's charger sits on the nest" % tag)
+
+
+func _clear_box(r: Array, clear: float) -> Array:
+	if r[2] - r[0] >= r[3] - r[1]:
+		return [r[0], r[1] - clear, r[2], r[3] + clear]
+	return [r[0] - clear, r[1], r[2] + clear, r[3]]
+
+
+func _in_rooms(data: Dictionary, p: Vector2) -> bool:
+	return data.rooms.any(func(room): return room.rects.any(func(r): return p.x >= r[0] and p.x <= r[2] and p.y >= r[1] and p.y <= r[3]))
 
 
 func _world_aabb(node: Node) -> AABB:

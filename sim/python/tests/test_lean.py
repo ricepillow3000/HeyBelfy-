@@ -24,6 +24,9 @@ OUTSIDE_API = {
     "pytestmark": "pytest reads a module's pytestmark",
     "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
+    "do_GET": "http.server calls a test server's handler by the request's method name",
+    "do_HEAD": "http.server calls a test server's handler by the request's method name",
+    "log_message": "http.server calls it to log, the test servers keep quiet",
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",
