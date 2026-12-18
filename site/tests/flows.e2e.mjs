@@ -2041,6 +2041,21 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await context.close();
 }
 
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h } });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const tall = () => page.evaluate(() => [document.documentElement.scrollHeight, Math.round(document.querySelector('.win-founder').getBoundingClientRect().height)]);
+  const before = await tall();
+  await click(page, '#tab-mj');
+  const mj = await tall();
+  await click(page, '#tab-john');
+  const back = await tall();
+  check(`${w} HB-356 switching notes keeps the page and the notes window the same height`, before.join() === mj.join() && mj.join() === back.join(), JSON.stringify({ before, mj, back }));
+  await context.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) {
