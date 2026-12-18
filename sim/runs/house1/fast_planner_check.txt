@@ -1,0 +1,18 @@
+Fast planner check (HB-356): every trip run on the old planner, then the new one. 'same' means landed, steps, bumps, hard hits, every hit speed and a fingerprint of every planner stop all match.
+Setup: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6, brain house_safe_seed0.zip, VALID seeds from 2000. Level 10 homes from branch john/level-10 (HOMES_DIR).
+L9 old and new ran back to back on the same busy CPU. L10 old ran while other jobs shared the CPU, so its speedup is rougher.
+L9 seed 2000: landed=True steps=977 bumps=26 hard=0 plan=171caf8b9ba2  old 38.1s, new 7.3s  same
+L9 seed 2001: landed=True steps=692 bumps=18 hard=0 plan=56529fffb283  old 14.7s, new 4.5s  same
+L9 seed 2002: landed=True steps=771 bumps=60 hard=0 plan=13ffdd24568b  old 19.3s, new 5.1s  same
+L9 seed 2003: landed=True steps=515 bumps=23 hard=0 plan=0e74829fe1d2  old 8.1s, new 3.7s  same
+L9 seed 2004: landed=True steps=558 bumps=41 hard=0 plan=432737dff359  old 10.5s, new 3.9s  same
+L9 seed 2005: landed=True steps=583 bumps=37 hard=0 plan=79c6571de9e2  old 9.1s, new 3.5s  same
+L9 seed 2006: landed=True steps=585 bumps=19 hard=0 plan=593d057f64aa  old 13.4s, new 4.5s  same
+L9 seed 2007: landed=True steps=942 bumps=78 hard=0 plan=fec95e9ce701  old 23.7s, new 9.8s  same
+L9 seed 2008: landed=True steps=807 bumps=89 hard=0 plan=f2a7620a2cad  old 20.8s, new 8.1s  same
+L9 seed 2009: landed=True steps=376 bumps=10 hard=0 plan=4b9f9fc6d3bd  old 7.2s, new 3.1s  same
+L9 total: old 164.9s, new 53.5s, 10/10 trips the same
+L10 seed 2000: landed=False steps=2870 bumps=302 hard=0 plan=4360855f694e  old 237.1s, new 35.3s  same
+L10 seed 2001: landed=False steps=3159 bumps=380 hard=0 plan=419b26ad8595  old 209.7s, new 34.3s  same
+L10 seed 2002: landed=False steps=2762 bumps=335 hard=0 plan=7a408465086b  old 161.9s, new 28.7s  same
+L10 total: old 608.7s, new 98.3s, 3/3 trips the same
