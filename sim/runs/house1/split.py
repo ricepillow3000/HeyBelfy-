@@ -1,5 +1,6 @@
 import os, sys, time
 from collections import deque
+from multiprocessing import Pool
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
 import belfy_env as E, gate, homes
@@ -132,15 +133,25 @@ def fly(model, home):
             return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits}
 
 
+def _wake(path):
+    global brain
+    brain = PPO.load(path, device="cpu")
+
+
+def _trip(job):
+    return fly(brain, homes.make_home(*job))
+
+
 if __name__ == "__main__":
-    m = PPO.load(sys.argv[1], device="cpu")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+    workers = int(os.environ.get("WORKERS", "1"))
     print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
           f"TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
-          f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} brain={sys.argv[1]}", flush=True)
-    for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
-        t = time.time()
-        logs = [fly(m, homes.make_home(s, level)) for s in list(homes.VALID)[:n]]
-        print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
-              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
-              f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
+          f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} workers={workers} brain={sys.argv[1]}", flush=True)
+    with Pool(workers, _wake, (sys.argv[1],)) as pool:
+        for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
+            t = time.time()
+            logs = pool.map(_trip, [(s, level) for s in list(homes.VALID)[:n]], chunksize=1)
+            print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
+                  f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
+                  f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)

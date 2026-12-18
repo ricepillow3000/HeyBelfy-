@@ -100,3 +100,20 @@ def test_a_big_house_gets_the_clock_of_a_big_house():
     log = split.fly(Still(), home)
     assert not log["landed"]
     assert log["steps"] == round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale([12.0, 10.0]))
+
+
+def test_scoring_on_two_workers_gives_the_same_score_as_one(tmp_path):
+    import os, re, subprocess
+    from stable_baselines3 import PPO
+    brain = str(tmp_path / "brain.zip")
+    PPO("MlpPolicy", split.SafeEnv(n_boxes=0, senses="v2"), seed=0, device="cpu").save(brain)
+
+    def score(workers):
+        env = {**os.environ, "WORKERS": workers, "LEVELS": "0", "PLANNER": "map", "GOVERN": "ahead"}
+        out = subprocess.run([sys.executable, split.__file__, brain, "4"], env=env, capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, check=True).stdout.splitlines()
+        return out[0], re.sub(r"\(\d+s\)$", "", out[1])
+
+    one, two = score("1"), score("2")
+    assert "workers=1" in one[0] and "workers=2" in two[0]
+    assert one[1].startswith("level 0: ") and one[1] == two[1]
