@@ -410,10 +410,6 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   posts.length = 0;
   await page.mouse.move(1, h / 2);
   await frames(page, 10);
-  if (w < 500) {
-    const sig = await page.evaluate(() => { const s = document.querySelector('.signature'); s.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = s.getBoundingClientRect(); const row = document.querySelector('.byline').getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(s).lineHeight)), left: Math.round(r.left - row.left), right: Math.round(innerWidth - r.right), text: s.textContent }; });
-    check(`${tag} the byline keeps john in the text column, two lines at most`, sig.lines <= 2 && sig.left >= 0 && sig.right >= 0 && sig.text === 'john', JSON.stringify(sig));
-  }
   const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
   const propsBefore = await props();
   if (w < 500) {
@@ -1393,7 +1389,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt, home] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.hero'], ['meetup', 'meetup.jpg', 'john talking with people at an event', '.hero']] : []) {
+  for (const [name, title, alt, home] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
     const q = `${home} button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
     check(`${tag}: the ${name} folder is a button in ${home}`, here);
@@ -1721,7 +1717,7 @@ for (const w of [320, 390, 768, 1440]) {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const bar = r('.song-bar');
     const frame = document.querySelector('.song-bar iframe').getBoundingClientRect();
-    const others = ['.song', '.founder', '.signature'].map((s) => ({ s, ...r(s).toJSON() }));
+    const others = ['.song', '.founder', '.byline .button-main'].map((s) => ({ s, ...r(s).toJSON() }));
     const row = r('.byline');
     const hit = others.filter((o) => bar.left < o.right && bar.right > o.left && bar.top < o.bottom && bar.bottom > o.top).map((o) => o.s);
     return { hit, under: bar.top >= r('.song').bottom, height: Math.round(frame.height), inside: frame.left >= row.left - 1 && frame.right <= row.right + 1, wide: Math.round(frame.width), edge: frame.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth, shown: getComputedStyle(document.querySelector('.song-bar')).visibility === 'visible' && frame.height > 0 };
@@ -1746,10 +1742,11 @@ for (const w of [320, 390, 768, 1440]) {
   await click(page, '.song');
   await failed;
   check('1440 a failed song script opens nothing by itself', context.pages().length === 1);
-  await page.evaluate(() => { window.opened = []; window.open = (...a) => { window.opened.push(a); return null; }; });
+  check('1440 a failed song script says so and asks for another tap', (await page.locator('.song-note').first().textContent()) === "Spotify didn't load. Tap to try again.");
+  const retried = page.waitForEvent('request', (r) => r.url().includes('iframe-api'));
   await click(page, '.song');
-  const openedA = await page.evaluate(() => window.opened);
-  check('1440 the next tap after a failed song script opens the track page in a new tab', openedA.length === 1 && openedA[0][0].startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH') && openedA[0][1] === '_blank', JSON.stringify(openedA));
+  await retried;
+  check('1440 the next tap tries Spotify again on the page and never opens a tab', context.pages().length === 1);
   check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('.song-bar').hidden));
   await context.close();
 }
@@ -1765,10 +1762,8 @@ for (const w of [320, 390, 768, 1440]) {
   await click(page, '.song');
   await loaded;
   check('1440 a song script that never says ready opens nothing by itself', context.pages().length === 1);
-  await page.evaluate(() => { window.opened = []; window.open = (...a) => { window.opened.push(a); return null; }; });
   await click(page, '.song');
-  const openedB = await page.evaluate(() => window.opened);
-  check('1440 the next tap after a song script that never says ready opens the track page, so the pill is never dead', openedB.length === 1 && openedB[0][0].startsWith('https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH') && openedB[0][1] === '_blank', JSON.stringify(openedB));
+  check('1440 a tap while the song is still loading never opens a tab and keeps the pill busy', context.pages().length === 1 && (await page.locator('.song').first().getAttribute('aria-busy')) === 'true');
   await context.close();
 }
 
