@@ -73,3 +73,22 @@ def test_she_counts_the_nest_as_seen_only_inside_her_lidar_range_with_a_clear_li
     assert np.allclose(eye.seen_at, nest)
     eye.look(np.array([1.0, 2.0]), nest, none)
     assert np.allclose(eye.seen_at, nest) and eye.since > 0, "she remembers where she last saw it"
+
+
+def test_a_big_house_gets_the_clock_of_a_big_house():
+    class Still:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return E.IDLE, None
+
+    home = {"seed": 0, "size": [12.0, 10.0], "walls": [], "furniture": [], "decor": [], "start": [1.0, 1.0], "nest": [11.0, 9.0]}
+    log = split.fly(Still(), home)
+    assert not log["landed"]
+    assert log["steps"] == round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale([12.0, 10.0]))
+
+
+def test_the_exam_switch_picks_the_unseen_exam_houses(monkeypatch):
+    assert split.houses(3) == [2000, 2001, 2002]
+    monkeypatch.setenv("SEEDS", "EXAM")
+    assert split.houses(3) == [1000, 1001, 1002]

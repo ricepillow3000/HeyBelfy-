@@ -95,7 +95,7 @@ def fly(model, home):
     env.room, env.boxes = np.array(home["size"], dtype=float), homes.boxes(home)
     env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
     env.vel, env.steps = np.zeros(2), 0
-    env.max_steps *= int(os.environ.get("TIME", "1"))
+    env.max_steps = round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale(env.room)) * int(os.environ.get("TIME", "1"))
     env.nest_seen_at, env.nest_since = None, 0.0
     env._remember_nest()
     plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
