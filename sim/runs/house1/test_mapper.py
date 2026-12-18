@@ -78,3 +78,54 @@ def test_the_map_grows_as_she_explores_and_never_needs_the_house_size():
     assert m.grid[m.cell([7.0, 6.0])] == mapper.OPEN
     assert m.grid[m.cell([9.02, 6.0])] == mapper.WALL
     assert m.grid[m.cell([9.8, 6.0])] == mapper.UNKNOWN
+
+
+def slow_field(n, src, ok):
+    d = np.where(src & ok, 0.0, np.inf)
+    while True:
+        old = d.copy()
+        for di, dj, c in mapper.STEPS:
+            a, b = mapper.shift_pairs(n, di, dj)
+            np.minimum(d[b], d[a] + c, out=d[b])
+        d[~ok] = np.inf
+        if np.array_equal(old, d):
+            return d
+
+
+def slow_clear(m, p, q, ok):
+    steps = max(int(np.linalg.norm(q - p) / (mapper.CELL / 2)), 1)
+    i, j = np.array([m.cell(p + (q - p) * t) for t in np.linspace(0, 1, steps + 1)]).T
+    return bool(ok[i, j].all())
+
+
+def same_answers(m, ok, src, rng):
+    assert m._field(src, ok).tobytes() == slow_field(m.n, src, ok).tobytes()
+    size = np.array(m.n) * mapper.CELL
+    for _ in range(40):
+        p, q = m.origin + rng.random(2) * size, m.origin + rng.random(2) * size
+        assert m._clear(p, q, ok) == slow_clear(m, p, q, ok)
+
+
+def test_the_planner_gives_the_same_answers_as_the_slow_one_on_random_maps():
+    rng = np.random.default_rng(0)
+    for k in range(16):
+        m = mapper.FeelerMap([2.0, 2.0])
+        shape = tuple(rng.integers(15, 90, 2))
+        m.grid = rng.choice([mapper.UNKNOWN, mapper.OPEN, mapper.WALL], shape, p=[0.3, 0.69, 0.01]).astype(np.int8)
+        m.n = m.grid.shape
+        ok = m._ok() if k % 2 else rng.random(shape) > rng.uniform(0.05, 0.5)
+        same_answers(m, ok, rng.random(shape) < rng.uniform(0.001, 0.05), rng)
+
+
+def test_the_planner_gives_the_same_answers_as_the_slow_one_on_a_real_map():
+    rng = np.random.default_rng(1)
+    world = np.array([10.0, 8.0])
+    boxes = np.array([[3.0, 0.0, 3.3, 5.0], [6.0, 3.0, 6.3, 8.0], [1.0, 6.0, 2.0, 6.5], [7.5, 1.0, 8.5, 1.5]])
+    m = mapper.FeelerMap([1.5, 1.5])
+    for pos in ([1.5, 1.5], [1.5, 6.0], [4.5, 6.5], [4.5, 2.0], [8.0, 4.0]):
+        m.see(np.array(pos), 0.0, lidar(np.array(pos), 0.0, world, boxes, 36, 6.0) * 6.0, 6.0)
+        ok = m._ok(np.array(pos))
+        same_answers(m, ok, rng.random(m.n) < 0.002, rng)
+        src = np.zeros(m.n, bool)
+        src[m.cell([9.0, 7.0])] = True
+        same_answers(m, ok, src, rng)
