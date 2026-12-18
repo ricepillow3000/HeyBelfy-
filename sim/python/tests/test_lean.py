@@ -15,6 +15,7 @@ OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",
     "deterministic": "SB3 calls predict(obs, deterministic=...), so fakes take it too",
+    "close_connection": "http.server reads close_connection on a request handler",
     "kw": "FakePPO takes the same keywords as SB3's PPO",
     "logger": "FakePPO.set_logger matches SB3's signature",
     "formats": "the fake configure matches SB3's configure(folder, formats)",

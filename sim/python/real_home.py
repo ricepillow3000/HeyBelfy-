@@ -617,14 +617,25 @@ def person_box(p):
     return [round(float(v), 3) for v in (p["at"][0] + min(xs), p["at"][1] + min(ys), p["at"][0] + max(xs), p["at"][1] + max(ys))], round(float(hi[1] - lo[1]), 3)
 
 
-def place_people(grid, furniture, decor, nest):
-    """One person per room the PEOPLE table names: where their turned pose stands farthest from walls and furniture, clear of Belfy's nest, facing the middle of the room's furniture, cutting no floor off."""
+def _gaps(rect, boxes):
+    """How far this rect is from each box in meters, -1 where they overlap."""
+    dx = np.maximum(boxes[:, 0] - rect[2], rect[0] - boxes[:, 2])
+    dy = np.maximum(boxes[:, 1] - rect[3], rect[1] - boxes[:, 3])
+    return np.where((dx < 0) & (dy < 0), -1.0, np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)))
+
+
+def place_people(grid, furniture, decor, home):
+    """One person per room the PEOPLE table names, clear of Belfy's nest, facing the middle of the room's furniture, cutting no floor off.
+    Each side of their turned pose is flush (under one grid step) against a wall or piece, or PERSON_CLEAR from it, and Belfy's width from a solid one, so no notch she can poke into but not pass.
+    Standing free beats standing flush, then the widest gap wins. A person with no such spot is left out."""
     blocked = ~grid["walk"] | _fill(grid["shape"], [p["cells"] for p in furniture] + [d["cells"] for d in decor if d["type"] in LOOSE_DECOR])
+    boxes = np.array(home["walls"] + [p["rect"] for p in home["furniture"]], dtype=float)
+    solid = np.array([True] * len(home["walls"]) + homes.solid(home))
+    nest = np.array(home["nest"])
     room_of = {}
     for k, r in enumerate(grid["rooms"]):
         room_of.setdefault(r["type"], []).append(k)
-    dist = _distance(blocked, 2.0)
-    people, used = [], set()
+    people, used, dropped = [], set(), 0
     for want, look, mood in PEOPLE:
         ks = [k for t in ((want,) if isinstance(want, str) else want) for k in room_of.get(t, []) if k not in used]
         if not ks:
@@ -641,15 +652,23 @@ def place_people(grid, furniture, decor, nest):
         for spot in at[(np.hypot(*(at - nest).T) >= BELFY_GAP) & (np.hypot(*(at - centre).T) > 0.3)]:
             turn = math.atan2(centre[0] - spot[0], -(centre[1] - spot[1]))
             person = {"room": k, "look": look, "mood": mood, "pose": "stand", "at": [round(float(v), 3) for v in spot], "turn": round(turn, 3)}
-            person["clear"] = round(float(dist[_cover(person_box(person)[0])].min()), 3)
-            options.append(person)
-        for person in sorted(options, key=lambda p: -p["clear"]):
+            gap = _gaps(person_box(person)[0], boxes)
+            flush = (gap >= 0) & (gap < STEP)
+            if (gap < 0).any() or (~flush & (gap < PERSON_CLEAR)).any() or (~flush & solid & (gap < 2 * E.RADIUS)).any():
+                continue
+            person["clear"] = round(float(min(gap[~flush].min(initial=2.0), 2.0)), 3)
+            options.append((not flush.any(), person))
+        for _, person in sorted(options, key=lambda o: (o[0], o[1]["clear"]), reverse=True):
+            rect = person_box(person)[0]
             box = np.zeros(grid["shape"], bool)
-            box[_cover(person_box(person)[0])] = True
-            if person["clear"] >= PERSON_CLEAR and not (_cut_off(grid, blocked | box) & ~cut).any():
+            box[_cover(rect)] = True
+            if not (_cut_off(grid, blocked | box) & ~cut).any():
                 people.append(person)
+                boxes, solid = np.vstack([boxes, rect]), np.append(solid, True)
                 break
-    return people
+        else:
+            dropped += 1
+    return people, dropped
 
 
 def python_home(grid, furniture, decor, seed):
@@ -698,7 +717,7 @@ def build(plan_path):
     furniture, decor, keep = furnish(grid)
     home = python_home(grid, furniture, decor, int(plan["site"]))
     home["nest"] = pick_nest(grid, home, keep)
-    people = place_people(grid, furniture, decor, np.array(home["nest"]))
+    people, dropped = place_people(grid, furniture, decor, home)
     home["furniture"] += [{"type": "person", "rect": rect, "wall": "S", "level": 0, "height": height} for rect, height in map(person_box, people)]
     home["start"] = starts(home, 1)[0]
     shell = grid["shell"] & ~np.any([w["mask"] for w in grid["windows"]] or [np.zeros(grid["shape"], bool)], axis=0)
@@ -711,7 +730,7 @@ def build(plan_path):
              "walls": walls,
              "furniture": [{k: v for k, v in p.items() if k != "cells"} for p in furniture],
              "decor": [{k: v for k, v in d.items() if k != "cells"} for d in decor],
-             "people": people, "nest": home["nest"], "start": home["start"]}
+             "people": people, "people_left_out": dropped, "nest": home["nest"], "start": home["start"]}
     return house, home, grid
 
 
@@ -734,7 +753,7 @@ def checks(house, home, grid):
     placed, plan = [p["type"] for p in near if not p.get("plan")], [p["type"] for p in near if p.get("plan")]
     rows.append((f"{DOOR_CLEAR} m clear in front of every door", f"{len(placed)} placed pieces in a door's clear box {placed}; the plan's own fixtures there, left where the plan has them: {plan}", not placed))
     feet = [p for p in house["people"] if p["clear"] < PERSON_CLEAR]
-    rows.append(("people stand clear of walls and furniture", f"closest gap round a pose {min((p['clear'] for p in house['people']), default=0):.2f} m, need {PERSON_CLEAR}", bool(house["people"]) and not feet))
+    rows.append(("people stand clear of walls and furniture", f"closest gap round a pose, flush sides aside, {min((p['clear'] for p in house['people']), default=0):.2f} m, need {PERSON_CLEAR}; {house['people_left_out']} left out for want of a spot with no notch narrower than Belfy", bool(house["people"]) and not feet))
     free = E.free_grid(homes.boxes(home), tuple(home["size"]))
     axes = E._axes(tuple(home["size"]))
     gx, gy = np.meshgrid(*axes, indexing="ij")
