@@ -9,7 +9,7 @@ const FOLDERS = [
   { name: 'lab', title: 'lab day.jpg', file: 'lab-day', alt: 'john at the lab', size: [360, 458] },
   { name: 'nap', title: 'nap time.jpg', file: 'nap-time', alt: 'my teammate napping', size: [314, 480] },
   { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie", size: [480, 405] },
-  { name: 'meetup', title: 'meetup.jpg', file: 'meetup', alt: 'john talking with people at an event', size: [407, 480] },
+  { name: 'meetup', title: 'mj.jpg', file: 'mj-mirror', alt: 'mj taking a mirror selfie', size: [407, 480] },
 ];
 
 test('HB-88: the page has four pixel folders, each a real button that says which photo it opens', () => {
