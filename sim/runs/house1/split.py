@@ -96,8 +96,10 @@ def fly(model, home):
             env.goal = plan.next_stop(env.pos, nest)
         else:
             env.goal = plan.next_stop(env.pos)
+        env.sight = np.inf
         obs = env._obs()
         env.goal, env.nest_seen_at, env.nest_since = real
+        del env.sight
         return obs
 
     stack = gate.stack_of(model, "v2")

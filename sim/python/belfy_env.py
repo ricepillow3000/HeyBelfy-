@@ -4,6 +4,8 @@ Level 1 is a blank room. Level 2 adds solid boxes, and 8 feelers let her sense t
 SAFETY: the hard rules (speed cap, staying inside the walls) live in this file,
 in plain code. The learned brain only picks an action. It can never turn them off.
 """
+import os
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
@@ -31,6 +33,7 @@ LEVEL2_BOXES = 3  # how many boxes the Level 2 room has
 BOX_CLEARANCE = 0.4  # every box stays this far from her start and the nest
 TOUCH = 1e-9  # float slack: sitting exactly on a box face is not an overlap
 FEELER_RANGE = 2.0  # m, feelers can't see farther than this
+SIGHT_RANGE = float(os.environ.get("SIGHT_RANGE", FEELER_RANGE))
 V2_SLOTS = ["heading_sin", "heading_cos", "speed_ahead", "speed_left", "nest_ahead", "nest_left", "nest_distance",
             *[f"feeler_{k}" for k in range(8)], "bump", "stuck",
             "happy", "sad", "neutral", "no_face", "facing", "looking_away", "waving", "gone",
@@ -226,6 +229,10 @@ def _blocked(pos, goal, boxes):
     return bool(((near <= far) & (far >= 0) & (near <= 1)).any())
 
 
+def _sees(pos, point, boxes, reach):
+    return bool(np.linalg.norm(point - pos) <= reach) and not _blocked(pos, point, boxes)
+
+
 def next_stuck(count, moved):
     return count + 1 if moved < STUCK_MOVE else 0
 
@@ -240,6 +247,7 @@ def _person_slots(sin, cos, meters):
 class BlankRoomEnv(gym.Env):
     action_space = spaces.Discrete(5)
     observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK["v1"],), dtype=np.float32)
+    sight = SIGHT_RANGE
 
     def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False, homes=None):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
@@ -466,7 +474,7 @@ class BlankRoomEnv(gym.Env):
         """V2 only: note where the nest was when she last saw it, and how long ago."""
         if self.senses != "v2":
             return
-        if not _blocked(self.pos, self.goal, self.boxes):
+        if _sees(self.pos, self.goal, self.boxes, self.sight):
             self.nest_seen_at, self.nest_since = self.goal.copy(), 0.0
         elif self.nest_seen_at is not None:
             self.nest_since += DT
@@ -488,7 +496,7 @@ class BlankRoomEnv(gym.Env):
         dist = np.linalg.norm(to_goal)  # unit direction stays clear up close
         unit = to_goal / dist if dist > 1e-9 else np.zeros(2)
         if self.senses == "v2":
-            seen = not _blocked(self.pos, self.goal, self.boxes)
+            seen = _sees(self.pos, self.goal, self.boxes, self.sight)
             nest = [*unit, min(dist / FEELER_RANGE, 1.0)] if seen else [0.0, 0.0, 1.0]
             remembered, since = (self.goal, 0.0) if seen else (self.nest_seen_at, self.nest_since)
             bearing, ago = [0.0, 0.0], 1.0
