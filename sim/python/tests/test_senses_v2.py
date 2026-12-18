@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 from gymnasium import spaces
@@ -76,6 +81,32 @@ def test_a_nest_behind_a_box_is_hidden_and_in_the_open_it_is_real():
     assert np.allclose(beside[4:7], [0.0, 1.0, 0.75], atol=1e-6)
     near = put(BlankRoomEnv(senses="v2"), heading=0.0, **{**BEHIND, "pos": (2.6, 2.0)})
     assert np.allclose(near[4:7], [1.0, 0.0, 0.2], atol=1e-6)
+
+
+OPEN = dict(room=(8, 8), heading=0.0, vel=(0.0, 0.0))
+
+
+def test_a_nest_in_clear_view_but_past_her_sight_is_not_seen_or_remembered():
+    env = BlankRoomEnv(senses="v2")
+    far = put(env, pos=(1.0, 4.0), goal=(1.0 + FEELER_RANGE + 0.5, 4.0), **OPEN)
+    assert np.allclose(far[4:7], [0.0, 0.0, 1.0], atol=1e-6)
+    env.step(IDLE)
+    assert env.nest_seen_at is None
+
+
+def test_a_nest_in_clear_view_inside_her_sight_is_seen_and_remembered():
+    env = BlankRoomEnv(senses="v2")
+    near = put(env, pos=(1.0, 4.0), goal=(1.0 + FEELER_RANGE - 0.5, 4.0), **OPEN)
+    assert np.allclose(near[4:7], [1.0, 0.0, 0.75], atol=1e-6)
+    env.step(IDLE)
+    assert np.allclose(env.nest_seen_at, env.goal)
+
+
+def test_old_brains_can_still_be_scored_with_endless_sight():
+    run = subprocess.run([sys.executable, "-c", "import belfy_env; print(belfy_env.BlankRoomEnv.sight)"], cwd=Path(__file__).resolve().parent.parent,
+                         env={**os.environ, "SIGHT_RANGE": "inf"}, capture_output=True, text=True, stdin=subprocess.DEVNULL, check=True)
+    assert run.stdout.strip() == "inf"
+    assert BlankRoomEnv.sight == FEELER_RANGE
 
 
 def test_a_nest_never_seen_reads_zero_zero_one_in_the_memory_slots():
@@ -168,14 +199,14 @@ def test_reserved_columns_stay_exactly_zero_in_both_nets_after_training(tmp_path
 
 
 def test_v2_slots_mean_what_the_design_says():
-    state = dict(room=(4, 4), pos=(1.0, 2.5), heading=1.1, vel=(0.2, -0.1), goal=(3.0, 3.0))
+    state = dict(room=(4, 4), pos=(1.0, 2.5), heading=1.1, vel=(0.2, -0.1), goal=(2.5, 3.0))
     v1 = put(BlankRoomEnv(), **state)
     v2 = put(BlankRoomEnv(senses="v2"), **state)
     assert np.allclose(v2[0:2], [np.sin(1.1), np.cos(1.1)], atol=1e-6)
     assert np.allclose(v2[2:4], v1[4:6], atol=1e-6) and np.allclose(v2[0:2], v1[2:4], atol=1e-6)
     assert np.allclose(v2[4:6], v1[6:8], atol=1e-6)
     assert abs(np.hypot(*v2[4:6]) - 1) < 1e-6
-    assert abs(v2[6] - min(np.hypot(2.0, 0.5) / FEELER_RANGE, 1.0)) < 1e-6
+    assert abs(v2[6] - min(np.hypot(1.5, 0.5) / FEELER_RANGE, 1.0)) < 1e-6
     assert np.allclose(v2[7:15], v1[13:21], atol=1e-6)
 
 

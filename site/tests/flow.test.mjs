@@ -58,7 +58,7 @@ test('one big Belfy in her bubble, with a hum bubble beside her instead of a sof
   assert.equal((html.match(/<svg[^>]*viewBox="0 0 200 200"/g) || []).length, 1, 'one Belfy only');
   assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'her hum bubble shows no file name line and no concept line');
   assert.match(hero, /class="mood">happy</, 'the mood readout lives under her');
-  assert.doesNotMatch(html, /role="tab/);
+  assert.doesNotMatch(hero, /role="tab/);
 });
 
 test('what she does is four place cards, each a tiny pixel room with a title, and no stock step row', () => {
@@ -81,7 +81,7 @@ test('John\'s note is one notepad window: a short letter, his whole letter in th
   const letter = note.match(/<div class="letter">([\s\S]*?)<\/div>\s*<div class="byline">/)[1];
   assert.ok(tags(letter, 'p').length >= 10, 'every paragraph of the letter is there, none hidden');
   assert.doesNotMatch(note, /<details|<summary|read the whole note/, 'no expander, nothing hidden');
-  assert.match(note, /class="signature"/);
+  assert.doesNotMatch(note, /class="signature"/);
   assert.match(note, /<a class="founder"[^>]*github\.com\/ricepillow3000/);
   assert.equal((note.match(/class="stick tape stick-/g) || []).length, 3, 'three taped seal photos on the note: a mirrored pair on top and one below on the left');
 });

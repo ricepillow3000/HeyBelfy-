@@ -91,6 +91,9 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); },
     matchMedia: (query) => { const list = { matches: query.endsWith('reduce)') ? !motion : motion, addEventListener: (type, fn) => media.push({ q: query, query: list, type, fn }) }; return list; },
     ResizeObserver: class { observe() {} },
+    DocumentTimeline: class {},
+    KeyframeEffect: class {},
+    Animation: class { finished = { then() {} }; play() {} },
     ...extra,
     IntersectionObserver: class { constructor(fn, options) { this.fn = fn; this.options = options; this.watching = new Set(); observers.push(this); } observe(el) { this.watching.add(el); } unobserve(el) { this.watching.delete(el); } },
     document: Object.assign(doc, {
