@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { css, html, js } from './source.mjs';
+
+test('HB-337: the page holds one pixel seal, not two', () => {
+  const seals = html.match(/class="px-seal[^"]*"/g) ?? [];
+  assert.equal(seals.length, 1, `found ${seals.length} px-seal sprites. Keep one and delete the other from index.html, style.css, app.js and the tests`);
+  assert.doesNotMatch(css, /\bseal-r\b/, 'a seal-r rule is left in style.css. Delete every .seal-r rule');
+  assert.doesNotMatch(html, /\bseal-r\b/, 'a seal-r sprite is left in index.html. Delete it');
+});
+
+test('HB-337: nothing says press me: time capsule, and the floating nokia note is gone', () => {
+  for (const [where, text] of [['index.html', html], ['style.css', css], ['app.js', js]]) {
+    assert.doesNotMatch(text, /press me/i, `${where} still says press me. The phone needs no label: drop the words`);
+    assert.doesNotMatch(text, /nokia-note/, `${where} still names nokia-note. The bubble is gone: the phone writes under the privacy line instead`);
+  }
+  assert.doesNotMatch(css, /data-state=capsule/, 'style.css still styles the capsule message slot. The phone writes to .capsule-line now');
+});
+
+test('HB-337: the phone writes one small live line right after the privacy paragraph', () => {
+  assert.match(html, /<p class="privacy">[\s\S]*?<\/p>\s*<p class="capsule-line" id="capsule-note" role="status"><\/p>/, 'the capsule line must sit directly after the privacy paragraph, empty, as a role=status line');
+  assert.match(html, /<button class="nokia"[^>]*aria-label="[^"]*time capsule[^"]*"/i, 'the phone button keeps an aria-label saying what it does');
+  const line = css.match(/\.capsule-line\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(line, /font-size:\.875rem/, '.capsule-line is set in the same small type as the privacy note');
+  assert.match(js, /\.capsule-line/, 'app.js must write the day into .capsule-line');
+});
+
+test('HB-337: the little toys are scattered over the page, not all piled in the hero', () => {
+  const where = (name) => {
+    const at = html.indexOf(`toy-${name}`);
+    assert.ok(at > 0, `toy-${name} is missing from index.html`);
+    for (const [tag, open] of [['hero', '<section class="hero"'], ['meet', '<section class="meet"'], ['note', '<section class="note"'], ['foot', '<footer class="foot"']]) {
+      const from = html.indexOf(open);
+      const to = html.indexOf('<section', from + 1) < 0 ? html.length : html.indexOf('<section', from + 1);
+      if (at > from && at < (tag === 'foot' ? html.length : to)) return tag;
+    }
+    return 'nowhere';
+  };
+  const homes = new Set(['lab', 'nap', 'mirror', 'meetup', 'ball', 'bin', 'floppy', 'pc'].map(where));
+  assert.ok(homes.size >= 3, `the toys only live in ${[...homes].join(', ')}. Spread them over the hero, what she does, john's note and the footer`);
+  assert.ok(!homes.has('nowhere'), 'a toy sits outside every section');
+});
+
+test('HB-337: a phone keeps the hero calm: no ball, no second sprite row, and only four stickers', () => {
+  const phone = css.match(/@media \(min-width:22rem\) and \(max-width:47\.99rem\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.doesNotMatch(phone, /toy-ball/, 'the ball crowds the phone hero. Leave it on bigger screens only');
+  const grid = css.match(/@media \(min-width:21\.01rem\) and \(max-width:37\.49rem\) and \(min-height:44rem\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.doesNotMatch(grid, /toy-ball/, 'the ball crowds the phone hero. Leave it on bigger screens only');
+  assert.match(css, /\.gifs \.gif:nth-child\(3\),\.gifs \.gif:nth-child\(4\),\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/, 'a phone shows four stickers: two seals, the kitten and the alarm. Hide the 3rd, 4th, 5th and 7th');
+});

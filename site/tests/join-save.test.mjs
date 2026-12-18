@@ -11,9 +11,10 @@ const said = (d) => `You joined on ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.ge
 const ago = (days) => new Date(new Date(Date.now() - days * DAY).setHours(19, 42, 0, 0));
 
 const setup = ({ fetch, ...rest } = {}) => {
-  const phone = node();
+  const attrs = { 'aria-pressed': 'false' };
+  const phone = node({ getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
   const note = node({ textContent: '' });
-  return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.nokia-note': note }, ...rest }) };
+  return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.capsule-line': note }, ...rest }) };
 };
 const reply = (body) => async () => ({ ok: true, json: async () => body });
 const press = (env) => { env.phone.fire('click'); return env.note.textContent; };

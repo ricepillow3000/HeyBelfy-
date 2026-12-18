@@ -5,7 +5,7 @@ import { html, js } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
-const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
@@ -129,7 +129,7 @@ test('a reply with no message in it (an empty body) still says something: the no
   const good = one({ fetch: reply({}) });
   good.a.fire('submit');
   await flush();
-  assert.match(good.a.note.textContent, /on the list/i, 'a good join with no message says thanks');
+  assert.match(good.a.note.textContent, /you're in/i, 'a good join with no message says thanks');
   assert.equal(good.a.note.dataset.state, 'ok');
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');

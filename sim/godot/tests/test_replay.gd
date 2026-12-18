@@ -78,6 +78,7 @@ func _house() -> void:
 	for i in 30:
 		await physics_frame
 	check(not main.find_children("TrailDot*", "MeshInstance3D", true, false).is_empty(), "the blue trail dots are still there")
+	_check_lidar(main)
 	_check_person(main, trip, "sit")
 	main.free()
 	for p in trip.furniture:
@@ -110,6 +111,28 @@ func _check_person(main: Node, trip: Dictionary, pose: String) -> void:
 	var feet := Rect2(box.position.x, -box.end.z, box.size.x, box.size.z)
 	var hit = (trip.furniture.map(func(p): return p.rect) + trip.shell).filter(func(r): return _rect(r).intersects(feet))
 	check(hit.is_empty(), "the standing person touches no wall or furniture (%d hit)" % hit.size())
+
+
+func _check_lidar(main: Node) -> void:
+	var view = main.belfy.get_node_or_null("LidarView")
+	check(view != null and view.num_rays == 36 and view.max_range == 4.0 and view.show_rays, "Belfy carries a LidarView with 36 rays reaching 4 m")
+	if view == null:
+		return
+	var b = main.belfy
+	check(view.readings == Lidar.lidar(b.pos, b.heading, b.room, b.boxes, 36, 4.0), "the rays show her real LiDAR numbers in this house")
+	check(Array(view.readings).any(func(r): return r < 1.0), "at least one ray is red because it hits a wall or furniture")
+	var ends: int = view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if view.mesh.get_surface_count() == 1 else 0
+	check(ends == 72, "36 ray lines are drawn (%d line ends)" % ends)
+	if ends != 72:
+		return
+	var at := Vector3(b.pos.x, view.HEIGHT, -b.pos.y)
+	var line_ends: PackedVector3Array = view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var off := 0.0
+	for k in 36:
+		var a: float = b.heading + TAU * k / 36
+		var tip: Vector3 = at + Vector3(cos(a), 0.0, -sin(a)) * view.readings[k] * 4.0
+		off = maxf(off, maxf((view.global_transform * line_ends[2 * k]).distance_to(at), (view.global_transform * line_ends[2 * k + 1]).distance_to(tip)))
+	check(off < 0.01, "every ray starts at Belfy and stops where it hits (worst off by %.3f m)" % off)
 
 
 func _rect(r: Array) -> Rect2:
