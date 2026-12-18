@@ -1,4 +1,4 @@
-import sys, pathlib
+import math, sys, pathlib
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -92,3 +92,19 @@ def test_the_exam_switch_picks_the_unseen_exam_houses(monkeypatch):
     assert split.houses(3) == [2000, 2001, 2002]
     monkeypatch.setenv("SEEDS", "EXAM")
     assert split.houses(3) == [1000, 1001, 1002]
+
+
+def test_a_miss_says_why():
+    class Still:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return E.IDLE, None
+
+    home = {"seed": 0, "size": [6.0, 4.0], "walls": [], "furniture": [], "decor": [], "start": [1.0, 1.0], "nest": [5.0, 3.0]}
+    log = split.fly(Still(), home)
+    assert log["end"] == "stuck" and abs(log["left"] - math.dist(home["start"], home["nest"])) < 1e-9
+    assert split.why({"landed": True, "hits": [0.3], "end": "landed"}) == "landed"
+    assert split.why({"landed": False, "hits": [0.05, 0.3], "end": "clock"}) == "hard hit"
+    assert split.why({"landed": False, "hits": [0.05], "end": "stuck"}) == "stuck"
+    assert split.why({"landed": False, "hits": [], "end": "clock"}) == "clock"
