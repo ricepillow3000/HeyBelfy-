@@ -4,11 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
 
-test('no promise about floating: no "float" in what people read', () => {
-  assert.doesNotMatch(text, /\bfloat(s|ing)?\b/i, 'her shape is not decided, so no "float", "floats" or "floating" in what people read');
-  assert.doesNotMatch(html.slice(0, html.indexOf('</head>')), /floating/i, 'nor in the tab title or the Google description');
+test('John decided she floats, so the big top line says so', () => {
+  assert.match(html, /<h1 id="hero-title">not a chatbot, a floating seal companion<\/h1>/);
 });
 
 test('the alarm teases kindly instead of shaming', () => {
