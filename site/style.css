@@ -574,13 +574,13 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
   .hero{z-index:1}
   .gifs .gif:nth-child(1){left:2.75rem;top:13%;--r:-7deg}
-  .gifs .gif:nth-child(2){right:6.25rem;top:61%;--r:5deg}
-  .gifs .gif:nth-child(3){left:1.25rem;top:117%;--r:-8deg}
-  .gifs .gif:nth-child(4){right:.75rem;top:203%;--r:-2deg}
-  .gifs .gif:nth-child(5){right:.5rem;top:4%;--r:6deg}
+  .gifs .gif:nth-child(2){right:5.5rem;top:44%;--r:5deg}
+  .gifs .gif:nth-child(3){left:1.5rem;top:117%;--r:-8deg}
+  .gifs .gif:nth-child(4){right:2.25rem;top:203%;--r:-2deg}
+  .gifs .gif:nth-child(5){right:3.25rem;top:149%;--r:3deg}
   .gifs .gif:nth-child(6){left:6rem;top:49%;--r:-3deg}
-  .gifs .gif:nth-child(7){right:3.25rem;top:149%;--r:3deg}
-  .gifs .gif:nth-child(8){left:3.75rem;top:228%;--r:7deg}
+  .gifs .gif:nth-child(7){left:3.75rem;top:228%;--r:7deg}
+  .gifs .gif:nth-child(8){right:1.75rem;top:5%;--r:6deg}
 }
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
@@ -600,7 +600,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   html{scroll-behavior:auto}
 }
 @media (min-width:80rem) and (min-height:57rem){
-  .toy-mirror,.toy-meetup{bottom:77%}
+  .toy-mirror{bottom:77%}
 }
 @media (min-width:80rem) and (max-height:51rem){
   .toy-mirror,.toy-meetup{bottom:75%}

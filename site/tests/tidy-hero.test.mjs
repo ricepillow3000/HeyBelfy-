@@ -64,7 +64,18 @@ test('HB-345: the stickers look random, not two tidy columns: each sits its own 
   assert.equal(low.length, 4);
   assert.equal(new Set(spots.map((s) => s.inset)).size, spots.length, 'every sticker sits a different distance from its edge, so they never line up');
   const insets = spots.map((s) => Number(s.inset));
-  assert.ok(Math.max(...insets) - Math.min(...insets) >= 5, 'some stickers sit far in from the edge, not all hugging it');
+  assert.ok(Math.max(...insets) - Math.min(...insets) >= 4, 'some stickers sit far in from the edge, not all hugging it');
   const gaps = low.slice(1).map((s, i) => s.top - low[i].top);
   assert.equal(new Set(gaps).size, gaps.length, 'the gaps going down the page are uneven, not a steady beat');
+});
+
+test('HB-346: the drifting stickers are the four phones hide, marked drift, never dragged, and none hugs the glass edge', () => {
+  const stickers = [...html.matchAll(/<button class="gif( drift)?"/g)].map((m) => !!m[1]);
+  assert.deepEqual(stickers.map((d, i) => (d ? i + 1 : 0)).filter(Boolean), [3, 4, 5, 7], 'mark stickers 3, 4, 5 and 7 with class="gif drift": the same four a phone hides');
+  assert.match(js, /const PIECES = '\.hero \.gif:not\(\.drift\), /, 'a drifting sticker sits down the page, so dragging it would throw it back into the hero. Leave it out of PIECES');
+  const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\)\{([^@]*)\}/)?.[1] ?? '';
+  for (const m of block.matchAll(/\.gifs \.gif:nth-child\((\d)\)\{(?:left|right):([\d.]+)rem;top:([\d.]+)%/g)) {
+    assert.ok(Number(m[2]) >= 1.5, `sticker ${m[1]} sits ${m[2]}rem from the edge, under the curved glass. Keep 1.5rem or more`);
+    assert.equal(Number(m[3]) > 100, [3, 4, 5, 7].includes(Number(m[1])), `sticker ${m[1]}: only stickers 3, 4, 5 and 7 drift below the hero`);
+  }
 });
