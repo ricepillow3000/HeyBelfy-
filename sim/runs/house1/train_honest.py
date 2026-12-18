@@ -18,7 +18,7 @@ class HonestEnv(split.SafeEnv):
     def reset(self, seed=None, options=None):
         self.plan = None
         super().reset(seed=seed, options=options)
-        self.plan = mapper.FeelerMap(self.room)
+        self.plan = mapper.FeelerMap(self.pos)
         return self._obs(), {}
 
     def _obs(self):

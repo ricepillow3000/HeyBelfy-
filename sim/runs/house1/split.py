@@ -83,7 +83,7 @@ class NestEye:
 
     def look(self, pos, nest, boxes):
         boxes = np.asarray(boxes, float).reshape(-1, 4)
-        if np.linalg.norm(nest - pos) <= self.reach and not E._blocked(pos, nest, boxes):
+        if E._sees(pos, nest, boxes, self.reach):
             self.seen_at, self.since = np.array(nest, float), 0.0
         elif self.seen_at is not None:
             self.since += E.DT
@@ -136,7 +136,7 @@ if __name__ == "__main__":
     m = PPO.load(sys.argv[1], device="cpu")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
     print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
-          f"TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
+          f"SIGHT_RANGE={E.SIGHT_RANGE} TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
           f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
         t = time.time()
