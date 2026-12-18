@@ -6,7 +6,7 @@ import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'nap', 'whiskers', 'kitty', 'alarm'];
-const stickers = [...hero.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
   const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
@@ -16,12 +16,12 @@ test('HB-99: every toy is a real button with a name, the ball too', () => {
     assert.match(name, /type="button"/);
     assert.match(name, /aria-label="[^"]+"/);
   }
-  assert.match(hero, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
+  assert.match(html, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
   assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 
 test('HB-99: the toys, the Nokia, the pixel seals and the matterhorn all use the one drag helper', () => {
-  assert.match(js, /const PIECES = '\.hero \.gif, \.hero \.toy, \.hero \.nokia, \.hero \.px-seal';/, 'HB-337: only the hero pieces are dragged, the scattered toys just answer a tap');
+  assert.match(js, /const PIECES = '\.hero \.gif:not\(\.drift\), \.hero \.toy, \.hero \.nokia, \.hero \.px-seal';/, 'HB-337: only the hero pieces are dragged, the scattered toys just answer a tap');
   assert.match(js, /querySelectorAll\(PIECES\)\.forEach\(wander\)/);
   assert.match(js, /movable\(mountain\)/);
   assert.match(js, /wander\(canvas\)/, 'the Rive seal that replaces a pixel seal stays draggable');
