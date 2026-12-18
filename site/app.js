@@ -512,10 +512,13 @@ const setClock = () => {
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
+const minutes = new DocumentTimeline();
 const tick = () => {
   setClock();
   const now = new Date();
-  clock.animate([], { duration: 60000 - now.getSeconds() * 1000 - now.getMilliseconds() }).finished.then(tick);
+  const wait = new Animation(new KeyframeEffect(clock, [], 60000 - now.getSeconds() * 1000 - now.getMilliseconds()), minutes);
+  wait.finished.then(tick);
+  wait.play();
 };
 tick();
 document.addEventListener('visibilitychange', setClock);
