@@ -80,7 +80,7 @@ $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_mood.gd   # Belfy's mood and save checks, prints PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL
-& $g --headless --path sim/godot -s res://tests/test_person.gd # the person from make_person.py loads, adult sized, standing and sitting, prints ALL PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_person.gd # the person from make_person.py loads, adult sized, standing and sitting, happy, sad and calm in 2 looks, prints ALL PASS or FAIL
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
 ```
 
