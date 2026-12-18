@@ -91,6 +91,10 @@ class NestEye:
             self.since += E.DT
 
 
+def houses(n):
+    return list(getattr(homes, os.environ.get("SEEDS", "VALID")))[:n]
+
+
 def fly(model, home):
     env = SafeEnv(n_boxes=0, held_out=True, senses="v2")
     env.reset(seed=home["seed"])
@@ -137,10 +141,10 @@ if __name__ == "__main__":
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
     print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
           f"TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
-          f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} brain={sys.argv[1]}", flush=True)
+          f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} SEEDS={os.environ.get('SEEDS', 'VALID')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
         t = time.time()
-        logs = [fly(m, homes.make_home(s, level)) for s in list(homes.VALID)[:n]]
+        logs = [fly(m, homes.make_home(s, level)) for s in houses(n)]
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
               f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)

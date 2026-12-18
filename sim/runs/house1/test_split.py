@@ -100,3 +100,9 @@ def test_a_big_house_gets_the_clock_of_a_big_house():
     log = split.fly(Still(), home)
     assert not log["landed"]
     assert log["steps"] == round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale([12.0, 10.0]))
+
+
+def test_the_exam_switch_picks_the_unseen_exam_houses(monkeypatch):
+    assert split.houses(3) == [2000, 2001, 2002]
+    monkeypatch.setenv("SEEDS", "EXAM")
+    assert split.houses(3) == [1000, 1001, 1002]
