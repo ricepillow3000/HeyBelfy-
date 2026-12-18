@@ -8,7 +8,7 @@ const words = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+
 test('HB-85: the page never says matterhorn is my favorite word', () => {
   assert.doesNotMatch(words, /favou?rite word/i);
   assert.doesNotMatch(html, /class="aside"|word-note/);
-  assert.match(html, /<p class="signature">john<\/p>/, 'my signature stays');
+  assert.match(html, /lmk what you think/, 'my note stays');
 });
 
 test('HB-85: no sticker styles or code are left', () => {
