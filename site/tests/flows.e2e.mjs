@@ -1696,17 +1696,17 @@ for (const w of [320, 390, 768, 1440]) {
   await settled(page);
   const tag = `${w} the profile song`;
   check(`${tag}: nothing from Spotify is asked for before the tap`, asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify(asked));
-  const pill = await page.locator('#letter-john .song').evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return { pressed: el.getAttribute('aria-pressed'), bar: document.querySelector('.song-bar')?.hidden }; });
+  const pill = await page.locator('#letter-john .song').evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); return { pressed: el.getAttribute('aria-pressed'), bar: document.querySelector('#letter-john .song-bar')?.hidden }; });
   check(`${tag}: the pill starts unpressed with the bar hidden`, pill.pressed === 'false' && pill.bar === true, JSON.stringify(pill));
   const NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
   const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-  check(`${tag}: before the tap the note is an empty status in the accessibility tree and no spoken note is there yet`, (await page.getByRole('status').filter({ hasText: 'plays from Spotify' }).count()) === 0 && (await page.locator('.song-note').evaluate((el) => el.textContent === '' && el.getAttribute('role') === 'status')));
+  check(`${tag}: before the tap the note is an empty status in the accessibility tree and no spoken note is there yet`, (await page.getByRole('status').filter({ hasText: 'plays from Spotify' }).count()) === 0 && (await page.locator('#letter-john .song-note').evaluate((el) => el.textContent === '' && el.getAttribute('role') === 'status')));
   await click(page, '#letter-john .song');
   const spoken = await page.getByRole('status').filter({ hasText: NOTE }).count();
   check(`${tag}: after the first tap the Spotify note is a status in the accessibility tree, so a screen reader hears it`, spoken === 1, String(spoken));
   const grew = (await page.evaluate(() => document.documentElement.scrollHeight)) - tall;
   check(`${tag}: the note fills space kept for it, so the page does not grow or shift under the finger`, grew === 0, String(grew));
-  const ask = await page.evaluate(() => ({ note: document.querySelector('.song-note')?.textContent, shown: !!document.querySelector('.song-note') && !document.querySelector('.song-note').hidden && document.querySelector('.song-note').getBoundingClientRect().height > 0, busy: document.querySelector('#letter-john .song').getAttribute('aria-busy'), sideways: document.documentElement.scrollWidth > innerWidth }));
+  const ask = await page.evaluate(() => ({ note: document.querySelector('#letter-john .song-note')?.textContent, shown: !!document.querySelector('#letter-john .song-note') && !document.querySelector('#letter-john .song-note').hidden && document.querySelector('#letter-john .song-note').getBoundingClientRect().height > 0, busy: document.querySelector('#letter-john .song').getAttribute('aria-busy'), sideways: document.documentElement.scrollWidth > innerWidth }));
   check(`${tag}: the first tap only asks, with the Spotify note showing and no Spotify request made`, ask.note === 'This plays from Spotify, which may set its own cookies. Tap again to play.' && ask.shown && ask.busy === null && !ask.sideways && asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify({ ask, asked }));
   await click(page, '#letter-john .song');
   const first = await page.waitForFunction(() => window.song?.calls.length === 1, null, { timeout: 5000 }).then(() => true, () => false);
@@ -1715,17 +1715,17 @@ for (const w of [320, 390, 768, 1440]) {
   check(`${tag}: the pill says it is playing`, on === 'true', on);
   const fit = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const bar = r('.song-bar');
-    const frame = document.querySelector('.song-bar iframe').getBoundingClientRect();
+    const bar = r('#letter-john .song-bar');
+    const frame = document.querySelector('#letter-john .song-bar iframe').getBoundingClientRect();
     const others = ['#letter-john .song', '.founder', '.byline .button-main'].map((s) => ({ s, ...r(s).toJSON() }));
     const row = r('.byline');
     const hit = others.filter((o) => bar.left < o.right && bar.right > o.left && bar.top < o.bottom && bar.bottom > o.top).map((o) => o.s);
-    return { hit, under: bar.top >= r('#letter-john .song').bottom, height: Math.round(frame.height), inside: frame.left >= row.left - 1 && frame.right <= row.right + 1, wide: Math.round(frame.width), edge: frame.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth, shown: getComputedStyle(document.querySelector('.song-bar')).visibility === 'visible' && frame.height > 0 };
+    return { hit, under: bar.top >= r('#letter-john .song').bottom, height: Math.round(frame.height), inside: frame.left >= row.left - 1 && frame.right <= row.right + 1, wide: Math.round(frame.width), edge: frame.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth, shown: getComputedStyle(document.querySelector('#letter-john .song-bar')).visibility === 'visible' && frame.height > 0 };
   });
   check(`${tag}: the bar sits under the pill, 80 tall, inside the byline, touching nothing, no sideways scroll`, fit.hit.length === 0 && fit.under && fit.height === 80 && fit.inside && fit.edge && !fit.sideways && fit.shown, JSON.stringify(fit));
   await click(page, '#letter-john .song');
   await page.waitForFunction(() => window.song.calls.length === 2, null, { timeout: 5000 }).catch(() => {});
-  const off = await page.evaluate(() => ({ calls: window.song.calls.join(), pressed: document.querySelector('#letter-john .song').getAttribute('aria-pressed'), hidden: document.querySelector('.song-bar').hidden }));
+  const off = await page.evaluate(() => ({ calls: window.song.calls.join(), pressed: document.querySelector('#letter-john .song').getAttribute('aria-pressed'), hidden: document.querySelector('#letter-john .song-bar').hidden }));
   check(`${tag}: a third tap toggles, the pill lets go, the bar stays`, off.calls === 'play,togglePlay' && off.pressed === 'false' && !off.hidden, JSON.stringify(off));
   check(`${tag}: only the api script and the script it pulls from Spotify's cdn were asked for, and nothing was blocked`, asked.join() === 'https://open.spotify.com/embed/iframe-api/v1,https://embed-cdn.spotifycdn.com/iframe_api.js' && (await page.evaluate(() => window.violations.length)) === 0 && bad.length === 0, JSON.stringify([asked, bad]));
   await context.close();
@@ -1742,12 +1742,12 @@ for (const w of [320, 390, 768, 1440]) {
   await click(page, '#letter-john .song');
   await failed;
   check('1440 a failed song script opens nothing by itself', context.pages().length === 1);
-  check('1440 a failed song script says so and asks for another tap', (await page.locator('.song-note').first().textContent()) === "Spotify didn't load. Tap to try again.");
+  check('1440 a failed song script says so and asks for another tap', (await page.locator('#letter-john .song-note').first().textContent()) === "Spotify didn't load. Tap to try again.");
   const retried = page.waitForEvent('request', (r) => r.url().includes('iframe-api'));
   await click(page, '#letter-john .song');
   await retried;
   check('1440 the next tap tries Spotify again on the page and never opens a tab', context.pages().length === 1);
-  check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('.song-bar').hidden));
+  check('1440 the song bar stays hidden when the script cannot load', await page.evaluate(() => document.querySelector('#letter-john .song-bar').hidden));
   await context.close();
 }
 
