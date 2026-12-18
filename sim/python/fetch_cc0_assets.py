@@ -1,6 +1,6 @@
 """Get the CC0 Poly Haven pieces the real house uses: each model's 1k glTF packed into one .glb, and the floor and wall textures.
 
-Run: python fetch_cc0_assets.py --work DIR   (DIR is an empty scratch folder for the raw downloads)
+Run: python fetch_cc0_assets.py --work DIR [--only NAME ...]   (DIR is an empty scratch folder for the raw downloads; --only fetches just those models)
 """
 import argparse
 import json
