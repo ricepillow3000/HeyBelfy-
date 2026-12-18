@@ -60,3 +60,16 @@ def test_the_rule_reads_only_her_feelers():
     blind._feelers = lambda: np.ones(8)
     assert np.linalg.norm(capped) < np.linalg.norm(free) - 0.05
     assert np.allclose(blind._cap(fast), free), "a box her feelers miss cannot slow her"
+
+
+def test_a_big_house_gets_the_clock_of_a_big_house():
+    class Still:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return E.IDLE, None
+
+    home = {"seed": 0, "size": [12.0, 10.0], "walls": [], "furniture": [], "decor": [], "start": [1.0, 1.0], "nest": [11.0, 9.0]}
+    log = split.fly(Still(), home)
+    assert not log["landed"]
+    assert log["steps"] == round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale([12.0, 10.0]))
