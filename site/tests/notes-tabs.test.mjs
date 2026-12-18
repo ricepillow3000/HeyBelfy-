@@ -26,7 +26,7 @@ test('HB-355: each note ends with the join button right next to its profile song
 
 test('HB-355: mj\'s note is his own words, his blue photo and his song', () => {
   const p = panel('letter-mj');
-  for (const words of ['yurrrrrr', 'when its 3AM', 'she will never judge you for being you', 'help ur homeboy out', 'mj, CEO']) assert.ok(p.includes(words), words);
+  for (const words of ['yurrrrrr', 'when its 3AM', 'she will never judge you for being you', 'help ur homeboy out', 'mj, co-founder']) assert.ok(p.includes(words), words);
   assert.match(p, /src="img\/mj\.jpg"/);
   assert.match(p, /spotify:track:0TlLq3lA83rQOYtrqBqSct/, 'Drake, Nonstop');
 });
