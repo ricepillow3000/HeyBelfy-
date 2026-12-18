@@ -5,6 +5,7 @@ class_name BelfyObs
 const ROOM := 4.0 # the room her brain was trained in
 const MAX_SPEED := 0.3
 const FEELER_RANGE := 2.0
+const SIGHT_RANGE := 2.0
 const LOOK_V2 := 31
 const MEMORY_SECONDS := 60.0
 
@@ -46,6 +47,8 @@ static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, b
 
 
 static func sees_nest(pos: Vector2, goal: Vector2, boxes: Array) -> bool:
+	if pos.distance_to(goal) > SIGHT_RANGE:
+		return false
 	var d := goal - pos
 	for axis in 2:
 		if absf(d[axis]) < 1e-12:

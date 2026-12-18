@@ -6,7 +6,10 @@ UNKNOWN, OPEN, WALL = 0, 1, 2
 WINDOW = 10
 BIG = 0.3
 NEAR = 20
+HALF = 2.0
+MARGIN = 1.0
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+STRAIGHT, DIAGONAL = STEPS[1][2], STEPS[0][2]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
 
@@ -17,24 +20,57 @@ def shift_pairs(n, di, dj):
            (slice(max(-di, 0), nx + min(-di, 0)), slice(max(-dj, 0), ny + min(-dj, 0)))
 
 
+def _sweep(view, keep):
+    near, slant = np.empty(view.shape[1]), np.empty(view.shape[1])
+    start = int(np.isfinite(view).any(axis=1).argmax()) + 1
+    for i in range(start, len(view)):
+        np.add(view[i - 1], STRAIGHT, out=near)
+        np.add(view[i - 1], DIAGONAL, out=slant)
+        np.minimum(near[1:], slant[:-1], out=near[1:])
+        np.minimum(near[:-1], slant[1:], out=near[:-1])
+        np.minimum(view[i], near, out=view[i], where=keep[i])
+
+
 class FeelerMap:
-    def __init__(self, room, lead=0.0):
+    def __init__(self, center, lead=0.0):
         self.lead = lead
-        self.n = tuple(np.ceil(np.asarray(room, float) / CELL).astype(int))
+        self.origin = np.asarray(center, float) - HALF
+        self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
+        self.last = None, None
+
+    def _index(self, p):
+        return np.floor((np.asarray(p, float) - self.origin) / CELL).astype(int)
 
     def cell(self, p):
-        return tuple(np.clip((np.asarray(p, float) / CELL).astype(int), 0, np.array(self.n) - 1))
+        return tuple(np.clip(self._index(p), 0, np.array(self.n) - 1))
 
-    def see(self, pos, heading, dists):
-        for a, d in zip(heading + E.FEELER_ANGLES, dists):
-            u = np.array([np.cos(a), np.sin(a)])
-            pts = pos + np.arange(0.0, d, CELL / 2)[:, None] * u
-            i, j = np.clip((pts / CELL).astype(int), 0, np.array(self.n) - 1).T
-            self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
-            if d < E.FEELER_RANGE - 1e-6:
-                self.grid[self.cell(pos + (d + CELL / 2) * u)] = WALL
+    def _grow(self, lo, hi):
+        low, high = self._index(lo - MARGIN), self._index(hi + MARGIN) - np.array(self.n) + 1
+        if (low >= 0).all() and (high <= 0).all():
+            return
+        add_low = np.where(low < 0, -self._index(lo - 2 * MARGIN), 0).clip(0)
+        add_high = np.where(high > 0, self._index(hi + 2 * MARGIN) - np.array(self.n) + 1, 0).clip(0)
+        self.grid = np.pad(self.grid, list(zip(add_low, add_high)))
+        self.origin = self.origin - add_low * CELL
+        self.n = self.grid.shape
+
+    def see(self, pos, heading, dists, max_range=E.FEELER_RANGE):
+        dists = np.asarray(dists, float)
+        angles = heading + np.arange(len(dists)) * (2 * np.pi / len(dists))
+        u = np.stack([np.cos(angles), np.sin(angles)], 1)
+        ends = pos + (dists[:, None] + CELL) * u
+        self._grow(np.minimum(ends.min(0), pos), np.maximum(ends.max(0), pos))
+        top = np.array(self.n) - 1
+        counts = np.ceil(dists / (CELL / 2)).astype(int)
+        k = np.arange(counts.max(initial=0))
+        pts = pos + (k * (CELL / 2))[None, :, None] * u[:, None, :]
+        i, j = np.clip(self._index(pts[k[None, :] < counts[:, None]]), 0, top).T
+        self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
+        hit = dists < max_range - 1e-6
+        i, j = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
+        self.grid[i, j] = WALL
 
     def _ok(self, *keep):
         bad = np.zeros(self.n, bool)
@@ -48,14 +84,25 @@ class FeelerMap:
         return ~bad
 
     def _field(self, src, ok):
+        key = (self.n, src.tobytes(), ok.tobytes())
+        if self.last[0] == key:
+            return self.last[1]
         d = np.where(src & ok, 0.0, np.inf)
+        ok_t = np.ascontiguousarray(ok.T)
         while True:
-            old = d.copy()
+            _sweep(d, ok)
+            _sweep(d[::-1], ok[::-1])
+            d_t = np.ascontiguousarray(d.T)
+            _sweep(d_t, ok_t)
+            _sweep(d_t[::-1], ok_t[::-1])
+            d = np.ascontiguousarray(d_t.T)
+            settled = d.copy()
             for di, dj, c in STEPS:
                 a, b = shift_pairs(self.n, di, dj)
                 np.minimum(d[b], d[a] + c, out=d[b])
             d[~ok] = np.inf
-            if np.array_equal(old, d):
+            if np.array_equal(settled, d):
+                self.last = key, d
                 return d
 
     def _unknown_share(self, unknown):
@@ -68,7 +115,7 @@ class FeelerMap:
 
     def _clear(self, p, q, ok):
         steps = max(int(np.linalg.norm(q - p) / (CELL / 2)), 1)
-        i, j = np.array([self.cell(p + (q - p) * t) for t in np.linspace(0, 1, steps + 1)]).T
+        i, j = np.clip(self._index(p + (q - p) * np.linspace(0, 1, steps + 1)[:, None]), 0, np.array(self.n) - 1).T
         return bool(ok[i, j].all())
 
     def next_stop(self, pos, nest):
@@ -105,7 +152,7 @@ class FeelerMap:
             if d[nxt] >= d[path[-1]]:
                 break
             path.append(nxt)
-        points = [(np.array(c) + 0.5) * CELL for c in path]
+        points = [self.origin + (np.array(c) + 0.5) * CELL for c in path]
         if goal is not None and d[path[-1]] == 0:
             points[-1] = goal
         self.stop = points[0]

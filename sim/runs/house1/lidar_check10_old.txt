@@ -1,0 +1,1 @@
+level 9: landed 2/10, mean bumps 53.50, mean steps 649.3, hard hits/trip 0.10, fastest hit 0.120 m/s  (48s)
