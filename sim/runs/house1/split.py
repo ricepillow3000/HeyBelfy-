@@ -134,7 +134,7 @@ def fly(model, home):
 if __name__ == "__main__":
     m = PPO.load(sys.argv[1], device="cpu")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
-    print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
+    print(f"settings: SENSES={SENSES} PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
           f"TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
           f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):

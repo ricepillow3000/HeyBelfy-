@@ -1,0 +1,16 @@
+steps=2048 ep_rew_mean=-4.33 ep_len=135 fps=143
+steps=83968 ep_rew_mean=-29.19 ep_len=331 fps=195
+steps=165888 ep_rew_mean=-13.50 ep_len=355 fps=191
+steps=247808 ep_rew_mean=-11.71 ep_len=310 fps=184
+steps=329728 ep_rew_mean=-6.99 ep_len=320 fps=184
+steps=411648 ep_rew_mean=-0.81 ep_len=305 fps=184
+steps=493568 ep_rew_mean=-12.59 ep_len=361 fps=182
+steps=575488 ep_rew_mean=-5.53 ep_len=353 fps=182
+steps=657408 ep_rew_mean=2.68 ep_len=291 fps=181
+steps=739328 ep_rew_mean=-2.39 ep_len=310 fps=179
+steps=821248 ep_rew_mean=1.47 ep_len=311 fps=178
+steps=903168 ep_rew_mean=-1.61 ep_len=313 fps=177
+steps=985088 ep_rew_mean=-3.23 ep_len=328 fps=177
+steps=1067008 ep_rew_mean=-4.28 ep_len=367 fps=174
+steps=1148928 ep_rew_mean=-2.08 ep_len=291 fps=168
+steps=1191936 ep_rew_mean=1.48 ep_len=325 fps=165 (last, 7190s)

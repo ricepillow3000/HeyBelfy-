@@ -1,0 +1,2 @@
+settings: SENSES=v3 PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 TIME=1 LEAD=0 GAPS= TOL=0.5 LEVELS=9 houses=200 brain=lidar_final.zip
+level 9: landed 156/200, mean bumps 5.76, mean steps 847.6, hard hits/trip 0.03, fastest hit 0.300 m/s  (4218s)

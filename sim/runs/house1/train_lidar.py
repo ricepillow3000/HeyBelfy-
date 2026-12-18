@@ -20,7 +20,7 @@ class PlannedEnv(split.SafeEnv):
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed, options=options)
-        self.plan = mapper.FeelerMap(self.pos)
+        self.plan, self.eye = mapper.FeelerMap(self.pos), split.NestEye(split.LIDAR_RANGE)
         return self._obs(), {}
 
     def _obs(self):
@@ -28,7 +28,9 @@ class PlannedEnv(split.SafeEnv):
             return super()._obs()
         real = self.goal, self.nest_seen_at, self.nest_since
         self.plan.see(self.pos, self.heading, lidar(self.pos, self.heading, self.room, self.boxes, split.LIDAR_RAYS, split.LIDAR_RANGE) * split.LIDAR_RANGE, split.LIDAR_RANGE)
-        self.goal = self.plan.next_stop(self.pos, self.goal if not E._blocked(self.pos, self.goal, self.boxes) else self.nest_seen_at)
+        self.eye.look(self.pos, self.goal, self.boxes)
+        self.goal = self.plan.next_stop(self.pos, self.eye.seen_at)
+        self.nest_seen_at, self.nest_since = self.eye.seen_at, self.eye.since
         obs = super()._obs()
         self.goal, self.nest_seen_at, self.nest_since = real
         return obs
