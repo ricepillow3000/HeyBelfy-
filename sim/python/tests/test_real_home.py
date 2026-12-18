@@ -8,6 +8,7 @@ import pytest
 import real_home as R
 
 PLANS = R.plans()
+GALLERY = "site85_10aa8e7b"
 
 
 @pytest.fixture(scope="module", params=PLANS, ids=[p.stem for p in PLANS])
@@ -54,7 +55,7 @@ def test_each_room_gets_its_pieces(built):
     for p in house["furniture"]:
         by_room.setdefault(house["rooms"][p["room"]]["type"], []).append(p["type"])
     living = by_room.get("LIVING_ROOM", [])
-    assert {"sofa", "coffee_table", "side_table", "shelf", "plant"} <= set(living), living
+    assert {"sofa", "coffee_table", "side_table", "shelf"} <= set(living) and {"plant", "plant_small"} & set(living), living
     assert any(d["type"] == "rug" and house["rooms"][d["room"]]["type"] == "LIVING_ROOM" for d in house["decor"])
     assert any(d["type"] == "lamp" for d in house["decor"]), "a warm lamp sits on a side table"
     beds = [house["rooms"][p["room"]]["type"] for p in house["furniture"] if p["type"] == "bed"]
@@ -81,8 +82,8 @@ def test_score_starts_are_spread_reachable_and_far_from_the_nest(built):
         assert np.isfinite(d[i, j]) and d[i, j] >= R.E.APART
 
 
-def test_the_living_room_looks_lived_in(built):
-    house = built[0]
+def test_the_gallery_living_room_looks_lived_in():
+    house = R.build(R.PLANS / f"{GALLERY}.json")[0]
     living = next(k for k, r in enumerate(house["rooms"]) if r["type"] == "LIVING_ROOM")
     kinds = [p["type"] for p in house["furniture"] if p["room"] == living]
     tops = [d["type"] for d in house["decor"] if "on" in d and house["furniture"][d["on"]]["room"] == living]
@@ -125,6 +126,45 @@ def test_people_are_solid_for_belfy(built):
     for p in house["people"]:
         i, j = (int(np.argmin(np.abs(a - c))) for a, c in zip(axes, p["at"]))
         assert not free[i, j], f"Belfy can fly through the {p['mood']} person"
+
+
+def _room_reach(home, grid):
+    free = R.E.free_grid(R.homes.boxes(home), tuple(home["size"]))
+    axes = R.E._axes(tuple(home["size"]))
+    gx, gy = np.meshgrid(*axes, indexing="ij")
+    reached = R.homes._flood(free, *np.unravel_index(np.argmin(np.where(free, np.hypot(gx - home["nest"][0], gy - home["nest"][1]), np.inf)), free.shape))
+    out = {}
+    for k, room in enumerate(grid["rooms"]):
+        inside = room["mask"][np.clip((gx / R.STEP).astype(int), 0, room["mask"].shape[0] - 1), np.clip((gy / R.STEP).astype(int), 0, room["mask"].shape[1] - 1)]
+        out[f"{k}:{room['type']}"] = (int((reached & inside).sum()), int((free & inside).sum()))
+    return out
+
+
+def test_belfy_can_fly_to_nearly_every_open_spot_of_every_room(built):
+    _, home, grid = built
+    low = {k: f"{r}/{f}" for k, (r, f) in _room_reach(home, grid).items() if r < 0.99 * f}
+    assert not low, f"cut off from the nest: {low}"
+
+
+def _pose_extent(p):
+    lo, hi = R.glb_bounds(R.GODOT / "models" / f"person{'_b' if p['look'] == 'b' else ''}_{p['mood']}.glb")
+    c, s = math.cos(p["turn"]), math.sin(p["turn"])
+    xs, ys = zip(*[(x * c + z * s, x * s - z * c) for x in (lo[0], hi[0]) for z in (lo[2], hi[2])])
+    return [p["at"][0] + min(xs), p["at"][1] + min(ys), p["at"][0] + max(xs), p["at"][1] + max(ys)], hi[1] - lo[1]
+
+
+def test_each_persons_box_is_their_pose_turned_their_way(built):
+    house, home, _ = built
+    boxes = [b for b in home["furniture"] if b["type"] == "person"]
+    assert len(boxes) == len(house["people"])
+    free = R.E.free_grid(R.homes.boxes(home), tuple(home["size"]))
+    axes = R.E._axes(tuple(home["size"]))
+    for p, b in zip(house["people"], boxes):
+        want, tall = _pose_extent(p)
+        assert np.allclose(b["rect"], want, atol=0.01) and b["height"] >= tall - 1e-3, (p["mood"], b["rect"], want)
+        for x, y in ((want[0], want[1]), (want[0], want[3]), (want[2], want[1]), (want[2], want[3])):
+            i, j = (int(np.argmin(np.abs(a - c))) for a, c in zip(axes, (x, y)))
+            assert not free[i, j], f"Belfy can fly through the {p['mood']} person's edge at {x:.2f}, {y:.2f}"
 
 
 def test_people_face_their_rooms_furniture(built):

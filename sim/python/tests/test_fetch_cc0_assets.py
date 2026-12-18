@@ -1,5 +1,7 @@
+import http.server
 import json
 import struct
+import threading
 
 import fetch_cc0_assets as F
 import pytest
@@ -60,17 +62,69 @@ def test_get_allows_poly_haven_and_waits_at_most_a_minute(monkeypatch):
         def __exit__(self, *a):
             return False
 
-        def read(self):
+        def read(self, n):
             return b"ok"
 
-    def fake_urlopen(req, timeout=None):
+    def fake_open(req, timeout=None):
         seen["url"] = req.full_url
         seen["timeout"] = timeout
         return Fake()
 
-    monkeypatch.setattr(F.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(F._OPENER, "open", fake_open)
     assert F._get("https://dl.polyhaven.org/file/sofa.gltf") == b"ok"
     assert seen["timeout"] == 60
+
+
+def _serve(handler):
+    server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class _Quiet(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def test_get_checks_every_redirect_hop(monkeypatch):
+    class Other(_Quiet):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "6")
+            self.end_headers()
+            self.wfile.write(b"secret")
+
+    other = _serve(Other)
+
+    class Hop(_Quiet):
+        def do_GET(self):
+            self.send_response(302)
+            self.send_header("Location", f"http://localhost:{other.server_port}/x")
+            self.end_headers()
+
+    hop = _serve(Hop)
+    monkeypatch.setattr(F, "SCHEME", "http")
+    monkeypatch.setattr(F, "HOSTS", ("127.0.0.1",))
+    with pytest.raises(ValueError, match="localhost"):
+        F._get(f"http://127.0.0.1:{hop.server_port}/")
+
+
+def test_get_stops_a_download_past_the_size_cap(monkeypatch):
+    class Big(_Quiet):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b"x" * 100)
+
+    big = _serve(Big)
+    monkeypatch.setattr(F, "SCHEME", "http")
+    monkeypatch.setattr(F, "HOSTS", ("127.0.0.1",))
+    monkeypatch.setattr(F, "MAX_BYTES", 16)
+    with pytest.raises(ValueError, match="more than"):
+        F._get(f"http://127.0.0.1:{big.server_port}/")
+    monkeypatch.setattr(F, "MAX_BYTES", 100)
+    assert F._get(f"http://127.0.0.1:{big.server_port}/") == b"x" * 100
 
 
 def test_fetch_model_refuses_an_include_path_outside_its_folder(tmp_path, monkeypatch):

@@ -3,6 +3,7 @@
 Run: python real_home.py --plan ../data/real_homes/site85_10aa8e7b.json   (no --plan: every plan in sim/data/real_homes), writes sim/godot/fixtures/real_<plan>.json
 """
 import argparse
+import functools
 import json
 import math
 import pathlib
@@ -80,8 +81,7 @@ TV_REACH = 6.0
 WINDOW_MIN = 0.4
 FIXTURE_MIN_SCALE = 0.8
 FIXTURE_HEIGHT = {"toilet": 0.78, "bathtub": 0.55}
-PERSON_BOX = 0.5
-PERSON_HEIGHT = 1.75
+REACH_SHARE = 0.99
 MODEL_FIXTURES = ("TOILET", "BATHTUB")
 BOX_FIXTURES = ("KITCHEN", "SINK")
 PEOPLE = (("LIVING_ROOM", "a", "happy"), (BEDROOMS, "b", "sad"))
@@ -212,6 +212,7 @@ def raster(plan):
             "windows": windows, "railing": railing, "fixtures": fixtures}
 
 
+@functools.cache
 def glb_bounds(path):
     """The (min, max) corners in meters of a .glb's meshes, with every node's move, turn and scale applied."""
     data = pathlib.Path(path).read_bytes()
@@ -404,8 +405,8 @@ def furnish(grid):
                 continue
             free = room["mask"] & ~taken & ~keep
             spots = _spots(kind, how, room["mask"], free, wall, made, grid["doors"], taken & room["mask"]) or _fallback(kind, how, room["mask"], free, wall, made, grid["doors"])
-            before = _door_groups(room["mask"], taken, keep)
-            r, side = next((s for s in spots if _door_groups(room["mask"], taken | _fill(shape, [s[0]]), keep) <= before), (None, None))
+            cut = _cut_off(grid, taken)
+            r, side = next((s for s in spots if not (_cut_off(grid, taken | _fill(shape, [s[0]])) & ~cut).any()), (None, None))
             if r is None:
                 continue
             taken |= _fill(shape, [r])
@@ -428,17 +429,25 @@ def furnish(grid):
     return furniture, decor, keep
 
 
-def _door_groups(room, taken, keep):
-    """How many separate pieces the room's open floor, Belfy-wide, splits its doors' clear boxes into: a new piece must not raise it."""
-    open_ = room & ~taken
+def _reach(free, seeds):
+    reached = seeds & free
+    while True:
+        grown = reached.copy()
+        grown[1:] |= reached[:-1]
+        grown[:-1] |= reached[1:]
+        grown[:, 1:] |= reached[:, :-1]
+        grown[:, :-1] |= reached[:, 1:]
+        grown &= free
+        if (grown == reached).all():
+            return reached
+        reached = grown
+
+
+def _cut_off(grid, taken):
+    """The home's open floor, Belfy-wide, that she can't get to from the front door: a new piece or person must not add to it."""
+    open_ = grid["walk"] & ~taken
     clear = open_ & ~_grow(~open_, _cells(E.RADIUS))
-    left = keep & clear
-    n = 0
-    while left.any():
-        i, j = np.argwhere(left)[0]
-        left &= ~homes._flood(clear, i, j)
-        n += 1
-    return n
+    return clear & ~_reach(clear, door_keepout([d for d in grid["doors"] if d["entrance"]] or grid["doors"], grid["shape"]))
 
 
 def _host(kind, made):
@@ -595,14 +604,26 @@ def _distance(blocked, cap):
     return d
 
 
+def _cover(rect):
+    """The grid cells under a rect in meters, rounded outward."""
+    return tuple(slice(math.floor(rect[k] / STEP), math.ceil(rect[k + 2] / STEP)) for k in (0, 1))
+
+
+def person_box(p):
+    """The floor rect and height of a person's pose model, turned the way they face, as Godot shows them."""
+    lo, hi = glb_bounds(GODOT / "models" / f"person{'_b' if p['look'] == 'b' else ''}_{p['mood']}.glb")
+    c, s = math.cos(p["turn"]), math.sin(p["turn"])
+    xs, ys = zip(*[(x * c + z * s, x * s - z * c) for x in (lo[0], hi[0]) for z in (lo[2], hi[2])])
+    return [round(float(v), 3) for v in (p["at"][0] + min(xs), p["at"][1] + min(ys), p["at"][0] + max(xs), p["at"][1] + max(ys))], round(float(hi[1] - lo[1]), 3)
+
+
 def place_people(grid, furniture, decor, nest):
-    """One person per room the PEOPLE table names: the open spot farthest from walls and furniture, clear of Belfy's nest, facing the middle of the room's furniture."""
+    """One person per room the PEOPLE table names: where their turned pose stands farthest from walls and furniture, clear of Belfy's nest, facing the middle of the room's furniture, cutting no floor off."""
     blocked = ~grid["walk"] | _fill(grid["shape"], [p["cells"] for p in furniture] + [d["cells"] for d in decor if d["type"] in LOOSE_DECOR])
     room_of = {}
     for k, r in enumerate(grid["rooms"]):
         room_of.setdefault(r["type"], []).append(k)
     dist = _distance(blocked, 2.0)
-    keep = door_keepout(grid["doors"], grid["shape"])
     people, used = [], set()
     for want, look, mood in PEOPLE:
         ks = [k for t in ((want,) if isinstance(want, str) else want) for k in room_of.get(t, []) if k not in used]
@@ -613,17 +634,21 @@ def place_people(grid, furniture, decor, nest):
         room = grid["rooms"][k]["mask"]
         cells = np.argwhere(room)
         at = (cells + 0.5) * STEP
-        score = np.where(np.hypot(*(at - nest).T) >= BELFY_GAP, dist[room], -1)
-        before = _door_groups(room, blocked, keep)
-        n = _cells(PERSON_BOX / 2)
-        best = next((cells[i] for i in np.argsort(-score, kind="stable")
-                     if _door_groups(room, blocked | _fill(grid["shape"], [[*(cells[i] - n), *(cells[i] + n + 1)]]), keep) <= before), cells[int(np.argmax(score))])
-        spot = (best + 0.5) * STEP
         mine = [_centre(p["cells"]) for p in furniture if p["room"] == k and not p.get("mounted")]
         centre = np.mean(mine, axis=0) if mine else cells.mean(0) * STEP
-        turn = math.atan2(centre[0] - spot[0], -(centre[1] - spot[1])) if np.linalg.norm(centre - spot) > 0.3 else 0.0
-        people.append({"room": k, "look": look, "mood": mood, "pose": "stand", "at": [round(float(v), 3) for v in spot],
-                       "turn": round(turn, 3), "clear": round(float(dist[tuple(best)]), 3)})
+        cut = _cut_off(grid, blocked)
+        options = []
+        for spot in at[(np.hypot(*(at - nest).T) >= BELFY_GAP) & (np.hypot(*(at - centre).T) > 0.3)]:
+            turn = math.atan2(centre[0] - spot[0], -(centre[1] - spot[1]))
+            person = {"room": k, "look": look, "mood": mood, "pose": "stand", "at": [round(float(v), 3) for v in spot], "turn": round(turn, 3)}
+            person["clear"] = round(float(dist[_cover(person_box(person)[0])].min()), 3)
+            options.append(person)
+        for person in sorted(options, key=lambda p: -p["clear"]):
+            box = np.zeros(grid["shape"], bool)
+            box[_cover(person_box(person)[0])] = True
+            if person["clear"] >= PERSON_CLEAR and not (_cut_off(grid, blocked | box) & ~cut).any():
+                people.append(person)
+                break
     return people
 
 
@@ -674,8 +699,7 @@ def build(plan_path):
     home = python_home(grid, furniture, decor, int(plan["site"]))
     home["nest"] = pick_nest(grid, home, keep)
     people = place_people(grid, furniture, decor, np.array(home["nest"]))
-    home["furniture"] += [{"type": "person", "rect": [round(v + s * PERSON_BOX / 2, 3) for s, v in zip((-1, -1, 1, 1), p["at"] * 2)], "wall": "S", "level": 0,
-                           "height": PERSON_HEIGHT} for p in people]
+    home["furniture"] += [{"type": "person", "rect": rect, "wall": "S", "level": 0, "height": height} for rect, height in map(person_box, people)]
     home["start"] = starts(home, 1)[0]
     shell = grid["shell"] & ~np.any([w["mask"] for w in grid["windows"]] or [np.zeros(grid["shape"], bool)], axis=0)
     walls = [[*_m(r), RAILING] for r in _rects(shell & grid["railing"])] + [[*_m(r), CEILING] for r in _rects(shell & ~grid["railing"])]
@@ -710,18 +734,18 @@ def checks(house, home, grid):
     placed, plan = [p["type"] for p in near if not p.get("plan")], [p["type"] for p in near if p.get("plan")]
     rows.append((f"{DOOR_CLEAR} m clear in front of every door", f"{len(placed)} placed pieces in a door's clear box {placed}; the plan's own fixtures there, left where the plan has them: {plan}", not placed))
     feet = [p for p in house["people"] if p["clear"] < PERSON_CLEAR]
-    rows.append(("people stand clear of walls and furniture", f"closest {min((p['clear'] for p in house['people']), default=0):.2f} m, need {PERSON_CLEAR}", bool(house["people"]) and not feet))
+    rows.append(("people stand clear of walls and furniture", f"closest gap round a pose {min((p['clear'] for p in house['people']), default=0):.2f} m, need {PERSON_CLEAR}", bool(house["people"]) and not feet))
     free = E.free_grid(homes.boxes(home), tuple(home["size"]))
     axes = E._axes(tuple(home["size"]))
-    i, j = (int(np.argmin(np.abs(a - c))) for a, c in zip(axes, home["nest"]))
-    reached = homes._flood(free, i, j) if free[i, j] else np.zeros_like(free)
     gx, gy = np.meshgrid(*axes, indexing="ij")
-    lost = []
+    reached = homes._flood(free, *np.unravel_index(np.argmin(np.where(free, np.hypot(gx - home["nest"][0], gy - home["nest"][1]), np.inf)), free.shape))
+    ci, cj = np.clip((gx / STEP).astype(int), 0, grid["shape"][0] - 1), np.clip((gy / STEP).astype(int), 0, grid["shape"][1] - 1)
+    shares = {}
     for k, room in enumerate(grid["rooms"]):
-        ci, cj = np.clip((gx / STEP).astype(int), 0, room["mask"].shape[0] - 1), np.clip((gy / STEP).astype(int), 0, room["mask"].shape[1] - 1)
-        if not (reached & room["mask"][ci, cj]).any():
-            lost.append(f"{k}:{room['type']}")
-    rows.append((f"every room reachable by Belfy at {homes.HOLD_HEIGHT} m", f"{len(grid['rooms']) - len(lost)}/{len(grid['rooms'])} rooms reached from the nest, missing {lost}", not lost))
+        inside = free & room["mask"][ci, cj]
+        shares[f"{k}:{room['type']}"] = (reached & inside).sum() / max(inside.sum(), 1)
+    low = {k: f"{v:.1%}" for k, v in shares.items() if v < REACH_SHARE}
+    rows.append((f"Belfy reaches {REACH_SHARE:.0%} of every room's open floor at {homes.HOLD_HEIGHT} m", f"lowest {min(shares.values()):.1%}, under the bar {low}", not low))
     try:
         env = E.BlankRoomEnv(held_out=True, senses="v2", homes=[{"seed": home["seed"], "size": home["size"], "boxes": homes.boxes(home).tolist(), "nest": home["nest"]}])
         env.reset(seed=home["seed"])

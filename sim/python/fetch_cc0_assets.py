@@ -14,7 +14,9 @@ GODOT = pathlib.Path(__file__).resolve().parents[1] / "godot"
 MODELS_OUT = GODOT / "models" / "cc0"
 TEXTURES_OUT = GODOT / "assets"
 API = "https://api.polyhaven.com/files/"
+SCHEME = "https"
 HOSTS = ("api.polyhaven.com", "dl.polyhaven.org")
+MAX_BYTES = 64 << 20
 MODELS = ("sofa_02", "GothicBed_01", "CoffeeTable_01", "desk_lamp_arm_01", "potted_plant_02", "Shelf_01", "side_table_01",
           "ArmChair_01", "painted_wooden_chair_01", "wooden_table_02", "small_wooden_table_01", "Television_01",
           "wooden_display_shelves_01", "book_encyclopedia_set_01",
@@ -25,12 +27,28 @@ MIME = {".jpg": "image/jpeg", ".png": "image/png"}
 CREDITS = "All files here are CC0 from Poly Haven (https://polyhaven.com/license), no credit needed. Pages: " + ", ".join(f"https://polyhaven.com/a/{m}" for m in MODELS + TEXTURES)
 
 
-def _get(url):
+def _check(url):
     parts = urllib.parse.urlparse(url)
-    if parts.scheme != "https" or parts.hostname not in HOSTS:
-        raise ValueError(f"only https from {' or '.join(HOSTS)}, not {url}")
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "belfy-sim"}), timeout=60) as f:
-        return f.read()
+    if parts.scheme != SCHEME or parts.hostname not in HOSTS:
+        raise ValueError(f"only {SCHEME} from {' or '.join(HOSTS)}, not {url}")
+
+
+class _CheckEveryHop(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _check(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_CheckEveryHop)
+
+
+def _get(url):
+    _check(url)
+    with _OPENER.open(urllib.request.Request(url, headers={"User-Agent": "belfy-sim"}), timeout=60) as f:
+        data = f.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError(f"{url} sent more than {MAX_BYTES} bytes, the cap for one file")
+    return data
 
 
 def _inside(folder, rel):
