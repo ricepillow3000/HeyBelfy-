@@ -85,7 +85,11 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .note-tabs{display:flex;align-items:flex-end;padding:.75rem .75rem 0}
 .note-tab{position:relative;margin:0 0 0 -1px;padding:.5rem 1.25rem;border:2px solid;border-color:var(--white) var(--edge) transparent var(--white);border-bottom:0;background:var(--icy);color:var(--deep);font:inherit;font-size:1.25rem;font-weight:600;cursor:pointer}
 .note-tab[aria-selected="true"]{z-index:1;margin:0 -3px -2px -3px;padding:.75rem 1.5rem calc(.5rem + 2px);color:var(--ink)}
-[role="tabpanel"]{margin:0 .75rem .75rem;border:2px solid;border-color:var(--white) var(--edge) var(--edge) var(--white);background:var(--icy)}
+.note-pages{display:grid}
+.note-pages>[role="tabpanel"]{grid-area:1/1}
+[role="tabpanel"][hidden]{visibility:hidden}
+.note-pages .letter{flex:1}
+[role="tabpanel"]{display:flex;flex-direction:column;margin:0 .75rem .75rem;border:2px solid;border-color:var(--white) var(--edge) var(--edge) var(--white);background:var(--icy)}
 .note-tab:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
 dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw - 2rem);max-height:calc(100svh - 2rem);overflow:auto}
 .photo::backdrop{background:rgba(20,28,51,.35)}
