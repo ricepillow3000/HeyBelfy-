@@ -6,6 +6,8 @@ UNKNOWN, OPEN, WALL = 0, 1, 2
 WINDOW = 10
 BIG = 0.3
 NEAR = 20
+HALF = 2.0
+MARGIN = 1.0
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
@@ -18,20 +20,37 @@ def shift_pairs(n, di, dj):
 
 
 class FeelerMap:
-    def __init__(self, room, lead=0.0):
+    def __init__(self, center, lead=0.0):
         self.lead = lead
-        self.n = tuple(np.ceil(np.asarray(room, float) / CELL).astype(int))
+        self.origin = np.asarray(center, float) - HALF
+        self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
 
+    def _index(self, p):
+        return np.floor((np.asarray(p, float) - self.origin) / CELL).astype(int)
+
     def cell(self, p):
-        return tuple(np.clip((np.asarray(p, float) / CELL).astype(int), 0, np.array(self.n) - 1))
+        return tuple(np.clip(self._index(p), 0, np.array(self.n) - 1))
+
+    def _grow(self, lo, hi):
+        low, high = self._index(lo - MARGIN), self._index(hi + MARGIN) - np.array(self.n) + 1
+        if (low >= 0).all() and (high <= 0).all():
+            return
+        add_low = np.where(low < 0, -self._index(lo - 2 * MARGIN), 0).clip(0)
+        add_high = np.where(high > 0, self._index(hi + 2 * MARGIN) - np.array(self.n) + 1, 0).clip(0)
+        self.grid = np.pad(self.grid, list(zip(add_low, add_high)))
+        self.origin = self.origin - add_low * CELL
+        self.n = self.grid.shape
 
     def see(self, pos, heading, dists, max_range=E.FEELER_RANGE):
-        for a, d in zip(heading + np.arange(len(dists)) * (2 * np.pi / len(dists)), dists):
+        angles = heading + np.arange(len(dists)) * (2 * np.pi / len(dists))
+        ends = pos + (np.asarray(dists)[:, None] + CELL) * np.stack([np.cos(angles), np.sin(angles)], 1)
+        self._grow(np.minimum(ends.min(0), pos), np.maximum(ends.max(0), pos))
+        for a, d in zip(angles, dists):
             u = np.array([np.cos(a), np.sin(a)])
             pts = pos + np.arange(0.0, d, CELL / 2)[:, None] * u
-            i, j = np.clip((pts / CELL).astype(int), 0, np.array(self.n) - 1).T
+            i, j = np.clip(self._index(pts), 0, np.array(self.n) - 1).T
             self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
             if d < max_range - 1e-6:
                 self.grid[self.cell(pos + (d + CELL / 2) * u)] = WALL
@@ -105,7 +124,7 @@ class FeelerMap:
             if d[nxt] >= d[path[-1]]:
                 break
             path.append(nxt)
-        points = [(np.array(c) + 0.5) * CELL for c in path]
+        points = [self.origin + (np.array(c) + 0.5) * CELL for c in path]
         if goal is not None and d[path[-1]] == 0:
             points[-1] = goal
         self.stop = points[0]
