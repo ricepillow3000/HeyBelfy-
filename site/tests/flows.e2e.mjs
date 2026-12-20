@@ -2022,7 +2022,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(`${tag} asked only our own files and nothing was blocked`, seen.every((u) => u.startsWith(base) || /^(?:blob|data):/.test(u)) && g.violations.length === 0, JSON.stringify(seen.filter((u) => !u.startsWith(base) && !/^(?:blob|data):/.test(u)).concat(g.violations)));
     await page.locator('main a.glossy').click();
     await page.waitForURL(base);
-    check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('seal companion'));
+    check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('floating companion'));
   }
   await page.goto(base);
   await settled(page);
