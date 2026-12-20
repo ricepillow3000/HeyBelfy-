@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 
 const dir = new URL('../img/', import.meta.url);
-const files = ['belfy-pixel.svg', 'room-bed.svg', 'room-desk.svg', 'room-shelf.svg', 'room-door.svg'];
+const files = ['favicon.svg', 'belfy-pixel.svg', 'room-bed.svg', 'room-desk.svg', 'room-shelf.svg', 'room-door.svg'];
 const palette = ['120c9e', '23207a', '6086f2', '4956d7', '87a0ff', 'cfe2fa', 'ff9db8', '141c33', 'ffffff'];
 
 for (const name of files) {
@@ -26,3 +26,12 @@ for (const name of files) {
     assert.match(svg, /viewBox="0 0 \d+ \d+"/, 'needs a viewBox');
   });
 }
+
+test('the tab icon is pixel Belfy on a 16 grid, so it stays sharp at 16 and 32px, on every page', () => {
+  const svg = readFileSync(new URL('favicon.svg', dir), 'utf8');
+  assert.match(svg, /viewBox="0 0 16 16"/);
+  for (const part of ['#141C33', '#FFFFFF', '#FF9DB8', '#CFE2FA']) assert.ok(svg.includes(`fill="${part}"`), `${part} outline, body, cheeks and belly`);
+  for (const page of ['index.html', 'privacy.html', 'terms.html']) {
+    assert.match(readFileSync(new URL(`../${page}`, dir), 'utf8'), /<link rel="icon" href="img\/favicon\.svg" type="image\/svg\+xml">/, page);
+  }
+});

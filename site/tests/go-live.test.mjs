@@ -39,3 +39,18 @@ test('the page has a favicon and social preview tags pointing at real files', ()
   const files = [html.match(/<link rel="icon"[^>]*href="([^"]+)"/)?.[1], html.match(/og:image" content="https:\/\/heybelfy\.com\/([^"]+)"/)?.[1]];
   for (const f of files) assert.ok(f && existsSync(new URL(`../${f}`, import.meta.url)), `${f} must exist in site/`);
 });
+
+test('a shared link shows a big 1200x630 card, not a small square photo', async () => {
+  const html = read('index.html');
+  const { decodePng } = await import('./png.mjs');
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.match(html, /<meta property="og:image:width" content="1200">/);
+  assert.match(html, /<meta property="og:image:height" content="630">/);
+  assert.match(html, /<meta property="og:image:alt" content="[^"]+">/);
+  const file = new URL(`../${html.match(/og:image" content="https:\/\/heybelfy\.com\/([^"]+\.png)"/)?.[1]}`, import.meta.url);
+  assert.ok(existsSync(file), 'og:image is a png in site/');
+  const png = readFileSync(file);
+  assert.ok(png.length < 150 * 1024, `${png.length} bytes is over 150 KB`);
+  const { w, h } = decodePng(png);
+  assert.deepEqual([w, h], [1200, 630]);
+});
