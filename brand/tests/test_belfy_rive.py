@@ -15,7 +15,7 @@ def _animation(name):
 def test_rive_belfy_uses_only_the_logo_colors():
     colors = {c[2:].upper() for c in re.findall(r'colorValue="([0-9A-Fa-f]{8})"', SCENE)}
     extra = sorted(c for c in colors if f"#{c}" not in LOGO)
-    assert extra == ["9DD8FF", "9DFCE7"], f"Rive Belfy uses colors the logo doesn't have: {extra}. Pick the logo's own color. The only ones let through are the old bounce light and mint shine the logo dropped, until the riv is rebuilt without them; then empty this list."
+    assert extra == [], f"Rive Belfy uses colors the logo doesn't have: {extra}. Pick the logo's own color."
 
 
 def test_rive_belfy_has_every_mood():

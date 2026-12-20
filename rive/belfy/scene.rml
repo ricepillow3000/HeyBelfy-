@@ -117,36 +117,6 @@
             </Node>
 
             <!-- the bubble -->
-            <Shape x="100" y="100" name="Rim">
-                <Ellipse originX="0.5" originY="0.5" width="197.2" height="197.2" name="Path"/>
-                <Stroke thickness="1.6" name="Stroke">
-                    <LinearGradient startX="-98.6" startY="-98.6" endX="-98.6" endY="98.6" name="Gradient">
-                        <GradientStop colorValue="BFFFFFFF" position="0"/>
-                        <GradientStop colorValue="00FFFFFF" position="0.35"/>
-                        <GradientStop colorValue="00FFFFFF" position="0.8"/>
-                        <GradientStop colorValue="40FFFFFF" position="1"/>
-                    </LinearGradient>
-                </Stroke>
-            </Shape>
-            <Shape x="100" y="22" name="Gloss">
-                <Ellipse originX="0.5" originY="0.5" width="180" height="116" name="Path"/>
-                <Fill fillRule="clockwise" name="Fill">
-                    <LinearGradient startX="-90" startY="-58" endX="-90" endY="58" name="Gradient">
-                        <GradientStop colorValue="80FFFFFF" position="0"/>
-                        <GradientStop colorValue="14FFFFFF" position="0.45"/>
-                        <GradientStop colorValue="00FFFFFF" position="1"/>
-                    </LinearGradient>
-                </Fill>
-            </Shape>
-            <Shape x="100" y="100" name="Bounce">
-                <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
-                <Fill name="Fill">
-                    <RadialGradient startX="50" startY="100" endX="140" endY="100" name="Gradient">
-                        <GradientStop colorValue="599DD8FF" position="0"/>
-                        <GradientStop colorValue="009DD8FF" position="1"/>
-                    </RadialGradient>
-                </Fill>
-            </Shape>
             <Shape x="100" y="100" name="Vignette">
                 <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
                 <Fill name="Fill">
@@ -165,18 +135,6 @@
                     </RadialGradient>
                 </Fill>
             </Shape>
-            <!-- the two stretched radial glows: round gradient in a squashed node -->
-            <Node x="37.34" y="46.77" scaleY="0.4997" name="MintSquash">
-                <Shape x="62.66" y="106.6" name="Mint">
-                    <Rectangle originX="0.5" originY="0.5" width="200" height="400.3" name="Path"/>
-                    <Fill name="Fill">
-                        <RadialGradient startX="-62.66" startY="-106.6" endX="235.26" endY="-106.6" name="Gradient">
-                            <GradientStop colorValue="6F9DFCE7" position="0"/>
-                            <GradientStop colorValue="009DFCE7" position="1"/>
-                        </RadialGradient>
-                    </Fill>
-                </Shape>
-            </Node>
             <Node x="107.63" y="152.25" scaleY="0.58204" name="LavenderSquash">
                 <Shape x="-7.63" y="-89.77" name="Lavender">
                     <Rectangle originX="0.5" originY="0.5" width="200" height="343.6" name="Path"/>
