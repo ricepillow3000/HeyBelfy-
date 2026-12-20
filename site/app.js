@@ -387,7 +387,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .privacy, .nokia, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .nokia, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -745,12 +745,17 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         const turn = belfy.artboard.node('Face').rotation;
         const aim = [0, 0];
         const gaze = [0, 0];
-        addEventListener('pointermove', (e) => {
+        const look = (x, y) => {
           const box = bubble.getBoundingClientRect();
-          const sx = Math.tanh((e.clientX - box.left - box.width * 0.37) / 250) * 4;
-          const sy = Math.tanh((e.clientY - box.top - box.height * 0.65) / 250) * 3;
+          const sx = Math.tanh((x - box.left - box.width * 0.37) / 250) * 4;
+          const sy = Math.tanh((y - box.top - box.height * 0.65) / 250) * 3;
           aim[0] = sx * Math.cos(turn) + sy * Math.sin(turn);
           aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
+        };
+        const field = document.querySelector('#email').getBoundingClientRect();
+        look(field.left + field.width / 2, field.top + field.height / 2);
+        addEventListener('pointermove', (e) => {
+          look(e.clientX, e.clientY);
           wake();
         });
         belfy.on(rive.EventType.Advance, (e) => {

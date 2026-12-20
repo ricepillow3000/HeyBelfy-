@@ -700,7 +700,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.goto(base);
   await settled(page);
   let seen = 0;
-  for (const sel of ['.hero button[type=submit]', '.hero .see-alarm', '.nav-join', '.start', '.join-now', '.ring-btn', '.glossy.song']) {
+  for (const sel of ['.hero button[type=submit]', '.nav-join', '.start', '.join-now', '.ring-btn', '.glossy.song']) {
     const pill = page.locator(sel).first();
     const box = await pill.boundingBox();
     if (!box) continue;
@@ -728,12 +728,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       return low;
     }, [[...shot], text]);
     const tap = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; return [-1.5, r.height + 1.5].map((dy) => { const hit = document.elementFromPoint(x, r.top + dy); return !!hit && el.contains(hit); }); });
-    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, (w < 768 && /submit|see-alarm/.test(sel) ? tall === 44 && tap[0] : tall === 40 && tap.every(Boolean)), `${tall}px, hits ${tap}`);
+    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, (w < 768 && /submit/.test(sel) ? tall === 44 && tap[0] : tall === 40 && tap.every(Boolean)), `${tall}px, hits ${tap}`);
     const outside = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; return [[cx, r.top - 4], [cx, r.bottom + 4], [r.right + 4, cy], [r.left - 4, cy]].map(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); }); });
     check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
-  check(`${w} the pill check saw the pills`, seen === (w < 768 ? 6 : 7), `${seen}`);
+  check(`${w} the pill check saw the pills`, seen === (w < 768 ? 5 : 6), `${seen}`);
   await context.close();
 }
 
@@ -768,13 +768,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const shine = getComputedStyle(el.querySelector('.pill-shine'));
       return { height: cs.height, radius: cs.borderTopLeftRadius, padding: cs.padding, display: cs.display, justify: cs.justifyContent, size: cs.fontSize, weight: cs.fontWeight, spacing: cs.letterSpacing, color: cs.color, textShadow: cs.textShadow, shadow: cs.boxShadow, deco: cs.textDecorationLine, position: cs.position, bg: cs.backgroundImage, border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor], family: cs.fontFamily, hover: null, width: el.getBoundingClientRect().width, textW: (() => { const r = document.createRange(); r.selectNodeContents(el.lastChild); return r.getBoundingClientRect().width; })(), beforeBlend: before.mixBlendMode, beforeShadow: before.boxShadow, beforeRadius: before.borderTopLeftRadius, beforePE: before.pointerEvents, afterBlend: after.mixBlendMode, afterShadow: after.boxShadow, afterRadius: after.borderTopLeftRadius, shine: [shine.top, shine.left, shine.right, shine.height, shine.backgroundImage] };
     };
-    return { join: read('.hero button[type=submit]'), alarm: read('.hero .see-alarm'), nav: read('.nav-join'), task: read('.join-now'), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
+    return { join: read('.hero button[type=submit]'), start: read('.start'), nav: read('.nav-join'), task: read('.join-now'), link: (() => { const el = document.querySelector('.hero .see-alarm'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, shadow: cs.boxShadow, deco: cs.textDecorationLine, color: cs.color, height: el.getBoundingClientRect().height }; })(), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
   });
   const near = (a, b) => Math.abs(a - b) < 0.02;
   const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
-  for (const [name, p] of [['join', got.join], ['alarm', got.alarm], ['nav join', got.nav], ['taskbar join', got.task]].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
+  for (const [name, p] of [['join', got.join], ['start', got.start], ['nav join', got.nav], ['taskbar join', got.task]].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
     const tag = `${w} ${name} pill`;
-    const high = w < 768 && (name === 'join' || name === 'alarm') ? '44px' : '40px';
+    const high = w < 768 && name === 'join' ? '44px' : '40px';
     check(`${tag} is 40px tall (44px for the phone hero buttons), a 999px capsule, padding 0 20 1 16, flex centred`, p.height === high && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
     check(`${tag} text is 18px, weight 500, tracking -0.54px, black, no underline`, p.size === '18px' && p.weight === '500' && p.spacing === '-0.54px' && p.color === 'rgb(0, 0, 0)' && p.deco === 'none', JSON.stringify([p.size, p.weight, p.spacing, p.color, p.deco]));
     check(`${tag} has the white text shadow and the 0 10 24 lift`, /rgba\(255, 255, 255, 0\.8\) 0px 2px 2px/.test(p.textShadow) && /rgba\(0, 0, 0, 0\.12\d*\) 0px 10px 24px/.test(p.shadow), `${p.textShadow} | ${p.shadow}`);
@@ -786,13 +786,14 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const blue = ['rgb(237, 244, 255) 0%', 'rgb(214, 231, 255) 18%', 'rgb(162, 199, 255) 50%', 'rgb(153, 203, 248) 80%', 'rgb(162, 210, 247) 100%'];
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
   for (const [name, p] of [['join', got.join], ['nav join', got.nav], ['taskbar join', got.task]]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
-  check(`${w} alarm pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.alarm.bg.includes(s)) && got.alarm.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.alarm.bg} ${got.alarm.border}`);
+  check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
+  check(`${w} see the alarm is a quiet underlined ink link next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(20, 28, 51)' && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
   const a = await page.locator('.hero button[type=submit]').boundingBox();
   const b = await page.locator('.hero .see-alarm').boundingBox();
   const side = Math.abs(a.y - b.y) < 1;
   const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
-  check(`${w} the two hero pills sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
+  check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
   const move = async (sel) => {
     const el = page.locator(sel);
     await el.scrollIntoViewIfNeeded();
@@ -806,8 +807,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.mouse.up();
     return dim;
   };
-  const dim = await move('.hero .see-alarm');
-  if (dim !== null) check(`${w} hover dims the alarm pill to .8`, dim === '0.8', dim);
+  const dim = await move('.start');
+  if (dim !== null) check(`${w} hover dims a pill to .8`, dim === '0.8', dim);
   await context.close();
 }
 
@@ -825,7 +826,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
     const [hill, phone] = [box('.hero .mountain'), box('.hero .nokia')];
     const email = box('#email');
     const [join, see] = ['.hero button[type=submit]', '.hero .see-alarm'].map(box);
-    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['hum', [box('.hero .belfy-hum')]], ['matterhorn', [hill]], ['nokia', [phone]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['privacy', [box('.hero .privacy')]],
+    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['hum', [box('.hero .belfy-hum')]], ['matterhorn', [hill]], ['nokia', [phone]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
       ...[...document.querySelectorAll('.hero .toy, .hero .px-seal')].filter((e) => e.offsetWidth).map((e) => [e.className.baseVal ?? e.className, [e.getBoundingClientRect()]])];
     const hits = [];
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -856,7 +857,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} both sprites hug Belfy with a gap of 24px to 64px`, [g.gapL, g.gapR].every((d) => d >= 24 && d <= 64), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
   check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
   check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
-  check(`${tag} the pills are 40px tall`, g.pills[0] === 40 && g.pills[1] === 40, JSON.stringify(g.pills.slice(0, 2)));
+  check(`${tag} the join pill is 40px tall and the see the alarm link is a 44px tap or taller`, g.pills[0] === 40 && g.pills[1] >= 44, JSON.stringify(g.pills.slice(0, 2)));
   check(`${tag} HB-337: no label floats beside the time capsule, and a screen reader still hears what it does`, g.hint[0] === 0 && /time capsule/i.test(g.hint[1]), JSON.stringify(g.hint));
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
@@ -908,7 +909,7 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
 
 const overlaps = (page) => page.evaluate(() => {
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia']
+  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .made-by', '.psst', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia']
     .filter((q) => document.querySelector(q).offsetWidth).map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
   const parts = [...solid, ...['.hero h1', '.hero .lede'].flatMap((q) => lines(q).map((r) => [q, r]))];
   const shown = [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => e.offsetWidth).map((e) => [e.dataset.video, e.getBoundingClientRect()]);
@@ -1776,7 +1777,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.waitForFunction(() => document.querySelector('.win-logo.rive-on'), null, { timeout: 30000 });
   await settled(page);
   const cap = w < 600 ? 28 : 40;
-  const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
+  const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); for (const a of b.getAnimations()) if (a.animationName === 'bob') { a.pause(); a.currentTime = 0; } const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
   const [cx, cy] = await centre(page, '.win-logo');
   const box = await page.locator('.win-logo').boundingBox();
   const rest = (await read()).shift;
@@ -1799,7 +1800,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.mouse.up();
   const swallowed = await page.evaluate(() => document.querySelector('.win-logo').classList.contains('poked'));
   check(`${tag} a drag does not count as a click, no poke afterwards`, !swallowed);
-  await page.waitForFunction(() => { const b = document.querySelector('.win-logo'); return b.getAnimations().every((a) => a.playState === 'finished'); });
+  await page.waitForFunction(() => { const b = document.querySelector('.win-logo'); return b.getAnimations().every((a) => a.playState === 'finished' || a.animationName === 'bob'); });
   const back = await read();
   check(`${tag} after release she is back where she started`, Math.hypot(back.shift[0] - rest[0], back.shift[1] - rest[1]) < 0.5, JSON.stringify([back.shift, rest]));
   await context.close();

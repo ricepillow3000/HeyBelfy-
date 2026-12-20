@@ -61,6 +61,16 @@ test('at most three things loop on the whole page: Belfy, and one gentle bob for
   assert.doesNotMatch(css, /@keyframes (float|drift|bars|waves|ticker)\b/, 'the old loops are gone');
 });
 
+test('Belfy floats: her whole bubble rides the same slow bob as the pixel Belfy, a few px up and down, on top of her pull so a drag still moves her, with motion allowed only', () => {
+  const bubble = declared('.win-logo', motion);
+  assert.equal(bubble.animation, 'bob 4.8s ease-in-out infinite', 'the one bob loop, no new loop');
+  assert.equal(bubble['animation-composition'], 'add', 'the bob adds to the pull instead of replacing it');
+  assert.match(css, /@keyframes bob\{0%,100%\{translate:0 var\(--sink,0px\)\}50%\{translate:0 var\(--lift,-\.2rem\)\}\}/, 'the pixel Belfy keeps her 3px hop, each piece can set its own few px');
+  const laptop = declaredAt('.win-logo', 90);
+  assert.deepEqual([laptop['--lift'], laptop['--sink']], ['-.9px', '1.9px'], 'on a laptop she has 17px of air above and 18px below and needs 16px, so she floats 1px up and 2px down');
+  assert.equal(declared('.win-logo', still.replace(motion, '')).animation, undefined, 'still for anyone who asks for less motion');
+});
+
 test('motion only runs when the visitor allows it, and the one entrance is the stage, 0.45s ease-out', () => {
   const rest = still.replace(motion, '');
   assert.doesNotMatch(rest.replace(/animation:none/g, ''), /animation\s*:|animation-name/, 'nothing animates outside the no-preference block');
