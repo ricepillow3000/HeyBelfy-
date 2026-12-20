@@ -214,6 +214,34 @@ def test_no_blur_filter_anywhere():
     assert "feGaussianBlur" not in text and "<filter" not in text and "filter=" not in text, "no blur or glow: John asked for flat, crisp shapes"
 
 
+def test_every_gradient_is_used():
+    text = LOGO.read_text()
+    ids = [g.get("id") for tag in ("linearGradient", "radialGradient") for g in _all(tag)]
+    unused = [i for i in ids if f"url(#{i})" not in text]
+    assert not unused, f"these gradients are never painted, delete them: {unused}"
+
+
+def test_the_blue_disc_has_no_shine_layers():
+    root = _svg()
+    disc = next(g for g in root.iter(NS + "g") if g.get("clip-path"))
+    behind = list(disc)[:[c.get("class") for c in disc].index("peek")]
+    grads = {g.get("id"): g for tag in ("linearGradient", "radialGradient") for g in _all(tag)}
+    peri = _lab("#87A0FF")[0]
+    bad = []
+    for el in behind:
+        if el.get("stroke"):
+            bad.append(f"a rim line on {el.tag[len(NS):]}")
+        fill = el.get("fill", "")
+        if not fill.startswith("url(#"):
+            continue
+        for stop in grads[fill[5:-1]].iter(NS + "stop"):
+            c = stop.get("stop-color").upper()
+            r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+            if b < max(r, g) or _lab(c)[0] > peri:
+                bad.append(f"{c} in {el.get('fill')}")
+    assert not bad, f"the disc is plain blue, so no gloss, rim, mint or pale bounce light: {bad}"
+
+
 def test_nothing_is_drawn_that_cannot_be_seen():
     far = [p.get("d")[:30] for p in _all("path") if any(abs(float(n)) > 220 for n in re.findall(r"-?\d+\.?\d*", p.get("d", "")))]
     assert not far, f"these paths reach far outside the picture, so the circle clips them away and they paint nothing visible: {far}"
