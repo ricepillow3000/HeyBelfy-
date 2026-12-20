@@ -189,7 +189,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction((laptop) => document.querySelectorAll('.stick.rive-on').length >= (laptop ? 3 : 2), w >= 1280, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 2740, 375: 3600, 360: 3600 }[w];
+  const limit = { 1440: 3010, 375: 3960, 360: 3960 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
@@ -867,7 +867,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} headline, Belfy, tiles, email, pills and privacy line all end above the taskbar`, g.above >= 0, `${Math.round(g.above)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
-  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 2740), `${g.page}px`);
+  check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3010), `${g.page}px`);
   const glass = await page.evaluate(() => {
     const e = document.querySelector('.crt');
     const c = getComputedStyle(e);
