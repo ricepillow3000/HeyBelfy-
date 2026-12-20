@@ -138,6 +138,9 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .tile{display:flex;flex-direction:column;min-width:0;text-align:left;background:var(--white);border:2px solid var(--deep);border-radius:0;box-shadow:var(--lift);scroll-margin-top:1rem}
 .tile-body{--pad:var(--s5);display:flex;flex:1;flex-direction:column;gap:var(--s3);padding:var(--pad)}
 .tile-copy{display:grid;align-content:start;gap:var(--s2);text-align:center}
+.meet-sub{max-width:var(--measure);margin:0 auto;text-wrap:balance}
+.cue{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s2) var(--s3);max-width:45rem;margin:var(--lead) auto 0;font-weight:600;color:var(--deep);text-align:center;text-wrap:balance}
+.cue .bevel{margin:0}
 .place{position:relative;margin:auto calc(var(--pad) * -1) calc(var(--pad) * -1);--ax:var(--px,var(--bx));--ay:var(--py,var(--by))}
 .room{display:block;width:100%;height:auto;image-rendering:pixelated}
 .belfy-px{--fx:calc((var(--px, 0) - var(--bx)) * 3.125%);--fy:calc((var(--py, 0) - var(--by)) * 3.125%);position:absolute;left:calc(var(--bx) / 160 * 100%);top:calc(var(--by) / 96 * 100%);width:20%;aspect-ratio:1;translate:-50% -50%;padding:0;border:0;background:none;cursor:pointer}
