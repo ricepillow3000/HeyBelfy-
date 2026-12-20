@@ -12,7 +12,7 @@ test('the page is three sections in the join-first order: hero with the live Bel
   assert.equal((html.match(/<footer/g) || []).length, 1);
 });
 
-test('the hero shows the headline, one line, the email box with the pink join pill and the see the alarm pill, all before the cards', () => {
+test('the hero shows the headline, one line, the email box with the pink join pill and the see the alarm link, all before the cards', () => {
   const hero = by('hero');
   assert.doesNotMatch(hero, /eyebrow/);
   assert.equal(tags(hero, 'h1').length, 1);
@@ -23,7 +23,7 @@ test('the hero shows the headline, one line, the email box with the pink join pi
   assert.match(email, /name="email"/);
   assert.match(email, /\srequired(\s|>)/);
   assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(form, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
+  assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
   assert.doesNotMatch(hero, /pixel-note/, 'the download first story left the first screen, so the taskbar never half cuts it');
 });
 

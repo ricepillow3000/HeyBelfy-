@@ -13,7 +13,7 @@ test('a bento of four capability cards replaces the three step row: alarm wide, 
   assert.match(meet, /<h2 id="meet-title">she lives in your room<\/h2>/);
   assert.equal(tiles.length, 4);
   assert.deepEqual(tiles.map((t) => t.cls.filter((c) => c !== 'tile' && c !== 'reveal' && !c.startsWith('rv-'))), [['tile-alarm', 'tile-wide'], ['tile-study'], ['tile-cheer'], ['tile-checkin', 'tile-wide']]);
-  assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm pill and the bar link land here');
+  assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm link and the bar link land here');
   assert.doesNotMatch(html, /class="steps"|class="step\b|how-title/, 'the stock three step row is gone');
 });
 
