@@ -129,3 +129,14 @@ def test_the_planner_gives_the_same_answers_as_the_slow_one_on_a_real_map():
         src = np.zeros(m.n, bool)
         src[m.cell([9.0, 7.0])] = True
         same_answers(m, ok, src, rng)
+
+
+def test_one_look_fills_the_open_floor_between_her_rays_but_not_behind_a_box():
+    world, box = np.array([12.0, 12.0]), np.array([[8.0, 5.0, 8.5, 7.0]])
+    pos = np.array([6.0, 6.0])
+    m = mapper.FeelerMap(pos)
+    m.see(pos, 0.0, lidar(pos, 0.0, world, box, 36, 6.0) * 6.0, 6.0)
+    between = pos + 4.0 * np.array([np.cos(np.radians(-125)), np.sin(np.radians(-125))])
+    assert m.grid[m.cell(between)] == mapper.OPEN, "floor between two long rays is floor she has seen"
+    assert m.grid[m.cell([9.5, 6.0])] == mapper.UNKNOWN, "behind the box stays unknown"
+    assert m.grid[m.cell([8.02, 6.0])] == mapper.WALL
