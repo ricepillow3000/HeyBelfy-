@@ -59,7 +59,7 @@ test('the bevel is square, flat icy, ink Tahoma text and a 2px raised edge: whit
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#141C33', '--white': '#FFFFFF', '--edge': '#4956D7', '--icy': '#CFE2FA' };
+  const palette = { '--ink': '#141C33', '--white': '#F8F8FF', '--edge': '#4956D7', '--icy': '#CFE2FA' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
