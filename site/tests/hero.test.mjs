@@ -9,9 +9,9 @@ const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="cap
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('the first screen is action first: an upright sans headline, one value line, the email field, the pink join pill and see the alarm', () => {
-  assert.match(copy, /<h1 id="hero-title">a tiny seal companion who cheers you on<\/h1>/);
+  assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
   assert.match(copy, /<p class="lede">She hums back when you say hi, like a night light left on in the next room. She&#39;s not out yet, so join the list and you&#39;ll hear first\.<\/p>/);
-  assert.match(html, /<meta name="description" content="A tiny seal who hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
+  assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
@@ -122,4 +122,10 @@ test('the hero reserves the full height of its join message so nothing moves whe
 test('on a short screen the globe shrinks with the height so the join pills stay on the first screen, and the hum bubble follows it down by the same share', async () => {
   const { css } = await import('./source.mjs');
   assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 40rem\),19rem\)\}\n  \.belfy-hum\{translate:0 clamp\(1rem,calc\(\(100svh - 40rem\) \* \.27\),4\.5rem\)\}/);
+});
+
+test('the browser tab and share title say the same thing as the big top line', () => {
+  const h1 = copy.match(/<h1 id="hero-title">([^<]+)<\/h1>/)[1];
+  assert.equal(html.match(/<title>([^<]+)<\/title>/)[1], `HeyBelfy: ${h1}`);
+  assert.equal(html.match(/<meta property="og:title" content="([^"]+)">/)[1], `HeyBelfy: ${h1}`);
 });
