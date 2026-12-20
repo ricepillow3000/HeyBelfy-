@@ -271,7 +271,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .legal li{margin-bottom:var(--s2)}
 .legal .window-body>.button{margin-top:var(--s4)}
 .legal a,.legal code{overflow-wrap:anywhere}
-.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14)),radial-gradient(ellipse 55% 50% at 50% 42%,rgba(255,255,255,.01),rgba(255,255,255,0))}
+.crt{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(rgba(20,28,51,0) calc(100% - var(--bar)),rgba(20,28,51,.14))}
 .crt::after{content:"";position:absolute;inset:0;background:url(img/pillow-wide.svg) 0 0/100% 100%}
 @media (orientation:portrait){.crt::after{background-image:url(img/pillow-tall.svg)}}
 
