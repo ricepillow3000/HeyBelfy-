@@ -9,7 +9,7 @@ const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="cap
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('the first screen is action first: an upright sans headline, one value line, the email field, the pink join pill and see the alarm', () => {
-  assert.match(copy, /<h1 id="hero-title">not a chatbot, a floating seal companion<\/h1>/);
+  assert.match(copy, /<h1 id="hero-title">not a chatbot, a floating companion<\/h1>/);
   assert.match(copy, /<p class="lede">She hums back when you say hi, like a night light left on in the next room. She&#39;s not out yet, so join the list and you&#39;ll hear first\.<\/p>/);
   assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);

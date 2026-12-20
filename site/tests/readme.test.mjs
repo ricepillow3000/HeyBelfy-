@@ -6,7 +6,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 
 test('John decided she floats, so the big top line says so', () => {
-  assert.match(html, /<h1 id="hero-title">not a chatbot, a floating seal companion<\/h1>/);
+  assert.match(html, /<h1 id="hero-title">not a chatbot, a floating companion<\/h1>/);
 });
 
 test('the alarm teases kindly instead of shaming', () => {
