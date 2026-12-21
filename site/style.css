@@ -178,7 +178,6 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
 .founder span{display:grid;color:var(--deep)}
 .founder strong{color:var(--ink);font-weight:600}
-.song[aria-busy="true"]::after{content:"loading...";margin-left:.4em}
 .song-note{flex:1 0 100%;min-height:calc(2 * round(1.4em,1px));margin:0;font-size:.875rem;line-height:round(1.4em,1px)}
 @media (min-width:34rem){.song-note{min-height:round(1.4em,1px)}}
 .song-bar{flex:1 0 100%}
