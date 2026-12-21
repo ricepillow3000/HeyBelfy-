@@ -10,6 +10,7 @@
 //   * Reads 3 VL53L1X distance sensors and backs away from walls on its own.
 //   * Listens to the mic. A clap or a loud "Hey Belfy" starts a slow spin (search).
 //     The laptop finds a face on the stream and tells Belfy to stop and come closer.
+//   * Chirps back on a tiny piezo buzzer when she hears you, so you know she heard.
 //
 // Safety rules (always on, the laptop can't turn them off):
 //   * No message from the laptop for 1.5 s while it is steering: flaps stop.
@@ -34,6 +35,8 @@ const uint8_t TOF_ADDR[3] = {0x30, 0x31, 0x32};
 const int I2C_SDA = D4, I2C_SCL = D5;
 const int BATT_PIN = D2;  // optional 100k/100k divider from battery +
 const int MIC_CLK = 42, MIC_DATA = 41;
+const int BUZZER_PIN = D6;  // passive piezo, other leg to GND
+const int BUZZER_CH = 2;    // LEDC channel 2 runs on its own timer, apart from servos and camera
 
 // ---------- Tuning (change these on the bench) ----------
 // Servo trim: pulse width in microseconds for "flap straight out". 1500 is the middle.
@@ -81,6 +84,8 @@ bool battWired = false;
 float powerL = 0, powerR = 0;  // smoothed side power, -1 .. +1
 uint32_t escapeUntil = 0;
 int escapeTurn = 1;
+
+volatile bool chirpWanted = false;
 
 VL53L1X tof[3];
 I2SClass mic;
@@ -137,6 +142,22 @@ void flap(float left, float right, float phase) {
   }
 }
 
+// ---------- Chirp ("I heard you") ----------
+// A rising three-note chirp, played from loop() without stopping the flaps.
+const uint16_t CHIRP_HZ[] = {1800, 2400, 3200, 0};
+const uint16_t CHIRP_MS[] = {70, 70, 120, 0};
+int chirpStep = -1;
+uint32_t chirpNext = 0;
+
+void chirpUpdate(uint32_t now) {
+  if (chirpWanted && chirpStep < 0) { chirpWanted = false; chirpStep = 0; chirpNext = now; }
+  if (chirpStep < 0 || now < chirpNext) return;
+  ledcWriteTone(BUZZER_PIN, CHIRP_HZ[chirpStep]);
+  if (CHIRP_HZ[chirpStep] == 0) { chirpStep = -1; return; }
+  chirpNext = now + CHIRP_MS[chirpStep];
+  chirpStep++;
+}
+
 // ---------- Distance sensors ----------
 void tofBegin() {
   for (int i = 0; i < 3; i++) {
@@ -188,6 +209,7 @@ void micTask(void *) {
     if (rms > CLAP_MIN_RMS && rms > bg * CLAP_RATIO && now - lastClap > CLAP_GAP_MS) {
       lastClap = now;
       claps = claps + 1;
+      chirpWanted = true;
       if (readWish().mode == IDLE) setWish(SEARCH, 0, 0);
     } else {
       bg = bg * 0.98f + rms * 0.02f;  // slowly learn how loud the room is
@@ -238,7 +260,8 @@ esp_err_t cmdHandler(httpd_req_t *req) {
   float x = queryFloat(q, "x", 0);       // face offset or turn, -1 left .. +1 right
   float speed = queryFloat(q, "speed", 0.6f);
   String g(go);
-  if (g == "stop") setWish(IDLE, 0, 0);
+  if (g == "chirp") chirpWanted = true;
+  else if (g == "stop") setWish(IDLE, 0, 0);
   else if (g == "search") setWish(SEARCH, 0, 0);
   else if (g == "approach") setWish(APPROACH, speed, x);
   else if (g == "hold") setWish(APPROACH, 0, x);  // face found and close: just keep facing
@@ -277,7 +300,7 @@ esp_err_t indexHandler(httpd_req_t *req) {
       "<img id=v style='width:100%;max-width:640px'><pre id=s></pre>"
       "<p><button onclick=go('search')>search</button> <button onclick=go('forward')>forward</button> "
       "<button onclick=go('left')>left</button> <button onclick=go('right')>right</button> "
-      "<button onclick=go('back')>back</button> <button onclick=go('stop')>STOP</button></p>"
+      "<button onclick=go('back')>back</button> <button onclick=go('chirp')>chirp</button> <button onclick=go('stop')>STOP</button></p>"
       "<script>v.src='http://'+location.hostname+':81/stream';"
       "function go(g){fetch('/cmd?go='+g)}"
       "setInterval(()=>fetch('/status').then(r=>r.text()).then(t=>s.textContent=t),500)</script>";
@@ -371,6 +394,8 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   servosBegin();
+  ledcAttachChannel(BUZZER_PIN, 2000, 8, BUZZER_CH);
+  ledcWriteTone(BUZZER_PIN, 0);
   Wire.begin(I2C_SDA, I2C_SCL, 400000);
   tofBegin();
   bool camOk = cameraBegin();
@@ -406,6 +431,7 @@ void loop() {
   last = now;
 
   tofRead();
+  chirpUpdate(now);
   if (now - lastBatt > 500) { battRead(); lastBatt = now; }
 
   Wish w = readWish();

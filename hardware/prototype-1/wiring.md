@@ -16,7 +16,7 @@ Every pin below is checked against Seeed's pin page. The camera, mic and SD card
 | D10 | 9 | XSHUT, center ToF | Same |
 | D7 | 44 | XSHUT, right ToF | Same |
 | D2 | 3 | Battery check (optional) | Needs a pin that can read voltage |
-| D6 | 43 | Nothing | It chatters at boot, so a servo there would twitch |
+| D6 | 43 | Piezo buzzer (+ leg), other leg to GND | Chirps "I heard you". It may click once at boot, which is fine for a buzzer but would twitch a servo |
 | 3V3 | | VIN on all ToF sensors | They draw about 20 mA each |
 | GND | | Every ground | One shared ground |
 | BAT+ / BAT- pads (underside) | | LiPo, through the switch | The XIAO's own charger and power from here |

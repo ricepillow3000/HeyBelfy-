@@ -4,7 +4,7 @@ One 36" foil balloon with everything taped on the outside. It has to prove three
 
 1. Helium lift, trimmed so she drifts down slowly when she rests.
 2. She flaps around on her own and backs away from walls.
-3. A clap or a loud "Hey Belfy" makes her spin, find your face and come to you.
+3. A clap or a loud "Hey Belfy" makes her chirp back, spin, find your face and come to you.
 
 ## What's here
 
@@ -12,6 +12,7 @@ One 36" foil balloon with everything taped on the outside. It has to prove three
 |---|---|
 | [wiring.md](wiring.md) | Pin by pin wiring and power |
 | [parts-and-weight.md](parts-and-weight.md) | Lift test (do this first), weight budget, parts list |
+| [shopping-list.md](shopping-list.md) | What to buy, with a Micro Center Duluth list |
 | [firmware/belfy_p1](firmware/belfy_p1) | Arduino code for the XIAO |
 | [laptop](laptop) | Python face lock that steers her to you |
 
