@@ -550,6 +550,34 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await context.close();
 }
 
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await scrolled(page, 0);
+  await click(page, '.nokia');
+  await page.waitForFunction(() => document.querySelector('.nokia-note').hasAttribute('data-open'));
+  const spot = () => page.evaluate(() => {
+    const note = document.querySelector('.nokia-note');
+    const n = note.getBoundingClientRect();
+    const p = document.querySelector('.nokia').getBoundingClientRect();
+    return { phone: [p.left, p.top].map(Math.round), off: [n.left - p.left, n.top - p.top].map(Math.round), width: Math.round(n.width), shown: getComputedStyle(note).display !== 'none' && n.width > 1, gap: Math.round(Math.max(p.left - n.right, n.left - p.right, p.top - n.bottom, n.top - p.bottom)) };
+  });
+  const before = await spot();
+  const [px, py] = await centre(page, '.nokia');
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  await page.mouse.move(px - 120, py + 60, { steps: 8 });
+  await page.mouse.up();
+  await frames(page, 20);
+  const dragged = await spot();
+  const moved = Math.hypot(dragged.phone[0] - before.phone[0], dragged.phone[1] - before.phone[1]);
+  check(`${w}x${h} the open time capsule message is small and follows the phone when it is dragged`, moved >= 40 && dragged.shown && dragged.gap <= 24 && dragged.width <= 192 && JSON.stringify(dragged.off) === JSON.stringify(before.off), JSON.stringify({ moved: Math.round(moved), before, dragged }));
+  await context.close();
+}
+
 const webgl = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const [w, h] of [[1440, 900], [375, 812]]) {
   const context = await webgl.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
