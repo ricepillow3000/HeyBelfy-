@@ -1,0 +1,43 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 SIGHT_RANGE=2.0 TIME=1 LEAD=0 GAPS= TOL=0.5 LEVELS=9 SEEDS=PRACTICE houses=40 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_dqn_seed0.zip
+trip seed=10000 end=stuck steps=1747/1747 hard=0 left=6.65m
+trip seed=10001 end=stuck steps=1803/1803 hard=0 left=5.12m
+trip seed=10002 end=stuck steps=1738/1738 hard=0 left=7.45m
+trip seed=10003 end=stuck steps=1660/1660 hard=0 left=4.27m
+trip seed=10004 end=stuck steps=1691/1691 hard=0 left=7.04m
+trip seed=10005 end=stuck steps=1636/1636 hard=0 left=7.36m
+trip seed=10006 end=clock steps=1764/1764 hard=0 left=7.50m
+trip seed=10007 end=stuck steps=1721/1721 hard=0 left=8.37m
+trip seed=10008 end=stuck steps=1640/1640 hard=0 left=7.06m
+trip seed=10009 end=stuck steps=1614/1614 hard=0 left=7.91m
+trip seed=10010 end=stuck steps=1800/1800 hard=0 left=7.11m
+trip seed=10011 end=stuck steps=1708/1708 hard=0 left=4.80m
+trip seed=10012 end=stuck steps=1751/1751 hard=0 left=8.33m
+trip seed=10013 end=stuck steps=1756/1756 hard=0 left=5.01m
+trip seed=10014 end=stuck steps=1861/1861 hard=0 left=6.07m
+trip seed=10015 end=stuck steps=1859/1859 hard=0 left=9.71m
+trip seed=10016 end=stuck steps=1729/1729 hard=0 left=5.90m
+trip seed=10017 end=stuck steps=1574/1574 hard=0 left=8.75m
+trip seed=10018 end=stuck steps=1725/1725 hard=0 left=7.69m
+trip seed=10019 end=stuck steps=1709/1709 hard=0 left=5.30m
+trip seed=10020 end=stuck steps=1630/1630 hard=0 left=8.39m
+trip seed=10021 end=clock steps=1678/1678 hard=0 left=8.28m
+trip seed=10022 end=stuck steps=1767/1767 hard=0 left=2.96m
+trip seed=10023 end=stuck steps=1739/1739 hard=0 left=5.48m
+trip seed=10024 end=stuck steps=1853/1853 hard=0 left=6.27m
+trip seed=10025 end=stuck steps=1815/1815 hard=0 left=8.37m
+trip seed=10026 end=stuck steps=1722/1722 hard=0 left=5.69m
+trip seed=10027 end=stuck steps=1757/1757 hard=0 left=6.42m
+trip seed=10028 end=stuck steps=1819/1819 hard=0 left=8.35m
+trip seed=10029 end=stuck steps=1676/1676 hard=0 left=6.83m
+trip seed=10030 end=stuck steps=1745/1745 hard=0 left=4.90m
+trip seed=10031 end=stuck steps=1723/1723 hard=0 left=6.37m
+trip seed=10032 end=stuck steps=1751/1751 hard=0 left=7.13m
+trip seed=10033 end=stuck steps=1645/1645 hard=0 left=5.98m
+trip seed=10034 end=stuck steps=1878/1878 hard=0 left=9.74m
+trip seed=10035 end=stuck steps=1699/1699 hard=0 left=9.31m
+trip seed=10036 end=stuck steps=1717/1717 hard=0 left=6.74m
+trip seed=10037 end=stuck steps=1630/1630 hard=0 left=3.48m
+trip seed=10038 end=stuck steps=1761/1761 hard=0 left=6.84m
+trip seed=10039 end=stuck steps=1700/1700 hard=0 left=6.05m
+trips recorded 40; miss split: landed 0, hard hit 0, stuck 38, clock 2
+level 9: landed 0/40, mean bumps 0.38, mean steps 1729.8, hard hits/trip 0.00, fastest hit 0.000 m/s  (121s)
