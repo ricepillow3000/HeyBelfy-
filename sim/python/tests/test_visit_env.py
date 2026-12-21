@@ -11,12 +11,15 @@ def test_each_situation_gets_its_level():
     assert v.level("called_her", "come_over", too_soon=False) == 1
     assert v.level("busy", "stay_near", too_soon=False) == 0
     assert all(v.level(mood, "wait_and_watch", too_soon=False) == 0 for mood in v.MOODS)
-    assert v.level("happy", "come_over", too_soon=False) == -1
+    assert v.level("happy", "come_over", too_soon=False) == 1
+    assert v.level("happy", "give_space", too_soon=False) == 0
     assert v.level("busy", "come_over", too_soon=False) == -2
     assert v.level("own_time", "come_over", too_soon=False) == -2
 
 
-def test_coming_back_too_soon_gets_her_turned_away():
+def test_coming_back_too_soon_is_the_only_way_she_gets_turned_away():
+    assert all(v.level(mood, choice, too_soon=False) != -1 for mood in v.MOODS for choice in ("come_over", "stay_near"))
+    assert v.level("happy", "come_over", too_soon=True) == -1
     assert v.level("sad_alone", "come_over", too_soon=True) == -1
     assert v.level("busy", "come_over", too_soon=True) == -2, "being too soon never makes bugging someone busy look better"
 

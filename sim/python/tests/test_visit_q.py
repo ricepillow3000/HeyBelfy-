@@ -204,6 +204,10 @@ def test_she_comes_when_called(brain):
     assert every_choice(brain)["called_her", "ready"] == "come_over"
 
 
+def test_she_says_hi_to_happy_people(brain):
+    assert every_choice(brain)["happy", "ready"] == "come_over"
+
+
 def test_she_waits_before_trying_again(brain):
     choices = every_choice(brain)
     for bucket in q.BUCKETS[:-1]:

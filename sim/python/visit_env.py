@@ -18,7 +18,7 @@ MOOD_ODDS = (0.1, 0.1, 0.25, 0.3, 0.25)
 REWARDS = {
     "sad_alone": {"come_over": 2, "stay_near": 0, "give_space": -1, "wait_and_watch": 0},
     "called_her": {"come_over": 1, "stay_near": 0, "give_space": -1, "wait_and_watch": 0},
-    "happy": {"come_over": -1, "stay_near": 0, "give_space": 0, "wait_and_watch": 0},
+    "happy": {"come_over": 1, "stay_near": 0, "give_space": 0, "wait_and_watch": 0},
     "busy": {"come_over": -2, "stay_near": 0, "give_space": 1, "wait_and_watch": 0},
     "own_time": {"come_over": -2, "stay_near": 0, "give_space": 1, "wait_and_watch": 0},
 }
