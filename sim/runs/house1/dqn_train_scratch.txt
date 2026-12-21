@@ -1,0 +1,102 @@
+settings: start=scratch GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 homes=10040-10339 levels=7,8,9 steps=2000000 eps=1.0->0.1
+curve steps=25000 trips=15 mean_reward=-69.12 landed=0/15 eps=0.888
+curve steps=50000 trips=19 mean_reward=-71.09 landed=0/19 eps=0.775
+curve steps=75000 trips=19 mean_reward=-55.36 landed=0/19 eps=0.663
+curve steps=100000 trips=19 mean_reward=-54.59 landed=3/19 eps=0.550
+saved house_dqn_scratch_seed0.zip
+curve steps=125000 trips=19 mean_reward=-79.66 landed=2/19 eps=0.438
+curve steps=150000 trips=21 mean_reward=-74.62 landed=1/21 eps=0.325
+curve steps=175000 trips=19 mean_reward=-79.57 landed=0/19 eps=0.213
+curve steps=200000 trips=18 mean_reward=-61.56 landed=1/18 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=225000 trips=19 mean_reward=-88.46 landed=3/19 eps=0.100
+curve steps=250000 trips=24 mean_reward=-54.87 landed=3/24 eps=0.100
+curve steps=275000 trips=20 mean_reward=-60.48 landed=0/20 eps=0.100
+curve steps=300000 trips=20 mean_reward=-61.97 landed=1/20 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=325000 trips=21 mean_reward=-57.54 landed=2/21 eps=0.100
+curve steps=350000 trips=20 mean_reward=-37.98 landed=1/20 eps=0.100
+curve steps=375000 trips=19 mean_reward=-57.20 landed=0/19 eps=0.100
+curve steps=400000 trips=20 mean_reward=-47.92 landed=0/20 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=425000 trips=21 mean_reward=-51.53 landed=1/21 eps=0.100
+curve steps=450000 trips=20 mean_reward=-51.07 landed=0/20 eps=0.100
+curve steps=475000 trips=19 mean_reward=-48.10 landed=0/19 eps=0.100
+curve steps=500000 trips=17 mean_reward=-68.97 landed=0/17 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=525000 trips=22 mean_reward=-49.81 landed=3/22 eps=0.100
+curve steps=550000 trips=21 mean_reward=-50.47 landed=1/21 eps=0.100
+curve steps=575000 trips=19 mean_reward=-48.02 landed=1/19 eps=0.100
+curve steps=600000 trips=23 mean_reward=-39.64 landed=2/23 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=625000 trips=16 mean_reward=-58.07 landed=0/16 eps=0.100
+curve steps=650000 trips=22 mean_reward=-45.24 landed=1/22 eps=0.100
+curve steps=675000 trips=18 mean_reward=-44.63 landed=0/18 eps=0.100
+curve steps=700000 trips=17 mean_reward=-50.42 landed=0/17 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=725000 trips=20 mean_reward=-53.66 landed=0/20 eps=0.100
+curve steps=750000 trips=16 mean_reward=-51.99 landed=1/16 eps=0.100
+curve steps=775000 trips=22 mean_reward=-45.74 landed=1/22 eps=0.100
+curve steps=800000 trips=21 mean_reward=-51.20 landed=1/21 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=825000 trips=21 mean_reward=-56.04 landed=0/21 eps=0.100
+curve steps=850000 trips=17 mean_reward=-52.22 landed=2/17 eps=0.100
+curve steps=875000 trips=23 mean_reward=-39.78 landed=2/23 eps=0.100
+curve steps=900000 trips=18 mean_reward=-48.16 landed=1/18 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=925000 trips=17 mean_reward=-51.35 landed=0/17 eps=0.100
+curve steps=950000 trips=19 mean_reward=-47.95 landed=0/19 eps=0.100
+curve steps=975000 trips=22 mean_reward=-49.51 landed=0/22 eps=0.100
+curve steps=1000000 trips=20 mean_reward=-51.28 landed=0/20 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1025000 trips=23 mean_reward=-37.82 landed=0/23 eps=0.100
+curve steps=1050000 trips=15 mean_reward=-61.37 landed=0/15 eps=0.100
+curve steps=1075000 trips=20 mean_reward=-50.94 landed=0/20 eps=0.100
+curve steps=1100000 trips=18 mean_reward=-54.62 landed=0/18 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1125000 trips=18 mean_reward=-86.72 landed=0/18 eps=0.100
+curve steps=1150000 trips=19 mean_reward=-49.93 landed=0/19 eps=0.100
+curve steps=1175000 trips=25 mean_reward=-42.18 landed=5/25 eps=0.100
+curve steps=1200000 trips=21 mean_reward=-44.13 landed=2/21 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1225000 trips=17 mean_reward=-47.38 landed=0/17 eps=0.100
+curve steps=1250000 trips=20 mean_reward=-58.31 landed=0/20 eps=0.100
+curve steps=1275000 trips=22 mean_reward=-34.20 landed=4/22 eps=0.100
+curve steps=1300000 trips=18 mean_reward=-47.74 landed=0/18 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1325000 trips=18 mean_reward=-55.63 landed=0/18 eps=0.100
+curve steps=1350000 trips=19 mean_reward=-52.23 landed=2/19 eps=0.100
+curve steps=1375000 trips=22 mean_reward=-44.52 landed=2/22 eps=0.100
+curve steps=1400000 trips=18 mean_reward=-42.16 landed=5/18 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1425000 trips=24 mean_reward=-29.65 landed=7/24 eps=0.100
+curve steps=1450000 trips=22 mean_reward=-41.55 landed=3/22 eps=0.100
+curve steps=1475000 trips=23 mean_reward=-33.09 landed=5/23 eps=0.100
+curve steps=1500000 trips=20 mean_reward=-50.91 landed=6/20 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1525000 trips=22 mean_reward=-34.64 landed=6/22 eps=0.100
+curve steps=1550000 trips=28 mean_reward=-38.77 landed=15/28 eps=0.100
+curve steps=1575000 trips=23 mean_reward=-41.15 landed=7/23 eps=0.100
+curve steps=1600000 trips=25 mean_reward=-44.67 landed=14/25 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1625000 trips=25 mean_reward=-26.64 landed=13/25 eps=0.100
+curve steps=1650000 trips=22 mean_reward=-32.67 landed=7/22 eps=0.100
+curve steps=1675000 trips=25 mean_reward=-40.81 landed=10/25 eps=0.100
+curve steps=1700000 trips=23 mean_reward=-48.27 landed=8/23 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1725000 trips=26 mean_reward=-31.13 landed=9/26 eps=0.100
+curve steps=1750000 trips=22 mean_reward=-44.60 landed=6/22 eps=0.100
+curve steps=1775000 trips=24 mean_reward=-35.50 landed=8/24 eps=0.100
+curve steps=1800000 trips=21 mean_reward=-29.69 landed=6/21 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1825000 trips=30 mean_reward=-29.50 landed=15/30 eps=0.100
+curve steps=1850000 trips=25 mean_reward=-49.29 landed=9/25 eps=0.100
+curve steps=1875000 trips=20 mean_reward=-52.50 landed=5/20 eps=0.100
+curve steps=1900000 trips=21 mean_reward=-56.24 landed=2/21 eps=0.100
+saved house_dqn_scratch_seed0.zip
+curve steps=1925000 trips=29 mean_reward=-25.69 landed=10/29 eps=0.100
+curve steps=1950000 trips=20 mean_reward=-40.45 landed=3/20 eps=0.100
+curve steps=1975000 trips=20 mean_reward=-46.04 landed=3/20 eps=0.100
+curve steps=2000000 trips=22 mean_reward=-36.09 landed=4/22 eps=0.100
+saved house_dqn_scratch_seed0.zip
+done steps=2000000 saved house_dqn_scratch_seed0.zip after 3941s
