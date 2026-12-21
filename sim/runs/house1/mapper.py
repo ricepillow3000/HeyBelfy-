@@ -71,6 +71,17 @@ class FeelerMap:
         hit = dists < max_range - 1e-6
         i, j = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
         self.grid[i, j] = WALL
+        self._fill(pos, heading, dists)
+
+    def _fill(self, pos, heading, dists):
+        n, step = len(dists), 2 * np.pi / len(dists)
+        (i0, j0), (i1, j1) = self.cell(pos - dists.max()), self.cell(pos + dists.max())
+        ii, jj = np.mgrid[i0:i1 + 1, j0:j1 + 1]
+        rx, ry = self.origin[0] + (ii + 0.5) * CELL - pos[0], self.origin[1] + (jj + 0.5) * CELL - pos[1]
+        k = np.floor((np.arctan2(ry, rx) - heading) / step).astype(int) % n
+        free = np.minimum(dists[k], dists[(k + 1) % n]) * np.cos(step / 2) - CELL
+        view = self.grid[i0:i1 + 1, j0:j1 + 1]
+        view[(np.hypot(rx, ry) < free) & (view != WALL)] = OPEN
 
     def _ok(self, *keep):
         bad = np.zeros(self.n, bool)
