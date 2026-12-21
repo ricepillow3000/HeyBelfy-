@@ -47,11 +47,10 @@ Do the cup test in [parts-and-weight.md](parts-and-weight.md). If even the round
 3. iFixit polyimide (Kapton) tape 0.5 in, SKU 742718, $9.99
 4. Leo Sales heat shrink 1/16" x 1" assorted, SKU 797449, $3.99
 5. Leo Sales PCB piezo buzzer 9 x 5.5 mm, 10 pack, SKU 714436, $5.99
-6. MCM 5V USB Li-Poly charger, SKU 849059, $5.99
-7. SparkFun VL53L1X distance sensor, SKU 109512, $29.99 each, buy both (only 2 in stock). Then skip the Pololu sensors online.
-8. Ask in store: tiny slide switch, 220 uF capacitor, 100k resistors
+6. SparkFun VL53L1X distance sensor, SKU 109512, $29.99 each, buy both (only 2 in stock). Then skip the Pololu sensors online.
+7. Ask in store: tiny slide switch, 220 uF capacitor, 100k resistors
 
-About **$96** before tax with the 2 sensors.
+About **$96** before tax with the 2 sensors. No charger needed: the XIAO charges the battery through its own USB-C cable (slow, about 8 hours).
 
 ## Online order
 
