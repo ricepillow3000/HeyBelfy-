@@ -3,6 +3,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import belfy_env as E
+import homes
 import mapper
 from lidar import lidar
 
@@ -129,6 +130,36 @@ def test_the_planner_gives_the_same_answers_as_the_slow_one_on_a_real_map():
         src = np.zeros(m.n, bool)
         src[m.cell([9.0, 7.0])] = True
         same_answers(m, ok, src, rng)
+
+
+class WholeWindowFill(mapper.FeelerMap):
+    def _fill(self, pos, heading, dists):
+        n, step = len(dists), 2 * np.pi / len(dists)
+        (i0, j0), (i1, j1) = self.cell(pos - dists.max()), self.cell(pos + dists.max())
+        ii, jj = np.mgrid[i0:i1 + 1, j0:j1 + 1]
+        rx, ry = self.origin[0] + (ii + 0.5) * mapper.CELL - pos[0], self.origin[1] + (jj + 0.5) * mapper.CELL - pos[1]
+        k = np.floor((np.arctan2(ry, rx) - heading) / step).astype(int) % n
+        free = np.minimum(dists[k], dists[(k + 1) % n]) * np.cos(step / 2) - mapper.CELL
+        view = self.grid[i0:i1 + 1, j0:j1 + 1]
+        view[(np.hypot(rx, ry) < free) & (view != mapper.WALL)] = mapper.OPEN
+
+
+def test_the_map_and_planner_match_the_slow_ones_through_real_level_9_and_10_houses():
+    rng = np.random.default_rng(2)
+    for level, seed in ((9, 2000), (10, 2001)):
+        home = homes.make_home(seed, level)
+        world, boxes = np.array(home["size"], float), homes.boxes(home)
+        pos = np.array(home["start"], float)
+        m, slow = mapper.FeelerMap(pos), WholeWindowFill(pos)
+        for look in range(8):
+            heading = 0.37 * look
+            for each in (m, slow):
+                each.see(pos, heading, lidar(pos, heading, world, boxes, 36, 6.0) * 6.0, 6.0)
+            assert m.grid.tobytes() == slow.grid.tobytes()
+            same_answers(m, m._ok(pos), rng.random(m.n) < 0.002, rng)
+            m.age = 99
+            ahead = m.next_stop(pos, None) - pos
+            pos = pos + ahead * min(1.0, 1.0 / max(np.linalg.norm(ahead), 1e-9))
 
 
 def test_one_look_fills_the_open_floor_between_her_rays_but_not_behind_a_box():
