@@ -141,7 +141,8 @@ def trace(kwargs):
 
 
 @pytest.mark.parametrize("name, kwargs", list(setups()))
-def test_with_the_new_rows_off_every_reward_is_exactly_the_old_one(name, kwargs):
+def test_with_the_new_rows_off_every_reward_is_the_old_one_on_any_computer(name, kwargs):
     rewards, hits = trace(kwargs)
     assert hits > 0, f"{name}: the run never hit anything, so it proves nothing about the hit penalty"
-    assert rewards == json.loads(OLD.read_text(encoding="utf-8"))[name], f"{name}: a reward changed"
+    old = json.loads(OLD.read_text(encoding="utf-8"))[name]
+    assert rewards == pytest.approx(old, rel=0, abs=1e-12), f"{name}: a reward changed (Windows and Linux round the last digit differently, so this allows 1e-12 and nothing more)"
