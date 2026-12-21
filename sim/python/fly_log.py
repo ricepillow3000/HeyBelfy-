@@ -24,15 +24,16 @@ def fly(model, home):
     obs = env._obs()
     stack = gate.stack_of(model)
     looks = deque([np.zeros_like(obs)] * (stack - 1) + [obs], maxlen=stack)
-    steps, landed = [[*map(float, env.pos), float(env.heading), False]], False
+    steps, levels, landed = [[*map(float, env.pos), float(env.heading), False]], [0], False
     while True:
         action = model.predict(np.concatenate(list(looks)), deterministic=True)[0]
         obs, _, landed, truncated, info = env.step(action)
         looks.append(obs)
         steps.append([*map(float, env.pos), float(env.heading), bool(info["wall_hit"])])
+        levels.append(int(info.get("level", 0)))
         if landed or truncated:
             break
-    return {"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": steps,
+    return {"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": steps, "levels": levels,
             "landed": bool(landed), "bumps": sum(s[3] for s in steps)}
 
 

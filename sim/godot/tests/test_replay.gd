@@ -2,6 +2,7 @@ extends SceneTree
 # A saved trip from the Python sim builds its house in Godot and moves Belfy along her real path.
 # Run: godot --headless --path sim/godot -s res://tests/test_replay.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
+const COLORS: Array = preload("res://replay.gd").LEVEL_COLORS
 const SEATS := ["chair", "armchair", "reading_chair", "bed", "twin_bed", "guest_bed", "king_bed"]
 
 var fails := 0
@@ -30,10 +31,37 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	check(main.belfy.pos.distance_to(Vector2(1.2, 2.5)) < 0.01, "she walks the trip's path to its last point")
+	check(_dot_colors(main) == [COLORS[2]], "an old trip with no levels leaves a grey dot")
 	main.free()
+	await _levels(trip)
 	await _house()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
+
+
+func _levels(trip: Dictionary) -> void:
+	trip.path = range(25).map(func(i): return [0.5 + 0.1 * i, 0.5, 0.0])
+	trip.levels = range(25).map(func(i): return 0)
+	trip.levels[0] = -2
+	trip.levels[3] = -1
+	trip.levels[15] = 1
+	trip.levels[20] = 2
+	trip.levels[22] = -1
+	var main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	await process_frame
+	for i in 60:
+		await physics_frame
+	var c: Array = COLORS
+	check(_dot_colors(main) == [c[0], c[1], c[2], c[3], c[4]], "each trail dot is colored by the strongest reward level since the last dot: red, orange, grey, light green, green")
+	main.free()
+
+
+func _dot_colors(main: Node) -> Array:
+	var dots := main.find_children("TrailDot*", "MeshInstance3D", true, false)
+	dots.sort_custom(func(a, b): return int(a.name.trim_prefix("TrailDot")) < int(b.name.trim_prefix("TrailDot")))
+	return dots.map(func(d): return d.mesh.material.albedo_color)
 
 
 func _house() -> void:
@@ -77,7 +105,7 @@ func _house() -> void:
 	check(pad != null and not pad.find_children("*", "OmniLight3D", true, false).is_empty(), "the charger pad glows")
 	for i in 30:
 		await physics_frame
-	check(not main.find_children("TrailDot*", "MeshInstance3D", true, false).is_empty(), "the blue trail dots are still there")
+	check(not main.find_children("TrailDot*", "MeshInstance3D", true, false).is_empty(), "the trail dots are still there")
 	_check_lidar(main)
 	_check_person(main, trip, "sit")
 	main.free()
