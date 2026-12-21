@@ -212,7 +212,7 @@ test('a new join takes the slot back from the note: the note goes, the button le
   env.form.fire('submit');
   assert.deepEqual([slot.textContent, slot.dataset.state, slot.dataset.from, pressed.at(-1)], ['Saving your spot on the list...', 'busy', undefined, 'false']);
   await flush();
-  assert.deepEqual([slot.textContent, slot.dataset.state], ["You're on the list! Tap the little phone to see the day you joined.", 'ok']);
+  assert.deepEqual([slot.textContent, slot.dataset.state], ["you're in. 1. joined, done. 2. we'll email when she learns something new. 3. tap the little phone to see your day.", 'ok']);
 });
 
 test('widening a phone to a laptop clears a note left in the message slot, so the note is never shown twice', () => {

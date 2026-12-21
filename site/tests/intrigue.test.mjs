@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const THANKS = "you're in. 1. joined, done. 2. we'll email when she learns something new. 3. tap the little phone to see your day.";
 const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
   const added = { nokia: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
@@ -108,10 +108,10 @@ test('the founder note ends on one ask: a join pill like the hero one that goes 
 
 test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
   const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We'll only email you when she has news, and people on the list hear first. Want off the list? Email hello@heybelfy.com.");
+  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We'll only email you when she has news, and people on the list hear first. Changed your mind? Email hello@heybelfy.com and you're off the list, no questions.");
   assert.match(line, /people on the list hear first/);
   assert.doesNotMatch(line, /we only save/i);
-  assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
+  assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a> and you&#39;re off the list, no questions\.<\/p>/);
 });
 
 test('on a phone the join note hugs its words, and the space under the form is still kept by the last grid row so nothing jumps', () => {

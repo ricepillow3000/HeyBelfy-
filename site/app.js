@@ -17,7 +17,7 @@ const release = (slot) => {
   nokia.setAttribute('aria-pressed', 'false');
 };
 
-const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
+const JOINED_NOTE = "you're in. 1. joined, done. 2. we'll email when she learns something new. 3. tap the little phone to see your day.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {

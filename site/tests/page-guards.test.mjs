@@ -105,7 +105,7 @@ test('R7-7 w08: a bot that fills the trap field gets the same happy reply even w
 
 test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the join time (the privacy page says so)', () => {
   const text = html.replace(/<[^>]+>/g, '');
-  assert.match(text, /people on the list hear first\. Want off the list\?/);
+  assert.match(text, /people on the list hear first\. Changed your mind\?/);
   assert.doesNotMatch(text, /your answer/);
   assert.match(workerSource, /JSON\.stringify\(\{ email, createdAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those two things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');
