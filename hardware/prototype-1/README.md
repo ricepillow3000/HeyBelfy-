@@ -1,61 +1,62 @@
 # Belfy Prototype 1: the flight test rig
 
-One 36" foil balloon with everything taped on the outside. It has to prove three things before Jan 11, 2027:
+One 36" foil balloon with everything taped on the outside. The brain is the laptop. Her body only carries a tiny Wi-Fi controller (Raspberry Pi Pico 2 W), 4 flap motors, 2 distance sensors, a buzzer and a battery.
+
+What she has to prove before Jan 11, 2027:
 
 1. Helium lift, trimmed so she drifts down slowly when she rests.
 2. She flaps around on her own and backs away from walls.
-3. A clap or a loud "Hey Belfy" makes her chirp back, spin, find your face and come to you.
+3. When you call "Hey Belfy" (or clap), she chirps back and does a happy wiggle.
+
+Turning to face you needs a camera. That's the next step after she flies (see [wiring-xiao-camera.md](wiring-xiao-camera.md)).
 
 ## What's here
 
 | File | What it is |
 |---|---|
-| [wiring.md](wiring.md) | Pin by pin wiring and power |
-| [parts-and-weight.md](parts-and-weight.md) | Lift test (do this first), weight budget, parts list |
-| [shopping-list.md](shopping-list.md) | What to buy, with a Micro Center Duluth list |
-| [firmware/belfy_p1](firmware/belfy_p1) | Arduino code for the XIAO |
-| [laptop](laptop) | Python face lock that steers her to you |
+| [shopping-list.md](shopping-list.md) | What to buy and where |
+| [parts-and-weight.md](parts-and-weight.md) | The lift test (do this first) and the weight budget |
+| [wiring.md](wiring.md) | Which wire goes where |
+| [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
+| [laptop/belfy_remote.py](laptop/belfy_remote.py) | Her brain: listens for "Hey Belfy" and drives her |
+| [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
 
-## Biggest risk first
+## Load the body code (Arduino IDE)
 
-A 36" **oval** foil balloon probably lifts only 20 to 40 g, and the parts weigh about 42 to 56 g. A 36" **round** one lifts more. Please run the 30 minute cup test in [parts-and-weight.md](parts-and-weight.md) before buying the rest.
+1. File > Preferences > "Additional boards manager URLs", add: `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`
+2. Tools > Board > Boards Manager: install "Raspberry Pi Pico/RP2040/RP2350" by Earle F. Philhower.
+3. Library Manager: install "VL53L1X" by Pololu.
+4. In `firmware/belfy_pico`, copy `secrets.example.h` to `secrets.h` and put your Wi-Fi name and password in it (2.4 GHz Wi-Fi).
+5. **Battery switch OFF.** Plug the Pico into the laptop with a micro-USB data cable.
+6. Tools > Board: "Raspberry Pi Pico 2W". Pick the port, then Upload.
+7. Open the Serial Monitor (115200). It prints her address. The little light on the Pico turns on when she's on Wi-Fi.
+8. Open http://belfy.local (or the address) in a browser for test buttons.
 
-## Set up the board (Arduino IDE)
+The code compiles cleanly on the Pico board package 6.5.0. It hasn't run on a real board yet, so expect to tune it.
 
-1. Install the board package "esp32" by Espressif, version 3.x.
-2. Install the library "VL53L1X" by Pololu.
-3. Tools menu: Board "XIAO_ESP32S3", PSRAM "OPI PSRAM" (the camera needs it).
-4. Copy `secrets.example.h` to `secrets.h` and put your 2.4 GHz Wi-Fi in it.
-5. Upload, open the Serial Monitor at 115200. It prints Belfy's address.
-6. Open that address in a browser: live video, distance numbers and buttons.
-
-The code compiles clean on esp32 board package 3.3.13. It has not run on a real board yet, so expect to tune it.
-
-## Bench test before flying (balloon off)
-
-1. **Servos:** press "forward". All 4 flaps should push backward fast and come back slow. If one pushes the wrong way, flip its sign in `SERVO_DIR`. If a flap isn't straight at rest, change its `SERVO_CENTER_US`.
-2. **Sensors:** move your hand in front of each ToF. The left/center/right numbers on the page should drop.
-3. **Mic:** clap once. The mode should switch to "search" and the flaps should turn her right. If normal talking sets it off, raise `CLAP_RATIO`.
-4. **Safety:** press "forward", then close the browser. Flaps should stop within 1.5 seconds.
-
-## The face lock (laptop)
+## Run the brain (laptop)
 
 ```
 cd hardware/prototype-1/laptop
 pip install -r requirements.txt
-python ../../../sim/eyes/fetch.py      # gets the face finder once
-python face_lock.py --ip <Belfy's address>
+python belfy_remote.py
 ```
 
-It uses the same face finder as `sim/eyes` (it scored 100% on our test photos). Clap, or press space, and she spins. When the laptop sees a face it turns her toward it and moves her closer, then holds about 0.9 m away. w/a/s/d drives by hand, x stops, q quits.
+A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Hold w/a/s/d to drive, r to wander on her own for a minute, space to STOP. Today the laptop reacts to any loud call, not the exact words. Real word spotting comes later.
+
+## Bench test (balloon off)
+
+1. **Motors:** press "forward". All 4 flaps should push back fast and come back slowly. If one pushes the wrong way, flip its sign in `SERVO_DIR`. If a flap isn't straight at rest, change its `SERVO_CENTER_US`.
+2. **Sensors:** move your hand in front of each one. The numbers in the window should drop.
+3. **Voice:** clap near the laptop. She should chirp and wiggle.
+4. **Safety:** hold w, then let go. The flaps should stop within 1.5 seconds.
 
 ## How the flaps make thrust
 
-Flapping a flat flap back and forth evenly goes nowhere. So each flap pushes back fast (35% of the time) and returns slowly (65%). Turning works like a rowing boat: push harder on one side. Reverse just swaps the fast and slow halves. The floppy Mylar helps too: it bends on the slow return, which is how Air Swimmers toys move.
+Flapping evenly back and forth goes nowhere. So each flap pushes back fast (35% of the time) and returns slowly (65%). Turning works like a rowing boat: one side pushes harder. Reverse just swaps the fast and slow halves.
 
-## Flight test day
+## Flight day
 
 - Still room, AC and ceiling fans off, doors closed.
-- Trim with clay until she sinks very slowly when the flaps stop.
-- Start with `FLAP_HZ` at 1.2 and `SERVO_SWING_US` at 400, then tune.
-- Film every flight and write down: battery time, how fast she turns, how close she gets to walls.
+- Add clay until she sinks very slowly when the flaps stop.
+- Film every flight. Write down battery time, how fast she turns and how close she gets to walls.
