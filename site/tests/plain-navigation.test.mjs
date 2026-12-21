@@ -8,11 +8,11 @@ test('the first screen says what Belfy is in one short line and has one big pink
   assert.match(hero, /<h1[^>]*>a floating companion, not a chatbot<\/h1>/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)');
   assert.equal(declaredAt('.glossy', 23.4).height, '40px', 'a pill is 40px to look at, with a hit area up to 44px');
-    for (const alone of ['.hero-copy .button-main', '.hero-copy .button-soft']) {
+    for (const alone of ['.hero-copy .button-main']) {
     assert.deepEqual(Object.keys(declaredAt(alone, 90)).filter((k) => /^(font|min-height|height|padding)/.test(k)), [], `${alone} has no size of its own, so the pill labels match`);
   }
   assert.match(hero, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.doesNotMatch(declaredAt('.button-soft', 23.4).display ?? '', /none/, 'see the alarm stays on phones, the pill is one of the three');
+  assert.doesNotMatch(declaredAt('.see-alarm', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
 });
 
 test('every section says plainly what it is, with a plain title', () => {

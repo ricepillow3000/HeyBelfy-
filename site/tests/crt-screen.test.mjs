@@ -19,12 +19,12 @@ test('the glass is one fixed layer at the very end of the page, hidden from scre
   assert.doesNotMatch(css, /\.crt[^{]*\{[^}]*pointer-events:(?!none)/, 'never switched to take presses');
 });
 
-test('the glass reads as a curved tube by its shape: a pillow of page with only a thin near-black sliver outside it, bowed scanlines, a faint rim shadow, a soft dark edge over the taskbar and a faint lit-glass glow', () => {
+test('the glass reads as a curved tube by its shape: a pillow of page with only a thin near-black sliver outside it, bowed scanlines, a faint rim shadow, a soft dark edge over the taskbar, and no glow layer since a 1 percent white wash changed nothing you could see', () => {
   assert.doesNotMatch(css, /\.crt \.|\.bend|\.lines|--tube/);
   assert.doesNotMatch(html, /class="lines"|class="bend"|data-map=/);
   assert.equal(existsSync(new URL('../img/tube.svg', import.meta.url)), false, 'no casing or frame picture');
-  const [dark, glow] = declared('.crt').background.match(/^linear-gradient\(rgba\(20,28,51,0\) calc\(100% - var\(--bar\)\),rgba\(20,28,51,([\d.]+)\)\),radial-gradient\(ellipse 55% 50% at 50% 42%,rgba\(255,255,255,([\d.]+)\),rgba\(255,255,255,0\)\)$/).slice(1).map(Number);
-  assert.equal(glow, 0.01, 'the glow stays the same whisper it always was');
+  assert.doesNotMatch(declared('.crt').background, /radial-gradient/, 'no glow layer on the glass');
+  const dark = Number(declared('.crt').background.match(/^linear-gradient\(rgba\(20,28,51,0\) calc\(100% - var\(--bar\)\),rgba\(20,28,51,([\d.]+)\)\)$/)[1]);
   assert.ok(dark >= 0.1 && dark <= 0.2, 'the vignette darkens only the edge of the fixed taskbar, softly: the top and the page stay clear, since words scroll under them');
   const frame = declared('.crt::after');
   assert.deepEqual(Object.keys(frame).sort(), ['background', 'background-image', 'content', 'inset', 'position']);
@@ -60,7 +60,7 @@ test('the glass reads as a curved tube by its shape: a pillow of page with only 
     assert.ok(Math.abs(drawn[Math.floor(drawn.length / 2)][0] - drawn[Math.floor(drawn.length / 2)][1]) < 2, `${file}: the middle lines stay flat`);
     const shine = Number(svg.match(/stop-opacity="([\d.]+)"/)[1]);
     assert.ok(shine <= 0.02, `${file}: the reflection is a faint glint, so words under it as they scroll keep 4.5 to 1`);
-    holds(`${file} in the middle`, (c) => mix(mix(c, [255, 255, 255], glow), ink, scan));
+    holds(`${file} in the middle`, (c) => mix(c, ink, scan));
     holds(`${file} at the rim`, (c) => mix(c, ink, stack(shade / 2, scan)));
     holds(`${file} under the bottom edge on the taskbar`, (c) => mix(c, ink, stack(shade / 2, scan, dark)), taskbar);
     holds(`${file} under the reflection`, (c) => mix(mix(c, [255, 255, 255], shine), ink, scan));

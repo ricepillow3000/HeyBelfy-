@@ -61,6 +61,31 @@ test('at most three things loop on the whole page: Belfy, and one gentle bob for
   assert.doesNotMatch(css, /@keyframes (float|drift|bars|waves|ticker)\b/, 'the old loops are gone');
 });
 
+test('Belfy floats: her whole bubble rides the same bob as the pixel Belfy, 2px to 4px up and down once every 3 to 4 seconds, on top of her pull so a drag still moves her, with motion allowed only', () => {
+  const frames = css.match(/@keyframes bob\{0%,100%\{translate:0 var\((--[\w-]+),([^)]+)\)\}50%\{translate:0 var\((--[\w-]+),([^)]+)\)\}\}/);
+  assert.ok(frames, 'the bob reads its low and high spots from two variables');
+  const [, low, lowDefault, high, highDefault] = frames;
+  const px = (v) => parseFloat(v) * (v.endsWith('rem') ? 16 : 1);
+  for (const name of [low, high]) {
+    const setters = rulesIn(css).filter((r) => name in r.decls).flatMap((r) => r.sels);
+    assert.deepEqual([...new Set(setters)], ['.win-logo'], `${name} belongs to the bob alone, so no shadow or colour of the same name ever reaches it`);
+  }
+  assert.ok(Math.abs(px(lowDefault) - px(highDefault) - 3.2) < 0.01, 'the pixel Belfy keeps her 3px hop');
+  for (const rem of [20, 23.4, 48, 64, 90]) {
+    const own = declaredAt('.win-logo', rem);
+    const travel = px(own[low] ?? lowDefault) - px(own[high] ?? highDefault);
+    assert.ok(travel >= 2 && travel <= 4, `${rem}rem: she floats ${travel}px`);
+  }
+  const laptop = declaredAt('.win-logo', 90);
+  assert.deepEqual([laptop[high], laptop[low]], ['-.9px', '1.9px'], 'on a laptop she has 17px of air above and 18px below and needs 16px, so she floats 1px up and 2px down');
+  const bubble = declared('.win-logo', motion);
+  assert.equal(bubble.animation, 'bob 4.8s ease-in-out infinite', 'the one bob loop, no new loop');
+  const seconds = parseFloat(bubble['animation-duration'] ?? '4.8');
+  assert.ok(seconds >= 3 && seconds <= 4, `one float takes ${seconds}s`);
+  assert.equal(bubble['animation-composition'], 'add', 'the bob adds to the pull instead of replacing it');
+  assert.equal(declared('.win-logo', still.replace(motion, '')).animation, undefined, 'still for anyone who asks for less motion');
+});
+
 test('motion only runs when the visitor allows it, and the one entrance is the stage, 0.45s ease-out', () => {
   const rest = still.replace(motion, '');
   assert.doesNotMatch(rest.replace(/animation:none/g, ''), /animation\s*:|animation-name/, 'nothing animates outside the no-preference block');

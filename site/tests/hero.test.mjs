@@ -14,7 +14,7 @@ test('the first screen is action first: an upright sans headline, one value line
   assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(copy, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
+  assert.match(copy, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
 });
 
@@ -109,6 +109,20 @@ test('the laptop hum bubble is drawn above the globe so it is seen, and the phon
 test('HB-337: the day the phone remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
   const d = declared('.capsule-line');
   assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
+});
+
+test('right under the join pills a small strip says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
+  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<p class="made-by"><img class="founder-photo" src="img\/john\.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj<\/p>/);
+  const photo = declared('.made-by .founder-photo');
+  assert.deepEqual([photo.width, photo.height], ['1.5rem', '1.5rem'], 'tiny 24px faces, round like the note avatar');
+  assert.equal(declared('.hero .form-note:empty').position, 'absolute', 'an empty message slot hands its room to the strip');
+  for (const rem of [23.4, 60, 90]) {
+    const strip = { ...declaredAt('.made-by', rem), ...declaredAt('.hero .made-by', rem) };
+    const slot = declaredAt('.hero .form-note', rem);
+    for (const prop of ['min-height', 'order', 'margin-top']) assert.equal(strip[prop], slot[prop], `${rem}rem: the strip has the slot's ${prop}`);
+  }
+  assert.match(css, /@media \(max-width:47\.99rem\) and \(min-height:52rem\)\{\n  \.hero \.form-note\{order:0\}\n  \.hero \.made-by\{order:0;align-items:flex-start\}\n\}/, 'on a tall phone it moves up with the slot');
+  assert.match(css, /\n\.form-note:not\(:empty\)\+\.made-by\{display:none\}\n/, 'a message takes its place');
 });
 
 test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {

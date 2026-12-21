@@ -5,7 +5,7 @@ import { table } from '../sound.js';
 import { boot } from './boot.mjs';
 
 test('see the alarm is a plain link to the alarm card, so the browser scrolls the whole card into view and the page script then moves focus to its heading', () => {
-  assert.match(html, /class="glossy button button-soft see-alarm" href="#alarm"/);
+  assert.match(html, /class="see-alarm" href="#alarm"/);
   assert.match(html, /<article class="tile tile-alarm tile-wide reveal" id="alarm" aria-labelledby="alarm-title">/);
   assert.doesNotMatch(js, /see-alarm/, 'no click handler that changes the page height after the scroll has begun');
   assert.match(js, /a\[href\^="#"\]/, 'one handler for every in-page link');
