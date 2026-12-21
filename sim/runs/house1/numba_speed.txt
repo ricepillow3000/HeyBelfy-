@@ -1,0 +1,72 @@
+Numba speed-up (HB-368). Setup: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6, brain house_safe_seed0.zip, VALID seeds.
+main = origin/main at f292993 (numpy map), numba = this branch. Same Python, same venv, same computer.
+The computer was busy the whole time. Another job was training a brain on all 8 cores, so every number here is slower than on a quiet computer.
+
+1. Where the time went before (cProfile, one run each, profiler on)
+L9, 5 houses (2000-2004), fly 13.44 s:
+  _field (planner distance map)  7.53 s  56%   (its row-by-row _sweep loop alone: 6.84 s, 51%)
+  see (marking the map)          2.51 s  19%   (its gap _fill: 1.91 s, 14%)
+  lidar                          0.67 s   5%
+L10, 1 house (2000), fly 26.63 s:
+  _field                        16.92 s  64%   (_sweep: 14.40 s, 54%)
+  see                            3.38 s  13%   (_fill: 2.65 s, 10%)
+  lidar                          1.39 s   5%
+_field was slow because each _sweep runs 5 numpy calls per grid row, on rows of only 80 to 330 numbers. That is about 13 sweeps per field and 529 fields in 5 houses. The time went to Python and numpy call overhead, not to math.
+
+2. What changed
+_field: one numba function (_settle). A queue spreads the distances out to every reachable square, then one pass copies the old code's last 8-direction step exactly (it lets a distance pass through one blocked square), and repeats until nothing changes. The answer is the only fixed point of the old code's own steps, so every number comes out bit for bit the same.
+_fill: only checks squares that are still unknown. Open squares stay open and walls are never touched either way, so the map comes out the same.
+
+3. Same answers on saved real inputs (scratch benchmark, 1 L9 trip + 1 L10 trip)
+field, 434 real calls: main 16.6 ms each, numba 3.3 ms each, 434/434 bit for bit the same
+see, 2169 real looks: main 0.93 ms each, numba 0.68 ms each, 2169/2169 maps the same
+
+4. planner_check.py against main (same = landed, steps, bumps, hard hits, every hit speed and a fingerprint of every planner stop)
+L9 seed 2000: landed=True steps=419 bumps=5 hard=0 plan=c3d4f4fb0483 1.1s  same (was 2.5s)
+L9 seed 2001: landed=True steps=470 bumps=8 hard=0 plan=8f3996ba680c 1.1s  same (was 2.0s)
+L9 seed 2002: landed=True steps=764 bumps=27 hard=0 plan=99ef924b069d 2.0s  same (was 4.2s)
+L9 seed 2003: landed=True steps=437 bumps=15 hard=0 plan=412974473dc5 1.1s  same (was 1.7s)
+L9 seed 2004: landed=True steps=540 bumps=21 hard=0 plan=08e2dd991f42 1.3s  same (was 3.3s)
+L9 seed 2005: landed=True steps=605 bumps=24 hard=0 plan=67f93c07e250 1.3s  same (was 2.9s)
+L9 seed 2006: landed=True steps=494 bumps=9 hard=0 plan=ad9e772eb344 1.1s  same (was 2.2s)
+L9 seed 2007: landed=True steps=712 bumps=5 hard=0 plan=1849a0f3e2d9 1.5s  same (was 2.7s)
+L9 seed 2008: landed=True steps=803 bumps=23 hard=0 plan=de79ca8e311c 1.8s  same (was 3.4s)
+L9 seed 2009: landed=True steps=893 bumps=8 hard=0 plan=025a9cc645cc 2.4s  same (was 3.9s)
+L9 seed 2010: landed=True steps=505 bumps=7 hard=0 plan=c1cd2c6d6dc7 1.4s  same (was 2.5s)
+L9 seed 2011: landed=True steps=720 bumps=24 hard=0 plan=fe1fbf1df20a 1.9s  same (was 4.1s)
+L9 seed 2012: landed=True steps=857 bumps=36 hard=0 plan=a993c6bce7b2 1.9s  same (was 4.7s)
+L9 seed 2013: landed=True steps=619 bumps=25 hard=0 plan=bf342a887e25 1.1s  same (was 2.4s)
+L9 seed 2014: landed=True steps=468 bumps=27 hard=0 plan=07cd49215a10 0.9s  same (was 2.1s)
+L9 seed 2015: landed=True steps=471 bumps=12 hard=0 plan=88c5f8bd4980 1.1s  same (was 2.1s)
+L9 seed 2016: landed=True steps=521 bumps=19 hard=0 plan=8ccfcf0f8fc3 1.2s  same (was 2.2s)
+L9 seed 2017: landed=True steps=460 bumps=8 hard=0 plan=d9961ce4edd0 1.0s  same (was 2.4s)
+L9 seed 2018: landed=True steps=367 bumps=12 hard=0 plan=0eed6353874f 0.7s  same (was 1.8s)
+L9 seed 2019: landed=True steps=460 bumps=24 hard=0 plan=d379c05e3197 1.0s  same (was 2.1s)
+total 26.9s, 20 trips the same as ref_L9.jsonl (main)
+L10 seed 2000: landed=False steps=2870 bumps=100 hard=0 plan=11aac51118c9 11.2s  same (was 25.4s)
+L10 seed 2001: landed=False steps=3159 bumps=141 hard=0 plan=3adc500b4203 13.3s  same (was 27.8s)
+L10 seed 2002: landed=True steps=2675 bumps=154 hard=0 plan=ccfc914b8a10 10.8s  same (was 20.6s)
+L10 seed 2003: landed=True steps=1403 bumps=37 hard=0 plan=e47adadb157e 4.8s  same (was 7.6s)
+L10 seed 2004: landed=False steps=2897 bumps=125 hard=0 plan=b881a4317355 10.2s  same (was 21.5s)
+total 50.3s, 5 trips the same as ref_L10.jsonl (main)
+The "was" times ran with the L9 and L10 references side by side, so use the speed table below for the speed-up.
+
+5. Speed, one process at a time, main and numba taking turns (wall = all 20 trips, after the brain is loaded)
+round 1 main  L9 seeds 2000..2019 wall=61426ms landed 20/20 steps 11585 bumps 339 hits 0
+round 1 numba L9 seeds 2000..2019 wall=32098ms landed 20/20 steps 11585 bumps 339 hits 0
+round 2 main  L9 seeds 2000..2019 wall=63667ms landed 20/20 steps 11585 bumps 339 hits 0
+round 2 numba L9 seeds 2000..2019 wall=34572ms landed 20/20 steps 11585 bumps 339 hits 0
+round 3 main  L9 seeds 2000..2019 wall=59349ms landed 20/20 steps 11585 bumps 339 hits 0
+round 3 numba L9 seeds 2000..2019 wall=30604ms landed 20/20 steps 11585 bumps 339 hits 0
+L10 round 1 main  L10 seeds 2000..2000 wall=29716ms landed 0/1 steps 2870 bumps 100 hits 0
+L10 round 1 numba L10 seeds 2000..2000 wall=9936ms landed 0/1 steps 2870 bumps 100 hits 0
+L10 round 2 main  L10 seeds 2000..2000 wall=23693ms landed 0/1 steps 2870 bumps 100 hits 0
+L10 round 2 numba L10 seeds 2000..2000 wall=10324ms landed 0/1 steps 2870 bumps 100 hits 0
+L9, 20 houses: main median 61.4 s (59.3 to 63.7), numba median 32.1 s (30.6 to 34.6), 1.9x faster.
+L10, house 2000: main 29.7 s and 23.7 s, numba 9.9 s and 10.3 s, about 2.4x to 3x faster.
+The numba runs include loading numba's saved machine code (cache=True), about a second.
+
+6. Why not more
+After the change no single part is big anymore (cProfile, L9 5 houses, fly 9.73 s, profiler on):
+  _field 2.15 s 22%, _fill 1.87 s 19%, env step 1.56 s 16%, lidar 0.92 s 9%, _ok 0.45 s 5%, plus the brain itself.
+Section 1 predicted about 1.9x for L9 if most of the 56% went away, and more for L10, where _field was 64%. The measured speed-ups match.
