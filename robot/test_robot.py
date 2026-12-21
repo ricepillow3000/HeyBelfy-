@@ -38,9 +38,9 @@ def test_the_robot_keeps_her_last_looks_oldest_first_like_sb3(tmp_path):
 
 
 def test_the_robot_needs_only_numpy_and_plain_python():
-    code = "import sys; before = set(sys.modules); import brain, run; print(*sorted(set(sys.modules) - before))"
+    code = "import sys; before = set(sys.modules); import brain, run, reward; print(*sorted(set(sys.modules) - before))"
     loaded = subprocess.run([sys.executable, "-c", code], cwd=ROBOT, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout.split()
-    extra = {name.split(".")[0] for name in loaded} - set(sys.stdlib_module_names) - {"numpy", "brain", "run"}
+    extra = {name.split(".")[0] for name in loaded} - set(sys.stdlib_module_names) - {"numpy", "brain", "run", "reward", "belfy_reward"}
     assert "numpy" in {name.split(".")[0] for name in loaded}
     assert not extra, f"a Pi has only numpy, so the robot can't load {sorted(extra)}"
 
@@ -48,7 +48,7 @@ def test_the_robot_needs_only_numpy_and_plain_python():
 def _fly(tmp_path, steps, reward=None):
     brain = Brain(BRAIN)
     looks = np.random.default_rng(0).uniform(-1, 1, (steps + 1, 21))
-    feed = iter(looks)
+    feed = ((look, None) for look in looks)
     sent = []
     log = tmp_path / "flight.log"
     run(brain, lambda: next(feed), sent.append, log, steps=steps, reward=reward)
@@ -60,15 +60,15 @@ def test_the_loop_sends_each_move_and_logs_one_line_per_step(tmp_path):
     assert len(sent) - 1 == len(lines) == 5
     assert [int(line[1]) for line in lines] == sent[:-1]
     assert [line[0] for line in lines] == ["0", "1", "2", "3", "4"]
-    assert {line[2] for line in lines} == {"-"}, "no reward table yet, so the reward slot stays empty"
-    assert np.allclose([[float(v) for v in line[3].split()] for line in lines], looks[:5], atol=1e-6), "each line keeps the look its move came from"
+    assert {tuple(line[2:5]) for line in lines} == {("-", "-", "-")}, "with no reward table the reward, level and reason stay empty"
+    assert np.allclose([[float(v) for v in line[5].split()] for line in lines], looks[:5], atol=1e-6), "each line keeps the look its move came from"
 
 
 def test_she_goes_idle_when_the_flight_ends_or_a_sensor_breaks(tmp_path):
     sent, _, _ = _fly(tmp_path, 3)
     assert sent[-1] == 0
     brain, sent = Brain(BRAIN), []
-    reads = iter([[0.5] * 21, [0.5] * 21, [float("nan")] * 21])
+    reads = iter([([0.5] * 21, None), ([0.5] * 21, None), ([float("nan")] * 21, None)])
     with pytest.raises(ValueError):
         run(brain, lambda: next(reads), sent.append, tmp_path / "broken.log")
     assert len(sent) == 3 and sent[-1] == 0, "a broken sensor stops the flight with her motors at idle"
@@ -79,12 +79,12 @@ def test_the_reward_slot_scores_each_step_from_before_move_and_after(tmp_path):
 
     def reward(before, move, after):
         calls.append((before, move, after))
-        return 0.5
+        return 0.5, 1, "closer"
 
     sent, lines, _ = _fly(tmp_path, 3, reward)
     assert [move for _, move, _ in calls] == sent[:-1]
     assert all(np.array_equal(calls[i][2], calls[i + 1][0]) for i in range(2)), "one step's after is the next step's before"
-    assert {line[2] for line in lines} == {"0.5"}
+    assert {tuple(line[2:5]) for line in lines} == {("0.5", "1", "closer")}
 
 
 def test_a_second_flight_adds_to_the_log_and_keeps_the_first(tmp_path):
