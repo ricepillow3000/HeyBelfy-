@@ -60,3 +60,16 @@ def test_the_camera_side_walls_are_low():
     for x0, y0, x1, y1, height in TRIP["shell"]:
         south_of_a_room = any(homes._overlap([x0, y0, x1, y1], [r[0] - 0.1, r[1] - 0.1, r[2] + 0.1, r[1]]) for r in TRIP["rooms"])
         assert height == (export_replay.LOW_WALL if south_of_a_room else export_replay.WALL_HEIGHT)
+
+
+
+def test_every_step_keeps_its_reward_level():
+    assert len(LOG["levels"]) == len(LOG["steps"]) and all(lv in range(-2, 3) for lv in LOG["levels"])
+    levels = [-2, -1, 0, 1, 2] * len(LOG["steps"])
+    levels = levels[:len(LOG["steps"])]
+    assert replay({**LOG, "levels": levels})["levels"] == levels
+
+
+def test_an_old_log_without_levels_reads_as_all_neutral():
+    old = {k: v for k, v in LOG.items() if k != "levels"}
+    assert replay(old)["levels"] == [0] * len(LOG["steps"])

@@ -38,7 +38,7 @@ def replay(log):
     return {"seed": log["seed"], "level": log["level"], "landed": log["landed"], "room": home["size"],
             "boxes": homes.boxes(home).tolist(), "walls": home["walls"], "rooms": home["rooms"], "doors": home["doors"],
             "shell": shell(home), "furniture": home["furniture"], "decor": home["decor"], "nest": home["nest"],
-            "path": [step[:3] for step in log["steps"]]}
+            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"]))}
 
 
 def fixture():
