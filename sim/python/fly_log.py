@@ -16,13 +16,14 @@ import homes
 
 
 def fly(model, home):
-    env = E.BlankRoomEnv(n_boxes=0, held_out=True)
+    senses = next(name for name, size in gate.LOOK.items() if model.observation_space.shape[0] % size == 0)
+    env = E.BlankRoomEnv(n_boxes=0, held_out=True, senses=senses)
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"]), homes.boxes(home)
     env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
     env.vel, env.steps = np.zeros(2), 0
     obs = env._obs()
-    stack = gate.stack_of(model)
+    stack = gate.stack_of(model, senses)
     looks = deque([np.zeros_like(obs)] * (stack - 1) + [obs], maxlen=stack)
     steps, levels, landed = [[*map(float, env.pos), float(env.heading), False]], [0], False
     while True:
