@@ -47,7 +47,7 @@ test('John, 2026-12-13: fewer choices, the nav has no second link to the alarm',
   assert.equal((html.match(/href="#alarm"/g) || []).length, 1, 'only the hero button points at the alarm');
 });
 
-test('the scroll fade is gone: a section shows with a one time stepped wipe, nothing slides or fades', () => {
+test('the scroll fade is gone: a section shows once in steps, a Win98 zoom then its cover drops, nothing slides or fades', () => {
   assert.doesNotMatch(css, /animation-timeline|translate:0 22px|@keyframes (open|settle|pop-in)\b/);
   assert.doesNotMatch(css, /rv-late/);
   const wipe = keyframes('wipe');
@@ -55,7 +55,7 @@ test('the scroll fade is gone: a section shows with a one time stepped wipe, not
   assert.match(css.match(/@keyframes wipe\{[^}]*}[^}]*}[^}]*}/)?.[0] ?? '', /from\{clip-path:inset\(0\)}to\{clip-path:inset\(100% 0 0 0\)}/, 'a cover opens from the top, so the window under it takes taps all along');
   assert.match(declared('.js-reveal .reveal.in::after', motion)['pointer-events'] ?? '', /^none$/, 'the cover never eats a tap');
   const shown = declared('.js-reveal .reveal.in::after', motion);
-  assert.match(shown.animation ?? '', /wipe [\d.]+s steps\(\d+\)/, 'stepped, not eased');
+  assert.match(shown.animation ?? '', /wipe [\d.]+s steps\(\d+(,end)?\)/, 'stepped, not eased');
   assert.doesNotMatch(shown.animation ?? '', /infinite|\d+ *$/, 'plays once');
   assert.equal(declared('.js-reveal .reveal', motion).opacity, '0', 'waits invisible until its turn');
   assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /js-reveal/, 'only people who allow motion ever see it hidden');
