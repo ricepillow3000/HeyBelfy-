@@ -36,6 +36,7 @@ func _run() -> void:
 	await _levels(trip)
 	await _house()
 	await _people()
+	await _walking()
 	await _shots()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
@@ -174,6 +175,45 @@ func _people() -> void:
 		check(extra < 0.02, "the box Belfy feels is at most 2 cm bigger than person %d (%.3f m)" % [i, extra])
 		check(main.belfy.boxes.has(r), "person %d's box is one of the boxes she flew in" % i)
 	main.free()
+
+
+func _walking() -> void:
+	var trip = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/replay_walk.json"))
+	var main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	var player = main.get_children().filter(func(n): return n.get_script() == preload("res://replay.gd"))[0]
+	player.every = 20
+	var walks: Array = trip.walks
+	for i in 6:
+		await physics_frame
+	_people_at(main, walks, int(player.at - player.every / 2.0), "part way")
+	for i in walks.size():
+		await physics_frame
+	_people_at(main, walks, walks.size() - 1, "at the end")
+	var moved := range(walks[0].size()).filter(func(j): return Vector2(walks[0][j][0], walks[0][j][1]).distance_to(Vector2(walks[-1][j][0], walks[-1][j][1])) > 0.5)
+	check(moved.size() > 0, "someone walked more than half a meter in the trip (%d of %d)" % [moved.size(), walks[0].size()])
+	main.free()
+
+
+func _people_at(main: Node, walks: Array, step: int, when: String) -> void:
+	var now: Array = walks[step]
+	for j in now.size():
+		var node: Node3D = main.get_node("House/Person%d" % j)
+		var at := Vector2(node.global_position.x, -node.global_position.z)
+		check(at.distance_to(Vector2(now[j][0], now[j][1])) < 0.001 and absf(node.rotation.y - now[j][2]) < 0.001,
+			"%s, person %d is where the trip says at step %d, turned the same way (%.3f m off)" % [when, j, step, at.distance_to(Vector2(now[j][0], now[j][1]))])
+		var row: int = main.belfy.boxes.size() - now.size() + j
+		var r: Array = main.belfy.boxes[row]
+		var box := _world_aabb(node)
+		var feet := [box.position.x, -box.end.z, box.end.x, -box.position.z]
+		var out := maxf(maxf(r[0] - feet[0], feet[2] - r[2]), maxf(r[1] - feet[1], feet[3] - r[3]))
+		var extra := maxf(maxf(feet[0] - r[0], r[2] - feet[2]), maxf(feet[1] - r[1], r[3] - feet[3]))
+		check(out < 0.005 and extra < 0.02, "%s, the box Belfy feels for person %d wraps them (sticks out %.3f m, %.3f m too big)" % [when, j, out, extra])
+		var drawn: MeshInstance3D = main.boxes_node.get_child(row)
+		var mid := Vector2((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+		check(Vector2(drawn.position.x, -drawn.position.z).distance_to(mid) < 0.001 and absf(drawn.mesh.size.x - (r[2] - r[0])) < 0.001 and absf(drawn.mesh.size.z - (r[3] - r[1])) < 0.001,
+			"%s, the tan box drawn for person %d sits on the box she feels" % [when, j])
 
 
 func _check_person(main: Node, trip: Dictionary, pose: String) -> void:

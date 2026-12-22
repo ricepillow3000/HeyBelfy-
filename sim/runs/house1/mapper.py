@@ -186,6 +186,10 @@ class FeelerMap:
         d = self._field(src, ok)
         here = self.cell(pos)
         if not np.isfinite(d[here]):
+            wall = self.grid == WALL
+            if goal is None and wall.any():
+                self.score[wall], self.grid[wall], self.age = 0, OPEN, 99
+                return self.next_stop(pos, nest)
             self.stop = goal if goal is not None else np.asarray(pos, float)
             return self.stop
         path = [here]

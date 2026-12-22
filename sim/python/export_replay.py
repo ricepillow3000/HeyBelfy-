@@ -6,6 +6,9 @@ import argparse
 import json
 import pathlib
 
+import numpy as np
+
+import belfy_env as E
 import homes
 import people
 
@@ -13,6 +16,8 @@ FIXTURE = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "
 FIXTURE_HOME = (2001, 9)
 PEOPLE_FIXTURE = FIXTURE.with_name("replay_people.json")
 PEOPLE_HOME = (2001, 10)
+WALK_FIXTURE = FIXTURE.with_name("replay_walk.json")
+WALK_STEPS = 200
 THIN = 0.01
 WALL_HEIGHT, LOW_WALL = 2.5, 0.45
 
@@ -37,13 +42,16 @@ def shell(home):
 def replay(log):
     home = homes.make_home(log["seed"], log["level"])
     crowd = {"people": log["people"]} if "people" in log else {}
+    walk = {"walks": log["walks"]} if log.get("walks") else {}
     home.update(crowd)
     if list(home["size"]) != list(log["size"]):
         raise ValueError(f"the log's house is {log['size']} but homes.py now makes {home['size']}, so fly it again")
+    if walk and len(walk["walks"]) != len(log["steps"]):
+        raise ValueError(f"the log has {len(walk['walks'])} walker spots for {len(log['steps'])} steps, so save it again")
     return {"seed": log["seed"], "level": log["level"], "landed": log["landed"], "room": home["size"],
             "boxes": homes.boxes(home).tolist(), "walls": home["walls"], "rooms": home["rooms"], "doors": home["doors"],
             "shell": shell(home), "furniture": home["furniture"], "decor": home["decor"], "nest": home["nest"],
-            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"])), **crowd}
+            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"])), **crowd, **walk}
 
 
 def fixture():
@@ -57,6 +65,17 @@ def people_fixture():
                    "people": home["people"]})
 
 
+def walk_fixture():
+    home = people.walkers(homes.make_home(*PEOPLE_HOME), 4)
+    crowd = people.Crowd(home["people"], E.DT)
+    walks = [crowd.where()]
+    for _ in range(WALK_STEPS):
+        crowd.step(np.array(home["start"]))
+        walks.append(crowd.where())
+    return replay({"seed": home["seed"], "level": home["level"], "size": home["size"], "landed": False, "steps": [[*home["start"], 0.0, False]] * len(walks),
+                   "people": home["people"], "walks": walks})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log")
@@ -66,7 +85,8 @@ def main():
     if args.fixture:
         FIXTURE.write_text(json.dumps(fixture()) + "\n", encoding="utf-8", newline="\n")
         PEOPLE_FIXTURE.write_text(json.dumps(people_fixture()) + "\n", encoding="utf-8", newline="\n")
-        return print("wrote", FIXTURE, PEOPLE_FIXTURE)
+        WALK_FIXTURE.write_text(json.dumps(walk_fixture()) + "\n", encoding="utf-8", newline="\n")
+        return print("wrote", FIXTURE, PEOPLE_FIXTURE, WALK_FIXTURE)
     trip = replay(json.loads(pathlib.Path(args.log).read_text()))
     pathlib.Path(args.out).write_text(json.dumps(trip))
 

@@ -188,3 +188,19 @@ def test_a_stray_short_reading_is_forgotten_but_a_real_wall_stays():
     long[0] += 0.1
     m.see(pos, 0.0, long)
     assert m.grid[m.cell([3.02, 2.0])] == mapper.WALL, "one long reading does not erase a wall seen many times"
+
+
+def test_a_person_seen_in_a_hallway_does_not_box_her_in_after_they_walk_off():
+    world = np.array([10.0, 3.0])
+    walls = np.array([[0.0, 0.0, 10.0, 1.0], [0.0, 2.0, 10.0, 3.0]])
+    person = np.array([[3.9, 1.1, 4.4, 1.9]])
+    pos = np.array([1.0, 1.5])
+    m = mapper.FeelerMap(pos)
+    for k in range(12):
+        heading = k * np.radians(10) / 12
+        m.see(pos, heading, lidar(pos, heading, world, np.vstack([walls, person]), 36, 6.0) * 6.0, 6.0)
+    assert m.grid[m.cell([3.92, 1.5])] == mapper.WALL
+    stop = m.next_stop(pos, None)
+    assert np.linalg.norm(stop - pos) > 0.9, "a map that looks sealed off is old news, not a reason to stop"
+    m.see(pos, 0.0, lidar(pos, 0.0, world, walls, 36, 6.0) * 6.0, 6.0)
+    assert m.grid[m.cell([1.0, 2.02])] == mapper.WALL, "one more look brings the real walls back"

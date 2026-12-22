@@ -1,0 +1,11 @@
+trip seed=10000 end=stuck steps=1747/1747 hard=0 left=2.69m people=3 touch=1201 person_hard=0 walkers=3 speeds=[0.881, 1.208, 0.773] made_in=0.1s took=3s
+trip seed=10001 end=stuck steps=1803/1803 hard=0 left=1.59m people=3 touch=1176 person_hard=0 walkers=3 speeds=[1.067, 0.748, 1.333] made_in=0.1s took=5s
+trip seed=10002 end=stuck steps=1738/1738 hard=0 left=5.63m people=3 touch=1341 person_hard=0 walkers=3 speeds=[0.725, 1.298, 1.321] made_in=0.1s took=5s
+trip seed=10003 end=stuck steps=1660/1660 hard=0 left=2.51m people=3 touch=383 person_hard=0 walkers=3 speeds=[1.164, 0.781, 0.819] made_in=0.1s took=4s
+trip seed=10004 end=hard hit steps=1691/1691 hard=2 left=3.26m people=3 touch=708 person_hard=2 walkers=3 speeds=[0.772, 0.715, 0.751] made_in=0.1s took=5s
+trip seed=10005 end=hard hit steps=1636/1636 hard=1 left=4.43m people=3 touch=735 person_hard=1 walkers=3 speeds=[0.796, 0.849, 0.858] made_in=0.2s took=4s
+trip seed=10006 end=landed steps=1639/1764 hard=1 left=0.25m people=3 touch=274 person_hard=1 walkers=3 speeds=[1.145, 0.7, 0.812] made_in=0.1s took=4s
+trip seed=10007 end=landed steps=600/1721 hard=0 left=0.23m people=3 touch=17 person_hard=0 walkers=3 speeds=[0.547, 1.181, 0.84] made_in=0.1s took=2s
+trip seed=10008 end=stuck steps=1640/1640 hard=0 left=4.86m people=3 touch=1122 person_hard=0 walkers=3 speeds=[0.907, 0.979, 0.52] made_in=0.1s took=4s
+trip seed=10009 end=stuck steps=1614/1614 hard=0 left=4.91m people=3 touch=1104 person_hard=0 walkers=3 speeds=[1.005, 0.899, 0.718] made_in=0.1s took=5s
+practice level 9: walkers per house 3 to 3, mean 3.00 over 10 houses
