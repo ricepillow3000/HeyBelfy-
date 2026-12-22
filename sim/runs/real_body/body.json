@@ -23,7 +23,7 @@
   "sensor_far_mm": {"value": 9999, "unit": "mm", "status": "MEASURED", "source": "belfy_pico.ino"},
   "wifi_delay_ms": {"value": 50, "unit": "ms", "status": "GUESS", "source": "guess for home wifi, not timed on her yet"},
   "wifi_loss_rate": {"value": 0.02, "unit": "share of messages", "status": "GUESS", "source": "guess for home wifi, not timed on her yet"},
-  "draft_m_s": {"value": 0.05, "unit": "m/s", "status": "GUESS", "source": "real_body.py AIR_M (PR 189 idea), ASHRAE 55 says rooms reach 0.15 to 0.25"},
+  "draft_m_s": {"value": 0.05, "unit": "m/s", "status": "GUESS", "source": "the room draft in real_body.py (PR 189 idea), ASHRAE 55 says rooms reach 0.15 to 0.25"},
   "stop_mm": {"value": 450, "unit": "mm", "status": "MEASURED", "source": "belfy_pico.ino"},
   "slow_mm": {"value": 900, "unit": "mm", "status": "MEASURED", "source": "belfy_pico.ino"},
   "escape_ms": {"value": 1200, "unit": "ms", "status": "MEASURED", "source": "belfy_pico.ino"},

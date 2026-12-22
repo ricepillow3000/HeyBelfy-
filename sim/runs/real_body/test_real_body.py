@@ -54,9 +54,19 @@ def wall_reading_m(env):
     return float(np.median(looks)) * 4
 
 
+def wall_stop_m(env):
+    env.reset(seed=10_042)
+    place(env, (3.95, 2.0), vel=(0.05, 0.0))
+    env.step(E.IDLE)
+    return 4 - env.pos[0]
+
+
 def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
+    big = body_copy(tmp_path, balloon_diameter_in=36)
     assert wall_reading_m(RealBodyEnv()) == pytest.approx(2 - 0.271, abs=0.01)
-    assert wall_reading_m(RealBodyEnv(body_path=body_copy(tmp_path, balloon_diameter_in=36))) == pytest.approx(2 - 0.349, abs=0.01)
+    assert wall_reading_m(RealBodyEnv(body_path=big)) == pytest.approx(2 - 0.349, abs=0.01)
+    assert wall_stop_m(RealBodyEnv()) == pytest.approx(0.271, abs=0.001)
+    assert wall_stop_m(RealBodyEnv(body_path=big)) == pytest.approx(0.349, abs=0.001)
 
 
 def test_a_body_copy_with_more_thrust_flies_her_faster(tmp_path):
@@ -75,7 +85,7 @@ def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
     del raw["drag_per_m"]
     path = tmp_path / "body.json"
     path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(KeyError, match="drag_per_m"):
+    with pytest.raises(ValueError, match="drag_per_m"):
         RealBodyEnv(body_path=path)
 
 

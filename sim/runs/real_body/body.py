@@ -18,9 +18,9 @@ def _raw(path):
 
 def load(path=None):
     raw = _raw(path)
-    missing = [key for key in _raw(None) if "value" not in raw.get(key, {})]
+    missing = [key for key in _raw(None) if not isinstance(raw.get(key), dict) or "value" not in raw[key]]
     if missing:
-        raise KeyError(f"{path} has no value for {', '.join(missing)}")
+        raise ValueError(f"{path} has no value for {', '.join(missing)}")
     values = {key: entry["value"] for key, entry in raw.items()}
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
     return values

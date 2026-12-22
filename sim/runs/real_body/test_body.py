@@ -63,9 +63,10 @@ def test_changing_the_balloon_size_changes_her_radius(tmp_path):
 def test_a_body_file_missing_a_key_fails_at_load_and_names_it(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     del raw["thrust_m_s2"]
+    raw["drag_per_m"] = 0.4
     path = tmp_path / "body.json"
     path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(KeyError, match="thrust_m_s2"):
+    with pytest.raises(ValueError, match="thrust_m_s2, drag_per_m"):
         body.load(path)
 
 

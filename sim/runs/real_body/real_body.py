@@ -14,7 +14,7 @@ Every body number lives in body.json (HB-380), and an env can fly a copy of it i
 sim/runs/physics/physics_facts.md (PR 186, all estimates) scaled to her balloon size by balloon.py (HB-384): push thrust x power
 along her heading, drag x speed^2, turning that winds up to spin_top rad/s over spin_up s, her radius from the balloon size
 (flaps left out). Training draws each trip's body from the body's ranges. Judging uses its middle numbers.
-Room air (PR 189's idea): a draft of up to AIR_M m/s whose direction wanders slowly, and drag works on her speed through the air.
+Room air (PR 189's idea): a draft of up to draft_m_s whose direction wanders slowly, and drag works on her speed through the air.
 
 Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no reflex). Under 0.45 m she reverses at
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
