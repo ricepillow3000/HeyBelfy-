@@ -43,7 +43,7 @@ test('the notepad windows (four rooms, the notes, the privacy and terms pages) g
   assert.ok(px(strip['font-size']) >= 14, '14px at least');
   assert.equal(strip['pointer-events'], 'none');
   assert.equal(declared(BARS[0])['margin-bottom'], strip.height, 'the bar leaves exactly the strip height free under it');
-  assert.equal(declared('.window-bar::after').content, undefined, 'no strip on the Explorer box or the photos');
+  assert.equal(declared('.window-bar::after').content, undefined, 'no strip on the photos');
   assert.equal(declared(`${BARS[0]} .window-name::after`).content, '" - notepad" / ""', 'the title reads "bedroom - notepad" and the name for screen readers stays "bedroom"');
 });
 
@@ -77,7 +77,7 @@ test('every window on every page is either a notepad window with its page, or on
   for (const t of notepads) assert.match(t, /<div class="window-bar">[\s\S]*?<div class="tile-body/, 'a room has its page under its bar');
   assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
-  assert.deepEqual(windows.sort(), ['explorer', 'photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
+  assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
   for (const f of ['privacy.html', 'terms.html']) assert.match(page(f), /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">[\s\S]*?<div class="window-body">/, `${f} is one notepad window`);
-  assert.doesNotMatch(css, /\.(explorer|photo)[^{}]*::after\{[^}]*data:image/, 'the pop-ups stay plain');
+  assert.doesNotMatch(css, /\.photo[^{}]*::after\{[^}]*data:image/, 'the pop-ups stay plain');
 });

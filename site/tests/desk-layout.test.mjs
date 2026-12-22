@@ -28,14 +28,3 @@ test('John 2026-12-22: in the left column the bedroom is a full width window wit
   assert.equal(declared('.tile-alarm .tile-body', desk).display, 'flex', 'the bedroom stacks, so its art is not squeezed into a side slot');
 });
 
-test('John 2026-12-22: the room heading leaves the middle of the desk free for the Explorer pop-up, so the pop-up never sits on its words', () => {
-  const box = declared('.explorer');
-  const [, , gutter] = tracks(declared('main', desk)['grid-template-columns']);
-  const reach = rem(box.width) / 2 - rem(gutter) / 2;
-  for (const sel of ['.meet>h2', '.meet-sub']) {
-    const d = declared(sel, desk);
-    const kept = rem(d['max-width']?.match(/100% - ([\d.]+rem)/)?.[1]);
-    assert.ok(kept >= reach + 0.5, `${sel} keeps ${kept}rem clear, the pop-up reaches ${reach}rem into the column`);
-    assert.equal(d['text-align'], 'left');
-  }
-});

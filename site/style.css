@@ -569,22 +569,14 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @media (min-width:80rem) and (max-height:51rem){
   .toy-mirror,.toy-meetup{bottom:75%}
 }
-.desk-icons,.explorer{display:none}
+.desk-icons{display:none}
 .desk-icon{display:grid;justify-items:center;gap:.25rem;width:5rem;padding:.25rem 0;color:var(--ink);text-decoration:none}
 .desk-icon svg{display:block;width:2.25rem;height:2.25rem;image-rendering:pixelated}
 .desk-icon span{padding:0 .25rem;font-size:.875rem;font-weight:500;line-height:round(1.4em,1px);color:var(--white);background:var(--edge)}
 .desk-icon:focus-visible{outline:1px dotted var(--ink);outline-offset:0}
 .desk-icon:focus-visible span{background:var(--deep)}
-.explorer{width:11.75rem}
-.explorer .window-body{padding:.5rem .625rem .625rem;text-align:left}
-.explorer p{margin:0 0 .625rem;font-size:.875rem;line-height:round(1.4em,1px)}
-.explorer .bevel:not(.x){display:block;min-width:4.5rem;margin:0 auto}
-.explorer .x{--px:0;min-width:2.75rem;margin:-.5rem -.25rem -.5rem 0;background:none;box-shadow:none}
-.explorer .x::before{content:"\00D7";display:grid;place-items:center;width:1.25rem;height:1.125rem;font-size:.875rem;background:var(--icy);box-shadow:var(--btn)}
 @media (min-width:80rem) and (min-height:35rem){
   .desk-icons{position:absolute;grid-row:4;top:0;left:.5rem;display:grid;gap:.75rem}
-  .explorer{position:absolute;grid-row:4;grid-column:1/-1;top:3rem;left:calc(50% + var(--belfy) / 2 + 8.5rem);z-index:2}
-  .explorer:not([hidden]){display:block}
   main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,30rem) 1.25rem minmax(0,30rem) minmax(0,1fr);align-items:start;background:var(--desk)}
   .meet{grid-column:2}
   .note{grid-column:4;grid-row:2}

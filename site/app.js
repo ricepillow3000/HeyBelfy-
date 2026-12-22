@@ -203,8 +203,6 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
-const explorer = document.querySelector('.explorer');
-document.querySelectorAll('.explorer .bevel').forEach((button) => button.addEventListener('click', () => { explorer.hidden = true; }));
 
 const plant = () => {
   mountain.classList.add('planted');
