@@ -186,3 +186,9 @@ def test_main_prints_the_twin_check_against_the_limits(tmp_path, capsys):
     verdicts = {label: line.split()[-1] for line in out.splitlines() for label in labels if line.startswith(label + " ")}
     assert (verdicts.pop("mode changes in both within 0.3 s"), verdicts.pop("same mode")) == ("NO", "NO")
     assert len(verdicts) == len(labels) - 2 and set(verdicts.values()) == {"yes"}
+
+
+def test_no_status_pairs_to_compare_is_a_fail_not_a_pass():
+    only_commands = [r for r in flight() if r["path"] != "/status"]
+    result = twin(flight(), only_commands)
+    assert (result["same_fields"], result["same_mode"], result["paired_looks"]) == (None, None, 0)

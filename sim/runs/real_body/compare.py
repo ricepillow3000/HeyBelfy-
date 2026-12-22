@@ -132,7 +132,7 @@ def since_start(records):
 
 
 def share(hits):
-    return sum(hits) / len(hits) if hits else 1.0
+    return sum(hits) / len(hits) if hits else None
 
 
 def changes(sts):
@@ -164,7 +164,7 @@ def twin(a, b):
         "same_answers": share([(sent[i][0]["status_code"], sent[i][0]["body"]) == (sent[i][1]["status_code"], sent[i][1]["body"]) for i in both]),
         "same_fields": share([list(x) == list(y) for x, y in pairs]),
         "same_mode": share([x["mode"] == y["mode"] for x, y in pairs]),
-        "changes_matched": share(found),
+        "changes_matched": share(found) if found else 1.0,
         "rtt_gap_ms": None if None in (sa["rtt_median_ms"], sb["rtt_median_ms"]) else abs(sa["rtt_median_ms"] - sb["rtt_median_ms"]),
         "worst_lost_share": max(sa["lost_share"] or 0, sb["lost_share"] or 0),
         "paired_looks": len(pairs),

@@ -151,3 +151,13 @@ def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():
     for key, value in facts.items():
         assert worked[key] == pytest.approx(value, rel=0.06), key
     assert 70 <= worked["lift_g"] <= 95
+
+
+@pytest.mark.parametrize("key, value", [("flap_motors_present", "false"), ("left_present", 1), ("battery_v", "3.9"), ("battery_v", True)])
+def test_a_part_written_the_wrong_way_fails_at_load_and_names_it(tmp_path, key, value):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw[key]["value"] = value
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match=key):
+        body.load(path)

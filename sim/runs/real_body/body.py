@@ -6,7 +6,8 @@ load() gives plain key -> value, plus two worked-out numbers:
   body_offsets_m, where each balloon's middle sits along her heading from her middle, front first: side_by_side lines
       balloon_count balloons up edge to edge, one ahead of the next; stacked puts them on top of each other in one spot.
 A file without a value for every key in the body.json next to this file fails at load, naming the missing keys, and so
-does a balloon_count that isn't a whole number 1 or more, or a balloon_layout that isn't side_by_side or stacked.
+does a balloon_count that isn't a whole number 1 or more, a balloon_layout that isn't side_by_side or stacked, a part
+ending in _present that isn't true or false, or a battery_v that isn't a number.
 status(key) says GUESS or MEASURED. A worked-out number is MEASURED only when every entry it comes from is.
 """
 import json
@@ -35,6 +36,10 @@ def load(path=None):
         raise ValueError(f"{path} has balloon_count {values['balloon_count']!r}, not a whole number 1 or more")
     if values["balloon_layout"] not in LAYOUTS:
         raise ValueError(f"{path} has balloon_layout {values['balloon_layout']!r}, not one of {', '.join(LAYOUTS)}")
+    wrong = [k for k, v in values.items() if k.endswith("_present") and type(v) is not bool]
+    wrong += [] if type(values["battery_v"]) in (int, float) else ["battery_v"]
+    if wrong:
+        raise ValueError(f"{path} has {', '.join(wrong)} written the wrong way: a part is true or false, battery_v is volts")
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
     values["body_offsets_m"] = offsets(values["body_radius_m"], values["balloon_count"], values["balloon_layout"])
     return values

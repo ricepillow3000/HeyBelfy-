@@ -2,6 +2,7 @@ import json
 import pathlib
 import socket
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -13,6 +14,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import pretend_pico
+import wasm_pico
 from chirp_fft import measure
 from compare import LIMITS, load, twin
 from flight_log import make_proxy
@@ -143,3 +145,28 @@ def test_the_same_trip_through_flight_log_gets_the_same_answers_from_the_pretend
     heard = measure(wav)
     assert [hz for hz, _ in heard] == pytest.approx([hz for hz, _ in CHIRP], rel=0.01)
     assert all(ms - 3 <= got <= ms + 20 for (_, ms), (_, got) in zip(CHIRP, heard))
+
+
+def test_her_real_code_reads_the_battery_body_json_gives_her_and_lands_when_it_is_low(firmware):
+    for volts, mode in ((3.9, "manual"), (3.3, "idle")):
+        real = firmware()
+        real.battery(volts)
+        real.until(1000)
+        real.ask("/cmd", {"go": "forward"})
+        real.until(1300)
+        look = json.loads(real.ask("/status", {})["body"])
+        assert (look["battery_v"], look["mode"]) == (volts, mode)
+
+
+def test_a_tab_or_newline_in_a_request_gets_her_own_answer_and_she_keeps_going(served):
+    url = served()
+    assert get(url + "/cmd?go=a%0Ab")[::2] == (400, "unknown go")
+    assert get(url + "/cmd?go=forward%09&x%0D=1")[::2] == (400, "unknown go")
+    assert get(url + "/nest%0A")[::2] == (404, "Not found: /nest%0A")
+    assert json.loads(get(url + "/status")[2])["mode"] == "idle"
+
+
+def test_running_her_real_code_leaves_no_build_folder_behind(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    wasm_pico.main(["--port", "0", "--seconds", "0.2"])
+    assert list(tmp_path.iterdir()) == []

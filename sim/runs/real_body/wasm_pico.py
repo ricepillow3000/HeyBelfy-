@@ -3,7 +3,8 @@
 It is the closest thing to her real board that runs here. The .ino is copied untouched next to the firmware tests'
 pretend parts (hardware/prototype-1/firmware/tests/pretend), with wasm/host.cpp and wasm/WebServer.h on top, so her own
 code answers every request with its own words, codes and timers. Its world is the pretend parts': sensors that are
-plugged in read 3 m, Wi-Fi never drops, and there is no radio delay. Sensors body.json says aren't fitted are unplugged.
+plugged in read 3 m, Wi-Fi never drops, and there is no radio delay. Sensors body.json says aren't fitted are unplugged,
+and her battery pin reads body.json's battery_v.
 
 Run:  python wasm_pico.py --port 8090
 Then: python hardware/prototype-1/laptop/belfy_remote.py --ip 127.0.0.1:8090
@@ -19,7 +20,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIRMWARE = HERE.parents[2] / "hardware" / "prototype-1" / "firmware"
@@ -43,12 +44,13 @@ class Firmware:
     """Her code running in node. woke is her millis() after setup(), until(ms) runs her loop up to that millis(),
     ask() is one request and pin() her buzzer's changes since the last pin()."""
 
-    def __init__(self, wasm, unplugged=()):
+    def __init__(self, wasm, unplugged=(), battery_v=0.0):
         self.node = subprocess.Popen(["node", "--no-warnings", str(FIRMWARE / "tests" / "play.mjs"), str(wasm)],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.lock = threading.Lock()
         for i in unplugged:
             self._say("unplug", i)
+        self.battery(battery_v)
         self.woke = self._hear("clock")
 
     def _say(self, *words):
@@ -60,12 +62,16 @@ class Firmware:
             self._say(*words)
             return json.loads(self.node.stdout.readline())
 
+    def battery(self, volts):
+        with self.lock:
+            self._say("battery", volts)
+
     def until(self, ms):
         with self.lock:
             self._say("until", ms)
 
     def ask(self, path, args):
-        return self._hear("ask", path, *(word for pair in args.items() for word in pair))
+        return self._hear("ask", *(quote(word, safe="") for word in (path, *(w for pair in args.items() for w in pair))))
 
     def pin(self):
         return [tuple(change) for change in self._hear("pin")]
@@ -116,19 +122,21 @@ def main(argv=None):
     parser.add_argument("--seconds", type=float, default=0, help="stop by itself after this long, 0 runs until Ctrl+C")
     args = parser.parse_args(argv)
     parts = body.load(args.body)
-    firmware = Firmware(build(tempfile.mkdtemp()), [i for i, key in enumerate(("front_present", "left_present")) if not parts[key]])
-    server = serve(firmware, args.port)
-    print(f"Belfy's real code is at http://127.0.0.1:{args.port}", flush=True)
-    stop_at = time.monotonic() + (args.seconds or float("inf"))
-    try:
-        while time.monotonic() < stop_at:
-            server.off.wait(0.1)
-    except KeyboardInterrupt:
-        pass
-    server.off.set()
-    server.shutdown()
-    print("Her buzzer pin played:", firmware.pin(), flush=True)
-    firmware.close()
+    unplugged = [i for i, key in enumerate(("front_present", "left_present")) if not parts[key]]
+    with tempfile.TemporaryDirectory() as folder:
+        firmware = Firmware(build(folder), unplugged, parts["battery_v"])
+        server = serve(firmware, args.port)
+        print(f"Belfy's real code is at http://127.0.0.1:{server.server_port}", flush=True)
+        stop_at = time.monotonic() + (args.seconds or float("inf"))
+        try:
+            while time.monotonic() < stop_at:
+                server.off.wait(0.1)
+        except KeyboardInterrupt:
+            pass
+        server.off.set()
+        server.shutdown()
+        print("Her buzzer pin played:", firmware.pin(), flush=True)
+        firmware.close()
 
 
 if __name__ == "__main__":

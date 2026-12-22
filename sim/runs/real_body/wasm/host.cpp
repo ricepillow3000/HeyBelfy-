@@ -11,9 +11,13 @@ inline void hostWrite(int pin, int level) {
   if (pin == buzzer.pin) pinChanges.push_back({millis(), pinHz, (float)level / buzzer.range});
   analogWrite(pin, level);
 }
+inline float batteryVolts = 0;
+inline int hostRead(int pin) { return batteryVolts > 0 ? (int)std::lround(batteryVolts / 2 / 3.3f * 4095) : analogRead(pin); }
 #define analogWriteFreq hostFreq
 #define analogWrite hostWrite
+#define analogRead hostRead
 #include "belfy_pico.ino"
+#undef analogRead
 #undef analogWrite
 #undef analogWriteFreq
 
@@ -22,6 +26,15 @@ std::vector<std::string> fields(const std::string &line) {
   for (char c : line) {
     if (c == '\t') out.emplace_back();
     else if (c != '\r') out.back() += c;
+  }
+  return out;
+}
+
+std::string decoded(const std::string &text) {
+  std::string out;
+  for (size_t i = 0; i < text.size(); i++) {
+    if (text[i] == '%' && i + 2 < text.size()) { out += (char)std::strtol(text.substr(i + 1, 2).c_str(), nullptr, 16); i += 2; }
+    else out += text[i];
   }
   return out;
 }
@@ -42,16 +55,18 @@ int main() {
   while (std::getline(std::cin, line)) {
     std::vector<std::string> f = fields(line);
     if (f[0] == "unplug") { tof[std::atoi(f[1].c_str())].plugged = false; continue; }
+    if (f[0] == "battery") { batteryVolts = std::strtof(f[1].c_str(), nullptr); continue; }
     if (!awake) { setup(); awake = true; }
     if (f[0] == "until") {
       uint32_t ms = std::strtoul(f[1].c_str(), nullptr, 10);
       while (millis() < ms) loop();
     } else if (f[0] == "ask") {
       server.args.clear();
-      for (size_t i = 2; i + 1 < f.size(); i += 2) server.args[f[i]] = String(f[i + 1].c_str());
+      for (size_t i = 2; i + 1 < f.size(); i += 2) server.args[decoded(f[i])] = String(decoded(f[i + 1]).c_str());
+      std::string path = decoded(f[1]);
       server.cors = false;
-      auto page = server.pages.find(f[1]);
-      if (page == server.pages.end()) server.send(404, "text/html", ("Not found: " + f[1]).c_str());
+      auto page = server.pages.find(path);
+      if (page == server.pages.end()) server.send(404, "text/html", ("Not found: " + path).c_str());
       else page->second();
       std::cout << "{\"code\":" << server.code << ",\"type\":" << quoted(server.kind) << ",\"cors\":"
                 << (server.cors ? "true" : "false") << ",\"body\":" << quoted(server.body) << "}" << std::endl;
