@@ -36,6 +36,7 @@ func _run() -> void:
 	await _levels(trip)
 	await _house()
 	await _people()
+	await _shots()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
 
@@ -118,6 +119,33 @@ func _house() -> void:
 	root.add_child(main)
 	await process_frame
 	_check_person(main, trip, "stand")
+	main.free()
+
+
+func _shots() -> void:
+	var trip = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/replay_case.json"))
+	var main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	var player = main.get_children().filter(func(n): return n.get_script() == preload("res://replay.gd"))[0]
+	check("shot_dir" in player and "shot_at" in player and "shots" in player, "the replay can take pictures")
+	if not ("shot_dir" in player and "shot_at" in player and "shots" in player):
+		main.free()
+		return
+	player.shot_dir = "user://shot_test"
+	player.shot_at = [1, 9]
+	var wide: Vector3 = main.camera.global_position
+	for i in 80:
+		await physics_frame
+	var made: Array = player.shots
+	check(made.map(func(s): return s.file.get_file()) == ["step00001_wide.png", "step00001_close.png"], "step 1 gets a wide and a close picture named by its step, and step 9, past her last step, gets none (%s)" % ", ".join(made.map(func(s): return s.file.get_file())))
+	if made.size() == 2:
+		var her := Vector3(trip.path[1][0], 0.0, -trip.path[1][1])
+		check(made[0].eye.distance_to(wide) < 0.01, "the wide picture is from the house camera")
+		check(made[1].eye.distance_to(her) < 7.0 and made[1].eye.distance_to(her) < wide.distance_to(her) and made[1].at.distance_to(her) < 0.5, "the close picture looks at her from nearer than the house camera, under 7 m (%.2f m away)" % made[1].eye.distance_to(her))
+		check(made[0].step == 1 and made[1].step == 1 and made[0].her.distance_to(Vector2(trip.path[1][0], trip.path[1][1])) < 0.001 and made[1].her == made[0].her, "she is at step 1 of her path in both pictures")
+	check(main.camera.global_position.distance_to(wide) < 0.01, "the house camera is back after the close picture")
+	check(main.belfy.pos.distance_to(Vector2(1.2, 2.5)) < 0.01, "she still flies on to the end of her path")
 	main.free()
 
 
