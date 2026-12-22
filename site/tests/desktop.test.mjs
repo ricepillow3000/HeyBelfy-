@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { html, css, blocks, outsideMedia } from './source.mjs';
+import { declared } from './css.mjs';
+import { boot, node } from './boot.mjs';
+
+const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
+const DESK = '@media (min-width:80rem) and (min-height:35rem)';
+const desk = blocks(css, DESK).join('\n');
+const elsewhere = blocks(css, '@media').filter((b) => !desk.includes(b)).join('\n');
+const ICONS = [['#meet', 'my room'], ['#founder', "john's note"], ['#email', 'join']];
+
+test('three desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it', () => {
+  const nav = hero.match(/<nav class="desk-icons" aria-label="Desktop">([\s\S]*?)<\/nav>/);
+  assert.ok(nav, 'the icons live in one named nav on the hero');
+  const icons = [...nav[1].matchAll(/<a class="desk-icon" href="([^"]+)"><svg ([^>]*)>([\s\S]*?)<\/svg><span>([^<]+)<\/span><\/a>/g)];
+  assert.deepEqual(icons.map((m) => [m[1], m[4].replace('&#39;', "'")]), ICONS);
+  for (const [, href, attrs, art] of icons) {
+    assert.match(html, new RegExp(`id="${href.slice(1)}"`), `${href} is a real place on the page`);
+    assert.match(attrs, /aria-hidden="true"/, 'the label speaks, the art stays quiet');
+    assert.match(attrs, /shape-rendering="crispEdges"/);
+    assert.equal(art.replace(/<rect [^>]*\/>/g, ''), '', 'hand-made rect pixels only');
+  }
+  assert.ok(hero.indexOf('class="desk-icons"') < hero.indexOf('<div class="gifs">'), 'the sticker row stays last');
+});
+
+test('the Explorer box is a small Win98 window with its title, the tag line and a bevel OK button', () => {
+  const win = hero.match(/<div class="window explorer" role="dialog" aria-labelledby="explorer-name">([\s\S]*?)<\/div>\s*<\/div>/);
+  assert.ok(win, 'a window on the hero, named by its title bar');
+  assert.match(win[1], /<div class="window-bar"><span class="window-name" id="explorer-name">Explorer<\/span>(<i aria-hidden="true"><\/i>){3}<\/div>/);
+  assert.match(win[1], /<p>seals \| liminal \| nostalgia<\/p>/);
+  assert.match(win[1], /<button class="bevel" type="button">OK<\/button>/);
+  assert.doesNotMatch(win[1], /glossy/, 'the OK is a bevel, not a pill');
+});
+
+test('the icons and the Explorer box only show on a big desktop screen, where the stickers are', () => {
+  for (const sel of ['.desk-icons', '.explorer']) {
+    assert.equal(declared(sel, outsideMedia).display, 'none', `${sel} hides on phones and tablets`);
+    assert.equal(declared(sel, elsewhere).display, undefined, `${sel} is not shown by any other screen size`);
+  }
+  assert.ok(desk, 'the desktop block is there');
+  assert.notEqual(declared('.desk-icons', desk).display ?? 'none', 'none', 'the icons show on a desktop');
+  assert.notEqual(declared('.explorer:not([hidden])', desk).display ?? 'none', 'none', 'the box shows on a desktop until it is closed');
+  assert.equal(declared('.explorer', desk).display, undefined, 'nothing shows a closed box again');
+});
+
+test('the icon labels are white on a dark box, and a focused icon gets the Win98 dotted ring', () => {
+  const label = declared('.desk-icon span');
+  assert.equal(label.color, 'var(--white)');
+  assert.ok(label.background, 'the label sits on its own box, so it reads on any desktop colour');
+  assert.match(declared('.desk-icon:focus-visible').outline ?? '', /^1px dotted /);
+});
+
+test('pressing OK hides the Explorer box for this visit, and saves nothing', () => {
+  const box = node();
+  const ok = node();
+  const storage = {};
+  boot({ storage, pieces: { '.explorer': box, '.explorer .bevel': ok } });
+  const saved = JSON.stringify(storage);
+  assert.notEqual(box.hidden, true, 'it starts open');
+  ok.fire('click');
+  assert.equal(box.hidden, true, 'OK closes it');
+  assert.equal(JSON.stringify(storage), saved, 'nothing is remembered, so it comes back next visit');
+});

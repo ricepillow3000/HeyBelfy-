@@ -54,7 +54,7 @@ test('one big Belfy in her bubble, with a hum bubble beside her instead of a sof
   const hero = by('hero');
   assert.equal((hero.match(/class="win-logo"/g) || []).length, 1);
   assert.equal((hero.match(/class="noise belfy-hum"/g) || []).length, 1, 'a hum bubble from her, not a window');
-  assert.doesNotMatch(hero, /class="window/, 'no software window in the hero');
+  assert.deepEqual(hero.match(/class="window(?:\s[^"]*)?"/g), ['class="window explorer"'], 'John 2026-12-22: the only window in the hero is the small Explorer box, never a software window around Belfy');
   assert.equal((html.match(/<svg[^>]*viewBox="0 0 200 200"/g) || []).length, 1, 'one Belfy only');
   assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'her hum bubble shows no file name line and no concept line');
   assert.match(hero, /class="mood">happy</, 'the mood readout lives under her');

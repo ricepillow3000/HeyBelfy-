@@ -563,3 +563,17 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @media (min-width:80rem) and (max-height:51rem){
   .toy-mirror,.toy-meetup{bottom:75%}
 }
+.desk-icons,.explorer{display:none}
+.desk-icon{display:grid;justify-items:center;gap:.25rem;width:5rem;padding:.25rem 0;color:var(--ink);text-decoration:none}
+.desk-icon svg{display:block;width:2.25rem;height:2.25rem;image-rendering:pixelated}
+.desk-icon span{padding:0 .25rem;font-size:.875rem;font-weight:500;line-height:round(1.4em,1px);color:var(--white);background:var(--edge)}
+.desk-icon:focus-visible{outline:1px dotted var(--ink);outline-offset:0}
+.desk-icon:focus-visible span{background:var(--deep)}
+.explorer .window-body{padding:.5rem .75rem;text-align:center}
+.explorer p{margin:0 0 .5rem}
+.explorer .bevel{min-width:5.5rem}
+@media (min-width:80rem) and (min-height:35rem){
+  .desk-icons{position:absolute;grid-row:4;top:0;left:.5rem;display:grid;gap:.75rem}
+  .explorer{position:absolute;right:1rem;bottom:1rem}
+  .explorer:not([hidden]){display:block}
+}

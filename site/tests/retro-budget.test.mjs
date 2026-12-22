@@ -9,10 +9,10 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('the retro lives in containers and props: one Win98 window (the note), the four photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
-  assert.equal(has(html, 'window'), 5);
-  assert.equal(has(html, 'window-bar'), 9, 'five windows and four cards, each with its own title bar');
-  assert.equal(has(by('hero'), 'window'), 0, 'no software window behind Belfy');
+test('the retro lives in containers and props: one Win98 window (the note), the small Explorer box on the desk, the four photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
+  assert.equal(has(html, 'window'), 6);
+  assert.equal(has(html, 'window-bar'), 10, 'six windows and four cards, each with its own title bar');
+  assert.equal(has(by('hero'), 'window'), 1, 'John 2026-12-22: one small Explorer box on the desk, and still no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame in the note section');
   assert.equal(count(by('meet'), /<article class="tile /g), 4, 'four title barred cards in the bento');
   assert.equal(has(by('meet'), 'sticky'), 0, 'no note stuck on a card: each card is a quiet room');
