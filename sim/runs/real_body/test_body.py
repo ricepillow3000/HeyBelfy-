@@ -21,6 +21,7 @@ def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
                 "ramp_per_s", "default_power"):
         assert key in values
     assert values["balloon_diameter_in"] == 28
+    assert values["balloon_count"] == 2 and values["balloon_layout"] == "side_by_side"
     assert values["front_present"] is True and values["left_present"] is False
 
 
@@ -73,16 +74,48 @@ def test_a_body_file_missing_a_key_fails_at_load_and_names_it(tmp_path):
 def test_her_size_based_guesses_are_the_balloon_math_for_her_size():
     import balloon
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    worked = balloon.numbers(raw["balloon_diameter_in"]["value"])
+    worked = balloon.numbers(*(raw[k]["value"] for k in ("balloon_diameter_in", "balloon_count", "balloon_layout")))
     assert len(worked) == 13
     for key, value in worked.items():
         if raw[key]["status"] == "GUESS":
             assert raw[key]["value"] == value, key
 
 
+def test_two_balloons_lift_and_weigh_twice_one_and_side_by_side_turns_slowest():
+    import balloon
+    one, side, stacked = (balloon.numbers(28, n, layout) for n, layout in ((1, "side_by_side"), (2, "side_by_side"), (2, "stacked")))
+    for pair in (side, stacked):
+        assert pair["lift_g"] == pytest.approx(2 * one["lift_g"], rel=0.05)
+        assert pair["moving_mass_kg"] == pytest.approx(2 * one["moving_mass_kg"], rel=0.05)
+        assert pair["thrust_m_s2"] == pytest.approx(one["thrust_m_s2"] / 2, rel=0.05)
+    assert side["top_speed_m_s"] == pytest.approx(one["top_speed_m_s"], rel=0.05)
+    assert stacked["top_speed_m_s"] == pytest.approx(one["top_speed_m_s"] / 2 ** 0.5, rel=0.05)
+    assert side["turn_rate_rad_s"] < stacked["turn_rate_rad_s"] < one["turn_rate_rad_s"]
+    assert side["spin_up_s"] > stacked["spin_up_s"] > one["spin_up_s"]
+    assert balloon.numbers(28, 1, "stacked") == one
+
+
+def test_the_layout_says_where_her_balloons_sit(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    spots = {}
+    for count, layout in ((1, "side_by_side"), (2, "side_by_side"), (2, "stacked"), (2, "in_a_ring")):
+        raw["balloon_count"]["value"], raw["balloon_layout"]["value"] = count, layout
+        path = tmp_path / f"body_{count}_{layout}.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        if layout == "in_a_ring":
+            with pytest.raises(ValueError, match="balloon_layout"):
+                body.load(path)
+        else:
+            spots[count, layout] = body.load(path)["body_offsets_m"]
+    assert spots[1, "side_by_side"] == [0.0]
+    assert spots[2, "side_by_side"] == pytest.approx([0.271, -0.271], abs=0.001)
+    assert spots[2, "stacked"] == [0.0]
+    assert body.status("body_offsets_m") == body.status("balloon_layout")
+
+
 def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():
     import balloon
-    worked = balloon.numbers(36)
+    worked = balloon.numbers(36, 1, "side_by_side")
     facts = {"moving_mass_kg": 0.189, "thrust_m_s2": 0.0053, "thrust_range_m_s2": [0.002, 0.016], "drag_per_m": 0.29,
              "drag_range_per_m": [0.19, 0.34], "top_speed_m_s": 0.136, "top_speed_range_m_s": [0.075, 0.29],
              "turn_rate_rad_s": 0.48, "turn_rate_range_rad_s": [0.22, 1.03], "spin_up_s": 11, "spin_up_range_s": [7, 16]}

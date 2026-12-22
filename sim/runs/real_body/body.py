@@ -1,15 +1,23 @@
 """Belfy's real body numbers, from body.json next to this file.
 
-load() gives plain key -> value, plus body_radius_m worked out from balloon_diameter_in: a foil balloon made of two flat
-circles puffs up to radius = flat radius / 1.3110 (sim/runs/physics/physics_facts.md math 1).
+load() gives plain key -> value, plus two worked-out numbers:
+  body_radius_m, one balloon's radius from balloon_diameter_in: a foil balloon made of two flat circles puffs up to
+      radius = flat radius / 1.3110 (sim/runs/physics/physics_facts.md math 1).
+  body_offsets_m, where each balloon's middle sits along her heading from her middle, front first: side_by_side lines
+      balloon_count balloons up edge to edge, one ahead of the next; stacked puts them on top of each other in one spot.
 A file without a value for every key in the body.json next to this file fails at load, naming the missing keys.
-status(key) says GUESS or MEASURED. A worked-out number is as sure as the balloon size it comes from.
+status(key) says GUESS or MEASURED. A worked-out number is as sure as the entry it comes from.
 """
 import json
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-DERIVED = {"body_radius_m": "balloon_diameter_in"}
+DERIVED = {"body_radius_m": "balloon_diameter_in", "body_offsets_m": "balloon_layout"}
+LAYOUTS = ("side_by_side", "stacked")
+
+
+def offsets(radius, count, layout):
+    return [0.0] if layout == "stacked" else [radius * (count - 1 - 2 * k) for k in range(count)]
 
 
 def _raw(path):
@@ -22,7 +30,10 @@ def load(path=None):
     if missing:
         raise ValueError(f"{path} has no value for {', '.join(missing)}")
     values = {key: entry["value"] for key, entry in raw.items()}
+    if values["balloon_layout"] not in LAYOUTS:
+        raise ValueError(f"{path} has balloon_layout {values['balloon_layout']!r}, not one of {', '.join(LAYOUTS)}")
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
+    values["body_offsets_m"] = offsets(values["body_radius_m"], values["balloon_count"], values["balloon_layout"])
     return values
 
 
