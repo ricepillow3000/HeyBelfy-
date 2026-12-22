@@ -110,7 +110,7 @@ export const declaredAt = (sel, rem, text = css) => {
   return out;
 };
 
-export const GLASS = ['.window', '.window-bar', '.taskbar'];
+export const GLASS = ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'];
 export const SCAN = [];
 export const PILL = ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine'];
 export const noPills = (text = css) => text.replace(/(^|})\s*(?:\.glossy[^{}]*|\.pill-shine)\{[^}]*}/gm, '$1');

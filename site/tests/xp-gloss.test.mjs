@@ -25,7 +25,7 @@ test('words on the glass hold 4.5 to 1 on both halves: white on the taskbar', ()
 });
 
 test('the gradient fence stays tight: windows, title bars, the taskbar, the bubble rim and the pills, nothing else, and the bevels stay square', () => {
-  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
+  assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: the faded title bar of a window you are not in is still a title bar');
   assert.deepEqual(strays(), []);
   assert.equal(declared('.bevel')['border-radius'], '0', 'bevels are square');
   assert.equal(/gradient/.test(declared('.bevel').background ?? ''), false, 'ordinary bevel buttons stay flat');

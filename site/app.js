@@ -203,6 +203,13 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
+const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
+const raise = (win) => windows.forEach((w) => w.classList.toggle('inactive', w !== win));
+raise(document.querySelector('.win-founder'));
+for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
+  const win = e.target.closest('.tile, .window');
+  if (windows.includes(win)) raise(win);
+});
 
 const plant = () => {
   mountain.classList.add('planted');
