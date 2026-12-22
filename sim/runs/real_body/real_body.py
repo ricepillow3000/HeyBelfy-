@@ -8,12 +8,16 @@ Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the pro
   confirmed: medium mode reads up to about 3 m in the dark, minimum range 4 cm, 27 degree field of view;
              the firmware sends 9999 mm when nothing is in range and 0 for a broken reading.
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
-             the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from her center.
+             the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from the
+             middle of her front balloon.
 
-Every body number lives in body.json (HB-380). Body, from sim/runs/physics/physics_facts.md (PR 186, all estimates): push THRUST x power along her heading, drag
-DRAG x speed^2, turning that winds up to SPIN_TOP rad/s over SPIN_UP s, radius 0.35 m (flaps left out).
-Training draws each trip's body from RANGES. Judging uses NOMINAL.
-Room air (PR 189's idea): a draft of up to AIR_M m/s whose direction wanders slowly, and drag works on her speed through the air.
+Every body number lives in body.json (HB-380), and an env can fly a copy of it instead (body_path). Body, from
+sim/runs/physics/physics_facts.md (PR 186, all estimates) scaled to her balloons by balloon.py (HB-384): push thrust x power
+along her heading, drag x speed^2, turning that winds up to spin_top rad/s over spin_up s. From above, every balloon is a
+circle of one balloon's radius sitting where body.py's body_offsets_m puts it along her heading, so side by side she is
+long and her back balloon swings when she turns (flaps left out). Training draws each trip's body from the body's ranges.
+Judging uses its middle numbers.
+Room air (PR 189's idea): a draft of up to draft_m_s whose direction wanders slowly, and drag works on her speed through the air.
 
 Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no reflex). Under 0.45 m she reverses at
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
@@ -40,8 +44,6 @@ STACK = 4
 MAX_M = 4.0
 BODY = body.load()
 MEDIUM_M = BODY["sensor_max_m"]
-NOISE_M = BODY["sensor_noise_m"]
-DROPOUT = BODY["sensor_dropout"]
 BUMP_M = 0.05
 CHANGE_M = 0.1
 SEE_M = 1.0
@@ -49,15 +51,12 @@ DT = E.DT
 SUBSTEPS = 3
 TICK = SUBSTEPS * DT
 TRIP_S = 180
-AIR_M = BODY["draft_m_s"]
 HIT_COST = 10.0
 FLAP_COST = 0.002
 SPEED_COST = 1.0
-BODY_R = BODY["trained_radius_m"]
+BODY_R = BODY["body_radius_m"]
 GENTLE = 0.06
-POWER = BODY["default_power"]
-STOP_M, SLOW_M, ESCAPE_S, RAMP = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000, BODY["escape_ms"] / 1000, BODY["ramp_per_s"]
-COMMANDS = {E.IDLE: None, E.FORWARD: (POWER, 0.0), E.BACK: (-POWER, 0.0), E.LEFT: (0.0, -POWER), E.RIGHT: (0.0, POWER)}
+DIRECTIONS = {E.IDLE: None, E.FORWARD: (1, 0), E.BACK: (-1, 0), E.LEFT: (0, -1), E.RIGHT: (0, 1)}
 
 
 class Physics(NamedTuple):
@@ -67,56 +66,72 @@ class Physics(NamedTuple):
     spin_up: float
 
 
-NOMINAL = Physics(BODY["thrust_m_s2"], BODY["drag_per_m"], BODY["turn_rate_rad_s"], BODY["spin_up_s"])
-RANGES = Physics(*(tuple(BODY[k]) for k in ("thrust_range_m_s2", "drag_range_per_m", "turn_rate_range_rad_s", "spin_up_range_s")))
+def physics(values):
+    """The middle body and the training ranges from a body.json's values."""
+    middle = ("thrust_m_s2", "drag_per_m", "turn_rate_rad_s", "spin_up_s")
+    ranges = ("thrust_range_m_s2", "drag_range_per_m", "turn_rate_range_rad_s", "spin_up_range_s")
+    return Physics(*(values[k] for k in middle)), Physics(*(tuple(values[k]) for k in ranges))
+
+
+NOMINAL, RANGES = physics(BODY)
 
 
 def pool(seeds, levels):
     return [{**h, "boxes": homes.boxes(h).tolist()} for h in (homes.make_home(s, lv) for s in seeds for lv in levels)]
 
 
-def shaken(rng):
-    (t0, t1), (d0, d1), (s0, s1), (u0, u1) = RANGES
+def shaken(rng, ranges=RANGES):
+    (t0, t1), (d0, d1), (s0, s1), (u0, u1) = ranges
     return Physics(float(np.exp(rng.uniform(np.log(t0), np.log(t1)))), float(rng.uniform(d0, d1)),
                    float(np.exp(rng.uniform(np.log(s0), np.log(s1)))), float(rng.uniform(u0, u1)))
 
 
 class Firmware:
-    def __init__(self):
+    def __init__(self, values=BODY):
+        self.body = values
         self.power, self.escape, self.escape_turn = np.zeros(2), 0.0, 0.0
 
     def tick(self, move, front, left, rng):
-        want = np.zeros(2)
-        if COMMANDS[move] is not None:
-            fwd, turn = COMMANDS[move]
+        b, want = self.body, np.zeros(2)
+        if DIRECTIONS[move] is not None:
+            fwd, turn = (b["default_power"] * d for d in DIRECTIONS[move])
             near = min(front, left)
-            if near < STOP_M and self.escape <= 0:
-                self.escape = ESCAPE_S
+            if near < b["stop_mm"] / 1000 and self.escape <= 0:
+                self.escape = b["escape_ms"] / 1000
                 self.escape_turn = 1.0 if left < front else float(rng.choice((-1.0, 1.0)))
             if self.escape > 0:
-                fwd, turn = -BODY["escape_power"], BODY["escape_turn"] * self.escape_turn
-            elif fwd > 0 and near < SLOW_M:
-                fwd, turn = fwd * BODY["slow_share"], turn + BODY["slow_turn"]
+                fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
+            elif fwd > 0 and near < b["slow_mm"] / 1000:
+                fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
             turn = np.clip(turn, -1, 1)
             want = np.clip([fwd + turn, fwd - turn], -1, 1)
         self.escape -= DT
-        self.power += np.clip(want - self.power, -RAMP * DT, RAMP * DT)
+        ramp = b["ramp_per_s"] * DT
+        self.power += np.clip(want - self.power, -ramp, ramp)
         return self.power
 
 
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0):
-        """shake draws her body from RANGES and the room's draft from 0 to AIR_M each trip; otherwise the draft is air m/s."""
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None):
+        """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
+        body_path flies a copy of body.json instead of the one next to this file."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
-        self.sight, self.shake, self.physics, self.air = SEE_M, shake, NOMINAL, air
+        self.body = body.load(body_path)
+        self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
+        self.nominal, self.ranges = physics(self.body)
+        self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed, options=options)
         rng = self.np_random
-        self.physics = shaken(rng) if self.shake else NOMINAL
-        self.draft = (rng.uniform(0, AIR_M) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
-        self.firmware, self.spin, self.ticks, self.clock = Firmware(), 0.0, 0, 0.0
+        spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
+        self.pos, self.heading = next(((p, h) for p, h in spots if not self._inside(p, h)), (self.pos, self.heading))
+        self._unseen[:] = True
+        self._new_floor()
+        self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
+        self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
+        self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body), 0.0, 0, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
         self.read = self._read()
         return self._remember(None, None), {}
@@ -136,18 +151,26 @@ class RealBodyEnv(E.BlankRoomEnv):
     def floor_seen(self):
         return float((~self._unseen).sum() * E.FLOOR_CELL ** 2)
 
+    def _balloons(self, pos, heading):
+        return pos + np.outer(self.offsets, [np.cos(heading), np.sin(heading)])
+
+    def _inside(self, pos, heading):
+        r, balloons = self.radius - 1e-9, self._balloons(pos, heading)
+        if ((balloons < r) | (balloons > self.room - r)).any():
+            return True
+        return bool(len(self.boxes)) and any((E._gaps(self.boxes, b) < r).any() for b in balloons)
+
     def _read(self):
-        reach = MAX_M + BODY_R
-        skin = lidar(self.pos, self.heading, self.room, self.boxes, 8, reach)[:2] * reach - BODY_R
-        rng = self.np_random
-        return np.where(rng.random(2) < DROPOUT, MAX_M, skin + rng.normal(0.0, NOISE_M, 2))
+        reach, rng = MAX_M + self.radius, self.np_random
+        skin = lidar(self._balloons(self.pos, self.heading)[0], self.heading, self.room, self.boxes, 8, reach)[:2] * reach - self.radius
+        return np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, skin + rng.normal(0.0, self.body["sensor_noise_m"], 2))
 
     def _remember(self, move, before):
-        self.looks = np.vstack([self.looks[1:], look(*self.read, move, before)]).astype(np.float32)
+        self.looks = np.vstack([self.looks[1:], look(*self.read, move, before, self.body["sensor_max_m"])]).astype(np.float32)
         return self.looks.ravel()
 
     def _fly(self, power):
-        p, prev = self.physics, self.pos.copy()
+        p, prev, facing = self.physics, self.pos.copy(), self.heading
         push, turn = power.mean(), (power[0] - power[1]) / 2
         wind = p.spin_top / p.spin_up
         self.spin += (wind * turn - wind / p.spin_top ** 2 * self.spin * abs(self.spin)) * DT
@@ -159,43 +182,55 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air) * DT
         self.clock += DT
         self.pos = self.pos + self.vel * DT
-        return self._collide(prev)
+        return self._collide(prev, facing)
 
-    def _collide(self, prev):
-        """Push her out of walls and boxes, stop her into them, and give the fastest speed she hit anything with."""
-        hit = 0.0
-        for axis in (0, 1):
-            for limit, normal in ((BODY_R, 1.0), (self.room[axis] - BODY_R, -1.0)):
-                if (self.pos[axis] - limit) * normal < 0:
-                    hit = max(hit, -self.vel[axis] * normal)
-                    self.pos[axis] = limit
-                    self.vel[axis] = normal * max(self.vel[axis] * normal, 0.0)
-        if len(self.boxes):
-            for k in np.flatnonzero(E._gaps(self.boxes, self.pos) < BODY_R):
-                lo, hi = self.boxes[k, :2], self.boxes[k, 2:]
-                away = self.pos - np.clip(self.pos, lo, hi)
-                gap = np.linalg.norm(away)
-                if gap == 0:
-                    continue
-                normal = away / gap
-                self.pos = self.pos + normal * (BODY_R - gap)
-                into = -(self.vel @ normal)
-                if into > 0:
-                    hit = max(hit, into)
-                    self.vel = self.vel + into * normal
-            if (E._gaps(self.boxes, self.pos) < BODY_R - 1e-9).any():
-                self.pos, self.vel = prev, np.zeros(2)
+    def _collide(self, prev, facing):
+        """Push her out of walls and boxes, stop her into them, and give the fastest speed any balloon hit anything with.
+        A balloon away from her middle also moves with her spin, and a swing into something stops the spin.
+        If she can't be pushed clear, she goes back to where and how she was, and stops."""
+        hit, r = 0.0, self.radius
+        ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
+        for d in self.offsets:
+            swing = d * self.spin * np.array([ahead[1], -ahead[0]])
+            for axis in (0, 1):
+                for limit, normal in ((r, 1.0), (self.room[axis] - r, -1.0)):
+                    middle = self.pos[axis] + d * ahead[axis]
+                    if (middle - limit) * normal < 0:
+                        hit = max(hit, -(self.vel[axis] + swing[axis]) * normal)
+                        self.pos[axis] += limit - middle
+                        self.vel[axis] = normal * max(self.vel[axis] * normal, 0.0)
+                        if swing[axis] * normal < 0:
+                            self.spin = 0.0
+            if len(self.boxes):
+                middle = self.pos + d * ahead
+                for k in np.flatnonzero(E._gaps(self.boxes, middle) < r):
+                    lo, hi = self.boxes[k, :2], self.boxes[k, 2:]
+                    away = middle - np.clip(middle, lo, hi)
+                    gap = np.linalg.norm(away)
+                    if gap == 0:
+                        continue
+                    normal = away / gap
+                    self.pos, middle = self.pos + normal * (r - gap), middle + normal * (r - gap)
+                    into = -(self.vel @ normal)
+                    hit = max(hit, into - swing @ normal)
+                    if into > 0:
+                        self.vel = self.vel + into * normal
+                    if swing @ normal < 0:
+                        self.spin = 0.0
+        if self._inside(self.pos, self.heading):
+            self.pos, self.heading, self.vel, self.spin = prev, facing, np.zeros(2), 0.0
         return hit
 
 
-def clean(m):
-    return MAX_M if m > MEDIUM_M else min(max(float(m), 0.0), MAX_M)
+def clean(m, far=MEDIUM_M):
+    return MAX_M if m > far else min(max(float(m), 0.0), MAX_M)
 
 
-def look(front_m, left_m, move, before=None):
-    """One look from two readings in meters, the last move and the readings one look ago (None at the start)."""
-    read = [clean(front_m), clean(left_m)]
-    change = [0.0, 0.0] if before is None else [min(max((r - clean(b)) / CHANGE_M, -1.0), 1.0) for r, b in zip(read, before)]
+def look(front_m, left_m, move, before=None, far=MEDIUM_M):
+    """One look from two readings in meters, the last move and the readings one look ago (None at the start).
+    A reading past far meters, the sensor's reach, counts as nothing there."""
+    read = [clean(front_m, far), clean(left_m, far)]
+    change = [0.0, 0.0] if before is None else [min(max((r - clean(b, far)) / CHANGE_M, -1.0), 1.0) for r, b in zip(read, before)]
     did = [0] * len(MOVES)
     if move is not None:
         did[move] = 1

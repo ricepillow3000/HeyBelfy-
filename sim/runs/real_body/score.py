@@ -1,7 +1,9 @@
 """Score the real body brain against a random mover and always forward, all with the firmware reflex on.
 Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoint.zip]   (practice houses 10200 to 10239)
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
-Only "judged" on VALID counts for the bar. The others are printed for John to see."""
+Only "judged" on VALID counts for the bar. The others are printed for John to see.
+The bar (PREREG.md, the 28 inch and two 28 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
+brain saw on the same judged VALID houses (valid_judged.txt: 7.59 m2 on level 0, 4.30 m2 on level 9)."""
 import pathlib
 import sys
 import tempfile
@@ -16,8 +18,7 @@ from real_body import RealBodyEnv, pool
 
 BRAIN = HERE / "real_body_brain.json"
 LEVELS = (0, 9)
-MARGIN = 1.5
-MAX_HITS = 0.1
+FLOOR_BAR = {0: 7.59, 9: 4.30}
 CONDITIONS = {"judged": ("middle body, 0.05 m/s draft", {"air": 0.05}),
               "still": ("middle body, still air", {}),
               "shaken": ("body and draft from the training ranges", {"shake": True})}
@@ -64,7 +65,6 @@ if __name__ == "__main__":
                 floor, hits, flaps = result[name]
                 print(f"{label} L{level} {name}: {len(trips)} trips, floor seen {floor:.2f} m2 per trip, hard hits {hits:.3f} per trip, flapping {flaps:.0%} of moves", flush=True)
             floor, hits, _ = result["brain"]
-            need = MARGIN * result["random"][0]
-            verdict = "PASS" if hits <= MAX_HITS and floor >= need else "FAIL"
+            verdict = "PASS" if hits == 0 and floor >= FLOOR_BAR[level] else "FAIL"
             judged = "" if key == "judged" and valid else " (not judged)"
-            print(f"{label} L{level} bar{judged}: hard hits {hits:.3f} <= {MAX_HITS}, floor {floor:.2f} >= {MARGIN} x random {result['random'][0]:.2f} = {need:.2f}: {verdict}", flush=True)
+            print(f"{label} L{level} bar{judged}: hard hits {hits:.3f} = 0, floor {floor:.2f} >= 36 inch brain's {FLOOR_BAR[level]:.2f}: {verdict}", flush=True)
