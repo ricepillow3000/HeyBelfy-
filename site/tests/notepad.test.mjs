@@ -74,7 +74,7 @@ test('each notepad page is a sunken white page with a dotted scroll track down t
 test('every window on every page is either a notepad window with its page, or one of the small pop-ups', () => {
   const notepads = [...html.matchAll(/<article class="tile [\s\S]*?<\/article>/g)].map((m) => m[0]);
   assert.equal(notepads.length, 4);
-  for (const t of notepads) assert.match(t, /<div class="window-bar">[\s\S]*?<div class="tile-body/, 'a room has its page under its bar');
+  for (const t of notepads) assert.match(t, /<div class="window-bar" id="[a-z]+">[\s\S]*?<div class="tile-body/, 'a room has its page under its bar');
   assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
   assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'win-founder'].sort());

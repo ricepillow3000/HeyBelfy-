@@ -49,7 +49,7 @@ test('the taskbar is calm: start, join, the sound button and the clock, nothing 
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
-  assert.equal(count(bar, /<(a|button)\b/g), 6, 'three controls and three menu links');
+  assert.equal(count(bar, /<(a|button)\b/g), 11, 'three controls, three menu links and a task for each of the five windows');
 });
 
 test('at most three things loop on the whole page: Belfy, and one gentle bob for the pixel Belfy in the rooms', () => {

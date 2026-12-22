@@ -30,7 +30,7 @@ const live = ({ rotation = 0, box = { left: 0, top: 0, width: 100, height: 100, 
   made[0].o.onLoad();
   const piece = made[0];
   const advance = (seconds) => !piece.paused && (piece.heard.advance ?? []).forEach((fn) => fn({ data: seconds }));
-  const view = (on) => env.observers.forEach((o) => o.fn([{ target: piece.o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
+  const view = (on) => env.observers.filter((o) => o.watching.has(piece.o.canvas)).forEach((o) => o.fn([{ target: piece.o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
   view(true);
   const rest = () => advance(2.6);
   const point = (clientX, clientY) => env.windowEvents.pointermove.forEach((fn) => fn({ clientX, clientY }));

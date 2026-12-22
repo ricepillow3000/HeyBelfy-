@@ -40,7 +40,7 @@ test('pressing a title bar button pushes it in like a real Win98 button, for eve
   assert.equal(press['box-shadow'], 'var(--bevel-in)', 'the bevel flips to sunken');
   assert.equal(press.padding, '2px 0 0 2px', 'and the glyph nudges 1px down and right');
   assert.equal(declared('.window-bar i:active', motion)['box-shadow'], undefined, 'a press is not motion, so reduced motion keeps it');
-  const buttons = html.match(/<div class="window-bar">.*?<\/div>/g).flatMap((bar) => bar.match(/<i[^>]*>/g) ?? []);
+  const buttons = html.match(/<div class="window-bar"[^>]*>.*?<\/div>/g).flatMap((bar) => bar.match(/<i[^>]*>/g) ?? []);
   assert.ok(buttons.length >= 12);
   for (const b of buttons) assert.equal(b, '<i aria-hidden="true">', 'still decoration, never a fake button');
 });

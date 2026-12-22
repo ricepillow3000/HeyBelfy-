@@ -31,7 +31,7 @@ p,li{text-wrap:pretty}
 .pill-shine::after{content:"";position:absolute;inset:-6px -13px -26px;pointer-events:auto}
 .glossy:disabled{cursor:wait}
 .bevel{--px:1rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:0 var(--px);border:0;border-radius:0;font:500 1rem/1 var(--sans);color:var(--ink);text-decoration:none;background:var(--icy);box-shadow:var(--btn)}
-.bevel:active,.bevel[aria-pressed=true],.licences[open]>.bevel{padding:2px calc(var(--px) - 2px) 0 calc(var(--px) + 2px);box-shadow:var(--btn-in)}
+.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true],.licences[open]>.bevel{padding:2px calc(var(--px) - 2px) 0 calc(var(--px) + 2px);box-shadow:var(--btn-in)}
 .bevel:focus-visible{outline:1px dotted var(--ink);outline-offset:-5px}
 @media (hover:hover){
   .glossy:not(:disabled):hover{opacity:.8}
@@ -80,7 +80,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 
 .window{position:relative;margin:0;padding:3px;border:2px solid var(--deep);background:linear-gradient(var(--white),var(--icy));border-radius:0;box-shadow:var(--bevel),var(--lift);text-align:left;color:var(--ink)}
 .window-bar{display:flex;align-items:center;gap:0;height:1.75rem;padding:0 3px;background:linear-gradient(90deg,var(--deep),var(--edge))}
-.window-bar::before{content:"";flex:none;width:16px;height:16px;margin-right:.375rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 3h8v11H4z' fill='%23FFFFFF'/%3E%3Cpath d='M3 2h10v1H3zM3 3h1v11H3zM12 3h1v11h-1zM3 14h10v1H3z' fill='%23141C33'/%3E%3Cpath d='M5 6h6v1H5zM5 8h6v1H5zM5 10h6v1H5zM5 12h3v1H5z' fill='%236086F2'/%3E%3Cpath d='M4 1h1v3H4zM6 1h1v3H6zM8 1h1v3H8zM10 1h1v3h-1z' fill='%2387A0FF'/%3E%3C/svg%3E")}
+.window-bar::before,.task::before{content:"";flex:none;width:16px;height:16px;margin-right:.375rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 3h8v11H4z' fill='%23FFFFFF'/%3E%3Cpath d='M3 2h10v1H3zM3 3h1v11H3zM12 3h1v11h-1zM3 14h10v1H3z' fill='%23141C33'/%3E%3Cpath d='M5 6h6v1H5zM5 8h6v1H5zM5 10h6v1H5zM5 12h3v1H5z' fill='%236086F2'/%3E%3Cpath d='M4 1h1v3H4zM6 1h1v3H6zM8 1h1v3H8zM10 1h1v3h-1z' fill='%2387A0FF'/%3E%3C/svg%3E")}
 .window-name{margin:0 auto 0 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--white);font-family:var(--pixel);font-size:1rem;font-weight:600;line-height:round(1.2em,1px);letter-spacing:.04em}
 .inactive>.window-bar{background:linear-gradient(90deg,var(--peri),var(--icy))}
 .inactive>.window-bar .window-name{color:var(--deep)}
@@ -93,7 +93,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .window-body{padding:var(--s4)}
 .tile>.window-bar,.win-founder>.window-bar,.legal .window-bar{position:relative;margin-bottom:1.75rem}
 .tile>.window-bar::after,.win-founder>.window-bar::after,.legal .window-bar::after{content:"file edit search help" / "";position:absolute;top:100%;left:0;right:0;height:1.75rem;padding:0 .5rem;font-size:.875rem;line-height:1.75rem;word-spacing:.625rem;color:var(--ink);background:var(--icy);pointer-events:none}
-.tile>.window-bar .window-name::after,.win-founder>.window-bar .window-name::after,.legal .window-bar .window-name::after{content:" - notepad" / ""}
+.tile>.window-bar .window-name::after,.win-founder>.window-bar .window-name::after,.legal .window-bar .window-name::after,.task span::after{content:" - notepad" / ""}
 .tile-body,.letter,.legal .window-body{position:relative;border-right:18px solid transparent;border-bottom:18px solid transparent;background:var(--white)}
 .tile-body::after,.letter::after,.legal .window-body::after{--dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Cpattern id='d' width='2' height='2' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 0h1v1H0zM1 1h1v1H1z' fill='%2387A0FF'/%3E%3C/pattern%3E%3Crect width='100%25' height='100%25' fill='%23FFFFFF'/%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E");content:"";position:absolute;inset:0 -18px -18px 0;box-shadow:var(--bevel-in);pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h16v16H0z' fill='%23CFE2FA'/%3E%3Cpath d='M16 1.5V2.5L2.5 16H1.5zM16 5.5V6.5L6.5 16H5.5zM16 9.5V10.5L10.5 16H9.5z' fill='%23FFFFFF'/%3E%3Cpath d='M16 2.5V4.5L4.5 16H2.5zM16 6.5V8.5L8.5 16H6.5zM16 10.5V12.5L12.5 16H10.5z' fill='%234956D7'/%3E%3C/svg%3E") right 2px bottom 2px/16px 16px no-repeat,var(--dots) right 2px top 2px/16px calc(100% - 4px) no-repeat,var(--dots) left 2px bottom 2px/calc(100% - 4px) 16px no-repeat}
 .note-tabs{display:flex;align-items:flex-end;padding:.75rem .75rem 0}
@@ -301,6 +301,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .start-menu ul{display:grid;gap:.4rem;margin:0;padding:.4rem;list-style:none}
 .start-menu a{justify-content:flex-start;width:100%}
 .px-icon{flex:none;display:block}
+.task{display:none}
+.task span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
 @keyframes track{to{translate:0 110vh}}
 @keyframes enter{from{opacity:0;translate:0 8px}}
@@ -584,6 +586,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .desk-icon::before{content:"";position:absolute;left:calc(50% - 1.125rem);top:calc(2.5rem - 14px);width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v7H0z' fill='%23141C33'/%3E%3Cpath d='M1 1h5v5H1z' fill='%23FFFFFF'/%3E%3Cpath d='M3 1h3v1H3zM4 2h2v1H4zM3 3h1v1H3zM5 3h1v1H5zM2 4h1v1H2zM1 5h1v1H1z' fill='%23141C33'/%3E%3C/svg%3E");pointer-events:none}
 @media (min-width:80rem) and (min-height:35rem){
   .desk-icons{position:absolute;grid-row:4;top:0;left:.5rem;display:grid;gap:.75rem}
+  .taskbar .task{display:inline-flex;flex:1 1 0;min-width:2.75rem;max-width:10rem;justify-content:flex-start;gap:0;--px:.5rem;font-size:.875rem}
   main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,30rem) 1.25rem minmax(0,30rem) minmax(0,1fr);align-items:start;background:var(--desk)}
   .meet{grid-column:2}
   .note{grid-column:4;grid-row:2}
