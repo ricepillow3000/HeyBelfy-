@@ -1,0 +1,87 @@
+import json
+import pathlib
+import sys
+
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from compare import main, summarize
+
+
+def status(t, front, left, power, escaping=False, ok=(1, 1), rtt=10):
+    body = {"mode": "manual", "forward_mm": front, "angled_mm": left, "tof_ok": list(ok), "battery_v": 3.9,
+            "power_left": power, "power_right": power, "escaping": escaping, "rssi": -60, "uptime_s": 1}
+    return {"t": t, "path": "/status", "query": {}, "status_code": 200, "body": json.dumps(body), "rtt_ms": rtt}
+
+
+def cmd(t, go, code=200, rtt=10):
+    return {"t": t, "path": "/cmd", "query": {"go": go}, "status_code": code, "body": "ok" if code else "", "rtt_ms": rtt}
+
+
+REAL = [
+    status(0.0, 2000, 1500, 0.5, rtt=10),
+    cmd(0.1, "forward", rtt=20),
+    status(0.3, 800, 1500, 0.5, rtt=30),
+    cmd(0.4, "stop", rtt=40),
+    status(0.6, 400, 1400, 0.3, escaping=True, rtt=50),
+    cmd(0.7, "forward", code=0, rtt=1000),
+    status(0.9, 1000, 1000, -0.2, rtt=60),
+]
+
+SIM = [
+    status(0.0, 9999, 0, 0.0, ok=(1, 0), rtt=5),
+    cmd(0.3, "left", rtt=5),
+    cmd(0.6, "stop", rtt=5),
+    status(0.9, 3000, 0, 0.0, ok=(1, 0), rtt=5),
+]
+
+
+def test_the_real_log_gives_the_numbers_worked_out_by_hand():
+    s = summarize(REAL)
+    assert s["requests"] == 7
+    assert s["lost"] == 1
+    assert s["lost_share"] == pytest.approx(1 / 7)
+    assert s["rtt_median_ms"] == pytest.approx(35)
+    assert s["rtt_max_ms"] == pytest.approx(60)
+    assert s["front_mean_m"] == pytest.approx(1.05)
+    assert s["front_spread_m"] == pytest.approx(0.34750 ** 0.5)
+    assert s["left_mean_m"] == pytest.approx(1.35)
+    assert s["left_spread_m"] == pytest.approx(0.0425 ** 0.5)
+    assert s["reflex_share"] == pytest.approx(0.25)
+    assert s["reflex_starts"] == 1
+    assert s["commands"] == {"forward": 2, "stop": 1}
+    assert s["coasting_share"] == pytest.approx(1 / 3)
+    assert s["walls_close"] == 1
+    assert s["slow_after_wall_s"] == pytest.approx(0.3)
+
+
+def test_the_sim_log_skips_open_air_and_dead_sensors_and_has_no_wall_to_slow_for():
+    s = summarize(SIM)
+    assert (s["requests"], s["lost"], s["lost_share"]) == (4, 0, 0)
+    assert s["rtt_median_ms"] == pytest.approx(5)
+    assert (s["front_mean_m"], s["front_spread_m"]) == (pytest.approx(3.0), pytest.approx(0))
+    assert s["left_mean_m"] is None and s["left_spread_m"] is None
+    assert (s["reflex_share"], s["reflex_starts"]) == (0, 0)
+    assert s["commands"] == {"left": 1, "stop": 1}
+    assert s["coasting_share"] == pytest.approx(0.5)
+    assert s["walls_close"] == 0 and s["slow_after_wall_s"] is None
+
+
+def test_main_prints_both_flights_side_by_side_and_saves_a_picture(tmp_path, capsys):
+    paths = []
+    for name, records in (("real", REAL), ("sim", SIM)):
+        p = tmp_path / f"{name}.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+        paths.append(str(p))
+    png = tmp_path / "compare.png"
+
+    main([*paths, "--png", str(png)])
+
+    out = capsys.readouterr().out
+    assert "real" in out and "sim" in out
+    lost_row = next(line for line in out.splitlines() if line.startswith("lost requests"))
+    assert lost_row.split()[-2:] == ["1", "0"]
+    stop_row = next(line for line in out.splitlines() if line.startswith("sent stop"))
+    assert stop_row.split()[-2:] == ["1", "1"]
+    assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
