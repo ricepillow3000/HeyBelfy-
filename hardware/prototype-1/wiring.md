@@ -16,7 +16,7 @@ Pin numbers below are the Pico's **printed pin numbers** (1 to 40, counting down
 | 7 | GP5 | SCL on both distance sensors |
 | 9 | GP6 | SHUT (or XSHUT) on the **forward** distance sensor |
 | 10 | GP7 | SHUT (or XSHUT) on the **angled** distance sensor |
-| 20 | GP15 | Buzzer, one leg (the other leg to any GND) |
+| 20 | GP15 | Buzzer, one leg. The other leg goes in pin 18 (GND). Add a 100 ohm resistor before making her louder |
 | 31 | GP26 | Battery check, optional (middle of the two 100k resistors) |
 | 36 | 3V3 OUT | 3V3 on both distance sensors. Never 5 V: it can damage them |
 | 39 | VSYS | Battery +, after the switch |

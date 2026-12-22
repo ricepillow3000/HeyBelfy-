@@ -36,6 +36,9 @@ int main() {
     } else if (word == "status") {
       handleStatus();
       std::cout << server.answer << std::endl;
+    } else if (word == "buzzer") {
+      std::cout << "{\"power\":" << buzzer.power << ",\"loudest\":" << buzzer.loudest << ",\"strongest_ma\":"
+                << buzzer.strongestMa << ",\"on_ms\":" << buzzer.onMs << "}" << std::endl;
     } else {
       return 1;
     }
