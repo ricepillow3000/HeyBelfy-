@@ -19,7 +19,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | [wiring.md](wiring.md) | Which wire goes where |
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
 | [laptop/belfy_remote.py](laptop/belfy_remote.py) | Her brain: listens for "Hey Belfy" and drives her |
-| [laptop/sim_brain.py](laptop/sim_brain.py) | Her trained sim brain, feeling through her real distance sensors |
+| [laptop/sim_brain.py](laptop/sim_brain.py) | Her trained brain for the real room. It only uses her two distance sensors |
 | [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
 
 ## Load the body code (Arduino IDE)
@@ -45,15 +45,17 @@ python belfy_remote.py
 
 A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Hold w/a/s/d to drive, r to wander on her own for a minute, space to STOP. Today the laptop reacts to any loud call, not the exact words. Real word spotting comes later.
 
-## Try her trained brain with the real sensors
+## Try her trained brain
 
 ```
 sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py
 ```
 
-Run it from the main folder, with the Python that trains her in the sim. A window shows a pretend Belfy flying a pretend room. Her front and front left feelers are the real sensors, so hold a hand in front of one and she reacts. When she lands on her nest, the real buzzer chirps.
+Run it from the main folder, with the Python that trains her in the sim. Every 0.3 seconds she reads her two sensors and picks a move, and the window shows both. Hold a hand in front of a sensor and watch her change her mind.
 
-Her trained brain can't fly the real room yet. It needs to know where she is, which way she faces and where the nest is, and her body can't sense those. So the real flaps stay off. Add `--flaps` on the bench to watch them follow the pretend Belfy, never on the balloon. If either sensor stops answering, the flaps stay stopped until it's back.
+The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
+
+She's careful, but she isn't a good explorer yet. In 200 practice trips with no furniture she never hit anything hard, but she saw 7.6 square meters a trip. Her goal was 9.1, and random moves got 6.1. This brain has never flown the real Belfy.
 
 ## Bench test (balloon off)
 
