@@ -85,3 +85,18 @@ def test_main_prints_both_flights_side_by_side_and_saves_a_picture(tmp_path, cap
     stop_row = next(line for line in out.splitlines() if line.startswith("sent stop"))
     assert stop_row.split()[-2:] == ["1", "1"]
     assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_a_half_written_line_and_a_garbled_status_are_counted_as_bad_lines(tmp_path, capsys):
+    garbled = {**status(1.0, 500, 500, 0.5), "body": "<html>oops"}
+    real = tmp_path / "real.jsonl"
+    real.write_text("".join(json.dumps(r) + "\n" for r in [*REAL, garbled]) + json.dumps(REAL[0])[:20], encoding="utf-8")
+    sim = tmp_path / "sim.jsonl"
+    sim.write_text("".join(json.dumps(r) + "\n" for r in SIM), encoding="utf-8")
+
+    main([str(real), str(sim), "--png", str(tmp_path / "compare.png")])
+
+    rows = {line[:26].strip(): line[26:].split() for line in capsys.readouterr().out.splitlines()}
+    assert rows["bad lines"] == ["2", "0"]
+    assert rows["requests"] == ["8", "4"]
+    assert rows["front distance mean m"] == ["1.05", "3.00"]

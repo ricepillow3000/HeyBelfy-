@@ -16,6 +16,7 @@ COLORS = ("#257de0", "#f47230")
 
 ROWS = [
     ("requests", "requests", "{}"),
+    ("bad lines", "bad_lines", "{}"),
     ("lost requests", "lost", "{}"),
     ("lost share", "lost_share", "{:.1%}"),
     ("round trip median ms", "rtt_median_ms", "{:.1f}"),
@@ -32,12 +33,25 @@ ROWS = [
 ]
 
 
+def parsed(text):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return None
+
+
 def load(path):
-    return [json.loads(line) for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [parsed(line) for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    records = [r for r in lines if r is not None]
+    return records, len(lines) - len(records)
+
+
+def answered(records):
+    return [r for r in records if r["path"] == "/status" and r["status_code"] == 200]
 
 
 def statuses(records):
-    return [(r["t"], json.loads(r["body"])) for r in records if r["path"] == "/status" and r["status_code"] == 200]
+    return [(r["t"], s) for r in answered(records) if (s := parsed(r["body"])) is not None]
 
 
 def readings(sts, name, i):
@@ -61,7 +75,7 @@ def slow_after_wall(sts):
     return starts, delays
 
 
-def summarize(records):
+def summarize(records, bad_lines=0):
     sts = statuses(records)
     rtts = [r["rtt_ms"] for r in records if r["status_code"]]
     lost = sum(1 for r in records if not r["status_code"])
@@ -71,6 +85,7 @@ def summarize(records):
     starts, delays = slow_after_wall(sts)
     out = {
         "requests": len(records),
+        "bad_lines": bad_lines + len(answered(records)) - len(sts),
         "lost": lost,
         "lost_share": lost / len(records) if records else None,
         "rtt_median_ms": statistics.median(rtts) if rtts else None,
@@ -129,8 +144,9 @@ def main(argv=None):
     parser.add_argument("--png", default="compare.png", help="where to save the picture")
     args = parser.parse_args(argv)
     names = [pathlib.Path(p).stem for p in args.logs]
-    logs = [load(p) for p in args.logs]
-    print(table(names, [summarize(recs) for recs in logs]))
+    loaded = [load(p) for p in args.logs]
+    logs = [recs for recs, _ in loaded]
+    print(table(names, [summarize(recs, bad) for recs, bad in loaded]))
     picture(names, logs, args.png)
     print(f"Saved {args.png}")
 

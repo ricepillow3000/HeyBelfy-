@@ -47,12 +47,14 @@ def running(server):
     return server
 
 
-def fetch(port, path):
+def fetch(port, path, brain_wait=5):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=brain_wait) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
+    except OSError:
+        return 0, ""
 
 
 def lines(path):
@@ -115,3 +117,67 @@ def test_a_pico_that_never_answers_is_logged_as_lost(tmp_path):
     assert code != 200
     [got] = lines(log)
     assert (got["path"], got["query"], got["status_code"], got["body"]) == ("/cmd", {"go": "stop"}, 0, "")
+
+
+def raw_pico(answer):
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+
+    def serve():
+        with listener, listener.accept()[0] as c:
+            asked = b""
+            while b"\r\n\r\n" not in asked:
+                asked += c.recv(1024)
+            answer(c)
+
+    threading.Thread(target=serve, daemon=True).start()
+    return listener.getsockname()[1]
+
+
+def flown(pico_port, path, log, brain_wait=5):
+    proxy = running(make_proxy("127.0.0.1:0", f"127.0.0.1:{pico_port}", log))
+    code, _ = fetch(proxy.server_address[1], path, brain_wait)
+    proxy.shutdown()
+    proxy.server_close()
+    return code
+
+
+def test_a_reply_cut_off_halfway_is_logged_as_lost(tmp_path):
+    def cut_short(c):
+        c.sendall(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{"mode":"man')
+
+    log = tmp_path / "flight.jsonl"
+    assert flown(raw_pico(cut_short), "/status", log) == 504
+    assert [(g["path"], g["status_code"], g["body"]) for g in lines(log)] == [("/status", 0, "")]
+
+
+def test_the_brain_with_its_one_second_wait_hears_the_log_give_up_first(tmp_path):
+    release = threading.Event()
+
+    def hold(c):
+        c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n")
+        release.wait(timeout=5)
+
+    log = tmp_path / "flight.jsonl"
+    code = flown(raw_pico(hold), "/cmd?go=stop", log, brain_wait=1)
+    release.set()
+
+    assert code == 504
+    [got] = lines(log)
+    assert (got["path"], got["status_code"], got["body"]) == ("/cmd", 0, "")
+    assert got["rtt_ms"] < 1000
+
+
+def test_a_bare_port_only_listens_on_this_computer(tmp_path):
+    proxy = make_proxy("0", "127.0.0.1:1", tmp_path / "flight.jsonl")
+    proxy.server_close()
+    assert proxy.server_address[0] == "127.0.0.1"
+
+
+def test_it_will_not_write_over_a_flight_that_is_already_saved(tmp_path):
+    log = tmp_path / "real.jsonl"
+    log.write_text('{"t": 0}\n', encoding="utf-8")
+    with pytest.raises(SystemExit, match="new name"):
+        make_proxy("127.0.0.1:0", "127.0.0.1:1", log)
+    assert log.read_text(encoding="utf-8") == '{"t": 0}\n'
