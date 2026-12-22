@@ -1,4 +1,4 @@
-import math, sys, pathlib
+import json, math, sys, pathlib
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -137,3 +137,56 @@ def test_messy_sensor_knob_off_changes_nothing_and_on_stays_in_range(monkeypatch
     assert (messy == 6.0).any(), "a dropped ray reads its full range"
     feel = env._feelers()
     assert not np.array_equal(feel, E.BlankRoomEnv._feelers(env)) and (feel >= 0).all() and (feel <= 1).all()
+
+
+class Ahead:
+    observation_space = type("Space", (), {"shape": (E.LOOK["v2"] * 4,)})
+
+    def predict(self, obs, deterministic):
+        return E.FORWARD, None
+
+
+def test_people_knob_off_flies_the_same_house(monkeypatch):
+    assert split.house(2000, 10) == split.homes.make_home(2000, 10)
+    monkeypatch.setattr(split, "PEOPLE", 4)
+    crowded = split.house(2000, 10)
+    assert len(crowded["people"]) == 4 and crowded["walls"] == split.homes.make_home(2000, 10)["walls"]
+
+
+def test_people_round_her_are_boxes_she_feels_and_every_touch_is_counted():
+    rects = [[2.0, 1.2, 2.3, 1.8], [0.7, 1.2, 1.0, 1.8], [1.2, 2.0, 1.8, 2.3], [1.2, 0.7, 1.8, 1.0]]
+    crowd = [{"pose": "stand", "at": [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], "turn": 0.0, "lift": 0.0, "rect": r, "room": 0} for r in rects]
+    home = {"seed": 0, "level": 0, "size": [3.0, 3.0], "walls": [], "rooms": [[0.0, 0.0, 3.0, 3.0]], "doors": [], "furniture": [], "decor": [],
+            "start": [1.5, 1.5], "nest": [2.7, 2.7], "people": crowd}
+    log = split.fly(Ahead(), home)
+    assert not log["landed"]
+    boxes = np.array(rects)
+    assert min(E._gaps(boxes, np.array(s[:2])).min() for s in log["path"]) >= E.RADIUS - E.TOUCH - 1e-6, "she never flies into a person"
+    assert log["touch"] > 0 and log["people"] == 4
+    alone = split.fly(Ahead(), {**home, "people": [], "walls": rects})
+    assert alone["touch"] == 0 and alone["people"] == 0, "the same boxes as walls are not people"
+
+
+def test_a_trip_file_keeps_her_exact_path_her_people_and_the_printed_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(split, "PEOPLE", 4)
+    home = split.house(2000, 10)
+    log = split.fly(Still(), home)
+    line = split.trip_line(2000, log)
+    out = split.save(log, home, line, tmp_path)
+    saved = json.loads(out.read_text())
+    assert out.name == "L10_seed2000.json"
+    assert saved["line"] == line and line.startswith("trip seed=2000 end=stuck") and " people=4 touch=0 person_hard=0" in line
+    assert saved["people"] == home["people"] and saved["size"] == home["size"] and (saved["seed"], saved["level"]) == (2000, 10)
+    assert len(saved["steps"]) == log["steps"] + 1 and saved["steps"][0][:2] == home["start"]
+
+
+def test_without_people_the_trip_line_is_the_old_one():
+    log = {"landed": True, "hits": [], "end": "landed", "steps": 5, "clock": 9, "left": 0.2, "people": 0, "touch": 0, "person_hard": 0}
+    assert split.trip_line(7, log) == "trip seed=7 end=landed steps=5/9 hard=0 left=0.20m"
+
+
+class Still:
+    observation_space = type("Space", (), {"shape": (E.LOOK["v2"] * 4,)})
+
+    def predict(self, obs, deterministic):
+        return E.IDLE, None
