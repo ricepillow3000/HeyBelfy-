@@ -146,6 +146,19 @@ def test_belfy_can_fly_to_nearly_every_open_spot_of_every_room(built):
     assert not low, f"cut off from the nest: {low}"
 
 
+def test_no_person_leaves_a_gap_narrower_than_belfy(built):
+    _, home, _ = built
+    solid = R.homes.boxes(home)
+    pinches = []
+    for p in (b for b in home["furniture"] if b["type"] == "person"):
+        others = solid[~np.all(np.isclose(solid, p["rect"]), axis=1)]
+        dx = np.maximum(0, np.maximum(others[:, 0] - p["rect"][2], p["rect"][0] - others[:, 2]))
+        dy = np.maximum(0, np.maximum(others[:, 1] - p["rect"][3], p["rect"][1] - others[:, 3]))
+        gap = np.hypot(dx, dy)
+        pinches += [(p["rect"], [round(float(v), 3) for v in o], round(float(g), 3)) for o, g in zip(others, gap) if R.STEP <= g < 2 * R.E.RADIUS]
+    assert not pinches, f"a person leaves a notch Belfy can poke into but not pass (flush is under one {R.STEP} m grid step): {pinches}"
+
+
 def _pose_extent(p):
     lo, hi = R.glb_bounds(R.GODOT / "models" / f"person{'_b' if p['look'] == 'b' else ''}_{p['mood']}.glb")
     c, s = math.cos(p["turn"]), math.sin(p["turn"])

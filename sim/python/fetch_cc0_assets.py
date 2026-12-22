@@ -46,8 +46,11 @@ def _get(url):
     _check(url)
     with _OPENER.open(urllib.request.Request(url, headers={"User-Agent": "belfy-sim"}), timeout=60) as f:
         data = f.read(MAX_BYTES + 1)
+        promised = f.headers.get("Content-Length")
     if len(data) > MAX_BYTES:
         raise ValueError(f"{url} sent more than {MAX_BYTES} bytes, the cap for one file")
+    if promised is not None and len(data) != int(promised):
+        raise OSError(f"{url} was cut off: got {len(data)} of {promised} bytes")
     return data
 
 
