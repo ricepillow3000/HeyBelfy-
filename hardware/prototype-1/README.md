@@ -19,6 +19,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | [wiring.md](wiring.md) | Which wire goes where |
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
 | [laptop/belfy_remote.py](laptop/belfy_remote.py) | Her brain: listens for "Hey Belfy" and drives her |
+| [laptop/sim_brain.py](laptop/sim_brain.py) | Her trained sim brain, feeling through her real distance sensors |
 | [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
 
 ## Load the body code (Arduino IDE)
@@ -43,6 +44,16 @@ python belfy_remote.py
 ```
 
 A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Hold w/a/s/d to drive, r to wander on her own for a minute, space to STOP. Today the laptop reacts to any loud call, not the exact words. Real word spotting comes later.
+
+## Try her trained brain with the real sensors
+
+```
+sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py
+```
+
+Run it from the main folder, with the Python that trains her in the sim. A window shows a pretend Belfy flying a pretend room. Her front and front left feelers are the real sensors, so hold a hand in front of one and she reacts. When she lands on her nest, the real buzzer chirps.
+
+Her trained brain can't fly the real room yet. It needs to know where she is, which way she faces and where the nest is, and her body can't sense those. So the real flaps stay off. Add `--flaps` on the bench to watch them follow the pretend Belfy, never on the balloon.
 
 ## Bench test (balloon off)
 
