@@ -121,7 +121,7 @@ test('right under the join pills a small strip says made by john & mj with two t
     const slot = declaredAt('.hero .form-note', rem);
     for (const prop of ['min-height', 'order', 'margin-top']) assert.equal(strip[prop], slot[prop], `${rem}rem: the strip has the slot's ${prop}`);
   }
-  assert.match(css, /@media \(max-width:47\.99rem\) and \(min-height:52rem\)\{\n  \.hero \.form-note\{order:0\}\n  \.hero \.made-by\{order:0;align-items:flex-start\}\n\}/, 'on a tall phone it moves up with the slot');
+  assert.match(css, /\n  :where\(\[data-phone=tall\]\) \.hero \.form-note\{order:0\}\n  :where\(\[data-phone=tall\]\) \.hero \.made-by\{order:0;align-items:flex-start\}\n/, 'on a tall phone it moves up with the slot');
   assert.match(css, /\n\.form-note:not\(:empty\)\+\.made-by\{display:none\}\n/, 'a message takes its place');
 });
 

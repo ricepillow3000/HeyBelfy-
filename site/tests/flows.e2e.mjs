@@ -4,7 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { decodePng } from './png.mjs';
 
-const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
+const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 const safety = Object.fromEntries((await readFile(new URL('../_headers', import.meta.url), 'utf8')).split(/\r?\n(?=\S)/)[0].split(/\r?\n/).slice(1).filter(Boolean).map((l) => [l.slice(0, l.indexOf(':')).trim().toLowerCase(), l.slice(l.indexOf(':') + 1).trim()]));
@@ -1115,6 +1115,39 @@ for (const [w, h] of [[320, 720], [375, 667], [360, 640], [360, 740], [360, 800]
   await settled(page);
   const g = await page.evaluate(() => ({ stickers: [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).length, sideways: document.documentElement.scrollWidth > innerWidth }));
   check(`${w}x${h} a phone shows no photo stickers by the join button, downloads none of their videos, and never scrolls sideways`, g.stickers === 0 && clips.length === 0 && !g.sideways, JSON.stringify({ ...g, clips }));
+  await context.close();
+}
+
+for (const engine of [chromium, webkit]) {
+  const shell = await engine.launch();
+  for (const [from, to] of [[844, 760], [844, 700], [664, 780]]) {
+    const context = await shell.newContext({ viewport: { width: 390, height: from }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto(base);
+    await settled(page);
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+    await scrolled(page, 120);
+    const read = () => page.evaluate(() => [...document.querySelectorAll('.hero *')].filter((e) => !e.ownerSVGElement && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [`${e.tagName.toLowerCase()}.${e.className}`, r.left, r.top + scrollY, r.width, r.height]; }));
+    const start = await read();
+    for (const h of [to, from]) {
+      await page.setViewportSize({ width: 390, height: h });
+      await frames(page, 3);
+      const now = await read();
+      const moved = now.filter((n, i) => n.slice(1).some((v, k) => Math.abs(v - start[i][k + 1]) > 0.5)).map((n) => n[0]);
+      check(`${engine.name()} 390x${from} to ${h} HB-302: a phone app's bars sliding in or out move nothing in the hero`, moved.length === 0, `${moved.length} moved: ${moved.slice(0, 5)}`);
+    }
+    await context.close();
+  }
+  await shell.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const dark = await page.evaluate(() => [...document.querySelectorAll('html, a, button, summary, input, .toy, .stick')].filter((e) => getComputedStyle(e).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').length);
+  check('390x844 HB-303: a tap draws no dark box on any link, button or toy', dark === 0, `${dark} still do`);
   await context.close();
 }
 

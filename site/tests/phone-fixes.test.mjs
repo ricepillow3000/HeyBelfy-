@@ -8,7 +8,7 @@ test('HB-95: the form message sits right under the email row', () => {
 });
 
 test('HB-95: on a tall phone the message slot stays under the email row, short phones keep the footnote first', () => {
-  assert.match(css, /@media \(max-width:47\.99rem\) and \(min-height:52rem\)\{\n  \.hero \.form-note\{order:0\}/);
+  assert.match(css, /\n  :where\(\[data-phone=tall\]\) \.hero \.form-note\{order:0\}/);
   assert.equal(declaredAt('.hero .form-note', 23.4).order, '1');
 });
 
