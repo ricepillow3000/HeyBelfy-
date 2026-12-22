@@ -4,9 +4,9 @@ import { declared, declaredAt } from './css.mjs';
 
 const PERI = '87a0ff';
 
-test('John 2026-12-22: the middle sections are the calm liminal wall yellow, flat and plain', () => {
+test('the middle sections are calm ice, flat and plain', () => {
   for (const sel of ['.meet', '.note']) {
-    assert.equal(declared(sel).background, 'var(--wall)', `${sel} is the wall`);
+    assert.equal(declared(sel).background, 'var(--icy)', `${sel} is ice`);
     assert.equal(declared(sel)['background-image'], undefined);
   }
 });

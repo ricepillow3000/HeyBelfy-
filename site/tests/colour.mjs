@@ -1,6 +1,6 @@
 import { declared } from './css.mjs';
 
-export const logo = { '120c9e': 'indigo', '23207a': 'deep', '6086f2': 'sea', '4956d7': 'edge', '87a0ff': 'peri', cfe2fa: 'icy', ff9db8: 'pink', '141c33': 'ink', ffffff: 'white', e8dc9e: 'wall' };
+export const logo = { '120c9e': 'indigo', '23207a': 'deep', '6086f2': 'sea', '4956d7': 'edge', '87a0ff': 'peri', cfe2fa: 'icy', ff9db8: 'pink', '141c33': 'ink', ffffff: 'white' };
 
 const root = declared(':root');
 const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -35,8 +35,6 @@ export const grey = (rgb) => {
 export const rootVars = () => Object.entries(root).filter(([k]) => k.startsWith('--') && !/^--(bevel|btn|sans|serif|mono|hand|pixel|lcd|s\d+|wrap|measure|section|lead|toy-band|nav|bar|lift|spring|boot)/.test(k));
 
 export const faces = (value) => {
-  const painted = value.trim().match(/^(var\(--\w+\)) url\(/);
-  if (painted) return [resolve(painted[1])];
   const g = value.trim().match(/^(?:linear|radial)-gradient\((.*)\)$/);
   if (!g) return [resolve(value)];
   return [...g[1].matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)|#[0-9a-fA-F]{6}/g)].map((m) => resolve(m[0]));

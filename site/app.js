@@ -507,13 +507,10 @@ addEventListener('resize', () => {
 });
 
 const clock = document.querySelector('.tray-clock');
-const stamp = document.querySelector('.stamp');
 const setClock = () => {
   const now = new Date();
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  stamp.dateTime = now.toISOString();
-  stamp.textContent = `${now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}.${now.getDate()} ${now.getFullYear()}  ${clock.textContent.toUpperCase()}`;
 };
 const minutes = new DocumentTimeline();
 const tick = () => {
