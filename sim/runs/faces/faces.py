@@ -2,7 +2,7 @@ import json
 import math
 import re
 import sys
-from collections import Counter
+from collections import Counter, namedtuple
 from pathlib import Path
 
 import cv2
@@ -10,6 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "eyes"))
 import accuracy
+import fetch
 from eyes import FEELINGS, TO_LABEL, Eyes
 
 HERE = Path(__file__).resolve().parent
@@ -18,6 +19,29 @@ WORDS = ("happy", "sad", "neutral", "no_face")
 SOURCE = "V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1"
 TILE, STRIP, EDGE, SHOWN, NAME_W, GAP_W, HEAD_H = 120, 24, 3, 3, 110, 20, 30
 GREEN, RED = (0, 150, 0), (0, 0, 200)
+SEVEN = ("angry", "disgust", "fearful", "happy", "neutral", "sad", "surprised")
+Model = namedtuple("Model", "file url sha256 side gray scale mean std resize names")
+READERS = {
+    "ferplus": Model(
+        "emotion-ferplus-8.onnx",
+        "https://huggingface.co/onnxmodelzoo/emotion-ferplus-8/resolve/4d016bfebdb4122b1f37511c5a9d40b5c87054a8/emotion-ferplus-8.onnx",
+        "a2a2ba6a335a3b29c21acb6272f962bd3d47f84952aaffa03b60986e04efa61c",
+        64, True, 1.0, 0.0, 1.0, cv2.INTER_AREA,
+        ("neutral", "happy", "surprised", "sad", "angry", "disgust", "fearful", "contempt"),
+    ),
+    "vit": Model(
+        "vit-face-expression.onnx",
+        "https://huggingface.co/trpakov/vit-face-expression/resolve/ef0bc6fc34241b6587e7e009e7711357be28c024/onnx/model.onnx",
+        "e279a0eec58bba13c563598268768560c550c6e247676a2cb06bab644b39158a",
+        224, False, 1 / 255, 0.5, 0.5, cv2.INTER_LINEAR, SEVEN,
+    ),
+    "enet": Model(
+        "enet_b2_7.onnx",
+        "https://raw.githubusercontent.com/sb-ai-lab/EmotiEffLib/8de2d590c5d6174cd6c381848db64da54daff46f/models/affectnet_emotions/onnx/enet_b2_7.onnx",
+        "7863032d8c0c0bc259aa0dd7b8ebf6b607af454e7a0ea82be2b37767914ecd0f",
+        260, False, 1 / 255, (0.485, 0.456, 0.406), (0.229, 0.224, 0.225), cv2.INTER_LINEAR, SEVEN,
+    ),
+}
 
 
 def truth_of(name):
@@ -31,6 +55,35 @@ def get_photos(listing, folder, download=accuracy.download):
         download(item["content_details"]["download_url"], Path(folder) / item["filename"], "sha256", item["content_details"]["sha256_hash"])
         for item in keep
     ]
+
+
+def cut(image, box):
+    height, width = image.shape[:2]
+    x, y, w, h = box
+    return image[max(round(y), 0):min(round(y + h), height), max(round(x), 0):min(round(x + w), width)]
+
+
+def blob(face, model):
+    pixels = cv2.cvtColor(face, cv2.COLOR_BGR2GRAY if model.gray else cv2.COLOR_BGR2RGB)
+    pixels = cv2.resize(pixels, (model.side, model.side), interpolation=model.resize)
+    pixels = (pixels.astype(np.float32) * np.float32(model.scale) - np.float32(model.mean)) / np.float32(model.std)
+    return (pixels[None] if model.gray else pixels.transpose(2, 0, 1))[None]
+
+
+def in_belfy_order(scores, names):
+    return np.array([scores[names.index(feeling)] for feeling in FEELINGS])
+
+
+class Reader(Eyes):
+    def __init__(self, name, model_dir=HERE / "models"):
+        self.model = READERS[name]
+        fetch.fetch_one(self.model.file, self.model.url, self.model.sha256, Path(model_dir))
+        super().__init__()
+        self.net = cv2.dnn.readNet(str(Path(model_dir) / self.model.file))
+
+    def read(self, image_bgr, face):
+        self.net.setInput(blob(cut(image_bgr, face[:4]), self.model))
+        return in_belfy_order(self.net.forward()[0], self.model.names)
 
 
 def read(paths, seeing):
@@ -145,15 +198,17 @@ def grid(rows, folder, out, made_by, source):
 
 
 def main(argv):
-    folder = Path(argv[0])
-    results = HERE / "results.json"
-    rows = read(get_photos(accuracy.get_json(accuracy.MENDELEY), folder), Eyes())
+    folder, name = Path(argv[0]), argv[1] if len(argv) > 1 else None
+    out = HERE if name is None else HERE / name
+    out.mkdir(exist_ok=True)
+    results = out / "results.json"
+    rows = read(get_photos(accuracy.get_json(accuracy.MENDELEY), folder), Eyes() if name is None else Reader(name))
     results.write_text(json.dumps({"photos": SOURCE, "rows": rows}, indent=1), encoding="utf-8")
     rows = json.loads(results.read_text(encoding="utf-8"))["rows"]
-    text = report(rows)
+    text = report(rows) if name is None else f"Reader: {name}, {READERS[name].file}, sha256 {READERS[name].sha256}.\n" + report(rows)
     print(text)
-    (HERE / "report.txt").write_text(text + "\n", encoding="utf-8")
-    grid(rows, folder, HERE / "right_and_wrong.png", "python " + " ".join(sys.orig_argv[1:]), results.relative_to(HERE.parents[2]).as_posix())
+    (out / "report.txt").write_text(text + "\n", encoding="utf-8")
+    grid(rows, folder, out / "right_and_wrong.png","python " + " ".join(sys.orig_argv[1:]), results.relative_to(HERE.parents[2]).as_posix())
 
 
 if __name__ == "__main__":
