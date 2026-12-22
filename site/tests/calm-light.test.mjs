@@ -4,19 +4,19 @@ import { declared, declaredAt } from './css.mjs';
 
 const PERI = '87a0ff';
 
-test('the middle sections are calm ice, with nothing on them but the faint dot grid John asked for on 2026-12-22', () => {
+test('John 2026-12-22, teal like nostalgiasoup: the middle sections are a flat faded teal desk, with no picture on them', () => {
   for (const sel of ['.meet', '.note']) {
-    assert.equal(declared(sel).background, 'var(--icy)', `${sel} is ice`);
-    assert.ok([undefined, 'url(img/dots.svg)'].includes(declared(sel)['background-image']));
+    assert.equal(declared(sel).background, 'var(--desk)', `${sel} is the desk`);
+    assert.equal(declared(sel)['background-image'], undefined, `${sel} has no dot grid`);
   }
 });
 
-test('words on the light map are ink, so they pass 4.5 to 1 on the blue', async () => {
+test('words on the teal desk are ink, so they pass 4.5 to 1 on it', async () => {
   const { resolve, ratio } = await import('./colour.mjs');
   for (const sel of ['.hero-copy']) {
     assert.equal(declared(sel).color, 'var(--ink)', `${sel} words are ink`);
   }
-  for (const bg of ['sea', 'peri']) assert.ok(ratio(resolve('var(--ink)'), resolve(`var(--${bg})`)) >= 4.5, `ink on ${bg}`);
-  assert.equal(declaredAt('.hero', 90)['min-height'], '0', 'from a tablet up the hero is exactly as tall as its content, so there is no empty blue under the pills');
+  for (const bg of ['desk']) assert.ok(ratio(resolve('var(--ink)'), resolve(`var(--${bg})`)) >= 4.5, `ink on ${bg}`);
+  assert.equal(declaredAt('.hero', 90)['min-height'], '0', 'from a tablet up the hero is exactly as tall as its content, so there is no empty teal under the pills');
   assert.equal(PERI.length, 6);
 });

@@ -37,7 +37,7 @@ test('title bars are the deep indigo, the taskbar and the footer are the logo ba
 });
 
 test('frames, cards, tabs and buttons are icy blue with a bevel built from white and the logo blues', () => {
-  assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))', 'windows run from white down to the ice of the sections they sit on, never darker');
+  assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))', 'windows run from white down to the ice, never darker');
   assert.equal(declared('.letter').background, 'var(--white)', 'the letter is a white sunk box');
   assert.equal(declared('.tile').background, 'var(--white)', 'a card is a matte white or ice face');
   assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)', 'every pill is white glass fading to a light grey, the heyclicky numbers (John 2026-12-12)');
@@ -68,6 +68,9 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.foot', '.foot', 4.5],
     ['.hero-copy', '.hero', 4.5],
     ['h2', '.meet', 4.5],
+    ['.cue', '.meet', 4.5],
+    ['.capsule-line', '.hero', 4.5],
+    ['.gif::after', '.hero', 4.5],
     ['.caption', '.window', 4.5],
     ['a', '.nav', 4.5],
     ['.founder span', '.window', 4.5],

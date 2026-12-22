@@ -28,7 +28,7 @@ test('the tape is fine grain and a soft vignette, both pictures, faint enough th
   const strength = Number(grain.match(/<rect [^>]*opacity="([\d.]+)"/)[1]);
   assert.ok(strength > 0 && strength <= 0.2, `grain stays a whisper, ${strength}`);
   const mix = (c, a) => c.map((v) => v * (1 - a));
-  for (const [ink, page] of [['--ink', '--white'], ['--ink', '--sea'], ['--ink', '--icy'], ['--white', '--indigo']]) {
+  for (const [ink, page] of [['--ink', '--white'], ['--ink', '--desk'], ['--ink', '--icy'], ['--white', '--indigo']]) {
     const [f, b] = [resolve(`var(${ink})`), resolve(`var(${page})`)];
     assert.ok(ratio(mix(f, strength * 0.5), mix(b, strength * 0.5)) >= 4.5, `${ink} on ${page} under the grain`);
   }
@@ -52,11 +52,14 @@ test('the hero stops asking you to play: no psst note, and on a phone no sticker
   assert.deepEqual(shown, ['@media (min-width:80rem) and (min-height:35rem)'], 'only a wide desktop shows the stickers');
 });
 
-test('John 2026-12-22: the feeling, not a copy: no camcorder overlay, no hallway picture, and the page keeps its own blues', () => {
+test('John 2026-12-22: the feeling, not a copy: no camcorder overlay, no hallway picture, and the page sits on one faded teal desk, teal like nostalgiasoup', () => {
   assert.doesNotMatch(html, /class="(osd|rec|stamp|mark)"/);
   assert.equal(existsSync(new URL('../img/hall.svg', import.meta.url)), false);
-  assert.equal(declared('.hero')['background-color'], 'var(--sea)');
-  for (const sel of ['.meet', '.note']) assert.equal(declared(sel).background, 'var(--icy)');
+  assert.equal(declared('.hero')['background-color'], 'var(--desk)');
+  for (const sel of ['.meet', '.note']) assert.equal(declared(sel).background, 'var(--desk)');
+  assert.equal(declared('.js-reveal .reveal.in::after').background, 'var(--desk)', 'the wipe cover is the same teal, so a window opens out of the desk');
+  assert.equal(declared(':root')['--sea'], '#6086F2', 'the buttons and windows keep their blues');
+  assert.equal(declared(':root')['--icy'], '#CFE2FA');
 });
 
 test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colour edge on the stickers only', () => {
@@ -77,7 +80,7 @@ test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colou
 test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft overhead light pools at the top of the hero', () => {
   assert.match(html, /<filter id="vhs"[^>]*>.*<feColorMatrix type="saturate" values="0?\.[6-8]\d*"\/><\/filter>/, 'the VHS split ends in a faded print');
   const hero = declared('.hero');
-  assert.equal(hero['background-color'], 'var(--sea)', 'still her own blue');
+  assert.equal(hero['background-color'], 'var(--desk)', 'the light pools on the teal desk');
   assert.match(hero['background-image'] ?? '', /^url\(img\/glow\.svg\)$/);
   const glow = picture('glow');
   assert.match(glow, /<radialGradient/);
@@ -87,7 +90,7 @@ test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft o
   assert.match(glow, /stop-color="#FFFFFF"/i, 'white light only lifts the blue, so dark words get more contrast');
 });
 
-test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows its filename like a file on an old desktop, and the light sections sit on a faint dot grid', () => {
+test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows its filename like a file on an old desktop, and the desk is flat teal with no dot grid', () => {
   const stickers = [...html.matchAll(/<button class="gif[^"]*"[^>]*>/g)].map((m) => m[0]);
   assert.ok(stickers.length >= 8);
   for (const s of stickers) {
@@ -99,11 +102,8 @@ test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows it
   assert.match(cap.font ?? '', /var\(--mono\)/);
   assert.equal(cap['pointer-events'], 'none');
   for (const sel of ['.meet', '.note']) {
-    assert.equal(declared(sel).background, 'var(--icy)', 'still her own pale blue');
-    assert.equal(declared(sel)['background-image'], 'url(img/dots.svg)');
+    assert.equal(declared(sel).background, 'var(--desk)', 'John 2026-12-22: teal like nostalgiasoup');
+    assert.equal(declared(sel)['background-image'], undefined, 'a Win98 desk is flat');
   }
-  const dots = picture('dots');
-  assert.match(dots, /<circle /);
-  const strength = Number(dots.match(/opacity="([\d.]+)"/)[1]);
-  assert.ok(strength > 0 && strength <= 0.2, `a whisper of a grid, ${strength}`);
+  assert.equal(existsSync(new URL('../img/dots.svg', import.meta.url)), false, 'the dot grid picture is deleted');
 });
