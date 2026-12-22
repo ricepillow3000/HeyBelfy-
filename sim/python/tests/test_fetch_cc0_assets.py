@@ -56,6 +56,8 @@ def test_get_allows_poly_haven_and_waits_at_most_a_minute(monkeypatch):
     seen = {}
 
     class Fake:
+        headers = {}
+
         def __enter__(self):
             return self
 
@@ -125,6 +127,22 @@ def test_get_stops_a_download_past_the_size_cap(monkeypatch):
         F._get(f"http://127.0.0.1:{big.server_port}/")
     monkeypatch.setattr(F, "MAX_BYTES", 100)
     assert F._get(f"http://127.0.0.1:{big.server_port}/") == b"x" * 100
+
+
+def test_get_refuses_a_download_cut_off_part_way(monkeypatch):
+    class Cut(_Quiet):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b"x" * 40)
+            self.close_connection = True
+
+    cut = _serve(Cut)
+    monkeypatch.setattr(F, "SCHEME", "http")
+    monkeypatch.setattr(F, "HOSTS", ("127.0.0.1",))
+    with pytest.raises(OSError, match="40 of 100"):
+        F._get(f"http://127.0.0.1:{cut.server_port}/")
 
 
 def test_fetch_model_refuses_an_include_path_outside_its_folder(tmp_path, monkeypatch):
