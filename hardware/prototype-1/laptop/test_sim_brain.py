@@ -80,8 +80,24 @@ def test_an_answer_cut_off_halfway_counts_as_no_answer(pico):
 def test_flaps_stay_off_unless_asked(pico):
     Half(Body(pico.host), flaps=False, seed=1).send(1)
     assert pico.heard == []
-    Half(Body(pico.host), flaps=True, seed=1).send(1)
+    half = Half(Body(pico.host), flaps=True, seed=1)
+    half.body.poll()
+    half.send(1)
     assert pico.heard == ["forward"]
+
+
+@pytest.mark.parametrize("tof_ok", [[0, 1], [1, 0], [0, 0]])
+def test_a_dead_sensor_keeps_the_real_flaps_stopped_until_it_works_again(pico, tof_ok):
+    half = Half(Body(pico.host), flaps=True, seed=1)
+    for pico.state["tof_ok"] in ([1, 1], tof_ok, [1, 1]):
+        half.body.poll()
+        half.send(1)
+    assert pico.heard == ["forward", "stop", "forward"]
+
+
+def test_no_fresh_news_keeps_the_real_flaps_stopped(pico):
+    Half(Body(pico.host), flaps=True, seed=1).send(1)
+    assert pico.heard == ["stop"]
 
 
 def test_a_body_that_goes_quiet_stops_the_trip(pico):

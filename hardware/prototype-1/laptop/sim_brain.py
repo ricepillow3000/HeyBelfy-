@@ -107,7 +107,9 @@ class Half:
     def send(self, move):
         self.move = move
         if self.flaps:
-            self.body.tell(MOVES[move] if move else "stop")
+            status = self.body.latest()
+            safe = status is not None and all(status["tof_ok"])
+            self.body.tell(MOVES[move] if move and safe else "stop")
 
     def fly(self, brain, log=LOG):
         try:
@@ -150,7 +152,8 @@ def draw(canvas, label, half, body):
             tip = env.pos + reach * np.array([math.cos(a), math.sin(a)])
             canvas.create_line(*at(*env.pos), *at(*tip), fill="#e63946", width=4)
             circle(tip, 0.06, fill="#e63946", outline="")
-    label.config(text=f"move: {MOVES[half.move or 0]}   landings: {half.landings}   flaps: {'ON' if half.flaps else 'off'}\n"
+    flaps = "off" if not half.flaps else "ON" if all(status["tof_ok"]) else "stopped, a sensor isn't answering"
+    label.config(text=f"move: {MOVES[half.move or 0]}   landings: {half.landings}   flaps: {flaps}\n"
                       f"real front: {status['forward_mm']} mm   real left: {status['angled_mm']} mm")
 
 

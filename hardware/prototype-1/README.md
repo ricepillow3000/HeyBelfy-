@@ -53,7 +53,7 @@ sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py
 
 Run it from the main folder, with the Python that trains her in the sim. A window shows a pretend Belfy flying a pretend room. Her front and front left feelers are the real sensors, so hold a hand in front of one and she reacts. When she lands on her nest, the real buzzer chirps.
 
-Her trained brain can't fly the real room yet. It needs to know where she is, which way she faces and where the nest is, and her body can't sense those. So the real flaps stay off. Add `--flaps` on the bench to watch them follow the pretend Belfy, never on the balloon.
+Her trained brain can't fly the real room yet. It needs to know where she is, which way she faces and where the nest is, and her body can't sense those. So the real flaps stay off. Add `--flaps` on the bench to watch them follow the pretend Belfy, never on the balloon. If either sensor stops answering, the flaps stay stopped until it's back.
 
 ## Bench test (balloon off)
 
