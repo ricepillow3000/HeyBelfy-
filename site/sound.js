@@ -172,6 +172,7 @@ export const table = [
   ['click', '.toy', 'pick'],
   ['click', '.stick', 'pick'],
   ['click', '.gif', 'pick'],
+  ['click', '.note-tab', 'pick'],
   ['click', '.spot', 'pick'],
   ['click', '.tile .bevel', 'winbtn'],
   ['click', '.photo .bevel', 'winbtn'],

@@ -6,9 +6,11 @@ import pytest
 
 SIM = Path(__file__).resolve().parents[2]
 PYTHON, BLENDER = str(SIM / "python"), str(SIM / "blender")
-BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type lens levels "
+BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type hide_render lens levels "
                  "material_index operation position render_levels resolution_x resolution_y rotation_euler samples smooth use "
-                 "use_denoising use_nodes use_smooth view_transform").split()
+                 "use_denoising use_nodes use_smooth view_transform active adaptive_threshold aperture_fstop denoising_input_passes energy "
+                 "focus_object fps frame_end frame_start image motion_blur_shutter parent resolution_percentage rotation_mode scale "
+                 "size target track_axis up_axis use_adaptive_sampling use_animated_seed use_dof use_motion_blur").split()
 OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",
@@ -18,12 +20,14 @@ OUTSIDE_API = {
     "formats": "the fake configure matches SB3's configure(folder, formats)",
     "n_stack": "the fake VecFrameStack is called with n_stack=",
     "models_in_a_temp_folder": "pytest runs autouse fixtures by itself",
+    "old_body": "pytest runs fixtures named in usefixtures",
+    "pytestmark": "pytest reads a module's pytestmark",
     "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
-    "old_body": "tests ask for it by name with pytest.mark.usefixtures",
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",
+    "S310": "the fetch starts only from https urls, and every file is pinned by sha256 in textures.json",
     "S603": "every subprocess call passes a fixed list and never a shell",
     "S607": "tests start git, godot and blender by name on purpose",
 }

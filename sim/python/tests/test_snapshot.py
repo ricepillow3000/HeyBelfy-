@@ -57,6 +57,14 @@ def test_solid_and_visual_pieces_are_drawn_apart():
     assert marks.count("visual") == len(home["furniture"]) - solid
 
 
+def test_the_walls_between_rooms_are_drawn():
+    trip = snapshot.fly(lambda obs: IDLE, level=homes.HALL, seed=2000)
+    walls = trip["home"]["walls"]
+    drawn = [(*p.get_xy(), p.get_width(), p.get_height()) for p in snapshot.draw([trip], "t").axes[0].patches if p.get_gid() == "wall"]
+    assert walls
+    assert np.allclose(drawn, [(x0, y0, x1 - x0, y1 - y0) for x0, y0, x1, y1 in walls])
+
+
 def test_the_trip_flies_in_the_home_it_was_given():
     home = homes.make_home(2000, 5)
     trip = snapshot.fly(lambda obs: IDLE, level=5, seed=2000)

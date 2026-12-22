@@ -12,12 +12,8 @@ const joinedDay = () => {
 
 const nokia = document.querySelector('.nokia');
 const mountain = document.querySelector('.mountain');
-const release = (slot) => {
-  slot.removeAttribute('data-from');
-  nokia.setAttribute('aria-pressed', 'false');
-};
 
-const JOINED_NOTE = "You're on the list! Tap the little phone to see the day you joined.";
+const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
@@ -25,7 +21,6 @@ for (const form of document.querySelectorAll('.waitlist')) {
   const button = form.querySelector('button');
   const email = form.email;
   const write = (text, state) => {
-    if (note.dataset.from) release(note);
     note.textContent = text;
     note.dataset.state = state;
   };
@@ -112,48 +107,20 @@ const jump = (e, link) => {
   history.pushState(null, '', link.hash);
 };
 
-const capsule = document.querySelector('.nokia-note');
-const label = capsule.textContent;
-const restCapsule = () => {
-  capsule.toggleAttribute('data-open', false);
-  capsule.textContent = label;
-  nokia.setAttribute('aria-pressed', 'false');
-};
-const onPhone = () => getComputedStyle(capsule).display === 'none';
-const clearNote = (slot) => {
-  slot.textContent = '';
-  slot.removeAttribute('data-state');
-  release(slot);
-};
-matchMedia('(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)').addEventListener?.('change', (e) => {
-  const slot = document.getElementById('note-hero');
-  if (e.matches && slot.dataset.state === 'capsule') clearNote(slot);
-  restCapsule();
-});
-const slotNote = (who, text) => {
-  const slot = document.getElementById('note-hero');
-  if (slot.dataset.state === 'busy') return;
-  if (slot.dataset.from === who && slot.dataset.state === 'capsule') {
-    clearNote(slot);
-    return;
-  }
-  slot.textContent = text;
-  slot.dataset.state = 'capsule';
-  slot.dataset.from = who;
-  slot.scrollIntoView({ block: 'nearest' });
-  nokia.setAttribute('aria-pressed', String(who === 'nokia'));
-};
+const capsuleLine = document.querySelector('.capsule-line');
 nokia.addEventListener('click', (e) => {
   if (nokia.moved && e.detail) return;
+  if (nokia.getAttribute('aria-pressed') === 'true') {
+    capsuleLine.textContent = '';
+    nokia.setAttribute('aria-pressed', 'false');
+    return;
+  }
   const day = joinedDay();
-  const text = !day
+  capsuleLine.textContent = !day
     ? "Join the list and I'll keep the day you joined."
     : `You joined on ${day.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[day.getMonth()]} ${day.getFullYear()} at ${day.getHours() % 12 || 12}:${String(day.getMinutes()).padStart(2, '0')} ${day.getHours() < 12 ? 'AM' : 'PM'}`;
-  if (onPhone()) slotNote('nokia', text);
-  else if (capsule.toggleAttribute('data-open')) {
-    capsule.textContent = text;
-    nokia.setAttribute('aria-pressed', 'true');
-  } else restCapsule();
+  nokia.setAttribute('aria-pressed', 'true');
+  capsuleLine.scrollIntoView({ block: 'nearest' });
 });
 
 const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -238,14 +205,13 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
 });
 
 const plant = () => {
-  if (!onPhone()) restCapsule();
   mountain.classList.add('planted');
   mountain.setAttribute('aria-pressed', true);
 };
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !menu.hidden) open(false, true);
 });
-const TEXT = '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy';
+const TEXT = '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT), ...document.querySelectorAll('.hero .gif')].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
@@ -421,7 +387,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .nav-join, .privacy, .nokia, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .nokia, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -546,7 +512,15 @@ const setClock = () => {
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
-setClock();
+const minutes = new DocumentTimeline();
+const tick = () => {
+  setClock();
+  const now = new Date();
+  const wait = new Animation(new KeyframeEffect(clock, [], 60000 - now.getSeconds() * 1000 - now.getMilliseconds()), minutes);
+  wait.finished.then(tick);
+  wait.play();
+};
+tick();
 document.addEventListener('visibilitychange', setClock);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -561,10 +535,10 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .nokia-note, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif, .hero .psst' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
-const PIECES = '.gif, .toy, .nokia, .px-seal';
+const PIECES = '.hero .gif:not(.drift), .hero .toy, .hero .nokia, .hero .px-seal';
 const tidy = () => {
   const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
   for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
@@ -771,12 +745,17 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         const turn = belfy.artboard.node('Face').rotation;
         const aim = [0, 0];
         const gaze = [0, 0];
-        addEventListener('pointermove', (e) => {
+        const look = (x, y) => {
           const box = bubble.getBoundingClientRect();
-          const sx = Math.tanh((e.clientX - box.left - box.width * 0.37) / 250) * 4;
-          const sy = Math.tanh((e.clientY - box.top - box.height * 0.65) / 250) * 3;
+          const sx = Math.tanh((x - box.left - box.width * 0.37) / 250) * 4;
+          const sy = Math.tanh((y - box.top - box.height * 0.65) / 250) * 3;
           aim[0] = sx * Math.cos(turn) + sy * Math.sin(turn);
           aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
+        };
+        const field = document.querySelector('#email').getBoundingClientRect();
+        look(field.left + field.width / 2, field.top + field.height / 2);
+        addEventListener('pointermove', (e) => {
+          look(e.clientX, e.clientY);
           wake();
         });
         belfy.on(rive.EventType.Advance, (e) => {
@@ -798,31 +777,79 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   else addEventListener('load', startRive);
 }
 
-const song = document.querySelector('.song');
-const songBar = document.querySelector('.song-bar');
-let songPlayer;
-let songAsked = false;
-song.addEventListener('click', () => {
-  if (songPlayer) return songPlayer.togglePlay();
-  if (songAsked) {
-    song.removeAttribute('aria-busy');
-    return globalThis.open(song.dataset.page, '_blank', 'noopener');
-  }
-  songAsked = true;
-  song.setAttribute('aria-busy', 'true');
-  globalThis.onSpotifyIframeApiReady = (api) => {
-    songBar.hidden = false;
-    api.createController(songBar.firstElementChild, { uri: song.dataset.uri, width: '100%', height: 80 }, (controller) => {
-      songPlayer = controller;
-      controller.addListener('ready', () => {
-        song.removeAttribute('aria-busy');
-        controller.play();
-      });
-      controller.addListener('playback_update', (e) => song.setAttribute('aria-pressed', String(!e.data.isPaused)));
+const SONG_NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
+const SONG_FAILED = "Spotify didn't load. Tap to try again.";
+const tunes = [...document.querySelectorAll('.song')].map((song) => {
+  const byline = song.closest('.byline');
+  return { song, note: byline.querySelector('.song-note'), bar: byline.querySelector('.song-bar') };
+});
+let songApi;
+let songAgreed = false;
+let songScript;
+const makeSongPlayer = (tune) => {
+  tune.bar.hidden = false;
+  songApi.createController(tune.bar.firstElementChild, { uri: tune.song.dataset.uri, width: '100%', height: 80 }, (controller) => {
+    tune.player = controller;
+    controller.addListener('ready', () => {
+      tune.song.removeAttribute('aria-busy');
+      controller.play();
     });
+    controller.addListener('playback_update', (e) => {
+      tune.playing = !e.data.isPaused;
+      tune.song.setAttribute('aria-pressed', String(tune.playing));
+      if (tune.playing) for (const t of tunes) if (t !== tune && t.playing) t.player.pause();
+    });
+  });
+};
+const loadSongApi = (src) => {
+  globalThis.onSpotifyIframeApiReady = (api) => {
+    songApi = api;
+    for (const tune of tunes) if (tune.asked) makeSongPlayer(tune);
   };
-  const script = document.createElement('script');
-  script.src = song.dataset.api;
-  script.async = true;
-  document.head.append(script);
+  songScript = document.createElement('script');
+  songScript.src = src;
+  songScript.async = true;
+  songScript.addEventListener('error', () => {
+    songScript.remove();
+    songScript = undefined;
+    for (const tune of tunes) {
+      if (!tune.asked) continue;
+      tune.asked = false;
+      tune.song.removeAttribute('aria-busy');
+      tune.note.textContent = SONG_FAILED;
+    }
+  });
+  document.head.append(songScript);
+};
+for (const tune of tunes) tune.song.addEventListener('click', () => {
+  if (tune.player) return tune.player.togglePlay();
+  if (!songAgreed) {
+    songAgreed = true;
+    tune.note.textContent = SONG_NOTE;
+    return;
+  }
+  if (tune.asked) return;
+  tune.asked = true;
+  tune.note.textContent = '';
+  tune.song.setAttribute('aria-busy', 'true');
+  if (songApi) makeSongPlayer(tune);
+  else if (!songScript) loadSongApi(tune.song.dataset.api);
+});
+
+const noteTabs = [...document.querySelectorAll('[role="tab"]')];
+const pickNote = (tab) => noteTabs.forEach((each) => {
+  const on = each === tab;
+  each.setAttribute('aria-selected', String(on));
+  each.tabIndex = on ? 0 : -1;
+  document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
+});
+noteTabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => pickNote(tab));
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = noteTabs[(i + step + noteTabs.length) % noteTabs.length];
+    pickNote(next);
+    next.focus();
+  });
 });

@@ -10,9 +10,9 @@ const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-bo
 test('the page colours are exactly the ones measured from the logo, nothing else', () => {
   const root = declared(':root');
   const named = Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, root[`--${n}`]?.toLowerCase()]));
-  assert.deepEqual(named, Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, n === 'white' ? '#ffffff' : `#${h}`])), ':root names the nine logo colours');
+  assert.deepEqual(named, Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, n === 'white' ? '#f8f8ff' : `#${h}`])), ':root names the nine logo colours');
   for (const [name, text] of [['style.css', css], ['index.html', artExceptLogoAndMainsRiveToyFallbacks]]) {
-    assert.deepEqual([...new Set(hexes(text).filter((h) => !(h in logo)))], [], `${name} uses a colour that is not in the logo`);
+    assert.deepEqual([...new Set(hexes(text).filter((h) => !(h in logo) && h !== 'f8f8ff'))], [], `${name} uses a colour that is not in the logo`);
   }
 });
 

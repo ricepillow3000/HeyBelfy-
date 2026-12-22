@@ -25,7 +25,7 @@ test('every link in the bar points at a part of the page that exists', () => {
 test('the join in the bar is a pill like every other button, and the page has exactly these pill kinds', () => {
   assert.match(header, /<a class="glossy nav-join" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   const kinds = new Set([...html.matchAll(/class="glossy ([^"]*)"/g)].map((m) => m[1].split(/\s+/).filter((c) => c !== 'button').join(' ')));
-  assert.deepEqual([...kinds].sort(), ['button-main', 'button-soft see-alarm', 'join-now', 'nav-join', 'ring-btn', 'song', 'start']);
+  assert.deepEqual([...kinds].sort(), ['button-main', 'join-now', 'nav-join', 'ring-btn', 'song', 'start']);
 });
 
 test('the bar uses the bubble letter wordmark, smaller, with no seal on it, and the page keeps one Belfy', () => {
@@ -33,7 +33,9 @@ test('the bar uses the bubble letter wordmark, smaller, with no seal on it, and 
   assert.equal((mark.match(/<g class="letter"/g) || []).length, 8, 'h e y b e l f y');
   assert.match(mark, /aria-hidden="true"/);
   assert.doesNotMatch(mark, /<circle|<ellipse|<image/, 'no seal head on the wordmark');
-  assert.deepEqual([...new Set([...mark.matchAll(/(?:stroke|fill)="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()))].sort(), ['#4956D7', '#6086F2', '#FFFFFF']);
+  assert.deepEqual([...new Set([...mark.matchAll(/(?:stroke|fill)="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()))].sort(), ['#4956D7', '#6086F2']);
+  assert.doesNotMatch(mark, /class="shine"/, 'each letter is one flat tube, no white gloss');
+  for (const g of mark.match(/<g class="letter"[\s\S]*?<\/g>/g)) assert.equal((g.match(/<path /g) || []).length, 2, 'a deep outline and a blue fill');
   assert.ok(px(declared('.bubble-word').height) <= 40, 'smaller than the old hero wordmark');
 });
 

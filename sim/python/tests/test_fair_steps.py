@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from gymnasium import spaces
@@ -59,7 +61,7 @@ def test_lesson_four_picks_up_lesson_threes_brain(tmp_path, monkeypatch):
 
     models = tmp_path / "models"
     models.mkdir()
-    first = train.train(LESSONS[2], seed=0, steps=512, verbose=0, log_dir=tmp_path / "a")
+    first = train.train(replace(LESSONS[2], start_from=""), seed=0, steps=512, verbose=0, log_dir=tmp_path / "a")
     first.save(models / "gentle_flying_seed0.zip")
     monkeypatch.setattr(train, "MODELS", models)
     monkeypatch.setattr(PPO, "learn", lambda self, *a, **k: self)

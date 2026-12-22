@@ -17,6 +17,13 @@ test('nothing says or hints that she is not AI, not a robot or has no tech insid
   assert.doesNotMatch(html, /\bno AI\b|\bnot (an? )?AI\b|\bnot a robot\b|\bno tech\b/i);
 });
 
+test('the logo says plainly who she is, in a few words, not like a prompt for a picture maker', () => {
+  const label = html.match(/<span class="logo-body">\s*<svg[^>]*aria-label="([^"]*)"/)[1];
+  assert.match(label, /\bBelfy\b/);
+  assert.ok(label.split(/\s+/).length <= 10, `"${label}" is too long for a picture of a seal`);
+  assert.doesNotMatch(label, /cute|cartoon|sparkl|gradient|shadow|glow|shiny|bright|soft|big\b|style|render/i, `"${label}" reads like a prompt`);
+});
+
 test('the page sells the idea, not the hardware: none of the build words are on it', () => {
   assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|data:[^\"')]+/g, ''), /90 ?cm|gas bag|\bfoil\b|\bdock\b|camera|m\/s|blueprint|rev 0\.1|how she'?s made/i);
 });

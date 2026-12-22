@@ -8,7 +8,8 @@ sim/models/*.zip
 *.import
 .DS_Store
 sim/godot/.godot-path
+sim/python/.claude/
 
 sim/eyes/models/
 sim/eyes/testset/
-sim/python/.claude/
+sim/godot/textures/

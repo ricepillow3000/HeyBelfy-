@@ -60,6 +60,8 @@ def draw(trips, title):
         home = trip["home"]
         w, h = home["size"]
         ax.add_patch(Rectangle((0, 0), w, h, fill=False, edgecolor="black", linewidth=2))
+        for x0, y0, x1, y1 in home["walls"]:
+            ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, color="black", gid="wall"))
         solid = homes.boxes(home)
         for piece in home["furniture"]:
             x0, y0, x1, y1 = piece["rect"]

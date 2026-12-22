@@ -1,4 +1,6 @@
 import argparse
+import math
+import statistics
 import sys
 import time
 from collections import Counter, deque
@@ -30,6 +32,27 @@ class Steady:
         return self.last
 
 
+class Where:
+    """Keeps about a second of faces and gives the middle bearing and distance."""
+
+    def __init__(self, seconds=1.0):
+        self.seconds = seconds
+        self.window = deque()
+
+    def add(self, now, sin, cos, meters):
+        """Remembers one face, a zero distance means no face."""
+        if meters:
+            self.window.append((now, math.degrees(math.atan2(sin, cos)), meters))
+
+    def middle(self, now):
+        """The (degrees, meters) medians, or zeros when no face was seen lately."""
+        while self.window and self.window[0][0] < now - self.seconds:
+            self.window.popleft()
+        if not self.window:
+            return 0.0, 0.0
+        return statistics.median(d for _, d, _ in self.window), statistics.median(m for _, _, m in self.window)
+
+
 def camera_frames(index):
     """Yields (time, frame) from the camera until it stops."""
     camera = cv2.VideoCapture(index)
@@ -56,23 +79,26 @@ def folder_frames(folder, fps):
 
 
 def run(frames, eyes, say):
-    """Says "<feeling> <doing>" each time either steady word changes."""
-    feelings, doings = Steady(), Steady()
+    """Says "<feeling> <doing> <bearing> <meters>" each time the line changes."""
+    feelings, doings, where = Steady(), Steady(), Where()
     spoken = None
     for now, frame in frames:
-        label, doing = eyes.see(frame)
-        line = f"{feelings.add(label, now)} {doings.add(doing, now)}"
+        label, doing, sin, cos, meters = eyes.sense(frame)
+        where.add(now, sin, cos, meters)
+        steady = doings.add(doing, now)
+        degrees, far = where.middle(now) if steady != "gone" else (0.0, 0.0)
+        line = f"{feelings.add(label, now)} {steady} {round(degrees / 10) * 10} {round(far * 4) / 4:.2f}"
         if line != spoken:
             say(line)
             spoken = line
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Belfy's eyes, live.")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--folder")
     parser.add_argument("--fps", type=float, default=10)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     frames = folder_frames(args.folder, args.fps) if args.folder else camera_frames(args.camera)
     try:
         run(frames, Eyes(), lambda word: print(word, flush=True))

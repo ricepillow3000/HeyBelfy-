@@ -1,0 +1,167 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { html, js } from './source.mjs';
+import { declared } from './css.mjs';
+import { resolve, ratio } from './colour.mjs';
+
+const read = (f) => (existsSync(new URL(`../${f}`, import.meta.url)) ? readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n') : '');
+const privacy = read('privacy.html');
+const terms = read('terms.html');
+const worker = read('worker.js');
+const sound = read('sound.js');
+const headers = read('_headers');
+const wrangler = read('wrangler.toml');
+const words = (page) => page.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+
+const BRANDS = {
+  'open.spotify.com': 'Spotify',
+  'embed-cdn.spotifycdn.com': 'Spotify',
+  'github.com': 'GitHub',
+  'commons.wikimedia.org': 'Wikimedia Commons',
+  'creativecommons.org': 'Creative Commons',
+};
+
+test('the privacy and terms pages exist, are plain static pages, and need no script', () => {
+  for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
+    assert.match(page, /^<!doctype html>\n<html lang="en">/, name);
+    assert.match(page, /<meta name="viewport" content="width=device-width, initial-scale=1">/, name);
+    assert.match(page, /<link rel="stylesheet" href="style\.css">/, name);
+    assert.match(page, /<h1[ >]/, name);
+    assert.doesNotMatch(page, /<script|<!--|\son[a-z]+=|<iframe|<form/i, `${name}: no script, comment, inline handler, frame or form`);
+  }
+});
+
+test('both pages carry the site header and taskbar and a way back home', () => {
+  for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
+    assert.match(page, /<header class="nav">[\s\S]*<a class="wordmark" href="\/"/, `${name} header`);
+    assert.match(page, /<nav class="taskbar"[\s\S]*<a class="glossy join-now" href="\/">/, `${name} taskbar`);
+    assert.match(page, /<div class="window[^"]*"[\s\S]*class="window-bar"/, `${name} window`);
+    assert.match(page, /<a class="glossy button button-soft" href="\/">/, `${name} back link`);
+  }
+  assert.match(privacy, /href="terms\.html"/);
+  assert.match(terms, /href="privacy\.html"/);
+});
+
+test('the home page footer links to both pages with full-size taps', () => {
+  const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  assert.match(foot, /<a class="bevel" href="privacy\.html">privacy<\/a>/);
+  assert.match(foot, /<a class="bevel" href="terms\.html">terms<\/a>/);
+});
+
+test('the line under the join form says what joining means, with both page names as links, and the form stays one box and one button', () => {
+  const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)[0];
+  assert.match(form, /By joining you agree to our <a href="terms\.html">terms<\/a> and <a href="privacy\.html">privacy<\/a> page and confirm you&#39;re 13 or older\./);
+  assert.ok(form.indexOf('By joining') > form.indexOf('id="note-hero"'), 'under the form note');
+  assert.equal([...form.matchAll(/<input /g)].length, 2, 'the email box and the hidden trap only');
+  assert.equal([...form.matchAll(/type="submit"/g)].length, 1);
+});
+
+test('the pages say who makes the site the same way the footer does, and never call HeyBelfy a company', () => {
+  const foot = words(html.slice(html.indexOf('<footer'), html.indexOf('</footer>')));
+  assert.match(foot, /made by two college students/);
+  for (const page of [privacy, terms]) {
+    assert.match(words(page), /made by two college students/);
+    assert.doesNotMatch(words(page), /belong to HeyBelfy|HeyBelfy (?:owns|Inc|LLC)/);
+  }
+});
+
+test('both pages say when they were last updated', () => {
+  for (const page of [privacy, terms]) assert.match(page, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
+});
+
+test('the privacy page tells the truth about what the worker saves: the email and the join date and time, nothing else, with no end date', () => {
+  const saved = worker.match(/WAITLIST\.put\(\w+, JSON\.stringify\(\{([^}]*)\}\)/)[1].split(',').map((k) => k.trim().split(':')[0]);
+  assert.deepEqual(saved, ['email', 'createdAt'], 'the worker saves a new field: say so on the privacy page, then update this check');
+  assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 1);
+  assert.deepEqual([...worker.matchAll(/\.put\(/g)].length, 1, 'any other put is a new thing we save');
+  const calls = [...worker.matchAll(/env\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort();
+  assert.deepEqual(calls, ['SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
+  assert.doesNotMatch(worker, /\bmetadata\b/, 'KV metadata is a second place we save things');
+  const text = words(privacy);
+  assert.match(text, /your email/i);
+  assert.match(text, /the date and time you joined/i);
+  assert.match(worker, /createdAt: new Date\(\)\.toISOString\(\)/);
+  assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
+  assert.doesNotMatch(worker, /expirationTtl/, 'the worker now deletes on a timer: say how long on the privacy page');
+  assert.match(text, /until you ask us to remove it/i);
+  assert.match(worker, /cf-connecting-ip/);
+  assert.match(text, /IP address/);
+  assert.match(text, /rate limit|tries per minute/i);
+  assert.match(text, /we don't save (?:IP addresses|it) on the list|IP address[^.]* (?:is|are) not saved/i);
+});
+
+test('every browser storage key the scripts use is listed on the privacy page, and the site sets no cookies', () => {
+  const found = new Set();
+  for (const text of [js, sound]) {
+    for (const m of text.matchAll(/\b(?:localStorage|store)\.(?:getItem|setItem|removeItem)\(\s*(\w+|'[^']+')/g)) {
+      const c = m[1].startsWith("'") ? [, m[1].slice(1, -1)] : text.match(new RegExp(`const ${m[1]} = '([^']+)'`));
+      assert.ok(c, `cannot find the key behind ${m[1]}`);
+      found.add(c[1]);
+    }
+  }
+  assert.ok(found.size >= 2, [...found].join());
+  for (const key of found) assert.ok(privacy.includes(`<code>${key}</code>`), `${key} is saved in the browser but the privacy page does not list it`);
+  for (const text of [js, sound, worker]) assert.doesNotMatch(text, /document\.cookie|sessionStorage|indexedDB|cookieStore|set-cookie/i, 'a new way to save things: list it on the privacy page, then update this check');
+  assert.match(words(privacy), /We don't set any cookies/);
+  assert.doesNotMatch(headers, /set-cookie/i, 'a header that sets cookies: list it on the privacy page');
+  assert.match(words(privacy), /We clear it on your first visit after 30 days/);
+  assert.doesNotMatch(words(privacy), /clears itself/);
+  assert.match(js, /age <= 30 \* 86_400_000[^\n]*\n[^\n]*removeItem\(JOINED\)/, 'the 30 days is checked on a visit, not by a timer');
+});
+
+test('every outside company the page can reach is listed on the privacy page by name', () => {
+  const csp = headers.match(/Content-Security-Policy: (.*)/)[1];
+  const hosts = new Set([...csp.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]));
+  for (const m of html.matchAll(/href="https:\/\/([\w.-]+)/g)) hosts.add(m[1]);
+  assert.ok(hosts.size >= 4, [...hosts].join());
+  for (const host of hosts) {
+    assert.ok(BRANDS[host], `${host} is new: add it to the privacy page and to BRANDS here`);
+    assert.ok(words(privacy).includes(BRANDS[host]), `${BRANDS[host]} is missing from the privacy page`);
+  }
+  assert.match(wrangler, /\[\[kv_namespaces\]\]/);
+  assert.match(wrangler, /\[\[ratelimits\]\]/);
+  assert.doesNotMatch(wrangler, /^\s*\[+\s*(?:observability|logs)|\bobservability\b|\blogpush\b|\bhead_sampling_rate\b/im, 'logging keeps request details: say so on the privacy page, then update this check');
+  const text = words(privacy);
+  for (const part of ['Cloudflare', 'Workers', 'KV', 'Email Routing', 'inbox hosted by Google']) assert.ok(text.includes(part), part);
+  assert.doesNotMatch(privacy + terms, /gmail|tucker/i, 'the private inbox address and name stay off the site');
+});
+
+test('fonts, pictures, the animation player and the stickers are all our own files, so no page loads anything from another site', () => {
+  for (const page of [html, privacy, terms]) assert.doesNotMatch(page, /<(?:script|link|img|source|iframe|video|audio)\b[^>]*\s(?:src|href)="(?:https?:)?\/\//i);
+  assert.match(words(privacy), /fonts, pictures and animations are our own files/i);
+});
+
+test('the privacy page covers who we are, what, why, how long, who gets it, your rights, kids and changes, in plain words', () => {
+  const text = words(privacy);
+  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', 'What we save', 'Why', 'How long', 'Who else sees it', 'Your choices', 'Kids', 'Changes', 'hello@heybelfy.com', 'we never sell', 'under 13', 'delete', 'see, fix or delete']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
+  assert.match(text, /only email you about Belfy/);
+  assert.match(text, /way to unsubscribe/);
+  assert.match(text, /complain to your local privacy office/i);
+});
+
+test('the terms cover what the site is, age, rules, money, ownership, no promises, Georgia law, copyright, contact and changes', () => {
+  const text = words(terms);
+  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', 'not a promise of a product, a price or a ship date', '13 or older', 'no spam sign-ups', 'bots', 'hateful', 'we can remove', 'nothing is for sale', 'free', 'before anyone pays', 'belong to the people who make HeyBelfy', 'as is', 'liable', 'Georgia', 'copyright', 'hello@heybelfy.com', 'change or end the waitlist', 'Changes']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
+  assert.match(text, /way to unsubscribe/);
+  assert.doesNotMatch(text, /\b\d{3,5} [A-Z][a-z]+ (?:Street|St|Road|Rd|Ave|Avenue|Drive|Dr)\b/, 'no street address on the site');
+});
+
+test('the pages never overclaim: no compliance seals, no big security words', () => {
+  for (const page of [privacy, terms]) assert.doesNotMatch(words(page), /fully compliant|GDPR[- ]compliant|CCPA[- ]compliant|certified|bank-level|military|100% secure|unhackable|guarantee/i);
+});
+
+test('no long dashes and no italics on the new pages', () => {
+  for (const page of [privacy, terms]) {
+    assert.doesNotMatch(page, /[\u2014\u2013]/);
+    assert.doesNotMatch(page, /<em[ >]|<cite|font-style/);
+  }
+});
+
+test('the reading text and the links on the new pages hold 4.5 to 1 on the window faces', () => {
+  const text = declared('body').color;
+  for (const face of ['var(--white)', 'var(--icy)']) {
+    for (const colour of [text, declared('a').color]) assert.ok(ratio(resolve(colour), resolve(face)) >= 4.5, `${colour} on ${face}`);
+  }
+  assert.ok(ratio(resolve(declared('.window-name').color), resolve('var(--edge)')) >= 4.5);
+});

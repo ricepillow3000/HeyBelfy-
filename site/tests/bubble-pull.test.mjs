@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, js, css, outsideMedia, motion } from './source.mjs';
-import { declaredAt, rulesIn } from './css.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const rubber = new Function(`${js.match(/const rubber = [^\n]+/)?.[0] ?? 'const rubber = null;'}; return rubber;`)();
 
@@ -29,10 +29,10 @@ test('a press aims the squish and a drag pulls the bubble, all through css varia
 });
 
 test('the pull and the spring back only run with motion allowed, and a held press still shows something without it', () => {
-  const live = rulesIn(motion).find((r) => r.sels.includes('.win-logo'));
-  assert.match(live?.decls.translate ?? '', /var\(--tx/);
-  assert.match(live?.decls.transform ?? '', /var\(--ps/);
-  assert.match(live?.decls.transition ?? '', /translate [.\d]+s var\(--spring\)/, 'springs back on release');
+  const live = declared('.win-logo', motion);
+  assert.match(live.translate ?? '', /var\(--tx/);
+  assert.match(live.transform ?? '', /var\(--ps/);
+  assert.match(live.transition ?? '', /translate [.\d]+s var\(--spring\)/, 'springs back on release');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.pulling'))?.decls.transition, 'none', 'follows the finger exactly while held');
   assert.equal(rulesIn(outsideMedia).find((r) => r.sels.includes('.win-logo.pulling'))?.decls.scale, '.97', 'a held press dips a little for everyone');
   assert.equal(rulesIn(outsideMedia).find((r) => r.sels.includes('.win-logo'))?.decls.translate, undefined, 'no pull without motion');
@@ -51,6 +51,6 @@ test('a poke leans toward the side you poke: left leans left and right leans rig
   assert.equal(at(-1), -at(1), 'both sides lean the same amount');
 });
 
-test('after joining, the phone label steps aside so Belfy\'s yay bubble is never covered', () => {
-  assert.match(css, /\.hero:has\(\.form-note\[data-state=ok\]\) \.nokia::after\{display:none\}/);
+test('HB-337: nothing is painted beside the phone, so Belfy\'s yay bubble is never covered', () => {
+  assert.doesNotMatch(css, /\.nokia::after/, 'the phone carries no label of its own any more');
 });

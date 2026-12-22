@@ -17,7 +17,7 @@ test('the note is one centred window in its own section, right before the footer
 
 test("the note says what John wrote, in his casual voice, in plain words: no bold lead-ins, no highlighter", () => {
   for (const line of ['hi,', 'she can&#39;t fold your laundry or walk your dog', 'she&#39;d never say it out loud, but she&#39;s totally rooting for you.', 'making physical AI cute, for millions of people to use', 'as long as we keep going, we&#39;re still in the game.', '(not that i&#39;m getting sentimental or anything.)', 'join the waitlist &amp; lmk what you think! :)']) assert.ok(note.includes(line), `the note should say: ${line}`);
-  assert.doesNotMatch(note, /<strong>(?!john, founder)|<mark|<b>/, 'nothing bold and nothing highlighted inside the letter');
+  assert.doesNotMatch(note, /<strong>(?!john, founder|mj, co-founder)|<mark|<b>/, 'nothing bold and nothing highlighted inside the letter');
   assert.doesNotMatch(note, /==/);
   assert.doesNotMatch(note, /—/, 'no em dashes');
 });
@@ -27,8 +27,7 @@ test('the bottom of the window: John\'s round avatar, "john, founder" with his G
   assert.match(css, /\.founder-photo\{[^}]*width:3rem;height:3rem;border-radius:50%/, 'a small round avatar');
   assert.match(note, /<a class="founder" href="https:\/\/github\.com\/ricepillow3000" target="_blank" rel="noopener" aria-label="john, founder, on GitHub \(opens in a new tab\)">/);
   assert.match(note, /<strong>john, founder<\/strong>/);
-  assert.match(note, /<p class="signature">john<\/p>/);
-  assert.match(css, /\.signature\{[^}]*font-family:var\(--mono\)/, 'the signature is in Geist Mono');
+  assert.doesNotMatch(note, /class="signature"/, 'no extra name under the note');
   assert.ok(note.indexOf('class="letter"') < note.indexOf('class="byline"'), 'the byline is at the bottom');
   const size = statSync(new URL('../img/john.jpg', import.meta.url)).size;
   assert.ok(size > 2000 && size < 40000, `john.jpg is ${size} bytes`);
@@ -47,15 +46,6 @@ test('the letter reads in dark ink at a firm weight, never thin or grey', () => 
   assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--ink)', 'the dark ink colour');
 });
 
-test('the footnote line wraps in balanced lines, signature included', () => {
-  assert.match(css, /\.lede,\.caption,\.privacy,\.signature,\.foot p\{text-wrap:balance\}/);
-});
-
-test('the signature stays in the text column: it never gets a negative side margin that pushes it left of the avatar', async () => {
-  const { declaredAt } = await import('./css.mjs');
-  for (const rem of [23.4, 48, 90]) {
-    const s = declaredAt('.signature', rem);
-    assert.equal(s['margin-inline'], undefined, `${rem}rem`);
-    assert.equal(s.margin, '.5rem 0 0', `${rem}rem`);
-  }
+test('the footnote line wraps in balanced lines', () => {
+  assert.match(css, /\.lede,\.caption,\.privacy,\.foot p\{text-wrap:balance\}/);
 });

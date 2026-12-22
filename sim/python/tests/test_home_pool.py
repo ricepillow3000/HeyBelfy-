@@ -93,8 +93,8 @@ def test_a_home_with_no_far_spot_is_refused_before_anything_changes():
 
 def test_training_envs_share_one_pool(monkeypatch):
     builds = count_builds(monkeypatch)
-    make_vec_env = pytest.importorskip("stable_baselines3.common.env_util", reason="CI has no training library").make_vec_env
     pool = layouts()
+    make_vec_env = pytest.importorskip("stable_baselines3.common.env_util", reason="CI has no training library").make_vec_env
     vec = make_vec_env(BlankRoomEnv, n_envs=2, seed=0, env_kwargs={"homes": pool, "path_progress": True})
     vec.reset()
     for _ in range(300):

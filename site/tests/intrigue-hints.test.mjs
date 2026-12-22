@@ -6,15 +6,11 @@ import { rulesIn } from './css.mjs';
 const phone = blocks(css, '@media (max-width:47.99rem)').join(' ');
 const animated = (sel) => rulesIn(motion).filter((r) => r.sels.includes(sel)).map((r) => r.decls.animation).filter(Boolean);
 
-test('on a phone the time capsule shows its label at rest, since a title never shows on touch, and hides it once the note is open', () => {
-  assert.match(phone, /\.nokia::after\{[^}]*content:"press me: time capsule"/);
-  assert.match(phone, /\.nokia\[aria-pressed=true\]::after\{display:none\}/);
-  assert.match(html, /<button class="nokia"[^>]*title="press me: time capsule"/);
-});
-
-test('the phone label fades by itself after a while, with a css animation and no timer', () => {
-  assert.match(phone, /\.nokia::after\{[^}]*animation:label-fade [^;}]+/);
-  assert.match(css, /@keyframes label-fade\{[^}]*to\{[^}]*visibility:hidden/);
+test('HB-337: the time capsule carries no label at all, it just nudges once and says its piece under the small print', () => {
+  assert.doesNotMatch(phone, /\.nokia::after/, 'no label box beside the phone on a phone screen');
+  assert.doesNotMatch(css, /label-fade/, 'and no fade left over for it');
+  assert.doesNotMatch(html, /press me/i, 'nothing on the page says press me');
+  assert.match(html, /<button class="nokia"[^>]*aria-label="[^"]*time capsule[^"]*"/i, 'a screen reader still hears what it does');
   assert.doesNotMatch(js, /setTimeout|setInterval|requestAnimationFrame/);
 });
 

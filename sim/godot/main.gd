@@ -46,12 +46,18 @@ var brain_frames := 0 # physics frames since the brain was switched on
 var nest_seen_at = null
 var nest_since := 0.0
 var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
+var replay := {} # a saved Python trip (--replay=FILE): its house, nest and her real path
 
 
 func _enter_tree() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--room="):
 			_set_room_from(arg.trim_prefix("--room="))
+		if arg.begins_with("--replay="):
+			replay = JSON.parse_string(FileAccess.get_file_as_string(arg.trim_prefix("--replay=")))
+	if not replay.is_empty():
+		room_size = replay.room[0]
+		room_depth = replay.room[1]
 
 
 func _set_room_from(text: String) -> bool:
@@ -66,6 +72,9 @@ func _set_room_from(text: String) -> bool:
 
 func _ready() -> void:
 	_build_room()
+	if not replay.is_empty():
+		add_child(preload("res://replay.gd").new())
+		return
 	if not Engine.is_editor_hint():
 		for arg in OS.get_cmdline_user_args(): # debug only: --demo=NAME plays demo.gd with its own save file
 			if arg.begins_with("--demo="):
@@ -82,7 +91,7 @@ func _ready() -> void:
 
 
 func _physics_process(_dt: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not replay.is_empty():
 		return
 	if landed() and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
@@ -161,15 +170,18 @@ func _build_room() -> void:
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
 	camera.look_at_from_position(Vector3(s.x / 2, 0.9 * big, 0.225 * big), mid)
 	_build_boxes()
-	$Decor.build(s, belfy.boxes)
+	if not replay.has("shell"):
+		$Decor.build(s, belfy.boxes)
 	belfy.room = s
 	belfy.pos = s / 2
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
 	you.position = Vector3(s.x / 2, 0.01, -0.3)
 	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
+	if not replay.is_empty():
+		nest = Vector2(replay.nest[0], replay.nest[1])
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
-	if not _clear_of_boxes(nest):
+	if replay.is_empty() and not _clear_of_boxes(nest):
 		_new_goal()
 	_pick_desk()
 
@@ -194,16 +206,19 @@ func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (be
 	belfy.boxes = []
 	for old in boxes_node.get_children():
 		old.free()
-	var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
-	if not (data is Dictionary and data.has_all(["layout", "rooms"])):
-		push_error("no box layout in " + LAYOUT_PATH + ", run make_fixtures.py in sim/python")
-		return
-	var room := Vector2(room_size, room_depth)
-	if room == Vector2(BelfyObs.ROOM, BelfyObs.ROOM):
-		belfy.boxes = data.layout
-	for r in data.rooms:
-		if room == Vector2(r.size[0], r.size[1]):
-			belfy.boxes = r.layout
+	if not replay.is_empty():
+		belfy.boxes = replay.boxes
+	else:
+		var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
+		if not (data is Dictionary and data.has_all(["layout", "rooms"])):
+			push_error("no box layout in " + LAYOUT_PATH + ", run make_fixtures.py in sim/python")
+			return
+		var room := Vector2(room_size, room_depth)
+		if room == Vector2(BelfyObs.ROOM, BelfyObs.ROOM):
+			belfy.boxes = data.layout
+		for r in data.rooms:
+			if room == Vector2(r.size[0], r.size[1]):
+				belfy.boxes = r.layout
 	if belfy.boxes.is_empty():
 		push_warning("no box layout is made for a %s by %s m room, so it has no boxes" % [room_size, room_depth])
 		return

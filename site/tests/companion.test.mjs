@@ -10,12 +10,12 @@ const bubbleNode = () => node({
   querySelector: () => node(),
 });
 
-const page = ({ motion = true, fail = false, face = 0 } = {}) => {
+const page = ({ motion = true, fail = false, face = 0, email = node() } = {}) => {
   const bubble = bubbleNode();
   const mood = node();
   const hums = [];
   const fake = fakeRive({ face, fail });
-  const env = boot({ motion, rive: fake.api, fetch: async () => ({ ok: false }), belfySound: { hum: () => hums.push(1) }, pieces: { '.win-logo': bubble, '.mood': mood } });
+  const env = boot({ motion, rive: fake.api, fetch: async () => ({ ok: false }), belfySound: { hum: () => hums.push(1) }, pieces: { '.win-logo': bubble, '.mood': mood, '#email': email } });
   const load = () => {
     env.windowEvents.load.at(-1)();
     env.appended[0].onload();
@@ -206,6 +206,15 @@ test('her eyes follow the pointer: the eye group slides toward it a little each 
   move(900, 0);
   for (let i = 0; i < 80; i++) belfy.advance(0.016);
   assert.ok(eyes.y < 0, `and up: ${eyes.y}`);
+});
+
+test('before anyone moves the pointer her eyes look down at the email box, so a new visitor sees where to go', () => {
+  const email = node({ getBoundingClientRect: () => ({ left: 640, top: 560, right: 900, bottom: 604, width: 260, height: 44 }) });
+  const { fake, load } = page({ email });
+  const belfy = load();
+  for (let i = 0; i < 80; i++) belfy.advance(0.016);
+  const eyes = fake.nodes.HoverBlink;
+  assert.ok(eyes.y > 1, `the eyes look down at the box: y is ${eyes.y}`);
 });
 
 test('the eyes look the way the pointer really is even though her face is tilted: screen right becomes the face\'s own tilted axis', () => {

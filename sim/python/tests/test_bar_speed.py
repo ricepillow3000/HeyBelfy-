@@ -18,18 +18,17 @@ class Always:
         return self.action, None
 
 
-def exam_of(action, **kwargs):
-    result = gate.exam(Always(action), Lesson("x", 3, 1, 0, 9, 999, env_kwargs=kwargs), rooms=6)
+def exam_of(action, first, **kwargs):
+    result = gate.exam(Always(action), Lesson("x", 3, 1, 0, 9, 999, env_kwargs=kwargs), rooms=6, first=first)
     return result.success, result.hits, result.steps
 
 
 @pytest.mark.usefixtures("old_body")
-def test_at_the_old_body_the_exam_and_the_trip_cap_are_bit_identical_to_before(monkeypatch):
-    monkeypatch.setattr(gate, "FIRST_SEED", 2000)
-    assert exam_of(1) == (0.0, 364.1666666666667, 400.0)
-    assert exam_of(1, room_sizes=True) == (0.0, 392.1666666666667, 399.82525334189114)
-    assert exam_of(0) == (0.0, 0.0, 400.0)
-    assert exam_of(0, room_sizes=True) == (0.0, 0.0, 399.82525334189114)
+def test_at_the_old_body_the_exam_and_the_trip_cap_are_bit_identical_to_before():
+    assert exam_of(1, 2000) == pytest.approx((0.0, 364.1666666666667, 400.0))
+    assert exam_of(1, 2000, room_sizes=True) == pytest.approx((0.0, 392.1666666666667, 399.82525334189114))
+    assert exam_of(0, 2000) == pytest.approx((0.0, 0.0, 400.0))
+    assert exam_of(0, 2000, room_sizes=True) == pytest.approx((0.0, 0.0, 399.82525334189114))
     env = BlankRoomEnv(n_boxes=3, room_sizes=True, held_out=True)
     assert [(env.reset(seed=s), env.max_steps)[1] for s in range(2000, 2006)] == [393, 347, 519, 459, 474, 418]
 

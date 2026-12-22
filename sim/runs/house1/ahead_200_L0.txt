@@ -1,0 +1,1 @@
+level 0: landed 200/200, mean bumps 0.00, mean steps 98.4, hard hits/trip 0.00, fastest hit 0.000 m/s  (36s)

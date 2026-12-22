@@ -9,6 +9,7 @@ Belfy is a **concept**. Right now she lives in a simulator while we teach her to
 | Folder | What it is |
 |---|---|
 | `docs/90-days.md` | **Start here.** Our 17-task checklist for the first 90 days |
+| `docs/big-idea.md` | The big idea: journaling out loud to Belfy, and Belfys that help people make friends |
 | `docs/roadmap.md` | Week by week: learn one skill, build one piece of Belfy |
 | `docs/reality-check.md` | Honest helium, weight and battery math, plus the 30-day plan |
 | `docs/workbook-draft-ideas.md` | Starter ideas for the founder workbook |
