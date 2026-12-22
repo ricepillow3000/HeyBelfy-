@@ -24,13 +24,16 @@ test('three desktop icons sit on the hero desk, each a real link to a part of th
   assert.ok(hero.indexOf('class="desk-icons"') < hero.indexOf('<div class="gifs">'), 'the sticker row stays last');
 });
 
-test('the Explorer box is a small Win98 window with its title, the tag line and a bevel OK button', () => {
+test('John 2026-12-22, "like the link i send": the Explorer box is a small pop-up like nostalgiasoup, one working close button, the tag line on the left and a small OK', () => {
   const win = hero.match(/<div class="window explorer" role="dialog" aria-labelledby="explorer-name">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(win, 'a window on the hero, named by its title bar');
-  assert.match(win[1], /<div class="window-bar"><span class="window-name" id="explorer-name">Explorer<\/span>(<i aria-hidden="true"><\/i>){3}<\/div>/);
+  assert.match(win[1], /<div class="window-bar"><span class="window-name" id="explorer-name">Explorer<\/span><button class="bevel x" type="button" aria-label="close Explorer"><\/button><\/div>/, 'only a close button in the title bar, like the reference');
   assert.match(win[1], /<p>seals \| liminal \| nostalgia<\/p>/);
   assert.match(win[1], /<button class="bevel" type="button">OK<\/button>/);
   assert.doesNotMatch(win[1], /glossy/, 'the OK is a bevel, not a pill');
+  assert.equal(declared('.explorer .window-body')['text-align'], 'left', 'the tag line reads from the left');
+  assert.ok(parseFloat(declared('.explorer').width) <= 16, 'a small pop-up, not a big panel');
+  assert.match(declared('.explorer', desk).bottom ?? 'none', /none|^$/, 'it floats up on the desk, not tucked in a corner');
 });
 
 test('the icons and the Explorer box only show on a big desktop screen, where the stickers are', () => {
@@ -51,14 +54,15 @@ test('the icon labels are white on a dark box, and a focused icon gets the Win98
   assert.match(declared('.desk-icon:focus-visible').outline ?? '', /^1px dotted /);
 });
 
-test('pressing OK hides the Explorer box for this visit, and saves nothing', () => {
+for (const which of ['OK', 'the close button']) test(`pressing ${which} hides the Explorer box for this visit, and saves nothing`, () => {
   const box = node();
   const ok = node();
+  const x = node();
   const storage = {};
-  boot({ storage, pieces: { '.explorer': box, '.explorer .bevel': ok } });
+  boot({ storage, pieces: { '.explorer': box, '.explorer .bevel': ok }, lists: { '.explorer .bevel': [x, ok] } });
   const saved = JSON.stringify(storage);
   assert.notEqual(box.hidden, true, 'it starts open');
-  ok.fire('click');
-  assert.equal(box.hidden, true, 'OK closes it');
+  (which === 'OK' ? ok : x).fire('click');
+  assert.equal(box.hidden, true, `${which} closes it`);
   assert.equal(JSON.stringify(storage), saved, 'nothing is remembered, so it comes back next visit');
 });

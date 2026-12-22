@@ -569,11 +569,14 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .desk-icon span{padding:0 .25rem;font-size:.875rem;font-weight:500;line-height:round(1.4em,1px);color:var(--white);background:var(--edge)}
 .desk-icon:focus-visible{outline:1px dotted var(--ink);outline-offset:0}
 .desk-icon:focus-visible span{background:var(--deep)}
-.explorer .window-body{padding:.5rem .75rem;text-align:center}
-.explorer p{margin:0 0 .5rem}
-.explorer .bevel{min-width:5.5rem}
+.explorer{width:11.75rem}
+.explorer .window-body{padding:.5rem .625rem .625rem;text-align:left}
+.explorer p{margin:0 0 .625rem;font-size:.875rem;line-height:round(1.4em,1px)}
+.explorer .bevel:not(.x){display:block;min-width:4.5rem;margin:0 auto}
+.explorer .x{--px:0;min-width:2.75rem;margin:-.5rem -.25rem -.5rem 0;background:none;box-shadow:none}
+.explorer .x::before{content:"\00D7";display:grid;place-items:center;width:1.25rem;height:1.125rem;font-size:.875rem;background:var(--icy);box-shadow:var(--btn)}
 @media (min-width:80rem) and (min-height:35rem){
   .desk-icons{position:absolute;grid-row:4;top:0;left:.5rem;display:grid;gap:.75rem}
-  .explorer{position:absolute;right:1rem;bottom:1rem}
+  .explorer{position:absolute;top:calc(44% + 2.5rem);right:.5rem;z-index:2}
   .explorer:not([hidden]){display:block}
 }
