@@ -20,6 +20,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
 | [laptop/belfy_remote.py](laptop/belfy_remote.py) | Her brain: listens for "Hey Belfy" and drives her |
 | [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
+| [progress/2026-12-21-first-beep](progress/2026-12-21-first-beep/README.md) | Night 1: photos, soldering pictures and her first beep |
 
 ## Load the body code (Arduino IDE)
 
