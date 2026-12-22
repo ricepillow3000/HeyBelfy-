@@ -11,6 +11,8 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 3. Every 0.3 s, read `/status` and make her look with `status_look(status, last_move, last_status)` from `sim/runs/real_body/real_body.py`. The brain file stores the 0.3 s as `tick_s`. Put that folder on `sys.path` next to `robot` and `sim/python`. `last_move` and `last_status` are `None` before her first move.
 4. Pick with `brain.pick(brain.observe(look))`. Send move 0 as `stop`, and 1 to 4 as `forward`, `back`, `left`, `right` at the firmware's default power of 0.6. Keep the move and this status for the next tick.
 5. Sending every 0.3 s keeps her inside PR 185's 0.5 s rule. If a tick runs late, she stops by herself.
+6. If `tof_ok` is 0 for either sensor, send `stop` and don't fly. The brain never saw a dead sensor in training.
+7. This needs PR 185's firmware. Main's older firmware reads a touching wall as open space.
 
 `status_look` gives 10 numbers:
 
