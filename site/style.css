@@ -530,7 +530,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @media (min-width:80rem) and (min-height:35rem){
   .gifs{position:absolute;inset:0;display:block;pointer-events:none}
   .gifs .gif{width:clamp(5.5rem,7.2vw,9rem);pointer-events:auto}
-  .hero{z-index:1}
+  .hero{z-index:1;grid-column:1/-1}
   .gifs .gif:nth-child(1){left:2.75rem;top:13%;--r:-7deg}
   .gifs .gif:nth-child(2){right:5.5rem;top:44%;--r:5deg}
   .gifs .gif:nth-child(3){left:1.5rem;top:117%;--r:-8deg}
@@ -577,6 +577,26 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .explorer .x::before{content:"\00D7";display:grid;place-items:center;width:1.25rem;height:1.125rem;font-size:.875rem;background:var(--icy);box-shadow:var(--btn)}
 @media (min-width:80rem) and (min-height:35rem){
   .desk-icons{position:absolute;grid-row:4;top:0;left:.5rem;display:grid;gap:.75rem}
-  .explorer{position:absolute;top:calc(44% + 2.5rem);right:.5rem;z-index:2}
+  .explorer{position:absolute;top:calc(100% + var(--section) / 2);left:calc(50% - 5.875rem);z-index:2}
   .explorer:not([hidden]){display:block}
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,30rem) 1.25rem minmax(0,30rem) minmax(0,1fr);align-items:start;background:var(--desk)}
+  .meet{grid-column:2}
+  .note{grid-column:4;grid-row:2}
+  .meet,.note{padding-inline:0}
+  .meet>h2,.meet-sub{max-width:calc(100% - 6.5rem);margin-inline:0;text-align:left}
+  .meet .props{left:-9.375rem}
+  .note .props{right:-9.375rem}
+  .toy-pc{top:66%}
+  .toy-bin{top:33%}
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;max-width:none}
+  .tile-alarm,.tile-checkin{grid-column:span 2}
+  .tile-alarm .tile-body{display:flex}
+  .tile-alarm .place{align-self:stretch;margin:0 calc(var(--pad) * -1)}
+  .tile-study .tile-body,.tile-cheer .tile-body{--pad:var(--s4)}
+  .win-founder{--w:7rem;margin-top:12.25rem}
+  .win-founder .stick-tl{left:6.5rem;top:auto;bottom:calc(100% + .5rem)}
+  .win-founder .stick-tr{right:.5rem;top:auto;bottom:calc(100% + .5rem)}
+  .win-founder .stick-bl{left:auto;right:calc(-1 * var(--w) - 1.25rem)}
+  .cat{left:calc(60% - 2rem)}
+  .note-peak{visibility:hidden}
 }

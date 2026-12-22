@@ -36,6 +36,13 @@ test('John 2026-12-22, "like the link i send": the Explorer box is a small pop-u
   assert.match(declared('.explorer', desk).bottom ?? 'none', /none|^$/, 'it floats up on the desk, not tucked in a corner');
 });
 
+test('John 2026-12-22, "move the Explorer tab middle": on a laptop the pop-up floats centred over the gutter between the window columns, just under the hero', () => {
+  const box = declared('.explorer', desk);
+  assert.equal(box.left, `calc(50% - ${parseFloat(declared('.explorer').width) / 2}rem)`, 'its middle is the middle of the page');
+  assert.equal(box.right, undefined, 'not pinned to the right edge any more');
+  assert.match(box.top ?? '', /^calc\(100% \+ /, 'it floats on the desk just under the hero, clear of the headline, Belfy and the form');
+});
+
 test('the icons and the Explorer box only show on a big desktop screen, where the stickers are', () => {
   for (const sel of ['.desk-icons', '.explorer']) {
     assert.equal(declared(sel, outsideMedia).display, 'none', `${sel} hides on phones and tablets`);
