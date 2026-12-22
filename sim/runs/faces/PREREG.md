@@ -42,3 +42,36 @@ Each download matched the fingerprint its maker posts: the sha256 on Hugging Fac
   - enet: color in RGB order, 260 by 260 with a bilinear resize, then value / 255, minus 0.485, 0.456, 0.406 and divided by 0.229, 0.224, 0.225.
 - Each reader's feeling names map to Belfy's 7: anger to angry, fear to fearful, happiness to happy, sadness to sad, surprise to surprised. ferplus has an 8th feeling, contempt. Belfy has no contempt, so I leave it out, and every reader picks 1 of the same 7.
 - One run per reader. No change to any setting after I see a number. faces.py prints Belfy's 3 word table too, but it is not part of the bar.
+
+# Round 2: a combined reader, picked on one new photo set and tested once on another
+
+PREREG 2026-12-22, written before I run any reader on either new photo set. The 508 V_Expression photos are seen now, so no rule or setting below comes from them.
+
+## The two new photo sets
+
+| use | set | license | people | photos I use |
+|---|---|---|---|---|
+| TUNE, picks the setting | BDFE-6 (Bangladeshi Facial Expression Dataset) by Amir Sohel, Md Mizanur Rahman and Sarbajit Paul Bappy, https://doi.org/10.17632/fd62n6bdxr.1 | CC BY 4.0 | 277 volunteers at Daffodil International University, with signed consent | the raw photos zip only, sha256 0d9c424361c137378a5fac10d065c7d9ef891026384902031588db4fb5a84231, its angry, happy, sad and normal folders: 152, 276, 221 and 277 photos, 926 in all. Normal means neutral. |
+| TEST, judged once | Emotion Detection Dataset by Abu Raihan, Khwaja Yunus Ali University, https://doi.org/10.17632/3n57hnbh4z.2, version 2 | CC BY 4.0 | 50 people, phone camera photos in different light, poses and backgrounds | the original phone photos in the Anger, Happy, Neutral and Sad folders: .jpg and .jpeg only, no aug_ copies, no .heic photos OpenCV can't open, and a photo with the same sha256 as one before it is skipped. By the listing: 153 angry, 107 happy, 142 neutral, 151 sad, 553 in all. |
+
+- Nobody has used either set here before. They come from 2 different universities, so the people differ.
+- I have not downloaded the TEST photos. I read only the Mendeley listing, which gives each file's sha256. The code checks every photo against it and stops if the set is not at version 2.
+- Neither reader can have learned from them. Today's reader is from July 2022. enet learned from AffectNet (2017) and VGGFace2 (2018). The TUNE photos went public in June 2026, the TEST photos were taken in 2025.
+
+## The combined reader
+
+Both readers look at the same face, the one today's face finder finds, cut and sized the same way as in round 1. Each one turns its 7 scores into 7 chances that add up to 1 (a softmax). Then 1 of 2 kinds of rule gives the answer:
+
+- hand off at c: if enet's top feeling is sad or angry and its chance is c or more, the answer is enet's feeling. If not, the answer is today's reader's top feeling.
+- mix w: take 1 minus w times today's chances plus w times enet's chances, and the answer is the top feeling.
+
+The 40 settings I try, in this order: hand off at 0.95, 0.90, and so on down to 0.00, then mix 0.05, 0.10, and so on up to 1.00.
+
+## How the TUNE set picks one setting
+
+1. Today's reader on the TUNE photos is the base.
+2. Keep only the settings where happy and neutral are each no more than 2 points under the base.
+3. Of those, pick the one that lifts the weaker of sad and angry the most. A tie goes to the bigger sad plus angry lift, then to the first one in the order above.
+4. If no setting is left after step 2, pick the one that loses the fewest happy and neutral photos, and a tie goes to the first one in the order above.
+
+Scoring is the same as round 1: 1 of 7 feelings, and a missed face or a photo that won't open counts as wrong. The frozen rule and the TEST bar go below this line after the TUNE run and before the TEST run.

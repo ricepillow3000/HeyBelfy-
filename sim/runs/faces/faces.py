@@ -180,7 +180,7 @@ def tiles(chosen, folder, color):
     return made + [blank] * (SHOWN - len(made))
 
 
-def grid(rows, folder, out, made_by, source):
+def grid(rows, folder, out, made_by, source, credit=SOURCE):
     tall, wide = TILE + STRIP + 2 * EDGE, TILE + 2 * EDGE
     bands = [np.hstack([label("true face", NAME_W, HEAD_H), label("read right", SHOWN * wide, HEAD_H), label("", GAP_W, HEAD_H), label("read wrong", SHOWN * wide, HEAD_H)])]
     ordered = sorted(rows, key=lambda r: r["photo"])
@@ -192,7 +192,7 @@ def grid(rows, folder, out, made_by, source):
     cv2.imwrite(str(out), np.vstack(bands))
     Path(f"{out}.proof.txt").write_text(
         f"made by: {made_by}\nfrom: {source}\npicked: the first {SHOWN} right and first {SHOWN} wrong per face, by file name, not by hand\n"
-        f"photos: {SOURCE}. Changed: cut down to the face and shrunk.\n",
+        f"photos: {credit}. Changed: cut down to the face and shrunk.\n",
         encoding="utf-8",
     )
 
