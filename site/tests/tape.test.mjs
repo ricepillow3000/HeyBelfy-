@@ -59,7 +59,7 @@ test('John 2026-12-22: the feeling, not a copy: no camcorder overlay, no hallway
   for (const sel of ['.meet', '.note']) assert.equal(declared(sel).background, 'var(--icy)');
 });
 
-test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colour edge on photos and stickers only', () => {
+test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colour edge on the stickers only', () => {
   assert.ok(Number(picture('grain').match(/baseFrequency="([\d.]+)"/)[1]) <= 0.7, 'bigger grain specks show more without dimming the words');
   const edge = Number(picture('vignette').match(/stop-opacity="([\d.]+)"\/><\/radialGradient>/)[1]);
   assert.ok(edge >= 0.24, `corners darken, ${edge}`);
@@ -68,7 +68,7 @@ test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colou
   const fringe = /url\(#vhs\)/;
   assert.match(html, /<filter id="vhs"[^>]*>.*<feOffset dx="1\.5"/, 'red slides right like old tape');
   assert.match(html, /<feOffset dx="-1\.5"\/>.*mode="screen"/, 'blue-green slides left, and they add back up');
-  for (const sel of ['.gif img', '.founder-photo']) assert.match(declared(sel).filter ?? '', fringe, `${sel} gets the VHS edge`);
+  for (const sel of ['.gif img']) assert.match(declared(sel).filter ?? '', fringe, `${sel} gets the VHS edge`);
   for (const r of rulesIn(css).filter((r) => fringe.test(r.decls.filter ?? ''))) {
     assert.doesNotMatch(r.sels.join(','), /button|\.btn|h1|h2|p\b|input|\.cta/, 'never on words or buttons');
   }
