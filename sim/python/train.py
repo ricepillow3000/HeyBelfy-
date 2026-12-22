@@ -56,7 +56,7 @@ def only_run(folder):
     folder.mkdir(parents=True, exist_ok=True)
     lock = sqlite3.connect(folder / "run.lock", timeout=0, isolation_level=None)
     try:
-        lock.execute("BEGIN EXCLUSIVE")
+        lock.execute("BEGIN IMMEDIATE")
     except sqlite3.OperationalError as why:
         lock.close()
         if why.sqlite_errorcode != sqlite3.SQLITE_BUSY:
