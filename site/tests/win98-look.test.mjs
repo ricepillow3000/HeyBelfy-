@@ -44,7 +44,7 @@ test('windows are a light ice with raised edges, like a Win98 window on the teal
 });
 
 test('title bars are deep indigo with the name on the left and the three buttons on the right', () => {
-  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(var\(--edge\) 50%,var\(--deep\) 50%\)/, 'title bars are deep indigo with a lighter glassy top half');
+  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--deep\),var\(--edge\)\)/, 'John 2026-12-22: title bars fade from deep indigo on the left to the edge blue, like a Win98 Notepad');
   for (const [bar] of html.matchAll(/<div class="window-bar">[\s\S]*?<\/div>/g)) {
     assert.ok(bar.indexOf('window-name') < bar.search(/<(?:i|button)[ >]/), 'put the window name first, then the buttons');
   }
