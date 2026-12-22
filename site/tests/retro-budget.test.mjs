@@ -11,7 +11,7 @@ const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
 test('the retro lives in containers and props: one Win98 window (the note), the four photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
   assert.equal(has(html, 'window'), 5);
-  assert.equal(has(html, 'window-bar'), 9, 'five windows and four cards, each with its own title bar');
+  assert.equal(has(html, 'window-bar'), 10, 'five windows and four cards, each with its own title bar; John 2026-12-22, replicate nostalgiasoup: plus the welcome window');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: the Explorer box is gone, and still no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame in the note section');
   assert.equal(count(by('meet'), /<article class="tile /g), 4, 'four title barred cards in the bento');

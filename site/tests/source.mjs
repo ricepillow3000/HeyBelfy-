@@ -29,6 +29,7 @@ export const blocks = (text, head) => {
   }
 };
 export const outsideMedia = blocks(css, '@media').reduce((rest, b) => rest.replace(b, ''), css);
+export const offDesk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').reduce((rest, b) => rest.replace(b, ''), css);
 export const motion = css.match(/@media \(prefers-reduced-motion:no-preference\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
 
 export const sections = (text = html.match(/<main[\s\S]*<\/main>/)[0]) => {

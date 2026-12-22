@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html } from './source.mjs';
+import { css, html, offDesk } from './source.mjs';
 import { declared, strays, noPills } from './css.mjs';
 import { faces, logo, resolve, ratio, grey, rootVars } from './colour.mjs';
 
@@ -67,6 +67,7 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.taskbar', '.taskbar', 4.5],
     ['.foot', '.foot', 4.5],
     ['.hero-copy', '.hero', 4.5],
+    ['.hero-copy', '.welcome-page', 4.5],
     ['h2', '.meet', 4.5],
     ['.cue', '.meet', 4.5],
     ['.capsule-line', '.hero', 4.5],
@@ -75,7 +76,7 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['a', '.nav', 4.5],
     ['.founder span', '.window', 4.5],
   ];
-  const own = (sel, prop) => declared(sel.split(',')[0])[prop];
+  const own = (sel, prop) => declared(sel.split(',')[0], offDesk)[prop];
   const back = (sel) => own(sel, 'background') ?? own(sel, 'background-color');
   for (const [text, behind, min] of pairs) {
     const fore = own(text, 'color');
