@@ -54,9 +54,12 @@ def listing(version=2):
     return dataset, folders
 
 
+FAKE_COUNTS = {"angry": 1, "happy": 1, "neutral": 1, "sad": 2}
+
+
 def test_test_photos_are_each_original_jpg_of_the_four_feelings_once_with_its_fingerprint(tmp_path):
     asked = []
-    got = mix.test_photos(*listing(), tmp_path, lambda url, path, kind, sha: asked.append((url, path, kind, sha)) or path)
+    got = mix.test_photos(*listing(), tmp_path, lambda url, path, kind, sha: asked.append((url, path, kind, sha)) or path, FAKE_COUNTS)
     assert [(name, truth) for name, truth, _ in got] == [
         ("Anger/IMG_7.jpg", "angry"),
         ("Happy/IMG_5.JPEG", "happy"),
@@ -70,7 +73,13 @@ def test_test_photos_are_each_original_jpg_of_the_four_feelings_once_with_its_fi
 
 def test_a_different_version_of_the_test_set_is_refused(tmp_path):
     with pytest.raises(SystemExit):
-        mix.test_photos(*listing(3), tmp_path, lambda *_: pytest.fail("downloaded a photo"))
+        mix.test_photos(*listing(3), tmp_path, lambda *_: pytest.fail("downloaded a photo"), FAKE_COUNTS)
+
+
+def test_a_test_set_listing_with_other_counts_than_prereg_is_refused_before_any_download(tmp_path):
+    with pytest.raises(SystemExit):
+        mix.test_photos(*listing(), tmp_path, lambda *_: pytest.fail("downloaded a photo"), dict(FAKE_COUNTS, sad=1))
+    assert mix.TEST_COUNTS == {"angry": 153, "happy": 107, "neutral": 142, "sad": 151}
 
 
 class Stub:
@@ -178,3 +187,32 @@ def test_the_grid_credits_the_photo_set_it_shows(tmp_path):
     rows = [{"photo": "a.png", "truth": "happy", "raw": "happy", "box": [2, 2, 8, 8]}]
     mix.faces.grid(rows, tmp_path, tmp_path / "grid.png", "python mix.py test data", "sim/runs/faces/test/results.json", "Some set, CC BY 4.0")
     assert (tmp_path / "grid.png.proof.txt").read_text(encoding="utf-8").splitlines()[3].startswith("photos: Some set, CC BY 4.0.")
+
+
+def test_an_unknown_step_stops_before_it_loads_or_fetches_anything(tmp_path, monkeypatch):
+    monkeypatch.setattr(mix.faces, "Eyes", lambda: pytest.fail("loaded a reader"))
+    with pytest.raises(SystemExit):
+        mix.main(["nope", str(tmp_path)])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_test_run_stops_before_it_loads_anything_while_no_rule_is_frozen(tmp_path, monkeypatch):
+    monkeypatch.setattr(mix, "FROZEN", None)
+    monkeypatch.setattr(mix.faces, "Eyes", lambda: pytest.fail("loaded a reader"))
+    for step in ("test", "vexpr"):
+        with pytest.raises(SystemExit):
+            mix.main([step, str(tmp_path)])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_grid_still_gets_made_when_a_photo_will_not_open(tmp_path):
+    rows = [{"photo": "gone.jpg", "truth": "sad", "raw": None, "box": None}]
+    mix.faces.grid(rows, tmp_path, tmp_path / "grid.png", "python mix.py test data", "sim/runs/faces/test/results.json", "Some set")
+    assert cv2.imread(str(tmp_path / "grid.png")) is not None
+
+
+def test_the_frozen_rule_is_written_in_prereg_and_is_what_the_tune_run_picked():
+    here = Path(mix.__file__).parent
+    assert f"FROZEN 2026-12-22: {mix.FROZEN}." in (here / "PREREG.md").read_text(encoding="utf-8")
+    rows = mix.json.loads((here / "tune" / "results.json").read_text(encoding="utf-8"))["rows"]
+    assert len(rows) == 926 and mix.pick(rows) == mix.FROZEN

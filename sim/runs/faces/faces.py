@@ -173,7 +173,8 @@ def label(text, width, height):
 def tiles(chosen, folder, color):
     made = []
     for row in chosen:
-        face = cv2.resize(crop(cv2.imread(str(Path(folder) / row["photo"])), row["box"]), (TILE, TILE), interpolation=cv2.INTER_AREA)
+        photo = cv2.imread(str(Path(folder) / row["photo"]))
+        face = np.full((TILE, TILE, 3), 200, np.uint8) if photo is None else cv2.resize(crop(photo, row["box"]), (TILE, TILE), interpolation=cv2.INTER_AREA)
         said = label(f"read: {row['raw']}" if row["raw"] else "no face found", TILE, STRIP)
         made.append(cv2.copyMakeBorder(np.vstack((face, said)), EDGE, EDGE, EDGE, EDGE, cv2.BORDER_CONSTANT, value=color))
     blank = np.full((TILE + STRIP + 2 * EDGE, TILE + 2 * EDGE, 3), 255, np.uint8)

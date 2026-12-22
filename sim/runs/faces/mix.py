@@ -8,11 +8,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import faces
 from faces import FEELINGS, TRUTHS, accuracy, scored, wilson
 
 HERE = faces.HERE
-KEEP = 0.02
+KEEP = 2
 MOST_LOST = 5
 TUNE_URL = "https://data.mendeley.com/public-files/datasets/fd62n6bdxr/files/445bc117-25f9-42c9-967d-cf56c56c5aca/file_downloaded"
 TUNE_SHA256 = "0d9c424361c137378a5fac10d065c7d9ef891026384902031588db4fb5a84231"
@@ -23,7 +25,7 @@ TEST_FOLDERS = TEST_DATASET + "/folders/2"
 TEST_VERSION = 2
 TEST_SOURCE = "Emotion Detection Dataset by Abu Raihan, CC BY 4.0, https://doi.org/10.17632/3n57hnbh4z.2"
 TEST_NAMES = {"Anger": "angry", "Happy": "happy", "Sad": "sad", "Neutral": "neutral"}
-FROZEN = None
+TEST_COUNTS = {"angry": 153, "happy": 107, "neutral": 142, "sad": 151}
 
 
 class Rule(namedtuple("Rule", "kind value")):
@@ -33,6 +35,7 @@ class Rule(namedtuple("Rule", "kind value")):
 
 TODAY = Rule("mix", 0.0)
 RULES = tuple(Rule("handoff", c / 20) for c in range(19, -1, -1)) + tuple(Rule("mix", w / 20) for w in range(1, 21))
+FROZEN = Rule("handoff", 0.3)
 
 
 def tune_photos(zip_path):
@@ -44,7 +47,7 @@ def tune_photos(zip_path):
                 yield name, truth, cv2.imdecode(np.frombuffer(archive.read(name), np.uint8), cv2.IMREAD_COLOR)
 
 
-def test_photos(dataset, folders, folder, download=accuracy.download):
+def test_photos(dataset, folders, folder, download=accuracy.download, counts=TEST_COUNTS):
     if dataset["version"] != TEST_VERSION:
         raise SystemExit(f"the test set is at version {dataset['version']}, not {TEST_VERSION}, so I stopped")
     names = {f["id"]: f["name"] for f in folders}
@@ -53,9 +56,13 @@ def test_photos(dataset, folders, folder, download=accuracy.download):
         where, sha = names.get(item["folder_id"]), item["content_details"]["sha256_hash"]
         if where in TEST_NAMES and not item["filename"].startswith("aug_") and Path(item["filename"]).suffix.lower() in (".jpg", ".jpeg") and sha not in seen:
             seen.add(sha)
-            path = download(item["content_details"]["download_url"], Path(folder) / where / item["filename"], "sha256", sha)
-            chosen.append((f"{where}/{item['filename']}", TEST_NAMES[where], path))
-    return chosen
+            chosen.append((f"{where}/{item['filename']}", TEST_NAMES[where], item))
+    if Counter(truth for _, truth, _ in chosen) != Counter(counts):
+        raise SystemExit(f"the test set listing has {dict(Counter(truth for _, truth, _ in chosen))}, not {counts}, so I stopped")
+    return [
+        (name, truth, download(item["content_details"]["download_url"], Path(folder) / name, "sha256", item["content_details"]["sha256_hash"]))
+        for name, truth, item in chosen
+    ]
 
 
 def softmax(logits):
@@ -97,13 +104,16 @@ def gains(rows, rule):
     return {truth: (got[truth] - base[truth]) / counts[truth] for truth in TRUTHS}
 
 
+def within(rows, rule, points):
+    counts, base, got = Counter(r["truth"] for r in rows), rights(rows, TODAY), rights(rows, rule)
+    return all(100 * got[truth] + points * counts[truth] >= 100 * base[truth] for truth in ("happy", "neutral"))
+
+
 def pick(rows):
-    tried = [(rule, gains(rows, rule)) for rule in RULES]
-    kept = [(rule, g) for rule, g in tried if g["happy"] >= -KEEP - 1e-9 and g["neutral"] >= -KEEP - 1e-9]
+    kept = [(rule, gains(rows, rule)) for rule in RULES if within(rows, rule, KEEP)]
     if kept:
         return max(kept, key=lambda p: (min(p[1]["sad"], p[1]["angry"]), p[1]["sad"] + p[1]["angry"]))[0]
-    counts = Counter(r["truth"] for r in rows)
-    return max(tried, key=lambda p: p[1]["happy"] * counts["happy"] + p[1]["neutral"] * counts["neutral"])[0]
+    return max(RULES, key=lambda rule: rights(rows, rule)["happy"] + rights(rows, rule)["neutral"])
 
 
 def table(rows, rule):
@@ -145,8 +155,7 @@ def tune_report(rows):
     ]
     for rule in RULES:
         g = gains(rows, rule)
-        inside = g["happy"] >= -KEEP - 1e-9 and g["neutral"] >= -KEEP - 1e-9
-        lines.append(f"| {rule} | " + " | ".join(f"{100 * g[t]:+.1f}" for t in ("happy", "sad", "angry", "neutral")) + f" | {'yes' if inside else 'no'} |")
+        lines.append(f"| {rule} | " + " | ".join(f"{100 * g[t]:+.1f}" for t in ("happy", "sad", "angry", "neutral")) + f" | {'yes' if within(rows, rule, KEEP) else 'no'} |")
     chosen = pick(rows)
     return "\n".join(lines + ["", f"Picked: {chosen}.", "", f"The combined reader with {chosen}:", "", table(rows, chosen)])
 
@@ -160,6 +169,10 @@ def save(out, rows, source, text):
 
 def main(argv):
     step, folder = argv[0], Path(argv[1])
+    if step not in ("tune", "test", "vexpr"):
+        raise SystemExit("usage: python -I mix.py tune|test|vexpr FOLDER")
+    if step != "tune" and FROZEN is None:
+        raise SystemExit("no combined rule is frozen in PREREG.md yet, so I stopped")
     today, enet = faces.Eyes(), faces.Reader("enet")
     if step == "tune":
         rows = read_both(tune_photos(accuracy.download(TUNE_URL, folder / "bdfe6_raw.zip", "sha256", TUNE_SHA256)), today, enet)

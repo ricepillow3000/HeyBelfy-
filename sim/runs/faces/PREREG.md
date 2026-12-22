@@ -75,3 +75,22 @@ The 40 settings I try, in this order: hand off at 0.95, 0.90, and so on down to 
 4. If no setting is left after step 2, pick the one that loses the fewest happy and neutral photos, and a tie goes to the first one in the order above.
 
 Scoring is the same as round 1: 1 of 7 feelings, and a missed face or a photo that won't open counts as wrong. The frozen rule and the TEST bar go below this line after the TUNE run and before the TEST run.
+
+## Frozen after the TUNE run, before the TEST run
+
+FROZEN 2026-12-22: hand off at 0.30.
+
+In words: if enet's top feeling is sad or angry and its chance is 0.30 or more, the answer is enet's feeling. If not, the answer is what today's reader says.
+
+The TUNE run picked it by the 4 steps above. Every setting's numbers are in `tune/report.txt`, and every photo's chances are in `tune/results.json`. On the 926 TUNE photos it lifts sad by 15.8 points and angry by 44.1 points over today's reader. Happy stays the same and neutral drops 1.8 points. Hand off at 0.25 down to 0.00 tie with it, and 0.30 comes first in the order. I have not downloaded a single TEST photo.
+
+## The bar on the TEST set, fixed now
+
+Scoring is the same as round 1: 1 of 7 feelings, a missed face or a photo that won't open counts as wrong, and the 95% ranges are Wilson ranges. The combined reader passes only if all 4 hold against today's reader on the same 553 TEST photos:
+
+1. Sad: the bottom of the combined reader's 95% range is above the top of today's reader's 95% range.
+2. Angry: the same as sad.
+3. Happy: the combined reader is no more than 5 points under today's reader.
+4. Neutral: the same as happy.
+
+One run of each reader on the TEST photos, in one go of `mix.py test`. No change to the rule, the settings or the code after I see a number. PASS or FAIL is what it prints. Afterward `mix.py vexpr` prints both readers on the 508 V_Expression photos too, but those photos are seen, so that is not judged.
