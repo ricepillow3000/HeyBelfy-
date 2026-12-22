@@ -1,0 +1,60 @@
+import json
+import pathlib
+import re
+import sys
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE)]
+
+import body
+
+FIRMWARE = HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino"
+
+
+def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
+    values = body.load()
+    for key in ("balloon_diameter_in", "body_radius_m", "thrust_m_s2", "drag_per_m", "top_speed_m_s", "turn_rate_rad_s",
+                "spin_up_s", "front_present", "left_present", "sensor_max_m", "sensor_noise_m", "sensor_dropout",
+                "wifi_delay_ms", "wifi_loss_rate", "draft_m_s", "stop_mm", "slow_mm", "escape_ms", "quiet_ms",
+                "ramp_per_s", "default_power"):
+        assert key in values
+    assert values["balloon_diameter_in"] == 28
+    assert values["front_present"] is True and values["left_present"] is False
+
+
+def test_every_entry_says_how_sure_it_is_and_where_it_came_from():
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    for key, entry in raw.items():
+        assert set(entry) == {"value", "unit", "status", "source"}, key
+        assert entry["status"] in ("GUESS", "MEASURED"), key
+        assert entry["source"].strip(), key
+        assert body.status(key) == entry["status"]
+
+
+def test_nothing_about_her_real_body_is_measured_yet():
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    measured = {k for k, e in raw.items() if e["status"] == "MEASURED"}
+    assert measured and all(raw[k]["source"] == "belfy_pico.ino" for k in measured)
+
+
+def test_firmware_numbers_match_the_firmware():
+    code = FIRMWARE.read_text(encoding="utf-8")
+    values = body.load()
+    for key in ("STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "RAMP_PER_S"):
+        assert float(re.search(rf"\b{key} = ([\d.]+)", code).group(1)) == values[key.lower()]
+    assert f': {values["default_power"]}f;' in code
+
+
+def test_changing_the_balloon_size_changes_her_radius(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    radii = {}
+    for inches in (28, 36):
+        raw["balloon_diameter_in"]["value"] = inches
+        path = tmp_path / f"body_{inches}.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        radii[inches] = body.load(path)["body_radius_m"]
+    assert radii[36] == pytest.approx(0.349, abs=0.001)
+    assert radii[28] == pytest.approx(0.271, abs=0.001)
+    assert body.status("body_radius_m") == body.status("balloon_diameter_in")
