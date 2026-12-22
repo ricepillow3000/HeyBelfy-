@@ -1,4 +1,6 @@
+import os
 import numpy as np
+from numba import njit
 import belfy_env as E
 
 CELL = 0.05
@@ -8,8 +10,9 @@ BIG = 0.3
 NEAR = 20
 HALF = 2.0
 MARGIN = 1.0
+HIT = int(os.environ.get("MAP_HIT", "3"))
+CAP = int(os.environ.get("MAP_CAP", "6"))
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
-STRAIGHT, DIAGONAL = STEPS[1][2], STEPS[0][2]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
 
@@ -20,15 +23,53 @@ def shift_pairs(n, di, dj):
            (slice(max(-di, 0), nx + min(-di, 0)), slice(max(-dj, 0), ny + min(-dj, 0)))
 
 
-def _sweep(view, keep):
-    near, slant = np.empty(view.shape[1]), np.empty(view.shape[1])
-    start = int(np.isfinite(view).any(axis=1).argmax()) + 1
-    for i in range(start, len(view)):
-        np.add(view[i - 1], STRAIGHT, out=near)
-        np.add(view[i - 1], DIAGONAL, out=slant)
-        np.minimum(near[1:], slant[:-1], out=near[1:])
-        np.minimum(near[:-1], slant[1:], out=near[:-1])
-        np.minimum(view[i], near, out=view[i], where=keep[i])
+MOVES = np.array([s[:2] for s in STEPS])
+COSTS = np.array([s[2] for s in STEPS])
+
+
+@njit(cache=True)
+def _wait(line, waiting, end, i, j):
+    if not waiting[i, j]:
+        waiting[i, j] = True
+        line[end % len(line)] = i * waiting.shape[1] + j
+        end += 1
+    return end
+
+
+@njit(cache=True)
+def _settle(d, ok, moves, costs):
+    nx, ny = d.shape
+    line, waiting = np.empty(nx * ny, np.int64), np.zeros((nx, ny), np.bool_)
+    head, end = 0, 0
+    for i in range(nx):
+        for j in range(ny):
+            if d[i, j] < np.inf:
+                end = _wait(line, waiting, end, i, j)
+    while head < end:
+        while head < end:
+            i, j = divmod(line[head % len(line)], ny)
+            head += 1
+            waiting[i, j] = False
+            for k in range(8):
+                p, q = i + moves[k, 0], j + moves[k, 1]
+                if 0 <= p < nx and 0 <= q < ny and ok[p, q] and d[i, j] + costs[k] < d[p, q]:
+                    d[p, q] = d[i, j] + costs[k]
+                    end = _wait(line, waiting, end, p, q)
+        for k in range(8):
+            di, dj = moves[k, 0], moves[k, 1]
+            i0, i1, si = (nx - 1, 0, -1) if di < 0 else (0, nx - di, 1)
+            j0, j1, sj = (ny - 1, 0, -1) if dj < 0 else (0, ny - dj, 1)
+            for i in range(i0, i1, si):
+                for j in range(j0, j1, sj):
+                    if d[i + di, j + dj] + costs[k] < d[i, j]:
+                        d[i, j] = d[i + di, j + dj] + costs[k]
+                        if ok[i, j]:
+                            end = _wait(line, waiting, end, i, j)
+        for i in range(nx):
+            for j in range(ny):
+                if not ok[i, j]:
+                    d[i, j] = np.inf
+    return d
 
 
 class FeelerMap:
@@ -37,6 +78,7 @@ class FeelerMap:
         self.origin = np.asarray(center, float) - HALF
         self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
+        self.score = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
         self.last = None, None
 
@@ -53,6 +95,7 @@ class FeelerMap:
         add_low = np.where(low < 0, -self._index(lo - 2 * MARGIN), 0).clip(0)
         add_high = np.where(high > 0, self._index(hi + 2 * MARGIN) - np.array(self.n) + 1, 0).clip(0)
         self.grid = np.pad(self.grid, list(zip(add_low, add_high)))
+        self.score = np.pad(self.score, list(zip(add_low, add_high)))
         self.origin = self.origin - add_low * CELL
         self.n = self.grid.shape
 
@@ -67,10 +110,24 @@ class FeelerMap:
         k = np.arange(counts.max(initial=0))
         pts = pos + (k * (CELL / 2))[None, :, None] * u[:, None, :]
         i, j = np.clip(self._index(pts[k[None, :] < counts[:, None]]), 0, top).T
-        self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
+        self.score[i, j] = np.maximum(self.score[i, j] - 1, -CAP)
         hit = dists < max_range - 1e-6
-        i, j = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
-        self.grid[i, j] = WALL
+        hi, hj = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
+        self.score[hi, hj] = np.minimum(self.score[hi, hj] + HIT, CAP)
+        i, j = np.concatenate([i, hi]), np.concatenate([j, hj])
+        self.grid[i, j] = np.where(self.score[i, j] > 0, WALL, OPEN)
+        self._fill(pos, heading, dists)
+
+    def _fill(self, pos, heading, dists):
+        n, step = len(dists), 2 * np.pi / len(dists)
+        (i0, j0), (i1, j1) = self.cell(pos - dists.max()), self.cell(pos + dists.max())
+        view = self.grid[i0:i1 + 1, j0:j1 + 1]
+        ii, jj = np.nonzero(view == UNKNOWN)
+        rx, ry = self.origin[0] + (ii + i0 + 0.5) * CELL - pos[0], self.origin[1] + (jj + j0 + 0.5) * CELL - pos[1]
+        k = np.floor((np.arctan2(ry, rx) - heading) / step).astype(int) % n
+        free = np.minimum(dists[k], dists[(k + 1) % n]) * np.cos(step / 2) - CELL
+        seen = np.hypot(rx, ry) < free
+        view[ii[seen], jj[seen]] = OPEN
 
     def _ok(self, *keep):
         bad = np.zeros(self.n, bool)
@@ -87,23 +144,9 @@ class FeelerMap:
         key = (self.n, src.tobytes(), ok.tobytes())
         if self.last[0] == key:
             return self.last[1]
-        d = np.where(src & ok, 0.0, np.inf)
-        ok_t = np.ascontiguousarray(ok.T)
-        while True:
-            _sweep(d, ok)
-            _sweep(d[::-1], ok[::-1])
-            d_t = np.ascontiguousarray(d.T)
-            _sweep(d_t, ok_t)
-            _sweep(d_t[::-1], ok_t[::-1])
-            d = np.ascontiguousarray(d_t.T)
-            settled = d.copy()
-            for di, dj, c in STEPS:
-                a, b = shift_pairs(self.n, di, dj)
-                np.minimum(d[b], d[a] + c, out=d[b])
-            d[~ok] = np.inf
-            if np.array_equal(settled, d):
-                self.last = key, d
-                return d
+        d = _settle(np.where(src & ok, 0.0, np.inf), ok, MOVES, COSTS)
+        self.last = key, d
+        return d
 
     def _unknown_share(self, unknown):
         s = np.pad(unknown.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))

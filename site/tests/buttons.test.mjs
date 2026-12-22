@@ -31,10 +31,10 @@ const isButton = (t) =>
   inNav(t, 'start-menu') ||
   (inNav(t, 'taskbar') && !t.cls.includes('download'));
 
-test('eight buttons wear the one pill class: nav join, hero join and see the alarm, ring the alarm, the join after the founder note, my profile song, taskbar start and join, and nothing else', () => {
+test('eight buttons wear the one pill class: nav join, hero join, ring the alarm, the join after the founder note, my profile song, taskbar start and join, and nothing else', () => {
   const pills = everything().filter((t) => t.cls.includes('glossy'));
-  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'see the alarm', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'start', 'join']);
-  assert.equal((html.match(/\bglossy\b/g) || []).length, 10);
+  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'start', 'join']);
+  assert.equal((html.match(/\bglossy\b/g) || []).length, 9);
 });
 
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
@@ -59,7 +59,7 @@ test('the bevel is square, flat icy, ink Tahoma text and a 2px raised edge: whit
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#141C33', '--white': '#FFFFFF', '--edge': '#4956D7', '--icy': '#CFE2FA' };
+  const palette = { '--ink': '#141C33', '--white': '#F8F8FF', '--edge': '#4956D7', '--icy': '#CFE2FA' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
@@ -100,16 +100,25 @@ test('every pill is set in Inter', () => {
   assert.match(declared('.glossy').font, /\bInter,/);
 });
 
-test('the pills are one family: a full capsule, aqua on the joins, the same plain pill for see the alarm and the song', () => {
+test('the pills are one family: a full capsule, aqua on the joins, the plain pill for the song', () => {
   assert.equal(declared('.glossy')['border-radius'], '999px');
-  assert.equal(declared('.glossy.button-soft').background, undefined, 'see the alarm is the plain pill');
   assert.match(html, /<button class="glossy song" type="button" aria-pressed="false" data-api="[^"]+" data-uri="[^"]+" data-page="[^"]+">/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)', 'the join pill is the aqua one');
   assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 1, 'the join pill is the submit button of the form');
-  assert.match(html, /<a class="glossy button button-soft see-alarm" href="#alarm"><i class="pill-shine" aria-hidden="true"><\/i>see the alarm<\/a>/);
 });
 
-test('the song pill is the same light blue pill as see the alarm: it has no look of its own', () => {
+test('the hero has one loud button: join the waitlist is the only pill in the form, and see the alarm is a quiet underlined ink link that is still a 44px tap', () => {
+  const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)?.[0] ?? '';
+  assert.equal((form.match(/\bglossy\b/g) || []).length, 1, 'one pill in the hero form');
+  assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
+  const link = declared('.see-alarm');
+  assert.equal(link['min-height'], '2.75rem', 'a 44px tap target');
+  assert.equal(link.color, 'var(--ink)');
+  assert.notEqual(link['text-decoration'], 'none', 'it reads as a link');
+  for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
+});
+
+test('the song pill is the plain light pill: it has no look of its own', () => {
   assert.deepEqual(Object.keys(declared('.glossy.song')).filter((k) => /background|shadow|border|color/.test(k)), []);
 });
 

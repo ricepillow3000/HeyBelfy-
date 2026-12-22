@@ -10,6 +10,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
+from belfy_reward import Events, Knobs, judge
 from lidar import lidar
 
 ROOM = 4.0  # meters, the room is a square from (0, 0) to (4, 4)
@@ -46,6 +47,8 @@ VALIDATION_SEEDS = range(2000, 2200)
 FEELER_ANGLES = np.arange(8) * np.pi / 4  # body angles, 0 = straight ahead
 ZONE_GAP = 0.3
 APART = 1.5
+FLOOR_CELL = 0.25
+REPEAT_RADIUS = 0.5
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
@@ -220,13 +223,13 @@ def room_scale(room):
 
 
 def _blocked(pos, goal, boxes):
-    """True when a box crosses the straight line from her centre to the nest centre."""
+    """True when a box crosses the straight line from her centre to the nest centre. goal may be many points at once."""
     d = goal - pos
-    d = np.where(np.abs(d) < 1e-12, 1e-12, d)
+    d = np.where(np.abs(d) < 1e-12, 1e-12, d)[..., None, :]
     t1, t2 = (boxes[:, :2] - pos) / d, (boxes[:, 2:] - pos) / d
-    near = np.minimum(t1, t2).max(axis=1)
-    far = np.maximum(t1, t2).min(axis=1)
-    return bool(((near <= far) & (far >= 0) & (near <= 1)).any())
+    near = np.minimum(t1, t2).max(axis=-1)
+    far = np.maximum(t1, t2).min(axis=-1)
+    return ((near <= far) & (far >= 0) & (near <= 1)).any(axis=-1)
 
 
 def _sees(pos, point, boxes, reach):
@@ -249,9 +252,13 @@ class BlankRoomEnv(gym.Env):
     observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK["v1"],), dtype=np.float32)
     sight = SIGHT_RANGE
 
-    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False, homes=None, feel_soft=False):
+    def __init__(self, n_boxes=0, path_progress=False, zone_k=0.0, step_cost=0.01, hit_penalty=1.0, room_sizes=False, senses="v1", held_out=False, homes=None, feel_soft=False,
+                 see_floor=False, repeat_hits=False):
         """The four after n_boxes only shape the training reward (never what she senses): path_progress counts the walk
         around boxes as progress, zone_k charges for closing in fast on a wall or box, step_cost and hit_penalty.
+        The reward itself is the table in belfy_reward.py. Two rows there are off unless turned on here: see_floor pays
+        a little for each square meter of floor she sees for the first time in a trip, and repeat_hits makes a hard hit
+        within REPEAT_RADIUS of an earlier hard hit in the same trip cost one more hit_penalty for each earlier one.
         room_sizes picks a new room size each reset: 3 to 6 m wide, 3 to 5 m deep, with more boxes in bigger rooms.
         senses "v2" gives her what a real robot could sense: no x, y and no wall numbers, 31 numbers a look (see V2_SLOTS).
         held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see.
@@ -267,7 +274,8 @@ class BlankRoomEnv(gym.Env):
         self.room_sizes = room_sizes
         self.room = np.array([ROOM, ROOM])
         self.max_steps = MAX_STEPS
-        self.path_progress, self.zone_k, self.step_cost, self.hit_penalty = path_progress, zone_k, step_cost, hit_penalty
+        self.path_progress, self.knobs = path_progress, Knobs(step_cost, hit_penalty, zone_k)
+        self.see_floor, self.repeat_hits, self._hard_hits = see_floor, repeat_hits, []
         self.boxes, self.soft = np.zeros((0, 4)), np.zeros(0, bool)
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
@@ -299,6 +307,12 @@ class BlankRoomEnv(gym.Env):
         if self.path_progress and not self.homes:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
         self._remember_nest()
+        self._hard_hits = []
+        if self.see_floor:
+            gx, gy = np.meshgrid(*(np.arange(FLOOR_CELL / 2, size, FLOOR_CELL) for size in self.room), indexing="ij")
+            free = legal_points(gx, gy, self.boxes, self.room)
+            self._floor, self._unseen = np.stack([gx[free], gy[free]], -1), np.ones(free.sum(), bool)
+            self._new_floor()
         return self._obs(), {}
 
     def _refuse_held_out(self, seed):
@@ -350,12 +364,25 @@ class BlankRoomEnv(gym.Env):
     def _distance_key(self):
         return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
 
-    def _distance_key(self):
-        return self.pos.tobytes(), self.goal.tobytes(), self.boxes.tobytes(), self.room.tobytes(), self.path_progress, id(getattr(self, "_dmap", None))
+    def _new_floor(self):
+        """Square meters of floor she sees for the first time this trip, from where she is now."""
+        seen = self._unseen & (np.hypot(*(self._floor - self.pos).T) <= self.sight)
+        seen[seen] = ~_blocked(self.pos, self._floor[seen], self.boxes)
+        self._unseen &= ~seen
+        return seen.sum() * FLOOR_CELL ** 2
+
+    def _repeats(self, hard):
+        """Remembers this hard hit and gives how many earlier hard hits this trip were within REPEAT_RADIUS of it."""
+        if not (hard and self.repeat_hits):
+            return 0
+        near = sum(np.linalg.norm(self.pos - spot) < REPEAT_RADIUS for spot in self._hard_hits)
+        self._hard_hits.append(self.pos.copy())
+        return int(near)
 
     def step(self, action):
         before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
-        gap_before = self._clearance() if self.zone_k else 0.0
+        gap_before = self._clearance() if self.knobs.zone_k else 0.0
+        speed = np.linalg.norm(self.vel)
         prev = self.pos.copy()  # she was legal here
 
         if action == LEFT:
@@ -396,17 +423,17 @@ class BlankRoomEnv(gym.Env):
 
         distance = self._goal_distance()
         self._last = self._distance_key(), distance
-        reward = 2.0 * (before - distance) - self.step_cost
-        if wall_hit:
-            reward -= self.hit_penalty
-        if self.zone_k:
+        closed_in = nearness = 0.0
+        if self.knobs.zone_k:
             gap = max(self._clearance(), 0.0)
             if gap < ZONE_GAP:
-                reward -= self.zone_k * max(gap_before - gap, 0.0) / DT * (1 - gap / ZONE_GAP)
-        if reached:
-            reward += 10.0
-        info = {"wall_hit": wall_hit, "reached_goal": bool(reached)}
-        return self._obs(), float(reward), bool(reached), self.steps >= self.max_steps, info
+                closed_in, nearness = max(gap_before - gap, 0.0), 1 - gap / ZONE_GAP
+        hard = wall_hit and bool(self.bump) and speed > GENTLE_SPEED
+        events = Events(DT, progress=before - distance, new_floor=self._new_floor() if self.see_floor else 0.0, closed_in=closed_in,
+                        nearness=nearness, hit=wall_hit, hard=hard, repeats=self._repeats(hard), landed=bool(reached))
+        reward, level, reason = judge(events, self.knobs)
+        info = {"wall_hit": wall_hit, "reached_goal": bool(reached), "level": level, "reason": reason}
+        return self._obs(), reward, bool(reached), self.steps >= self.max_steps, info
 
     def _place_boxes(self, rng):
         count = round(self.n_boxes * self.room.prod() / 16) if self.room_sizes else self.n_boxes

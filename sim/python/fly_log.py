@@ -16,23 +16,25 @@ import homes
 
 
 def fly(model, home):
-    env = E.BlankRoomEnv(n_boxes=0, held_out=True)
+    senses = next(name for name, size in gate.LOOK.items() if model.observation_space.shape[0] % size == 0)
+    env = E.BlankRoomEnv(n_boxes=0, held_out=True, senses=senses)
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"]), homes.boxes(home)
     env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
     env.vel, env.steps = np.zeros(2), 0
     obs = env._obs()
-    stack = gate.stack_of(model)
+    stack = gate.stack_of(model, senses)
     looks = deque([np.zeros_like(obs)] * (stack - 1) + [obs], maxlen=stack)
-    steps, landed = [[*map(float, env.pos), float(env.heading), False]], False
+    steps, levels, landed = [[*map(float, env.pos), float(env.heading), False]], [0], False
     while True:
         action = model.predict(np.concatenate(list(looks)), deterministic=True)[0]
         obs, _, landed, truncated, info = env.step(action)
         looks.append(obs)
         steps.append([*map(float, env.pos), float(env.heading), bool(info["wall_hit"])])
+        levels.append(int(info.get("level", 0)))
         if landed or truncated:
             break
-    return {"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": steps,
+    return {"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": steps, "levels": levels,
             "landed": bool(landed), "bumps": sum(s[3] for s in steps)}
 
 

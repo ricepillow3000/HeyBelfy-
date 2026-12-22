@@ -14,10 +14,23 @@ OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
 AHEAD, FLOOR, FELT = 0.3, 0.04, 400
+NOISE = float(os.environ.get("LIDAR_NOISE", "0"))
+DROP = float(os.environ.get("LIDAR_DROP", "0"))
+RNG = np.random.default_rng(0)
+
+
+def scan(env, n, reach):
+    d = lidar(env.pos, env.heading, env.room, env.boxes, n, reach) * reach
+    if NOISE or DROP:
+        d = np.where(RNG.random(n) < DROP, reach, np.clip(d + RNG.normal(0, NOISE, n), 0, reach))
+    return d
 
 
 class SafeEnv(E.BlankRoomEnv):
     govern, felt = os.environ.get("GOVERN", ""), np.zeros((0, 2))
+
+    def _feelers(self):
+        return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE) / E.FEELER_RANGE
 
     def _cap(self, vel):
         vel = E.BlankRoomEnv._cap(vel)
@@ -31,7 +44,7 @@ class SafeEnv(E.BlankRoomEnv):
         return vel * (limit / speed) if speed > limit else vel
 
     def _room_ahead(self, vel):
-        reach = lidar(self.pos, self.heading, self.room, self.boxes, LIDAR_RAYS, LIDAR_RANGE) * LIDAR_RANGE
+        reach = scan(self, LIDAR_RAYS, LIDAR_RANGE)
         angles = self.heading + np.arange(LIDAR_RAYS) * 2 * np.pi / LIDAR_RAYS
         hit = reach < LIDAR_RANGE - 1e-6
         seen = self.pos + reach[hit, None] * np.stack([np.cos(angles[hit]), np.sin(angles[hit])], 1)
@@ -96,6 +109,8 @@ def houses(n):
 
 
 def fly(model, home):
+    global RNG
+    RNG = np.random.default_rng(home["seed"])
     env = SafeEnv(n_boxes=0, held_out=True, senses="v2")
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"], dtype=float), homes.boxes(home)
@@ -110,7 +125,7 @@ def fly(model, home):
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
         if OWN_MAP:
-            plan.see(env.pos, env.heading, lidar(env.pos, env.heading, env.room, env.boxes, LIDAR_RAYS, LIDAR_RANGE) * LIDAR_RANGE, LIDAR_RANGE)
+            plan.see(env.pos, env.heading, scan(env, LIDAR_RAYS, LIDAR_RANGE), LIDAR_RANGE)
             eye.look(env.pos, env.goal, env.boxes)
             env.goal = plan.next_stop(env.pos, eye.seen_at)
             env.nest_seen_at, env.nest_since = eye.seen_at, eye.since
@@ -146,7 +161,7 @@ def why(log):
 if __name__ == "__main__":
     m = PPO.load(sys.argv[1], device="cpu")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
-    print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} "
+    print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} LIDAR_NOISE={NOISE} LIDAR_DROP={DROP} "
           f"SIGHT_RANGE={E.SIGHT_RANGE} TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
           f"LEVELS={os.environ.get('LEVELS', '0,7,8,9')} SEEDS={os.environ.get('SEEDS', 'VALID')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):

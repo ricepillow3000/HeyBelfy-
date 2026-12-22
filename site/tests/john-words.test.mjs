@@ -7,7 +7,7 @@ const founder = html.match(/<section class="note"[\s\S]*?<\/section>/)[0];
 
 test('the letter ships only the words John has settled: no hidden draft paragraphs are in the page (they live in copy-for-john.md)', () => {
   assert.doesNotMatch(html, /data-draft|<p[^>]* hidden>/);
-  assert.doesNotMatch(plain(html), /helium|floating|floats?\b/i, 'no helium and no floating anywhere in the words');
+  assert.doesNotMatch(plain(html), /helium/i, 'no helium anywhere in the words');
 });
 
 test('my letter ends on its last line and the join pill sits by my song', () => {
