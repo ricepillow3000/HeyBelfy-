@@ -2,6 +2,8 @@
 
 Partly. She reads happy and neutral faces well. She misses most sad faces and almost every angry face. She can't say tired at all.
 
+In round 2, a mixed reader that adds enet read far more sad and angry faces than her reader on 553 new phone photos, and it passed the bar I wrote down first. It still gets only about 1 in 3 sad or angry faces right, and it is not in Belfy yet. See "Round 2" below.
+
 ## What I tested
 
 - Belfy's feeling reader, `sim/eyes/eyes.py`. It finds a face, then picks 1 of 7 feelings.
@@ -79,6 +81,58 @@ Not part of the bar, but worth knowing: on Belfy's 3 words, enet gets 75.0% of a
 - `enet/right_and_wrong.png` shows the first 3 right and first 3 wrong photos per face for the closest reader. It did not pass. The other 2 readers have the same picture in their folders.
 - To run one: `python -I sim/runs/faces/faces.py sim/runs/faces/photos enet`, or `ferplus` or `vit` in place of `enet`. It downloads that reader's file into `sim/runs/faces/models/` and checks its fingerprint before it loads it.
 
+## Round 2: her reader plus enet
+
+PASS. I mixed her reader with enet and tested the mix once on 553 photos nobody here had looked at. It read 53 sad faces and 50 angry faces right, where her reader read 3 and 1. It is not wired into her brain, the robot or `hardware/`.
+
+### The mixed reader
+
+If enet's top feeling is sad or angry and its chance is 0.30 or more, the mixed reader says enet's feeling. If not, it says what her reader says. Both readers look at the same face.
+
+### How I kept it honest
+
+1. The V_Expression photos were seen in round 1, so no setting came from them.
+2. I picked the setting on a new photo set, the TUNE set, by steps I wrote down in `PREREG.md` before I ran anything on it. It tried 40 settings and picked hand off at 0.30. All 40 are in `tune/report.txt`.
+3. I froze that rule and the bar in `PREREG.md` and pushed it in commit f295a1a. Only then did I download the TEST photos.
+4. Each reader ran once on the TEST photos. The first try stopped on a network timeout at photo 511 of 553, while it was still downloading and before any reader ran. The second try picked up there and finished.
+
+| | TUNE set | TEST set |
+|---|---|---|
+| name | BDFE-6, the Bangladeshi Facial Expression Dataset | Emotion Detection Dataset |
+| made by | Amir Sohel, Md Mizanur Rahman and Sarbajit Paul Bappy, Daffodil International University | Abu Raihan, Khwaja Yunus Ali University |
+| license | CC BY 4.0 | CC BY 4.0 |
+| people | 277 volunteers | 50 people |
+| photos I used | 926: 152 angry, 276 happy, 221 sad, 277 neutral | 553: 153 angry, 107 happy, 151 sad, 142 neutral |
+| kind | face photos, 512 by 512 pixels | full size phone photos in different light and places |
+
+### What I found on the TEST set
+
+| true face | her reader | mixed reader | a blind guess |
+|---|---|---|---|
+| happy | 106 of 107, 99.1% | 106 of 107, 99.1% | 14% |
+| sad | 3 of 151, 2.0%, range 0.7% to 5.7% | 53 of 151, 35.1%, range 27.9% to 43.0% | 14% |
+| angry | 1 of 153, 0.7%, range 0.1% to 3.6% | 50 of 153, 32.7%, range 25.8% to 40.5% | 14% |
+| neutral | 85 of 142, 59.9% | 82 of 142, 57.7% | 14% |
+
+- The sad ranges don't touch, and neither do the angry ranges. Happy stayed the same and neutral dropped 2.1 points, under the 5 point limit. All 4 parts of the bar hold.
+- Her reader calls 129 of the 151 sad faces and 138 of the 153 angry faces neutral. On these phone photos it almost never says sad or angry.
+- The mixed reader still calls most sad and angry faces neutral, 81 sad and 87 angry. It reads 56 of the 142 neutral faces as happy, the same mistake her reader makes.
+- `test/report.txt` has both tables as printed, and `test/results.json` has every photo's chances.
+- `test/right_and_wrong.png` shows the first 3 right and the first 3 wrong photos per face, picked by file name. Most of them show one man, because the file names follow the time each photo was taken.
+
+### Not proven yet
+
+- Her own camera in a real room. These are phone photos of people posing for the camera.
+- Each person is in many photos. 553 photos come from 50 people, and photos of the same person look alike. The 95% ranges count each photo as separate, so the true ranges are wider. The gaps are big, 3 to 53 sad faces and 1 to 50 angry faces.
+- Studio faces. On the 508 seen V_Expression photos the mix reads more sad faces, 59.8% against 29.9%, and more angry faces, 34.6% against 6.3%. But neutral falls from 87.4% to 68.5%, because the mix calls 28 plain faces sad. That run is not judged, and it would fail the neutral part. The tables are in `vexpr/report.txt`.
+- Tired. Neither reader has a tired feeling.
+
+### Run round 2 again
+
+- `python -I sim/runs/faces/mix.py tune FOLDER` gets the TUNE zip, 42 MB, checks its fingerprint and writes `tune/`.
+- `python -I sim/runs/faces/mix.py test FOLDER` gets the 553 TEST photos, about 600 MB, checks each fingerprint and writes `test/`. It stops if the photo list doesn't match `PREREG.md`.
+- `python -I sim/runs/faces/mix.py vexpr FOLDER` writes `vexpr/`, which is not judged.
+
 ## Run it again
 
 First get the two model files once: `python sim/eyes/fetch.py`.
@@ -94,3 +148,5 @@ Tests: `cd sim/runs/faces` and then `python -m pytest -q`.
 - ferplus: FER+ emotion model from the ONNX Model Zoo, MIT license, https://huggingface.co/onnxmodelzoo/emotion-ferplus-8.
 - vit: vit-face-expression by trpakov, Apache 2.0, https://huggingface.co/trpakov/vit-face-expression.
 - enet: enet_b2_7 from EmotiEffLib by Andrey Savchenko and team, Apache 2.0, https://github.com/sb-ai-lab/EmotiEffLib.
+- TUNE photos: BDFE-6 by Amir Sohel, Md Mizanur Rahman and Sarbajit Paul Bappy, CC BY 4.0, https://doi.org/10.17632/fd62n6bdxr.1.
+- TEST photos: Emotion Detection Dataset by Abu Raihan, CC BY 4.0, https://doi.org/10.17632/3n57hnbh4z.2. The picture cuts each photo down to the face and shrinks it.
