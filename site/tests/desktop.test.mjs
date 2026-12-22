@@ -36,11 +36,13 @@ test('John 2026-12-22, "like the link i send": the Explorer box is a small pop-u
   assert.match(declared('.explorer', desk).bottom ?? 'none', /none|^$/, 'it floats up on the desk, not tucked in a corner');
 });
 
-test('John 2026-12-22, "move the Explorer tab middle": on a laptop the pop-up floats centred over the gutter between the window columns, just under the hero', () => {
+test('John 2026-12-22, "move the Explorer tab middle" then "move it up": on a laptop the pop-up rides in Belfy\'s row, just past the phone, so it shows on the first screen and moves with her at every size', () => {
   const box = declared('.explorer', desk);
-  assert.equal(box.left, `calc(50% - ${parseFloat(declared('.explorer').width) / 2}rem)`, 'its middle is the middle of the page');
-  assert.equal(box.right, undefined, 'not pinned to the right edge any more');
-  assert.match(box.top ?? '', /^calc\(100% \+ /, 'it floats on the desk just under the hero, clear of the headline, Belfy and the form');
+  assert.equal(box['grid-row'], '4', 'pinned to the row Belfy floats in, like the desktop icons');
+  assert.equal(box['grid-column'], '1/-1');
+  assert.match(box.left ?? '', /^calc\(50% \+ var\(--belfy\) \/ 2 \+ [\d.]+rem\)$/, 'measured from the middle past Belfy, so it never sits on her');
+  assert.equal(box.right, undefined, 'not pinned to the right edge');
+  assert.doesNotMatch(box.top ?? '', /100%/, 'not below the hero any more, so no scroll is needed to see it');
 });
 
 test('the icons and the Explorer box only show on a big desktop screen, where the stickers are', () => {
