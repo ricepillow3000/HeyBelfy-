@@ -11,9 +11,9 @@ test('soft gradients are allowed only on windows, title bars, the taskbar and th
   assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
   assert.deepEqual(strays(), [], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.crt', '.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places, the glass layer and the pill rules');
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places and the pill rules; the tape layer is pictures');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
-  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries the taskbar vignette; the pillow and the scanlines are pictures');
+  assert.deepEqual(SCAN, [], 'the tape grain, vignette and band are pictures, not CSS gradients');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
@@ -35,7 +35,7 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
     for (let i = 1; i < list.length; i++) assert.ok(ratio(resolve(list[i - 1]), resolve(list[i])) < 2.5, `${g.sels}: stops ${i - 1} and ${i} are gentle`);
   }
   assert.doesNotMatch(css, /(conic|repeating-radial)-gradient/);
-  assert.doesNotMatch(css, /repeating-linear-gradient/, 'the scanlines are bowed lines in the pillow picture, never a straight repeat');
+  assert.doesNotMatch(css, /repeating-linear-gradient/, 'no straight-repeat scanlines');
 });
 
 test('the glossy shine is there on title bars and the taskbar, a glassy lighter top half over a deeper base, windows tilt from white to ice', () => {

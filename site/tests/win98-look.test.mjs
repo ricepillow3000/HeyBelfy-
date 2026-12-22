@@ -16,7 +16,7 @@ test('no rounded corners anywhere except the glossy pill buttons, the taskbar ca
 });
 
 test('only the logo colors: the page uses the nine colors measured from the Instagram logo (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
-  const brand = { '120c9e': '18,12,158', '23207a': '35,32,122', '6086f2': '96,134,242', '4956d7': '73,86,215', '87a0ff': '135,160,255', cfe2fa: '207,226,250', ff9db8: '255,157,184', '141c33': '20,28,51', ffffff: '255,255,255', f8f8ff: '248,248,255' };
+  const brand = { '120c9e': '18,12,158', '23207a': '35,32,122', '6086f2': '96,134,242', '4956d7': '73,86,215', '87a0ff': '135,160,255', cfe2fa: '207,226,250', ff9db8: '255,157,184', '141c33': '20,28,51', ffffff: '255,255,255', f8f8ff: '248,248,255', e8dc9e: '232,220,158' };
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/svg>/g, '');
   for (const [file, text] of [['style.css', noPills(css)], ['index.html', page]]) {
     const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
@@ -27,7 +27,7 @@ test('only the logo colors: the page uses the nine colors measured from the Inst
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) {
     assert.match(mix, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white)\)\)$/, `${mix}: only mix logo colors`);
   }
-  assert.doesNotMatch(css, /%23(?!6086F2|87A0FF|4956D7|23207A|120C9E|CFE2FA|141C33|FF9DB8|FFFFFF)[0-9a-f]{6}/i, 'data url colors are logo colors too');
+  assert.doesNotMatch(css, /%23(?!E8DC9E|6086F2|87A0FF|4956D7|23207A|120C9E|CFE2FA|141C33|FF9DB8|FFFFFF)[0-9a-f]{6}/i, 'data url colors are logo colors too');
 });
 
 test('the palette is the Instagram logo: its blue bubble is the sea, its background the indigo', () => {

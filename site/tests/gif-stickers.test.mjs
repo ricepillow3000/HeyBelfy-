@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { html, css, js, sections, outsideMedia } from './source.mjs';
-import { declared, rulesIn } from './css.mjs';
+import { html, css, js, sections } from './source.mjs';
+import { declared } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
 const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
@@ -24,16 +24,6 @@ const nameOf = (button) => button.match(/data-video="gif\/(\w+)"/)?.[1];
 test('the hero has the eight stickers, mostly seals with some cats and the alarm clock', () => {
   assert.deepEqual(stickers.map(nameOf).sort(), [...NAMES].sort());
   assert.equal(stickers.filter((b) => SEALS.includes(nameOf(b))).length, SEALS.length);
-});
-
-test('a small psst, tap anything note sits with the stickers, takes no taps, and is gone wherever the stickers hide or line up in a row', () => {
-  assert.match(hero, /<div class="gifs">(?:<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>){8}<p class="psst">psst, tap anything<\/p><\/div>/, 'the last thing in the sticker layer, so the stickers keep their places');
-  const note = declared('.psst');
-  assert.equal(note.position, 'absolute');
-  assert.equal(note['pointer-events'], 'none', 'a tap goes through it');
-  const row = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem) and (max-height:43.99rem){'))).find((r) => r.sels.includes('.psst'));
-  assert.equal(row?.decls.display, 'none', 'no note in the short phone sticker row');
-  assert.equal(declared('.gifs', outsideMedia).display, 'none', 'and none where the stickers are hidden');
 });
 
 test('a sticker is only the picture in a frame: no caption, no label, no file name, a short alt', () => {

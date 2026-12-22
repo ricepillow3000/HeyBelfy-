@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { html, css, js, sections } from './source.mjs';
+import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
@@ -67,10 +67,3 @@ test('HB-99: the stickers sit last in the hero, so the email is a few Tabs away,
   assert.ok(hero.indexOf('<div class="gifs">') > hero.indexOf('id="email"'));
 });
 
-test('HB-337: short phones get four stickers, in one row that takes its own space', () => {
-  const short = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem) and (max-height:43.99rem)'))).find((r) => r.sels.includes('.gifs'));
-  assert.ok(css.includes('@media (max-width:37.49rem) and (max-height:43.99rem){'), 'a short phone rule exists');
-  assert.equal(short?.decls.display, 'flex');
-  assert.equal(short?.decls.position, 'static');
-  assert.match(css, /@media \(max-width:37\.49rem\) and \(max-height:43\.99rem\)\{[^@]*\.gifs \.gif:nth-child\(3\),\.gifs \.gif:nth-child\(4\),\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/);
-});

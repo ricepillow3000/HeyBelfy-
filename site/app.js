@@ -507,10 +507,13 @@ addEventListener('resize', () => {
 });
 
 const clock = document.querySelector('.tray-clock');
+const stamp = document.querySelector('.stamp');
 const setClock = () => {
   const now = new Date();
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  stamp.dateTime = now.toISOString();
+  stamp.textContent = `${now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}.${now.getDate()} ${now.getFullYear()}  ${clock.textContent.toUpperCase()}`;
 };
 const minutes = new DocumentTimeline();
 const tick = () => {
@@ -535,7 +538,7 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif, .hero .psst' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
 const PIECES = '.hero .gif:not(.drift), .hero .toy, .hero .nokia, .hero .px-seal';

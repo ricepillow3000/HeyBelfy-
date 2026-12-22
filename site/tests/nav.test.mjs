@@ -39,12 +39,12 @@ test('the bar uses the bubble letter wordmark, smaller, with no seal on it, and 
   assert.ok(px(declared('.bubble-word').height) <= 40, 'smaller than the old hero wordmark');
 });
 
-test('the bar is calm: not sticky, the ice face with a crisp 1px deep line under it, and taps are 44px', () => {
+test('the bar is calm: not sticky, the wall face with a crisp 1px deep line under it, and taps are 44px', () => {
   const nav = declared('.nav');
   assert.notEqual(nav.position, 'fixed');
   assert.notEqual(nav.position, 'sticky');
   assert.equal(nav['border-bottom'], '2px solid var(--deep)', 'a 2px line like every window edge');
-  assert.equal(nav.background, 'var(--icy)');
+  assert.equal(nav.background, 'var(--wall)');
   for (const sel of ['.nav-links a', '.wordmark', '.bevel']) assert.ok(px(declared(sel)['min-height']) >= 44, `${sel} is a 44px tap`);
   assert.equal(declared('.nav-links a')['min-width'], '2.75rem');
 });
