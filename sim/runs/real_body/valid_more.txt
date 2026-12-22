@@ -1,0 +1,16 @@
+middle body, still air L0 brain: 200 trips, floor seen 8.20 m2 per trip, hard hits 0.000 per trip, flapping 52% of moves
+middle body, still air L0 random: 200 trips, floor seen 6.21 m2 per trip, hard hits 0.000 per trip, flapping 80% of moves
+middle body, still air L0 always_forward: 200 trips, floor seen 10.35 m2 per trip, hard hits 0.070 per trip, flapping 100% of moves
+middle body, still air L0 bar (not judged): hard hits 0.000 <= 0.1, floor 8.20 >= 1.5 x random 6.21 = 9.31: FAIL
+middle body, still air L9 brain: 200 trips, floor seen 4.60 m2 per trip, hard hits 0.000 per trip, flapping 48% of moves
+middle body, still air L9 random: 200 trips, floor seen 4.10 m2 per trip, hard hits 0.000 per trip, flapping 80% of moves
+middle body, still air L9 always_forward: 200 trips, floor seen 5.21 m2 per trip, hard hits 0.020 per trip, flapping 100% of moves
+middle body, still air L9 bar (not judged): hard hits 0.000 <= 0.1, floor 4.60 >= 1.5 x random 4.10 = 6.15: FAIL
+body and draft from the training ranges L0 brain: 200 trips, floor seen 8.23 m2 per trip, hard hits 0.045 per trip, flapping 51% of moves
+body and draft from the training ranges L0 random: 200 trips, floor seen 6.39 m2 per trip, hard hits 0.005 per trip, flapping 80% of moves
+body and draft from the training ranges L0 always_forward: 200 trips, floor seen 10.76 m2 per trip, hard hits 0.640 per trip, flapping 100% of moves
+body and draft from the training ranges L0 bar (not judged): hard hits 0.045 <= 0.1, floor 8.23 >= 1.5 x random 6.39 = 9.58: FAIL
+body and draft from the training ranges L9 brain: 200 trips, floor seen 4.66 m2 per trip, hard hits 0.030 per trip, flapping 49% of moves
+body and draft from the training ranges L9 random: 200 trips, floor seen 4.11 m2 per trip, hard hits 0.130 per trip, flapping 80% of moves
+body and draft from the training ranges L9 always_forward: 200 trips, floor seen 5.55 m2 per trip, hard hits 0.400 per trip, flapping 100% of moves
+body and draft from the training ranges L9 bar (not judged): hard hits 0.030 <= 0.1, floor 4.66 >= 1.5 x random 4.11 = 6.17: FAIL
