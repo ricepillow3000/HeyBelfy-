@@ -1,0 +1,47 @@
+Photos: V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1.
+508 photos of 127 people. Nothing in Belfy was tuned on them.
+
+Raw reading: the feeling reader picks 1 of 7 feelings. A blind guess is right 1 in 7 (14.3%).
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 127 | 127 | 117 | 92.1% | 86.1% to 95.7% |
+| sad | 127 | 127 | 38 | 29.9% | 22.6% to 38.4% |
+| angry | 127 | 127 | 8 | 6.3% | 3.2% to 11.9% |
+| neutral | 127 | 127 | 111 | 87.4% | 80.5% to 92.1% |
+| all | 508 | 508 | 274 | 53.9% | 49.6% to 58.2% |
+
+Always giving the most common right answer scores 25.0% on all.
+
+Rows are the true face, columns are what the reader said:
+
+| true \ raw | angry | disgust | fearful | happy | neutral | sad | surprised | no_face |
+|---|---|---|---|---|---|---|---|---|
+| happy | 0 | 1 | 0 | 117 | 8 | 1 | 0 | 0 |
+| sad | 0 | 6 | 0 | 17 | 66 | 38 | 0 | 0 |
+| angry | 8 | 14 | 0 | 2 | 6 | 31 | 66 | 0 |
+| neutral | 0 | 0 | 0 | 7 | 111 | 8 | 1 | 0 |
+
+Belfy's word is the word her brain would get for a face: happy, sad or neutral. She says no_face when she finds no face.
+Today the sim brain gets zeros in those senses, so this word does not reach her brain yet.
+Her rule turns angry, disgust and fearful into sad, and surprised into neutral.
+A blind guess of the 3 face words is right 1 in 3 (33.3%).
+
+| true face | right word | photos | said it | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | happy | 127 | 117 | 92.1% | 86.1% to 95.7% |
+| sad | sad | 127 | 44 | 34.6% | 26.9% to 43.3% |
+| angry | sad | 127 | 53 | 41.7% | 33.5% to 50.4% |
+| neutral | neutral | 127 | 112 | 88.2% | 81.4% to 92.7% |
+| all | - | 508 | 326 | 64.2% | 59.9% to 68.2% |
+
+Always giving the most common right answer scores 50.0% on all.
+
+Rows are the true face, columns are the word Belfy said:
+
+| true \ word | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| happy | 117 | 2 | 8 | 0 |
+| sad | 17 | 44 | 66 | 0 |
+| angry | 2 | 53 | 72 | 0 |
+| neutral | 7 | 8 | 112 | 0 |
