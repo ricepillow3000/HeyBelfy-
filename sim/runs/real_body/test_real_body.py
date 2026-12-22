@@ -290,3 +290,9 @@ def test_the_robot_loader_flies_the_exported_brain_the_same(tmp_path):
         move = brain.pick(stacked)
         assert move == int(model.predict(obs, deterministic=True)[0])
         obs, *_ = env.step(move)
+
+
+def test_people_in_the_house_are_boxes_her_sensors_and_body_meet():
+    plain, crowded = pool([10_000], [10])[0], pool([10_000], [10], crowd=4)[0]
+    assert len(crowded["people"]) == 4 and "people" not in plain
+    assert crowded["boxes"] == plain["boxes"] + [p["rect"] for p in crowded["people"]]

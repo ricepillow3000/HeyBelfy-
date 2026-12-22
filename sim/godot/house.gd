@@ -55,13 +55,21 @@ func build_house(trip: Dictionary) -> void:
 
 
 func _person(trip: Dictionary) -> void:
+	if trip.has("people"):
+		for i in trip.people.size():
+			var p: Dictionary = trip.people[i]
+			_place("Person%d" % i, {"pose": p.pose, "at": Vector2(p.at[0], p.at[1]), "lift": p.lift, "turn": p.turn})
+		return
 	var spot := _seat_spot(trip)
 	if spot.is_empty():
 		spot = _stand_spot(trip)
-	if spot.is_empty():
-		return
+	if not spot.is_empty():
+		_place("Person", spot)
+
+
+func _place(name_: String, spot: Dictionary) -> void:
 	var person := Person.new()
-	person.name = "Person"
+	person.name = name_
 	person.pose = spot.pose
 	person.position = _at(spot.at, spot.lift)
 	person.rotation.y = spot.turn
