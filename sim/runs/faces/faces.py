@@ -208,7 +208,7 @@ def main(argv):
     text = report(rows) if name is None else f"Reader: {name}, {READERS[name].file}, sha256 {READERS[name].sha256}.\n" + report(rows)
     print(text)
     (out / "report.txt").write_text(text + "\n", encoding="utf-8")
-    grid(rows, folder, out / "right_and_wrong.png","python " + " ".join(sys.orig_argv[1:]), results.relative_to(HERE.parents[2]).as_posix())
+    grid(rows, folder, out / "right_and_wrong.png", "python " + " ".join(sys.orig_argv[1:]), results.relative_to(HERE.parents[2]).as_posix())
 
 
 if __name__ == "__main__":
