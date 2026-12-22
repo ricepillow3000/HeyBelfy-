@@ -93,8 +93,8 @@ def main():
 
     def tick():
         for k in list(held):
-            belfy.send(go=moves[k])  # repeats while held, Belfy stops 1.5 s after you let go
-        root.after(300, tick)
+            belfy.send(go=moves[k])
+        root.after(150, tick)
 
     def refresh():
         def get():
