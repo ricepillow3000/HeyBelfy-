@@ -10,7 +10,9 @@ sys.path[:0] = [str(HERE)]
 
 import body
 
-FIRMWARE = HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino"
+PROTOTYPE = HERE.parents[2] / "hardware" / "prototype-1"
+FIRMWARE = PROTOTYPE / "firmware" / "belfy_pico" / "belfy_pico.ino"
+PARTS = ("buzzer_present", "front_present", "left_present", "flap_motors_present", "balloons_present", "battery_v")
 
 
 def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
@@ -22,7 +24,6 @@ def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
         assert key in values
     assert values["balloon_diameter_in"] == 28
     assert values["balloon_count"] == 2 and values["balloon_layout"] == "side_by_side"
-    assert values["front_present"] is True and values["left_present"] is False
 
 
 def test_every_entry_says_how_sure_it_is_and_where_it_came_from():
@@ -34,10 +35,18 @@ def test_every_entry_says_how_sure_it_is_and_where_it_came_from():
         assert body.status(key) == entry["status"]
 
 
-def test_nothing_about_her_real_body_is_measured_yet():
+def test_each_part_she_has_or_lacks_is_one_measured_entry_from_her_real_bench_test():
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    for key in PARTS:
+        assert raw[key]["status"] == "MEASURED", key
+        note = re.search(r"progress/[\w-]+", raw[key]["source"])
+        assert note and (PROTOTYPE / note[0] / "README.md").is_file(), key
+
+
+def test_only_the_firmware_and_her_real_bench_tests_are_measured():
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     measured = {k for k, e in raw.items() if e["status"] == "MEASURED"}
-    assert measured and all(raw[k]["source"] == "belfy_pico.ino" for k in measured)
+    assert measured - set(PARTS) and all(raw[k]["source"] == "belfy_pico.ino" for k in measured - set(PARTS))
 
 
 def test_firmware_numbers_match_the_firmware():

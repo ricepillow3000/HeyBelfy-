@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from compare import load, main, summarize
+from compare import LIMITS, load, main, summarize, twin
 
 
 def status(t, front, left, power, escaping=False, ok=(1, 1), rtt=10):
@@ -119,3 +119,70 @@ def test_json_lines_missing_the_fields_we_read_are_bad_lines_not_a_crash(tmp_pat
     junk = ["[1, 2]", '"hi"', "5", json.dumps({"t": 1.0}), json.dumps({k: v for k, v in REAL[0].items() if k != "t"})]
     messy = written(tmp_path, "messy", [*junk, *(json.dumps(r) for r in REAL)])
     assert messy == {**clean, "bad_lines": 5}
+
+
+def look(t, mode, rtt=10, **extra):
+    body = {"mode": mode, "forward_mm": 1500, "angled_mm": 9999, "tof_ok": [1, 0], "battery_v": 0.0, "power_left": 0.0,
+            "power_right": 0.0, "escaping": False, "rssi": -50, "uptime_s": 1, **extra}
+    return {"t": t, "path": "/status", "query": {}, "status_code": 200, "body": json.dumps(body), "rtt_ms": rtt}
+
+
+def said(t, go, code=200, body="ok", rtt=10):
+    return {"t": t, "path": "/cmd", "query": {"go": go}, "status_code": code, "body": body if code else "", "rtt_ms": rtt}
+
+
+def flight(start=10.0, hello_at=1.0, hello_code=200, fly_answer=(400, "unknown go"), rtt=10, **extra):
+    hello = hello_at if hello_code else None
+    records = [look(start + k / 10, "hello" if hello is not None and hello <= k / 10 < hello + 2 else "idle", rtt, **extra)
+               for k in range(50)]
+    return [*records, said(start + hello_at - 0.05, "hello", hello_code, rtt=rtt), said(start + 4.0, "fly", *fly_answer, rtt=rtt)]
+
+
+def passes(result):
+    return {key: check(result[key]) for _, key, _, _, check in LIMITS}
+
+
+def test_two_flights_with_the_same_answers_modes_and_timing_pass_every_limit():
+    result = twin(flight(), flight(start=3.0, rtt=60))
+    assert (result["same_sent"], result["same_answers"], result["same_fields"], result["same_mode"]) == (1, 1, 1, 1)
+    assert result["changes_matched"] == 1 and result["rtt_gap_ms"] == 50 and result["worst_lost_share"] == 0
+    assert all(passes(result).values())
+
+
+def test_a_mode_change_half_a_second_late_fails_the_timing_limit():
+    result = twin(flight(), flight(hello_at=1.5))
+    assert result["changes_matched"] == 0 and not passes(result)["changes_matched"]
+
+
+def test_a_different_answer_or_status_field_fails_its_limit():
+    result = twin(flight(), flight(fly_answer=(200, "ok")))
+    assert result["same_answers"] == 0.5 and not passes(result)["same_answers"]
+    result = twin(flight(), flight(wings=2))
+    assert result["same_fields"] == 0 and not passes(result)["same_fields"]
+
+
+def test_a_command_lost_on_the_way_leaves_out_everything_until_the_next_one_both_got():
+    lost = flight(hello_code=0)
+    result = twin(flight(), lost)
+    assert result["same_answers"] == 1 and result["same_mode"] == 1 and result["changes_matched"] == 1
+    assert result["worst_lost_share"] == pytest.approx(1 / 52)
+    assert result["paired_looks"] == 20
+
+
+def test_a_slow_round_trip_fails_the_timing_limit():
+    result = twin(flight(), flight(rtt=200))
+    assert result["rtt_gap_ms"] == 190 and not passes(result)["rtt_gap_ms"]
+
+
+def test_main_prints_the_twin_check_against_the_limits(tmp_path, capsys):
+    paths = []
+    for name, records in (("pretend", flight()), ("firmware", flight(hello_at=1.5))):
+        p = tmp_path / f"{name}.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+        paths.append(str(p))
+    main([*paths, "--png", str(tmp_path / "compare.png")])
+    out = capsys.readouterr().out
+    labels = [label for label, *_ in LIMITS]
+    verdicts = {label: line.split()[-1] for line in out.splitlines() for label in labels if line.startswith(label + " ")}
+    assert verdicts.pop("mode changes in both within 0.3 s") == "NO"
+    assert len(verdicts) == len(labels) - 1 and set(verdicts.values()) == {"yes"}
