@@ -43,7 +43,7 @@ const routes = {
     const type = request.headers.get('content-type') || '';
     const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
-      return form ? redirect('/?error=busy') : json({ error: 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.' }, 429);
+      return form ? redirect('/?error=busy') : json({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
@@ -68,7 +68,7 @@ const routes = {
 
     const email = String(body.email ?? '').trim().toLowerCase();
     if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
-      return form ? redirect('/?error=email') : json({ error: 'That email does not look right. Can you check it?' }, 400);
+      return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
     }
 
     if (!(await env.WAITLIST.get(email))) {

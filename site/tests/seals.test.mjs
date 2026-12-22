@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { still } from './source.mjs';
 import { readFileSync, statSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -31,7 +32,7 @@ test('every photo says where it came from', () => {
 
 test('little pixel seals that blink', () => {
   const seals = [...html.matchAll(/<svg class="px-seal[^"]*"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
-  assert.ok(seals.length >= 2, 'a mirrored pair of pixel seals');
+  assert.equal(seals.length, 1, 'HB-337: one pixel seal, not a pair');
   for (const s of seals) assert.match(s, /class="eye"/, 'give each pixel seal eyes that can blink');
   assert.match(css, /@keyframes blink/);
 });
@@ -47,7 +48,7 @@ test('clicky motion: stickers stick on, wiggle on hover, windows wipe in', () =>
 });
 
 test('reduced motion stops every animation, because motion only lives in the no-preference block', () => {
-  const rest = css.replace(/@keyframes [\w-]+\{[\s\S]*?\}\}?\n/g, '').replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
+  const rest = still.replace(/@keyframes [\w-]+\{[\s\S]*?\}\}?\n/g, '').replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
   const stray = [...rest.matchAll(/animation(-name|-timeline)?:\s*(?!none)[^;}]+/g)].map((m) => m[0]);
   assert.deepEqual(stray, [], 'move these into @media (prefers-reduced-motion:no-preference) so reduced motion turns them off');
 });

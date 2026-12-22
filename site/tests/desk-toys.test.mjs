@@ -41,12 +41,11 @@ test('the hero keeps John\'s own pieces at its edges: the Nokia time capsule, th
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('John, 2026-12-13: on a laptop the matterhorn and the Nokia are small frameless sprites that hug Belfy, with two seals and six toys scattered around them', () => {
+test('John, 2026-12-13: on a laptop the matterhorn and the Nokia are small frameless sprites that hug Belfy, with two seals and eight toys scattered around them', () => {
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'the sprites stand on the same line as her bottom edge');
-  assert.equal(declaredAt('.nokia-note', 90).left, 'calc(100% - var(--mx) - 5rem)', 'the opened note starts at the left edge of the Nokia button');
-  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 6, 'the ball, the two photo folders, the bin, the floppy and the old computer');
-  assert.doesNotMatch(css, /\.float\b/, 'and nothing floats or drags but the matterhorn');
+  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'the ball, the four photo folders, the bin, the floppy and the old computer');
+  assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });
 
 test('the browser never starts its own picture drag on a clipping photo, so the page drag keeps getting its pointer events, and every clipping shows a focus ring and eases only with motion', () => {

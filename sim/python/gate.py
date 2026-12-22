@@ -10,10 +10,10 @@ from pathlib import Path
 
 import numpy as np
 
-from belfy_env import EXAM_SEEDS, LOOK, BlankRoomEnv, room_scale
+from belfy_env import EXAM_SEEDS, LOOK, VALIDATION_SEEDS, BlankRoomEnv, room_scale
 from lessons import LESSONS, refusal
 
-FIRST_SEED = EXAM_SEEDS.start
+CHECK_EVERY = 500_000
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 MODELS = Path(__file__).resolve().parents[1] / "models"
 
@@ -55,13 +55,13 @@ def judge(lesson, success, hits, steps):
     return "; ".join(m for m in misses if m)
 
 
-def exam(model, lesson, rooms=100, senses=None):
+def exam(model, lesson, rooms=100, senses=None, first=EXAM_SEEDS.start):
     env = BlankRoomEnv(n_boxes=lesson.n_boxes, held_out=True, **{**lesson.env_kwargs, **({"senses": senses} if senses else {})})
     stack = stack_of(model, env.senses)
     pick = lambda obs: int(model.predict(obs, deterministic=True)[0])
     runs = []
     for i in range(rooms):
-        r = run_episode(env, pick, FIRST_SEED + i, stack)
+        r = run_episode(env, pick, first + i, stack)
         runs.append((r[0], r[1], r[2] / room_scale(env.room)))
     success, hits, steps = (float(v) for v in (100 * np.mean([r[0] for r in runs]), np.mean([r[1] for r in runs]), np.mean([r[2] for r in runs])))
     why = judge(lesson, success, hits, steps)
@@ -72,6 +72,27 @@ def train_model(lesson, seed, steps):
     from train import train
 
     return train(lesson, seed, steps, verbose=0, log_dir=RUNS / f"{lesson.name}_seed{seed}")
+
+
+def load_model(path):
+    from stable_baselines3 import PPO
+
+    return PPO.load(path, device="cpu")
+
+
+def train_best(lesson, seed, total, keep):
+    """Trains in chunks, grades each on validation rooms, and returns the best checkpoint (saved at keep) and its step count."""
+    model, best = train_model(lesson, seed, min(CHECK_EVERY, total)), None
+    while True:
+        check = exam(model, lesson, first=VALIDATION_SEEDS.start)
+        rank = (check.passed, check.success, -check.hits, -check.steps)
+        if best is None or rank > best[0]:
+            best = rank, model.num_timesteps
+            model.save(keep)
+        if model.num_timesteps >= total:
+            break
+        model.learn(min(CHECK_EVERY, total - model.num_timesteps), reset_num_timesteps=False)
+    return (model if best[1] == model.num_timesteps else load_model(keep)), best[1]
 
 
 def git_out(folder, *args):
@@ -148,10 +169,10 @@ def main(argv=None):
     print("seed  success  hits  steps  result")
     results = []
     for seed in args.seeds:
-        model = train_model(lesson, seed, args.steps)
         keep = MODELS / f"{lesson.name}_seed{seed}.zip"
         try_zip = MODELS / f"{lesson.name}_seed{seed}_try.zip"
-        model.save(try_zip)
+        model, kept_at = train_best(lesson, seed, args.steps or lesson.train_steps, try_zip)
+        confirm = exam(model, lesson, first=VALIDATION_SEEDS.start + 100)
         result = exam(model, lesson)
         senses = lesson.env_kwargs.get("senses")
         retests = {earlier.name: exam(model, earlier, senses=senses) for earlier in LESSONS[:LESSONS.index(lesson)]}
@@ -160,6 +181,7 @@ def main(argv=None):
         results.append(result)
         print(f"{seed:4d}  {result.success:6.1f}%  {result.hits:4.2f}  {result.steps:5.1f}  {'PASS' if result.passed else 'FAIL: ' + result.why}")
         log_line(exams, lesson=lesson.name, seed=seed, commit=commit, attempt_id=attempt, **asdict(result),
+                 confirm={k: v for k, v in asdict(confirm).items() if k != "why"}, kept_at=kept_at,
                  retests=[{"lesson": name, **{k: v for k, v in asdict(r).items() if k != "why"}} for name, r in retests.items()])
         passed_seeds |= {seed} if result.passed else set()
         if result.passed:

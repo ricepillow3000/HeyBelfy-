@@ -30,11 +30,11 @@ test('Figtree sets every word: a self hosted variable file with its own licence,
     assert.ok(existsSync(at(f.match(/url\(([^)]+)\)/)[1])), 'the file is in the repo');
   }
   assert.match(faces.join(), /font-family:Figtree;src:url\(fonts\/Figtree\.ttf\)[^}]*font-weight:300 900/, 'the whole weight range of the variable file');
-  assert.match(faces.join(), /font-family:"Geist Mono";src:url\(fonts\/GeistMono\.ttf\)[^}]*font-weight:100 900/);
+  assert.match(faces.join(), /font-family:"Geist Mono";src:url\(fonts\/GeistMono\.woff2\)[^}]*font-weight:100 900/);
   assert.match(declared(':root')['--sans'], /^Figtree,system-ui,/, 'a system fallback while the file loads');
   assert.match(declared('body')['font-family'] ?? declared('body').font, /var\(--sans\)/);
   for (const name of ['figtree', 'pixelify', 'geistmono']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
-  assert.ok(['Figtree.ttf', 'PixelifySans.ttf', 'GeistMono.ttf'].reduce((n, f) => n + statSync(at(`fonts/${f}`)).size, 0) < 480_000, 'three font files stay under 480 KB');
+  assert.ok(['Figtree.ttf', 'PixelifySans.woff2', 'GeistMono.woff2'].reduce((n, f) => n + statSync(at(`fonts/${f}`)).size, 0) < 100_000, 'three font files stay under 100 KB');
 });
 
 test('four families only: no Tahoma, no handwriting, and the pixel face, the serif and the mono are named for their own jobs', () => {
@@ -60,7 +60,7 @@ test('the pixel font only sets the title bars at 16px or 20px with open tracking
 
 test('the mono face sets the alarm digits, the Nokia words, the taskbar clock, the status lines and the micro labels', () => {
   const mono = rulesIn().filter((r) => /var\(--mono\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? ''))).flatMap((r) => r.sels).sort();
-  assert.deepEqual(mono, ['.clock', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.signature', '.status', '.tray-clock']);
+  assert.deepEqual(mono, ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock']);
   assert.equal(face('.clock', LAPTOP).size, 48);
   assert.equal(face('.clock', PHONE).size, 40);
 });

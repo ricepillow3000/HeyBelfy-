@@ -1,5 +1,5 @@
 """Copies Belfy's trained brain into a JSON file Godot can read. Run: python export_brain.py
-Needs ../models/belfy_ppo.zip (python train.py makes it), or pass another zip, like ../models/gentle_flying_seed0.zip, then add v2 if it learned the v2 senses. Writes ../godot/brain/belfy_brain.json
+Needs ../models/belfy_ppo.zip (python train.py makes it), or name another zip in ../models, like gentle_flying_seed0.zip, then add v2 if it learned the v2 senses. Writes ../godot/brain/belfy_brain.json
 "n_stack" is how many of her last looks the brain sees at once (inputs = look * n_stack).
 "senses" and "look" say what one look holds (v1 is 21 numbers, v2 is 31; a file without them is v1).
 Each layer is {"w": [out][in] weights, "b": biases, "act": "tanh" or "none"}.
@@ -48,8 +48,8 @@ def pick(brain, obs):
 
 if __name__ == "__main__":
     from stable_baselines3 import PPO
-    model = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else MODEL
-    if not model.exists():
+    model = MODEL.parent / pathlib.Path(sys.argv[1]).name if len(sys.argv) > 1 else MODEL
+    if not model.is_file():
         sys.exit(f"no brain at {model}: run `python train.py` first")
     export(PPO.load(model, device="cpu"), BRAIN, sys.argv[2] if len(sys.argv) > 2 else "v1")
     print("wrote", BRAIN)

@@ -24,6 +24,7 @@ const node = (extra = {}) => {
       return event;
     },
     querySelector: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     getAttribute(name) { return this.attrs?.[name] ?? null; },
     setAttribute() {},
     after() {},
@@ -115,6 +116,9 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       return { ok: true, arrayBuffer: async () => buffer };
     },
     ResizeObserver: class { constructor(fn) { observers.push(fn); } observe() {} },
+    DocumentTimeline: class {},
+    KeyframeEffect: class {},
+    Animation: class { finished = { then() {} }; play() {} },
     IntersectionObserver: class { observe() {} unobserve() {} },
     rive: {
       RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} },

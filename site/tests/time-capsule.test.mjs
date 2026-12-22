@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, js, outsideMedia } from './source.mjs';
+import { css, html, js, outsideMedia } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { readFileSync } from 'node:fs';
@@ -9,14 +9,18 @@ const KEY = 'heybelfy-joined';
 const BEFORE = "Join the list and I'll keep the day you joined.";
 const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 
+const pressable = () => {
+  const attrs = { 'aria-pressed': 'false' };
+  return node({ attrs, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
+};
 const setup = ({ fetch, ...rest } = {}) => {
-  const phone = node();
-  const note = node({ textContent: LABEL });
-  return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.nokia-note': note }, ...rest }) };
+  const phone = pressable();
+  const line = node({ textContent: '' });
+  return { phone, line, ...boot({ fetch, pieces: { '.nokia': phone, '.capsule-line': line }, ...rest }) };
 };
 const answer = (ok) => async () => ({ ok, json: async () => ({ message: 'saved', error: 'nope' }) });
 const send = async (env) => { env.form.fire('submit'); await flush(); };
-const press = (env) => { env.phone.fire('click'); return env.note.textContent; };
+const press = (env) => { env.phone.fire('click'); return env.line.textContent; };
 
 test('a join that fails saves nothing: not on a server no, not on a network error', async () => {
   for (const fetch of [answer(false), async () => { throw new TypeError('offline'); }]) {
@@ -39,7 +43,6 @@ test('a join that works saves the join time once, as a date string, and never th
   assert.equal(env.storage[KEY], first, 'the first day is the one we keep');
 });
 
-const LABEL = 'press me: time capsule';
 const joinedAt = (h, m) => {
   const when = new Date(Date.now() - 2 * 86_400_000);
   when.setHours(h, m, 0, 0);
@@ -54,12 +57,13 @@ test('the phone says the day and time you joined, like 10 Dec 2026 at 7:42 PM, o
   }
 });
 
-test('after the note closes the label goes back to press me: time capsule, joined or not', () => {
+test('HB-337: a second tap clears the line again, joined or not, and nothing is left pressed', () => {
   for (const storage of [{}, { [KEY]: joinedAt(19, 42).iso }]) {
     const env = setup({ storage });
-    press(env);
-    assert.notEqual(env.note.textContent, LABEL);
-    assert.equal(press(env), LABEL);
+    assert.ok(press(env), 'the first tap writes the day');
+    assert.equal(env.phone.attrs['aria-pressed'], 'true');
+    assert.equal(press(env), '', 'the second tap clears it');
+    assert.equal(env.phone.attrs['aria-pressed'], 'false');
   }
 });
 
@@ -86,15 +90,23 @@ test('the save sits only inside the res.ok branch, and the server sees nothing n
   assert.match(js, /body: JSON\.stringify\(Object\.fromEntries\(new FormData\(form\)\)\)/, 'the body is the form and nothing else');
 });
 
-test('the time capsule is a real labelled button with a flat pixel Nokia in logo colours, and a note that always has words', () => {
+test('HB-337: the time capsule is a real labelled button with a flat pixel Nokia in logo colours, and no words painted beside it', () => {
   const art = html.match(/<button class="nokia"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
   assert.match(art, /type="button"/);
-  assert.match(art, /aria-label="[^"]*time capsule[^"]*"/i);
-  assert.match(art, /aria-describedby="nokia-note"/);
+  assert.match(art, /aria-label="[^"]*time capsule[^"]*"/i, 'a screen reader still hears what it does');
+  assert.doesNotMatch(art, /\stitle=/, 'no tooltip label: the phone speaks for itself');
   const fills = new Set([...art.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]));
   assert.deepEqual([...fills].sort(), ['#141C33', '#23207A', '#6086F2', '#87A0FF', '#CFE2FA', '#FF9DB8'].sort(), 'body, screen, pixels, keys, antenna and call key');
   assert.match(art, /shape-rendering="crispEdges"/);
-  assert.match(html, /<p class="nokia-note" id="nokia-note" role="status">[^<]+<\/p>/, 'a live note that already says something');
+});
+
+test('HB-337: the day lands in one live line under the privacy paragraph, in the small mono type', () => {
+  assert.match(html, /<p class="privacy">[\s\S]*?<\/p>\s*<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
+  const line = declared('.capsule-line');
+  assert.equal(line['font-family'], 'var(--mono)');
+  assert.equal(line['font-size'], '.875rem', 'the same small type as the privacy note');
+  assert.equal(declared('.capsule-line:empty').height, '0', 'an empty line takes no room, so the page never grows for it');
+  assert.match(js, /capsuleLine\.textContent = ''/, 'tapping again empties it');
 });
 
 test('the capsule is a layer over the hero that lets every touch through to the page, the Nokia shows from tablets up and the matterhorn on every width', () => {
@@ -104,135 +116,55 @@ test('the capsule is a layer over the hero that lets every touch through to the 
   assert.equal(layer['pointer-events'], 'none');
   assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'its pieces still take presses');
   assert.equal(declaredAt('.nokia', 23.4).display, 'grid', 'the Nokia is a 44px button at the bottom right of a phone hero');
-  for (const sel of ['.nokia', '.nokia-note']) {
-    if (sel === '.nokia-note') assert.equal(declaredAt(sel, 23.4).display, 'none', `${sel} waits for a bigger screen than a phone`);
-    for (const rem of [48, 63.9]) if (sel === '.nokia-note') assert.equal(declaredAt(sel, rem).display, 'none', `${sel} lives in the message slot below 64rem`);
-    for (const rem of [64, 79.9, 80]) assert.equal(declaredAt(sel, rem).display, sel === '.nokia' && rem >= 64 ? 'grid' : 'block', `${sel} shows at ${rem}rem`);
-  }
+  for (const rem of [64, 79.9, 80]) assert.equal(declaredAt('.nokia', rem).display, 'grid', `the Nokia shows at ${rem}rem`);
   assert.equal(declaredAt('.nokia svg', 48).height, '4.3125rem', 'a tablet sized Nokia');
   assert.equal(declaredAt('.nokia svg', 23.4).height, '2.875rem', 'and a smaller one on a phone');
   assert.equal(declaredAt('.nokia', 48).top, 'var(--my)');
   assert.equal(declaredAt('.nokia', 48).right, 'var(--mx)');
   assert.equal(declaredAt('.mountain', 23.4).top, 'var(--my)');
   assert.equal(declaredAt('.mountain', 23.4).left, 'var(--mx)');
-  assert.equal(declaredAt('.nokia-note', 48).width, 'max-content', 'the label is one line on a tablet');
-  assert.equal(declaredAt('.nokia-note', 90).width, 'max-content', 'on a laptop it is one line, centred over the tile');
   assert.notEqual(declared('.mountain', outsideMedia).display, 'none');
 });
 
-test('pressing the Nokia lights it up and opens its note: on a laptop the note opens beside it, on a phone it shows in the one reserved message slot, a join message gives way to it, and a save in progress does not', () => {
+test('HB-337: the phone lights up while its line shows, and the line is the only place the day is written', () => {
   const env = setup();
-  const attrs = {};
-  env.phone.setAttribute = (k, v) => { attrs[k] = v; };
   env.phone.fire('click');
-  assert.equal(attrs['aria-pressed'], 'true', 'first press: lit');
-  assert.equal(env.note.flags['data-open'], true, 'and the note is open');
+  assert.equal(env.phone.attrs['aria-pressed'], 'true', 'first press: lit');
+  assert.equal(env.line.textContent, BEFORE);
   env.phone.fire('click');
-  assert.equal(attrs['aria-pressed'], 'false', 'second press: back to rest');
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const pressed = {};
-  phone.setAttribute = (k, v) => { pressed[k] = v; };
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.state, pressed['aria-pressed'], note.flags?.['data-open']], [BEFORE, 'capsule', 'true', undefined], 'on a phone the note shows in the slot');
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.state, pressed['aria-pressed']], ['', undefined, 'false'], 'and the second press clears the slot');
-  for (const state of ['ok', 'error']) {
-    slot.dataset.state = state;
-    slot.textContent = 'You are on the list';
-    phone.fire('click');
-    assert.deepEqual([slot.textContent, slot.dataset.state, pressed['aria-pressed']], [BEFORE, 'capsule', 'true'], `a ${state} message in the slot gives way to the note`);
-    phone.fire('click');
-    assert.deepEqual([slot.textContent, slot.dataset.state, pressed['aria-pressed']], ['', undefined, 'false'], 'and the second press closes it');
-  }
-  slot.dataset.state = 'busy';
-  slot.textContent = 'Saving your spot on the list...';
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.state], ['Saving your spot on the list...', 'busy'], 'a save in progress is never cut off by the note');
+  assert.equal(env.phone.attrs['aria-pressed'], 'false', 'second press: back to rest');
   assert.match(html, /<button class="nokia" type="button" aria-pressed="false"/);
+  assert.doesNotMatch(js, /data-open|nokia-note|slotNote/, 'the old floating bubble is gone from the script');
 });
 
-test('the opened note wraps instead of running left under the bubble: in the message slot below 64rem, 14rem under the tile from 64rem and above it from 80rem', () => {
-  const open = (rem) => declaredAt('.nokia-note[data-open]', rem);
-  assert.deepEqual([open(90).width, declaredAt('.nokia-note', 90).left], ['min(18rem,calc(50vw - var(--belfy) * .78 - 1rem))', 'calc(100% - var(--mx) - 5rem)'], 'it opens above the tile, from the tile edge outward, never wider than the room to the screen edge, so it never meets Belfy');
-  assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'a phone never shows the note itself, it uses the message slot');
-  assert.equal(declared('.nokia-note[data-open]')['white-space'], 'normal');
+test('HB-337: nothing styles a bubble beside the phone any more', () => {
+  assert.doesNotMatch(css, /nokia-note|data-state=capsule/, 'no bubble rules are left');
+  assert.doesNotMatch(css, /\.nokia::after/, 'and no label is painted on the phone');
 });
 
-test('from 64rem the two props stand in the side gutters at Belfy height, 2rem in, clear of the nav, and the opened note sits under its tile, 14rem wide', () => {
+test('from 64rem the two props stand in the side gutters at Belfy height, 2rem in, clear of the nav', () => {
   for (const rem of [64, 70, 79.9]) {
     assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'high enough that the opened note ends above the pills');
-    assert.equal(declaredAt('.nokia-note[data-open]', rem).width, '18rem', 'wide enough for two lines, so it ends above the form');
-    assert.equal(declaredAt('.nokia-note[data-open]', rem).top, undefined, 'it starts where the label does, under the tile');
+    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'they stand on the globe line');
   }
 });
 
-test('a note or a join message that lands in the slot scrolls it into view, nearest, so a slot under the taskbar is lifted', () => {
-  const seen = [];
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; }, scrollIntoView(o) { seen.push(o); } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  phone.fire('click');
-  assert.equal(JSON.stringify(seen), '[{"block":"nearest"}]');
-  phone.fire('click');
-  assert.equal(seen.length, 1, 'closing it scrolls nothing');
+test('HB-337: a tap on the phone brings its line into view, nearest, and closing it scrolls nothing', () => {
+  const env = setup();
+  env.phone.fire('click');
+  assert.equal(JSON.stringify(env.line.scrolled), '["{\\"block\\":\\"nearest\\"}"]');
+  env.phone.fire('click');
+  assert.equal(env.line.scrolled.length, 1, 'closing it scrolls nothing');
 });
 
-test('the slot swaps a join error for the Nokia note and tells the button whether its note is showing', () => {
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const states = [];
-  phone.setAttribute = (k, v) => states.push(v);
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  phone.fire('click');
-  phone.fire('click');
-  assert.deepEqual(states, ['true', 'false'], 'pressed, then rested');
-  slot.dataset.state = 'error';
-  slot.textContent = 'That email does not look right.';
-  phone.fire('click');
-  assert.deepEqual([slot.textContent, slot.dataset.state, states.at(-1)], [BEFORE, 'capsule', 'true'], 'an error gives way to the Nokia note');
-});
-
-test('a new join takes the slot back from the note: the note goes, the button lets go, and the result shows in its place', async () => {
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const pressed = [];
-  phone.setAttribute = (k, v) => pressed.push(v);
-  const env = boot({ fetch: answer(true), pieces: { '.nokia': phone, '.nokia-note': note }, extra: { getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  const slot = env.formNote;
-  slot.removeAttribute = function (k) { delete this.dataset[k.replace('data-', '')]; };
-  slot.dataset.state = 'ok';
-  phone.fire('click');
-  assert.equal(slot.dataset.state, 'capsule');
-  env.form.fire('submit');
-  assert.deepEqual([slot.textContent, slot.dataset.state, slot.dataset.from, pressed.at(-1)], ['Saving your spot on the list...', 'busy', undefined, 'false']);
-  await flush();
-  assert.deepEqual([slot.textContent, slot.dataset.state], ['saved', 'ok']);
-});
-
-test('widening a phone to a laptop clears a note left in the message slot, so the note is never shown twice', () => {
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  const changes = [];
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  phone.fire('click');
-  assert.equal(slot.dataset.state, 'capsule');
-  const wide = changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)');
-  assert.ok(wide, 'the script listens for the laptop width');
-  wide[1]({ matches: false });
-  assert.equal(slot.dataset.state, 'capsule', 'narrowing leaves it alone');
-  slot.dataset.state = 'ok';
-  wide[1]({ matches: true });
-  assert.equal(slot.dataset.state, 'ok', 'a join message is never cleared by a resize');
-  slot.dataset.state = 'capsule';
-  wide[1]({ matches: true });
-  assert.deepEqual([slot.textContent, slot.dataset.state], ['', undefined]);
+test('HB-337: the join message and the capsule line are two separate lines, so neither erases the other', async () => {
+  const env = setup({ fetch: answer(true) });
+  env.phone.fire('click');
+  assert.equal(env.line.textContent, BEFORE);
+  await send(env);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ["you're in. 1. joined. 2. news only. 3. tap the phone.", 'ok']);
+  assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
+  assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
 
 test('a join message scrolls its slot into view, nearest, when a join is sent, and never when the page opens with a message already in the address', async () => {
@@ -250,97 +182,14 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
   }
 });
 
-test('clearing the slot also forgets who put the note there and resets the button, on a second tap and on a resize', () => {
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const note = node({ textContent: LABEL });
-  const phone = node();
-  let pressed = null;
-  phone.setAttribute = (k, v) => { pressed = v; };
-  const changes = [];
-  boot({ pieces: { '.nokia': phone, '.nokia-note': note, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  phone.fire('click');
-  phone.fire('click');
-  assert.deepEqual([slot.dataset.from, slot.dataset.state, pressed], [undefined, undefined, 'false'], 'a second tap clears everything');
-  phone.fire('click');
-  assert.equal(slot.dataset.from, 'nokia');
-  changes.find(([q]) => q === '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)')[1]({ matches: true });
-  assert.deepEqual([slot.dataset.from, slot.dataset.state, slot.textContent, pressed], [undefined, undefined, '', 'false'], 'a resize clears everything too');
-});
-
-test('on a short laptop screen the note waits in the message slot too, because the opened note would reach the pills: the label hides below 80rem when the screen is 48rem tall or less', async () => {
-  const { css } = await import('./source.mjs');
-  assert.match(css, /@media \(min-width:64rem\) and \(max-width:79\.99rem\) and \(max-height:48rem\)\{\n  \.nokia-note\{display:none\}\n\}/);
-});
-
-const LAPTOP = '(min-width:80rem) and (min-height:30.01rem),(min-width:64rem) and (min-height:48.01rem)';
-const capsuleEnv = ({ phone: onPhone }) => {
-  const nokia = node();
-  const note = node({ textContent: LABEL });
+test('tapping the matterhorn plants its flag and never writes into the capsule line', () => {
   const mountain = node();
-  const slot = node({ textContent: '', dataset: {}, removeAttribute(k) { delete this.dataset[k.replace('data-', '')]; } });
-  const pressed = { nokia: null };
-  nokia.setAttribute = (k, v) => { pressed.nokia = v; };
-  const changes = [];
-  const env = boot({ pieces: { '.nokia': nokia, '.nokia-note': note, '.mountain': mountain, '#note-hero': slot }, extra: { matchMedia: (q) => ({ matches: false, addEventListener: (t, fn) => changes.push([q, fn]) }), getComputedStyle: (e) => (e === note && onPhone ? { display: 'none' } : { position: 'absolute', rotate: 'none', getPropertyValue: () => '' }) } });
-  return { env, nokia, note, mountain, slot, pressed, narrow: () => changes.find(([q]) => q === LAPTOP)[1]({ matches: false }) };
-};
-
-test('a join message that takes over the slot also ends a capsule note that was there: nobody owns the slot, both buttons rest, and the join text stays, for pending, error and saved alike', async () => {
-  for (const [name, fetch, valid] of [['pending', () => new Promise(() => {}), true], ['saved', async () => ({ ok: true, json: async () => ({ message: 'saved' }) }), true], ['failed', async () => ({ ok: false, json: async () => ({ error: 'nope' }) }), true], ['bad email', null, false]]) {
-    const c = capsuleEnv({ phone: true });
-    const form = c.env.form;
-    form.email.validity.valid = valid;
-    const note = c.env.formNote;
-    note.removeAttribute = (k) => { delete note.dataset[k.replace('data-', '')]; };
-    Object.assign(note.dataset, { state: 'capsule', from: 'nokia' });
-    c.pressed.nokia = 'true';
-    if (fetch) c.env.sandbox.fetch = fetch;
-    form.fire('submit');
-    await flush();
-    assert.equal(note.dataset.from, undefined, `${name}: the slot is nobody's`);
-    assert.equal(c.pressed.nokia, 'false', `${name}: the Nokia rests`);
-    assert.notEqual(note.dataset.state, 'capsule', `${name}: the join message shows`);
-    assert.ok(note.textContent, `${name}: and has words`);
-  }
-});
-
-test('a join message that lands in an empty slot leaves the matterhorn flag and both buttons alone', async () => {
-  const c = capsuleEnv({ phone: true });
-  let touched = 0;
-  c.mountain.setAttribute = () => { touched++; };
-  c.nokia.setAttribute = () => { touched++; };
-  c.env.form.fire('submit');
-  await flush();
-  assert.equal(touched, 0, 'a slot nobody owns resets nothing');
-});
-
-test('tapping the matterhorn plants its flag on a phone and on a laptop, and never writes a note into the slot', () => {
-  for (const onPhone of [true, false]) {
-    const c = capsuleEnv({ phone: onPhone });
-    c.mountain.fire('click', { detail: 1 });
-    assert.ok(c.mountain.classList.contains('planted'), `${onPhone ? 'phone' : 'laptop'}: the flag is up`);
-    assert.equal(c.slot.dataset.from, undefined, 'no note in the slot');
-    assert.equal(c.slot.textContent, '');
-    c.mountain.fire('click', { detail: 1 });
-    assert.ok(c.mountain.classList.contains('planted'), 'a found flag stays up');
-  }
-});
-
-test('narrowing a laptop to a phone closes an open time capsule note and lets its button rest, so the hidden note never leaves the button pressed', () => {
-  const c = capsuleEnv({ phone: false });
-  c.nokia.fire('click');
-  assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['true', true]);
-  c.narrow();
-  assert.deepEqual([c.pressed.nokia, c.note.flags['data-open']], ['false', false]);
-});
-
-test('on a wide screen, planting the matterhorn flag while the Nokia note is open closes the Nokia: it rests and its note is not left open behind the flag', () => {
-  const c = capsuleEnv({ phone: false });
-  c.nokia.fire('click');
-  assert.equal(c.pressed.nokia, 'true', 'the note is open');
-  assert.equal(c.note.flags['data-open'], true);
-  c.mountain.fire('click', { detail: 1 });
-  assert.ok(c.mountain.classList.contains('planted'), 'the flag is up');
-  assert.equal(c.pressed.nokia, 'false', 'the Nokia rests');
-  assert.equal(c.note.flags['data-open'], false, 'and its note is closed');
+  const phone = pressable();
+  const line = node({ textContent: '' });
+  boot({ pieces: { '.nokia': phone, '.capsule-line': line, '.mountain': mountain } });
+  mountain.fire('click', { detail: 1 });
+  assert.ok(mountain.classList.contains('planted'), 'the flag is up');
+  assert.equal(line.textContent, '', 'no words in the capsule line');
+  mountain.fire('click', { detail: 1 });
+  assert.ok(mountain.classList.contains('planted'), 'a found flag stays up');
 });

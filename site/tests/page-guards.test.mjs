@@ -103,9 +103,9 @@ test('R7-7 w08: a bot that fills the trap field gets the same happy reply even w
   assert.equal(WAITLIST.m.size, 2, 'only the two real joins were saved');
 });
 
-test('R7-2: the privacy line says only the email and the day joined are saved, which is exactly what the worker stores', () => {
+test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the join time (the privacy page says so)', () => {
   const text = html.replace(/<[^>]+>/g, '');
-  assert.match(text, /We only save your email and the day you joined\. Want off the list\?/);
+  assert.match(text, /people on the list hear first\. Want off the list\?/);
   assert.doesNotMatch(text, /your answer/);
   assert.match(workerSource, /JSON\.stringify\(\{ email, createdAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those two things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');
@@ -148,7 +148,7 @@ test('R7-5: a phone rule that hides something is never undone by a later plain r
       for (const sel of hidden) {
         checked++;
         const wearers = [...html.matchAll(/<(\w+)\b[^>]*class="([^"]*)"/g)].filter((m) => m[2].split(/\s+/).includes(sel.slice(1))).map((m) => m.index);
-        const spots = [['<div class="start-menu"', '</ul>'], ['<form', '</form>'], ['<div class="actions">', '</div>']].map(([a, b]) => [html.indexOf(a), html.indexOf(b, html.indexOf(a))]);
+        const spots = [['<div class="start-menu"', '</ul>'], ['<form', '</form>'], ['<div class="actions">', '</div>']].map(([a, b]) => [html.indexOf(a), html.indexOf(b, html.indexOf(a))]).filter(([a]) => a >= 0);
         assert.deepEqual(wearers.filter((at) => spots.some(([a, b]) => at > a && at < b)), [], `${sel} is hidden on phones but worn by something in the start menu, the form or the hero buttons`);
         const mates = new Set([...html.matchAll(/<\w+[^>]*\sclass="([^"]*)"/g)].map((m) => m[1].split(/\s+/)).filter((c) => c.includes(sel.slice(1))).flat());
         const shown = [...later.matchAll(/(?:^|[{}])\s*([^{}@]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((s) => s.trim()).some((s) => /^\.[\w-]+$/.test(s) && mates.has(s.slice(1))) && /\bdisplay:(?!none)/.test(m[2]));

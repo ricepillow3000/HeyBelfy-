@@ -9,3 +9,7 @@ sim/models/*.zip
 .DS_Store
 sim/godot/.godot-path
 sim/python/.claude/
+
+sim/eyes/models/
+sim/eyes/testset/
+sim/godot/textures/

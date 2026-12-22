@@ -23,7 +23,7 @@ test('ringing the alarm shakes the 7:00 and flashes the display, with motion on,
   const scene = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0] + (tile('alarm').match(/<span class="noise[^>]*>[^<]*<\/span>/g) || []).join('');
   assert.equal((scene.match(/class="noise/g) || []).length, 1);
   assert.doesNotMatch(scene, /class="bubble|<button/);
-  assert.match(scene, /&ldquo;hm-hm!&rdquo;/);
+  assert.match(scene, /&ldquo;found me! hm-hm~&rdquo;/);
   assert.equal((scene.match(/<svg class="waves/g) || []).length, 2, 'a wave on each side of the clock');
 });
 

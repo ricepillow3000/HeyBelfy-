@@ -1,3 +1,4 @@
+import itertools
 import json
 import pathlib
 import re
@@ -85,7 +86,8 @@ def test_the_fast_clear_agrees_with_the_full_clear_in_a_6_by_5_room():
         assert np.array_equal(fast, _clear(p, q, env.boxes, room=room)), f"seed {seed}: segments disagree"
 
 
-def test_the_first_three_lessons_play_out_as_before():
+def test_the_first_three_lessons_play_out_as_before_with_the_old_endless_sight(monkeypatch):
+    monkeypatch.setattr(BlankRoomEnv, "sight", np.inf)
     actions = np.random.default_rng(7).choice(5, 60, p=[0.05, 0.6, 0.1, 0.125, 0.125])
     runs = iter(OLD_LESSONS)
     for lesson in LESSONS[:3]:
@@ -107,6 +109,10 @@ def test_the_first_three_lessons_play_out_as_before():
             assert ended == want["ended"], f"{where}: ended at step {ended}, not {want['ended']}"
             assert np.isclose(obs_sum, want["obs_sum"], rtol=0, atol=1e-6), f"{where}: what she senses changed"
             assert np.isclose(reward_sum, want["reward_sum"], rtol=0, atol=1e-6), f"{where}: rewards changed"
+
+
+def test_every_lesson_uses_the_real_robot_senses_and_only_find_bed_and_dodge_boxes_have_passed():
+    assert [(l.name, l.env_kwargs.get("senses"), l.passed) for l in LESSONS] == [(l.name, "v2", l.name in ("find_bed", "dodge_boxes")) for l in LESSONS]
 
 
 def test_lesson_four_is_many_rooms_with_the_same_gate_as_gentle_flying():
@@ -176,3 +182,25 @@ def test_the_walk_reward_knows_the_whole_room_past_4_m(pos, goal, box):
     walk = env._goal_distance()
     assert walk > straight + 0.5, f"the box is in the way, but the walk {walk:.2f} m is close to the straight line {straight:.2f} m"
     assert abs(walk - at_her_cell) < 0.1, f"the walk {walk:.2f} m should match the map at her spot {at_her_cell:.2f} m"
+
+
+def test_find_bed_trains_long_enough_for_the_slow_body():
+    assert LESSONS[0].train_steps == 1_000_000, "a validation pilot passed every check from 700k to 1.2M steps; 300k failed the exam"
+
+
+def test_gentle_flying_keeps_training_the_dodge_boxes_brain():
+    """gentle_flying warm starts from dodge_boxes, so the two must share the env the loaded brain fits."""
+    dodge, flying = LESSONS[1], LESSONS[2]
+    assert flying.start_from == "dodge_boxes", "gentle_flying should keep training the dodge_boxes brain"
+    assert (dodge.n_boxes, dodge.env_kwargs, dodge.stack) == (flying.n_boxes, flying.env_kwargs, flying.stack), "the loaded brain only fits the same env"
+    assert dodge.train_steps == 6_000_000, "dodge_boxes keeps its 6M recipe"
+    assert (dodge.min_success, dodge.max_hits, dodge.max_steps) == (90.0, 1.0, 100.0), "the dodge_boxes bars stay the same"
+
+
+def test_no_two_lessons_train_the_same_way():
+    """Two lessons with one recipe build the same brain from the same seed, so only the exam bar would differ."""
+    def recipe(lesson):
+        return (lesson.n_boxes, lesson.env_kwargs, lesson.stack, lesson.ent_coef, lesson.train_steps, lesson.start_from)
+
+    for a, b in itertools.combinations(LESSONS, 2):
+        assert recipe(a) != recipe(b), f"{a.name} and {b.name} train exactly the same way, so the same seed makes the same brain and the later exam only moves the bar: give the later lesson start_from={a.name} to keep training the earlier brain, or change what it practices"

@@ -1,0 +1,173 @@
+{
+  "wood_oak": {
+    "page": "https://ambientcg.com/view?id=Wood049",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Wood049_1K-JPG.zip",
+    "files": {
+      "wood_oak_Color.jpg": {
+        "member": "Wood049_1K-JPG_Color.jpg",
+        "sha256": "451ee4dd719628289b4969f75dc583b5f77f8471d5d885ba5015fd90e7e5ce61"
+      },
+      "wood_oak_NormalGL.jpg": {
+        "member": "Wood049_1K-JPG_NormalGL.jpg",
+        "sha256": "e9aaec13f9c6199e7ec440433005a8c52a88332f26a3887fc057179089fb747a"
+      },
+      "wood_oak_Roughness.jpg": {
+        "member": "Wood049_1K-JPG_Roughness.jpg",
+        "sha256": "7683f29e71c24b987e4a7dcc74d5a9ed5ab4cac2e145d507799ba9c9c2c4ef54"
+      }
+    }
+  },
+  "wood_walnut": {
+    "page": "https://ambientcg.com/view?id=Wood051",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Wood051_1K-JPG.zip",
+    "files": {
+      "wood_walnut_Color.jpg": {
+        "member": "Wood051_1K-JPG_Color.jpg",
+        "sha256": "f3c6c5456457e8d05c1fee4d2f186f41d0aea2b8a06859b69ce2934e11aa8798"
+      },
+      "wood_walnut_NormalGL.jpg": {
+        "member": "Wood051_1K-JPG_NormalGL.jpg",
+        "sha256": "9078dc50c43b55831ae322460fc96b62df68c7a148400bd7755ab2788fec1708"
+      },
+      "wood_walnut_Roughness.jpg": {
+        "member": "Wood051_1K-JPG_Roughness.jpg",
+        "sha256": "b5736b940d721b49922cb14eebd52fd34f134b7ef99331ecf28565ce40358098"
+      }
+    }
+  },
+  "painted_white": {
+    "page": "https://ambientcg.com/view?id=Plastic013A",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Plastic013A_1K-JPG.zip",
+    "files": {
+      "painted_white_Color.jpg": {
+        "member": "Plastic013A_1K-JPG_Color.jpg",
+        "sha256": "d6a768442a9e4f3eb48e29fb4a1b9a24d1c981f88e752b298e9f48b2326c95ce"
+      },
+      "painted_white_NormalGL.jpg": {
+        "member": "Plastic013A_1K-JPG_NormalGL.jpg",
+        "sha256": "95a71f9d06f46a349f187ab8ced8cdc09319964c16023a82281839f5b1f6d3f4"
+      },
+      "painted_white_Roughness.jpg": {
+        "member": "Plastic013A_1K-JPG_Roughness.jpg",
+        "sha256": "2e1713c864352c21e39337c733273b145cdabbf459ab085a207c0486462eb960"
+      }
+    }
+  },
+  "fabric": {
+    "page": "https://ambientcg.com/view?id=Fabric030",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Fabric030_1K-JPG.zip",
+    "files": {
+      "fabric_Color.jpg": {
+        "member": "Fabric030_1K-JPG_Color.jpg",
+        "sha256": "6388762708722de48cdbdfb4878b9ae6d8012de5948d564006067b629f0b84ef"
+      },
+      "fabric_NormalGL.jpg": {
+        "member": "Fabric030_1K-JPG_NormalGL.jpg",
+        "sha256": "c9a8f4ff15527af0b226b8a8840405f944c45a32c2e4462864d3b0136827e6e2"
+      },
+      "fabric_Roughness.jpg": {
+        "member": "Fabric030_1K-JPG_Roughness.jpg",
+        "sha256": "221bf708cb614b01ae83b856376fa79fff22dc249d8a397ab0f89dd3b7fe6da6"
+      }
+    }
+  },
+  "metal_brushed": {
+    "page": "https://ambientcg.com/view?id=Metal009",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Metal009_1K-JPG.zip",
+    "files": {
+      "metal_brushed_Color.jpg": {
+        "member": "Metal009_1K-JPG_Color.jpg",
+        "sha256": "e066e240ad0eaab6a73fb0f40fa7caa94365160770331babc91de2e8ce6a986f"
+      },
+      "metal_brushed_NormalGL.jpg": {
+        "member": "Metal009_1K-JPG_NormalGL.jpg",
+        "sha256": "45c7c88685e6b44da7e8d25e2cf6d8645d42209793ccc4354e68c16cdae15d62"
+      },
+      "metal_brushed_Roughness.jpg": {
+        "member": "Metal009_1K-JPG_Roughness.jpg",
+        "sha256": "6d06dfe8c240d3b6f33030740110284245bd8aefb2e10e8eb0c563444d9c0c5b"
+      }
+    }
+  },
+  "ceramic_white": {
+    "page": "https://ambientcg.com/view?id=Porcelain001",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Porcelain001_1K-JPG.zip",
+    "files": {
+      "ceramic_white_Color.jpg": {
+        "member": "Porcelain001_1K-JPG_Color.jpg",
+        "sha256": "a691a2aafaf8daf15a72e09ebd939acaaf1f0b62f92a5b373e97b5d6b1d27c95"
+      },
+      "ceramic_white_NormalGL.jpg": {
+        "member": "Porcelain001_1K-JPG_NormalGL.jpg",
+        "sha256": "0cedb482e7a2c5e3098852aa47c2ab72eba24bdc56aa6c412863a776ec745654"
+      },
+      "ceramic_white_Roughness.jpg": {
+        "member": "Porcelain001_1K-JPG_Roughness.jpg",
+        "sha256": "5f54e6e6772c9576bd1d6b3dc7eacd2fd7c2f7790564913b73481f1f4b4995a5"
+      }
+    }
+  },
+  "stone_marble": {
+    "page": "https://ambientcg.com/view?id=Marble012",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Marble012_1K-JPG.zip",
+    "files": {
+      "stone_marble_Color.jpg": {
+        "member": "Marble012_1K-JPG_Color.jpg",
+        "sha256": "a34b55c889c6b3819d2c351b6409bfd0baf0a0a55b073441850627dfebcdcd1e"
+      },
+      "stone_marble_NormalGL.jpg": {
+        "member": "Marble012_1K-JPG_NormalGL.jpg",
+        "sha256": "2e9a56525ffbb7e80854b19985a5c921f91192698ea337f4834192479ba0063b"
+      },
+      "stone_marble_Roughness.jpg": {
+        "member": "Marble012_1K-JPG_Roughness.jpg",
+        "sha256": "f7afd636d6cca0b470549959c514976186df58ac1013016b6c3919910a6d3a04"
+      }
+    }
+  },
+  "rug": {
+    "page": "https://ambientcg.com/view?id=Fabric045",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "url": "https://ambientcg.com/get?file=Fabric045_1K-JPG.zip",
+    "files": {
+      "rug_Color.jpg": {
+        "member": "Fabric045_1K-JPG_Color.jpg",
+        "sha256": "c262b80d58ae5ad1e87e690188f372a822ad4cdc08f59d944ea5818ac363c9d3"
+      },
+      "rug_NormalGL.jpg": {
+        "member": "Fabric045_1K-JPG_NormalGL.jpg",
+        "sha256": "31649ae483d26bc8c795de1994c6ceb365212b548dd2f09f0484bb45b0b76005"
+      },
+      "rug_Roughness.jpg": {
+        "member": "Fabric045_1K-JPG_Roughness.jpg",
+        "sha256": "33f128a7adca7e9f42c9b95790ce31a5611e0ec1b831778bd4290c1fff4fddaf"
+      }
+    }
+  },
+  "lebombo": {
+    "page": "https://polyhaven.com/a/lebombo",
+    "license": "CC0 1.0",
+    "license_url": "https://polyhaven.com/license",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/lebombo_2k.hdr",
+    "files": {
+      "lebombo_2k.hdr": {
+        "sha256": "d9581004963990b0e740e26f6468b87903bc2b79c1efd54adfbac985fbf7ec1b"
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { table } from '../sound.js';
 import { boot } from './boot.mjs';
 
 test('see the alarm is a plain link to the alarm card, so the browser scrolls the whole card into view and the page script then moves focus to its heading', () => {
-  assert.match(html, /class="glossy button button-soft see-alarm" href="#alarm"/);
+  assert.match(html, /class="see-alarm" href="#alarm"/);
   assert.match(html, /<article class="tile tile-alarm tile-wide reveal" id="alarm" aria-labelledby="alarm-title">/);
   assert.doesNotMatch(js, /see-alarm/, 'no click handler that changes the page height after the scroll has begun');
   assert.match(js, /a\[href\^="#"\]/, 'one handler for every in-page link');
@@ -30,7 +30,7 @@ test('every join form is wired: both submit, both show their own note', () => {
   assert.match(js, /form\.querySelector\('\.form-note'\)/);
 });
 
-test('the mood readout follows Belfy: curious while the pointer is on her, worried while she is held, happy otherwise', () => {
-  assert.match(js, /const word = awake \? 'awake' : flags\.down && \(pout \|\| !model\) \? 'worried' : flags\.hover \|\| flags\.down \? 'curious' : 'happy'/);
+test('the mood readout follows Belfy: curious while the pointer is on her, worried while she is held, glad right after you join, happy otherwise', () => {
+  assert.match(js, /const word = awake \? 'awake' : glad \? 'glad' : flags\.down && \(pout \|\| !model\) \? 'worried' : flags\.hover \|\| flags\.down \? 'curious' : 'happy'/);
   assert.match(js, /mood\.textContent = word/);
 });

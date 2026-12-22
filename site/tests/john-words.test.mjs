@@ -4,16 +4,14 @@ import { html, css, js } from './source.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const founder = html.match(/<section class="note"[\s\S]*?<\/section>/)[0];
-const grab = (re, from = html) => from.match(re)?.[1];
 
 test('the letter ships only the words John has settled: no hidden draft paragraphs are in the page (they live in copy-for-john.md)', () => {
   assert.doesNotMatch(html, /data-draft|<p[^>]* hidden>/);
-  assert.doesNotMatch(plain(html), /helium|floating|floats?\b/i, 'no helium and no floating anywhere in the words');
+  assert.doesNotMatch(plain(html), /helium/i, 'no helium anywhere in the words');
 });
 
-test('the signature line sits at the end of the letter, after the last line of the whole note', () => {
-  assert.equal(plain(grab(/<p class="signature">([\s\S]*?)<\/p>/, founder)), 'john');
-  assert.ok(founder.indexOf('class="signature"') > founder.indexOf('lmk what you think'), 'after the last line');
+test('my letter ends on its last line and the join pill sits by my song', () => {
+  assert.match(founder, /lmk what you think[\s\S]*class="glossy song"[\s\S]*class="glossy button button-main"/);
 });
 
 test('no startup filler anywhere in the words on the page', () => {

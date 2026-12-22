@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,7 +27,8 @@ def models_in_a_temp_folder(tmp_path, monkeypatch):
 
 
 class Fake:
-    observation_space = spaces.Box(-1.0, 1.0, shape=(21,), dtype=np.float32)
+    observation_space = spaces.Box(-1.0, 1.0, shape=(31,), dtype=np.float32)
+    num_timesteps = 10**9
 
     def save(self, path):
         path = Path(path)
@@ -94,7 +96,7 @@ def test_cli_writes_one_json_line_per_seed_and_exits_0_on_pass(tmp_path, monkeyp
     assert gate.main(["easy", "--seeds", "0", "1", "--no-tb"]) == 0
     lines = [l for l in map(json.loads, (tmp_path / "exams.jsonl").read_text().splitlines()) if "started" not in l]
     assert [l["seed"] for l in lines] == [0, 1]
-    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "retests"}
+    assert set(lines[0]) == {"date", "lesson", "seed", "commit", "attempt_id", "success", "hits", "steps", "passed", "why", "confirm", "kept_at", "retests"}
     assert lines[0]["lesson"] == "easy" and lines[0]["passed"] is True
     assert "PASS" in capsys.readouterr().out
 
@@ -152,7 +154,7 @@ def test_gentle_flying_has_the_recipe_and_the_same_hard_gate():
     flying = LESSONS[2]
     assert (flying.min_success, flying.max_hits, flying.max_steps) == (98.0, 0.20, 120.0)
     assert flying.stack == 4 and flying.env_kwargs["path_progress"] and flying.env_kwargs["zone_k"] > 0
-    assert all(l.stack == 1 and not l.env_kwargs and l.ent_coef == 0.0 for l in LESSONS[:2]), "the two lessons she passed train the way they did"
+    assert all(l.stack == 1 and l.env_kwargs == {"senses": "v2"} and l.ent_coef == 0.0 for l in LESSONS[:1]), "find_bed trains the way it did, only with the real robot senses"
 
 
 class Spy:
@@ -198,9 +200,10 @@ def test_a_lesson_after_an_unpassed_one_is_refused_before_any_training(monkeypat
 def test_the_first_lesson_and_the_one_after_a_passed_lesson_are_allowed(tmp_path, monkeypatch):
     ran = []
     monkeypatch.setattr(gate, "RUNS", tmp_path)
+    monkeypatch.setattr(gate, "LESSONS", [LESSONS[0], replace(LESSONS[1], passed=True), replace(LESSONS[2], start_from="")])
     monkeypatch.setattr(gate, "train_model", lambda lesson, seed, steps: ran.append(lesson.name) or Idle())
     for name in ("find_bed", "gentle_flying"):
-        gate.main([name, "--seeds", "0", "--no-tb"])
+        gate.main([name, "--seeds", "0", "--steps", "1", "--no-tb"])
     assert ran == ["find_bed", "gentle_flying"]
 
 
@@ -230,5 +233,5 @@ def test_a_lesson_that_starts_from_a_brain_trains_when_every_seed_has_one(tmp_pa
     assert ran == [0, 1]
 
 
-def test_gentle_flying_is_not_marked_passed_until_all_three_seeds_pass_the_exam():
-    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "seed 2 bumped 0.25 per trip, over the 0.20 limit, so lesson 3 is not passed and nothing after it unlocks"
+def test_only_find_bed_and_dodge_boxes_have_passed_on_the_new_body():
+    assert [l.passed for l in LESSONS[:3]] == [True, True, False], "find_bed passed 3/3 on 93c9b95 (attempt find_bed@87c1e0aabb8d5a109b4ef81ff457eed44838b7d8) and dodge_boxes passed 3/3 on its official attempt; the rest still need their own pass on the new body"

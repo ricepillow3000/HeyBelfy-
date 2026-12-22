@@ -15,5 +15,5 @@ test('on a short screen the hero tightens its top and its line gap so the pills 
   const short = blocks(css, '@media (min-width:48rem) and (max-height:60rem)').join(' ');
   const rules = Object.fromEntries(rulesIn(short).map((r) => [r.sels.join(), r.decls]));
   assert.equal(rules['.hero'], undefined, 'the hero top is already 16px everywhere');
-  assert.equal(rules['.hero-copy .lede']['margin-bottom'], 'var(--s3)');
+  assert.equal(rules['.hero-copy .lede']['margin-bottom'], '1.375rem');
 });

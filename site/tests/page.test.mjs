@@ -49,7 +49,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 });
 
 test('has both slogans and the three-tap alarm story', () => {
-  assert.match(html, /she comes over and hums you awake/);
+  assert.match(html, /she hides and hums till you find her/);
   assert.match(html, /cheers you on/);
 });
 
@@ -61,7 +61,7 @@ test('privacy line sits by the form', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around.replace(/<[^>]+>/g, ''), /We only save your email and the day you joined\. Want off the list\? Email hello@heybelfy\.com\./);
+  assert.match(around.replace(/<[^>]+>/g, ''), /people on the list hear first\. Want off the list\? Email hello@heybelfy\.com\./);
 });
 
 test('every section shows up once (no doubled windows after a merge)', () => {

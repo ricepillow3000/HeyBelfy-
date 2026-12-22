@@ -16,6 +16,7 @@ export const node = (extra = {}) => {
       const event = { preventDefault() {}, ...e };
       for (const fn of heard[type] ?? []) fn(event);
     },
+    getAnimations: () => [],
     querySelector: () => null,
     querySelectorAll: () => [],
     getAttribute() { return null; },
@@ -29,6 +30,7 @@ export const node = (extra = {}) => {
     remove() {},
     scrollIntoView(o) { (this.scrolled ??= []).push(JSON.stringify(o)); },
     matches: () => false,
+    setPointerCapture() {},
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     ...extra,
   };
@@ -68,7 +70,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
   const doc = node();
   const button = node();
   const formNote = node();
-  const form = node({ email: { validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }, website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? formNote : button) });
+  const form = node({ email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? formNote : button) });
   const docEl = node({ clientWidth: 1440, clientHeight: 900, scrollHeight: 3000, ...page });
   const sandbox = {
     URLSearchParams,
@@ -89,6 +91,9 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); },
     matchMedia: (query) => { const list = { matches: query.endsWith('reduce)') ? !motion : motion, addEventListener: (type, fn) => media.push({ q: query, query: list, type, fn }) }; return list; },
     ResizeObserver: class { observe() {} },
+    DocumentTimeline: class {},
+    KeyframeEffect: class {},
+    Animation: class { finished = { then() {} }; play() {} },
     ...extra,
     IntersectionObserver: class { constructor(fn, options) { this.fn = fn; this.options = options; this.watching = new Set(); observers.push(this); } observe(el) { this.watching.add(el); } unobserve(el) { this.watching.delete(el); } },
     document: Object.assign(doc, {

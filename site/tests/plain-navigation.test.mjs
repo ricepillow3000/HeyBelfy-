@@ -5,19 +5,19 @@ import { declared, declaredAt, rulesIn } from './css.mjs';
 
 test('the first screen says what Belfy is in one short line and has one big pink join button, the biggest button there', () => {
   const hero = sections().find((s) => s.cls === 'hero').html;
-  assert.match(hero, /<h1[^>]*>a tiny seal companion who cheers you on<\/h1>/);
+  assert.match(hero, /<h1[^>]*>a floating companion, not a chatbot<\/h1>/);
   assert.equal(declared('.glossy.button-main')['border-color'], 'rgb(34,24,152)');
   assert.equal(declaredAt('.glossy', 23.4).height, '40px', 'a pill is 40px to look at, with a hit area up to 44px');
-    for (const alone of ['.hero-copy .button-main', '.hero-copy .button-soft']) {
+    for (const alone of ['.hero-copy .button-main']) {
     assert.deepEqual(Object.keys(declaredAt(alone, 90)).filter((k) => /^(font|min-height|height|padding)/.test(k)), [], `${alone} has no size of its own, so the pill labels match`);
   }
   assert.match(hero, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.doesNotMatch(declaredAt('.button-soft', 23.4).display ?? '', /none/, 'see the alarm stays on phones, the pill is one of the three');
+  assert.doesNotMatch(declaredAt('.see-alarm', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
 });
 
 test('every section says plainly what it is, with a plain title', () => {
   for (const tag of html.match(/<(section|footer)\b[^>]*>/g)) assert.match(tag, /aria-label|aria-labelledby/, `${tag} needs a plain name`);
-  for (const h of ['what she does', 'she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home', 'notes from John', 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
+  for (const h of ['what she does', 'she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home', "john's note", 'join the waitlist']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
   const names = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => !/^(Email|close sticker)$/.test(n));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no two landmarks share a name');
 });
@@ -26,7 +26,7 @@ test('every pressable thing looks pressable: a button look, and the hero toys sa
   for (const cls of ['song', 'ring-btn', 'button']) assert.match(html, new RegExp(`class="(glossy|bevel)[^"]*\\b${cls}\\b`), `${cls} wears a button look`);
   assert.ok(declared('.glossy')['box-shadow'], 'every pill has the raised lift');
   assert.match(html, /aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
-  assert.match(html, /<p class="nokia-note" id="nokia-note" role="status">press me: time capsule<\/p>/);
+  assert.match(html, /<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
 });
 
 test('every button and link has words or a label, so nothing is a mystery', () => {
@@ -71,7 +71,7 @@ test('each join form is one email box, one big button and plain words when it go
     assert.doesNotMatch(form, /<select/);
     assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   }
-  for (const text of [js.match(/BAD = '[^']*'/)[0], js.match(/show\('Something went wrong[^']*'/)[0]]) assert.doesNotMatch(text, /\b(error|invalid|exception|failed|server|status|code)\b/i, text);
+  for (const text of [js.match(/BAD = "[^"]*"/)[0], js.match(/"Hmm, that didn[^"]*"/)[0]]) assert.doesNotMatch(text, /\b(error|invalid|exception|failed|server|status|code)\b/i, text);
   assert.match(html, /<a class="glossy join-now" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   for (const r of rulesIn()) if (r.sels.includes('.join-now')) assert.notEqual(r.decls.display, 'none');
 });

@@ -1,0 +1,63 @@
+"""Turn a fly log into the trip file Godot replays: the home's walls, its furniture and decor kept apart, the nest and her path.
+
+Run: python export_replay.py --log FILE.json --out FILE.json, or python export_replay.py --fixture to rewrite the Godot test's house
+"""
+import argparse
+import json
+import pathlib
+
+import homes
+
+FIXTURE = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "replay_home.json"
+FIXTURE_HOME = (2001, 9)
+THIN = 0.01
+WALL_HEIGHT, LOW_WALL = 2.5, 0.45
+
+
+def _bands(room, t):
+    x0, y0, x1, y1 = room
+    return [([x0 - t, y0 - t, x1 + t, y0], LOW_WALL), ([x0 - t, y1, x1 + t, y1 + t], WALL_HEIGHT), ([x0 - t, y0, x0, y1], WALL_HEIGHT), ([x1, y0, x1 + t, y1], WALL_HEIGHT)]
+
+
+def shell(home):
+    """The thin walls to paint as [x0, y0, x1, y1, height]: a band around every room, with the rooms, the doors and the bands already made cut out. A room's south band, the side the camera looks from, comes first and stays low."""
+    bands = sorted((b for room in home["rooms"] for b in _bands(room, homes.WALL / 100)), key=lambda b: b[1] != LOW_WALL)
+    made = []
+    for band, height in bands:
+        pieces = [[round(v, 6) for v in band]]
+        for cut in home["rooms"] + home["doors"] + [m[:4] for m in made]:
+            pieces = [p for piece in pieces for p in homes._minus(piece, cut)]
+        made += [[*p, height] for p in pieces if min(p[2] - p[0], p[3] - p[1]) > THIN]
+    return made
+
+
+def replay(log):
+    home = homes.make_home(log["seed"], log["level"])
+    if list(home["size"]) != list(log["size"]):
+        raise ValueError(f"the log's house is {log['size']} but homes.py now makes {home['size']}, so fly it again")
+    return {"seed": log["seed"], "level": log["level"], "landed": log["landed"], "room": home["size"],
+            "boxes": homes.boxes(home).tolist(), "walls": home["walls"], "rooms": home["rooms"], "doors": home["doors"],
+            "shell": shell(home), "furniture": home["furniture"], "decor": home["decor"], "nest": home["nest"],
+            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"]))}
+
+
+def fixture():
+    home = homes.make_home(*FIXTURE_HOME)
+    return replay({"seed": home["seed"], "level": home["level"], "size": home["size"], "landed": False, "steps": [[*home["start"], 0.0, False]]})
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--log")
+    ap.add_argument("--out")
+    ap.add_argument("--fixture", action="store_true")
+    args = ap.parse_args()
+    if args.fixture:
+        FIXTURE.write_text(json.dumps(fixture()) + "\n", encoding="utf-8", newline="\n")
+        return print("wrote", FIXTURE)
+    trip = replay(json.loads(pathlib.Path(args.log).read_text()))
+    pathlib.Path(args.out).write_text(json.dumps(trip))
+
+
+if __name__ == "__main__":
+    main()

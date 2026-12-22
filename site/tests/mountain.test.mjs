@@ -175,7 +175,7 @@ const desk = (blockers) => {
     removeEventListener() {},
   });
   mountain.setAttribute = () => {};
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy': blockers } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy': blockers } });
   return { mountain, style, env };
 };
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
@@ -199,7 +199,7 @@ test('the matterhorn can be dropped on empty desk, and never on a window, the ti
 });
 
 test('the matterhorn never lands on the Nokia or its bubble, and slides along them instead of sticking', () => {
-  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .nokia-note, .px-seal, .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia and its bubble');
+  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia and the hero pieces');
   const wall = desk([rect(300, 0, 500, 150)]);
   drag(wall, [380, 120]);
   assert.equal(wall.style['--dx'], '240px', 'it slides sideways past the thing it would land on');

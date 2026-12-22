@@ -400,7 +400,8 @@ test('sound.js follows the house rules', () => {
 
 test('there are no audio files on the site', () => {
   const walk = (d) => readdirSync(new URL(`../${d}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() && e.name !== 'node_modules' ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  assert.deepEqual(walk('').filter((f) => /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(f)), []);
+  assert.deepEqual(walk('').filter((f) => /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(f)), []);
+  for (const f of walk('gif/').filter((f) => /\.(webm|mp4)$/.test(f))) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url)).toString('latin1'), /A_OPUS|A_VORBIS|mp4a|soun/, `${f} is a silent video`);
   assert.doesNotMatch(html + read('app.js'), /<audio|new Audio\(/);
 });
 

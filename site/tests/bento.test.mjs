@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, js, sections } from './source.mjs';
+import { html, sections } from './source.mjs';
 import { declared, declaredAt, rulesIn, strays } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { table } from '../sound.js';
@@ -13,7 +13,7 @@ test('a bento of four capability cards replaces the three step row: alarm wide, 
   assert.match(meet, /<h2 id="meet-title">she lives in your room<\/h2>/);
   assert.equal(tiles.length, 4);
   assert.deepEqual(tiles.map((t) => t.cls.filter((c) => c !== 'tile' && c !== 'reveal' && !c.startsWith('rv-'))), [['tile-alarm', 'tile-wide'], ['tile-study'], ['tile-cheer'], ['tile-checkin', 'tile-wide']]);
-  assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm pill and the bar link land here');
+  assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm link and the bar link land here');
   assert.doesNotMatch(html, /class="steps"|class="step\b|how-title/, 'the stock three step row is gone');
 });
 
@@ -74,7 +74,7 @@ test('the cards stay readable: text is ink on white or ice at 4.5 to 1 and the m
   assert.ok(ratio(resolve(declared('.status').color), resolve('var(--icy)')) >= 4.5);
 });
 
-test('app.js has no tab code left, the cards replaced it', () => {
-  assert.doesNotMatch(js, /role=tab|aria-selected|tablist/);
-  assert.doesNotMatch(html, /role="tab/);
+test('the only tabs on the page are the two founder notes, the cards replaced the old ones', () => {
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
+  assert.equal((html.match(/class="bevel note-tab"/g) ?? []).length, 2);
 });

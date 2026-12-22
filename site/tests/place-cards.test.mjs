@@ -19,8 +19,8 @@ test('each card is a tiny room: one short line about her, a pixel scene and a pi
     assert.equal((c.body.match(/<h3/g) || []).length, 1);
     assert.doesNotMatch(c.body, /<div class="tile-copy">[\s\S]*?<p>/, 'the window names the place, so the one line is all the card says');
   });
-  assert.deepEqual(cards.map((c) => [...c.body.matchAll(/--bx:(\d+);--by:(\d+)/g)].map((m) => `${m[1]},${m[2]}`)[0]), ['62,42', '42,49', '100,41', '40,70'], 'her anchors from the art');
-  assert.deepEqual(cards.map((c) => c.body.match(/<h3[^>]*>([^<]+)<\/h3>/)[1]), ['she comes over and hums you awake', 'she keeps you company while you work', 'she watches over the room from up high', 'she says hi when you get home']);
+  assert.deepEqual(cards.map((c) => [...c.body.matchAll(/--bx:(\d+);--by:(\d+)/g)].map((m) => `${m[1]},${m[2]}`)[0]), ['132,70', '138,70', '100,41', '40,70'], 'her anchors from the art');
+  assert.deepEqual(cards.map((c) => c.body.match(/<h3[^>]*>([^<]+)<\/h3>/)[1]), ['she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home']);
 });
 
 test('no app screen is left in the cards: no timer ring, no start focus button, no check in chips or face readout, no song player, no sticky note', () => {
@@ -28,7 +28,7 @@ test('no app screen is left in the cards: no timer ring, no start focus button, 
 });
 
 test('her presence is a small pixel Belfy and a hum: the cards use only the room art and her sprite, and no seal photo', () => {
-  assert.doesNotMatch(meet, /<use|<symbol|\.png|\.jpg/);
+  assert.doesNotMatch(meet.replace(/<div class="props">[\s\S]*?<\/div>\n/, ''), /<use|<symbol|\.png|\.jpg/, 'only the loose props layer may hold a folder, never a card');
   for (const c of cards) assert.deepEqual([...c.body.matchAll(/<img[^>]*src="img\/([^"]+)"/g)].map((m) => m[1]).sort().map((f) => f.replace(/room-\w+/, 'room')), ['belfy-pixel.svg', 'room.svg']);
 });
 
@@ -42,34 +42,25 @@ test('the pixel Belfy bobs gently, squishes when tapped, and flies to the pillow
   assert.doesNotMatch(plain, /\.belfy-px[^{]*\{[^}]*animation/, 'nothing moves without motion');
 });
 
-test('the flight lands ON the pillow: from her resting spot on the mattress (62,42) to the pillow anchor (23,35), her feet on the pillow top, and she holds about 2 seconds before she goes back', () => {
-  const sprite = 160 * 0.2;
-  const [dx, dy] = [(25 - 62) / sprite * 100, (37 - 42) / sprite * 100];
-  assert.deepEqual([Math.round(dx), Math.round(dy)], [-116, -16]);
-  assert.match(html, /<div class="place" style="--bx:62;--by:42;--px:25;--py:37">/, 'the anchors are one line per card');
+test('while the alarm rings she hops up and hums right where she hides, never over the pillow, and she holds about 2 seconds before she drops back', () => {
+  assert.match(html, /<div class="place" style="--bx:132;--by:70;--px:132;--py:70">/, 'her ring spot is her hiding spot, one line per card');
   assert.equal(declared('.belfy-px')['--fx'], 'calc((var(--px, 0) - var(--bx)) * 3.125%)', '3.125% of her width is one room unit');
-  const art = readFileSync(new URL('../img/room-bed.svg', import.meta.url), 'utf8');
-  const outline = [...art.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1).map(Number)).find(([x, y, w, h]) => x === 12 && y === 51 && w === 22 && h === 12);
-  assert.ok(outline, 'the pillow outline is read from room-bed.svg');
-  const pillow = { left: outline[0], right: outline[0] + outline[2], top: outline[1] };
-  assert.ok(Math.abs(25 - (pillow.left + pillow.right) / 2) <= 3 && 25 - 8 > pillow.left, 'she is on the pillow, a little right of centre so she stays off the headboard post');
-  assert.ok(37 + 16 >= pillow.top && 37 + 16 <= pillow.top + 3, 'her feet are on the pillow top, 2 units (4px) into its outline, in drawn pixels');
-  const apex = 42 + ((37 - 42) - 0.9 * 32 + 16);
-  assert.ok(apex - 16 >= 0, `the arc peaks with her head at ${(apex - 16).toFixed(1)} units, inside the room and never on the title bar`);
+  const apex = 70 - 0.9 * 32 + 16;
+  assert.ok(apex - 16 >= 0, `the hop peaks with her head at ${(apex - 16).toFixed(1)} units, inside the room and never on the title bar`);
   const [arrive, leave] = [0.22 * 3.6, 0.94 * 3.6];
   assert.ok(leave - arrive >= 1.9 && leave - arrive <= 2.6, `she stays ${(leave - arrive).toFixed(1)}s`);
-  assert.equal(rulesIn(css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'))).find((r) => r.sels.includes('.woke .belfy-px'))?.decls.translate, 'calc(var(--fx) - 50%) calc(var(--fy) - 50%)', 'with reduced motion she just sits at the pillow');
-  const landing = 'calc(var(--fx) - 50%) calc(var(--fy) - 50%)';
-  assert.ok(css.includes(`22%,94%{translate:${landing}}`), 'the keyframes hold the landing spot between 22% and 94%, so she is on the pillow until about 3.4s and the return is one quick hop');
+  assert.equal(rulesIn(css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'))).find((r) => r.sels.includes('.woke .belfy-px'))?.decls.translate, 'calc(var(--fx) - 50%) calc(var(--fy) - 50%)', 'with reduced motion she just stays put');
 });
 
 test('her hum bubbles point at her and keep clear: each tail faces her, none touches the art, her sprite, another bubble or the title bar, at 1440, 375 and 360', () => {
   const widths = { 1440: [650, 345, 347, 345], 375: [335, 335, 335, 335], 360: [320, 320, 320, 320] };
   const rooms = ['bed', 'desk', 'shelf', 'door'];
   const place = (c) => c.match(/<div class="place( [a-z]+)?" style="--bx:(\d+);--by:(\d+)(?:;--px:(\d+);--py:(\d+))?"/);
-  const rise = { bed: -16, desk: -3.4 * 16 };
+  const rise = { bed: -16, desk: -2.3 * 16 };
+  const lean = { bed: 8, desk: 10.5, shelf: 5.6, door: 3.6 };
+  const size = { bed: [[174, 41], [185, 43]], desk: [[177, 39], [187, 40]], shelf: [[111, 39], [114, 40]], door: [[93, 64], [96, 66]] };
   assert.equal(declared('.tile-alarm .place')['--rise'], '-1rem');
-  assert.equal(declared('.tile-study .place')['--rise'], '-3.4rem');
+  assert.equal(declared('.tile-study .place')['--rise'], '-2.3rem');
   cards.forEach((c, i) => {
     const m = place(c.body);
     const mode = (m[1] ?? '').trim() || 'side';
@@ -84,14 +75,14 @@ test('her hum bubbles point at her and keep clear: each tail faces her, none tou
       for (let k = 0; k < count; k++) {
         const bed = rooms[i] === 'bed';
         const above = mode === 'up' || bed;
-        const bw = bed ? 77 : 80, bh = bed ? 32 : 38;
+        const [bw, bh] = size[rooms[i]][screen > 1000 ? 1 : 0];
         let left, top;
-        if (above) { left = ax / 160 * pw - (bed ? 32 : 57.6); top = (ay - 16) / 96 * ph - bh - 6; }
+        if (above) { left = ax / 160 * pw - lean[rooms[i]] * 16; top = (ay - 16) / 96 * ph - bh - 6 + (rise[rooms[i]] ?? 0) * (bed ? 0 : 1); }
         else { left = (ax + 16) / 160 * pw + 12; top = (ay - 6) / 96 * ph - 16 + (rise[rooms[i]] ?? 0) + (k ? 48 : 0); }
         boxes.push([left, top, left + bw, top + bh]);
         assert.ok(left >= 8 && left + bw <= pw - 8, `${rooms[i]} at ${screen}: bubble ${k} is within 8px of the card edge`);
         assert.ok(top >= 0, `${rooms[i]} at ${screen}: bubble ${k} sits ${top.toFixed(0)}px from the top, on the title bar`);
-        const tail = above ? [left + ((bed ? 1.6 : 3.2) * 16 + 6), top + bh] : [left, top + 16 + 6];
+        const tail = above ? [left + lean[rooms[i]] * 16, top + bh] : [left, top + 16 + 6];
         const aims = above ? tail[0] > sprite[0] && tail[0] < sprite[2] && tail[1] <= sprite[1] + 8 : tail[0] >= sprite[2] && tail[1] > sprite[1] - 40;
         assert.ok(aims, `${rooms[i]} at ${screen}: the tail of bubble ${k} at ${tail.map(Math.round)} does not point at her ${sprite.map(Math.round)}`);
         for (const [l, t, r, b] of rects.map((q) => q.map((v) => v * cell))) {
@@ -122,10 +113,10 @@ test('while she rings her bob stops, so she lands flat on the pillow, and the hm
   const { declaredAt } = await import('./css.mjs');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.ringing .belfy-px img'))?.decls.animation, 'none');
   const n2 = declaredAt('.tile-alarm .n2', 23.4);
-  assert.equal(n2.left, 'calc(var(--ax) / 160 * 100% - 2rem)');
-  assert.equal(n2.top, 'calc((var(--ay) - 16) / 96 * 100% - 2.1rem - 6px)');
+  assert.equal(n2.left, 'calc(var(--ax) / 160 * 100% - var(--lean))');
+  assert.equal(n2.top, 'calc((var(--ay) - 16) / 96 * 100% - 2.6rem - 6px)');
   const [before, after] = [declaredAt('.tile-alarm .n2::before', 23.4), declaredAt('.tile-alarm .n2::after', 23.4)];
-  assert.deepEqual([before.left, after.left], ['1.6rem', '1.6rem'], 'the tail sits 1.6rem in, which is under the 2rem the bubble is shifted left, so it points at her middle');
+  assert.deepEqual([before.left, after.left], ['calc(var(--lean) - .4rem)', 'calc(var(--lean) - .4rem)'], 'the tail sits under the lean the bubble is shifted left, so it points at her middle');
 });
 
 test('on a phone the shelf card is cropped to its art, 2.75rem under the shelf, and the desk card is never cropped so its legs stay inside', async () => {

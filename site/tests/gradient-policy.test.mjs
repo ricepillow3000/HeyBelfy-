@@ -13,12 +13,12 @@ test('soft gradients are allowed only on windows, title bars, the taskbar and th
   const where = new Set(gradientRules().flatMap((g) => g.sels));
   assert.deepEqual([...where].sort(), ['.crt', '.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places, the glass layer and the pill rules');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
-  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries the vignette and the wide glow; the pillow and the scanlines are pictures');
+  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries the taskbar vignette; the pillow and the scanlines are pictures');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
-  assert.equal(gradients(css).length, gradientRules().length + 1, 'no gradient hides in a keyframe, a media query or a pseudo element; the glass rule holds two layers, the vignette and the wide glow');
+  assert.equal(gradients(css).length, gradientRules().length, 'no gradient hides in a keyframe, a media query or a pseudo element; every rule holds one gradient, the glass too');
 });
 
 test('every gradient is linear or radial, two or three stops, in logo palette colours only, and so gentle that neighbours stay under 2.5 to 1', () => {

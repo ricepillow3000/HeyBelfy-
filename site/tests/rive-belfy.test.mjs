@@ -56,7 +56,7 @@ test('the canvas swaps in over the logo, and touch holds do not open menus', () 
   const frame = css.match(/\.logo-body svg,\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
   assert.match(frame, /left:0;top:0;[^}]*width:100%/, 'the same size as the frame, so the whole bubble shows uncropped');
   assert.match(frame, /aspect-ratio:1/);
-  assert.match(canvas, /touch-action:pan-y/, 'a hold keeps working, a swipe still scrolls the page');
+  assert.match(canvas, /touch-action:none/, 'a hold or a pull on the bubble stays on the bubble, a swipe anywhere else still scrolls');
   assert.match(canvas, /user-select:none/);
   assert.match(canvas, /-webkit-touch-callout:none/);
 });

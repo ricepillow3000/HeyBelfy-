@@ -5,14 +5,14 @@ import { html, js } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
-const THANKS = "You're on the list! We'll email you as we build her.";
-const BAD = 'That email does not look right. Can you check it and try again?';
-const BUSY = 'Whoa, that is a lot of sign-ups. Your email was not saved, so please try again in a minute.';
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
+const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
+const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
 const form = (name, trapped = false) => {
   const note = node({ textContent: '' });
   const button = node();
-  const f = node({ name, email: { validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }, website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
+  const f = node({ name, email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? note : button) });
   return Object.assign(f, { note, button });
 };
 const one = (options = {}) => {
@@ -54,7 +54,7 @@ test('a network failure says so', async () => {
   const { a } = one({ fetch: async () => { throw new Error('offline'); } });
   a.fire('submit');
   await flush();
-  assert.equal(a.note.textContent, 'Something went wrong. Please try again in a bit.');
+  assert.equal(a.note.textContent, "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.");
   assert.equal(a.note.dataset.state, 'error');
 });
 
@@ -129,12 +129,12 @@ test('a reply with no message in it (an empty body) still says something: the no
   const good = one({ fetch: reply({}) });
   good.a.fire('submit');
   await flush();
-  assert.match(good.a.note.textContent, /on the list/i, 'a good join with no message says thanks');
+  assert.match(good.a.note.textContent, /you're in/i, 'a good join with no message says thanks');
   assert.equal(good.a.note.dataset.state, 'ok');
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');
   await flush();
-  assert.match(bad.a.note.textContent, /something went wrong/i, 'a failed join with no error says so');
+  assert.match(bad.a.note.textContent, /didn't go through/i, 'a failed join with no error says so');
   assert.equal(bad.a.note.dataset.state, 'error');
   const { css } = await import('./source.mjs');
   assert.match(css, /\.form-note\[data-state\]:empty\{[^}]*padding:0;background:none;box-shadow:none/, 'and an empty note never paints a bar');
