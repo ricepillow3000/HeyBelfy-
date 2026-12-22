@@ -855,3 +855,24 @@ noteTabs.forEach((tab, i) => {
     next.focus();
   });
 });
+const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
+const onScreen = new Map();
+let picked = null;
+const pressFront = () => {
+  const [win, area] = [...onScreen].reduce((best, next) => (next[1] > best[1] ? next : best), [null, 0]);
+  const front = picked ?? (area > 0 ? win : null);
+  tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
+};
+const inView = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    const area = entry.intersectionRect.width * entry.intersectionRect.height;
+    onScreen.set(entry.target, area);
+    if (entry.target === picked && !area) picked = null;
+  }
+  pressFront();
+}, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+tasks.forEach((_, win) => inView.observe(win));
+document.addEventListener('focusin', (e) => {
+  picked = [...tasks.keys()].find((win) => win.contains(e.target)) ?? picked;
+  pressFront();
+});

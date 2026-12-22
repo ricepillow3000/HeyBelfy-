@@ -32,7 +32,7 @@ test('the grid has the alarm across the full row and three equal windows under i
 
 test('each card is a Win98 window: a title bar in the pixel face, a matte face, a crisp 2px deep indigo border and a short soft shadow', () => {
   for (const t of tiles) {
-    assert.match(t.body, /<div class="window-bar"><span class="window-name">[a-z ]+<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
+    assert.match(t.body, /<div class="window-bar" id="([a-z]+)"><span class="window-name">\1<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
     assert.match(t.attrs, /aria-labelledby="[a-z]+-title"/);
   }
   assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['bedroom', 'desk', 'shelf', 'hallway']);

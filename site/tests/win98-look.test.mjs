@@ -62,7 +62,7 @@ test('a taskbar with a start button, window buttons and a clock', () => {
 test('boxes look pressed in, buttons sink when you press them', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
-  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
+  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
 });
 
 test('keyboard focus shows on every background: a dotted ink ring on the light map and the ice, white on the dark footer', () => {

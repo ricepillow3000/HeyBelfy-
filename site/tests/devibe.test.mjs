@@ -83,9 +83,10 @@ test('the wipe plays once per section and never again', () => {
   assert.equal(sandbox.document.documentElement.classList.contains('js-reveal'), true);
 });
 
-test('with reduced motion nothing is hidden and nothing is watched, content is just there', () => {
+test('with reduced motion nothing is hidden, and the only thing watched is which window the taskbar shows pressed', () => {
   const { observers, sandbox } = boot({ motion: false });
-  assert.equal(observers.length, 0);
+  assert.equal(observers.length, 1);
+  assert.ok(observers[0].options.threshold, 'the one observer is the taskbar one, it hides nothing');
   assert.equal(sandbox.document.documentElement.classList.contains('js-reveal'), false);
 });
 
