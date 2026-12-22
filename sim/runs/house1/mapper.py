@@ -1,3 +1,4 @@
+import os
 import numpy as np
 from numba import njit
 import belfy_env as E
@@ -9,6 +10,8 @@ BIG = 0.3
 NEAR = 20
 HALF = 2.0
 MARGIN = 1.0
+HIT = int(os.environ.get("MAP_HIT", "3"))
+CAP = int(os.environ.get("MAP_CAP", "6"))
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
@@ -75,6 +78,7 @@ class FeelerMap:
         self.origin = np.asarray(center, float) - HALF
         self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
+        self.score = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
         self.last = None, None
 
@@ -91,6 +95,7 @@ class FeelerMap:
         add_low = np.where(low < 0, -self._index(lo - 2 * MARGIN), 0).clip(0)
         add_high = np.where(high > 0, self._index(hi + 2 * MARGIN) - np.array(self.n) + 1, 0).clip(0)
         self.grid = np.pad(self.grid, list(zip(add_low, add_high)))
+        self.score = np.pad(self.score, list(zip(add_low, add_high)))
         self.origin = self.origin - add_low * CELL
         self.n = self.grid.shape
 
@@ -105,10 +110,12 @@ class FeelerMap:
         k = np.arange(counts.max(initial=0))
         pts = pos + (k * (CELL / 2))[None, :, None] * u[:, None, :]
         i, j = np.clip(self._index(pts[k[None, :] < counts[:, None]]), 0, top).T
-        self.grid[i, j] = np.where(self.grid[i, j] == WALL, WALL, OPEN)
+        self.score[i, j] = np.maximum(self.score[i, j] - 1, -CAP)
         hit = dists < max_range - 1e-6
-        i, j = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
-        self.grid[i, j] = WALL
+        hi, hj = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
+        self.score[hi, hj] = np.minimum(self.score[hi, hj] + HIT, CAP)
+        i, j = np.concatenate([i, hi]), np.concatenate([j, hj])
+        self.grid[i, j] = np.where(self.score[i, j] > 0, WALL, OPEN)
         self._fill(pos, heading, dists)
 
     def _fill(self, pos, heading, dists):

@@ -171,3 +171,20 @@ def test_one_look_fills_the_open_floor_between_her_rays_but_not_behind_a_box():
     assert m.grid[m.cell(between)] == mapper.OPEN, "floor between two long rays is floor she has seen"
     assert m.grid[m.cell([9.5, 6.0])] == mapper.UNKNOWN, "behind the box stays unknown"
     assert m.grid[m.cell([8.02, 6.0])] == mapper.WALL
+
+
+def test_a_stray_short_reading_is_forgotten_but_a_real_wall_stays():
+    pos = np.array([1.2, 2.0])
+    clean = feelers(pos, 0.0)
+    stray = clean.copy()
+    stray[0] = 1.0
+    m = mapper.FeelerMap(ROOM / 2)
+    m.see(pos, 0.0, stray)
+    assert m.grid[m.cell([2.225, 2.0])] == mapper.WALL
+    for _ in range(5):
+        m.see(pos, 0.0, clean)
+    assert m.grid[m.cell([2.225, 2.0])] == mapper.OPEN, "clean looks passing through a stray wall clear it"
+    long = clean.copy()
+    long[0] += 0.1
+    m.see(pos, 0.0, long)
+    assert m.grid[m.cell([3.02, 2.0])] == mapper.WALL, "one long reading does not erase a wall seen many times"
