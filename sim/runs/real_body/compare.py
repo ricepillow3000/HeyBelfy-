@@ -40,9 +40,16 @@ def parsed(text):
         return None
 
 
+FIELDS = {"t", "path", "query", "status_code", "body", "rtt_ms"}
+
+
+def usable(r):
+    return isinstance(r, dict) and FIELDS <= r.keys() and isinstance(r["t"], (int, float)) and isinstance(r["query"], dict)
+
+
 def load(path):
     lines = [parsed(line) for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
-    records = [r for r in lines if r is not None]
+    records = sorted((r for r in lines if usable(r)), key=lambda r: r["t"])
     return records, len(lines) - len(records)
 
 

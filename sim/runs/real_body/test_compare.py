@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from compare import main, summarize
+from compare import load, main, summarize
 
 
 def status(t, front, left, power, escaping=False, ok=(1, 1), rtt=10):
@@ -100,3 +100,22 @@ def test_a_half_written_line_and_a_garbled_status_are_counted_as_bad_lines(tmp_p
     assert rows["bad lines"] == ["2", "0"]
     assert rows["requests"] == ["8", "4"]
     assert rows["front distance mean m"] == ["1.05", "3.00"]
+
+
+def written(tmp_path, name, lines):
+    p = tmp_path / f"{name}.jsonl"
+    p.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    return summarize(*load(p))
+
+
+def test_a_slow_status_written_after_later_requests_gives_the_same_numbers(tmp_path):
+    in_order = written(tmp_path, "in_order", [json.dumps(r) for r in REAL])
+    late = written(tmp_path, "late", [json.dumps(r) for r in [*REAL[:2], *REAL[3:], REAL[2]]])
+    assert late == in_order
+
+
+def test_json_lines_missing_the_fields_we_read_are_bad_lines_not_a_crash(tmp_path):
+    clean = written(tmp_path, "clean", [json.dumps(r) for r in REAL])
+    junk = ["[1, 2]", '"hi"', "5", json.dumps({"t": 1.0}), json.dumps({k: v for k, v in REAL[0].items() if k != "t"})]
+    messy = written(tmp_path, "messy", [*junk, *(json.dumps(r) for r in REAL)])
+    assert messy == {**clean, "bad_lines": 5}
