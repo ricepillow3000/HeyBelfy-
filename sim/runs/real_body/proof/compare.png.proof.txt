@@ -1,0 +1,2 @@
+made by: python compare.py proof/pretend.jsonl proof/firmware.jsonl --png proof/compare.png
+from: proof/pretend.jsonl, proof/firmware.jsonl (both written by flight_log.py during twin_flight.py, all steps in proof/twin_run.sh, run once in sim/runs/real_body with sim/.venv's python on 2026-12-22)
