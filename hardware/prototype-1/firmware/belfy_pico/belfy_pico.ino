@@ -10,7 +10,9 @@
 //   * "hello": chirps on the buzzer and does a happy wiggle (the laptop sends it when you call her).
 //
 // Safety rules (always on):
-//   * Driving by hand: no message from the laptop for 1.5 s and the flaps stop.
+//   * Driving by hand: no message from the laptop for 0.5 s and the flaps stop.
+//   * Wi-Fi drops, or a working distance sensor goes quiet, for 0.5 s: flaps stop in every mode.
+//   * A broken reading counts as a wall right in front. Seeing nothing in range counts as open air.
 //   * Wander stops by itself after 60 s.
 //   * Something closer than STOP_MM: back away, whatever the laptop says.
 //   * Low battery (if the divider on GP26 is wired): flaps stop.
@@ -45,7 +47,7 @@ const float RAMP_PER_S = 1.5f;       // how fast power changes, so nothing jerks
 const int STOP_MM = 450;             // closer than this: back away
 const int SLOW_MM = 900;             // closer than this: slow down and steer away
 const uint32_t ESCAPE_MS = 1200;
-const uint32_t HEARTBEAT_MS = 1500;
+const uint32_t QUIET_MS = 500;
 const uint32_t WANDER_MS = 60000;
 const uint32_t HELLO_MS = 2500;
 const float WANDER_SPEED = 0.4f;
@@ -57,10 +59,11 @@ const char *MODE_NAME[] = {"idle", "hello", "wander", "manual"};
 
 Mode mode = IDLE;
 float wishForward = 0, wishTurn = 0;
-uint32_t modeSince = 0, lastHeard = 0;
+uint32_t modeSince = 0, lastHeard = 0, lastWifi = 0;
 
 int distMm[2] = {9999, 9999};
 bool tofOk[2] = {false, false};
+uint32_t tofSeen[2] = {0, 0};
 float battV = 0;
 bool battWired = false;
 float powerL = 0, powerR = 0;
@@ -134,13 +137,26 @@ void tofBegin() {
   }
 }
 
-void tofRead() {
+void tofRead(uint32_t now) {
   for (int i = 0; i < 2; i++) {
     if (!tofOk[i] || !tof[i].dataReady()) continue;
-    uint16_t mm = tof[i].read(false);
-    distMm[i] = tof[i].ranging_data.range_status == VL53L1X::RangeValid ? mm : 9999;
+    int mm = tof[i].read(false);
+    switch (tof[i].ranging_data.range_status) {
+      case VL53L1X::SynchronizationInt: continue;
+      case VL53L1X::RangeValid:
+      case VL53L1X::RangeValidMinRangeClipped:
+      case VL53L1X::RangeValidNoWrapCheckFail: distMm[i] = mm; break;
+      case VL53L1X::SigmaFail:
+      case VL53L1X::SignalFail:
+      case VL53L1X::OutOfBoundsFail:
+      case VL53L1X::WrapTargetFail: distMm[i] = 9999; break;
+      default: distMm[i] = 0;
+    }
+    if (distMm[i] > 0) tofSeen[i] = now;
   }
 }
+
+bool tofQuiet(int i, uint32_t now) { return tofOk[i] && now - tofSeen[i] > QUIET_MS; }
 
 // ---------- Battery ----------
 void battRead() {
@@ -169,13 +185,15 @@ void handleCmd() {
 }
 
 void handleStatus() {
+  uint32_t now = millis();
   char out[256];
   snprintf(out, sizeof(out),
            "{\"mode\":\"%s\",\"forward_mm\":%d,\"angled_mm\":%d,\"tof_ok\":[%d,%d],\"battery_v\":%.2f,"
            "\"power_left\":%.2f,\"power_right\":%.2f,\"escaping\":%s,\"rssi\":%d,\"uptime_s\":%lu}",
-           MODE_NAME[mode], distMm[0], distMm[1], tofOk[0], tofOk[1], battWired ? battV : 0.0f,
-           powerL, powerR, millis() < escapeUntil ? "true" : "false", (int)WiFi.RSSI(),
-           (unsigned long)(millis() / 1000));
+           MODE_NAME[mode], distMm[0], distMm[1], tofOk[0] && !tofQuiet(0, now),
+           tofOk[1] && !tofQuiet(1, now), battWired ? battV : 0.0f,
+           powerL, powerR, now < escapeUntil ? "true" : "false", (int)WiFi.RSSI(),
+           (unsigned long)(now / 1000));
   server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(200, "application/json", out);
 }
@@ -262,17 +280,19 @@ void setup() {
 void loop() {
   static uint32_t last = millis(), lastBatt = 0, lastPrint = 0;
   static float phase = 0;
-  uint32_t now = millis();
-  float dt = (now - last) / 1000.0f;
-  last = now;
 
   server.handleClient();
   MDNS.update();
-  tofRead();
+  uint32_t now = millis();
+  float dt = (now - last) / 1000.0f;
+  last = now;
+  tofRead(now);
   chirpUpdate(now);
   if (now - lastBatt > 500) { battRead(); lastBatt = now; }
 
-  if (mode == MANUAL && now - lastHeard > HEARTBEAT_MS) setMode(IDLE);
+  if (WiFi.status() == WL_CONNECTED) lastWifi = now;
+  if (now - lastWifi > QUIET_MS || tofQuiet(0, now) || tofQuiet(1, now)) setMode(IDLE);
+  if (mode == MANUAL && now - lastHeard > QUIET_MS) setMode(IDLE);
   if (mode == WANDER && now - modeSince > WANDER_MS) setMode(IDLE);
   if (mode == HELLO && now - modeSince > HELLO_MS) setMode(IDLE);
   if (battWired && battV < LOW_BATT_V && mode != IDLE) setMode(IDLE);
