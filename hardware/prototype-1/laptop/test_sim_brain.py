@@ -63,22 +63,16 @@ def play(pico, pilot, states):
     return lambda: [pico.heard[a:b] for a, b in itertools.pairwise(sent)]
 
 
-def test_body_reads_the_pico_and_forgets_old_news(pico):
-    now = [0.0]
-    body = Body(pico.host, clock=lambda: now[0])
-    assert body.latest() is None
+@pytest.mark.parametrize("trouble", ["quiet", "cut_short"])
+def test_one_missed_answer_and_she_forgets_the_old_reading(pico, trouble):
+    body = Body(pico.host)
+    assert body.news is None
     pico.state["forward_mm"] = 420
     body.poll()
-    assert body.latest()["forward_mm"] == 420
-    now[0] = 5.0
-    assert body.latest() is None
-
-
-def test_an_answer_cut_off_halfway_counts_as_no_answer(pico):
-    pico.cut_short = True
-    body = Body(pico.host)
+    assert body.news["forward_mm"] == 420
+    setattr(pico, trouble, True)
     body.poll()
-    assert body.latest() is None
+    assert body.news is None
 
 
 def test_her_looks_are_the_real_readings_how_they_changed_and_her_last_move(pico):
@@ -124,12 +118,11 @@ def test_a_sensor_dead_from_the_start_means_no_flight(pico, tmp_path):
 
 
 def test_she_flies_again_after_the_body_goes_quiet(pico, tmp_path):
-    now, quiet = [0.0], iter([True, False, False, True, False, False])
-    pilot = Pilot(Body(pico.host, clock=lambda: now[0]), flaps=False, tick=0)
+    quiet = iter([True, False, False, True, False, False])
+    pilot = Pilot(Body(pico.host), flaps=False, tick=0)
 
     def on_status():
         pico.quiet = next(quiet, None)
-        now[0] += 5.0 * bool(pico.quiet)
         if pico.quiet is None:
             pilot.closing.set()
 
@@ -140,9 +133,17 @@ def test_she_flies_again_after_the_body_goes_quiet(pico, tmp_path):
 
 def test_closing_the_window_stops_her_without_waiting_for_the_next_look(pico, tmp_path):
     pilot = Pilot(Body(pico.host), flaps=True, tick=60)
-    pico.on_status = pilot.closing.set
+    threading.Timer(0.5, pilot.closing.set).start()
     fly(pilot, tmp_path / "trip.log")
     assert pico.heard[-1] == "stop"
+
+
+def test_closing_while_she_reads_her_sensors_sends_no_move_after_it(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    pico.on_status = pilot.closing.set
+    fly(pilot, tmp_path / "trip.log")
+    assert pico.heard == ["stop"]
+    assert not (tmp_path / "trip.log").read_text()
 
 
 def test_a_wall_ahead_changes_what_she_does(pico, tmp_path):

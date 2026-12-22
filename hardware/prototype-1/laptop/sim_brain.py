@@ -28,7 +28,6 @@ from run import run
 
 BRAIN = REAL_BODY / "real_body_brain.json"
 LOG = pathlib.Path(tempfile.gettempdir()) / "belfy_sim_brain.log"
-STALE_S = 1.0
 NO_ANSWER = (OSError, HTTPException)
 
 
@@ -41,23 +40,17 @@ class Closed(Exception):
 
 
 class Body:
-    def __init__(self, host, clock=time.monotonic):
-        self.base, self.clock = f"http://{host}", clock
-        self.news = None
+    def __init__(self, host):
+        self.base, self.news = f"http://{host}", None
 
     def _get(self, path):
         return urllib.request.urlopen(self.base + path, timeout=1).read()
 
     def poll(self):
         try:
-            self.news = self.clock(), json.loads(self._get("/status"))
+            self.news = json.loads(self._get("/status"))
         except (*NO_ANSWER, ValueError):
-            pass
-
-    def latest(self):
-        if self.news is None or self.clock() - self.news[0] > STALE_S:
-            return None
-        return self.news[1]
+            self.news = None
 
     def tell(self, go):
         try:
@@ -80,11 +73,13 @@ class Pilot:
         self.move = self.before = None
 
     def sense(self):
-        if self.closing.wait(self.due - self.body.clock()):
+        if self.closing.wait(self.due - time.monotonic()):
             raise Closed
-        self.due = self.body.clock() + self.tick
+        self.due = time.monotonic() + self.tick
         self.body.poll()
-        status = self.body.latest()
+        if self.closing.is_set():
+            raise Closed
+        status = self.body.news
         if why := why_grounded(status):
             raise Grounded(why)
         look = status_look(status, self.move, self.before)
@@ -109,7 +104,7 @@ class Pilot:
 
 
 def words(pilot):
-    status = pilot.body.latest()
+    status = pilot.body.news
     return why_grounded(status) or (
         f"move: {MOVES[pilot.move or 0]}   flaps: {'ON' if pilot.flaps else 'off'}\n"
         f"front: {status['forward_mm']} mm   left: {status['angled_mm']} mm")
@@ -128,7 +123,7 @@ def main():
     label.pack(padx=12, pady=8)
 
     def refresh():
-        label.config(text=words(pilot))
+        label.config(text=words(pilot) if flying.is_alive() else "Her brain stopped. Close this and start it again")
         root.after(50, refresh)
 
     def close():
