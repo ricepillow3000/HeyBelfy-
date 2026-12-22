@@ -20,7 +20,8 @@ Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no re
 Power ramps at 1.5 per second.
 
 Her job: float for TRIP_S seconds, see as much new floor as she can (within SEE_M, not behind a box), never hit hard
-(faster than GENTLE m/s into a wall or box). Reward: new floor m2, minus HIT_COST a hard hit, minus FLAP_COST a flapping tick.
+(faster than GENTLE m/s into a wall or box). Reward: new floor m2, minus HIT_COST a hard hit, minus FLAP_COST a flapping tick,
+minus SPEED_COST for each m/s she flies over GENTLE, every tick, so she learns to keep slow enough that any bump is soft.
 """
 import json
 import pathlib
@@ -49,6 +50,7 @@ TRIP_S = 180
 AIR_M = 0.05
 HIT_COST = 10.0
 FLAP_COST = 0.002
+SPEED_COST = 1.0
 BODY_R = 0.35
 GENTLE = 0.06
 POWER = 0.6
@@ -118,14 +120,15 @@ class RealBodyEnv(E.BlankRoomEnv):
         return self._remember(None, None), {}
 
     def step(self, action):
-        move, unseen, hard, before = int(action), self._unseen.sum(), 0, self.read
+        move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
         for _ in range(SUBSTEPS):
             hard += self._fly(self.firmware.tick(move, *self.read, self.np_random)) > GENTLE
+            rush += max(np.linalg.norm(self.vel) - GENTLE, 0.0) / SUBSTEPS
             self.read = self._read()
         self._new_floor()
         self.ticks += 1
         new = float((unseen - self._unseen.sum()) * E.FLOOR_CELL ** 2)
-        reward = new - HIT_COST * hard - FLAP_COST * (move != E.IDLE)
+        reward = new - HIT_COST * hard - FLAP_COST * (move != E.IDLE) - SPEED_COST * rush
         return self._remember(move, before), reward, False, self.ticks * TICK >= TRIP_S, {"hard": int(hard), "new_floor": new}
 
     def floor_seen(self):

@@ -95,6 +95,18 @@ def test_flapping_costs_a_little_and_coasting_is_free():
     assert reward == pytest.approx(info["new_floor"] - FLAP_COST)
 
 
+def test_flying_faster_than_a_gentle_touch_costs_every_tick():
+    def coast(speed):
+        env = RealBodyEnv()
+        env.reset(seed=10_009)
+        place(env, (15.0, 15.0), vel=(speed, 0.0), room=(30.0, 30.0))
+        _, reward, _, _, info = env.step(E.IDLE)
+        return reward - info["new_floor"]
+
+    assert coast(0.04) == 0
+    assert coast(0.10) < coast(0.08) < 0
+
+
 def test_she_speeds_up_slowly_like_the_real_balloon():
     env = RealBodyEnv()
     env.reset(seed=10_007)
