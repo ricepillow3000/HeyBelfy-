@@ -542,12 +542,12 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif, .mountain') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
 const PIECES = '.hero .gif:not(.drift), .hero .toy, .hero .nokia, .hero .px-seal';
 const tidy = () => {
-  const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
+  const moved = () => [...document.querySelectorAll(`${PIECES}, .hero .mountain`)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
   for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
 };
 const wander = (piece) => {

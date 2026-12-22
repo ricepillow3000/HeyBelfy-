@@ -417,6 +417,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .stage{grid-area:3 / 2;width:7.5rem;row-gap:0;grid-template-columns:none}
   .win-logo{width:7.25rem}
   .hero .privacy{margin-top:0}
+  .tile>.window-bar,.win-founder>.window-bar,.legal .window-bar{margin-bottom:0}
+  .tile-body,.letter,.legal .window-body{border:0}
+  .tile>.window-bar::after,.win-founder>.window-bar::after,.legal .window-bar::after,.tile-body::after,.letter::after,.legal .window-body::after{display:none}
   .hero .waitlist{grid-template-rows:auto auto minmax(4.25rem,auto)}
   .hero .form-note{order:1;min-height:4.25rem}
   .hero .made-by{order:1;min-height:4.25rem;align-items:center}
@@ -432,12 +435,15 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .try{padding:var(--s2) var(--s3);gap:var(--s2)}
   .tile-cheer .place{margin-bottom:calc(var(--pad) * -1 - 2.75rem)}
 }
-@media (max-width:37.49rem) and (min-height:44rem){
-  .hero{padding-top:4rem}
+@media (max-width:47.99rem) and (max-height:51.99rem){
+  .waitlist:has(.capsule-line:not(:empty)) .made-by{display:none}
 }
 @media (max-width:47.99rem) and (min-height:52rem){
   .hero .form-note{order:0}
   .hero .made-by{order:0;align-items:flex-start}
+}
+@media (max-width:47.99rem) and (min-height:52rem){
+  .hero .capsule-line{position:static;height:auto;min-height:3.75rem;margin-top:var(--s2)}
 }
 @media (min-width:48rem){
   .byline .song{margin-left:auto}

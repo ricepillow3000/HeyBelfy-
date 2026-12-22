@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
-import { declared } from './css.mjs';
+import { declaredAt, declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
 const page = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -42,7 +42,8 @@ test('the notepad windows (four rooms, the notes, the privacy and terms pages) g
   assert.equal(strip.top, '100%', 'right under the title bar');
   assert.ok(px(strip['font-size']) >= 14, '14px at least');
   assert.equal(strip['pointer-events'], 'none');
-  assert.equal(declared(BARS[0])['margin-bottom'], strip.height, 'the bar leaves exactly the strip height free under it');
+  assert.equal(declaredAt(BARS[0], 90)['margin-bottom'], strip.height, 'on a laptop the bar leaves exactly the strip height free under it');
+  assert.deepEqual([declaredAt(BARS[0], 23.4)['margin-bottom'], declaredAt(`${BARS[0]}::after`, 23.4).display, declaredAt(PAGES[0], 23.4).border, declaredAt(`${PAGES[0]}::after`, 23.4).display], ['0', 'none', '0', 'none'], 'a phone skips the menu row and the scroll track, so the page stays short');
   assert.equal(declared('.window-bar::after').content, undefined, 'no strip on the photos');
   assert.equal(declared(`${BARS[0]} .window-name::after`).content, '" - notepad" / ""', 'the title reads "bedroom - notepad" and the name for screen readers stays "bedroom"');
 });
