@@ -7,9 +7,12 @@ import json
 import pathlib
 
 import homes
+import people
 
 FIXTURE = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "replay_home.json"
 FIXTURE_HOME = (2001, 9)
+PEOPLE_FIXTURE = FIXTURE.with_name("replay_people.json")
+PEOPLE_HOME = (2001, 10)
 THIN = 0.01
 WALL_HEIGHT, LOW_WALL = 2.5, 0.45
 
@@ -33,17 +36,25 @@ def shell(home):
 
 def replay(log):
     home = homes.make_home(log["seed"], log["level"])
+    crowd = {"people": log["people"]} if "people" in log else {}
+    home.update(crowd)
     if list(home["size"]) != list(log["size"]):
         raise ValueError(f"the log's house is {log['size']} but homes.py now makes {home['size']}, so fly it again")
     return {"seed": log["seed"], "level": log["level"], "landed": log["landed"], "room": home["size"],
             "boxes": homes.boxes(home).tolist(), "walls": home["walls"], "rooms": home["rooms"], "doors": home["doors"],
             "shell": shell(home), "furniture": home["furniture"], "decor": home["decor"], "nest": home["nest"],
-            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"]))}
+            "path": [step[:3] for step in log["steps"]], "levels": log.get("levels", [0] * len(log["steps"])), **crowd}
 
 
 def fixture():
     home = homes.make_home(*FIXTURE_HOME)
     return replay({"seed": home["seed"], "level": home["level"], "size": home["size"], "landed": False, "steps": [[*home["start"], 0.0, False]]})
+
+
+def people_fixture():
+    home = people.add(homes.make_home(*PEOPLE_HOME), 4)
+    return replay({"seed": home["seed"], "level": home["level"], "size": home["size"], "landed": False, "steps": [[*home["start"], 0.0, False]],
+                   "people": home["people"]})
 
 
 def main():
@@ -54,7 +65,8 @@ def main():
     args = ap.parse_args()
     if args.fixture:
         FIXTURE.write_text(json.dumps(fixture()) + "\n", encoding="utf-8", newline="\n")
-        return print("wrote", FIXTURE)
+        PEOPLE_FIXTURE.write_text(json.dumps(people_fixture()) + "\n", encoding="utf-8", newline="\n")
+        return print("wrote", FIXTURE, PEOPLE_FIXTURE)
     trip = replay(json.loads(pathlib.Path(args.log).read_text()))
     pathlib.Path(args.out).write_text(json.dumps(trip))
 

@@ -25,9 +25,18 @@ const TRAIL_EVERY := 6
 const LEVEL_COLORS: Array[Color] = [Color(0.9, 0.1, 0.1), Color(1.0, 0.55, 0.1), Color(0.55, 0.55, 0.55), Color(0.6, 0.95, 0.55), Color(0.1, 0.75, 0.2)]
 
 var trail_mats: Array[StandardMaterial3D] = []
+const CLOSE := Vector3(0.0, 5.0, 3.0)
+var shot_dir := ""
+var shot_at: Array = []
+var shots: Array = []
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			shot_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--at="):
+			shot_at = Array(arg.trim_prefix("--at=").split(",")).map(func(s): return int(s))
 	var trip: Dictionary = get_parent().replay
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--every="):
@@ -111,6 +120,13 @@ func _physics_process(dt: float) -> void:
 		dot.mesh.material = trail_mats[_strongest_level(i) + 2]
 		dot.position = Vector3(p[0], 0.05, -p[1])
 		add_child(dot)
+	if shot_dir != "":
+		for step in shot_at.duplicate():
+			if step <= i:
+				shot_at.erase(step)
+				set_physics_process(false)
+				await _shoot(i)
+				set_physics_process(true)
 	var advance := float(every) / FRAMES_PER_STEP
 	if follow:
 		var speed: float = trip.speed[i] if trip.has("speed") else 0.0
@@ -137,3 +153,26 @@ func _strongest_level(step: int) -> int:
 		if absi(lv) > absi(best) or (absi(lv) == absi(best) and lv < best):
 			best = lv
 	return best
+
+
+func _shoot(step: int) -> void:
+	var cam: Camera3D = get_parent().camera
+	var wide := cam.transform
+	await _save(step, "wide")
+	var her: Vector3 = get_parent().belfy.position
+	cam.look_at_from_position(her + CLOSE, her)
+	await _save(step, "close")
+	cam.transform = wide
+
+
+func _save(step: int, view: String) -> void:
+	for i in 3:
+		await get_tree().process_frame
+	var file := shot_dir.path_join("step%05d_%s.png" % [step, view])
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	var tex := get_viewport().get_texture()
+	var image := tex.get_image() if tex else null
+	var ok := image != null and image.save_png(file) == OK
+	var cam: Camera3D = get_parent().camera
+	shots.append({"file": file, "ok": ok, "step": step, "her": get_parent().belfy.pos, "eye": cam.global_position, "at": cam.global_position - cam.global_basis.z * cam.global_position.distance_to(get_parent().belfy.position)})
+	print(("saved " if ok else "FAIL could not save ") + file)
