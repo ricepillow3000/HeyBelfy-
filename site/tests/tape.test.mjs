@@ -107,3 +107,10 @@ test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows it
   }
   assert.equal(existsSync(new URL('../img/dots.svg', import.meta.url)), false, 'the dot grid picture is deleted');
 });
+
+test('John 2026-12-22, "similar color scheme of the color palette": the desk is mixed only from Belfy\'s own blues, never an outside teal, and ink stays readable on it', async () => {
+  const desk = css.match(/--desk:([^;}]+)/)[1];
+  assert.match(desk, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|white)\)\)$/, `--desk is ${desk}, not a mix of the logo blues`);
+  const { ratio, resolve } = await import('./colour.mjs');
+  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--desk)')) >= 4.5, 'ink on the desk holds 4.5 to 1');
+});
