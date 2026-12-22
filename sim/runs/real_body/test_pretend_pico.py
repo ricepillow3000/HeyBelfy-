@@ -25,12 +25,15 @@ from test_belfy_pico import (
     WRAPPED,
 )
 
+import pretend_pico
 from pretend_pico import Pico, World, serve, settings
-from real_body import RealBodyEnv
+from real_body import BODY, BODY_R, RealBodyEnv
 
 pytest_plugins = ["test_belfy_pico"]
 CALM = {**settings(), "front_present": True, "left_present": True, "sensor_noise_m": 0.0, "sensor_dropout": 0.0,
         "sensor_broken_rate": 0.0, "sensor_wobble_deg": 0.0, "wifi_delay_ms": 0.0, "wifi_loss_rate": 0.0, "draft_m_s": 0.0}
+NOSE = 2 - BODY["body_offsets_m"][0]
+AHEAD = round((NOSE - BODY_R) * 1000)
 STARTS = ("hold forward", "say wander")
 FIRMWARE_SCRIPTS = [
     "hold forward run 3000 status",
@@ -194,8 +197,8 @@ def test_she_sees_the_room_through_her_two_sensors_only(bench):
     b = bench(place=((2.0, 2.0), 0.0))
     b.run(100)
     look = b.status()
-    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (1650, round((2 * np.sqrt(2) - 0.35) * 1000), [1, 1])
-    b = bench(place=((0.5, 2.0), 0.0))
+    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE * np.sqrt(2) - BODY_R) * 1000), [1, 1])
+    b = bench(place=((1.2, 1.2), np.pi / 4))
     b.run(100)
     assert b.status()["forward_mm"] == 9999
 
@@ -204,7 +207,7 @@ def test_an_unfitted_left_sensor_reports_like_the_firmware(bench):
     b = bench(mess={**CALM, "left_present": False}, place=((2.0, 2.0), 0.0))
     b.run(100)
     look = b.status()
-    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (1650, 9999, [1, 0])
+    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, 9999, [1, 0])
 
 
 def test_some_broken_readings_count_as_a_wall(bench):
@@ -240,11 +243,11 @@ def readings(b, n=60):
 
 
 def test_noise_and_wobble_shake_her_readings(bench):
-    assert set(readings(bench(place=((2.0, 2.0), 0.0)))) == {1650}
+    assert set(readings(bench(place=((2.0, 2.0), 0.0)))) == {AHEAD}
     noisy = readings(bench(mess={**CALM, "sensor_noise_m": 0.02}, place=((2.0, 2.0), 0.0)))
-    assert 10 < statistics.stdev(noisy) < 30 and abs(statistics.mean(noisy) - 1650) < 10
+    assert 10 < statistics.stdev(noisy) < 30 and abs(statistics.mean(noisy) - AHEAD) < 10
     wobbly = readings(bench(mess={**CALM, "sensor_wobble_deg": 10.0}, place=((2.0, 2.0), 0.0)))
-    assert len(set(wobbly)) > 5 and min(wobbly) >= 1650
+    assert len(set(wobbly)) > 5 and min(wobbly) >= AHEAD
 
 
 @pytest.mark.parametrize("draft, moved", [(0.0, False), (0.05, True)])
@@ -283,3 +286,14 @@ def test_a_lost_request_never_gets_an_answer(bench):
     b = bench(mess={**CALM, "wifi_loss_rate": 1.0}, rng=np.random.default_rng(1))
     with pytest.raises(OSError):
         b.get("/cmd?go=forward", timeout=0.3)
+
+
+def test_another_body_file_flies_that_body(tmp_path, monkeypatch):
+    values = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    values["balloon_diameter_in"]["value"] = 36
+    path, flown = tmp_path / "body.json", []
+    path.write_text(json.dumps(values), encoding="utf-8")
+    monkeypatch.setattr(pretend_pico, "World", lambda env, *rest: flown.append(env) or World(env, *rest))
+    monkeypatch.setattr(sys, "argv", ["pretend_pico.py", "--port", "0", "--seconds", "0.05", "--body", str(path)])
+    pretend_pico.main()
+    assert flown[0].radius == pytest.approx(36 * 0.0254 / 2 / 1.3110)

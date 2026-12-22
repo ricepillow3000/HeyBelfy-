@@ -28,7 +28,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 from lidar import lidar
 
 import body
-from real_body import BODY_R, GENTLE, MAX_M, RealBodyEnv, pool
+from real_body import GENTLE, MAX_M, RealBodyEnv, pool
 
 INO = (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8")
 TUNING = {name: float(value) for name, value in re.findall(r"const (?:int|float|uint32_t) (\w+) = (-?[\d.]+)f?;", INO)}
@@ -72,9 +72,9 @@ class World:
             return 0, HARDWARE
         if rng.random() < mess["sensor_dropout"]:
             return 0, SIGNAL
-        reach = MAX_M + BODY_R
+        reach = MAX_M + env.radius
         heading = env.heading + rng.normal(0.0, np.radians(mess["sensor_wobble_deg"]))
-        skin = lidar(env.pos, heading, env.room, env.boxes, 8, reach)[i] * reach - BODY_R
+        skin = lidar(env._balloons(env.pos, env.heading)[0], heading, env.room, env.boxes, 8, reach)[i] * reach - env.radius
         mm = round((skin + rng.normal(0.0, mess["sensor_noise_m"])) * 1000)
         if mm > mess["sensor_max_m"] * 1000:
             return mm, OUT_OF_BOUNDS
@@ -230,7 +230,7 @@ def main():
     parser.add_argument("--seconds", type=float, default=0, help="stop by itself after this long, 0 runs until Ctrl+C")
     args = parser.parse_args()
     mess, rng = settings(args.body), np.random.default_rng(args.house)
-    env = RealBodyEnv(homes=pool([args.house], [args.level]), air=mess["draft_m_s"])
+    env = RealBodyEnv(homes=pool([args.house], [args.level]), air=mess["draft_m_s"], body_path=args.body)
     env.reset(seed=args.house)
     start = time.monotonic()
     pico = Pico(lambda: int((time.monotonic() - start) * 1000), World(env, mess, rng), rng, (mess["front_present"], mess["left_present"]))
