@@ -76,6 +76,15 @@ def test_each_walker_reaches_every_stop_of_its_loop_through_the_doorways():
                 assert np.hypot(spots[:, j, 0] - x, spots[:, j, 1] - y).min() < 1e-9, f"{key} walker {j} gets to its stop at {x}, {y}"
 
 
+def test_a_room_walkers_cannot_reach_is_left_out_instead_of_crashing():
+    for key, cut_off, count in (((2051, 9), 0, 2), ((2011, 10), 11, 4)):
+        home = homes.make_home(*key)
+        made = people.walkers(home, 4)["people"]
+        assert len(made) == count and all(p["room"] != cut_off for p in made)
+        room = home["rooms"][cut_off]
+        assert not any(room[0] <= x <= room[2] and room[1] <= y <= room[3] for p in made for x, y in p["route"])
+
+
 def test_stops_keep_clear_of_her_start_and_nest():
     for key, home in WALK.items():
         for p in home["people"]:

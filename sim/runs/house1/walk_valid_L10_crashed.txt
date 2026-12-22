@@ -1,0 +1,24 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 LIDAR_NOISE=0.0 LIDAR_DROP=0.0 SIGHT_RANGE=2.0 TIME=1 LEAD=0 GAPS= TOL=0.5 PEOPLE=0 WALKERS=4 TRIPS=walk_trips/L10 LEVELS=10 SEEDS=VALID houses=200 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip
+trip seed=2000 end=clock steps=2870/2870 hard=0 left=10.12m people=4 touch=0 person_hard=0
+trip seed=2001 end=clock steps=3159/3159 hard=0 left=10.40m people=4 touch=1 person_hard=0
+trip seed=2002 end=clock steps=2762/2762 hard=0 left=7.75m people=4 touch=7 person_hard=0
+trip seed=2003 end=clock steps=1958/1958 hard=0 left=3.42m people=4 touch=9 person_hard=0
+trip seed=2004 end=clock steps=2897/2897 hard=0 left=9.65m people=4 touch=0 person_hard=0
+trip seed=2005 end=landed steps=1959/2027 hard=0 left=0.23m people=4 touch=5 person_hard=0
+trip seed=2006 end=stuck steps=3099/3099 hard=0 left=20.79m people=4 touch=3042 person_hard=0
+trip seed=2007 end=clock steps=2762/2762 hard=0 left=8.95m people=4 touch=14 person_hard=0
+trip seed=2008 end=clock steps=2809/2809 hard=0 left=4.64m people=4 touch=0 person_hard=0
+trip seed=2009 end=landed steps=1953/1978 hard=0 left=0.21m people=4 touch=11 person_hard=0
+trip seed=2010 end=clock steps=2370/2370 hard=0 left=11.24m people=4 touch=1 person_hard=0
+Traceback (most recent call last):
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\split.py", line 206, in <module>
+    home = house(s, level)
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\split.py", line 116, in house
+    return people.walkers(home, WALKERS) if WALKERS else people.add(home, PEOPLE)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\..\..\python\people.py", line 209, in walkers
+    route += _way(spots[a], fields[b], xs, ys, blocks)[:-1]
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\..\..\python\people.py", line 177, in _way
+    raise ValueError("a walker cannot get from one stop to the next")
+ValueError: a walker cannot get from one stop to the next

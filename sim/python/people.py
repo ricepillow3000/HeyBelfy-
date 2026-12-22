@@ -196,15 +196,15 @@ def walkers(home, n):
     blocks = _blocks(home)
     left = _room_left(xs[:, None], ys[None, :], blocks)
     spots = {k: s for k in _order(home) if (s := _stop(home, home["rooms"][k], left, xs, ys)) is not None}
+    fields = {k: _steps_to(left > APART, s) for k, s in spots.items()}
+    spots = {k: spots[k] for k in max(([a for a in spots if fields[b][spots[a]] >= 0] for b in spots), key=len, default=[])}
     if len(spots) < 2:
-        raise ValueError(f"house {home['seed']} has {len(spots)} room to stop in, walkers need 2")
-    fields, made = {}, []
+        return home
+    made = []
     for k in list(spots)[:n]:
         loop = [k, *rng.permutation([m for m in spots if m != k])[:LOOP - 1].tolist()]
         route, stops = [], []
         for a, b in zip(loop, loop[1:] + loop[:1]):
-            if b not in fields:
-                fields[b] = _steps_to(left > APART, spots[b])
             stops.append(len(route))
             route += _way(spots[a], fields[b], xs, ys, blocks)[:-1]
         speed, waits = rng.uniform(*SPEED), rng.uniform(*WAIT, size=len(loop))
