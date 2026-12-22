@@ -8,7 +8,7 @@ This is the biggest risk. A 36" foil balloon may not lift 85 to 95 g.
 
 - Helium lifts about 1.04 g per liter. A foil balloon's own skin weighs about 30 to 40 g per square meter.
 - A **36" round** foil balloon holds about 100 to 120 liters. After its skin, that is roughly **70 to 95 g** of lift.
-- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than our 40 to 54 g of parts.
+- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than our 40 to 55 g of parts.
 - One real report: a 36" foil balloon carried a 60 g camera, "but only weakly" ([Public Lab](https://publiclab.org/n/14515)).
 
 These are estimates, not facts. So measure it:
@@ -37,9 +37,12 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 | 11 | Kapton / packing tape | | | 2-4 | |
 | 12 | Clay trim | | | 1-2 | |
 | 13 | Piezo buzzer | 1 | 0.5-1 | 0.5-1 | |
-| | **Total** | | | **about 40 to 54 g** | |
+| 14 | Optional: Pololu LSM6DSO turn sensor (no header pins) | 1 | 0.6 | 0.6 | |
+| | **Total** | | | **about 40 to 55 g** (up to 54 g without the turn sensor) | |
 
-Compare the total to your measured lift. You want the full rig to sink slowly, 1 to 2 g heavy, so leave room for trim clay.
+Compare the total to your measured lift. You want her to hover, or sink very slowly: at most about 0.1 g heavy. Her flaps only push forward, so they can't hold her up. By my estimate, 1 to 2 g heavy puts her on the floor in about 6 to 10 seconds, and 0.1 g heavy takes about 30.
+
+Leave 1 to 2 g of room for clay, then add it in tiny crumbs. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
 
 ## Parts checklist
 

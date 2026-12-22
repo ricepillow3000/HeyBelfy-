@@ -10,7 +10,7 @@ Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the pro
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
              the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from her center.
 
-Body, from sim/runs/physics/physics_facts.md (PR 186, all estimates): push THRUST x power along her heading, drag
+Every body number lives in body.json (HB-380). Body, from sim/runs/physics/physics_facts.md (PR 186, all estimates): push THRUST x power along her heading, drag
 DRAG x speed^2, turning that winds up to SPIN_TOP rad/s over SPIN_UP s, radius 0.35 m (flaps left out).
 Training draws each trip's body from RANGES. Judging uses NOMINAL.
 Room air (PR 189's idea): a draft of up to AIR_M m/s whose direction wanders slowly, and drag works on her speed through the air.
@@ -28,6 +28,7 @@ import pathlib
 from typing import NamedTuple
 
 import belfy_env as E
+import body
 import homes
 import numpy as np
 from gymnasium import spaces
@@ -37,9 +38,10 @@ MOVES = ("idle", "forward", "back", "left", "right")
 SLOTS = ("front", "left", "front_change", "left_change", *(f"did_{m}" for m in MOVES), "bump")
 STACK = 4
 MAX_M = 4.0
-MEDIUM_M = 3.0
-NOISE_M = 0.02
-DROPOUT = 0.05
+BODY = body.load()
+MEDIUM_M = BODY["sensor_max_m"]
+NOISE_M = BODY["sensor_noise_m"]
+DROPOUT = BODY["sensor_dropout"]
 BUMP_M = 0.05
 CHANGE_M = 0.1
 SEE_M = 1.0
@@ -47,14 +49,14 @@ DT = E.DT
 SUBSTEPS = 3
 TICK = SUBSTEPS * DT
 TRIP_S = 180
-AIR_M = 0.05
+AIR_M = BODY["draft_m_s"]
 HIT_COST = 10.0
 FLAP_COST = 0.002
 SPEED_COST = 1.0
-BODY_R = 0.35
+BODY_R = BODY["trained_radius_m"]
 GENTLE = 0.06
-POWER = 0.6
-STOP_M, SLOW_M, ESCAPE_S, RAMP = 0.45, 0.9, 1.2, 1.5
+POWER = BODY["default_power"]
+STOP_M, SLOW_M, ESCAPE_S, RAMP = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000, BODY["escape_ms"] / 1000, BODY["ramp_per_s"]
 COMMANDS = {E.IDLE: None, E.FORWARD: (POWER, 0.0), E.BACK: (-POWER, 0.0), E.LEFT: (0.0, -POWER), E.RIGHT: (0.0, POWER)}
 
 
@@ -65,8 +67,8 @@ class Physics(NamedTuple):
     spin_up: float
 
 
-NOMINAL = Physics(0.005, 0.29, 0.5, 10.0)
-RANGES = Physics((0.002, 0.016), (0.19, 0.34), (0.2, 1.0), (7.0, 16.0))
+NOMINAL = Physics(BODY["thrust_m_s2"], BODY["drag_per_m"], BODY["turn_rate_rad_s"], BODY["spin_up_s"])
+RANGES = Physics(*(tuple(BODY[k]) for k in ("thrust_range_m_s2", "drag_range_per_m", "turn_rate_range_rad_s", "spin_up_range_s")))
 
 
 def pool(seeds, levels):
@@ -92,9 +94,9 @@ class Firmware:
                 self.escape = ESCAPE_S
                 self.escape_turn = 1.0 if left < front else float(rng.choice((-1.0, 1.0)))
             if self.escape > 0:
-                fwd, turn = -POWER, 0.5 * self.escape_turn
+                fwd, turn = -BODY["escape_power"], BODY["escape_turn"] * self.escape_turn
             elif fwd > 0 and near < SLOW_M:
-                fwd, turn = fwd * 0.3, turn + 0.4
+                fwd, turn = fwd * BODY["slow_share"], turn + BODY["slow_turn"]
             turn = np.clip(turn, -1, 1)
             want = np.clip([fwd + turn, fwd - turn], -1, 1)
         self.escape -= DT

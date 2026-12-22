@@ -280,9 +280,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .legal li{margin-bottom:var(--s2)}
 .legal .window-body>.button{margin-top:var(--s4)}
 .legal a,.legal code{overflow-wrap:anywhere}
-.vcr{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;mix-blend-mode:multiply;background:url(img/vignette.svg) 0 0/100% 100%,url(img/grain.svg) 0 0/200px 200px,url(img/warm.svg) 0 0/100% 100%}
+.film{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;mix-blend-mode:multiply;background:url(img/vignette.svg) 0 0/100% 100%,url(img/grain.svg) 0 0/200px 200px,url(img/warm.svg) 0 0/100% 100%}
 .fx{position:absolute;width:0;height:0}
-.vcr::after{content:"";position:absolute;left:0;right:0;top:0;height:8vh;translate:0 -10vh;background:url(img/track.svg) 0 0/100% 100%}
+.film::after{content:"";position:absolute;left:0;right:0;top:0;height:8vh;translate:0 -10vh;background:url(img/track.svg) 0 0/100% 100%}
 
 .taskbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:stretch;gap:4px;height:var(--bar);padding:2px max(4px,10vw) calc(var(--bar) - 3rem + 2px);color:var(--white);background:linear-gradient(var(--edge) 50%,var(--indigo) 50%);box-shadow:inset 0 1px var(--peri),inset 0 2px var(--peri)}
 .taskbar .bevel{--px:.9rem}
@@ -325,7 +325,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes hush{94%,100%{visibility:hidden}}
 @keyframes bubble-pop{from{scale:0;opacity:0}60%{scale:1.15}}
 @media (prefers-reduced-motion:no-preference){
-  .vcr::after{animation:track 2.6s ease-in .8s both}
+  .film::after{animation:track 2.6s ease-in .8s both}
   .stage{animation:enter .45s ease-out .25s backwards}
   .glossy{transition:transform .12s,opacity .15s}
   .glossy:active{transform:scale(.97)}

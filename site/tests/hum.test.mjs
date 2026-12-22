@@ -14,10 +14,12 @@ const settle = () => new Promise((r) => setImmediate(r));
 const hums = (ctx) => ctx.nodes.filter((n) => n instanceof Osc && n.starts.length && !n.stops.length);
 const level = (o) => o.out[0].out[0].gain.calls.find((c) => c[0] === 'lin')?.[1];
 
-test('John 2026-12-22: once sound wakes up, a quiet fluorescent hum fills the room, two low tones a hair apart so it slowly breathes', async () => {
+test('John 2026-12-22: once the speaker is switched on, a quiet fluorescent hum fills the room, two low tones a hair apart so it slowly breathes', async () => {
   const r = rig();
   r.engine.unlock();
   await settle();
+  r.engine.toggle();
+  r.engine.toggle();
   r.engine.unlock();
   await settle();
   const on = hums(r.ctx());
@@ -31,6 +33,29 @@ test('John 2026-12-22: once sound wakes up, a quiet fluorescent hum fills the ro
     assert.ok(peak > 0 && peak <= 0.08, `barely there, ${peak}`);
     assert.ok(o.out[0].out[0] instanceof Gain && o.out[0].out[0].out[0] === r.ctx().nodes.find((n) => n instanceof Gain), 'goes through the master, so mute silences it');
   }
+});
+
+test('a press anywhere never starts the hum: only switching the speaker on does, and switching it off stops it', async () => {
+  const r = rig();
+  r.engine.unlock();
+  await settle();
+  r.engine.unlock();
+  assert.equal(hums(r.ctx()).length, 0, 'silent until asked');
+  r.engine.toggle();
+  r.engine.toggle();
+  assert.equal(hums(r.ctx()).length, 2);
+  r.engine.toggle();
+  assert.equal(hums(r.ctx()).length, 0, 'off stops it');
+});
+
+test('switching on before the sound has woken up still starts the hum once it wakes', async () => {
+  const r = rig('off');
+  r.engine.unlock();
+  r.ctx().state = 'suspended';
+  r.engine.toggle();
+  r.engine.unlock();
+  await settle();
+  assert.equal(hums(r.ctx()).length, 2);
 });
 
 test('a saved mute means no hum at all, and turning sound on starts it', async () => {

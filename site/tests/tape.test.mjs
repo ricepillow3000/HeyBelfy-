@@ -12,8 +12,8 @@ test('John 2026-12-22: the old CRT pillow is gone, and a faint vintage tape feel
   assert.doesNotMatch(css, /\.crt\b|pillow-(wide|tall)/);
   for (const f of ['pillow-wide', 'pillow-tall']) assert.equal(existsSync(new URL(`../img/${f}.svg`, import.meta.url)), false, `${f} is deleted`);
   const tail = html.slice(html.lastIndexOf('</nav>'));
-  assert.match(tail, /<\/nav>\n<div class="vcr" aria-hidden="true"><\/div>\n<svg class="fx" aria-hidden="true" focusable="false">.*<\/svg>\n<\/body>/);
-  const tape = declared('.vcr');
+  assert.match(tail, /<\/nav>\n<div class="film" aria-hidden="true"><\/div>\n<svg class="fx" aria-hidden="true" focusable="false">.*<\/svg>\n<\/body>/);
+  const tape = declared('.film');
   assert.equal(tape.position, 'fixed');
   assert.equal(tape.inset, '0');
   assert.equal(tape['pointer-events'], 'none', 'never takes a tap');
@@ -21,7 +21,7 @@ test('John 2026-12-22: the old CRT pillow is gone, and a faint vintage tape feel
 });
 
 test('the tape is fine grain and a soft vignette, both pictures, faint enough that every word keeps 4.5 to 1', () => {
-  assert.match(declared('.vcr').background, /url\(img\/grain\.svg\)/);
+  assert.match(declared('.film').background, /url\(img\/grain\.svg\)/);
   const grain = picture('grain');
   assert.match(grain, /<feTurbulence /, 'real film grain, not a pattern');
   assert.doesNotMatch(grain, /<(script|animate|set)|feDisplacementMap/);
@@ -35,11 +35,11 @@ test('the tape is fine grain and a soft vignette, both pictures, faint enough th
 });
 
 test('one tracking band rolls down the screen once when the page opens, only for people who are fine with motion, and nothing loops', () => {
-  const band = rulesIn(css).filter((r) => r.sels.includes('.vcr::after'));
+  const band = rulesIn(css).filter((r) => r.sels.includes('.film::after'));
   assert.ok(band.length, 'the band is the after layer of the tape');
   const motion = css.slice(css.indexOf('@media (prefers-reduced-motion:no-preference){'));
-  assert.match(motion, /\.vcr::after\{animation:track [\d.]+s [\w-]+ [\d.]+s (both|backwards|forwards)\}/, 'rolls once, after a short wait');
-  assert.doesNotMatch(css, /\.vcr[^{]*\{[^}]*infinite/, 'the tape never loops');
+  assert.match(motion, /\.film::after\{animation:track [\d.]+s [\w-]+ [\d.]+s (both|backwards|forwards)\}/, 'rolls once, after a short wait');
+  assert.doesNotMatch(css, /\.film[^{]*\{[^}]*infinite/, 'the tape never loops');
 });
 
 
@@ -66,7 +66,7 @@ test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colou
   assert.ok(Number(picture('grain').match(/baseFrequency="([\d.]+)"/)[1]) <= 0.7, 'bigger grain specks show more without dimming the words');
   const edge = Number(picture('vignette').match(/stop-opacity="([\d.]+)"\/><\/radialGradient>/)[1]);
   assert.ok(edge >= 0.24, `corners darken, ${edge}`);
-  assert.match(declared('.vcr').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
+  assert.match(declared('.film').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
   assert.match(picture('warm'), /<rect [^>]*fill="#[0-9A-F]{6}" opacity="0?\.[1-3]\d*"/i, 'the wash stays faint');
   const fringe = /url\(#vhs\)/;
   assert.match(html, /<filter id="vhs"[^>]*>.*<feOffset dx="1\.5"/, 'red slides right like old tape');
