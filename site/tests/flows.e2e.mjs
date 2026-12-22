@@ -867,7 +867,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
   check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3010), `${g.page}px`);
   const glass = await page.evaluate(() => {
-    const e = document.querySelector('body > .tape');
+    const e = document.querySelector('body > .film');
     const c = getComputedStyle(e);
     const r = e.getBoundingClientRect();
     return { position: c.position, pointer: c.pointerEvents, covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, above: +c.zIndex > +getComputedStyle(document.querySelector('.hero')).zIndex || getComputedStyle(document.querySelector('.hero')).zIndex === 'auto' && +c.zIndex > 0 };
@@ -1228,12 +1228,12 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       const shot = async () => decodePng(await page.screenshot());
       const [x0, y0, x1, y1] = [w * 0.25, h * 0.25, w * 0.75, h * 0.75].map(Math.round);
       const withGlass = average(await shot(), [x0, y0, x1, y1]);
-      await page.addStyleTag({ content: 'body>.tape{display:none!important}' });
+      await page.addStyleTag({ content: 'body>.film{display:none!important}' });
       const without = average(await shot(), [x0, y0, x1, y1]);
       middle = Math.abs(withGlass - without) / without;
       await page.evaluate(() => document.head.lastChild.remove());
     }
-    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.tape){visibility:hidden!important}` });
+    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.film){visibility:hidden!important}` });
     await onlyGlass('#808080');
     const glass = decodePng(await page.screenshot());
     if (middle !== null) {
@@ -1443,7 +1443,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     return out;
   });
   check(`${tag} never put a 3D tilt on a window, card, button or sticker`, flat.length === 0, flat.join());
-  const decor = await page.evaluate(() => { const c = document.querySelector('body > .tape'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
+  const decor = await page.evaluate(() => { const c = document.querySelector('body > .film'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
   check(`${tag} glass stays out of taps and out of screen readers, with no text`, JSON.stringify(decor) === JSON.stringify(['none', 'true', true]), JSON.stringify(decor));
   await context.close();
 }

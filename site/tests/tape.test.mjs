@@ -125,3 +125,9 @@ test('the photo stickers are never pinned by the full-screen tape: no fixed full
     }
   }
 });
+
+test('on a tall phone the hero keeps its top room, so tapping the Nokia never makes the page jump', () => {
+  const block = css.match(/@media \(max-width:37\.49rem\) and \(min-height:44rem\)\{([\s\S]*?)\n\}/);
+  assert.ok(block, 'the tall phone block is there');
+  assert.match(block[1], /\.hero\{padding-top:4rem\}/);
+});

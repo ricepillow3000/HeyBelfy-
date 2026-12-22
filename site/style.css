@@ -432,6 +432,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .try{padding:var(--s2) var(--s3);gap:var(--s2)}
   .tile-cheer .place{margin-bottom:calc(var(--pad) * -1 - 2.75rem)}
 }
+@media (max-width:37.49rem) and (min-height:44rem){
+  .hero{padding-top:4rem}
+}
 @media (max-width:47.99rem) and (min-height:52rem){
   .hero .form-note{order:0}
   .hero .made-by{order:0;align-items:flex-start}
