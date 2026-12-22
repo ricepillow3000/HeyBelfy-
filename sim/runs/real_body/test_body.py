@@ -110,7 +110,27 @@ def test_the_layout_says_where_her_balloons_sit(tmp_path):
     assert spots[1, "side_by_side"] == [0.0]
     assert spots[2, "side_by_side"] == pytest.approx([0.271, -0.271], abs=0.001)
     assert spots[2, "stacked"] == [0.0]
-    assert body.status("body_offsets_m") == body.status("balloon_layout")
+
+
+@pytest.mark.parametrize("count", [0, -1, 2.5, "2"])
+def test_a_body_file_with_a_bad_balloon_count_fails_at_load_and_names_it(tmp_path, count):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw["balloon_count"]["value"] = count
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="balloon_count"):
+        body.load(path)
+
+
+def test_where_her_balloons_sit_is_only_as_sure_as_everything_it_comes_from(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    path = tmp_path / "body.json"
+    for key in ("balloon_layout", "balloon_count", "balloon_diameter_in"):
+        assert body.status("body_offsets_m", path if path.exists() else None) == "GUESS", key
+        raw[key]["status"] = "MEASURED"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+    assert body.status("body_offsets_m", path) == "MEASURED"
+    assert body.status("body_radius_m", path) == "MEASURED"
 
 
 def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():

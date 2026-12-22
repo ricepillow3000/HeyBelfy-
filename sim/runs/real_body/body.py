@@ -5,14 +5,15 @@ load() gives plain key -> value, plus two worked-out numbers:
       radius = flat radius / 1.3110 (sim/runs/physics/physics_facts.md math 1).
   body_offsets_m, where each balloon's middle sits along her heading from her middle, front first: side_by_side lines
       balloon_count balloons up edge to edge, one ahead of the next; stacked puts them on top of each other in one spot.
-A file without a value for every key in the body.json next to this file fails at load, naming the missing keys.
-status(key) says GUESS or MEASURED. A worked-out number is as sure as the entry it comes from.
+A file without a value for every key in the body.json next to this file fails at load, naming the missing keys, and so
+does a balloon_count that isn't a whole number 1 or more, or a balloon_layout that isn't side_by_side or stacked.
+status(key) says GUESS or MEASURED. A worked-out number is MEASURED only when every entry it comes from is.
 """
 import json
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-DERIVED = {"body_radius_m": "balloon_diameter_in", "body_offsets_m": "balloon_layout"}
+DERIVED = {"body_radius_m": ("balloon_diameter_in",), "body_offsets_m": ("balloon_diameter_in", "balloon_count", "balloon_layout")}
 LAYOUTS = ("side_by_side", "stacked")
 
 
@@ -30,6 +31,8 @@ def load(path=None):
     if missing:
         raise ValueError(f"{path} has no value for {', '.join(missing)}")
     values = {key: entry["value"] for key, entry in raw.items()}
+    if type(values["balloon_count"]) is not int or values["balloon_count"] < 1:
+        raise ValueError(f"{path} has balloon_count {values['balloon_count']!r}, not a whole number 1 or more")
     if values["balloon_layout"] not in LAYOUTS:
         raise ValueError(f"{path} has balloon_layout {values['balloon_layout']!r}, not one of {', '.join(LAYOUTS)}")
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
@@ -38,4 +41,5 @@ def load(path=None):
 
 
 def status(key, path=None):
-    return _raw(path)[DERIVED.get(key, key)]["status"]
+    raw = _raw(path)
+    return "MEASURED" if all(raw[k]["status"] == "MEASURED" for k in DERIVED.get(key, (key,))) else "GUESS"
