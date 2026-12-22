@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 
@@ -33,6 +34,49 @@ def place(env, pos, heading=0.0, vel=(0.0, 0.0), room=(4.0, 4.0)):
 
 def newest(obs):
     return obs[-LOOK:]
+
+
+def body_copy(tmp_path, **values):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    for key, value in values.items():
+        raw[key]["value"] = value
+    path = tmp_path / f"body_{len(list(tmp_path.iterdir()))}.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
+
+
+def wall_reading_m(env):
+    env.reset(seed=10_040)
+    looks = []
+    for _ in range(200):
+        place(env, (2.0, 2.0))
+        looks.append(newest(env.step(E.IDLE)[0])[0])
+    return float(np.median(looks)) * 4
+
+
+def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
+    assert wall_reading_m(RealBodyEnv()) == pytest.approx(2 - 0.271, abs=0.01)
+    assert wall_reading_m(RealBodyEnv(body_path=body_copy(tmp_path, balloon_diameter_in=36))) == pytest.approx(2 - 0.349, abs=0.01)
+
+
+def test_a_body_copy_with_more_thrust_flies_her_faster(tmp_path):
+    def speed(env):
+        env.reset(seed=10_041)
+        place(env, (2.0, 15.0), room=(30.0, 30.0))
+        for _ in range(30):
+            env.step(E.FORWARD)
+        return np.linalg.norm(env.vel)
+
+    assert speed(RealBodyEnv(body_path=body_copy(tmp_path, thrust_m_s2=4 * NOMINAL.thrust))) > 1.5 * speed(RealBodyEnv())
+
+
+def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    del raw["drag_per_m"]
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(KeyError, match="drag_per_m"):
+        RealBodyEnv(body_path=path)
 
 
 def test_she_senses_two_noisy_distances_and_nothing_else():
@@ -122,9 +166,13 @@ def test_she_speeds_up_slowly_like_the_real_balloon():
     env = RealBodyEnv()
     env.reset(seed=10_007)
     place(env, (2.0, 15.0), room=(30.0, 30.0))
-    for _ in range(200):
+    top = np.sqrt(env.body["default_power"] * NOMINAL.thrust / NOMINAL.drag)
+    speeds = []
+    for _ in range(400):
         env.step(E.FORWARD)
-    assert 0.08 < np.linalg.norm(env.vel) < 0.11
+        speeds.append(np.linalg.norm(env.vel))
+    assert speeds[9] < top / 3
+    assert speeds[-1] == pytest.approx(top, rel=0.05)
 
 
 def test_a_draft_pushes_her_even_while_she_coasts():

@@ -58,3 +58,33 @@ def test_changing_the_balloon_size_changes_her_radius(tmp_path):
     assert radii[36] == pytest.approx(0.349, abs=0.001)
     assert radii[28] == pytest.approx(0.271, abs=0.001)
     assert body.status("body_radius_m") == body.status("balloon_diameter_in")
+
+
+def test_a_body_file_missing_a_key_fails_at_load_and_names_it(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    del raw["thrust_m_s2"]
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(KeyError, match="thrust_m_s2"):
+        body.load(path)
+
+
+def test_her_size_based_guesses_are_the_balloon_math_for_her_size():
+    import balloon
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    worked = balloon.numbers(raw["balloon_diameter_in"]["value"])
+    assert len(worked) == 13
+    for key, value in worked.items():
+        if raw[key]["status"] == "GUESS":
+            assert raw[key]["value"] == value, key
+
+
+def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():
+    import balloon
+    worked = balloon.numbers(36)
+    facts = {"moving_mass_kg": 0.189, "thrust_m_s2": 0.0053, "thrust_range_m_s2": [0.002, 0.016], "drag_per_m": 0.29,
+             "drag_range_per_m": [0.19, 0.34], "top_speed_m_s": 0.136, "top_speed_range_m_s": [0.075, 0.29],
+             "turn_rate_rad_s": 0.48, "turn_rate_range_rad_s": [0.22, 1.03], "spin_up_s": 11, "spin_up_range_s": [7, 16]}
+    for key, value in facts.items():
+        assert worked[key] == pytest.approx(value, rel=0.06), key
+    assert 70 <= worked["lift_g"] <= 95
