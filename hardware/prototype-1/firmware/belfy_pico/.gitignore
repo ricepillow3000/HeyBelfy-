@@ -1,1 +1,7 @@
 secrets.h
+# Built programs have the Wi-Fi password inside, so they stay off GitHub.
+*.uf2
+*.elf
+*.bin
+*.map
+build/
