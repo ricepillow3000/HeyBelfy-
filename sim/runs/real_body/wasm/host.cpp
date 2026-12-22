@@ -56,6 +56,12 @@ int main() {
     std::vector<std::string> f = fields(line);
     if (f[0] == "unplug") { tof[std::atoi(f[1].c_str())].plugged = false; continue; }
     if (f[0] == "battery") { batteryVolts = std::strtof(f[1].c_str(), nullptr); continue; }
+    if (f[0] == "range") {
+      VL53L1X &eye = tof[std::atoi(f[1].c_str())];
+      eye.ranging_data.range_mm = (uint16_t)std::atoi(f[2].c_str());
+      eye.ranging_data.range_status = (VL53L1X::RangeStatus)std::atoi(f[3].c_str());
+      continue;
+    }
     if (!awake) { setup(); awake = true; }
     if (f[0] == "until") {
       uint32_t ms = std::strtoul(f[1].c_str(), nullptr, 10);

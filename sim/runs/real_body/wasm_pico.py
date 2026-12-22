@@ -3,8 +3,9 @@
 It is the closest thing to her real board that runs here. The .ino is copied untouched next to the firmware tests'
 pretend parts (hardware/prototype-1/firmware/tests/pretend), with wasm/host.cpp and wasm/WebServer.h on top, so her own
 code answers every request with its own words, codes and timers. Its world is the pretend parts': sensors that are
-plugged in read 3 m, Wi-Fi never drops, and there is no radio delay. Sensors body.json says aren't fitted are unplugged,
-and her battery pin reads body.json's battery_v.
+plugged in read 3 m, Wi-Fi never drops, and there is no radio delay. With --room her sensors read twin_room.py's
+made-up room instead, the same one pretend_pico.py --room sees, pushed in before each step of her clock. Sensors
+body.json says aren't fitted are unplugged, and her battery pin reads body.json's battery_v.
 
 Run:  python wasm_pico.py --port 8090
 Then: python hardware/prototype-1/laptop/belfy_remote.py --ip 127.0.0.1:8090
@@ -27,6 +28,7 @@ FIRMWARE = HERE.parents[2] / "hardware" / "prototype-1" / "firmware"
 sys.path[:0] = [str(HERE)]
 
 import body
+from twin_room import Room
 
 
 def build(folder):
@@ -42,7 +44,7 @@ def build(folder):
 
 class Firmware:
     """Her code running in node. woke is her millis() after setup(), until(ms) runs her loop up to that millis(),
-    ask() is one request and pin() her buzzer's changes since the last pin()."""
+    ask() is one request, see() sets what a sensor reads next and pin() her buzzer's changes since the last pin()."""
 
     def __init__(self, wasm, unplugged=(), battery_v=0.0):
         self.node = subprocess.Popen(["node", "--no-warnings", str(FIRMWARE / "tests" / "play.mjs"), str(wasm)],
@@ -70,6 +72,10 @@ class Firmware:
         with self.lock:
             self._say("until", ms)
 
+    def see(self, i, mm, status):
+        with self.lock:
+            self._say("range", i, mm, status)
+
     def ask(self, path, args):
         return self._hear("ask", *(quote(word, safe="") for word in (path, *(w for pair in args.items() for w in pair))))
 
@@ -83,9 +89,10 @@ class Firmware:
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        firmware, url = self.server.firmware, urlsplit(self.path)
-        firmware.until(self.server.now())
-        answer = firmware.ask(url.path, dict(parse_qsl(url.query, keep_blank_values=True)))
+        self.server.heard()
+        self.server.catch_up()
+        url = urlsplit(self.path)
+        answer = self.server.firmware.ask(url.path, dict(parse_qsl(url.query, keep_blank_values=True)))
         text = answer["body"].encode()
         self.send_response(answer["code"])
         self.send_header("Content-Type", answer["type"])
@@ -101,15 +108,24 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(firmware, port):
+def serve(firmware, port, room=False):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     start = time.monotonic()
     server.firmware, server.off, server.daemon_threads = firmware, threading.Event(), True
     server.now = lambda: firmware.woke + int((time.monotonic() - start) * 1000)
+    world = Room(server.now) if room else None
+    server.heard = world.heard if world else lambda: None
+
+    def catch_up():
+        if world:
+            for i in (0, 1):
+                firmware.see(i, *world.reading(i))
+        firmware.until(server.now())
+    server.catch_up = catch_up
 
     def keep_time():
         while not server.off.wait(0.01):
-            firmware.until(server.now())
+            catch_up()
     threading.Thread(target=keep_time, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -120,12 +136,13 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--body", help="another body.json, for which sensors are fitted")
     parser.add_argument("--seconds", type=float, default=0, help="stop by itself after this long, 0 runs until Ctrl+C")
+    parser.add_argument("--room", action="store_true", help="her sensors read twin_room.py's made-up room")
     args = parser.parse_args(argv)
     parts = body.load(args.body)
     unplugged = [i for i, key in enumerate(("front_present", "left_present")) if not parts[key]]
     with tempfile.TemporaryDirectory() as folder:
         firmware = Firmware(build(folder), unplugged, parts["battery_v"])
-        server = serve(firmware, args.port)
+        server = serve(firmware, args.port, args.room)
         print(f"Belfy's real code is at http://127.0.0.1:{server.server_port}", flush=True)
         stop_at = time.monotonic() + (args.seconds or float("inf"))
         try:

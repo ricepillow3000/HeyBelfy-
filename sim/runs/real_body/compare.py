@@ -4,7 +4,8 @@
 
 The twin check is PREREG.md's: time counts from each log's first request, commands pair up in the order they were sent,
 and each /status pairs with the other log's closest one within 0.15 s. A command lost in either log leaves out every
-pair and mode change from it until the next command both logs answered. LIMITS holds the pass marks written there.
+pair and mode change from it until 0.3 s after the next command both logs answered. LIMITS holds the pass marks
+written there.
 """
 
 import argparse
@@ -45,6 +46,9 @@ LIMITS = [
     ("mode changes in both within 0.3 s", "changes_matched", "{:.1%}", "100%", lambda v: v == 1),
     ("round trip median gap ms", "rtt_gap_ms", "{:.1f}", "100 or less", lambda v: v <= 100),
     ("most lost share", "worst_lost_share", "{:.1%}", "5% or less", lambda v: v <= 0.05),
+    ("front distance mean gap m", "front_gap_m", "{:.3f}", "0.05 or less", lambda v: v <= 0.05),
+    ("reflex on share gap", "reflex_share_gap", "{:.1%}", "5 points or less", lambda v: v <= 0.05),
+    ("reflex starts gap", "reflex_starts_gap", "{}", "0", lambda v: v == 0),
 ]
 
 
@@ -139,12 +143,16 @@ def changes(sts):
     return [(t, s["mode"]) for (_, before), (t, s) in zip(sts, sts[1:]) if s["mode"] != before["mode"]]
 
 
+def gap(sa, sb, key):
+    return None if None in (sa[key], sb[key]) else abs(sa[key] - sb[key])
+
+
 def twin(a, b):
     a, b = since_start(a), since_start(b)
     ca, cb = ([r for r in log if r["path"] != "/status"] for log in (a, b))
     sent = list(zip(ca, cb))
     both = [i for i, (x, y) in enumerate(sent) if x["status_code"] and y["status_code"]]
-    blind = [(min(x["t"], y["t"]), next((max(sent[j][0]["t"], sent[j][1]["t"]) for j in both if j > i), float("inf")))
+    blind = [(min(x["t"], y["t"]), CHANGE_S + next((max(sent[j][0]["t"], sent[j][1]["t"]) for j in both if j > i), float("inf")))
              for i, (x, y) in enumerate(sent) if i not in both]
 
     def seen(t):
@@ -165,18 +173,21 @@ def twin(a, b):
         "same_fields": share([list(x) == list(y) for x, y in pairs]),
         "same_mode": share([x["mode"] == y["mode"] for x, y in pairs]),
         "changes_matched": share(found) if found else 1.0,
-        "rtt_gap_ms": None if None in (sa["rtt_median_ms"], sb["rtt_median_ms"]) else abs(sa["rtt_median_ms"] - sb["rtt_median_ms"]),
+        "rtt_gap_ms": gap(sa, sb, "rtt_median_ms"),
         "worst_lost_share": max(sa["lost_share"] or 0, sb["lost_share"] or 0),
+        "front_gap_m": gap(sa, sb, "front_mean_m"),
+        "reflex_share_gap": gap(sa, sb, "reflex_share"),
+        "reflex_starts_gap": gap(sa, sb, "reflex_starts"),
         "paired_looks": len(pairs),
     }
 
 
 def verdict(result):
-    lines = ["twin check", f"{'':<38}{'value':>10}{'limit':>14}  ok"]
+    lines = ["twin check", f"{'':<38}{'value':>10}{'limit':>18}  ok"]
     for label, key, fmt, limit, check in LIMITS:
         value = result[key]
         ok = value is not None and check(value)
-        lines.append(f"{label:<38}{'-' if value is None else fmt.format(value):>10}{limit:>14}  {'yes' if ok else 'NO'}")
+        lines.append(f"{label:<38}{'-' if value is None else fmt.format(value):>10}{limit:>18}  {'yes' if ok else 'NO'}")
     lines.append(f"{'status pairs compared':<38}{result['paired_looks']:>10}")
     return "\n".join(lines)
 

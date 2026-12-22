@@ -1,3 +1,4 @@
+import itertools
 import json
 import pathlib
 import socket
@@ -14,13 +15,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import pretend_pico
+import twin_room
 import wasm_pico
 from chirp_fft import measure
 from compare import LIMITS, load, twin
 from flight_log import make_proxy
-from pretend_pico import CHIRP, PAGE, tunes
+from pretend_pico import CHIRP, PAGE, TUNING, tunes
 from test_pretend_pico import Bench
-from twin_flight import fly, held
+from twin_flight import SECONDS, TRIP, fly, held
+from twin_room import Room
 from wasm_pico import Firmware, build, serve
 
 SHORT = [(0.3, "hello"), *held("forward", 3.0, 3.6), (3.8, "fly"), (4.0, "stop")]
@@ -111,22 +114,12 @@ def free_port():
 
 def test_the_same_trip_through_flight_log_gets_the_same_answers_from_the_pretend_pico_and_her_real_code(wasm, tmp_path, monkeypatch):
     monkeypatch.setattr(pretend_pico, "winsound", None)
-    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    raw["wifi_loss_rate"]["value"] = 0.0
-    body = tmp_path / "body.json"
-    body.write_text(json.dumps(raw), encoding="utf-8")
-    port, wav = free_port(), tmp_path / "chirp.wav"
-    args = ["--port", str(port), "--seconds", "9", "--body", str(body), "--wav", str(wav)]
+    body, port, wav = calm_body(tmp_path), free_port(), tmp_path / "chirp.wav"
+    args = ["--port", str(port), "--seconds", "9", "--room", "--body", str(body), "--wav", str(wav)]
     pretend = threading.Thread(target=pretend_pico.main, args=(args,), daemon=True)
     pretend.start()
-    deadline = time.monotonic() + 20
-    while True:
-        try:
-            get(f"http://127.0.0.1:{port}/status", timeout=1)
-            break
-        except OSError:
-            assert time.monotonic() < deadline, "the pretend Pico never came up"
-    real = serve(Firmware(wasm, (1,)), 0)
+    wait_until_listening(port)
+    real = serve(Firmware(wasm, (1,)), 0, room=True)
     logs = []
     try:
         for name, to in (("pretend", f"127.0.0.1:{port}"), ("firmware", f"127.0.0.1:{real.server_port}")):
@@ -170,3 +163,81 @@ def test_running_her_real_code_leaves_no_build_folder_behind(tmp_path, monkeypat
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     wasm_pico.main(["--port", "0", "--seconds", "0.2"])
     assert list(tmp_path.iterdir()) == []
+
+
+def calm_body(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw["wifi_loss_rate"]["value"] = 0.0
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
+
+
+def wait_until_listening(port):
+    deadline = time.monotonic() + 20
+    while True:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            return
+        except OSError:
+            assert time.monotonic() < deadline, f"nothing ever listened on {port}"
+
+
+def fronts(urls):
+    seen = [None] * len(urls)
+
+    def look(k):
+        seen[k] = json.loads(get(urls[k] + "/status")[2])["forward_mm"]
+    asks = [threading.Thread(target=look, args=(k,)) for k in range(len(urls))]
+    for ask in asks:
+        ask.start()
+    for ask in asks:
+        ask.join()
+    return seen
+
+
+def test_both_twins_read_the_same_front_distance_at_the_same_moment_except_within_0_1_s_of_a_room_change(wasm, tmp_path, monkeypatch):
+    monkeypatch.setattr(twin_room, "FRONT_MM", ((0.0, 1500), (0.6, 300), (1.4, 1500)))
+    monkeypatch.setattr(pretend_pico, "winsound", None)
+    port = free_port()
+    args = ["--port", str(port), "--seconds", "5", "--room", "--body", str(calm_body(tmp_path)), "--wav", str(tmp_path / "chirp.wav")]
+    pretend = threading.Thread(target=pretend_pico.main, args=(args,), daemon=True)
+    pretend.start()
+    wait_until_listening(port)
+    real = serve(Firmware(wasm, (1,)), 0, room=True)
+    looks = []
+    try:
+        urls = [f"http://127.0.0.1:{port}", f"http://127.0.0.1:{real.server_port}"]
+        start = time.monotonic()
+        while (t := time.monotonic() - start) < 2.2:
+            looks.append((t, *fronts(urls)))
+    finally:
+        real.off.set()
+        real.shutdown()
+    pretend.join()
+    changes = [at for at, _ in twin_room.FRONT_MM[1:]]
+    settled = [(a, b) for t, a, b in looks if not any(abs(t - at) < 0.1 for at in changes)]
+    assert len(settled) >= 15 and all(a == b for a, b in settled), looks
+    assert {a for a, _ in settled} == {1500, 300}
+
+
+def test_on_the_trip_her_real_code_backs_away_twice_never_while_idle_and_never_blips_to_idle(firmware):
+    real = firmware((1,))
+    now = [real.woke]
+    room = Room(lambda: now[0])
+    room.heard()
+    trip, looks = sorted(TRIP), []
+    for ms in range(0, round(SECONDS * 1000) + 1, 10):
+        now[0] = real.woke + ms
+        real.see(0, *room.reading(0))
+        real.until(now[0])
+        while trip and trip[0][0] * 1000 <= ms + 1e-6:
+            real.ask("/cmd", {"go": trip.pop(0)[1]})
+        if ms % 100 == 0:
+            looks.append((ms / 1000, json.loads(real.ask("/status", {})["body"])))
+    escaping = [look["escaping"] for _, look in looks]
+    assert sum(on and not was for was, on in zip([False, *escaping], escaping)) == 2
+    idle = [look for _, look in looks if look["mode"] == "idle"]
+    assert any(look["forward_mm"] < TUNING["STOP_MM"] for look in idle) and not any(look["escaping"] for look in idle)
+    changes = [t for (_, before), (t, look) in itertools.pairwise(looks) if look["mode"] != before["mode"]]
+    assert len(changes) == 12 and min(b - a for a, b in itertools.pairwise(changes)) >= 0.9 - 1e-6

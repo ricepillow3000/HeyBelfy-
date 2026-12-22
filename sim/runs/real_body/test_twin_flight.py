@@ -1,5 +1,7 @@
+import itertools
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -9,8 +11,42 @@ LAPTOP = HERE.parents[2] / "hardware" / "prototype-1" / "laptop"
 sys.path[:0] = [str(HERE), str(LAPTOP)]
 
 import belfy_remote
+
 import twin_flight
-from twin_flight import SECONDS, TRIP, fly, held, main
+from twin_flight import HOLD_EVERY, SECONDS, TRIP, fly, held, main
+from twin_room import FRONT_MM, SIGNAL_FAIL, VALID, Room
+
+INO = (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8")
+KEYS = ("forward", "back", "left", "right")
+
+
+def ino(name):
+    return int(re.search(rf"const \w+ {name} = (\d+);", INO)[1])
+
+
+def test_the_gaps_between_held_keys_are_0_2_s_or_1_5_s_or_more_far_from_her_half_second_timeout():
+    keys = sorted(at for at, go in TRIP if go in KEYS)
+    gaps = [later - at for at, later in itertools.pairwise(keys)]
+    between = [round(gap, 2) for gap in gaps if gap > HOLD_EVERY + 1e-6]
+    assert between == [0.2, 1.5, 0.2, 10.4]
+    assert all(abs(gap - ino("QUIET_MS") / 1000) >= 0.3 - 1e-6 for gap in gaps)
+
+
+def test_the_room_drops_her_front_reading_under_the_ino_reflex_line_three_times():
+    front = [mm for _, mm in FRONT_MM]
+    assert front[0] > ino("SLOW_MM") and sum(mm < ino("STOP_MM") for mm in front) == 3
+    assert all(0 < at < SECONDS for at, _ in FRONT_MM[1:])
+
+
+def test_the_room_stands_still_until_she_hears_her_first_request_then_follows_its_script():
+    now = [7000]
+    room = Room(lambda: now[0])
+    now[0] += 13_100
+    assert room.reading(0) == (FRONT_MM[0][1], VALID)
+    room.heard()
+    now[0] += 13_100
+    room.heard()
+    assert room.reading(0) == (300, VALID) and room.reading(1) == (0, SIGNAL_FAIL)
 
 
 def test_a_held_key_is_sent_every_0_15_s_like_belfy_remote():

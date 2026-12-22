@@ -161,12 +161,35 @@ def test_a_different_answer_or_status_field_fails_its_limit():
     assert result["same_fields"] == 0 and not passes(result)["same_fields"]
 
 
-def test_a_command_lost_on_the_way_leaves_out_everything_until_the_next_one_both_got():
+def test_a_command_lost_on_the_way_leaves_out_everything_until_0_3_s_after_the_next_one_both_got():
     lost = flight(hello_code=0)
     result = twin(flight(), lost)
     assert result["same_answers"] == 1 and result["same_mode"] == 1 and result["changes_matched"] == 1
     assert result["worst_lost_share"] == pytest.approx(1 / 52)
-    assert result["paired_looks"] == 20
+    assert result["paired_looks"] == 17
+
+
+def test_a_lost_command_sent_again_moves_her_mode_change_but_still_passes():
+    got = sorted([*flight(), said(11.15, "hello")], key=lambda r: r["t"])
+    lost = [r for r in flight(hello_at=1.2) if r["path"] == "/status"]
+    lost += [said(10.95, "hello", 0), said(11.15, "hello"), said(14.0, "fly", 400, "unknown go")]
+    result = twin(got, sorted(lost, key=lambda r: r["t"]))
+    assert result["changes_matched"] == 1 and all(passes(result).values())
+
+
+def test_twins_that_see_different_rooms_fail_the_room_limits():
+    near = flight(forward_mm=300, escaping=True)
+    result = twin(flight(), near)
+    assert result["front_gap_m"] == pytest.approx(1.2)
+    assert (result["reflex_share_gap"], result["reflex_starts_gap"]) == (1, 1)
+    room = ("front_gap_m", "reflex_share_gap", "reflex_starts_gap")
+    assert [passes(result)[key] for key in room] == [False] * 3
+
+
+def test_twins_a_little_apart_in_the_same_room_pass_the_room_limits():
+    result = twin(flight(), flight(forward_mm=1540))
+    assert result["front_gap_m"] == pytest.approx(0.04) and passes(result)["front_gap_m"]
+    assert (result["reflex_share_gap"], result["reflex_starts_gap"]) == (0, 0)
 
 
 def test_a_slow_round_trip_fails_the_timing_limit():

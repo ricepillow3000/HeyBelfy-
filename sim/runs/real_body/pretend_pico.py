@@ -11,6 +11,7 @@ body.json has no broken reading rate or wobble yet, so MISSING guesses those two
 
 Run:  python pretend_pico.py --port 8080
 Then: python hardware/prototype-1/laptop/belfy_remote.py --ip 127.0.0.1:8080 and say Hey Belfy
+--room swaps the house for twin_room.py's made-up room, the same one wasm_pico.py --room shows her real code.
 Today body.json says she has no balloons, flap motors or left sensor, so she sits still like the real one.
 --body takes a copy of body.json with them fitted, to fly hardware/prototype-1/laptop/sim_brain.py --ip 127.0.0.1:8080 --flaps.
 """
@@ -41,6 +42,7 @@ from lidar import lidar
 
 import body
 from real_body import GENTLE, MAX_M, RealBodyEnv, pool
+from twin_room import Room
 
 INO = (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8")
 TUNING = {name: float(value) for name, value in re.findall(r"const (?:int|float|uint32_t) (\w+) = (-?[\d.]+)f?;", INO)}
@@ -292,6 +294,7 @@ class Handler(BaseHTTPRequestHandler):
             super().handle()
 
     def do_GET(self):
+        self.server.heard()
         pico, mess = self.server.pico, self.server.mess
         with pico.lock:
             lost = pico.rng.random() < mess["wifi_loss_rate"]
@@ -317,9 +320,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(pico, mess, port):
+def serve(pico, mess, port, heard=lambda: None):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.pico, server.mess, server.off, server.daemon_threads = pico, mess, threading.Event(), True
+    server.pico, server.mess, server.off, server.daemon_threads, server.heard = pico, mess, threading.Event(), True, heard
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -332,16 +335,24 @@ def main(argv=None):
     parser.add_argument("--body", help="another body.json to fly with, like one with both sensors fitted")
     parser.add_argument("--seconds", type=float, default=0, help="stop by itself after this long, 0 runs until Ctrl+C")
     parser.add_argument("--wav", default=pathlib.Path(tempfile.gettempdir()) / "belfy_chirp.wav", help="where her last chirp is kept")
+    parser.add_argument("--room", action="store_true", help="see twin_room.py's made-up room instead of flying a house")
     args = parser.parse_args(argv)
     with suppress(AttributeError):
         ctypes.windll.winmm.timeBeginPeriod(1)
     mess, rng = settings(args.body), np.random.default_rng(args.house)
-    env = RealBodyEnv(homes=pool([args.house], [args.level]), air=mess["draft_m_s"], body_path=args.body)
-    env.reset(seed=args.house)
     start = time.monotonic()
-    pico = Pico(lambda: int((time.monotonic() - start) * 1000), World(env, mess, rng), rng, mess, Speaker(args.wav))
-    server = serve(pico, mess, args.port)
-    print(f"Belfy is at http://127.0.0.1:{args.port}  (house {args.house}, level {args.level})", flush=True)
+
+    def clock():
+        return int((time.monotonic() - start) * 1000)
+    if args.room:
+        world, where = Room(clock), "the twin check's made-up room"
+    else:
+        env = RealBodyEnv(homes=pool([args.house], [args.level]), air=mess["draft_m_s"], body_path=args.body)
+        env.reset(seed=args.house)
+        world, where = World(env, mess, rng), f"house {args.house}, level {args.level}"
+    pico = Pico(clock, world, rng, mess, Speaker(args.wav))
+    server = serve(pico, mess, args.port, world.heard if args.room else lambda: None)
+    print(f"Belfy is at http://127.0.0.1:{args.port}  ({where})", flush=True)
     if args.seconds:
         timer = threading.Timer(args.seconds, server.off.set)
         timer.daemon = True
@@ -353,8 +364,8 @@ def main(argv=None):
     except KeyboardInterrupt:
         server.off.set()
     server.shutdown()
-    world = pico.world
-    print(f"In the sim she saw {env.floor_seen():.2f} m2 of floor, hit hard {world.hits} times, top speed {world.top_speed:.3f} m/s", flush=True)
+    if not args.room:
+        print(f"In the sim she saw {env.floor_seen():.2f} m2 of floor, hit hard {world.hits} times, top speed {world.top_speed:.3f} m/s", flush=True)
 
 
 if __name__ == "__main__":
