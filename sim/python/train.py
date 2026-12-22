@@ -2,7 +2,9 @@
 With --resume the run saves itself as it goes, and picking it up again after a kill ends with the same brain as an unbroken run."""
 import io
 import os
+import sqlite3
 import sys
+from contextlib import closing, nullcontext
 from pathlib import Path
 
 import cloudpickle
@@ -47,6 +49,20 @@ def save_run(model, folder, key):
 
 def run_dir(lesson, seed):
     return SIM / "runs" / f"{lesson.name}_seed{seed}"
+
+
+def only_run(folder):
+    """Lock folder for this run, or exit if another run has it. The computer lets go when the lock is closed or the run dies."""
+    folder.mkdir(parents=True, exist_ok=True)
+    lock = sqlite3.connect(folder / "run.lock", timeout=0, isolation_level=None)
+    try:
+        lock.execute("BEGIN IMMEDIATE")
+    except sqlite3.OperationalError as why:
+        lock.close()
+        if why.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+            raise
+        sys.exit(f"another run is already training in {folder}. Wait for it to finish, or stop it first")
+    return lock
 
 
 def saved_run(folder, key):
@@ -131,5 +147,7 @@ if __name__ == "__main__":
                  f"Lessons: {', '.join(l.name for l in LESSONS)}. Steps: a whole number above 0, like 300000")
     if why_not := refusal(lesson, LESSONS, MODELS, [0]):
         sys.exit(why_not)
-    model = train(lesson, steps=steps, resume=resume, save_every=SAVE_EVERY if resume else None)
-    finish(model, run_dir(lesson, 0) if resume else None)
+    folder = run_dir(lesson, 0) if resume else None
+    with closing(only_run(folder)) if resume else nullcontext():
+        model = train(lesson, steps=steps, resume=resume, save_every=SAVE_EVERY if resume else None)
+        finish(model, folder)
