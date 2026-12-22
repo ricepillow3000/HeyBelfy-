@@ -318,6 +318,7 @@ def test_she_chirps_the_ino_tune_when_she_wakes_and_when_told_hello_or_chirp(ben
 def test_without_a_buzzer_her_pin_still_plays_but_nobody_hears_it(bench):
     heard = []
     b = bench(mess={**CALM, "buzzer_present": False}, speaker=heard.append)
+    b.run(300)
     b.go = "hello"
     b.run(1000)
     assert heard == [] and tunes(b.pico.buzzer.events) == [CHIRP] * 2

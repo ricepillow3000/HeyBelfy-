@@ -184,5 +184,5 @@ def test_main_prints_the_twin_check_against_the_limits(tmp_path, capsys):
     out = capsys.readouterr().out
     labels = [label for label, *_ in LIMITS]
     verdicts = {label: line.split()[-1] for line in out.splitlines() for label in labels if line.startswith(label + " ")}
-    assert verdicts.pop("mode changes in both within 0.3 s") == "NO"
-    assert len(verdicts) == len(labels) - 1 and set(verdicts.values()) == {"yes"}
+    assert (verdicts.pop("mode changes in both within 0.3 s"), verdicts.pop("same mode")) == ("NO", "NO")
+    assert len(verdicts) == len(labels) - 2 and set(verdicts.values()) == {"yes"}

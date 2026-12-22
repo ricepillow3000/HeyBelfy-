@@ -1,6 +1,10 @@
-"""Puts two flight logs from flight_log.py side by side, prints a table and saves a picture.
+"""Puts two flight logs from flight_log.py side by side, prints a table, checks them as twins and saves a picture.
 
     python compare.py real.jsonl sim.jsonl --png compare.png
+
+The twin check is PREREG.md's: time counts from each log's first request, commands pair up in the order they were sent,
+and each /status pairs with the other log's closest one within 0.15 s. A command lost in either log leaves out every
+pair and mode change from it until the next command both logs answered. LIMITS holds the pass marks written there.
 """
 
 import argparse
@@ -13,6 +17,7 @@ SLOW_MM = 900
 MOVES = ("stop", "forward", "back", "left", "right")
 SENSORS = (("front", "forward_mm", 0), ("left", "angled_mm", 1))
 COLORS = ("#257de0", "#f47230")
+PAIR_S, CHANGE_S = 0.15, 0.3
 
 ROWS = [
     ("requests", "requests", "{}"),
@@ -30,6 +35,16 @@ ROWS = [
     ("coasting share", "coasting_share", "{:.1%}"),
     ("walls getting close", "walls_close", "{}"),
     ("slowing after wall s", "slow_after_wall_s", "{:.2f}"),
+]
+
+LIMITS = [
+    ("same commands sent", "same_sent", "{:.1%}", "100%", lambda v: v == 1),
+    ("same answers to commands", "same_answers", "{:.1%}", "100%", lambda v: v == 1),
+    ("same status fields", "same_fields", "{:.1%}", "100%", lambda v: v == 1),
+    ("same mode", "same_mode", "{:.1%}", "90% or more", lambda v: v >= 0.9),
+    ("mode changes in both within 0.3 s", "changes_matched", "{:.1%}", "100%", lambda v: v == 1),
+    ("round trip median gap ms", "rtt_gap_ms", "{:.1f}", "100 or less", lambda v: v <= 100),
+    ("most lost share", "worst_lost_share", "{:.1%}", "5% or less", lambda v: v <= 0.05),
 ]
 
 
@@ -111,6 +126,61 @@ def summarize(records, bad_lines=0):
     return out
 
 
+def since_start(records):
+    t0 = records[0]["t"] if records else 0
+    return [{**r, "t": r["t"] - t0} for r in records]
+
+
+def share(hits):
+    return sum(hits) / len(hits) if hits else 1.0
+
+
+def changes(sts):
+    return [(t, s["mode"]) for (_, before), (t, s) in zip(sts, sts[1:]) if s["mode"] != before["mode"]]
+
+
+def twin(a, b):
+    a, b = since_start(a), since_start(b)
+    ca, cb = ([r for r in log if r["path"] != "/status"] for log in (a, b))
+    sent = list(zip(ca, cb))
+    both = [i for i, (x, y) in enumerate(sent) if x["status_code"] and y["status_code"]]
+    blind = [(min(x["t"], y["t"]), next((max(sent[j][0]["t"], sent[j][1]["t"]) for j in both if j > i), float("inf")))
+             for i, (x, y) in enumerate(sent) if i not in both]
+
+    def seen(t):
+        return not any(start <= t < end for start, end in blind)
+
+    looks = [[(t, s) for t, s in statuses(log) if seen(t)] for log in (a, b)]
+    pairs = []
+    for t, s in looks[0]:
+        other = min(looks[1], key=lambda look: abs(look[0] - t), default=None)
+        if other and abs(other[0] - t) <= PAIR_S:
+            pairs.append((s, other[1]))
+    moves = [[(t, mode) for t, mode in changes(statuses(log)) if seen(t)] for log in (a, b)]
+    found = [any(m == mode and abs(u - t) <= CHANGE_S for u, m in moves[1 - k]) for k in (0, 1) for t, mode in moves[k]]
+    sa, sb = summarize(a), summarize(b)
+    return {
+        "same_sent": sum((x["path"], x["query"]) == (y["path"], y["query"]) for x, y in sent) / max(len(ca), len(cb), 1),
+        "same_answers": share([(sent[i][0]["status_code"], sent[i][0]["body"]) == (sent[i][1]["status_code"], sent[i][1]["body"]) for i in both]),
+        "same_fields": share([list(x) == list(y) for x, y in pairs]),
+        "same_mode": share([x["mode"] == y["mode"] for x, y in pairs]),
+        "changes_matched": share(found),
+        "rtt_gap_ms": None if None in (sa["rtt_median_ms"], sb["rtt_median_ms"]) else abs(sa["rtt_median_ms"] - sb["rtt_median_ms"]),
+        "worst_lost_share": max(sa["lost_share"] or 0, sb["lost_share"] or 0),
+        "paired_looks": len(pairs),
+    }
+
+
+def verdict(result):
+    lines = ["twin check", f"{'':<38}{'value':>10}{'limit':>14}  ok"]
+    for label, key, fmt, limit, check in LIMITS:
+        value = result[key]
+        ok = value is not None and check(value)
+        lines.append(f"{label:<38}{'-' if value is None else fmt.format(value):>10}{limit:>14}  {'yes' if ok else 'NO'}")
+    lines.append(f"{'status pairs compared':<38}{result['paired_looks']:>10}")
+    return "\n".join(lines)
+
+
 def table(names, summaries):
     goes = sorted({go for s in summaries for go in s["commands"]})
     rows = [(label, [None if s[key] is None else fmt.format(s[key]) for s in summaries]) for label, key, fmt in ROWS]
@@ -154,6 +224,8 @@ def main(argv=None):
     loaded = [load(p) for p in args.logs]
     logs = [recs for recs, _ in loaded]
     print(table(names, [summarize(recs, bad) for recs, bad in loaded]))
+    print()
+    print(verdict(twin(*logs)))
     picture(names, logs, args.png)
     print(f"Saved {args.png}")
 
