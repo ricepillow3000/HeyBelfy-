@@ -2,6 +2,8 @@
 import dataclasses
 import os
 import runpy
+import shutil
+import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -227,3 +229,23 @@ def test_a_checkpoint_that_is_used_says_so(tmp_path, capsys):
 
 def test_saving_along_the_way_does_not_change_the_brain(tmp_path, straight):
     assert_same_brain(straight(), train_module.train(LESSONS[0], 0, STEPS, verbose=0, log_dir=tmp_path))
+
+
+def test_a_second_run_of_a_lesson_is_refused_until_the_first_one_is_gone(tmp_path):
+    code = tmp_path / "sim" / "python"
+    shutil.copytree(Path(train_module.__file__).parent, code, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+
+    def cli(steps):
+        return [sys.executable, "-u", str(code / "train.py"), LESSONS[0].name, str(steps), "--resume"]
+
+    with subprocess.Popen(cli(10**9), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as first:
+        try:
+            assert any("total_timesteps" in line for line in first.stdout), "the first run stopped before it trained"
+            second = subprocess.run(cli(2048), check=False, capture_output=True, text=True, timeout=90)
+            assert first.poll() is None
+        finally:
+            first.kill()
+    assert second.returncode == 1 and "already training" in second.stderr and LESSONS[0].name in second.stderr, second.stderr
+    assert not (tmp_path / "sim" / "models" / "belfy_ppo.zip").exists()
+    again = subprocess.run(cli(2048), check=False, capture_output=True, text=True, timeout=90)
+    assert again.returncode == 0, again.stderr
