@@ -26,6 +26,6 @@ test('the big seal in the bubble is the only Belfy on the page, so no other pict
   }
   assert.doesNotMatch(rest, /<use\b[^>]*href="#(?!peak)[^"]*"/, 'no symbol but the small pixel decor is reused');
   assert.doesNotMatch(rest, /<img[^>]*class="[^"]*\bbelfy\b/);
-  for (const url of css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, 'url("data:image/svg")').matchAll(/url\(([^)]+)\)/g)) assert.match(url[1], /^["']?(img\/(light-(wide|tall)|edge)\.png|img\/(grain|vignette|track|warm)\.svg|#vhs|fonts\/|data:image\/svg|#barrel)/, `${url[1]} is not a seal picture`);
+  for (const url of css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, 'url("data:image/svg")').matchAll(/url\(([^)]+)\)/g)) assert.match(url[1], /^["']?(img\/(light-(wide|tall)|edge)\.png|img\/(grain|vignette|track|warm|glow)\.svg|#vhs|fonts\/|data:image\/svg|#barrel)/, `${url[1]} is not a seal picture`);
   assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'only the bubble draws her');
 });

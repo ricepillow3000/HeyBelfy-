@@ -73,3 +73,16 @@ test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colou
     assert.doesNotMatch(r.sels.join(','), /button|\.btn|h1|h2|p\b|input|\.cta/, 'never on words or buttons');
   }
 });
+
+test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft overhead light pools at the top of the hero', () => {
+  assert.match(html, /<filter id="vhs"[^>]*>.*<feColorMatrix type="saturate" values="0?\.[6-8]\d*"\/><\/filter>/, 'the VHS split ends in a faded print');
+  const hero = declared('.hero');
+  assert.equal(hero['background-color'], 'var(--sea)', 'still her own blue');
+  assert.match(hero['background-image'] ?? '', /^url\(img\/glow\.svg\)$/);
+  const glow = picture('glow');
+  assert.match(glow, /<radialGradient/);
+  assert.doesNotMatch(glow, /<(script|animate|set)/);
+  const peak = Math.max(...[...glow.matchAll(/stop-opacity="([\d.]+)"/g)].map((m) => Number(m[1])));
+  assert.ok(peak > 0 && peak <= 0.3, `a soft light, not a spotlight, ${peak}`);
+  assert.match(glow, /stop-color="#FFFFFF"/i, 'white light only lifts the blue, so dark words get more contrast');
+});
