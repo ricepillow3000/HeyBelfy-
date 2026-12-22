@@ -49,7 +49,7 @@ A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Ho
 1. **Motors:** press "forward". All 4 flaps should push back fast and come back slowly. If one pushes the wrong way, flip its sign in `SERVO_DIR`. If a flap isn't straight at rest, change its `SERVO_CENTER_US`.
 2. **Sensors:** move your hand in front of each one. The numbers in the window should drop.
 3. **Voice:** clap near the laptop. She should chirp and wiggle.
-4. **Safety:** hold w, then let go. The flaps should stop within 1.5 seconds.
+4. **Safety:** hold w, then let go. The flaps should stop within about 1 second.
 
 ## How the flaps make thrust
 
