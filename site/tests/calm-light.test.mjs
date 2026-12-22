@@ -4,10 +4,10 @@ import { declared, declaredAt } from './css.mjs';
 
 const PERI = '87a0ff';
 
-test('the middle sections are calm ice, flat and plain', () => {
+test('the middle sections are calm ice, with nothing on them but the faint dot grid John asked for on 2026-12-22', () => {
   for (const sel of ['.meet', '.note']) {
     assert.equal(declared(sel).background, 'var(--icy)', `${sel} is ice`);
-    assert.equal(declared(sel)['background-image'], undefined);
+    assert.ok([undefined, 'url(img/dots.svg)'].includes(declared(sel)['background-image']));
   }
 });
 

@@ -86,3 +86,25 @@ test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft o
   assert.ok(peak > 0 && peak <= 0.3, `a soft light, not a spotlight, ${peak}`);
   assert.match(glow, /stop-color="#FFFFFF"/i, 'white light only lifts the blue, so dark words get more contrast');
 });
+
+test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows its filename like a file on an old desktop, and the light sections sit on a faint dot grid', () => {
+  const stickers = [...html.matchAll(/<button class="gif[^"]*"[^>]*data-video[^>]*>/g)].map((m) => m[0]);
+  assert.ok(stickers.length >= 8);
+  for (const s of stickers) {
+    const [, name] = s.match(/data-video="gif\/([\w-]+)"/);
+    assert.match(s, new RegExp(`data-file="${name}\\.gif"`), `${name} shows its filename`);
+  }
+  const cap = declared('.gif::after');
+  assert.equal(cap.content, 'attr(data-file)');
+  assert.equal(cap.color, 'var(--ink)', 'ink reads on every background');
+  assert.match(cap.font ?? '', /var\(--mono\)/);
+  assert.equal(cap['pointer-events'], 'none');
+  for (const sel of ['.meet', '.note']) {
+    assert.equal(declared(sel).background, 'var(--icy)', 'still her own pale blue');
+    assert.equal(declared(sel)['background-image'], 'url(img/dots.svg)');
+  }
+  const dots = picture('dots');
+  assert.match(dots, /<circle /);
+  const strength = Number(dots.match(/opacity="([\d.]+)"/)[1]);
+  assert.ok(strength > 0 && strength <= 0.2, `a whisper of a grid, ${strength}`);
+});
