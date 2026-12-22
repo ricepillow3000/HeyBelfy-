@@ -12,7 +12,7 @@ export const createSound = (Ctx, store) => {
     }
     return noise;
   };
-  let muted = false, droning = false;
+  let muted = false, chosen = false, drone = [];
   try { muted = store.getItem(KEY) === 'off'; } catch {}
   const last = {};
 
@@ -69,9 +69,8 @@ export const createSound = (Ctx, store) => {
     s.stop(t + end + 0.02);
   };
   const buzz = () => {
-    if (droning || muted || ctx?.state !== 'running') return;
-    droning = true;
-    for (const hz of [120, 120.4]) {
+    if (drone.length || !chosen || ctx?.state !== 'running') return;
+    drone = [120, 120.4].map((hz) => {
       const o = ctx.createOscillator();
       const f = ctx.createBiquadFilter();
       const g = ctx.createGain();
@@ -83,7 +82,12 @@ export const createSound = (Ctx, store) => {
       g.gain.linearRampToValueAtTime(HUM / 2, ctx.currentTime + 4);
       o.connect(f).connect(g).connect(master);
       o.start();
-    }
+      return o;
+    });
+  };
+  const quiet = () => {
+    for (const o of drone) o.stop(ctx.currentTime + 0.1);
+    drone = [];
   };
   const steps = (n, span, curve) => Array.from({ length: n }, (_, i) => span * (i / n) ** curve);
   const mm = (t, from, to, len, peak = 0.3) => {
@@ -165,8 +169,12 @@ export const createSound = (Ctx, store) => {
     muted = !muted;
     try { store.setItem(KEY, muted ? 'off' : 'on'); } catch {}
     master?.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.02);
-    if (!muted) play('tap');
-    buzz();
+    chosen = !muted;
+    if (muted) quiet();
+    else {
+      play('tap');
+      buzz();
+    }
     return !muted;
   };
   Object.defineProperty(engine, 'muted', { get: () => muted });
