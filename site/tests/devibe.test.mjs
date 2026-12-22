@@ -26,7 +26,8 @@ test('John, 2026-12-13: the start button is just the word start, no pink star', 
 });
 
 test('John, 2026-12-13: no glow in her room and no blur anywhere, not even in her fallback drawing', () => {
-  assert.doesNotMatch(html, /feGaussianBlur|<filter|filter="/);
+  assert.doesNotMatch(html, /feGaussianBlur|feMorphology|stdDeviation|filter="/);
+  assert.deepEqual([...html.matchAll(/<filter id="([^"]+)"/g)].map((m) => m[1]), ['vhs'], 'the only filter is the sharp VHS colour split');
   assert.doesNotMatch(html, /class="glow"|spot-lamp/);
   assert.doesNotMatch(css, /blur\(|\.glow|spot-lamp/);
 });
@@ -46,7 +47,7 @@ test('John, 2026-12-13: fewer choices, the nav has no second link to the alarm',
   assert.equal((html.match(/href="#alarm"/g) || []).length, 1, 'only the hero button points at the alarm');
 });
 
-test('the scroll fade is gone: a section shows with a one time stepped wipe, nothing slides or fades', () => {
+test('the scroll fade is gone: a section shows once in steps, a Win98 zoom then its cover drops, nothing slides or fades', () => {
   assert.doesNotMatch(css, /animation-timeline|translate:0 22px|@keyframes (open|settle|pop-in)\b/);
   assert.doesNotMatch(css, /rv-late/);
   const wipe = keyframes('wipe');
@@ -54,7 +55,7 @@ test('the scroll fade is gone: a section shows with a one time stepped wipe, not
   assert.match(css.match(/@keyframes wipe\{[^}]*}[^}]*}[^}]*}/)?.[0] ?? '', /from\{clip-path:inset\(0\)}to\{clip-path:inset\(100% 0 0 0\)}/, 'a cover opens from the top, so the window under it takes taps all along');
   assert.match(declared('.js-reveal .reveal.in::after', motion)['pointer-events'] ?? '', /^none$/, 'the cover never eats a tap');
   const shown = declared('.js-reveal .reveal.in::after', motion);
-  assert.match(shown.animation ?? '', /wipe [\d.]+s steps\(\d+\)/, 'stepped, not eased');
+  assert.match(shown.animation ?? '', /wipe [\d.]+s steps\(\d+(,end)?\)/, 'stepped, not eased');
   assert.doesNotMatch(shown.animation ?? '', /infinite|\d+ *$/, 'plays once');
   assert.equal(declared('.js-reveal .reveal', motion).opacity, '0', 'waits invisible until its turn');
   assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, ''), /js-reveal/, 'only people who allow motion ever see it hidden');
@@ -82,9 +83,10 @@ test('the wipe plays once per section and never again', () => {
   assert.equal(sandbox.document.documentElement.classList.contains('js-reveal'), true);
 });
 
-test('with reduced motion nothing is hidden and nothing is watched, content is just there', () => {
+test('with reduced motion nothing is hidden, and the only thing watched is which window the taskbar shows pressed', () => {
   const { observers, sandbox } = boot({ motion: false });
-  assert.equal(observers.length, 0);
+  assert.equal(observers.length, 1);
+  assert.ok(observers[0].options.threshold, 'the one observer is the taskbar one, it hides nothing');
   assert.equal(sandbox.document.documentElement.classList.contains('js-reveal'), false);
 });
 
@@ -132,4 +134,24 @@ test('John, 2026-12-13: one join form, in the hero, and every join button and me
   const menu = html.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0];
   assert.match(menu, /href="#email"/);
   assert.doesNotMatch(menu, /#join/);
+});
+
+test('HB-354: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
+  let minutes = 5;
+  let seconds = 40;
+  const waits = [];
+  const clock = node();
+  class DocumentTimeline {}
+  const KeyframeEffect = class { constructor(el, frames, ms) { this.ms = ms; } };
+  const Animation = class { constructor(effect, timeline) { waits.push({ ms: effect.ms, own: timeline instanceof DocumentTimeline }); this.finished = { then: (fn) => { waits.at(-1).next = fn; } }; } play() {} };
+  boot({ pieces: { '.tray-clock': clock }, extra: { DocumentTimeline, KeyframeEffect, Animation, Date: class extends Date { constructor() { super(2026, 11, 13, 21, minutes, seconds); } } } });
+  const at = (m) => new Date(2026, 11, 13, 21, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  assert.equal(clock.textContent, at(5));
+  assert.equal(waits[0].ms, 20000, 'it wakes right when the minute turns over, 20 seconds after 9:05:40');
+  assert.ok(waits[0].own, 'on its own timeline, so nothing that waits for page motion waits on the clock');
+  minutes = 6;
+  seconds = 0;
+  waits[0].next();
+  assert.equal(clock.textContent, at(6), 'at 9:06 it shows 9:06 without a refresh');
+  assert.equal(waits[1].ms, 60000, 'and then waits a full minute for the next one');
 });

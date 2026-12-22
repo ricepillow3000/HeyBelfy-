@@ -9,13 +9,15 @@ const FOLDERS = [
   { name: 'lab', title: 'lab day.jpg', file: 'lab-day', alt: 'john at the lab', size: [360, 458] },
   { name: 'nap', title: 'nap time.jpg', file: 'nap-time', alt: 'my teammate napping', size: [314, 480] },
   { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie", size: [480, 405] },
-  { name: 'meetup', title: 'meetup.jpg', file: 'meetup', alt: 'john talking with people at an event', size: [407, 480] },
+  { name: 'meetup', title: 'mj.jpg', file: 'mj-mirror', alt: 'mj taking a mirror selfie', size: [407, 480] },
 ];
 
-test('HB-88: the desk has four pixel folders, each a real button that says which photo it opens', () => {
-  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders on the hero desk');
+test('HB-88: the page has four pixel folders, each a real button that says which photo it opens', () => {
+  assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders');
+  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-343: all four folders sit together on the hero desk, up top');
+  assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin are scattered down the page, not in the hero');
   for (const f of FOLDERS) {
-    const open = hero.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><svg ([^>]*)>`));
+    const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><svg ([^>]*)>`));
     assert.ok(open, `the ${f.name} folder is a button`);
     assert.match(open[1], new RegExp(`aria-label="Folder: ${f.title}, tap to open"`));
     assert.match(open[1], new RegExp(`aria-controls="photo-${f.name}"`));
@@ -26,7 +28,7 @@ test('HB-88: the desk has four pixel folders, each a real button that says which
 });
 
 test('HB-88: the four folders are drawn the same way in four colours, hand-made rects only', () => {
-  const art = FOLDERS.map((f) => hero.match(new RegExp(`toy-${f.name}"[^>]*><svg [^>]*>([\\s\\S]*?)</svg>`))[1]);
+  const art = FOLDERS.map((f) => html.match(new RegExp(`toy-${f.name}"[^>]*><svg [^>]*>([\\s\\S]*?)</svg>`))[1]);
   for (const a of art) assert.equal(a.replace(/<rect [^>]*\/>/g, ''), '', 'only rect pixels');
   const fills = art.map((a) => [...new Set([...a.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]))].sort().join());
   assert.equal(new Set(fills).size, 4, 'each folder has its own colour');
@@ -49,16 +51,12 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
   }
 });
 
-test('HB-88: the four folders stand on either side of the desk on a laptop and beside Belfy on tablets', () => {
-  assert.equal(declaredAt('.toy', 70).display, 'none', 'the other toys stay hidden on tablets');
-  assert.equal(declaredAt('.toy-folder', 70).display, 'block', 'the folders show on tablets');
-  for (const f of FOLDERS) assert.ok(declaredAt(`.toy-${f.name}`, 70).left, `the ${f.name} folder has its own spot beside Belfy`);
+test('HB-343: the four folders sit on the hero desk, two on each side, on a laptop and stay hidden below it', () => {
+  assert.equal(declaredAt('.toy', 70).display, 'none', 'tablets and phones keep the toys hidden');
   assert.equal(declaredAt('.toy', 90).display, 'block');
-  assert.ok(declaredAt('.toy-lab', 90).left, 'the lab folder stands on the left');
-  assert.ok(declaredAt('.toy-nap', 90).right, 'the nap folder stands on the right');
-  assert.ok(declaredAt('.toy-mirror', 90).left, 'the mirror folder stands on the left');
-  assert.ok(declaredAt('.toy-meetup', 90).right, 'the meetup folder stands on the right');
-  assert.equal(declaredAt('.toy-nap', 90).bottom, '10rem', 'high enough to clear the opened time capsule note above the Nokia');
+  for (const name of ['lab', 'meetup']) assert.ok(declaredAt(`.toy-${name}`, 90).left, `the ${name} folder stands on the left of the desk`);
+  for (const name of ['nap', 'mirror']) assert.ok(declaredAt(`.toy-${name}`, 90).right, `the ${name} folder stands on the right of the desk`);
+  for (const name of ['lab', 'mirror', 'nap', 'meetup']) assert.ok(declaredAt(`.toy-${name}`, 90).bottom, `the ${name} folder is placed from the bottom of the desk`);
   assert.equal(declaredAt('.toy-folder', 90)['--hy'], '6px');
 });
 
@@ -77,13 +75,4 @@ test('HB-88: a tap opens the native dialog and puts focus back on the folder, wi
   assert.match(js, /photo\.close\(\)/, 'the close button shuts it');
   assert.match(js, /folder\.focus\(\)/, 'closing hands focus back to the folder');
   assert.doesNotMatch(js, /setTimeout|setInterval|requestAnimationFrame/);
-});
-
-test('HB-301: the four folders sit in one row under the privacy note on a phone, 44px to tap', () => {
-  const rule = declaredAt('.toy-folder', 23.4);
-  assert.equal(rule.display, 'block', 'the folders show on a phone');
-  assert.equal(rule.position, 'static', 'they are grid items like the ball');
-  assert.equal(rule['grid-area'], '7 / 1 / 8 / -1', 'one row under the privacy note');
-  for (const f of FOLDERS) assert.ok(declaredAt(`.toy-${f.name}`, 23.4)[/lab|mirror/.test(f.name) ? 'margin-right' : 'margin-left'], `the ${f.name} folder has its own spot in the row`);
-  assert.equal(declaredAt('.toy-folder', 23.4)['--hy'], '6px');
 });

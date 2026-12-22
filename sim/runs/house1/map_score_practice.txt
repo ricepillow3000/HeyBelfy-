@@ -1,0 +1,5 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6 LIDAR_NOISE=0.06 LIDAR_DROP=0.1, level 9, practice seeds 10000-10039, brain house_safe_seed0.zip, map wall score (MAP_HIT added per hit, MAP_CAP limit)
+hit3cap6 L 9 landed 30 /40 stuck 1 clock 9 hard 0 bumps 166.5
+hit2cap6 L 9 landed 25 /40 stuck 2 clock 13 hard 0 bumps 206.6
+hit3cap12 L 9 landed 24 /40 stuck 3 clock 13 hard 0 bumps 181.3
+hit1cap4 L 9 landed 10 /40 stuck 15 clock 15 hard 0 bumps 256.7

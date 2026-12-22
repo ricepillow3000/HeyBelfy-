@@ -39,7 +39,7 @@ test('every window and card has one 2px indigo edge with square corners, and the
 test('the gap between sections is the same everywhere: 96px or less on a laptop and 80px or less on a phone, half above and half below each section', () => {
   const px = (v) => parseFloat(v) * 16;
   assert.equal(px(declaredAt(':root', 90)['--section']), 48);
-  assert.equal(px(declaredAt(':root', 23.4)['--section']), 40);
+  assert.equal(px(declaredAt(':root', 23.4)['--section']), 24);
   for (const sel of ['.meet', '.note']) {
     const d = declared(sel);
     assert.equal(d['padding-block'] ?? `${d['padding-top']}|${d['padding-bottom']}`, d['padding-block'] ? 'calc(var(--section) / 2)' : 'calc(var(--section) / 2)|calc(var(--section) / 2)', `${sel} gives half the gap each side`);

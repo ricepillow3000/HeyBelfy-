@@ -31,7 +31,7 @@ test('the page is one 1120px column with 640px text, and the side room grows wit
 
 test('between sections there is 96px or less on a laptop and 80px or less on a phone, split evenly above and below', () => {
   assert.equal(px(ROOT(LAPTOP)['--section']), 48);
-  assert.equal(px(ROOT(PHONE)['--section']), 40);
+  assert.equal(px(ROOT(PHONE)['--section']), 24);
   for (const sel of ['.meet', '.note']) {
     assert.equal(declared(sel)['padding-block'], 'calc(var(--section) / 2)', `${sel} gives half the gap on each side`);
   }
@@ -40,7 +40,7 @@ test('between sections there is 96px or less on a laptop and 80px or less on a p
 test('inside a section: title 16px under it, 32px before the cards', () => {
   assert.equal(declared('h2').margin, '0 0 var(--s4)');
   assert.equal(px(ROOT(LAPTOP)['--lead']), 32);
-  assert.equal(px(ROOT(PHONE)['--lead']), 32);
+  assert.equal(px(ROOT(PHONE)['--lead']), 24);
   assert.equal(declared('.bento')['margin-top'], 'var(--lead)');
   assert.equal(declaredAt('.bento', PHONE).gap, 'var(--s5)', 'cards sit 24px apart on a phone');
   assert.equal(declaredAt('.bento', LAPTOP).gap, 'var(--s6)', 'and 32px apart from a tablet up');
@@ -71,9 +71,9 @@ test('the note window is one centred column about 720px wide and no section hide
 });
 
 test('the hero fills one screen under the top bar on a phone, is as tall as its content from a tablet up, a phone has no band, and a tablet keeps the band for its props', () => {
-  assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(var(--vh,100svh) - var(--nav) - var(--bar)))');
+  assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(100svh - var(--nav) - var(--bar)))');
   assert.equal(declaredAt('.hero', 60)['min-height'], '0');
-  assert.equal(declaredAt('.hero', PHONE)['padding-top'], '2.5rem', 'a phone has a short band so the join pills stay above the taskbar');
+  assert.equal(declaredAt('.hero', PHONE)['padding-top'], '2rem', 'a phone has a short band so the join pills stay above the taskbar');
   assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'a tablet has no band, its props stand beside the globe');
   assert.equal(declaredAt('.hero', PHONE)['padding-bottom'], 'var(--s4)');
   assert.equal(declared(':root')['--toy-band'], undefined, 'no toy band is left');

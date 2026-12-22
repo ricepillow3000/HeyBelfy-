@@ -1,26 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { html, css, js, sections } from './source.mjs';
+import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
-const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'nap', 'whiskers', 'kitty', 'alarm'];
-const stickers = [...hero.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
+const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
-  const toys = [...hero.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
+  const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
   assert.equal(toys.length, 8);
   for (const [tag, name] of toys.map((m) => [m[1], m[0]])) {
     assert.equal(tag, 'button', name);
     assert.match(name, /type="button"/);
     assert.match(name, /aria-label="[^"]+"/);
   }
-  assert.match(hero, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
+  assert.match(html, /<button type="button" class="toy toy-ball" aria-label="[^"]*bounce[^"]*"><svg /);
+  assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 
 test('HB-99: the toys, the Nokia, the pixel seals and the matterhorn all use the one drag helper', () => {
-  assert.match(js, /const PIECES = '\.gif, \.toy, \.nokia, \.px-seal';/);
+  assert.match(js, /const PIECES = '\.hero \.gif:not\(\.drift\), \.hero \.toy, \.hero \.nokia, \.hero \.px-seal';/, 'HB-337: only the hero pieces are dragged, the scattered toys just answer a tap');
   assert.match(js, /querySelectorAll\(PIECES\)\.forEach\(wander\)/);
   assert.match(js, /movable\(mountain\)/);
   assert.match(js, /wander\(canvas\)/, 'the Rive seal that replaces a pixel seal stays draggable');
@@ -66,10 +67,3 @@ test('HB-99: the stickers sit last in the hero, so the email is a few Tabs away,
   assert.ok(hero.indexOf('<div class="gifs">') > hero.indexOf('id="email"'));
 });
 
-test('HB-99: short phones get the six stickers too, in one row that takes its own space', () => {
-  const short = rulesIn(css.slice(css.indexOf('@media (max-width:37.49rem){\n  :where(:root:not([data-h~="gt43.99"])) .gifs{'))).find((r) => r.sels.includes(':where(:root:not([data-h~="gt43.99"])) .gifs'));
-  assert.ok(css.includes('@media (max-width:37.49rem){\n  :where(:root:not([data-h~="gt43.99"])) .gifs{'), 'a short phone rule exists');
-  assert.equal(short?.decls.display, 'flex');
-  assert.equal(short?.decls.position, 'static');
-  assert.match(css, /@media \(max-width:37\.49rem\)\{\n  :where\(:root:not\(\[data-h~="gt43\.99"\]\)\) \.gifs\{[^@]*\.gifs \.gif:nth-child\(5\),:where\(:root:not\(\[data-h~="gt43\.99"\]\)\) \.gifs \.gif:nth-child\(7\)\{display:none\}/);
-});

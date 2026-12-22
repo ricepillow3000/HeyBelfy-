@@ -28,7 +28,7 @@ test('no app screen is left in the cards: no timer ring, no start focus button, 
 });
 
 test('her presence is a small pixel Belfy and a hum: the cards use only the room art and her sprite, and no seal photo', () => {
-  assert.doesNotMatch(meet, /<use|<symbol|\.png|\.jpg/);
+  assert.doesNotMatch(meet.replace(/<div class="props">[\s\S]*?<\/div>\n/, ''), /<use|<symbol|\.png|\.jpg/, 'only the loose props layer may hold a folder, never a card');
   for (const c of cards) assert.deepEqual([...c.body.matchAll(/<img[^>]*src="img\/([^"]+)"/g)].map((m) => m[1]).sort().map((f) => f.replace(/room-\w+/, 'room')), ['belfy-pixel.svg', 'room.svg']);
 });
 

@@ -144,7 +144,7 @@ const riveBoot = () => {
   env.windowEvents.load[0]();
   env.appended[0].onload();
   made[0].o.onLoad();
-  const view = (on) => env.observers.forEach((o) => o.fn([{ target: made[0].o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
+  const view = (on) => env.observers.filter((o) => o.watching.has(made[0].o.canvas)).forEach((o) => o.fn([{ target: made[0].o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
   return { env, piece: made[0], view };
 };
 

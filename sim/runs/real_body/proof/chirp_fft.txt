@@ -1,0 +1,4 @@
+tone 1:  1800.0 Hz for  39.9 ms   belfy_pico.ino: 1800 Hz for 40 ms   ok
+tone 2:  2400.0 Hz for  40.9 ms   belfy_pico.ino: 2400 Hz for 40 ms   ok
+tone 3:  2700.0 Hz for  60.9 ms   belfy_pico.ino: 2700 Hz for 60 ms   ok
+chirp_fft exit: 0

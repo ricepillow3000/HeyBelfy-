@@ -1,14 +1,13 @@
-import os, shutil, subprocess, tempfile
+import os, shutil, subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 
 
-def fresh_clone_without_vault():
-    tmp = Path(tempfile.mkdtemp())
+def fresh_clone_without_vault(tmp):
     work = tmp / "HeyBelfy-"
     work.mkdir()
-    shutil.copytree(REPO / ".claude", work / ".claude")
+    shutil.copytree(REPO / ".claude", work / ".claude", ignore=shutil.ignore_patterns("worktrees"))
     run = lambda *a: subprocess.run(a, cwd=work, check=True, capture_output=True, text=True)
     run("git", "init", "-q")
     run("git", "config", "user.name", "John Nguyen")
@@ -18,14 +17,14 @@ def fresh_clone_without_vault():
     return work, run
 
 
-def test_session_start_puts_a_coin_flip_in_a_clone_with_no_vault():
-    work, _ = fresh_clone_without_vault()
+def test_session_start_puts_a_coin_flip_in_a_clone_with_no_vault(tmp_path):
+    work, _ = fresh_clone_without_vault(tmp_path)
     hook = work / ".git" / "hooks" / "commit-msg"
     assert hook.exists(), "No vault on this computer, so session-start.sh must copy .claude/hooks/coin-flip.py in as the commit-msg hook"
 
 
-def test_coin_flip_strips_agent_lines_and_lands_both_sides():
-    work, run = fresh_clone_without_vault()
+def test_coin_flip_strips_agent_lines_and_lands_both_sides(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     seen = set()
     for i in range(40):
         (work / "f.txt").write_text(str(i))
@@ -48,8 +47,8 @@ def commit(work, run, i, *args, env=None):
     return r, run("git", "log", "-1", "--format=%B").stdout
 
 
-def test_merge_commits_are_left_alone():
-    work, run = fresh_clone_without_vault()
+def test_merge_commits_are_left_alone(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     commit(work, run, 0, "-m", "start")
     for i in range(12):
         run("git", "checkout", "-q", "-b", f"side{i}")
@@ -62,8 +61,8 @@ def test_merge_commits_are_left_alone():
         assert TRAILER not in run("git", "log", "-1", "--format=%B").stdout, "merges flip their own coin on GitHub: exit early when MERGE_HEAD exists"
 
 
-def test_an_empty_message_still_stops_the_commit():
-    work, run = fresh_clone_without_vault()
+def test_an_empty_message_still_stops_the_commit(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     commit(work, run, 0, "-m", "start")
     for i in range(12):
         r, _ = commit(work, run, i + 1, "-m", "")
@@ -71,8 +70,8 @@ def test_an_empty_message_still_stops_the_commit():
         run("git", "reset", "-q")
 
 
-def test_heads_survives_git_commit_verbose():
-    work, run = fresh_clone_without_vault()
+def test_heads_survives_git_commit_verbose(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     env = {**os.environ, "GIT_EDITOR": "true"}
     seen = set()
     for i in range(30):
@@ -81,20 +80,20 @@ def test_heads_survives_git_commit_verbose():
     assert seen == {True, False}, "with -v the trailer must go above git's >8 scissors line or git cuts it off"
 
 
-def test_a_real_persons_co_author_is_kept():
-    work, run = fresh_clone_without_vault()
+def test_a_real_persons_co_author_is_kept(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     _, msg = commit(work, run, 0, "-m", "Pair work\n\nCo-Authored-By: Lauren <l@x.com>")
     assert "Co-Authored-By: Lauren <l@x.com>" in msg, "only strip co-author lines an agent wrote (Claude, Anthropic or a model name)"
 
 
-def test_hook_finds_python_by_any_name():
-    work, _ = fresh_clone_without_vault()
+def test_hook_finds_python_by_any_name(tmp_path):
+    work, _ = fresh_clone_without_vault(tmp_path)
     hook = (work / ".git" / "hooks" / "commit-msg").read_text()
     assert hook.startswith("#!/bin/sh") and "python3" in hook and "py -3" in hook, "Windows may only have python or py: commit-msg should be a small sh script that tries python3, python, then py -3"
 
 
-def test_heads_joins_an_existing_trailer_block():
-    work, run = fresh_clone_without_vault()
+def test_heads_joins_an_existing_trailer_block(tmp_path):
+    work, run = fresh_clone_without_vault(tmp_path)
     for i in range(30):
         _, msg = commit(work, run, i, "-m", "fix\n\nSigned-off-by: J <j@x>")
         if TRAILER in msg:
@@ -102,3 +101,9 @@ def test_heads_joins_an_existing_trailer_block():
             assert "Signed-off-by: J <j@x>" in trailers, "when the message already ends in trailers, add the co-author with no blank line in front"
             return
     raise AssertionError("never landed heads in 30 flips")
+
+
+def test_the_copy_skips_worktrees_and_gets_cleaned_up(tmp_path):
+    work, _ = fresh_clone_without_vault(tmp_path)
+    assert work.parent == tmp_path, "build the copy in pytest's tmp_path so it gets cleaned up, not in mkdtemp"
+    assert not (work / ".claude" / "worktrees").exists(), "skip .claude/worktrees when copying: it is gigabytes"

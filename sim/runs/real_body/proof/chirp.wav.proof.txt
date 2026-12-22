@@ -1,0 +1,2 @@
+made by: python pretend_pico.py --port 18080 --wav proof/chirp.wav --seconds 30
+from: proof/pretend.jsonl (twin_flight.py --ip 127.0.0.1:18081 through flight_log.py --to 127.0.0.1:18080 --listen 127.0.0.1:18081 --log proof/pretend.jsonl, so the WAV holds the chirp for her last hello at 16.5 s), proof/pretend_pico.out (every chirp she played), proof/chirp_fft.txt (python chirp_fft.py proof/chirp.wav)

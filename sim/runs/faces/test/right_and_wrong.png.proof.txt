@@ -1,0 +1,4 @@
+made by: python -I sim/runs/faces/mix.py test C:/Users/john4/AppData/Local/Temp/claude/s/170688881308/scratchpad/hb388r2/test_photos
+from: sim/runs/faces/test/results.json
+picked: the first 3 right and first 3 wrong per face, by file name, not by hand
+photos: Emotion Detection Dataset by Abu Raihan, CC BY 4.0, https://doi.org/10.17632/3n57hnbh4z.2. Changed: cut down to the face and shrunk.

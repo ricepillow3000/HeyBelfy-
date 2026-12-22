@@ -16,8 +16,8 @@ test('sea.riv is built from rive/sea itself, with no font packed in', () => {
   assert.doesNotMatch(scene, /<FontAsset/, 'the seals and the ocean draw no text, so no font');
 });
 
-test('the page has a mirrored pair of svg.px-seal seals for the swap to find', () => {
-  assert.equal([...html.matchAll(/<svg class="px-seal /g)].length, 2);
+test('HB-337: the page has one svg.px-seal seal for the swap to find', () => {
+  assert.equal([...html.matchAll(/<svg class="px-seal /g)].length, 1);
 });
 
 test('the svg and css waves stay as the fallback: hidden only once the canvas is there', () => {

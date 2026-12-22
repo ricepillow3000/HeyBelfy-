@@ -1,0 +1,41 @@
+                                 pretend      firmware
+requests                             308           308
+bad lines                              0             0
+lost requests                          8             0
+lost share                          2.6%          0.0%
+round trip median ms                64.2          15.2
+round trip worst ms                105.3          28.5
+front distance mean m               1.41          1.39
+front distance spread m             0.31          0.33
+left distance mean m                   -             -
+left distance spread m                 -             -
+reflex on share                     9.4%          8.8%
+reflex starts                          2             2
+coasting share                      6.0%          6.0%
+walls getting close                    2             2
+slowing after wall s                0.10          0.09
+sent back                              7             7
+sent chirp                             1             1
+sent fly                               1             1
+sent forward                          26            26
+sent hello                             2             2
+sent left                              7             7
+sent ping                              1             1
+sent right                             7             7
+sent stop                              3             3
+sent wander                            2             2
+
+twin check
+                                           value             limit  ok
+same commands sent                        100.0%              100%  yes
+same answers to commands                  100.0%              100%  yes
+same status fields                        100.0%              100%  yes
+same mode                                  97.9%       90% or more  yes
+mode changes in both within 0.3 s         100.0%              100%  yes
+round trip median gap ms                    49.0       100 or less  yes
+most lost share                             2.6%        5% or less  yes
+front distance mean gap m                  0.010      0.05 or less  yes
+reflex on share gap                         0.6%  5 points or less  yes
+reflex starts gap                              0                 0  yes
+status pairs compared                        236
+Saved proof/round2/compare.png

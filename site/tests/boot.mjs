@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('../pin.js', import.meta.url), 'utf8') + readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 export const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 export const node = (extra = {}) => {
@@ -71,7 +71,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
   const button = node();
   const formNote = node();
   const form = node({ email: node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} }), website: { value: trapped ? 'http://spam' : '' }, action: '/api/waitlist', reset() { this.resets = (this.resets ?? 0) + 1; }, querySelector: (sel) => (sel === '.form-note' ? formNote : button) });
-  const docEl = node({ clientWidth: 1440, clientHeight: 900, scrollHeight: 3000, dataset: {}, ...page });
+  const docEl = node({ clientWidth: 1440, clientHeight: 900, scrollHeight: 3000, ...page });
   const sandbox = {
     URLSearchParams,
     CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
@@ -91,6 +91,9 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); },
     matchMedia: (query) => { const list = { matches: query.endsWith('reduce)') ? !motion : motion, addEventListener: (type, fn) => media.push({ q: query, query: list, type, fn }) }; return list; },
     ResizeObserver: class { observe() {} },
+    DocumentTimeline: class {},
+    KeyframeEffect: class {},
+    Animation: class { finished = { then() {} }; play() {} },
     ...extra,
     IntersectionObserver: class { constructor(fn, options) { this.fn = fn; this.options = options; this.watching = new Set(); observers.push(this); } observe(el) { this.watching.add(el); } unobserve(el) { this.watching.delete(el); } },
     document: Object.assign(doc, {

@@ -1,0 +1,38 @@
+                                 pretend      firmware
+requests                             246           246
+bad lines                              0             0
+lost requests                          3             0
+lost share                          1.2%          0.0%
+round trip median ms                63.3           5.5
+round trip worst ms                135.2          39.2
+front distance mean m               0.26          3.00
+front distance spread m             0.03          0.00
+left distance mean m                   -             -
+left distance spread m                 -             -
+reflex on share                    95.0%          0.0%
+reflex starts                          3             0
+coasting share                      5.4%          5.4%
+walls getting close                    0             0
+slowing after wall s                   -             -
+sent back                              7             7
+sent chirp                             1             1
+sent fly                               1             1
+sent forward                          14            14
+sent hello                             3             3
+sent left                              7             7
+sent ping                              1             1
+sent right                             7             7
+sent stop                              2             2
+sent wander                            1             1
+
+twin check
+                                           value         limit  ok
+same commands sent                        100.0%          100%  yes
+same answers to commands                  100.0%          100%  yes
+same status fields                        100.0%          100%  yes
+same mode                                  94.5%   90% or more  yes
+mode changes in both within 0.3 s          88.0%          100%  NO
+round trip median gap ms                    57.9   100 or less  yes
+most lost share                             1.2%    5% or less  yes
+status pairs compared                        199
+Saved proof/compare.png

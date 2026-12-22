@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
   const added = { nokia: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
@@ -102,7 +102,8 @@ test('her yay line ends the next time she is touched', async () => {
 
 test('the founder note ends on one ask: a join pill like the hero one that goes up to the email box', () => {
   const letter = html.match(/<div class="letter">([\s\S]*?)<\/div>/)[1].trim();
-  assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>$/);
+  assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>$/);
+  assert.match(html, /class="glossy song"[^\n]*\n\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>/);
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
