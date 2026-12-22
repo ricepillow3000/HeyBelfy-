@@ -1,0 +1,24 @@
+Photos: V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1.
+508 photos. Combined reader: hand off at 0.30, frozen in PREREG.md before this run.
+
+Today's reader:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 127 | 127 | 117 | 92.1% | 86.1% to 95.7% |
+| sad | 127 | 127 | 38 | 29.9% | 22.6% to 38.4% |
+| angry | 127 | 127 | 8 | 6.3% | 3.2% to 11.9% |
+| neutral | 127 | 127 | 111 | 87.4% | 80.5% to 92.1% |
+| all | 508 | 508 | 274 | 53.9% | 49.6% to 58.2% |
+
+Combined reader:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 127 | 127 | 112 | 88.2% | 81.4% to 92.7% |
+| sad | 127 | 127 | 76 | 59.8% | 51.1% to 68.0% |
+| angry | 127 | 127 | 44 | 34.6% | 26.9% to 43.3% |
+| neutral | 127 | 127 | 87 | 68.5% | 60.0% to 75.9% |
+| all | 508 | 508 | 319 | 62.8% | 58.5% to 66.9% |
+
+Not judged: these photos were seen in round 1, so nothing here counts for the bar.

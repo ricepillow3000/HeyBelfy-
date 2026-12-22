@@ -1,0 +1,31 @@
+Photos: Emotion Detection Dataset by Abu Raihan, CC BY 4.0, https://doi.org/10.17632/3n57hnbh4z.2.
+553 photos. Combined reader: hand off at 0.30, frozen in PREREG.md before this run.
+
+Today's reader:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 107 | 107 | 106 | 99.1% | 94.9% to 99.8% |
+| sad | 151 | 151 | 3 | 2.0% | 0.7% to 5.7% |
+| angry | 153 | 153 | 1 | 0.7% | 0.1% to 3.6% |
+| neutral | 142 | 142 | 85 | 59.9% | 51.6% to 67.6% |
+| all | 553 | 553 | 195 | 35.3% | 31.4% to 39.3% |
+
+Combined reader:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 107 | 107 | 106 | 99.1% | 94.9% to 99.8% |
+| sad | 151 | 151 | 53 | 35.1% | 27.9% to 43.0% |
+| angry | 153 | 153 | 50 | 32.7% | 25.8% to 40.5% |
+| neutral | 142 | 142 | 82 | 57.7% | 49.5% to 65.6% |
+| all | 553 | 553 | 291 | 52.6% | 48.5% to 56.8% |
+
+The bar, written in PREREG.md before this run:
+
+- sad: the combined range starts at 27.9%, today's ends at 5.7%. Apart: yes.
+- angry: the combined range starts at 25.8%, today's ends at 3.6%. Apart: yes.
+- happy: combined 99.1%, today 99.1%, 0.0 points lower. 5 or less: yes.
+- neutral: combined 57.7%, today 59.9%, 2.1 points lower. 5 or less: yes.
+
+PASS
