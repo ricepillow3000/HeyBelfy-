@@ -58,5 +58,6 @@ Flapping evenly back and forth goes nowhere. So each flap pushes back fast (35% 
 ## Flight day
 
 - Still room, AC and ceiling fans off, doors closed.
-- Add clay until she sinks very slowly when the flaps stop.
+- Add clay in tiny crumbs until she hovers, or sinks very slowly when the flaps stop. Even 1 g too much drops her in about 10 seconds.
+- Measure how far she takes to stop. Film her from the side with tape marks on the floor, fly forward for 30 seconds, then hold s. By my estimate she needs 0.75 to 1.9 m, but she only starts backing away 45 cm from a wall, so expect soft bumps. Then set `STOP_MM` from the real number.
 - Film every flight. Write down battery time, how fast she turns and how close she gets to walls.

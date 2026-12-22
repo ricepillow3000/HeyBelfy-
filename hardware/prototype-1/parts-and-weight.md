@@ -39,7 +39,9 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 | 13 | Piezo buzzer | 1 | 0.5-1 | 0.5-1 | |
 | | **Total** | | | **about 40 to 54 g** | |
 
-Compare the total to your measured lift. You want the full rig to sink slowly, 1 to 2 g heavy, so leave room for trim clay.
+Compare the total to your measured lift. You want her to hover, or sink very slowly: at most about 0.1 g heavy. Her flaps only push forward, so they can't hold her up. By my estimate, 1 to 2 g heavy puts her on the floor in about 6 to 10 seconds, and 0.1 g heavy takes about 30.
+
+Leave 1 to 2 g of room for clay, then add it in tiny crumbs. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
 
 ## Parts checklist
 
