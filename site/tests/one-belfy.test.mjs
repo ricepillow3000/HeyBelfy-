@@ -21,11 +21,11 @@ test('the big seal in the bubble is the only Belfy on the page, so no other pict
   assert.ok(pictures.length >= 1, 'the page still has its other pictures to check');
   const allowed = ['john.jpg', 'mj.jpg', 'mj-mirror.webp', 'belfy-pixel.svg', 'room-bed.svg', 'room-desk.svg', 'room-shelf.svg', 'room-door.svg', 'seal-harp-pup.png', 'seal-rock.png', 'seal-swim.png', 'lab-day.webp', 'nap-time.webp', 'mirror-check.webp', 'meetup.webp'];
   for (const img of pictures) {
-    assert.ok((allowed.some((f) => img.includes(`src="img/${f}"`)) || /src="gif\/(babyseal|harbor|sandseal|furpup|nap|whiskers|kitty|alarm)\.webp"/.test(img)), `${img} is John's photo or John's pixel room art`);
+    assert.ok((allowed.some((f) => img.includes(`src="img/${f}"`)) || /src="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)\.webp"/.test(img)), `${img} is John's photo or John's pixel room art`);
     assert.doesNotMatch(img.replace('belfy-pixel.svg', ''), /belfy|seal-art|pat\b/, 'no picture file is a Belfy except the pixel sprite John asked for');
   }
   assert.doesNotMatch(rest, /<use\b[^>]*href="#(?!peak)[^"]*"/, 'no symbol but the small pixel decor is reused');
   assert.doesNotMatch(rest, /<img[^>]*class="[^"]*\bbelfy\b/);
-  for (const url of css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, 'url("data:image/svg")').matchAll(/url\(([^)]+)\)/g)) assert.match(url[1], /^["']?(img\/(light-(wide|tall)|edge)\.png|img\/pillow-(wide|tall)\.svg|fonts\/|data:image\/svg|#barrel)/, `${url[1]} is not a seal picture`);
+  for (const url of css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, 'url("data:image/svg")').matchAll(/url\(([^)]+)\)/g)) assert.match(url[1], /^["']?(img\/(light-(wide|tall)|edge)\.png|img\/(grain|vignette|track|warm|glow|dots)\.svg|#vhs|fonts\/|data:image\/svg|#barrel)/, `${url[1]} is not a seal picture`);
   assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'only the bubble draws her');
 });

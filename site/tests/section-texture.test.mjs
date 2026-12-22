@@ -5,7 +5,7 @@ import { declared } from './css.mjs';
 
 const dataUris = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)].map((m) => decodeURIComponent(m[1])).filter((u) => /viewBox='0 0 28 28'/.test(u));
 
-test('the ice sections are calm: no pale pixel blobs beside the heading or the note, no texture picture at all, only the cards and the window on a flat icy colour', () => {
+test('the desk sections are calm: no pale pixel blobs beside the heading or the note, no texture picture at all, only the cards and the window on a flat teal', () => {
   assert.equal(dataUris.length, 0, 'no glow picture');
   assert.doesNotMatch(css, /\.(meet|note)::after/, 'the smudges are gone');
   assert.equal(declared('.meet').isolation, 'isolate');

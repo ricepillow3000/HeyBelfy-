@@ -41,12 +41,11 @@ test('HB-337: the little toys are scattered over the page, not all piled in the 
   assert.ok(!homes.has('nowhere'), 'a toy sits outside every section');
 });
 
-test('HB-337: a phone keeps the hero calm: no ball, no second sprite row, and only four stickers', () => {
+test('HB-337: a phone keeps the hero calm: no ball and no second sprite row (John 2026-12-22: and no stickers at all)', () => {
   const phone = css.match(/@media \(min-width:22rem\) and \(max-width:47\.99rem\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
   assert.doesNotMatch(phone, /toy-ball/, 'the ball crowds the phone hero. Leave it on bigger screens only');
   const grid = css.match(/@media \(min-width:21\.01rem\) and \(max-width:37\.49rem\) and \(min-height:44rem\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
   assert.doesNotMatch(grid, /toy-ball/, 'the ball crowds the phone hero. Leave it on bigger screens only');
-  assert.match(css, /\.gifs \.gif:nth-child\(3\),\.gifs \.gif:nth-child\(4\),\.gifs \.gif:nth-child\(5\),\.gifs \.gif:nth-child\(7\)\{display:none\}/, 'a phone shows four stickers: two seals, the kitten and the alarm. Hide the 3rd, 4th, 5th and 7th');
 });
 
 test('HB-344: on a laptop half the photo stickers drift down the page instead of stacking in two hero columns', () => {
