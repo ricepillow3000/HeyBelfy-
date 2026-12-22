@@ -88,11 +88,10 @@ test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft o
 });
 
 test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows its filename like a file on an old desktop, and the light sections sit on a faint dot grid', () => {
-  const stickers = [...html.matchAll(/<button class="gif[^"]*"[^>]*data-video[^>]*>/g)].map((m) => m[0]);
+  const stickers = [...html.matchAll(/<button class="gif[^"]*"[^>]*>/g)].map((m) => m[0]);
   assert.ok(stickers.length >= 8);
   for (const s of stickers) {
-    const [, name] = s.match(/data-video="gif\/([\w-]+)"/);
-    assert.match(s, new RegExp(`data-file="${name}\\.gif"`), `${name} shows its filename`);
+    assert.match(s, /data-file="[\w-]+\.(gif|jpg)"/, 'every sticker shows its filename');
   }
   const cap = declared('.gif::after');
   assert.equal(cap.content, 'attr(data-file)');

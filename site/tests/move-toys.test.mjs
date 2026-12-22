@@ -5,7 +5,7 @@ import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
-const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'nap', 'whiskers', 'kitty', 'alarm'];
+const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
 const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
