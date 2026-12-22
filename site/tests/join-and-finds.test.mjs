@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sections, motion, js, outsideMedia } from './source.mjs';
+import { sections, motion, js, outsideMedia, offDesk } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { logo } from './colour.mjs';
 
@@ -22,7 +22,8 @@ test('after the note there is one small thing to find: a pixel cat sits on the e
   assert.equal(declaredAt('.cat', 23.4).left, 'calc(50% - 2rem)', 'on a phone it stays in the middle, between the two photo clippings');
   assert.ok(16 * 3.5 + 12 < 335 / 2 - 32, 'the 56px photo and its 12px inset end before the 64px cat starts');
   assert.ok(16 + 64 <= 335 - 72 - 96, 'the cat ends before the clipping starts on a 375 phone');
-  assert.ok(px(d.top) < 0, 'its feet are on the window edge, it sits above it');
+  assert.ok(px(declared('.cat', offDesk).top) < 0, 'its feet are on the window edge, it sits above it');
+  assert.ok(px(d.top) > 0 && d.left.startsWith('calc(100% + '), 'John 2026-12-22, replicate nostalgiasoup: on a laptop the notes window starts at the top of the page, so the cat waits in the right margin beside it');
   assert.equal(d['pointer-events'], undefined, 'you can press it');
   assert.match(js, /closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\)/, 'a pressed prop hops');
   assert.ok(rulesIn(motion).some((r) => r.sels.some((s) => s === '.hop')), 'with motion on');
