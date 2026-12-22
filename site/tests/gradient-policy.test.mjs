@@ -8,10 +8,10 @@ const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'p
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)/g)].map((m) => m[0]);
 
 test('soft gradients are allowed only on windows, title bars, the taskbar and the pills, and banned on every other rule', () => {
-  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
+  assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
   assert.deepEqual(strays(), [], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places and the pill rules; the tape layer is pictures');
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar', '.inactive>.window-bar'].sort(), 'the three shiny places and the pill rules; the tape layer is pictures');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
   assert.deepEqual(SCAN, [], 'the tape grain, vignette and band are pictures, not CSS gradients');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {

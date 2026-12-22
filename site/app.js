@@ -203,8 +203,23 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
+const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
+let front = document.querySelector('.win-founder');
+let before = front;
+const raise = (win) => {
+  if (win !== front) [before, front] = [front, win];
+  windows.forEach((w) => w.classList.toggle('inactive', w !== win));
+};
+raise(front);
+for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
+  const win = e.target.closest('.tile, .window');
+  if (windows.includes(win)) raise(win);
+});
 const explorer = document.querySelector('.explorer');
-document.querySelectorAll('.explorer .bevel').forEach((button) => button.addEventListener('click', () => { explorer.hidden = true; }));
+document.querySelectorAll('.explorer .bevel').forEach((button) => button.addEventListener('click', () => {
+  explorer.hidden = true;
+  raise(before);
+}));
 
 const plant = () => {
   mountain.classList.add('planted');
