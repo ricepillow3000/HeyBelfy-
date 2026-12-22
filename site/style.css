@@ -87,6 +87,7 @@ input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-rad
 .window-bar i:nth-of-type(2)::before{content:"\25A1"}
 .window-bar i:nth-of-type(3){margin-left:2px}
 .window-bar i:nth-of-type(3)::before{content:"\00D7"}
+.window-bar i:active{padding:2px 0 0 2px;box-shadow:var(--bevel-in)}
 .window-body{padding:var(--s4)}
 .tile>.window-bar,.win-founder>.window-bar,.legal .window-bar{position:relative;margin-bottom:1.75rem}
 .tile>.window-bar::after,.win-founder>.window-bar::after,.legal .window-bar::after{content:"file edit search help" / "";position:absolute;top:100%;left:0;right:0;height:1.75rem;padding:0 .5rem;font-size:.875rem;line-height:1.75rem;word-spacing:.625rem;color:var(--ink);background:var(--icy);pointer-events:none}
@@ -308,6 +309,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes wiggle{25%{rotate:4deg}60%{rotate:-3deg}85%{rotate:1deg}}
 @keyframes blink{0%,94%,100%{scale:1 1}96%{scale:1 .15}}
 @keyframes wipe{from{clip-path:inset(0)}to{clip-path:inset(100% 0 0 0)}}
+@keyframes zoom{from{inset:0 38% calc(100% - 2rem);visibility:visible}to{inset:-2px;visibility:visible}}
 @keyframes confirm{40%{scale:1.04}}
 @keyframes stick-on{from{opacity:0;scale:1.3;translate:0 -.6rem;pointer-events:none}99%{pointer-events:none}}
 @keyframes screen-blink{50%{opacity:0}}
@@ -372,9 +374,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   }
   .js-reveal .reveal{opacity:0;position:relative}
   .js-reveal .reveal.in{opacity:1}
-  .js-reveal .reveal.in::after{content:"";position:absolute;z-index:2;inset:-1rem -1rem -1.5rem;background:var(--desk);pointer-events:none;animation:wipe .6s steps(6) forwards}
+  .js-reveal .reveal.in::after{content:"";position:absolute;z-index:2;inset:-1rem -1rem -1.5rem;background:var(--desk);pointer-events:none;animation:wipe .15s steps(1,end) forwards}
+  .js-reveal .reveal.in::before{content:"";position:absolute;z-index:3;inset:-2px;border:2px solid var(--ink);pointer-events:none;visibility:hidden;animation:zoom .15s steps(4)}
   .js-reveal .reveal:focus-within,.js-reveal .reveal:target{opacity:1}
-  .js-reveal .reveal:focus-within::after,.js-reveal .reveal:target::after{display:none}
+  .js-reveal .reveal:focus-within::after,.js-reveal .reveal:target::after,.js-reveal .reveal:focus-within::before,.js-reveal .reveal:target::before{display:none}
 }
 
 @media (orientation:portrait){
