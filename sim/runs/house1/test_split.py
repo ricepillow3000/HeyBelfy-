@@ -122,3 +122,18 @@ def test_a_miss_says_why():
     assert split.why({"landed": False, "hits": [0.05, 0.3], "end": "clock"}) == "hard hit"
     assert split.why({"landed": False, "hits": [0.05], "end": "stuck"}) == "stuck"
     assert split.why({"landed": False, "hits": [], "end": "clock"}) == "clock"
+
+
+def test_messy_sensor_knob_off_changes_nothing_and_on_stays_in_range(monkeypatch):
+    env = place([4.0, 4.0], [], [1.0, 2.0], 0.3)
+    clean = split.lidar(env.pos, env.heading, env.room, env.boxes, 36, 6.0) * 6.0
+    assert np.array_equal(split.scan(env, 36, 6.0), clean)
+    assert np.array_equal(env._feelers(), E.BlankRoomEnv._feelers(env))
+    monkeypatch.setattr(split, "NOISE", 0.05)
+    monkeypatch.setattr(split, "DROP", 0.2)
+    messy = split.scan(env, 36, 6.0)
+    assert not np.array_equal(messy, clean)
+    assert (messy >= 0).all() and (messy <= 6.0).all()
+    assert (messy == 6.0).any(), "a dropped ray reads its full range"
+    feel = env._feelers()
+    assert not np.array_equal(feel, E.BlankRoomEnv._feelers(env)) and (feel >= 0).all() and (feel <= 1).all()
