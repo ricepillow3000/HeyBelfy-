@@ -15,6 +15,7 @@ OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",
     "deterministic": "SB3 calls predict(obs, deterministic=...), so fakes take it too",
+    "close_connection": "http.server reads close_connection on a request handler",
     "kw": "FakePPO takes the same keywords as SB3's PPO",
     "logger": "FakePPO.set_logger matches SB3's signature",
     "formats": "the fake configure matches SB3's configure(folder, formats)",
@@ -24,6 +25,9 @@ OUTSIDE_API = {
     "pytestmark": "pytest reads a module's pytestmark",
     "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
+    "do_GET": "http.server calls a test server's handler by the request's method name",
+    "do_HEAD": "http.server calls a test server's handler by the request's method name",
+    "log_message": "http.server calls it to log, the test servers keep quiet",
 }
 SAFE_ENOUGH = {
     "S101": "pytest needs assert",

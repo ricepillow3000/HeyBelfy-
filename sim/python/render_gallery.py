@@ -10,7 +10,7 @@ import tempfile
 
 import real_home as R
 
-VIEWS = ("top", "living")
+VIEWS = ("living", "bedroom", "overview")
 FRAMES = 20
 
 
@@ -18,7 +18,7 @@ def render(plan, view, out):
     fixture = R.godot_fixture(R.PLANS / f"{plan}.json")
     with tempfile.TemporaryDirectory() as tmp:
         movie = pathlib.Path(tmp) / "frame.png"
-        cmd = ["godot", "--path", str(R.GODOT), "--resolution", "1600x1000", "--fixed-fps", "10", "--quit-after", str(FRAMES),
+        cmd = ["godot", "--path", str(R.GODOT), "--resolution", "1920x1080", "--fixed-fps", "10", "--quit-after", str(FRAMES),
                "--write-movie", str(movie), "-s", "res://gallery.gd", "--", f"--house=res://fixtures/{fixture.name}", f"--view={view}"]
         subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
         last = sorted(pathlib.Path(tmp).glob("frame*.png"))[-1]
