@@ -12,7 +12,7 @@ test('John 2026-12-22: the old CRT pillow is gone, and a faint vintage tape feel
   assert.doesNotMatch(css, /\.crt\b|pillow-(wide|tall)/);
   for (const f of ['pillow-wide', 'pillow-tall']) assert.equal(existsSync(new URL(`../img/${f}.svg`, import.meta.url)), false, `${f} is deleted`);
   const tail = html.slice(html.lastIndexOf('</nav>'));
-  assert.match(tail, /<\/nav>\n<div class="tape" aria-hidden="true"><\/div>\n<\/body>/);
+  assert.match(tail, /<\/nav>\n<div class="tape" aria-hidden="true"><\/div>\n<svg class="fx" aria-hidden="true" focusable="false">.*<\/svg>\n<\/body>/);
   const tape = declared('.tape');
   assert.equal(tape.position, 'fixed');
   assert.equal(tape.inset, '0');
@@ -26,7 +26,7 @@ test('the tape is fine grain and a soft vignette, both pictures, faint enough th
   assert.match(grain, /<feTurbulence /, 'real film grain, not a pattern');
   assert.doesNotMatch(grain, /<(script|animate|set)|feDisplacementMap/);
   const strength = Number(grain.match(/<rect [^>]*opacity="([\d.]+)"/)[1]);
-  assert.ok(strength > 0 && strength <= 0.12, `grain stays a whisper, ${strength}`);
+  assert.ok(strength > 0 && strength <= 0.2, `grain stays a whisper, ${strength}`);
   const mix = (c, a) => c.map((v) => v * (1 - a));
   for (const [ink, page] of [['--ink', '--white'], ['--ink', '--sea'], ['--ink', '--icy'], ['--white', '--indigo']]) {
     const [f, b] = [resolve(`var(${ink})`), resolve(`var(${page})`)];
@@ -57,4 +57,19 @@ test('John 2026-12-22: the feeling, not a copy: no camcorder overlay, no hallway
   assert.equal(existsSync(new URL('../img/hall.svg', import.meta.url)), false);
   assert.equal(declared('.hero')['background-color'], 'var(--sea)');
   for (const sel of ['.meet', '.note']) assert.equal(declared(sel).background, 'var(--icy)');
+});
+
+test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colour edge on photos and stickers only', () => {
+  assert.ok(Number(picture('grain').match(/baseFrequency="([\d.]+)"/)[1]) <= 0.7, 'bigger grain specks show more without dimming the words');
+  const edge = Number(picture('vignette').match(/stop-opacity="([\d.]+)"\/><\/radialGradient>/)[1]);
+  assert.ok(edge >= 0.24, `corners darken, ${edge}`);
+  assert.match(declared('.tape').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
+  assert.match(picture('warm'), /<rect [^>]*fill="#[0-9A-F]{6}" opacity="0?\.[1-3]\d*"/i, 'the wash stays faint');
+  const fringe = /url\(#vhs\)/;
+  assert.match(html, /<filter id="vhs"[^>]*>.*<feOffset dx="1\.5"/, 'red slides right like old tape');
+  assert.match(html, /<feOffset dx="-1\.5"\/>.*mode="screen"/, 'blue-green slides left, and they add back up');
+  for (const sel of ['.gif img', '.founder-photo']) assert.match(declared(sel).filter ?? '', fringe, `${sel} gets the VHS edge`);
+  for (const r of rulesIn(css).filter((r) => fringe.test(r.decls.filter ?? ''))) {
+    assert.doesNotMatch(r.sels.join(','), /button|\.btn|h1|h2|p\b|input|\.cta/, 'never on words or buttons');
+  }
 });

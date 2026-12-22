@@ -193,7 +193,7 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .win-founder{max-width:45rem;margin:0 auto}
 .byline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s3)}
 .founder{display:flex;align-items:center;gap:var(--s3);color:var(--ink);text-decoration:none}
-.founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
+.founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy);filter:url(#vhs)}
 .founder span{display:grid;color:var(--deep)}
 .founder strong{color:var(--ink);font-weight:600}
 .song-note{flex:1 0 100%;min-height:calc(2 * round(1.4em,1px));margin:0;font-size:.875rem;line-height:round(1.4em,1px)}
@@ -263,7 +263,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .gifs .gif{position:absolute;display:block;width:4.25rem;padding:3px;border:0;background:var(--icy);box-shadow:var(--btn);rotate:var(--r,0deg);translate:var(--dx,0) var(--dy,0);touch-action:pan-y;cursor:grab;user-select:none}
 .gifs .gif.lifted{z-index:5;cursor:grabbing}
 .gifs .gif:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.gif img,.gif video{display:block;width:100%;height:auto;pointer-events:none}
+.gif img,.gif video{display:block;width:100%;height:auto;pointer-events:none;filter:url(#vhs)}
 
 .defs{position:absolute}
 .legal{max-width:45rem;margin:var(--s6) auto;padding-inline:var(--s4)}
@@ -273,7 +273,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .legal li{margin-bottom:var(--s2)}
 .legal .window-body>.button{margin-top:var(--s4)}
 .legal a,.legal code{overflow-wrap:anywhere}
-.tape{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;mix-blend-mode:multiply;background:url(img/vignette.svg) 0 0/100% 100%,url(img/grain.svg) 0 0/200px 200px}
+.tape{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;mix-blend-mode:multiply;background:url(img/vignette.svg) 0 0/100% 100%,url(img/grain.svg) 0 0/200px 200px,url(img/warm.svg) 0 0/100% 100%}
+.fx{position:absolute;width:0;height:0}
 .tape::after{content:"";position:absolute;left:0;right:0;top:0;height:8vh;translate:0 -10vh;background:url(img/track.svg) 0 0/100% 100%}
 
 .taskbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:stretch;gap:4px;height:var(--bar);padding:2px max(4px,10vw) calc(var(--bar) - 3rem + 2px);color:var(--white);background:linear-gradient(var(--edge) 50%,var(--indigo) 50%);box-shadow:inset 0 1px var(--peri),inset 0 2px var(--peri)}

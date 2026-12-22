@@ -26,7 +26,8 @@ test('John, 2026-12-13: the start button is just the word start, no pink star', 
 });
 
 test('John, 2026-12-13: no glow in her room and no blur anywhere, not even in her fallback drawing', () => {
-  assert.doesNotMatch(html, /feGaussianBlur|<filter|filter="/);
+  assert.doesNotMatch(html, /feGaussianBlur|feMorphology|stdDeviation|filter="/);
+  assert.deepEqual([...html.matchAll(/<filter id="([^"]+)"/g)].map((m) => m[1]), ['vhs'], 'the only filter is the sharp VHS colour split');
   assert.doesNotMatch(html, /class="glow"|spot-lamp/);
   assert.doesNotMatch(css, /blur\(|\.glow|spot-lamp/);
 });
