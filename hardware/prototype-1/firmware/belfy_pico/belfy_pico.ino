@@ -84,8 +84,9 @@ void setMode(Mode m, float fwd = 0, float turn = 0) {
 }
 
 // ---------- Chirp ----------
-const uint16_t CHIRP_HZ[] = {1800, 2400, 3200, 0};
-const uint16_t CHIRP_MS[] = {70, 70, 120, 0};
+const uint16_t CHIRP_HZ[] = {1800, 2400, 2700, 0};
+const uint16_t CHIRP_MS[] = {40, 40, 60, 0};
+const int CHIRP_POWER = 100;
 int chirpStep = -1;
 uint32_t chirpNext = 0;
 
@@ -93,8 +94,9 @@ void chirpStart() { chirpStep = 0; chirpNext = millis(); }
 
 void chirpUpdate(uint32_t now) {
   if (chirpStep < 0 || now < chirpNext) return;
-  if (CHIRP_HZ[chirpStep] == 0) { noTone(BUZZER_PIN); chirpStep = -1; return; }
-  tone(BUZZER_PIN, CHIRP_HZ[chirpStep]);
+  if (CHIRP_HZ[chirpStep] == 0) { analogWrite(BUZZER_PIN, 0); chirpStep = -1; return; }
+  analogWriteFreq(CHIRP_HZ[chirpStep]);
+  analogWrite(BUZZER_PIN, CHIRP_POWER);
   chirpNext = now + CHIRP_MS[chirpStep];
   chirpStep++;
 }
@@ -249,7 +251,8 @@ void setup() {
     servo[i].attach(SERVO_PIN[i], 900, 2100);
     servoWriteUs(i, SERVO_CENTER_US[i]);
   }
-  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT_2MA);
+  analogWriteRange(1000);
   pinMode(LED_BUILTIN, OUTPUT);
   analogReadResolution(12);
   Wire.setSDA(I2C_SDA);

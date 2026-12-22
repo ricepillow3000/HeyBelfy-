@@ -103,3 +103,12 @@ def test_a_sensor_missing_from_the_start_still_only_crawls(belfy):
     look = belfy("unplug 0 hold forward run 3000 status")
     assert look["mode"] == "manual" and look["power_left"] == 0.3
     assert look["tof_ok"] == [0, 1]
+
+
+@pytest.mark.parametrize("start", ["", "say chirp", "say hello"])
+def test_every_chirp_is_as_gentle_as_her_first_beep_and_then_goes_quiet(belfy, start):
+    buzz = belfy(f"run 1000 {start} run 1000 buzzer")
+    assert buzz["power"] == 0
+    assert 0 < buzz["loudest"] <= 0.1
+    assert buzz["strongest_ma"] == 2
+    assert 0 < buzz["on_ms"] <= 200 * (2 if start else 1)

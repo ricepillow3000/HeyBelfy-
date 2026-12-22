@@ -36,10 +36,24 @@ Micro Center stock is for the **Duluth, GA** store, checked on Dec 21, 2026.
 | 400 mAh 1-cell battery (8.2 g) | 2 | [Adafruit](https://www.adafruit.com/product/3898) | $6.95 each |
 | MiniBoost 5 V booster for the motors (1 g) | 1 | [Adafruit](https://www.adafruit.com/product/4654) | $3.95 |
 | USB-C battery charger (same plug as the battery) | 1 | [Adafruit](https://www.adafruit.com/product/4410) | $5.95 |
+| Optional: LSM6DSO turn sensor (0.6 g, runs on 3.3 V) | 1 | [Pololu](https://www.pololu.com/product/2798) | $19.95 |
 
-About **$74 plus shipping**. Pick the fastest shipping.
+About **$74 plus shipping**, or **$94** with the turn sensor. Pick the fastest shipping.
 
 Battery in person instead: Atlanta Hobby in Cumming lists a [HobbyZone 1S 400 mAh](https://www.atlantahobby.com/products/1-cell-400mah-1s-lipo-battery-molex-51005) for $4.99. Call first (678-513-4450), the site doesn't show stock. It has a different plug, so you'd also need their matching charger.
+
+### The turn sensor
+
+It feels how fast she turns, so she can turn on purpose. It ships with the motors, shares the two distance sensor wires (SDA and SCL) and its address is 0x6B, so it doesn't clash with them. Her code can't read it yet. It adds up small errors over time, so it knows "I turned about 90 degrees", not where north is.
+
+Other choices, checked on Dec 21, 2026:
+
+| Sensor | Price | Weight | Address | Catch |
+|---|---|---|---|---|
+| [SparkFun BNO086](https://www.microcenter.com/product/717580/sparkfun-electronics-vr-imu-breakout-bno086-(qwiic)) | $34.99 | 3 g | 0x4B | 1 at the Duluth store. Works out her heading by itself, but it's heavier and costs more |
+| [Pimoroni Multi-Sensor Stick](https://www.microcenter.com/product/694656/pimoroni-multi-sensor-stick-(bme280-ltr559-lsm6ds3)) | $20.99 | About 4 g on the maker's site, may include the bag | 0x6A | 2 at the Duluth store. It's 52 mm long, with 2 extra sensors she doesn't need |
+
+The cheaper Adafruit ones (4503 and 4438, 1.7 g) were sold out.
 
 ## Not needed anymore
 
