@@ -24,14 +24,16 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 ## What the sim already copies from the body
 
 - PR 185's reflex runs under the brain. Under 45 cm she backs off for 1.2 s. Under 90 cm forward power drops to 30% and she steers right. Power ramps at 1.5 a second. `stop` turns the reflex off, like the firmware's idle.
-- Her body moves like PR 186's middle numbers. Training drew a new body each trip from PR 186's ranges.
+- This brain learned on the 36 inch body, PR 186's middle numbers with a 0.35 m radius. Training drew a new body each trip from PR 186's ranges.
+- The sim now flies two 28 inch balloons from `body.json`, side by side, one ahead of the other. A short two balloon brain missed its bar with 68 hard hits in 200 trips on level 0 and 62 on level 9, so this file still holds the 36 inch brain. The score is in `valid_twin28.txt`. A short one balloon 28 inch brain missed too, in `valid_28in.txt`.
 - Coasting with `stop` is free. Every flapping move costs a little, because flapping drains the battery about 4 times faster (PR 187).
 - Every move costs a little for each bit of speed over 0.06 m/s, so she stays slow enough that a bump is soft.
 - Room air is a slow wandering draft of up to 0.05 m/s (PR 189). The judge used 0.05 m/s. Still fly with the AC, heat and fans off.
 
 ## Check these on the body, the sim can't
 
-- The sim puts both sensors on her skin, pointing straight out from her middle. One points ahead and one points 45 degrees to her left (`TOF_ANGLED_SIDE = -1`).
+- The sim puts both sensors on her front balloon's skin, pointing straight out from that balloon's middle. One points ahead and one points 45 degrees to her left (`TOF_ANGLED_SIDE = -1`).
+- The sim guesses the two balloons sit one ahead of the other. If you stack them instead, set `balloon_layout` to `stacked` in `body.json`.
 - Flaps stick out 10 to 17 cm past the balloon. The sim leaves them out.
 - The sim has no broken readings, which the firmware sends as 0, and no Wi-Fi delay.
 - She has no sensor behind her, so `back` and the reflex's backing up are blind.

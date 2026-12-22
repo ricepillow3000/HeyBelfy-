@@ -4,26 +4,61 @@ extends Node
 
 const FRAMES_PER_STEP := 2
 const HOLD_FRAMES := 90
+const CUT := 1.2
+const ABOVE_CUT := ["Header", "Door", "Head", "Glass", "Curtain"]
+const FOLLOW_EYE := Vector3(0.0, 6.5, 3.2)
+const FOLLOW_EASE := 0.08
+const STEP_SECONDS := 0.1
+const GENTLE_SPEED := 0.12
+const SLOW_ADVANCE := 1.0 / 6.0
 
-var frame := 0
+var at := 0.0
+var next_dot := 0
+var held := 0
+var every := 1
+var follow := false
+var aim := Vector3.ZERO
+var speed_label := Label.new()
 
 
 const TRAIL_EVERY := 6
 const LEVEL_COLORS: Array[Color] = [Color(0.9, 0.1, 0.1), Color(1.0, 0.55, 0.1), Color(0.55, 0.55, 0.55), Color(0.6, 0.95, 0.55), Color(0.1, 0.75, 0.2)]
 
 var trail_mats: Array[StandardMaterial3D] = []
+const CLOSE := Vector3(0.0, 5.0, 3.0)
+var shot_dir := ""
+var shot_at: Array = []
+var shots: Array = []
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			shot_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--at="):
+			shot_at = Array(arg.trim_prefix("--at=").split(",")).map(func(s): return int(s))
 	var trip: Dictionary = get_parent().replay
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--every="):
+			every = maxi(1, int(arg.trim_prefix("--every=")))
+	follow = "--follow" in OS.get_cmdline_user_args()
 	var big := maxf(trip.room[0], trip.room[1])
 	get_parent().camera.fov = 40.0
 	get_parent().camera.look_at_from_position(Vector3(trip.room[0] / 2, 1.75 * big, 0.3 * big), Vector3(trip.room[0] / 2, 0, -trip.room[1] / 2))
-	if trip.has("shell"):
-		var house := preload("res://house.gd").new()
+	var house: Node3D = null
+	if trip.has("real"):
+		house = load("res://real_house.gd").new()
+		house.name = "House"
+		get_parent().add_child(house)
+		house.build_real(trip.real)
+		for old in ["Floor", "WallSouth", "WallNorth", "WallWest", "WallEast", "Goal", "You"]:
+			get_parent().get_node(old).visible = false
+	elif trip.has("shell"):
+		house = preload("res://house.gd").new()
 		house.name = "House"
 		get_parent().add_child(house)
 		house.build_house(trip)
+	if house != null:
 		get_parent().get_node("HUD/Help").visible = false
 	for color in LEVEL_COLORS:
 		var mat := StandardMaterial3D.new()
@@ -33,28 +68,80 @@ func _ready() -> void:
 	get_parent().belfy.set_physics_process(false)
 	var rays := LidarView.new()
 	rays.name = "LidarView"
+	if trip.has("lidar_rays"):
+		rays.num_rays = int(trip.lidar_rays)
+		rays.max_range = float(trip.lidar_range)
 	get_parent().belfy.add_child(rays)
 	get_parent().mood_label.text = "REPLAY of the Python brain, home %d level %d: %s" % [trip.get("seed"), trip.get("level"), "landed" if trip.get("landed") else "did not land"]
+	if follow:
+		_film_setup(house)
+
+
+func _film_setup(house: Node3D) -> void:
+	get_parent().boxes_node.visible = false
+	get_parent().get_node("HUD/Help").visible = false
+	if house != null:
+		for wall in house.find_children("Wall*", "MeshInstance3D", false, false):
+			var tall: float = wall.mesh.size.y
+			if tall > CUT:
+				wall.scale.y = CUT / tall
+				wall.position.y = CUT / 2
+		for node in house.find_children("*", "Node3D", true, false):
+			if ABOVE_CUT.any(func(n): return node.name.begins_with(n)) or node.name.ends_with("_art"):
+				node.visible = false
+	get_parent().camera.fov = 55.0
+	var p: Array = get_parent().replay.path[0]
+	aim = Vector3(p[0], 0.0, -p[1])
+	get_parent().camera.look_at_from_position(aim + FOLLOW_EYE, aim)
+	speed_label.add_theme_font_size_override("font_size", 34)
+	speed_label.add_theme_color_override("font_color", Color.WHITE)
+	speed_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	speed_label.add_theme_constant_override("outline_size", 8)
+	speed_label.position = Vector2(24, 96)
+	get_parent().get_node("HUD").add_child(speed_label)
 
 
 func _physics_process(dt: float) -> void:
-	var path: Array = get_parent().replay.path
-	var p: Array = path[mini(frame / FRAMES_PER_STEP, path.size() - 1)]
+	var trip: Dictionary = get_parent().replay
+	var path: Array = trip.path
+	var i := mini(int(at), path.size() - 1)
+	var p: Array = path[i]
 	var belfy = get_parent().belfy
 	belfy.pos = Vector2(p[0], p[1])
 	belfy.heading = p[2]
 	belfy._show(dt, 0.0)
-	if frame % (FRAMES_PER_STEP * TRAIL_EVERY) == 0 and frame / FRAMES_PER_STEP < path.size():
+	if i >= next_dot:
+		next_dot += TRAIL_EVERY
 		var dot := MeshInstance3D.new()
-		dot.name = "TrailDot%d" % frame
+		dot.name = "TrailDot%d" % i
 		dot.mesh = SphereMesh.new()
 		dot.mesh.radius = 0.06
 		dot.mesh.height = 0.12
-		dot.mesh.material = trail_mats[_strongest_level(frame / FRAMES_PER_STEP) + 2]
+		dot.mesh.material = trail_mats[_strongest_level(i) + 2]
 		dot.position = Vector3(p[0], 0.05, -p[1])
 		add_child(dot)
-	frame += 1
-	if frame > path.size() * FRAMES_PER_STEP + HOLD_FRAMES and "--quit-at-end" in OS.get_cmdline_user_args():
+	if shot_dir != "":
+		for step in shot_at.duplicate():
+			if step <= i:
+				shot_at.erase(step)
+				set_physics_process(false)
+				await _shoot(i)
+				set_physics_process(true)
+	var advance := float(every) / FRAMES_PER_STEP
+	if follow:
+		var speed: float = trip.speed[i] if trip.has("speed") else 0.0
+		var gentle := speed < GENTLE_SPEED and i > 0
+		if gentle:
+			advance = minf(advance, SLOW_ADVANCE)
+		aim = aim.lerp(Vector3(p[0], 0.0, -p[1]), FOLLOW_EASE)
+		get_parent().camera.look_at_from_position(aim + FOLLOW_EYE, aim)
+		var done := ("   LANDED at the nest" if trip.get("landed") else "   did not land") if i == path.size() - 1 else ("   gentle" if gentle else "")
+		speed_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.55) if gentle or i == path.size() - 1 else Color.WHITE)
+		speed_label.text = "speed %.2f m/s%s\nstep %d of %d   (%.0fx real time)" % [speed, done, i, path.size() - 1, STEP_SECONDS * advance * Engine.physics_ticks_per_second]
+	at += advance
+	if i == path.size() - 1:
+		held += 1
+	if held > HOLD_FRAMES and "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit()
 
 
@@ -66,3 +153,26 @@ func _strongest_level(step: int) -> int:
 		if absi(lv) > absi(best) or (absi(lv) == absi(best) and lv < best):
 			best = lv
 	return best
+
+
+func _shoot(step: int) -> void:
+	var cam: Camera3D = get_parent().camera
+	var wide := cam.transform
+	await _save(step, "wide")
+	var her: Vector3 = get_parent().belfy.position
+	cam.look_at_from_position(her + CLOSE, her)
+	await _save(step, "close")
+	cam.transform = wide
+
+
+func _save(step: int, view: String) -> void:
+	for i in 3:
+		await get_tree().process_frame
+	var file := shot_dir.path_join("step%05d_%s.png" % [step, view])
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	var tex := get_viewport().get_texture()
+	var image := tex.get_image() if tex else null
+	var ok := image != null and image.save_png(file) == OK
+	var cam: Camera3D = get_parent().camera
+	shots.append({"file": file, "ok": ok, "step": step, "her": get_parent().belfy.pos, "eye": cam.global_position, "at": cam.global_position - cam.global_basis.z * cam.global_position.distance_to(get_parent().belfy.position)})
+	print(("saved " if ok else "FAIL could not save ") + file)
