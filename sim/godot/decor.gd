@@ -15,11 +15,8 @@ const TRIM := Color(0.97, 0.95, 0.9)
 func build(room: Vector2, boxes: Array) -> void:
 	for old in get_children():
 		old.free()
-	var wood := _textured("polyhaven_wood_floor/wood_floor", Color(0.88, 0.8, 0.72), 1.5)
-	wood.ao_enabled = true
-	wood.ao_texture = load("res://assets/polyhaven_wood_floor/wood_floor_arm_1k.jpg")
-	_box("WoodFloor", Vector3(room.x, 0.1, room.y), Vector3(room.x / 2, -0.05, -room.y / 2), wood)
-	var paint := _textured("polyhaven_painted_plaster_wall/painted_plaster_wall", CREAM, 2.0)
+	_box("WoodFloor", Vector3(room.x, 0.1, room.y), Vector3(room.x / 2, -0.05, -room.y / 2), _wood())
+	var paint := _plaster()
 	var win_w := minf(1.6, room.x - 1.0)
 	var win_x := room.x / 2 - win_w / 2
 	var z_north := -room.y - WALL / 2
@@ -135,6 +132,17 @@ func _textured(path: String, tint: Color, tile_meters: float, color_map := "diff
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = Vector3.ONE / tile_meters
 	return mat
+
+
+func _wood() -> StandardMaterial3D:
+	var wood := _textured("polyhaven_wood_floor/wood_floor", Color(0.88, 0.8, 0.72), 1.5)
+	wood.ao_enabled = true
+	wood.ao_texture = load("res://assets/polyhaven_wood_floor/wood_floor_arm_1k.jpg")
+	return wood
+
+
+func _plaster() -> StandardMaterial3D:
+	return _textured("polyhaven_painted_plaster_wall/painted_plaster_wall", CREAM, 2.0)
 
 
 func _plain(color: Color) -> StandardMaterial3D:

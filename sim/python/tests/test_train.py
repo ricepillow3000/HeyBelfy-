@@ -3,8 +3,9 @@ import runpy
 import sys
 from dataclasses import replace
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
+import numpy as np
 import pytest
 
 import gate
@@ -21,7 +22,8 @@ def run_cli(monkeypatch, *args):
 
     class FakePPO:
         def __init__(self, policy, env, **kw):
-            pass
+            net = [SimpleNamespace(weight=SimpleNamespace(data=np.ones((1, 300))))]
+            self.policy = SimpleNamespace(mlp_extractor=SimpleNamespace(policy_net=net, value_net=net))
 
         @classmethod
         def load(cls, path, env, **kw):

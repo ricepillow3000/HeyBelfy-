@@ -1,6 +1,6 @@
 # My workbook answers (John)
 
-These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 05, 12, 13 and 18.
+These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.md`. Done so far: every section I've started: 01, 02, 03, 04, 05, 06, 12, 13 and 18.
 
 ## 01 Vision & scope
 - **01.1 Promise:** Belfy is a floating baby-seal companion who gives you small nudges that add up. A tool helps you with your work, a companion helps you mentally and emotionally.
@@ -39,6 +39,14 @@ These are my own answers. Claude's starting ideas are in `workbook-draft-ideas.m
 - **05.4 Memory:** she remembers my routine times, her favorite spots, how I usually feel at different times of day, and her pout level. It's all kept on her, and I can see it or delete it.
 - **05.5 Privacy:** her camera is on by default, since reading my face is how she looks after me. There's no camera light, so she never feels like she's watching me. What she sees is processed on her and never saved or uploaded.
 (Claude's ideas, I said yes to all. Camera on with no camera light is my call.)
+
+## 06 Learning & model training
+- **06.1 Learns vs rules:** she learns smooth flying, finding her nest, getting around furniture and reading my mood. Fixed rules handle alarms, safety and schedules.
+- **06.2 What she sees and does:** today she trains in a simple Python room (sim/python). Hooking her up to my Godot room comes later. Today she sees where she is, how fast she's going, where her nest is and the walls, and she has 5 moves: push forward, push back, turn left, turn right or wait. Seeing where I am and humming are planned for the Godot room.
+- **06.3 Rewards:** Today: good for getting closer to her nest and landing there gently, bad for bumping walls and wasting time. Reaching me, comforting me and humming too much are planned. Her speed cap and the room walls are locked in code, so learning can't change them. No-fly zones are planned and will be locked the same way.
+- **06.4 Training data:** only the simulation for now. My face data trains her only on her, just for me, and is never shared.
+- **06.5 Testing her:** the same test rooms every time. Today she's compared against random moves; a simple rule-following robot to beat is planned but not built yet. Training again overwrites her old brain, so I save a copy of `sim/models/belfy_ppo.zip` first if I want to go back.
+(Claude's ideas, I said yes to all.)
 
 ## 12 Phone-free mornings
 - **12.1 Pain:** about 15 minutes of scrolling after I wake up, and honestly I often just go back to sleep.

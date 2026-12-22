@@ -56,13 +56,12 @@ test('the matterhorn is placed from the same two numbers at every width', () => 
   }
 });
 
-test('phones set the matterhorn beside Belfy, drop the Nokia note and tuck the time capsule in the row under the form', () => {
+test('phones set the matterhorn beside Belfy and tuck the time capsule in the row under the form', () => {
   assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'phones set the matterhorn beside Belfy');
-  assert.equal(declaredAt('.nokia-note', 23.4).display, 'none', 'phones drop the note beside the time capsule, so nothing lands on the headline');
   const nokia = declaredAt('.nokia', 23.4);
   assert.deepEqual([nokia.display, nokia.position], ['grid', 'relative'], 'the time capsule stays in the row under the form on a phone, in the flow, relative only so its hint label can sit on it: it can never cover a button');
   assert.ok(parseFloat(nokia['min-width']) * 16 >= 44 && parseFloat(nokia['min-height']) * 16 >= 44, 'and is at least 44px to tap');
-  assert.equal(declaredAt('.hero', 23.4)['padding-top'], '2.5rem', 'a phone has a short band above the headline');
+  assert.equal(declaredAt('.hero', 23.4)['padding-top'], '2rem', 'a phone has a short band above the headline');
   assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'tablets need no band at the top, the toys stand beside the globe');
 });
 

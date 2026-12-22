@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 from gymnasium import spaces
@@ -29,6 +34,13 @@ def test_v2_looks_are_31_numbers_and_the_space_says_so():
     assert env.observation_space.contains(obs)
 
 
+def test_the_class_space_is_one_v1_look_and_each_env_keeps_its_own():
+    assert BlankRoomEnv.observation_space == BlankRoomEnv().observation_space
+    assert BlankRoomEnv.observation_space.shape == (LOOK["v1"],)
+    assert BlankRoomEnv(senses="v2").observation_space.shape == (LOOK["v2"],)
+    assert BlankRoomEnv.observation_space.shape == (LOOK["v1"],)
+
+
 def test_v2_forgets_where_she_is_and_how_big_the_room_is():
     far = dict(room=(6, 6), heading=0.4, vel=(0.2, -0.1))
     a = put(BlankRoomEnv(senses="v2"), pos=(3.0, 3.0), goal=(3.5, 3.3), **far)
@@ -47,7 +59,7 @@ def test_v2_forgets_where_she_is_and_how_big_the_room_is():
 
 
 def test_reserved_slots_are_exactly_zero_over_500_random_steps():
-    assert RESERVED == set(range(15, 25)) | {28, 29, 30}
+    assert RESERVED == set(range(17, 25)) | {28, 29, 30}
     env = BlankRoomEnv(n_boxes=3, senses="v2")
     obs, _ = env.reset(seed=1)
     env.action_space.seed(1)
@@ -69,6 +81,32 @@ def test_a_nest_behind_a_box_is_hidden_and_in_the_open_it_is_real():
     assert np.allclose(beside[4:7], [0.0, 1.0, 0.75], atol=1e-6)
     near = put(BlankRoomEnv(senses="v2"), heading=0.0, **{**BEHIND, "pos": (2.6, 2.0)})
     assert np.allclose(near[4:7], [1.0, 0.0, 0.2], atol=1e-6)
+
+
+OPEN = dict(room=(8, 8), heading=0.0, vel=(0.0, 0.0))
+
+
+def test_a_nest_in_clear_view_but_past_her_sight_is_not_seen_or_remembered():
+    env = BlankRoomEnv(senses="v2")
+    far = put(env, pos=(1.0, 4.0), goal=(1.0 + FEELER_RANGE + 0.5, 4.0), **OPEN)
+    assert np.allclose(far[4:7], [0.0, 0.0, 1.0], atol=1e-6)
+    env.step(IDLE)
+    assert env.nest_seen_at is None
+
+
+def test_a_nest_in_clear_view_inside_her_sight_is_seen_and_remembered():
+    env = BlankRoomEnv(senses="v2")
+    near = put(env, pos=(1.0, 4.0), goal=(1.0 + FEELER_RANGE - 0.5, 4.0), **OPEN)
+    assert np.allclose(near[4:7], [1.0, 0.0, 0.75], atol=1e-6)
+    env.step(IDLE)
+    assert np.allclose(env.nest_seen_at, env.goal)
+
+
+def test_old_brains_can_still_be_scored_with_endless_sight():
+    run = subprocess.run([sys.executable, "-c", "import belfy_env; print(belfy_env.BlankRoomEnv.sight)"], cwd=Path(__file__).resolve().parent.parent,
+                         env={**os.environ, "SIGHT_RANGE": "inf"}, capture_output=True, text=True, stdin=subprocess.DEVNULL, check=True)
+    assert run.stdout.strip() == "inf"
+    assert BlankRoomEnv.sight == FEELER_RANGE
 
 
 def test_a_nest_never_seen_reads_zero_zero_one_in_the_memory_slots():
@@ -161,14 +199,14 @@ def test_reserved_columns_stay_exactly_zero_in_both_nets_after_training(tmp_path
 
 
 def test_v2_slots_mean_what_the_design_says():
-    state = dict(room=(4, 4), pos=(1.0, 2.5), heading=1.1, vel=(0.2, -0.1), goal=(3.0, 3.0))
+    state = dict(room=(4, 4), pos=(1.0, 2.5), heading=1.1, vel=(0.2, -0.1), goal=(2.5, 3.0))
     v1 = put(BlankRoomEnv(), **state)
     v2 = put(BlankRoomEnv(senses="v2"), **state)
     assert np.allclose(v2[0:2], [np.sin(1.1), np.cos(1.1)], atol=1e-6)
     assert np.allclose(v2[2:4], v1[4:6], atol=1e-6) and np.allclose(v2[0:2], v1[2:4], atol=1e-6)
     assert np.allclose(v2[4:6], v1[6:8], atol=1e-6)
     assert abs(np.hypot(*v2[4:6]) - 1) < 1e-6
-    assert abs(v2[6] - min(np.hypot(2.0, 0.5) / FEELER_RANGE, 1.0)) < 1e-6
+    assert abs(v2[6] - min(np.hypot(1.5, 0.5) / FEELER_RANGE, 1.0)) < 1e-6
     assert np.allclose(v2[7:15], v1[13:21], atol=1e-6)
 
 

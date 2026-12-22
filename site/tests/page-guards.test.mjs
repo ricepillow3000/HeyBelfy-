@@ -103,9 +103,9 @@ test('R7-7 w08: a bot that fills the trap field gets the same happy reply even w
   assert.equal(WAITLIST.m.size, 2, 'only the two real joins were saved');
 });
 
-test('R7-2: the privacy line says only the email and the day joined are saved, which is exactly what the worker stores', () => {
+test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the join time (the privacy page says so)', () => {
   const text = html.replace(/<[^>]+>/g, '');
-  assert.match(text, /We only save your email and the day you joined\. Want off the list\?/);
+  assert.match(text, /people on the list hear first\. Want off the list\?/);
   assert.doesNotMatch(text, /your answer/);
   assert.match(workerSource, /JSON\.stringify\(\{ email, createdAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those two things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');

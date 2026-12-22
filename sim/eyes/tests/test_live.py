@@ -1,5 +1,6 @@
 import ast
 import builtins
+import math
 import socket
 import subprocess
 import sys
@@ -96,18 +97,18 @@ def test_a_tie_without_the_last_steady_word_takes_the_newest():
 def test_a_folder_says_a_line_only_when_a_steady_word_changes(seeing, folder):
     said = []
     live.run(live.folder_frames(folder, 10), seeing, said.append)
-    assert said == ["happy facing", "no_face gone"]
+    assert said == ["happy facing 0 0.50", "no_face gone 0 0.00"]
 
 
-def test_a_new_line_comes_when_only_the_doing_changes(seeing, turning_folder):
+def test_a_new_line_comes_when_the_doing_and_the_distance_change(seeing, turning_folder):
     said = []
     live.run(live.folder_frames(turning_folder, 10), seeing, said.append)
-    assert said == ["happy facing", "happy looking_away"]
+    assert said == ["happy facing 0 0.50", "happy looking_away 0 0.25"]
 
 
 def test_a_folder_never_sets_the_waving_slot(seeing, folder):
     for _, frame in live.folder_frames(folder, 10):
-        assert eyes.slots(*seeing.see(frame))[6] == 0
+        assert eyes.slots(*seeing.sense(frame)[:2])[6] == 0
 
 
 def test_folder_frames_skip_files_cv2_cannot_read(folder):
@@ -165,7 +166,7 @@ def test_camera_is_always_released(fake_camera, capsys):
 
 def test_ctrl_c_ends_quietly_and_frees_the_camera(fake_camera, monkeypatch, capsys):
     class Stopper:
-        def see(self, frame):
+        def sense(self, frame):
             raise KeyboardInterrupt
 
     monkeypatch.setattr(sys, "argv", ["live.py", "--camera", "0"])
@@ -196,7 +197,7 @@ def test_live_never_saves_or_touches_the_network(seeing, folder, monkeypatch):
         ):
             patch.setattr(owner, name, refuse)
         live.run(live.folder_frames(folder, 10), seeing, said.append)
-    assert said == ["happy facing", "no_face gone"]
+    assert said == ["happy facing 0 0.50", "no_face gone 0 0.00"]
 
 
 def test_live_only_imports_what_it_needs():
@@ -207,34 +208,64 @@ def test_live_only_imports_what_it_needs():
             imported |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
             imported.add(node.module.split(".")[0])
-    assert imported == {"argparse", "collections", "pathlib", "sys", "time", "cv2", "eyes"}
+    assert imported == {"argparse", "collections", "math", "pathlib", "statistics", "sys", "time", "cv2", "eyes"}
 
 
-def test_command_line_prints_only_the_words(seeing, folder):
-    done = subprocess.run(
-        [sys.executable, "live.py", "--folder", str(folder), "--fps", "10"],
-        cwd=EYES_DIR,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
+def test_command_line_prints_only_the_words(seeing, folder, monkeypatch, capsys):
+    monkeypatch.setattr(live, "Eyes", lambda: seeing)
+    live.main(["--folder", str(folder), "--fps", "10"])
+    done = capsys.readouterr()
+    assert done.err == ""
+    assert done.out.splitlines() == ["happy facing 0 0.50", "no_face gone 0 0.00"]
+
+
+def test_the_real_entry_point_answers_help():
+    done = subprocess.run([sys.executable, "live.py", "--help"], cwd=EYES_DIR, capture_output=True, text=True, check=False)
     assert done.returncode == 0
-    assert done.stdout.splitlines() == ["happy facing", "no_face gone"]
+    assert "--folder" in done.stdout
 
 
 class Scripted:
-    """Gives a fixed list of (feeling, doing) answers, one per frame."""
+    """Gives a fixed list of sense() answers, one per frame."""
 
-    def __init__(self, pairs):
-        self.pairs = iter(pairs)
+    def __init__(self, answers):
+        self.answers = iter(answers)
 
-    def see(self, frame):
-        return next(self.pairs)
+    def sense(self, frame):
+        return next(self.answers)
+
+
+def seen(label, doing, degrees, meters):
+    radians = math.radians(degrees)
+    return label, doing, math.sin(radians), math.cos(radians), meters
+
+
+def play(answers):
+    said = []
+    live.run([(i / 10, None) for i in range(len(answers))], Scripted(answers), said.append)
+    return said
 
 
 def test_the_two_words_steady_on_their_own():
-    pairs = [("happy", "facing"), ("sad", "facing")] * 5 + [("no_face", "gone")] * 12
-    said = []
-    live.run([(i / 10, None) for i in range(len(pairs))], Scripted(pairs), said.append)
-    assert "no_face facing" in said
-    assert said.index("no_face facing") < said.index("no_face gone")
+    answers = [seen("happy", "facing", 0, 1)] * 2 + [seen("sad", "facing", 0, 1)] * 2
+    answers = answers * 5 + [seen("no_face", "gone", 0, 0)] * 12
+    said = play(answers)
+    first = next(line for line in said if line.startswith("no_face facing"))
+    assert said.index(first) < next(i for i, line in enumerate(said) if line.startswith("no_face gone"))
+
+
+def test_the_line_has_bearing_in_tens_and_meters_in_quarters():
+    assert play([seen("happy", "facing", 24, 1.1)] * 12) == ["happy facing 20 1.00"]
+    assert play([seen("sad", "facing", -37, 2.4)] * 12) == ["sad facing -40 2.50"]
+
+
+def test_one_wild_face_does_not_move_the_bearing_or_distance():
+    answers = [seen("happy", "facing", 24, 1.1)] * 5 + [seen("happy", "facing", 90, 5)] + [seen("happy", "facing", 24, 1.1)] * 5
+    assert play(answers) == ["happy facing 20 1.00"]
+
+
+def test_when_she_is_gone_the_bearing_and_distance_are_zero():
+    answers = [seen("happy", "facing", 24, 1.1)] * 12 + [seen("no_face", "gone", 0, 0)] * 12
+    gone = [line for line in play(answers) if line.startswith("no_face gone")]
+    assert gone
+    assert all(line.endswith(" 0 0.00") for line in gone)

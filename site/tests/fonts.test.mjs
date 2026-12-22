@@ -31,14 +31,14 @@ test('two roles beside the pixel face: sans for every word and button, mono for 
   const root = declared(':root');
   assert.equal(root['--serif'], undefined, 'no serif at all');
   assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
-  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars, the signature is mono');
-  assert.deepEqual(using('mono'), ['.clock', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.signature', '.status', '.tray-clock'].sort());
+  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars');
+  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock'].sort());
   const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
   assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
 });
 
 test('micro labels, badges, the version tag, status lines and the clocks are mono and small', () => {
-  for (const sel of ['.status', '.meta', '.tray-clock', '.nokia-note']) {
+  for (const sel of ['.status', '.meta', '.tray-clock', '.capsule-line']) {
     const size = parseFloat(declaredAt(sel, 90)['font-size']) * 16;
     assert.ok(size >= 12 && size <= 18, `${sel} is ${size}px`);
   }
@@ -60,9 +60,9 @@ test('the one font the first screen needs is preloaded, the rest load when used'
   for (const p of preloads) assert.match(p, /as="font" type="font\/ttf" crossorigin/);
 });
 
-test('the time capsule label is set in Geist Mono at a firm weight, so it never reads as a thin Courier: the page font face covers every weight and the label asks for 500', async () => {
+test('the time capsule line is set in Geist Mono at a firm weight, so it never reads as a thin Courier: the page font face covers every weight and the line asks for 500', async () => {
   const { declared } = await import('./css.mjs');
-  const label = declared('.nokia-note');
+  const label = declared('.capsule-line');
   assert.equal(label['font-family'], 'var(--mono)');
   assert.equal(label['font-weight'], '500');
 });

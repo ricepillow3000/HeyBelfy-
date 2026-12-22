@@ -1,0 +1,5 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6 LIDAR_NOISE=0.03 (only on the named reader) level 9, practice seeds 10000-10039, brain house_safe_seed0.zip
+none landed 40 /40 stuck 0 clock 0 hard 0 mean bumps 13.3
+feel landed 40 /40 stuck 0 clock 0 hard 0 mean bumps 14.2
+map landed 23 /40 stuck 17 clock 0 hard 0 mean bumps 3.9
+slow landed 39 /40 stuck 0 clock 1 hard 0 mean bumps 133.8

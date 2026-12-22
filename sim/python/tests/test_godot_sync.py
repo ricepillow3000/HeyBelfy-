@@ -117,3 +117,20 @@ def test_the_readme_quotes_her_speed_limit_and_v2_look_size():
     text = (GODOT.parent / "README.md").read_text(encoding="utf-8")
     assert float(re.search(r"speed limit \(([0-9.]+) meters per second\)", text).group(1)) == belfy_env.MAX_SPEED
     assert int(re.search(r"or ([0-9]+) with the v2 senses", text).group(1)) == belfy_env.LOOK["v2"]
+
+
+def test_godot_fixture_and_obs_carry_the_bump_slot():
+    import json
+    data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    bumps = [c["obs_v2"][15] for c in data["cases"] if c.get("bump") == 1.0]
+    assert bumps and set(bumps) == {1.0}, "some v2 fixture cases need bump 1.0, and their slot 15 must read 1.0"
+    assert all(c["obs_v2"][15] == 0.0 for c in data["cases"] if not c.get("bump")), "cases without a bump read 0.0 in slot 15"
+    assert "bump" in (GODOT / "belfy_obs.gd").read_text(encoding="utf-8"), "belfy_obs.gd must take the bump flag and write it to slot 15"
+
+
+def test_godot_fixture_carries_the_bump_threshold_from_python():
+    import json
+    data = json.loads((GODOT / "fixtures" / "obs_cases.json").read_text(encoding="utf-8"))
+    assert data["bump_min_speed_change"] == belfy_env.BUMP_MIN_SPEED_CHANGE, "the fixture and belfy_env.py disagree on the bump threshold: run make_fixtures.py"
+    assert "normal" in data["bump_rule"] and "tried to move" in data["bump_rule"], "the fixture should say in words what the threshold measures"
+    assert "index" in data["bump_contacts"] and "left" in data["bump_contacts"], "the fixture should say how a contact is named"

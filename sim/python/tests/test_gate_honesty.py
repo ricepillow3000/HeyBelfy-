@@ -26,6 +26,7 @@ class Steer:
     """Turns toward the nest, flies at it, then coasts the last bit."""
 
     observation_space = looks(21)
+    num_timesteps = 10**9
 
     def save(self, path):
         path.write_text("Steer")
@@ -176,7 +177,7 @@ def test_a_retest_runs_in_the_senses_of_the_lesson_being_graded(monkeypatch):
     loose = Lesson("easy", n_boxes=0, train_steps=1, min_success=0, max_hits=9, max_steps=999, env_kwargs={"senses": "v2"})
     monkeypatch.setattr(gate, "LESSONS", [Lesson("base", 0, 1, 0, 9, 999), loose])
     official(0)
-    assert seen == ["v2", "v2"]
+    assert seen == ["v2"] * 4
 
 
 def test_a_run_that_dies_midway_still_uses_up_its_seed_and_never_counts_as_passed(monkeypatch, capsys):

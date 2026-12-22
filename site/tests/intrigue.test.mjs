@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "You're on the list! Tap the little phone to see the day you joined.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
 const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
   const added = { nokia: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
@@ -102,13 +102,16 @@ test('her yay line ends the next time she is touched', async () => {
 
 test('the founder note ends on one ask: a join pill like the hero one that goes up to the email box', () => {
   const letter = html.match(/<div class="letter">([\s\S]*?)<\/div>/)[1].trim();
-  assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>$/);
+  assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>$/);
+  assert.match(html, /class="glossy song"[^\n]*\n\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>/);
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
-test('the privacy line says what mail you get and that the list hears first, keeps the two things we save and the way off', () => {
+test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
   const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "We'll only email you when she has news, and people on the list hear first. We only save your email and the day you joined. Want off the list? Email hello@heybelfy.com.");
+  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We'll only email you when she has news, and people on the list hear first. Want off the list? Email hello@heybelfy.com.");
+  assert.match(line, /people on the list hear first/);
+  assert.doesNotMatch(line, /we only save/i);
   assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
 });
 

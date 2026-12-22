@@ -60,7 +60,7 @@ test('the pixel font only sets the title bars at 16px or 20px with open tracking
 
 test('the mono face sets the alarm digits, the Nokia words, the taskbar clock, the status lines and the micro labels', () => {
   const mono = rulesIn().filter((r) => /var\(--mono\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? ''))).flatMap((r) => r.sels).sort();
-  assert.deepEqual(mono, ['.clock', '.form-note[data-state=capsule]', '.meta', '.nokia-note', '.signature', '.status', '.tray-clock']);
+  assert.deepEqual(mono, ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock']);
   assert.equal(face('.clock', LAPTOP).size, 48);
   assert.equal(face('.clock', PHONE).size, 40);
 });

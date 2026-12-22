@@ -18,7 +18,7 @@ test('tight tracking never sets pixel or mono text, so only Figtree is tightened
     assert.doesNotMatch(family(sel), /var\(--(pixel|mono)\)/, `${sel} stays Figtree`);
     assert.doesNotMatch(family(`${sel} em`), /var\(--(pixel|mono)\)/);
   }
-  for (const sel of ['.window-name', '.clock', '.status', '.nokia-note', '.tile-note']) assert.ok(parseFloat(declared(sel)['letter-spacing'] ?? '0') >= 0, `${sel} is never tight`);
+  for (const sel of ['.window-name', '.clock', '.status', '.capsule-line', '.tile-note']) assert.ok(parseFloat(declared(sel)['letter-spacing'] ?? '0') >= 0, `${sel} is never tight`);
 });
 
 test('tracking is written in em or 0, never in px (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt), and h3 and the lede read at normal spacing on every screen', () => {

@@ -19,6 +19,16 @@ STEPS, EVERY = 9000, 3000
 LESSONS_TO_TRY = [LESSONS[0], LESSONS[2]]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def a_starting_brain_in_a_temp_folder(tmp_path_factory):
+    models = tmp_path_factory.mktemp("models")
+    brain = train_module.train(LESSONS[1], 0, 1, verbose=0, log_dir=models)
+    brain.save(models / f"{LESSONS[2].start_from}_seed0.zip")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(train_module, "MODELS", models)
+        yield
+
+
 def same(a, b):
     if torch.is_tensor(a):
         return torch.equal(a, b)
