@@ -12,8 +12,8 @@ test('John 2026-12-22: the old CRT pillow is gone, and a faint vintage tape feel
   assert.doesNotMatch(css, /\.crt\b|pillow-(wide|tall)/);
   for (const f of ['pillow-wide', 'pillow-tall']) assert.equal(existsSync(new URL(`../img/${f}.svg`, import.meta.url)), false, `${f} is deleted`);
   const tail = html.slice(html.lastIndexOf('</nav>'));
-  assert.match(tail, /<\/nav>\n<div class="tape" aria-hidden="true"><\/div>\n<svg class="fx" aria-hidden="true" focusable="false">.*<\/svg>\n<\/body>/);
-  const tape = declared('.tape');
+  assert.match(tail, /<\/nav>\n<div class="vcr" aria-hidden="true"><\/div>\n<svg class="fx" aria-hidden="true" focusable="false">.*<\/svg>\n<\/body>/);
+  const tape = declared('.vcr');
   assert.equal(tape.position, 'fixed');
   assert.equal(tape.inset, '0');
   assert.equal(tape['pointer-events'], 'none', 'never takes a tap');
@@ -21,7 +21,7 @@ test('John 2026-12-22: the old CRT pillow is gone, and a faint vintage tape feel
 });
 
 test('the tape is fine grain and a soft vignette, both pictures, faint enough that every word keeps 4.5 to 1', () => {
-  assert.match(declared('.tape').background, /url\(img\/grain\.svg\)/);
+  assert.match(declared('.vcr').background, /url\(img\/grain\.svg\)/);
   const grain = picture('grain');
   assert.match(grain, /<feTurbulence /, 'real film grain, not a pattern');
   assert.doesNotMatch(grain, /<(script|animate|set)|feDisplacementMap/);
@@ -35,11 +35,11 @@ test('the tape is fine grain and a soft vignette, both pictures, faint enough th
 });
 
 test('one tracking band rolls down the screen once when the page opens, only for people who are fine with motion, and nothing loops', () => {
-  const band = rulesIn(css).filter((r) => r.sels.includes('.tape::after'));
+  const band = rulesIn(css).filter((r) => r.sels.includes('.vcr::after'));
   assert.ok(band.length, 'the band is the after layer of the tape');
   const motion = css.slice(css.indexOf('@media (prefers-reduced-motion:no-preference){'));
-  assert.match(motion, /\.tape::after\{animation:track [\d.]+s [\w-]+ [\d.]+s (both|backwards|forwards)\}/, 'rolls once, after a short wait');
-  assert.doesNotMatch(css, /\.tape[^{]*\{[^}]*infinite/, 'the tape never loops');
+  assert.match(motion, /\.vcr::after\{animation:track [\d.]+s [\w-]+ [\d.]+s (both|backwards|forwards)\}/, 'rolls once, after a short wait');
+  assert.doesNotMatch(css, /\.vcr[^{]*\{[^}]*infinite/, 'the tape never loops');
 });
 
 
@@ -66,7 +66,7 @@ test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colou
   assert.ok(Number(picture('grain').match(/baseFrequency="([\d.]+)"/)[1]) <= 0.7, 'bigger grain specks show more without dimming the words');
   const edge = Number(picture('vignette').match(/stop-opacity="([\d.]+)"\/><\/radialGradient>/)[1]);
   assert.ok(edge >= 0.24, `corners darken, ${edge}`);
-  assert.match(declared('.tape').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
+  assert.match(declared('.vcr').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
   assert.match(picture('warm'), /<rect [^>]*fill="#[0-9A-F]{6}" opacity="0?\.[1-3]\d*"/i, 'the wash stays faint');
   const fringe = /url\(#vhs\)/;
   assert.match(html, /<filter id="vhs"[^>]*>.*<feOffset dx="1\.5"/, 'red slides right like old tape');
@@ -113,4 +113,15 @@ test('John 2026-12-22, "similar color scheme of the color palette": the desk is 
   assert.match(desk, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|white)\)\)$/, `--desk is ${desk}, not a mix of the logo blues`);
   const { ratio, resolve } = await import('./colour.mjs');
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--desk)')) >= 4.5, 'ink on the desk holds 4.5 to 1');
+});
+
+test('the photo stickers are never pinned by the full-screen tape: no fixed full-screen rule matches a class the stickers wear, so they stay draggable in the notes', () => {
+  const worn = new Set([...html.matchAll(/<button class="(stick[^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
+  assert.ok(worn.size, 'the stickers are on the page');
+  for (const r of rulesIn(css).filter((r) => /position:fixed/.test(r.body ?? '') || declared(r.sels[0])?.position === 'fixed')) {
+    for (const sel of r.sels) {
+      const only = sel.match(/^\.([\w-]+)$/);
+      assert.ok(!only || !worn.has(only[1]), `${sel} is fixed full screen and the stickers wear .${only?.[1]}, so they get pinned`);
+    }
+  }
 });
