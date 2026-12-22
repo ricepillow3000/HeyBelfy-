@@ -26,7 +26,7 @@ test('no grey anywhere: the old navy, mist and silver are gone, and every colour
 });
 
 test('title bars are the deep indigo, the taskbar and the footer are the logo background with white text', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(var(--edge) 50%,var(--deep) 50%)', 'a deep indigo base with a lighter glassy top half');
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))', 'John 2026-12-22: a Win98 Notepad bar, deep indigo on the left fading to the edge blue');
   assert.equal(declared('.window-name').color, 'var(--white)');
   for (const sel of ['.taskbar', '.foot']) {
     assert.match(declared(sel).background, sel === '.taskbar' ? /^linear-gradient\(var\(--edge\) 50%,var\(--indigo\) 50%\)$/ : /^var\(--indigo\)$/, `${sel} sits on the logo background`);

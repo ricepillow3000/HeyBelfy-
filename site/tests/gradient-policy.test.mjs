@@ -38,15 +38,13 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
   assert.doesNotMatch(css, /repeating-linear-gradient/, 'no straight-repeat scanlines');
 });
 
-test('the glossy shine is there on title bars and the taskbar, a glassy lighter top half over a deeper base, windows tilt from white to ice', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(var(--edge) 50%,var(--deep) 50%)');
+test('the glossy shine is there on the taskbar, a glassy lighter top half over a deeper base, title bars fade like Win98 (John 2026-12-22), windows tilt from white to ice', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
   assert.equal(declared('.taskbar').background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
-  for (const sel of ['.window-bar', '.taskbar']) {
-    const [top, bottom] = stops(declared(sel).background);
-    assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `${sel}: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
-  }
-  assert.equal(declared('.window-bar')['box-shadow'], 'inset 0 1px var(--peri)', 'a thin bright line over the top, like glass');
+  const [top, bottom] = stops(declared('.taskbar').background);
+  assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `.taskbar: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
+  assert.equal(declared('.window-bar')['box-shadow'], undefined, 'a Win98 bar has no glass line over the top');
 });
 
 test('text on the glossy places still holds 4.5 to 1 at both ends of the gradient', () => {
