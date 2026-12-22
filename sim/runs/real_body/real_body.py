@@ -30,6 +30,7 @@ from typing import NamedTuple
 import belfy_env as E
 import body
 import homes
+import people
 import numpy as np
 from gymnasium import spaces
 from lidar import lidar
@@ -71,8 +72,8 @@ NOMINAL = Physics(BODY["thrust_m_s2"], BODY["drag_per_m"], BODY["turn_rate_rad_s
 RANGES = Physics(*(tuple(BODY[k]) for k in ("thrust_range_m_s2", "drag_range_per_m", "turn_rate_range_rad_s", "spin_up_range_s")))
 
 
-def pool(seeds, levels):
-    return [{**h, "boxes": homes.boxes(h).tolist()} for h in (homes.make_home(s, lv) for s in seeds for lv in levels)]
+def pool(seeds, levels, crowd=0):
+    return [{**h, "boxes": homes.boxes(h).tolist()} for h in (people.add(homes.make_home(s, lv), crowd) for s in seeds for lv in levels)]
 
 
 def shaken(rng):

@@ -35,6 +35,7 @@ func _run() -> void:
 	main.free()
 	await _levels(trip)
 	await _house()
+	await _people()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
 
@@ -120,8 +121,35 @@ func _house() -> void:
 	main.free()
 
 
+func _people() -> void:
+	var trip = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/replay_people.json"))
+	var main = load("res://main.tscn").instantiate()
+	main.replay = trip
+	root.add_child(main)
+	await process_frame
+	var people: Array = main.find_children("*", "Node3D", true, false).filter(func(n): return n is Person)
+	people.sort_custom(func(a, b): return String(a.name) < String(b.name))
+	check(trip.people.size() == 4 and people.size() == trip.people.size(), "every person she flew with is in the house, and nobody else (%d of %d)" % [people.size(), trip.people.size()])
+	check(trip.people.any(func(p): return p.pose == "sit") and trip.people.any(func(p): return p.pose == "stand"), "some sit and some stand")
+	for i in mini(people.size(), trip.people.size()):
+		var p: Dictionary = trip.people[i]
+		var node: Person = people[i]
+		var at := Vector2(node.global_position.x, -node.global_position.z)
+		check(node.pose == p.pose and at.distance_to(Vector2(p.at[0], p.at[1])) < 0.001 and absf(node.global_position.y - p.lift) < 0.001 and absf(node.rotation.y - p.turn) < 0.001,
+			"person %d %ss where the trip says, turned the same way" % [i, p.pose])
+		var box := _world_aabb(node)
+		var r: Array = p.rect
+		var feet := [box.position.x, -box.end.z, box.end.x, -box.position.z]
+		var out := maxf(maxf(r[0] - feet[0], feet[2] - r[2]), maxf(r[1] - feet[1], feet[3] - r[3]))
+		var extra := maxf(maxf(feet[0] - r[0], r[2] - feet[2]), maxf(feet[1] - r[1], r[3] - feet[3]))
+		check(out < 0.005, "person %d is inside the box Belfy feels (sticks out %.3f m)" % [i, out])
+		check(extra < 0.02, "the box Belfy feels is at most 2 cm bigger than person %d (%.3f m)" % [i, extra])
+		check(main.belfy.boxes.has(r), "person %d's box is one of the boxes she flew in" % i)
+	main.free()
+
+
 func _check_person(main: Node, trip: Dictionary, pose: String) -> void:
-	var people := main.find_children("*", "Node3D", true, false).filter(func(n): return n is Person)
+	var people: Array = main.find_children("*", "Node3D", true, false).filter(func(n): return n is Person)
 	check(people.size() == 1, "one person is in the house (%d)" % people.size())
 	if people.size() != 1:
 		return

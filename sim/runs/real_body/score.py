@@ -1,7 +1,9 @@
 """Score the real body brain against a random mover and always forward, all with the firmware reflex on.
 Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoint.zip]   (practice houses 10200 to 10239)
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
+     PEOPLE=4 LEVELS=9,10 python score.py valid judged                                     (people in the houses, see PREREG.md)
 Only "judged" on VALID counts for the bar. The others are printed for John to see."""
+import os
 import pathlib
 import sys
 import tempfile
@@ -15,7 +17,8 @@ from brain import Brain
 from real_body import RealBodyEnv, pool
 
 BRAIN = HERE / "real_body_brain.json"
-LEVELS = (0, 9)
+LEVELS = tuple(int(v) for v in os.environ.get("LEVELS", "0,9").split(","))
+CROWD = int(os.environ.get("PEOPLE", "0"))
 MARGIN = 1.5
 MAX_HITS = 0.1
 CONDITIONS = {"judged": ("middle body, 0.05 m/s draft", {"air": 0.05}),
@@ -53,10 +56,14 @@ if __name__ == "__main__":
     brain = load(BRAIN if valid or not paths else paths[0])
     players = {"brain": lambda obs, rng: brain.pick(obs), "random": lambda obs, rng: int(rng.integers(5)),
                "always_forward": lambda obs, rng: E.FORWARD}
+    print(f"settings: {sys.argv[1]} {' '.join(picked)} PEOPLE={CROWD} LEVELS={','.join(map(str, LEVELS))} brain={BRAIN if valid or not paths else paths[0]}", flush=True)
     for key in picked:
         label, room = CONDITIONS[key]
         for level in LEVELS:
-            houses = pool(seeds, [level])
+            houses = pool(seeds, [level], CROWD)
+            if CROWD:
+                crowd = [len(h["people"]) for h in houses]
+                print(f"{label} L{level} people: {np.mean(crowd):.2f} per house ({min(crowd)} to {max(crowd)})", flush=True)
             result = {}
             for name, pick in players.items():
                 trips = np.array([trip(h, pick, valid, room) for h in houses])

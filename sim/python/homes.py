@@ -477,13 +477,13 @@ def solid(home):
 
 
 def boxes(home):
-    """Walls then the solid furniture, the array BlankRoomEnv uses as env.boxes."""
-    return np.array(home["walls"] + [p["rect"] for p, s in zip(home["furniture"], solid(home)) if s], dtype=float).reshape(-1, 4)
+    """Walls, then the solid furniture, then any people: the array BlankRoomEnv uses as env.boxes."""
+    return np.array(home["walls"] + [p["rect"] for p, s in zip(home["furniture"], solid(home)) if s] + [p["rect"] for p in home.get("people", [])], dtype=float).reshape(-1, 4)
 
 
 def soft(home):
-    """One bool per box in boxes(home): True where a touch feels soft. Walls and furniture frames are hard, the bed is soft."""
-    return [False] * len(home["walls"]) + [p["type"] in SOFT for p, s in zip(home["furniture"], solid(home)) if s]
+    """One bool per box in boxes(home): True where a touch feels soft. Walls, furniture frames and people are hard, the bed is soft."""
+    return [False] * len(home["walls"]) + [p["type"] in SOFT for p, s in zip(home["furniture"], solid(home)) if s] + [False] * len(home.get("people", []))
 
 
 def train_seed(rng):
