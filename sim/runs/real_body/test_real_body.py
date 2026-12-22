@@ -9,7 +9,18 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] 
 
 import belfy_env as E
 from brain import Brain
-from real_body import BODY_R, FLAP_COST, NOMINAL, RANGES, SLOTS, STACK, RealBodyEnv, export_brain, pool, status_look
+from real_body import (
+    BODY_R,
+    FLAP_COST,
+    NOMINAL,
+    RANGES,
+    SLOTS,
+    STACK,
+    RealBodyEnv,
+    export_brain,
+    pool,
+    status_look,
+)
 
 LOOK = len(SLOTS)
 DID = slice(4, 9)
