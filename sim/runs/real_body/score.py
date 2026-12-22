@@ -2,7 +2,7 @@
 Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoint.zip]   (practice houses 10200 to 10239)
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
 Only "judged" on VALID counts for the bar. The others are printed for John to see.
-The bar (PREREG.md, 28 inch line): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
+The bar (PREREG.md, the 28 inch and two 28 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
 brain saw on the same judged VALID houses (valid_judged.txt: 7.59 m2 on level 0, 4.30 m2 on level 9)."""
 import pathlib
 import sys
