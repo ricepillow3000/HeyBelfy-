@@ -176,6 +176,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         return self.looks.ravel()
 
     def _fly(self, power):
+        if body.spare_g(self.body) < 0:
+            return 0.0
         p, prev, facing = self.physics, self.pos.copy(), self.heading
         push, turn = power.mean(), (power[0] - power[1]) / 2
         wind = p.spin_top / p.spin_up

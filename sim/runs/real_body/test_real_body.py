@@ -301,3 +301,15 @@ def test_people_in_the_house_are_boxes_her_sensors_and_body_meet():
     plain, crowded = pool([10_000], [10])[0], pool([10_000], [10], crowd=4)[0]
     assert len(crowded["people"]) == 4 and "people" not in plain
     assert crowded["boxes"] == plain["boxes"] + [p["rect"] for p in crowded["people"]]
+
+
+def test_the_sim_stays_down_when_her_parts_weigh_more_than_her_lift(tmp_path):
+    moved = []
+    for grams in (8.2, 1000):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, part_battery_g=[grams, grams]))
+        env.reset(seed=10_001)
+        place(env, (2.0, 2.0))
+        for _ in range(30):
+            env.step(E.FORWARD)
+        moved.append(bool(np.linalg.norm(env.pos - (2.0, 2.0)) > 0.01))
+    assert moved == [True, False]

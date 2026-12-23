@@ -185,3 +185,14 @@ def test_a_part_written_the_wrong_way_fails_at_load_and_names_it(tmp_path, key, 
     path.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match=key):
         body.load(path)
+
+
+@pytest.mark.parametrize("key, value", [("lift_g", "70"), ("lift_g", float("nan")), ("part_battery_g", [8.2, float("inf")]), ("balloon_diameter_in", "36"),
+                                        ("thrust_range_m_s2", [0.1]), ("drag_per_m", True)])
+def test_a_number_that_isnt_one_fails_at_load_and_names_it(tmp_path, key, value):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw[key]["value"] = value
+    copy = tmp_path / "body.json"
+    copy.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match=key):
+        body.load(copy)
