@@ -1,6 +1,7 @@
 """Writes the file Godot checks itself against, so Godot's room math can't drift from belfy_env.py.
 Run `python make_fixtures.py` here after you change the env, then commit sim/godot/fixtures/obs_cases.json.
 """
+import itertools
 import json
 import pathlib
 
@@ -13,6 +14,9 @@ from lidar import lidar
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "obs_cases.json"
 LIDAR_OUT = OUT.parent / "lidar_cases.json"
+RULES_OUT = OUT.parent / "rule_cases.json"
+RULES_SEED = 10000
+RULE_STARTS, RULE_BRAINS, RULE_LOOKS = 60, 12, 8
 LIDAR_KINDS = [(8, 2.0), (8, 4.0), (36, 2.0), (36, 4.0)]
 LIDAR_CASES = 50
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
@@ -241,6 +245,51 @@ def lidar_cases():
     return out
 
 
+def _rule_start(rng):
+    while True:
+        room = _r(rng.uniform(2.0, 8.0, 2))
+        corners, sizes = rng.uniform(0.0, room, (int(rng.integers(5)), 2)), rng.uniform(0.2, 1.5, (4, 2))
+        boxes = [_r([*c, *np.minimum(c + s, room)]) for c, s in zip(corners, sizes)]
+        pos, speed, way = rng.uniform(E.RADIUS, np.array(room) - E.RADIUS), rng.uniform(0.0, 0.28), rng.uniform(-np.pi, np.pi)
+        near = boxes[0] if boxes else [-1.0, 0.0, 0.0, room[1]]
+        edge = np.clip(pos, near[:2], near[2:])
+        if rng.random() < 0.7 and (off := pos - edge).any():
+            off /= np.hypot(*off)
+            pos, way = edge + off * (E.RADIUS + rng.uniform(0.001, 0.02)), np.arctan2(-off[1], -off[0])
+        pos = _r(np.clip(pos, E.RADIUS, np.array(room) - E.RADIUS))
+        start = {"room": room, "boxes": boxes, "pos": pos, "heading": float(_r(rng.uniform(-7.0, 7.0))), "vel": _r([speed * np.cos(way), speed * np.sin(way)])}
+        if not _env(pos, start["heading"], start["vel"], room, boxes, room)._overlaps_a_box():
+            return start
+
+
+def _rule_brain(rng):
+    look, stack = int(rng.integers(2, 7)), int(rng.integers(1, 5))
+    widths = [look * stack, *(int(n) for n in rng.integers(2, 6, int(rng.integers(3)))), 5]
+    layers = [{"w": _r(rng.normal(size=(b, a))), "b": _r(rng.normal(size=b)), "act": "none" if i == len(widths) - 2 else "tanh"}
+              for i, (a, b) in enumerate(itertools.pairwise(widths))]
+    brain = {"inputs": look * stack, "n_stack": stack, "look": look, "layers": layers}
+    looks, trip = np.zeros((stack, look)), []
+    for new in _r(rng.uniform(-1.0, 1.0, (RULE_LOOKS, look))):
+        looks = np.vstack([looks[1:], new])
+        trip.append({"look": new, "pick": export_brain.pick(brain, looks.ravel()), "scores": _r(export_brain.scores(brain, looks.ravel()))})
+    return {"brain": brain, "trip": trip}
+
+
+def rule_cases():
+    """Random starts through all 5 moves, and random little brains, for Godot to match."""
+    rng = np.random.default_rng(RULES_SEED)
+    moves = []
+    for _ in range(RULE_STARTS):
+        start, after = _rule_start(rng), []
+        for k in range(5):
+            env = _env(start["pos"], start["heading"], start["vel"], start["room"], start["boxes"], start["room"])
+            env.steps = 0
+            env.step(k)
+            after.append({"pos": _r(env.pos), "heading": float(_r(env.heading)), "vel": _r(env.vel)})
+        moves.append({"start": start, "after": after})
+    return {"moves": moves, "brains": [_rule_brain(rng) for _ in range(RULE_BRAINS)]}
+
+
 def build():
     layout = room_layout()
     return {"bump_min_speed_change": E.BUMP_MIN_SPEED_CHANGE, "bump_rule": BUMP_RULE, "bump_contacts": BUMP_CONTACTS, "stuck_window": E.STUCK_WINDOW, "stuck_move": E.STUCK_MOVE, "stuck_looks": E.STUCK_LOOKS, "stuck_rule": STUCK_RULE, "stuck_table": [min(n / E.STUCK_LOOKS, 1.0) for n in range(E.STUCK_LOOKS + 2)], "stuck_trip": _stuck_trip(), "stack": _stack(), "layout": layout, "cases": _cases(), "rollouts": _rollouts(layout), "random": _random_obs(), "moves": _moves(layout), "rooms": _rooms(), "los": _los_cases()}
@@ -252,3 +301,5 @@ if __name__ == "__main__":
     print("wrote", OUT)
     LIDAR_OUT.write_text(json.dumps(lidar_cases(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     print("wrote", LIDAR_OUT)
+    RULES_OUT.write_text(json.dumps(rule_cases(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print("wrote", RULES_OUT)

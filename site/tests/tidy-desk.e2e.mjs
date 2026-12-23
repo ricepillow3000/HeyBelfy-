@@ -21,7 +21,7 @@ const look = (page) => page.evaluate(() => {
 });
 
 const reveal = async (page, scrolled, settled) => {
-  for (const tile of await page.locator('.reveal').all()) {
+  for (const tile of await page.locator('.reveal:visible').all()) {
     await tile.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await scrolled(page);
     await page.waitForFunction((el) => el.classList.contains('in'), await tile.elementHandle());
