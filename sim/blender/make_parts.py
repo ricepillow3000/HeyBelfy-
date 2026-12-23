@@ -2,10 +2,9 @@
 
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_parts.py -- [--out file.glb] [--render folder]
 Leave out -b to look around inside Blender. +X is her nose, +Y her left, meters, her middle at (0, 0, 0).
-SIZES are millimeters along her ring, up her skin and out from it: Pico 2 W datasheet, SparkFun SEN-14722, FEETECH FS0307
-datasheet (shaft end down), Adafruit 3898 and 4654, John's OSEPP piezo (across, tall). The capacitor and switch aren't bought
-yet, so those two are usual sizes. Places come from sim/runs/real_body/layout.json, the skin shape and the clay
-spot from balance.py, so moving a part there moves it here. Node names are layout.json's names.
+Sizes and places come from sim/runs/real_body/layout.json, the skin shape, each part's middle and the clay spot from
+balance.py, so moving a part there moves it here. The buzzer, capacitor and switch are usual sizes (GUESS), the turn
+sensor isn't drawn. Node names are layout.json's names.
 Each flap's origin sits on its motor shaft with local Z along the shaft, so turning it about Z flaps it.
 """
 import argparse
@@ -27,23 +26,14 @@ parser.add_argument("--out", default=str(ROOT / "sim" / "godot" / "models" / "be
 parser.add_argument("--render")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
-SIZES = {
-    "pico": (51, 21, 1),
-    "sensor": (25.4, 25.4, 1.6),
-    "motor": (20, 17.3, 8.3),
-    "battery": (36, 17, 7.8),
-    "booster": (17.8, 11.3, 5.6),
-    "buzzer": (9, 5.5),
-    "capacitor": (6.3, 11),
-    "switch": (8.5, 3.7, 3.5),
-}
+SIZES = balance.LAYOUT["sizes_mm"]
 WIRE_ACROSS = 0.0008
 CLAY_G_PER_CM3 = 1.7
 VALUES = body.load()
 RADIUS = VALUES["body_radius_m"]
 BELOW = balance.LAYOUT["ring_below_seam_m"]
 OUT, LEAN = balance.skin(RADIUS, BELOW)
-AROUND = {p["name"]: p["around_deg"] for p in balance.LAYOUT["parts"]}
+PARTS = {p["name"]: p for p in balance.LAYOUT["parts"]}
 FLAP = balance.LAYOUT["flap"]
 
 bpy.ops.object.select_all(action="SELECT")
@@ -81,9 +71,13 @@ def spot(around_deg, slide_mm=0.0, up_mm=0.0, lift_mm=0.0):
     out = Vector((math.cos(lean) * math.cos(around), math.cos(lean) * math.sin(around), -math.sin(lean)))
     along = Vector((-math.sin(around), math.cos(around), 0))
     up = out.cross(along)
-    at = Vector((OUT * math.cos(around), OUT * math.sin(around), -BELOW)) + (along * slide_mm + up * up_mm + out * lift_mm) / 1000
+    forward, left, below = balance.spot((OUT, LEAN), around_deg, slide_mm, up_mm, lift_mm)
     turn = Matrix((along, up, out)).transposed().to_4x4()
-    return Matrix.Translation(at) @ turn
+    return Matrix.Translation((forward, left, -below)) @ turn
+
+
+def taped(name):
+    return spot(PARTS[name]["around_deg"], *balance.middle_mm(PARTS[name]))
 
 
 def finish(obj, name, place, mats):
@@ -138,31 +132,28 @@ def lathe(name, mat, rings=48, around=96):
 
 
 def pico():
-    at, (long, wide, thick) = AROUND["pico"], SIZES["pico"]
-    low = -(SIZES["sensor"][1] + wide) / 2 - 2
+    at, low, (long, _, thick) = PARTS["pico"]["around_deg"], PARTS["pico"]["up_mm"], SIZES["pico"]
     return merge("pico", [
-        box("pico", SIZES["pico"], spot(at, 0, low, thick / 2), BOARD_GREEN),
+        box("pico", SIZES["pico"], taped("pico"), BOARD_GREEN),
         box("usb", (5.6, 7.5, 2.6), spot(at, long / 2 - 1.5, low, thick + 1.3), METAL),
         box("chip", (7, 7, 0.9), spot(at, 2, low, thick + 0.45), BLACK),
         box("wifi", (12, 10, 1.8), spot(at, -12, low, thick + 0.9), METAL)])
 
 
-def sensor(name, around):
-    thick = SIZES["sensor"][2]
-    return merge(name, [box(name, SIZES["sensor"], spot(around, 0, 0, thick / 2), BOARD_RED),
-                        box("eye", (4.9, 2.5, 1.56), spot(around, 0, 0, thick + 0.78), BLACK)])
+def sensor(name):
+    return merge(name, [box(name, SIZES["sensor"], taped(name), BOARD_RED),
+                        box("eye", (4.9, 2.5, 1.56), spot(PARTS[name]["around_deg"], 0, 0, SIZES["sensor"][2] + 0.78), BLACK)])
 
 
 def motor(corner):
-    around, (_, tall, thick) = AROUND[f"motor_{corner}"], SIZES["motor"]
+    around, (_, tall, thick) = PARTS[f"motor_{corner}"]["around_deg"], SIZES["motor"]
     shaft = spot(around, 5, -tall / 2 - 1.5, thick / 2) @ Matrix.Rotation(math.radians(90), 4, "X")
-    return merge(f"motor_{corner}", [box(f"motor_{corner}", SIZES["motor"], spot(around, 0, 0, thick / 2), MOTOR_BLUE),
+    return merge(f"motor_{corner}", [box(f"motor_{corner}", SIZES["motor"], taped(f"motor_{corner}"), MOTOR_BLUE),
                                      can("shaft", 4, 3, shaft, WHITE)])
 
 
 def flap(corner):
-    around, (_, tall, thick) = AROUND[f"flap_{corner}"], SIZES["motor"]
-    place = spot(around, 5, -tall / 2 - 3, thick / 2) @ Matrix.Rotation(math.radians(-90), 4, "X")
+    place = spot(PARTS[f"flap_{corner}"]["around_deg"], *FLAP["hinge_mm"]) @ Matrix.Rotation(math.radians(-90), 4, "X")
     obj = box(f"flap_{corner}", (0.5, 1000 * FLAP["long_m"], 1000 * FLAP["tall_m"]), place, MYLAR)
     obj.data.transform(Matrix.Translation((0, -FLAP["starts_m"] - FLAP["long_m"] / 2, 0)))
     horn = box("horn", (2, 1000 * FLAP["starts_m"] + 8, 3), place, WHITE)
@@ -191,16 +182,16 @@ def clay():
 CORNERS = ("front_left", "front_right", "back_left", "back_right")
 lathe("Body", FOIL)
 pico()
-sensor("sensor1", AROUND["pico"])
-can("buzzer", *SIZES["buzzer"], spot(AROUND["pico"], -38, -20, SIZES["buzzer"][1] / 2), BLACK)
-sensor("sensor2", AROUND["sensor2"])
-box("switch", SIZES["switch"], spot(AROUND["switch"], 0, 0, SIZES["switch"][2] / 2), BLACK)
-can("capacitor", *SIZES["capacitor"], spot(AROUND["switch"], 12, 0, SIZES["capacitor"][0] / 2) @ Matrix.Rotation(math.pi / 2, 4, "X"), METAL)
+sensor("sensor1")
+can("buzzer", SIZES["buzzer"][0], SIZES["buzzer"][2], taped("buzzer"), BLACK)
+sensor("sensor2")
+box("switch", SIZES["switch"], taped("switch"), BLACK)
+can("capacitor", *SIZES["capacitor"][:2], taped("capacitor") @ Matrix.Rotation(math.pi / 2, 4, "X"), METAL)
 for corner in CORNERS:
     motor(corner)
     flap(corner)
-box("battery", SIZES["battery"], spot(AROUND["battery"], 0, 0, SIZES["battery"][2] / 2), CELL)
-box("booster", SIZES["booster"], spot(AROUND["booster"], 0, 0, SIZES["booster"][2] / 2), BOOST)
+box("battery", SIZES["battery"], taped("battery"), CELL)
+box("booster", SIZES["booster"], taped("booster"), BOOST)
 wire()
 clay()
 
