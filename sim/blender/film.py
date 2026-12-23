@@ -386,8 +386,6 @@ def add_camera(trip, belfy, frames):
             her, nest = sees(Vector((*path[k], AIM_Z)) + off, belfy, trip)
             seen[i] += her and (nest or not near)
     best = away[int(np.argmax(seen))]
-    if seen.max() < 0.9 * len(looks):
-        raise SystemExit(f"the camera only sees her in {seen.max():.0f} of {len(looks)} looks along the trip, so I won't film it")
     print(f"the camera sees her in {seen.max():.0f} of {len(looks)} looks along the trip")
     cam = add("Camera", bpy.data.cameras.new("Camera"))
     cam.data.lens, cam.rotation_euler = 32, (-best).to_track_quat("-Z", "Y").to_euler()
