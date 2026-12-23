@@ -196,3 +196,15 @@ def test_a_number_that_isnt_one_fails_at_load_and_names_it(tmp_path, key, value)
     copy.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match=key):
         body.load(copy)
+
+
+@pytest.mark.parametrize("key, value", [("balloons_present", "false"), ("flap_motors_present", 1), ("battery_v", "3.9"), ("lift_g", "70"),
+                                        ("lift_g", float("nan")), ("part_wire_g", [4.0, 3.0]), ("drag_range_per_m", [0.34, 0.19]), ("draft_m_s", [0.05])])
+def test_a_typo_in_her_own_body_json_fails_at_load_and_names_the_key_and_the_file(tmp_path, monkeypatch, key, value):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw[key]["value"] = value
+    (tmp_path / "body.json").write_text(json.dumps(raw), encoding="utf-8")
+    monkeypatch.setattr(body, "HERE", tmp_path)
+    with pytest.raises(ValueError, match=key) as err:
+        body.load()
+    assert "body.json" in str(err.value)
