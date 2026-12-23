@@ -148,9 +148,7 @@ class World:
             return 0, HARDWARE
         if rng.random() < mess["sensor_dropout"]:
             return 0, SIGNAL
-        reach = MAX_M + env.radius
-        heading = env.heading + rng.normal(0.0, np.radians(mess["sensor_wobble_deg"]))
-        skin = lidar(env._balloons(env.pos, env.heading)[0], heading, env.room, env.boxes, 8, reach)[i] * reach - env.radius
+        skin = env.gaps(rng.normal(0.0, np.radians(mess["sensor_wobble_deg"])))[i]
         mm = round((skin + rng.normal(0.0, mess["sensor_noise_m"])) * 1000)
         if mm > mess["sensor_max_m"] * 1000:
             return mm, OUT_OF_BOUNDS

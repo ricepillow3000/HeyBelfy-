@@ -32,7 +32,8 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 
 ## Check these on the body, the sim can't
 
-- The sim puts both sensors on her balloon's skin, pointing straight out from its middle. One points ahead and one points 45 degrees to her left (`TOF_ANGLED_SIDE = -1`).
+- The sim puts both sensors on her balloon's skin, pointing straight out from its middle. One points ahead and one points 28 degrees to her left (`TOF_ANGLED_SIDE = -1`), where MJ drew it. Don't tape it past 31, or her own flap swings into its view.
+- Today's saved brain learned with that sensor at 45 degrees, not 28. It needs new training or a new check at 28 before it flies her.
 - Nobody has tested a 36 inch balloon yet. Qualatex says 66 g of lift. The math says 70 g, with the foil weight that matches the lift we weighed on two 28 inch balloons. When ours is measured, put the real number in `lift_g` in `body.json`, mark it `MEASURED` and name its `progress/` page in `source`.
 - Flaps stick out 10 to 17 cm past the balloon. The sim leaves them out.
 - The sim has no broken readings, which the firmware sends as 0, and no Wi-Fi delay.
