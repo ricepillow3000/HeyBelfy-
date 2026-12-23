@@ -252,15 +252,17 @@ def _back(p, state):
     return leg, along, hold, -way
 
 
-def _crowds(rect, her, now):
+def _crowds(rect, her, now, others, apart):
     gap = _to_point(rect, her)
-    return gap < E.RADIUS + SPACE and gap < now
+    return (gap < E.RADIUS + SPACE and gap < now) or bool((_gaps(rect, others) < apart).any())
 
 
 class Crowd:
+    """Everyone in the house, moved one step at a time. They always make way for Belfy. They make way for each other only with make_way=True:
+    without it two walkers pass through each other, and every score saved before the home day was flown that way."""
 
-    def __init__(self, crowd, dt):
-        self.people, self.dt = crowd, dt
+    def __init__(self, crowd, dt, make_way=False):
+        self.people, self.dt, self.make_way = crowd, dt, make_way
         self.state = [(0, 0.0, round(p["waits"][0] / dt), 1) if "route" in p else None for p in crowd]
         self.rects = np.array([p["rect"] for p in crowd], float).reshape(-1, 4)
         self.vel = np.zeros((len(crowd), 2))
@@ -277,11 +279,12 @@ class Crowd:
                 continue
             ahead = _next(p, state, self.dt)
             at, turn = _where(p, ahead)
-            now = _to_point(self.rects[i], her)
-            if _crowds(_box("stand", at, turn), her, now) and not _crowds(_box("stand", at, self.poses[i][2]), her, now):
+            others = np.delete(self.rects, i, 0) if self.make_way else self.rects[:0]
+            near = _to_point(self.rects[i], her), others, np.minimum(_gaps(self.rects[i], others), SPACE)
+            if _crowds(_box("stand", at, turn), her, *near) and not _crowds(_box("stand", at, self.poses[i][2]), her, *near):
                 turn = self.poses[i][2]
             rect = _box("stand", at, turn)
-            if at != self.poses[i][:2] and _crowds(rect, her, now):
+            if at != self.poses[i][:2] and _crowds(rect, her, *near):
                 self.blocked[i] += 1
                 if self.blocked[i] >= round(PATIENCE / self.dt):
                     self.state[i], self.blocked[i] = _back(p, state), 0
