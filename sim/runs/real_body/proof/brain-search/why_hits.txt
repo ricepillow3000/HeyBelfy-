@@ -1,0 +1,5 @@
+L0 draft 0.00: 200 trips, 0 hard hits, 0 where neither sensor points, speed just before 0.000 m/s
+L0 draft 0.05: 200 trips, 5 hard hits, 5 where neither sensor points, speed just before 0.075 m/s
+L0 draft 0.10: 200 trips, 40 hard hits, 39 where neither sensor points, speed just before 0.073 m/s
+L9 draft 0.00: 200 trips, 7 hard hits, 7 where neither sensor points, speed just before 0.064 m/s
+L9 draft 0.05: 200 trips, 12 hard hits, 12 where neither sensor points, speed just before 0.068 m/s
