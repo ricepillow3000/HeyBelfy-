@@ -1,0 +1,7 @@
+rule trips 500 min 1.0
+copying rounds 149 agrees 99%
+t3 after copying L0/0.05: 10.72 m2 0.015h 1.00r 100% | L0/0.10: 8.87 m2 0.122h 1.00r 100% | L9/0.05: 5.66 m2 0.043h 1.12r 100% | L9/0.10: 5.13 m2 0.182h 1.16r 100% | J +0.069
+  3 min, 2903864 moves, reward -0.01
+  6 min, 5933056 moves, reward -0.59
+t3 moves 7931416 total min 10.8
+t3 400 tuning houses L0/0.05: 9.54 m2 0.068h 1.00r 100% | L0/0.10: 8.07 m2 0.133h 1.00r 100% | L9/0.05: 5.64 m2 0.055h 1.18r 100% | L9/0.10: 5.06 m2 0.145h 1.17r 100% | J +0.003
