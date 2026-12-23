@@ -14,7 +14,7 @@ BLENDER_READS = ("camera compute_device_type default_value denoiser device engin
                  "caustics_refractive clip_start compositor_device data_type denoising_use_gpu diffuse_bounces falloff harden_normals interpolation "
                  "layer_name limit_method max_bounces ratio receiver_collection resolution_u sample_clamp_indirect sensor_fit shadow_soft_size "
                  "spot_blend spot_size tail use_offset use_pass_mist use_persistent_data visible_diffuse visible_glossy visible_shadow "
-                 "visible_transmission visible_volume_scatter filepath_raw width").split()
+                 "visible_transmission visible_volume_scatter filepath_raw width narrowness time_offset vertex_group").split()
 OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",

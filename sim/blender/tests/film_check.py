@@ -7,6 +7,7 @@ import json
 import math
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 
@@ -24,6 +25,9 @@ SHELVED = ("books", "figures")
 TALL = {"stand": (1.6, 1.8), "sit": (1.25, 1.45)}
 FACES = {"plain": "neutral", "tired": "calm"}
 SAMPLES, UNDER = 20, 1.65
+CORD, STIFF = 0.0035, 0.02
+ENDINGS = "She made it to her nest", "She did not reach her nest"
+HELP = "The simulator also tells her exactly where she is, how fast she goes", "which way she faces"
 
 
 def run(trip, *options, spoil=None):
@@ -84,22 +88,51 @@ def owed(trip_file, results=None):
     words = ["Simulator, real saved flight" if all(map(in_git, filter(None, (trip_file, results)))) else "Simulator, not a committed flight"]
     if results:
         told = dict(re.findall(r"(\w+)=(\S*)", pathlib.Path(results).read_text(encoding="utf-8").splitlines()[0]))
-        words += ["Hand-written code picks her next stop", "The simulator also tells her exactly where she is", "how fast she goes", "which way she faces"]
+        words += [f"Brain: {pathlib.Path(told['brain']).stem}", "Hand-written code picks her next stop"]
         words += [f"where the nest is once it is in view within {float(told['LIDAR_RANGE']):g} m"] if told["PLANNER"] == "map" else ["the whole floor plan with the nest"]
         words += ["which rays hit a person"] * (int(told.get("WALKERS", 0)) > 0)
     return words
+
+
+def glb(path):
+    raw = path.read_bytes()
+    return json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+
+
+def dock_size():
+    """The low and high corner of the nest's own model, so nothing else can hang on it."""
+    spots = [a for a in glb(ROOT / "sim" / "godot" / "models" / "furniture" / "charging_dock.glb")["accessors"] if a["type"] == "VEC3" and "min" in a and a["min"][1] >= 0 and a["max"][1] < 1]
+    return [min(a["min"][i] for a in spots) for i in (0, 2, 1)], [max(a["max"][i] for a in spots) for i in (0, 2, 1)]
+
+
+def sweater(look):
+    return next(m["pbrMetallicRoughness"]["baseColorFactor"][:3] for m in glb(ROOT / "sim" / "godot" / "models" / "film" / f"person_{look}.glb")["materials"] if m["name"] == "Sweater")
+
+
+def cords(trip):
+    return {f"Cord{i}": [*(c + side for side in (-CORD, CORD) for c in middle(p["rect"])), span(p)[1], trip["ceilings"][0][4]] for i, p in enumerate(trip["furniture"]) if p["type"] == "hanging_lamp" and trip.get("ceilings")}
+
+
+def waits(trip):
+    """Each wait the day file leaves out, as its first step, its last step and its minutes."""
+    said = [e for e in trip.get("events", []) if e["what"] == "charging"]
+    return [(a["step"], b["step"], a["data"]["minutes"]) for a, b in itertools.pairwise(said) if "minutes" in a["data"]]
+
+
+def pretend(trip):
+    return any("NOT REAL" in e["data"]["eyes"]["from"] for e in trip.get("events", []) if e["what"] == "look")
 
 
 def names(trip):
     listed = {"Belfy", "Nest", "Camera"} | {f"Floor{i}" for i in range(len(trip["rooms"]) + len(trip["doors"]))} | {f"Wall{i}" for i in range(len(trip["shell"]))}
     listed |= {f"{name}{i}" for name, key in (("Glass", "glass"), ("Ceiling", "ceilings")) for i in range(len(trip.get(key, [])))}
     listed |= {f"Piece{i}_{p['type']}" for i, p in enumerate(trip["furniture"])} | {f"Decor{i}_{d['type']}" for i, d in enumerate(trip["decor"])}
-    return listed | {f"Person{i}" for i in range(len(trip.get("people", [])))}
+    return listed | set(cords(trip)) | {f"Person{i}" for i in range(len(trip.get("people", [])))}
 
 
 def boxes(trip):
     """Each thing with a size in the trip, as name -> [x0, y0, x1, y1, bottom, top], None where the trip gives no number."""
-    want = {f"Floor{i}": [*r, None, 0] for i, r in enumerate(trip["rooms"] + trip["doors"])}
+    want = {f"Floor{i}": [*r, None, 0] for i, r in enumerate(trip["rooms"] + trip["doors"])} | cords(trip)
     for name, slabs in (("Wall", trip["shell"]), ("Glass", trip.get("glass", []))):
         want |= {f"{name}{i}": [*w[:4], w[5] if len(w) > 5 else 0, w[4]] for i, w in enumerate(slabs)}
     want |= {f"Ceiling{i}": [*r, high, None] for i, (*r, high) in enumerate(trip.get("ceilings", []))}
@@ -181,6 +214,8 @@ def house_mistakes(objects, trip, view):
             wrong.append(f"Decor{i}_{d['type']} is not where the trip hangs it")
     if "Nest" in objects and off(objects["Nest"]["at"][:2], trip["nest"]) > CM:
         wrong.append("Nest is not where the trip has it")
+    elif "Nest" in objects and off(objects["Nest"]["box"], [v + at for corner in dock_size() for v, at in zip(corner, (*trip["nest"], 0), strict=True)]) > CM:
+        wrong.append("something hangs on the Nest that isn't her dock")
     solid = [(n, o["box"]) for n, o in objects.items() if n.startswith(("Wall", "Piece")) and o["box"][2] < UNDER]
     for i, (x0, y0, x1, y1) in enumerate(trip["doors"]):
         wrong += [f"{n} blocks door {i}" for n, b in solid if min(b[3], x1) - max(b[0], x0) > CM and min(b[4], y1) - max(b[1], y0) > CM]
@@ -205,6 +240,8 @@ def moving_mistakes(frame, now, trip, speed, radius):
             wrong.append(f"frame {frame}: Person{i} is {got['box'][5] - p['lift']:.2f} m tall")
         if got["mood"] != FACES.get(p.get("mood"), p.get("mood", "neutral")):
             wrong.append(f"frame {frame}: Person{i} looks {got['mood']}, the trip says {p['mood']}")
+        if off(got["sweater"], sweater(p.get("look", "ab"[i % 2]))) > CM:
+            wrong.append(f"frame {frame}: Person{i} doesn't look like person {p.get('look', 'ab'[i % 2])}")
         if "walks" in trip:
             walk = np.array([w[i] for w in trip["walks"]])
             *spot, turn = saved(np.column_stack([walk[:, :2], np.unwrap(walk[:, 2])]), frame, speed)
@@ -221,24 +258,55 @@ def moving_mistakes(frame, now, trip, speed, radius):
     return wrong
 
 
+def stiff_mistakes(frames, trip, speed):
+    """Someone who walks must move their feet, not slide along in one pose."""
+    wrong = []
+    for i in range(len(trip.get("people", [])) if "walks" in trip else 0):
+        spots, steps = [w[i][:2] for w in trip["walks"]], []
+        for frame, now in frames.items():
+            k, got = int(int(frame) * speed / FPS / STEP), now["objects"].get(f"Person{i}")
+            if got and k + 1 < len(spots) and math.dist(spots[k], spots[k + 1]) > CM:
+                c, s = math.cos(got["turn"]), math.sin(got["turn"])
+                steps.append([w for x, y, _ in got["feet"] for w in ((x - got["at"][0]) * c + (y - got["at"][1]) * s, (y - got["at"][1]) * c - (x - got["at"][0]) * s)])
+        if len(steps) > 2 and np.ptp(steps, axis=0).max() < STIFF:
+            wrong.append(f"Person{i} slides along with stiff legs")
+    return wrong
+
+
+def brain_of(trip, words):
+    said = trip["brain"] if "brain" in trip else next((w[7:] for w in words if w.startswith("Brain: ")), "")
+    return re.split(r"\.zip| with \{|\. ", said)[0]
+
+
 def caption_mistakes(frame, now, trip, speed, words):
-    said, seconds = " ".join(now["caption"]), int(min(frame * speed / FPS, (len(trip["path"]) - 1) * STEP))
-    must = [*words[:1], "Brain ", f"{seconds // 60}:{seconds % 60:02d} of",
-            "real speed" if speed == 1 else f"{speed:g}x real speed"]
+    said, whole = " ".join(now["caption"]), (len(trip["path"]) - 1) * STEP
+    seconds = min(frame * speed / FPS, whole)
+    pace, wait = "real speed" if speed == 1 else f"{speed:g}x real speed", next((m for a, b, m in waits(trip) if a - 1e-6 <= seconds / STEP < b - 1e-6), None)
+    must = [*words[:1], "The simulator tells her where she is", f"Brain {brain_of(trip, words)}", f"{int(seconds + 1e-6) // 60}:{int(seconds + 1e-6) % 60:02d} of", *["Her eyes are pretend"] * pretend(trip),
+            pace if wait is None else f"about {wait:.0f} minutes are cut out here"]
+    must += [ENDINGS[not trip["landed"]]] * (seconds >= whole - 1e-6)
     lies = re.findall(r"[\d.]+x real speed", said) if speed == 1 else []
+    lies += ["real speed"] * (wait is not None and "real speed" in said) + [x for x in ENDINGS if x in said and x not in must]
+    line = next((x for x in now["caption"] if "Brain " in x), "")
+    if brain_of(trip, words) and not line.endswith(f"Brain {brain_of(trip, words)}"):
+        lies.append(line[line.find("Brain "):])
     return [f"frame {frame}: the caption doesn't say '{m}'" for m in must if m not in said] + [f"frame {frame}: the caption says {x}" for x in lies] \
         + [f"frame {frame}: '{x}' runs off its plate" for x in now["spilled"]]
 
 
-def card_mistakes(card, trip, words):
-    must = [*words, f"her {HIGH} m height is made up for the film", f"House {trip['seed']}", f"level {trip['level']}", "Brain: ", "Senses: ", *(trip[k].rstrip(".") for k in ("brain", "senses", "rules", "left_out") if k in trip)]
+def card_mistakes(card, trip, words, lamps):
+    must = [*words, *HELP, f"her {HIGH} m height is made up for the film", "Brain: ", "Senses: ", *(trip[k].rstrip(".") for k in ("brain", "senses", "rules", "left_out") if k in trip)]
+    must += [f"Home: {trip['real']['name']}", trip["real"]["credits"]] if "real" in trip else [f"Practice house {trip['seed']}", f"level {trip['level']}"]
+    must += ["Her face reading is NOT REAL: pretend eyes"] * pretend(trip) + ["the soft light in the rooms"] * lamps
+    must += [f"about {m:.0f} minutes" for *_, m in waits(trip)] + [f"cut out between {int(a * STEP) // 60}:{int(a * STEP) % 60:02d} and {int(b * STEP) // 60}:{int(b * STEP) % 60:02d}" for a, b, _ in waits(trip)]
     return [f"the proof card doesn't say '{m}'" for m in must if m not in card]
 
 
 def mistakes(got, trip, speed=1, radius=0.30, words=()):
-    house = trip if "real" in trip else as_home(trip, got["view"])
-    wrong = list(dict.fromkeys(m for now in got["frames"].values() for m in house_mistakes(now["objects"], house, got["view"]))) + card_mistakes(got["card"], trip, words)
+    house, lamps = trip if "real" in trip else as_home(trip, got["view"]), any(n.startswith("RoomGlow") for now in got["frames"].values() for n in now["objects"])
+    wrong = list(dict.fromkeys(m for now in got["frames"].values() for m in house_mistakes(now["objects"], house, got["view"]))) + card_mistakes(got["card"], trip, words, lamps)
     trip = as_home(trip, got["view"])
+    wrong += stiff_mistakes(got["frames"], trip, speed)
     for frame, now in got["frames"].items():
         wrong += moving_mistakes(int(frame), now, trip, speed, radius) + caption_mistakes(int(frame), now, trip, speed, words)
     blocked = [f for f, now in got["frames"].items() if not now["sees_her"] or (math.dist(now["objects"]["Belfy"]["at"][:2], trip["nest"]) < 1 and not now["sees_nest"])]
