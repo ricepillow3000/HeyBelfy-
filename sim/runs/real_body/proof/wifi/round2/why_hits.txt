@@ -1,0 +1,10 @@
+one sensor, wander then stop, silent 3 s, seed 5
+  hard hit at 47.9 s, flap power (0.0, 0.0), speed after 0.006 m/s
+  trouble starts 28.0 s, first stop that reached her was sent at 31.1 s, hits 1
+one sensor, wander then stop, silent 10 s, seed 5
+  hard hit at 46.4 s, flap power (0.0, 0.0), speed after 0.005 m/s
+  trouble starts 28.0 s, first stop that reached her was sent at 38.0 s, hits 1
+one sensor, wander then stop, silent 10 s, seed 8
+  hard hit at 46.8 s, flap power (0.0, 0.0), speed after 0.003 m/s
+  trouble starts 28.5 s, first stop that reached her was sent at 38.6 s, hits 1
+exit: 0
