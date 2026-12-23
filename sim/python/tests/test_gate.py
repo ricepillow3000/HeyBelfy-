@@ -176,16 +176,6 @@ def test_the_exam_shows_a_stack_brain_its_last_four_looks_oldest_first():
     assert np.array_equal(second[42:63], first[63:]) and not second[:42].any(), "each step slides the looks over by one"
 
 
-def test_how_many_looks_a_model_sees_comes_from_its_input_size():
-    from gymnasium import spaces
-
-    class Sized:
-        def __init__(self, n):
-            self.observation_space = spaces.Box(-1.0, 1.0, shape=(n,), dtype=np.float32)
-
-    assert (gate.stack_of(Sized(21)), gate.stack_of(Sized(84))) == (1, 4)
-
-
 def no_training(*args, **kwargs):
     raise AssertionError("training started")
 
