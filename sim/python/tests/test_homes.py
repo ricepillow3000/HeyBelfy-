@@ -214,8 +214,8 @@ def test_decor_sits_on_the_right_piece_and_posters_miss_tall_walls():
 
 
 def test_unknown_level_is_refused():
-    for level in (-1, 11):
-        with pytest.raises(ValueError, match="0 to 10"):
+    for level in (-1, 12):
+        with pytest.raises(ValueError, match="0 to 11"):
             homes.make_home(1, level)
 
 

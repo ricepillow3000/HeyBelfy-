@@ -1,0 +1,4 @@
+made by: python sim/runs/household/top_view.py sim/runs/household/six_houses.png sim/runs/household/counts.txt
+from: sim/python/homes.py
+from: sim/runs/household/top_view.py
+picked: the first 6 practice seeds, 10000 to 10005, not by hand

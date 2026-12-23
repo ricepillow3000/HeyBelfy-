@@ -1,4 +1,4 @@
-"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub, level 8 adds a guest room across the hallway, level 9 adds a third bedroom at the end of a longer hallway, level 10 is the bedroom at the end of a long hallway with 4 to 10 more rooms off both sides."""
+"""Procedural rooms: one seed gives one layout dict that Python, Godot and Blender all read. Levels 0 to 5 are the bedroom, level 6 is a guest room, level 7 is the bedroom plus a hallway stub, level 8 adds a guest room across the hallway, level 9 adds a third bedroom at the end of a longer hallway, level 10 is the bedroom at the end of a long hallway with 4 to 10 more rooms off both sides, level 11 is that house with a living room, a kitchen, a dining room, a bathroom and other real rooms (kinds names them, in the order of rooms)."""
 import copy
 import functools
 import json
@@ -16,6 +16,7 @@ BOTH = 8
 THIRD = 9
 WING = 10
 LEVELS = 10
+HOUSEHOLD = 11
 MORE_ROOMS = (4, 10)
 EXAM = range(1000, 1100)
 VALID = range(2000, 2200)
@@ -25,18 +26,51 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "godot" / "fixtures" / "home
 HOLD_HEIGHT = 1.25
 MARGIN = 0.10
 SOLID_TOP = 0.85
-PIECES = (("bed", 1, 1.05, 2.09, 1.00), ("nightstand", 2, 0.40, 0.48, 0.55), ("desk", 2, 1.05, 0.50, 0.75), ("chair", 3, 0.62, 0.60, 1.29),
-          ("bookshelf", 3, 0.80, 0.28, 2.02), ("dresser", 4, 1.60, 0.48, 0.78), ("pc_tower", 5, 0.23, 0.45, 0.466),
-          ("figure_shelf", 5, 0.40, 0.28, 2.02))
+SOLID_UNDER = 1.65
+PIECES = (("bed", 1, 1.05, 2.09, 1.00, 0, "wall", None, 0), ("nightstand", 2, 0.40, 0.48, 0.55, 0, "beside", "bed", 0),
+          ("desk", 2, 1.05, 0.50, 0.75, 0, "away", "bed", 0), ("chair", 3, 0.62, 0.60, 1.29, 0, "front", "desk", 0),
+          ("bookshelf", 3, 0.80, 0.28, 2.02, 0, "wall", None, 0), ("dresser", 4, 1.60, 0.48, 0.78, 0, "wall", None, 0),
+          ("pc_tower", 5, 0.23, 0.45, 0.466, 0, "beside", "desk", 0), ("figure_shelf", 5, 0.40, 0.28, 2.02, 0, "wall", None, 0))
 ITEMS = (("books", "bookshelf", 0.229), ("figures", "figure_shelf", 0.24), ("monitor", "desk", 0.496), ("keyboard", "desk", 0.0235),
          ("lamp", "nightstand", 0.50))
 DOCK_SIDE, DOCK_FRONT = 50, 120
 WALKWAY = 76
 DOCK_INSET = 30
 HALL_WIDTH, HALL_LENGTH = 95, 200
-TUCKED = (frozenset(("chair", "desk")), frozenset(("chair", "pc_tower")))
 TALL = ("bookshelf", "figure_shelf")
-SOFT = ("bed",)
+SIZES = {name: (*size, False) for name, _, *size, _, _, _ in PIECES} | {
+    "sofa": (2.18, 0.88, 0.88, 0, True), "armchair": (0.819, 0.959, 1.010, 0, True), "coffee_table": (0.90, 0.55, 0.45, 0, False),
+    "side_table": (0.55, 0.55, 0.45, 0, False), "floor_lamp": (0.35, 0.35, 1.60, 0, False), "tv_stand": (1.80, 0.42, 0.39, 0, False),
+    "tv": (1.23, 0.08, 0.72, 0.39, False), "fish_tank": (1.22, 0.46, 1.28, 0, False), "house_plant": (0.50, 0.50, 1.50, 0, True),
+    "kitchen_counter": (1.80, 0.64, 0.91, 0, False), "wall_cabinet": (1.80, 0.33, 0.76, 1.37, False), "fridge": (0.91, 0.74, 1.78, 0, False),
+    "stove": (0.76, 0.66, 0.91, 0, False), "range_hood": (0.76, 0.50, 0.60, 1.60, False), "kitchen_island": (1.20, 0.75, 0.91, 0, False),
+    "bar_stool": (0.40, 0.40, 0.65, 0, False), "dining_table": (1.40, 0.80, 0.74, 0, False), "dining_chair": (0.45, 0.51, 0.95, 0, False),
+    "hanging_lamp": (0.45, 0.45, 0.30, 1.49, False), "sideboard": (1.60, 0.40, 0.90, 0, False), "toilet": (0.447, 0.749, 0.781, 0, False),
+    "vanity": (0.635, 0.552, 0.886, 0, False), "shower": (1.524, 0.914, 1.956, 0, False), "bathtub": (1.524, 0.768, 0.368, 0, False),
+    "towel_rail": (0.654, 0.076, 0.060, 1.189, False), "washing_machine": (0.69, 0.80, 0.98, 0, False), "drying_rack": (1.73, 0.57, 1.03, 0, False),
+    "coat_stand": (0.50, 0.50, 1.75, 0, True), "standing_mirror": (0.78, 0.06, 1.96, 0, False), "twin_bed": (1.12, 1.99, 1.00, 0, True),
+    "wardrobe": (0.78, 0.50, 1.90, 0, False), "toy_storage": (0.99, 0.44, 0.56, 0, False)}
+SOFT = ("bed", *(name for name, size in SIZES.items() if size[-1]))
+ROOMS = {
+    "living_room": ((80, 100), 4, (("sofa", "wall", None, 0), ("coffee_table", "front", "sofa", 45), ("tv_stand", "opposite", "sofa", 0), ("tv", "over", "tv_stand", 0),
+                                   ("floor_lamp", "beside", "sofa", 0), ("side_table", "beside", "sofa", 0), ("armchair", "around", "coffee_table", 30),
+                                   ("bookshelf", "wall", None, 0), ("fish_tank", "wall", None, 0), ("house_plant", "corner", None, 0))),
+    "kitchen": ((70, 90), 5, (("fridge", "corner", None, 0), ("kitchen_counter", "beside", "fridge", 0), ("wall_cabinet", "over", "kitchen_counter", 0),
+                              ("stove", "beside", "kitchen_counter", 0), ("range_hood", "over", "stove", 0), ("kitchen_island", "middle", None, 40),
+                              ("bar_stool", "around", "kitchen_island", 0), ("bar_stool", "around", "kitchen_island", 0))),
+    "dining_room": ((70, 90), 6, (("dining_table", "middle", None, 51), *[("dining_chair", "around", "dining_table", 0)] * 4, ("hanging_lamp", "over", "dining_table", 0),
+                                  ("sideboard", "wall", None, 0), ("house_plant", "corner", None, 0))),
+    "bathroom": ((50, 70), 3, (("shower", "corner", None, 0), ("toilet", "wall", None, 0), ("vanity", "wall", None, 0), ("bathtub", "corner", None, 0),
+                               ("towel_rail", "wall", None, 0))),
+    "laundry": ((50, 70), 2, (("washing_machine", "corner", None, 0), ("drying_rack", "wall", None, 0), ("coat_stand", "corner", None, 0))),
+    "office": ((60, 80), 3, (("desk", "wall", None, 0), ("chair", "front", "desk", 0), ("bookshelf", "wall", None, 0), ("coat_stand", "corner", None, 0),
+                             ("house_plant", "corner", None, 0))),
+    "kids_room": ((70, 90), 3, (("twin_bed", "wall", None, 0), ("nightstand", "beside", "twin_bed", 0), ("wardrobe", "wall", None, 0), ("toy_storage", "wall", None, 0),
+                                ("standing_mirror", "wall", None, 0))),
+}
+EVERY_HOME = ("living_room", "kitchen", "dining_room", "bathroom")
+SOME_HOMES = ("bathroom", "laundry", "office", "kids_room", "kids_room")
+NOTCH = 30
 GUEST_PIECES = tuple((name, GUEST, *rest) for name, _, *rest in PIECES if name in ("bed", "nightstand", "dresser", "bookshelf"))
 GUEST_ITEMS = tuple(item for item in ITEMS if item[0] in ("books", "lamp"))
 APART = 150
@@ -45,6 +79,7 @@ EXTRA = (100, 300)
 TRIES = 200
 MIN_DETOUR = 1.05
 NORMAL = {"S": (0, -1), "N": (0, 1), "W": (-1, 0), "E": (1, 0)}
+ACROSS = {"S": "N", "N": "S", "W": "E", "E": "W"}
 
 
 def _overlap(a, b):
@@ -67,46 +102,66 @@ def _apart(a, b):
     return math.hypot(max(a[0] - b[2], b[0] - a[2], 0), max(a[1] - b[3], b[1] - a[3], 0))
 
 
-def _walkable(name, wall, rect, placed, w, h):
-    """Touching or at least a walkway away from every side wall and every other piece, except a tucked-in chair."""
+def _walkable(wall, rect, others, w, h, notch):
+    """At most a notch away, or at least a walkway away, from every side wall and every other piece."""
     sides = {"W": rect[0], "E": w - rect[2], "S": rect[1], "N": h - rect[3]}
-    return (not any(0 < gap < WALKWAY for side, gap in sides.items() if side != wall)
-            and not any(0 < _apart(rect, r) < WALKWAY for other, r in placed if frozenset((name, other)) not in TUCKED))
+    return not any(notch < gap < WALKWAY for gap in [*(gap for side, gap in sides.items() if side != wall), *(_apart(rect, r) for r in others)])
 
 
 def _keepout(rect, gap):
     return [rect[0] - gap, rect[1] - gap, rect[2] + gap, rect[3] + gap]
 
 
-def _spots(rng, name, a, made, w, h):
-    """Where this piece may go, as (wall, offset along the wall, gap from the wall), in the order to try."""
-    if name == "chair":
-        desk = made["desk"]
-        return [(desk["wall"], desk["t"] + (desk["a"] - a) // 2, desk["d"])]
-    if name in ("nightstand", "pc_tower"):
-        base = made["bed" if name == "nightstand" else "desk"]
-        sides = [base["t"] - a, base["t"] + base["a"]]
-        return [(base["wall"], sides[i], 0) for i in rng.permutation(2)]
-    walls = [x for x in "NESW" if name != "desk" or x != made["bed"]["wall"]]
-    every = [(wall, t, 0) for wall in walls for t in range((w if wall in "NS" else h) - a + 1)]
-    return [every[i] for i in rng.permutation(len(every))]
+def _around(base, gap, a, d, w, h):
+    """The seats round a piece, a gap off it, their backs away from it: sides that seat two first, then the ends, then the rest."""
+    x0, y0, x1, y1 = base["rect"]
+    seats = []
+    for wall, room in (("S", y0), ("N", h - y1), ("W", x0), ("E", w - x1)):
+        lo, hi = (x0, x1) if wall in "NS" else (y0, y1)
+        n = max(1, (hi - lo) // (3 * a // 2))
+        seats += [(-n, wall in (base["wall"], ACROSS[base["wall"]]), (wall, lo + (hi - lo) * (2 * i + 1) // (2 * n) - a // 2, room - gap - d)) for i in range(n)]
+    return [spot for *_, spot in sorted(seats, key=lambda s: s[:2])]
 
 
-def _furnish(rng, w, h, taken, pieces):
-    """Every piece in order, or None if one has no spot. Whatever is in taken stays clear."""
-    made, taken, furniture, placed = {}, list(taken), [], []
-    for name, level, width, depth, height in pieces:
-        a, d = round(width * 100), round(depth * 100)
-        for wall, t, near in _spots(rng, name, a, made, w, h):
-            rect = _against(wall, t, a, near, near + d if name == "chair" else d, w, h)
-            if _fits(rect, taken, w, h) and _walkable(name, wall, rect, placed, w, h):
-                placed.append((name, rect))
-                made[name] = {"wall": wall, "t": t, "a": a, "d": d}
-                taken.append(rect)
-                furniture.append({"type": name, "rect": [v / 100 for v in rect], "wall": wall, "level": level, "height": height})
+def _spots(rng, how, base, gap, a, d, w, h):
+    """Where this piece may go, as (wall, offset along the wall, gap from the wall), in the order to try. base is the piece it belongs to, if any."""
+    if how == "around":
+        return _around(base, gap, a, d, w, h)
+    if how == "beside":
+        sides = [base["t"] - a - gap, base["t"] + base["a"] + gap]
+        return [(base["wall"], sides[i], base["near"]) for i in rng.permutation(2)]
+    middle = base and base["t"] + (base["a"] - a) // 2
+    if how == "front":
+        return [(base["wall"], middle, base["near"] + base["d"] + gap)]
+    if how == "over":
+        return [(base["wall"], middle, base["near"] and base["near"] + (base["d"] - d) // 2)]
+    walls = [ACROSS[base["wall"]]] if how == "opposite" else [x for x in "NESW" if how != "away" or x != base["wall"]]
+    every = []
+    for wall in walls:
+        long, deep = (w, h) if wall in "NS" else (h, w)
+        off = gap + WALKWAY
+        every += ([(wall, t, near) for t in range(off, long - a - off + 1, 5) for near in range(off, deep - d - off + 1, 5)] if how == "middle"
+                  else [(wall, t, 0) for t in ((0, long - a) if how == "corner" else range(long - a + 1))])
+    return sorted(every, key=lambda s: abs(s[1] - middle)) if how == "opposite" else [every[i] for i in rng.permutation(len(every))]
+
+
+def _furnish(rng, w, h, taken, pieces, must=None, notch=0):
+    """Every piece in order, or None if one of the first must (all of them, when must is None) has no spot. Whatever is in taken stays clear. A piece that hangs only has to miss what is as high as it is. wall is the side a piece has its back to; a desk chair and a coffee table take the wall of the desk or sofa they face."""
+    made, furniture = {}, []
+    for n, (name, level, width, depth, height, under, how, host, gap) in enumerate(pieces):
+        a, d, base = round(width * 100), round(depth * 100), made.get(host)
+        group = base["group"] if base and how not in ("away", "opposite") else n
+        placed = [p["rect"] for p in made.values() if p["under"] < under + height and under < p["top"]]
+        others = [p["rect"] for p in made.values() if p["group"] != group]
+        for wall, t, near in _spots(rng, how, base, gap, a, d, w, h) if base or not host else ():
+            rect = _against(wall, t, a, near, near + d, w, h)
+            if _fits(rect, [*taken, *placed], w, h) and (under or _walkable(wall, rect, others, w, h, notch)):
+                made[name if name not in made else n] = {"wall": wall, "t": t, "a": a, "d": d, "near": near, "rect": rect, "group": group, "under": under, "top": under + height}
+                furniture.append({"type": name, "rect": [v / 100 for v in rect], "wall": wall, "level": level, "height": round(under + height, 3), **({"underside": under} if under else {})})
                 break
         else:
-            return None
+            if must is None or n < must:
+                return None
     return furniture
 
 
@@ -201,8 +256,8 @@ def _room(seed, top):
         return _across(seed)
     if top == THIRD:
         return _third(seed)
-    if top == WING:
-        return _wing(seed)
+    if top in (WING, HOUSEHOLD):
+        return _wing(seed, top)
     made = next(_drawn(np.random.default_rng([seed, top] if top == GUEST else seed), seed, top), None)
     if made is None:
         raise RuntimeError(f"could not furnish a room for seed {seed}")
@@ -410,13 +465,39 @@ def _third(seed):
     raise RuntimeError(f"could not set a third bedroom at the end of a longer hallway for seed {seed}")
 
 
-def _wing(seed):
-    """The bedroom at the west end of a long east-west hallway, with MORE_ROOMS more rooms built like level 6 from its own stream, each turned to face the hallway, its door cut in the wall band between them. Each room goes on the side that is shorter so far, so the house stays a rectangle. Everything else in the box is wall. The start is drawn in the room whose door is farthest down the hallway, and the walk through its door then the bedroom door must matter. The first draw that passes problems() wins. Gives (home, the bedroom's door as drawn)."""
+def _kind_room(rng, seed, kind):
+    """A furnished room of this kind, with its door as a cm rect. A door's width of floor inside the door stays clear, and she can get from there to all the open floor."""
+    (small, big), must, rules = ROOMS[kind]
+    pieces = [(name, HOUSEHOLD, *SIZES[name][:4], how, host, gap) for name, how, host, gap in rules]
+    for _ in range(TRIES * TRIES):
+        w, h = (int(v) * 5 for v in rng.integers(small, big + 1, 2))
+        door = _door(rng, w, h)
+        clear = [door[0], h - DOOR, door[2], door[3]] if _flat(door) else [w - DOOR, door[1], door[2], door[3]]
+        furniture = _furnish(rng, w, h, [clear], pieces, must, NOTCH)
+        if furniture:
+            index = {p["type"]: i for i, p in enumerate(furniture)}
+            inside = [(clear[0] + min(clear[2], w)) / 200, (clear[1] + min(clear[3], h)) / 200]
+            room = {"seed": seed, "kind": kind, "size": [w / 100, h / 100], "rooms": [[0.0, 0.0, w / 100, h / 100]], "walls": [], "doors": [], "furniture": furniture,
+                    "decor": [{"type": t, "level": HOUSEHOLD, "on": index[on], "height": height} for t, on, height in ITEMS if on in index], "start": inside, "nest": inside}
+            if not problems(room):
+                return room, door
+    raise RuntimeError(f"could not furnish a {kind} for seed {seed}")
+
+
+def _kinds(rng):
+    """The rooms off one home's hallway besides her bedroom, in the order they are set down: the four every home has, plus none to all of the rest."""
+    kinds = [*EVERY_HOME, *(SOME_HOMES[i] for i in rng.permutation(len(SOME_HOMES))[:int(rng.integers(len(SOME_HOMES) + 1))])]
+    return [kinds[i] for i in rng.permutation(len(kinds))]
+
+
+def _wing(seed, level):
+    """The bedroom at the west end of a long east-west hallway, with MORE_ROOMS more rooms built like level 6 (level 11: real kinds of rooms, named in kinds) from its own stream, each turned to face the hallway, its door cut in the wall band between them. Each room goes on the side that is shorter so far, so the house stays a rectangle. Everything else in the box is wall. The start is drawn in the room whose door is farthest down the hallway, and the walk through its door then the bedroom door must matter. The first draw that passes problems() wins. Gives (home, the bedroom's door as drawn)."""
     bed, bed_raw = _room(seed, BEDROOM)
-    rng = np.random.default_rng([seed, WING])
+    rng = np.random.default_rng([seed, level])
     drawn = _drawn(rng, seed, WING, False)
     for _ in range(TRIES):
-        rooms = [(bed, bed_raw), *(next(drawn) for _ in range(int(rng.integers(MORE_ROOMS[0], MORE_ROOMS[1] + 1))))]
+        rooms = [(bed, bed_raw), *((next(drawn) for _ in range(int(rng.integers(MORE_ROOMS[0], MORE_ROOMS[1] + 1)))) if level == WING
+                                   else (_kind_room(rng, seed, kind) for kind in _kinds(rng)))]
         sides, ends, placed = ([], []), [0, 0], []
         for full, raw in rooms:
             turn = _turns(rng, full, raw)[0]
@@ -451,29 +532,31 @@ def _wing(seed):
                 break
         else:
             continue
-        home = {**bed, "level": WING, "size": [length / 100, top / 100], "rooms": [made[0][2], hall, *(m[2] for m in made[1:])],
+        home = {**bed, "level": level, "size": [length / 100, top / 100], "rooms": [made[0][2], hall, *(m[2] for m in made[1:])],
                 "doors": [m[3] for m in made], "walls": fresh, **pieces, "start": _move(move, start), "nest": [v / 100 for v in nest]}
         home = {**home, **{k: [[v / 100 for v in r] for r in home[k]] for k in ("rooms", "doors", "walls")}}
+        if level == HOUSEHOLD:
+            home["kinds"] = ["bedroom", "hallway", *(m[0]["kind"] for m in made[1:])]
         if not problems(home):
             return home, bed_raw
     raise RuntimeError(f"could not line a long hallway with rooms for seed {seed}")
 
 
 def make_home(seed, level):
-    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9, the bedroom at the end of a long hallway lined with rooms 10), as a plain dict that json can write."""
-    if level not in range(LEVELS + 1):
-        raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    full = _room(seed, level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
+    """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9, the bedroom at the end of a long hallway lined with rooms 10, that with a living room, a kitchen and other real rooms 11), as a plain dict that json can write."""
+    if level not in range(HOUSEHOLD + 1):
+        raise ValueError(f"level must be 0 to {HOUSEHOLD}, got {level}")
+    full = _room(seed, max(level, BEDROOM))[0]
     return copy.deepcopy(_at_level(full, level))
 
 
 def solid(home):
-    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP."""
+    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP, and its underside, if it hangs, is below SOLID_UNDER."""
     lift = {}
     for d in home["decor"]:
         if "on" in d:
             lift[d["on"]] = max(lift.get(d["on"], 0), d["height"])
-    return [p["height"] + lift.get(i, 0) > SOLID_TOP for i, p in enumerate(home["furniture"])]
+    return [p["height"] + lift.get(i, 0) > SOLID_TOP and p.get("underside", 0) < SOLID_UNDER for i, p in enumerate(home["furniture"])]
 
 
 def boxes(home):
@@ -482,7 +565,7 @@ def boxes(home):
 
 
 def soft(home):
-    """One bool per box in boxes(home): True where a touch feels soft. Walls, furniture frames and people are hard, the bed is soft."""
+    """One bool per box in boxes(home): True where a touch feels soft. Walls, hard furniture and people are hard, beds, sofas, armchairs, plants and coats are soft."""
     return [False] * len(home["walls"]) + [p["type"] in SOFT for p, s in zip(home["furniture"], solid(home)) if s] + [False] * len(home.get("people", []))
 
 
