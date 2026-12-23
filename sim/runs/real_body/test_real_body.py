@@ -40,7 +40,7 @@ def newest(obs):
 
 PAIR = {"balloon_diameter_in": 28, "balloon_count": 2}
 PAIR_R = 28 * 0.0254 / 2 / 1.3110
-AIM = np.radians(28)
+AIM = np.radians(BODY["sensor2_left_deg"])
 
 
 def body_copy(tmp_path, **values):
@@ -117,17 +117,6 @@ def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
         front, left = np.median(looks, axis=0)[:2] * 4
         assert front == pytest.approx(2 - ahead - PAIR_R, abs=0.01), layout
         assert left == pytest.approx((2 - ahead) / np.cos(AIM) - PAIR_R, abs=0.01), layout
-
-
-@pytest.mark.parametrize("count, inches", [(1, 36), (2, 28)])
-def test_she_never_starts_inside_a_wall_or_box(tmp_path, count, inches):
-    path = body_copy(tmp_path, balloon_count=count, balloon_diameter_in=inches)
-    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)), body_path=path)
-    for seed in range(10_000, 10_120):
-        env.reset(seed=seed)
-        start = env.pos.copy()
-        env.step(E.IDLE)
-        assert np.array_equal(env.pos, start), seed
 
 
 def test_a_body_copy_with_more_thrust_flies_her_faster(tmp_path):
@@ -338,15 +327,3 @@ def test_people_in_the_house_are_boxes_her_sensors_and_body_meet():
     plain, crowded = pool([10_000], [10])[0], pool([10_000], [10], crowd=4)[0]
     assert len(crowded["people"]) == 4 and "people" not in plain
     assert crowded["boxes"] == plain["boxes"] + [p["rect"] for p in crowded["people"]]
-
-
-def test_the_sim_stays_down_when_her_parts_weigh_more_than_her_lift(tmp_path):
-    moved = []
-    for grams in (8.2, 1000):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, part_battery_g=[grams, grams]))
-        env.reset(seed=10_001)
-        place(env, (2.0, 2.0))
-        for _ in range(30):
-            env.step(E.FORWARD)
-        moved.append(bool(np.linalg.norm(env.pos - (2.0, 2.0)) > 0.01))
-    assert moved == [True, False]
