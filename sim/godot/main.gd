@@ -109,7 +109,8 @@ func _physics_process(dt: float) -> void:
 				nest_since = 0.0
 			elif nest_seen_at != null:
 				nest_since += BRAIN_DT
-			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room, brain.senses, nest_seen_at, nest_since)
+			belfy.feel()
+			var obs := BelfyObs.compute(belfy.pos, belfy.heading, belfy.vel, _goal_pos(), belfy.boxes, belfy.room, brain.senses, nest_seen_at, nest_since, belfy.bump, belfy.stuck)
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
@@ -279,6 +280,7 @@ func _goal_pos() -> Vector2:
 
 func _forget_trip() -> void:
 	brain.reset()
+	belfy.forget_feelings()
 	nest_seen_at = null
 
 

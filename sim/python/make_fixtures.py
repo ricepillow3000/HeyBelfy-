@@ -17,6 +17,7 @@ LIDAR_OUT = OUT.parent / "lidar_cases.json"
 RULES_OUT = OUT.parent / "rule_cases.json"
 RULES_SEED = 10000
 RULE_STARTS, RULE_BRAINS, RULE_LOOKS = 60, 12, 8
+FEEL_TRIPS, FEEL_STEPS = 100, 150
 LIDAR_KINDS = [(8, 2.0), (8, 4.0), (36, 2.0), (36, 4.0)]
 LIDAR_CASES = 50
 # headings near 0, +pi/2, -pi/2 and pi, so a flipped axis in Godot can't hide
@@ -269,8 +270,18 @@ def _rule_brain(rng):
     return {"brain": brain, "trip": trip}
 
 
+def _feel_trip(rng):
+    start, actions = _rule_start(rng), []
+    while len(actions) < FEEL_STEPS:
+        actions += [int(rng.choice(5, p=[0.15, 0.5, 0.1, 0.125, 0.125]))] * int(rng.integers(1, 26))
+    env = _env(start["pos"], start["heading"], start["vel"], start["room"], start["boxes"], start["room"], "v2")
+    env.steps = 0
+    looks = [env.step(a)[0] for a in actions[:FEEL_STEPS]]
+    return {"start": start, "actions": actions[:FEEL_STEPS], "bump": [int(look[15]) for look in looks], "stuck": _r([look[16] for look in looks])}
+
+
 def rule_cases():
-    """Random starts through all 5 moves, and random little brains, for Godot to match."""
+    """Random starts through all 5 moves, random little brains, and random trips that feel bumps and being stuck, for Godot to match."""
     rng = np.random.default_rng(RULES_SEED)
     moves = []
     for _ in range(RULE_STARTS):
@@ -281,7 +292,7 @@ def rule_cases():
             env.step(k)
             after.append({"pos": _r(env.pos), "heading": float(_r(env.heading)), "vel": _r(env.vel)})
         moves.append({"start": start, "after": after})
-    return {"moves": moves, "brains": [_rule_brain(rng) for _ in range(RULE_BRAINS)]}
+    return {"moves": moves, "brains": [_rule_brain(rng) for _ in range(RULE_BRAINS)], "feels": [_feel_trip(rng) for _ in range(FEEL_TRIPS)]}
 
 
 def build():

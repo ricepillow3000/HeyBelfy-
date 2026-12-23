@@ -2,7 +2,7 @@ extends SceneTree
 # Rules from bugs we fixed: many random cases each, and the first case that breaks a rule is printed.
 # Run: godot --headless --path sim/godot -s res://tests/test_rules.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
-const EXPECTED_CHECKS := 13
+const EXPECTED_CHECKS := 15
 const SEED := 10000
 const CLOSE := 0.00002
 const RADIUS := 0.30
@@ -38,7 +38,7 @@ func _initialize() -> void:
 	no_decor.source_code = "extends Node3D\nfunc build(_room, _boxes):\n\tpass"
 	no_decor.reload()
 	var cases = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/rule_cases.json"))
-	for step in [_moves.bind(cases.moves), _brains.bind(cases.brains), _new_nests, _rooms, _close_view, _random_boxes, _rays, _bodies]:
+	for step in [_moves.bind(cases.moves), _brains.bind(cases.brains), _feels.bind(cases.feels), _new_nests, _rooms, _close_view, _random_boxes, _rays, _bodies]:
 		step.call()
 		await process_frame
 	DirAccess.remove_absolute(BelfySave.path)
@@ -96,6 +96,38 @@ func _brains(cases: Array) -> void:
 				broken.append("brain %d look %d picks %d, Python picks %d, scores %.6f off" % [i, n, brain.pick(seen), step.pick, off])
 	DirAccess.remove_absolute(BRAIN_FILE)
 	rule("any little brain scores and picks like Python", tried, broken)
+
+
+func _feels(cases: Array) -> void:
+	var broken := []
+	var bumps := 0
+	var stuck := 0
+	var steps := 0
+	for i in cases.size():
+		var start: Dictionary = cases[i].start
+		var belfy: Node3D = preload("res://belfy.gd").new()
+		belfy.fin_left = Node3D.new()
+		belfy.fin_right = Node3D.new()
+		belfy.boxes = start.boxes
+		belfy.room = _v(start.room)
+		belfy.pos = _v(start.pos)
+		belfy.heading = start.heading
+		belfy.vel = _v(start.vel)
+		belfy.feel()
+		for n in cases[i].actions.size():
+			steps += 1
+			var move: Vector2 = BelfyBrain.MOVES[cases[i].actions[n]]
+			belfy.step(move.x, move.y, 0.1)
+			belfy.feel()
+			bumps += int(cases[i].bump[n])
+			stuck += int(cases[i].stuck[n] > 0)
+			if belfy.bump != cases[i].bump[n] or absf(belfy.stuck - cases[i].stuck[n]) > CLOSE:
+				broken.append("trip %d step %d at %s: bump %s stuck %.2f, Python feels bump %s stuck %.2f" % [i, n, belfy.pos, belfy.bump, belfy.stuck, cases[i].bump[n], cases[i].stuck[n]])
+		belfy.fin_left.free()
+		belfy.fin_right.free()
+		belfy.free()
+	rule("she feels every bump and being stuck like Python", steps, broken)
+	check(bumps > 100 and stuck > 500, "those trips really hit things and get stuck (%d bumps, %d stuck looks)" % [bumps, stuck])
 
 
 func _new_nests() -> void:

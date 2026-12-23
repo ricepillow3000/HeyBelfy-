@@ -4,10 +4,10 @@ extends SceneTree
 
 const TOLERANCE := 0.0001
 const HUD_BOTTOM := 0.13
-const RESERVED := [16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
+const RESERVED := [17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
-const EXPECTED_CHECKS := 22
+const EXPECTED_CHECKS := 24
 var fails := 0
 var checks := 0
 
@@ -189,6 +189,23 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 	main.brain_frames = 0
 	main._physics_process(0.0)
 	check(_gap(main.brain._looks.slice(93 + 25, 93 + 28), [0.0, 0.0, 1.0]) < TOLERANCE, "a new nest wipes the nest memory")
+	main.belfy.boxes = []
+	main.belfy.pos = Vector2(1.0, 2.0)
+	main.belfy.heading = PI
+	main._forget_trip()
+	main.brain_frames = 0
+	var bumps := 0.0
+	for i in 420:
+		main._physics_process(0.0)
+		if i % 6 == 0:
+			bumps += main.brain._looks[93 + 15]
+		main.belfy.step(1.0, 0.0, 1.0 / 60)
+	check(bumps == 1.0 and main.brain._looks[93 + 16] > 0.1, "flying into a wall in the scene, her brain feels %d bump and then being stuck %.2f" % [bumps, main.brain._looks[93 + 16]])
+	main._forget_trip()
+	main.brain_frames = 0
+	main._physics_process(0.0)
+	check(main.brain._looks[93 + 15] == 0.0 and main.brain._looks[93 + 16] == 0.0, "a new trip forgets the bumps and being stuck")
+	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]]
 	main.nest_seen_at = Vector2(3.0, 2.0)
 	for _i in 2:
 		var key := InputEventKey.new()
