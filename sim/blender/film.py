@@ -595,9 +595,7 @@ def add_light(trip):
     links.new(mix.outputs["Shader"], out.inputs["Surface"])
 
 
-def set_render(samples):
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
+def use_graphics_card():
     prefs = bpy.context.preferences.addons["cycles"].preferences
     prefs.compute_device_type = "OPTIX"
     prefs.get_devices()
@@ -605,8 +603,14 @@ def set_render(samples):
         device.use = device.type == "OPTIX"
     if not any(device.use for device in prefs.devices):
         raise SystemExit("no graphics card found, and I don't render on the processor")
+
+
+def set_render(samples):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    use_graphics_card()
     c = scene.cycles
-    c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_animated_seed = "GPU", samples, True, 0.02, True
+    c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_animated_seed = "GPU", samples, True, 0.02, False
     c.use_denoising, c.denoiser, c.denoising_input_passes = True, "OPTIX", "RGB_ALBEDO_NORMAL"
     c.sample_clamp_indirect, c.max_bounces, c.diffuse_bounces, c.caustics_reflective, c.caustics_refractive = 30, 8, 3, False, False
     scene.render.use_persistent_data = scene.render.use_motion_blur = True

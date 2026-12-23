@@ -309,6 +309,16 @@ def test_the_camera_plans_its_shots_inside_the_asked_frames():
         assert sum(got["frames"][str(f)]["sees_her"] for f in part) >= 0.9 * len(part)
 
 
+def test_a_room_where_nothing_moves_looks_the_same_in_two_pictures_in_a_row(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    trip = handmade(SMALL) | {"radius": SMALL}
+    trip["path"] = [[1.5, 1.5, 0.3]] * 60
+    done = run(write(tmp_path, trip), "--frames", "3-4", "--samples", "4", "--percent", "25", "--out", tmp_path / "film")
+    assert done.returncode == 0, done.stderr
+    one, two = (np.asarray(Image.open(tmp_path / "film" / f"000{k}.png").convert("RGB"), int) for k in (3, 4))
+    assert np.abs(one - two).mean() < 0.02
+
+
 def test_the_card_lands_next_to_the_pictures_and_the_saved_home(tmp_path):
     done = run(write(tmp_path, handmade(SMALL)), "--frames", "0", "--samples", "1", "--percent", "5", "--out", tmp_path / "film", "--save", tmp_path / "home.blend")
     assert done.returncode == 0, done.stderr
