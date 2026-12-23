@@ -4,7 +4,7 @@
     rig = film_people.load("a")                                   standing, or load("a", "sit")
     film_people.place(rig, x, y, turn, lift)                      someone who never walks: the person's "at", "turn" and "lift"
     film_people.walk(rig, frames, [w[i] for w in log["walks"]], log["dt"])   walker i for the whole trip, frames[k] is step k's film frame at real speed
-    film_people.mood(rig, "neutral")                              neutral, happy, sad or calm
+    film_people.mood(rig, "neutral")                              neutral, happy, sad, calm or surprised. "plain" is neutral and "tired" is calm. With frame=F it is keyed there, so faces change smoothly
 
 walk() puts the body where the trip has it on every film frame and turns the shoulders to the saved facing.
 Legs are worked out from that path: each foot is set down on the floor once and stays there until it lifts, and longer steps go with faster people.
@@ -20,7 +20,8 @@ from mathutils import Matrix
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOOKS = "ab"
-MOODS = ("neutral", "happy", "sad", "calm")
+MOODS = ("neutral", "happy", "sad", "calm", "surprised")
+SAME_FACE = {"plain": "neutral", "tired": "calm"}
 BALL = (-0.085, 0.0)
 HEEL, TIP = 0.092, -0.158
 SHORT_PAUSE = 0.6
@@ -71,12 +72,15 @@ def remove(rig):
     bpy.data.batch_remove([*rig.children_recursive, rig])
 
 
-def mood(rig, word):
+def mood(rig, word, frame=None):
+    word = SAME_FACE.get(word, word)
     if word not in MOODS:
         raise ValueError(f"no face for {word!r}, only {', '.join(MOODS)}")
     for obj in meshes(rig):
         for key in obj.data.shape_keys.key_blocks[1:] if obj.data.shape_keys else ():
             key.value = key.name == word
+            if frame is not None:
+                key.keyframe_insert("value", frame=frame)
 
 
 def place(rig, x, y, turn, lift=0.0):
