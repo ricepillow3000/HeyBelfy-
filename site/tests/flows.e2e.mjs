@@ -119,11 +119,11 @@ const mixCheck = async (page, tag) => {
     const inside = (e) => { const r = e.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom; };
     return {
       photosInWindow: [...document.querySelectorAll('.hero .gif:not(.drift)')].filter(inside).map((e) => e.getAttribute('aria-label')),
-      toysOnDesk: [...document.querySelectorAll('.hero .toy, .hero .px-seal, .hero .mountain, .hero .nokia')].filter((e) => e.offsetWidth && !inside(e)).map((e) => e.className.baseVal ?? e.className),
+      toysOnDesk: [...document.querySelectorAll('.welcome .toy, .hero .px-seal, .hero .mountain, .hero .nokia')].filter((e) => e.offsetWidth && !inside(e)).map((e) => e.className.baseVal ?? e.className),
     };
   });
   if (desk) {
-    check(`${tag} John 2026-12-22, replicate nostalgiasoup: the toys stay in the welcome window and the seal photos sit on the desk around it`, !desk.photosInWindow.length && !desk.toysOnDesk.length, JSON.stringify(desk));
+    check(`${tag} John 2026-12-22, replicate nostalgiasoup: the toys stay in the welcome window and the seal photos sit on the desk around it (the photo files are desk icons now)`, !desk.photosInWindow.length && !desk.toysOnDesk.length, JSON.stringify(desk));
     return;
   }
   const sides = await page.evaluate(() => {
@@ -561,7 +561,7 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
   await page.goto(base);
   await settled(page);
   await firstScreen(page, `${w}`);
-  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .toy, .hero .px-seal')]
+  const near = await page.evaluate(() => [...document.querySelectorAll('.hero .mountain, .hero .nokia, .welcome .toy, .hero .px-seal')]
     .filter((e) => e.offsetWidth)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.className.baseVal ?? e.className, Math.round(r.left), Math.round(innerWidth - r.right)]; })
     .filter(([, left, right]) => left < 24 || right < 24));
