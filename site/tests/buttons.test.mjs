@@ -40,7 +40,7 @@ test('eight buttons wear the one pill class: nav join, hero join, ring the alarm
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('nokia') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
+  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('nokia') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('glossy') && t.cls.includes('bevel')), 'a button is a pill or a bevel, never both');
 });
@@ -59,7 +59,7 @@ test('the bevel is square, flat icy, ink Tahoma text and a 2px raised edge: whit
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#141C33', '--white': '#F8F8FF', '--edge': '#4956D7', '--icy': '#CFE2FA' };
+  const palette = { '--ink': '#141C33', '--white': '#F8F8FF', '--edge': '#4956D7', '--icy': '#E9E7F3' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
@@ -107,13 +107,13 @@ test('the pills are one family: a full capsule, aqua on the joins, the plain pil
   assert.equal((html.match(/<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/g) || []).length, 1, 'the join pill is the submit button of the form');
 });
 
-test('the hero has one loud button: join the waitlist is the only pill in the form, and see the alarm is a quiet underlined ink link that is still a 44px tap', () => {
+test('the hero has one loud button: join the waitlist is the only pill in the form, and see the alarm is a quiet underlined link in the colour of the words around it, still a 44px tap', () => {
   const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)?.[0] ?? '';
   assert.equal((form.match(/\bglossy\b/g) || []).length, 1, 'one pill in the hero form');
   assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
   const link = declared('.see-alarm');
   assert.equal(link['min-height'], '2.75rem', 'a 44px tap target');
-  assert.equal(link.color, 'var(--ink)');
+  assert.equal(link.color, 'inherit', 'white on the phone desk, navy in the laptop welcome window');
   assert.notEqual(link['text-decoration'], 'none', 'it reads as a link');
   for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
 });

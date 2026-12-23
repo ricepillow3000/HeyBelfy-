@@ -28,7 +28,7 @@ test('the tape is fine grain and a soft vignette, both pictures, faint enough th
   const strength = Number(grain.match(/<rect [^>]*opacity="([\d.]+)"/)[1]);
   assert.ok(strength > 0 && strength <= 0.2, `grain stays a whisper, ${strength}`);
   const mix = (c, a) => c.map((v) => v * (1 - a));
-  for (const [ink, page] of [['--ink', '--white'], ['--ink', '--desk'], ['--ink', '--icy'], ['--white', '--indigo']]) {
+  for (const [ink, page] of [['--ink', '--white'], ['--white', '--desk'], ['--ink', '--icy'], ['--white', '--indigo']]) {
     const [f, b] = [resolve(`var(${ink})`), resolve(`var(${page})`)];
     assert.ok(ratio(mix(f, strength * 0.5), mix(b, strength * 0.5)) >= 4.5, `${ink} on ${page} under the grain`);
   }
@@ -59,15 +59,15 @@ test('John 2026-12-22: the feeling, not a copy: no camcorder overlay, no hallway
   for (const sel of ['.meet', '.note']) assert.equal(declared(sel).background, 'var(--desk)');
   assert.equal(declared('.js-reveal .reveal.in::after').background, 'var(--desk)', 'the wipe cover is the same teal, so a window opens out of the desk');
   assert.equal(declared(':root')['--sea'], '#6086F2', 'the buttons and windows keep their blues');
-  assert.equal(declared(':root')['--icy'], '#CFE2FA');
+  assert.equal(declared(':root')['--icy'], '#E9E7F3', 'John 2026-12-23: frames and menus are a cool light lilac');
 });
 
-test('John 2026-12-22 tweak: a stronger tape, a warm faded wash, and a VHS colour edge on the stickers only', () => {
+test('John 2026-12-22 tweak: a stronger tape and a VHS colour edge on the stickers only; the warm wash is gone since 2026-12-23 so the white windows read white', () => {
   assert.ok(Number(picture('grain').match(/baseFrequency="([\d.]+)"/)[1]) <= 0.7, 'bigger grain specks show more without dimming the words');
   const edge = Number(picture('vignette').match(/stop-opacity="([\d.]+)"\/><\/radialGradient>/)[1]);
   assert.ok(edge >= 0.24, `corners darken, ${edge}`);
-  assert.match(declared('.film').background, /url\(img\/warm\.svg\)/, 'a warm faded wash sits in the tape');
-  assert.match(picture('warm'), /<rect [^>]*fill="#[0-9A-F]{6}" opacity="0?\.[1-3]\d*"/i, 'the wash stays faint');
+  assert.doesNotMatch(declared('.film').background, /warm/, 'John 2026-12-23, "make it pop": no cream wash over the colours');
+  assert.equal(existsSync(new URL('../img/warm.svg', import.meta.url)), false, 'the wash picture is deleted');
   const fringe = /url\(#vhs\)/;
   assert.match(html, /<filter id="vhs"[^>]*>.*<feOffset dx="1\.5"/, 'red slides right like old tape');
   assert.match(html, /<feOffset dx="-1\.5"\/>.*mode="screen"/, 'blue-green slides left, and they add back up');
@@ -87,7 +87,7 @@ test('John 2026-12-22 nostalgia: photos look faded like old prints, and a soft o
   assert.doesNotMatch(glow, /<(script|animate|set)/);
   const peak = Math.max(...[...glow.matchAll(/stop-opacity="([\d.]+)"/g)].map((m) => Number(m[1])));
   assert.ok(peak > 0 && peak <= 0.3, `a soft light, not a spotlight, ${peak}`);
-  assert.match(glow, /stop-color="#FFFFFF"/i, 'white light only lifts the blue, so dark words get more contrast');
+  assert.match(glow, /stop-color="#FFFFFF"/i, 'white light only, kept faint since 2026-12-23 so the white words on the desk keep 4.5 to 1');
 });
 
 test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows its filename like a file on an old desktop, and the desk is flat teal with no dot grid', () => {
@@ -98,7 +98,7 @@ test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows it
   }
   const cap = declared('.gif::after');
   assert.equal(cap.content, 'attr(data-file)');
-  assert.equal(cap.color, 'var(--ink)', 'ink reads on every background');
+  assert.equal(cap.color, 'var(--white)', 'John 2026-12-23: white reads on the blue desk');
   assert.match(cap.font ?? '', /var\(--mono\)/);
   assert.equal(cap['pointer-events'], 'none');
   for (const sel of ['.meet', '.note']) {
@@ -108,11 +108,11 @@ test('John 2026-12-22, from Hey Clicky and nostalgiasoup: every sticker shows it
   assert.equal(existsSync(new URL('../img/dots.svg', import.meta.url)), false, 'the dot grid picture is deleted');
 });
 
-test('John 2026-12-22, "similar color scheme of the color palette": the desk is mixed only from Belfy\'s own blues, never an outside teal, and ink stays readable on it', async () => {
+test('John 2026-12-23, "mix pink, white and navy to make it pop": the desk is Belfy\'s own edge blue, never an outside teal, and white stays readable on it', async () => {
   const desk = css.match(/--desk:([^;}]+)/)[1];
-  assert.match(desk, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|white)\)\)$/, `--desk is ${desk}, not a mix of the logo blues`);
+  assert.equal(desk, 'var(--edge)', 'the desk is the logo edge blue, #4956D7');
   const { ratio, resolve } = await import('./colour.mjs');
-  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--desk)')) >= 4.5, 'ink on the desk holds 4.5 to 1');
+  assert.ok(ratio(resolve('var(--white)'), resolve('var(--desk)')) >= 4.5, 'white on the desk holds 4.5 to 1');
 });
 
 test('the photo stickers are never pinned by the full-screen tape: no fixed full-screen rule matches a class the stickers wear, so they stay draggable in the notes', () => {

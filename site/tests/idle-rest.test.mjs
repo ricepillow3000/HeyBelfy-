@@ -6,7 +6,7 @@ const page = async () => {
   const fake = fakeRive();
   const fetch = async (url) => (url.includes('crt') ? { ok: false } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
   const env = boot({ rive: fake.api, fetch, pieces: { '.win-logo': node({ getAnimations: () => [], querySelector: () => node() }) } });
-  env.windowEvents.load.at(-1)();
+  env.windowEvents.load[0]();
   env.appended[0].onload();
   await flush();
   for (const piece of fake.made) piece.options.onLoad();

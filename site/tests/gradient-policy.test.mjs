@@ -4,8 +4,8 @@ import { css, offDesk } from './source.mjs';
 import { declared, gradientRules, gradients, strays, GLASS, SCAN, PILL, looseGradients } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
-const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'pale']);
-const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)/g)].map((m) => m[0]);
+const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'pale', 'idle']);
+const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)/g)].map((m) => m[0]);
 
 test('soft gradients are allowed only on windows, title bars, the taskbar and the pills, and banned on every other rule', () => {
   assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
@@ -28,7 +28,7 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
     const list = stops(g.value);
     assert.ok(list.length >= 2 && list.length <= 3, `${g.sels} has ${list.length} stops`);
     for (const s of list) {
-      const names = [...s.matchAll(/var\(--(\w+)\)/g)].map((m) => m[1]);
+      const names = [...s.matchAll(/var\(--([\w-]+)\)/g)].map((m) => m[1]);
       assert.ok(names.length && names.every((n) => NAMES.has(n)), `${g.sels}: ${s} is a palette colour`);
     }
     assert.doesNotMatch(g.value, /(\brgb\(|rgba|hsl|#|transparent|conic|repeating)/, `${g.sels}: no outside colours`);
@@ -39,7 +39,7 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
 });
 
 test('the glossy shine is there on the taskbar, a glassy lighter top half over a deeper base, title bars fade like Win98 (John 2026-12-22), windows tilt from white to ice', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))');
   assert.equal(declared('.taskbar', offDesk).background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)', 'John 2026-12-22, "mimic the menu bar bottom left": the laptop desk gets a flat icy Win98 bar instead');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
   const [top, bottom] = stops(declared('.taskbar', offDesk).background);

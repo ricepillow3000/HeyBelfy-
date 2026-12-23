@@ -205,6 +205,7 @@ export const table = [
   ['click', '.tile .bevel', 'winbtn'],
   ['click', '.photo .bevel', 'winbtn'],
   ['click', '.task', 'winbtn'],
+  ['click', '.bar-btn', 'winbtn'],
   ['click', '.desk-icon', 'pick'],
   ['click', 'a[href], .button', 'tap'],
   ...press('.window-bar i', 'winbtn'),
