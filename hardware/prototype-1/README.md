@@ -51,10 +51,12 @@ A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Ho
 ## Try her trained brain
 
 ```
-sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py
+sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py --one-eye
 ```
 
-Run it from the main folder, with the Python that trains her in the sim. Every 0.3 seconds she reads her two sensors and picks a move, and the window shows both. Hold a hand in front of a sensor and watch her change her mind.
+Run it from the main folder, with the Python that trains her in the sim. Every 0.3 seconds she reads her two sensors and picks a move, and the window shows them and what her board says it's doing. Hold a hand in front of a sensor and watch her change her mind.
+
+`--one-eye` is for today, with only the front sensor on her. Leave it off once both sensors are on. Two sensors without their SHUT wires look like one, and then her front distance is wrong. Without `--one-eye` she stays put and tells you to check those wires.
 
 The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
 

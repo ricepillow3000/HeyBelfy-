@@ -1,21 +1,30 @@
 import itertools
 import json
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import pytest
-from sim_brain import BRAIN, TICK, Body, Brain, Pilot
+import sim_brain
+from sim_brain import BRAIN, TICK, Body, Brain, Pilot, words
 
-FAR = {"forward_mm": 9999, "angled_mm": 9999, "tof_ok": [1, 1]}
+FAR = {"mode": "manual", "forward_mm": 9999, "angled_mm": 9999, "tof_ok": [1, 1]}
+NO_LEFT = {**FAR, "tof_ok": [1, 0]}
+ALWAYS_FORWARD = SimpleNamespace(reset=lambda: None, observe=lambda look: look, pick=lambda look: 1)
+BOARD_STOPS_AFTER_S = 0.5
 
 
 @pytest.fixture
-def pico():
-    body = SimpleNamespace(state=dict(FAR), heard=[], quiet=False, cut_short=False, on_status=lambda: None)
+def pico(monkeypatch):
+    monkeypatch.setattr(sim_brain, "WAITS_S", (3, 3), raising=False)
+    body = SimpleNamespace(state=dict(FAR), heard=[], quiet=False, cut_short=False, lost=0, on_status=lambda: None)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if body.lost:
+                body.lost -= 1
+                self.rfile.read()
+                return
             if self.path.startswith("/cmd"):
                 body.heard.append(self.path.split("go=")[1])
             else:
@@ -31,7 +40,7 @@ def pico():
         def log_message(self, *args):
             pass
 
-    server = HTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     body.host = f"127.0.0.1:{server.server_port}"
     yield body
@@ -39,8 +48,8 @@ def pico():
     server.server_close()
 
 
-def fly(pilot, log):
-    flying = threading.Thread(target=pilot.fly_until_closed, args=(Brain(BRAIN), log), daemon=True)
+def fly(pilot, log, brain=None):
+    flying = threading.Thread(target=pilot.fly_until_closed, args=(brain or Brain(BRAIN), log), daemon=True)
     flying.start()
     flying.join(30)
     assert not flying.is_alive()
@@ -64,13 +73,15 @@ def play(pico, pilot, states):
 
 
 @pytest.mark.parametrize("trouble", ["quiet", "cut_short"])
-def test_one_missed_answer_and_she_forgets_the_old_reading(pico, trouble):
+def test_one_missed_answer_is_forgiven_and_after_two_she_forgets_the_old_reading(pico, trouble):
     body = Body(pico.host)
     assert body.news is None
     pico.state["forward_mm"] = 420
     body.poll()
     assert body.news["forward_mm"] == 420
     setattr(pico, trouble, True)
+    body.poll()
+    assert body.news["forward_mm"] == 420
     body.poll()
     assert body.news is None
 
@@ -117,19 +128,50 @@ def test_a_front_sensor_dead_from_the_start_means_no_flight(pico, tmp_path):
     assert set(pico.heard) == {"stop"}
 
 
-def test_with_only_her_front_sensor_she_flies_and_sees_nothing_on_her_left(pico, tmp_path):
+def test_a_missing_left_sensor_keeps_her_down_and_the_window_names_the_shut_wires(pico, tmp_path):
     pilot = Pilot(Body(pico.host), flaps=True, tick=0)
-    one_eye = {"forward_mm": 1700, "angled_mm": 9999, "tof_ok": [1, 0]}
-    play(pico, pilot, [one_eye] * 6)
+    play(pico, pilot, [NO_LEFT] * 4)
+    assert fly(pilot, tmp_path / "trip.log") == []
+    assert set(pico.heard) == {"stop"}
+    assert "left sensor" in words(pilot) and "SHUT" in words(pilot) and "--one-eye" in words(pilot)
+
+
+@pytest.mark.parametrize("choice", [{}, {"one_eye": True}])
+def test_a_left_sensor_that_dies_in_the_air_stops_her_until_it_is_back(pico, tmp_path, choice):
+    pilot, said = Pilot(Body(pico.host), flaps=True, tick=0, **choice), []
+    sent = play(pico, pilot, [FAR, FAR, NO_LEFT, NO_LEFT, NO_LEFT, FAR, FAR])
+    give = pico.on_status
+    pico.on_status = lambda: (said.append(words(pilot)), give())
+    log = fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    assert sent() == [["forward"]] * 2 + [["stop"]] * 3 + [["forward"]] * 2
+    assert [line[0] for line in log].count("0") == 2
+    assert all("left sensor died" in text for text in said[3:6])
+
+
+def test_the_window_shows_what_her_board_is_really_doing(pico):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    pilot.sense()
+    pilot.send(1)
+    for mode in ("manual", "idle"):
+        pico.state["mode"] = mode
+        pilot.body.poll()
+        assert f"her board: {mode}" in words(pilot)
+
+
+def test_when_john_picks_one_eye_she_flies_and_sees_nothing_on_her_left(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0, one_eye=True)
+    play(pico, pilot, [{**NO_LEFT, "forward_mm": 1700}] * 6)
     log = fly(pilot, tmp_path / "trip.log")
     assert len(log) >= 4
     assert all(line[-1].split()[:2] == ["0.425", "1"] for line in log)
     assert len(pico.heard) >= len(log)
+    assert "left: no sensor" in words(pilot)
 
 
-def test_she_flies_again_after_the_body_goes_quiet(pico, tmp_path):
-    quiet = iter([True, False, False, True, False, False])
-    pilot = Pilot(Body(pico.host), flaps=False, tick=0)
+@pytest.mark.parametrize("asks, flights", [([True] * 2 + [False] * 2 + [True] * 4 + [False] * 2, 2), ([False] * 2 + [True] * 2 + [False] * 2, 1)])
+def test_one_missed_status_keeps_her_flying_and_two_in_a_row_start_her_fresh(pico, tmp_path, asks, flights):
+    quiet = iter(asks)
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
 
     def on_status():
         pico.quiet = next(quiet, None)
@@ -137,8 +179,23 @@ def test_she_flies_again_after_the_body_goes_quiet(pico, tmp_path):
             pilot.closing.set()
 
     pico.on_status = on_status
-    log = fly(pilot, tmp_path / "trip.log")
-    assert [line[0] for line in log].count("0") == 2
+    log = fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    assert [line[0] for line in log].count("0") == flights
+    pico.heard = [go for go, _ in itertools.groupby(pico.heard)]
+    assert pico.heard[-2 * flights:] == ["forward", "stop"] * flights and pico.heard.count("forward") == flights
+
+
+def test_a_lost_request_is_sent_again(pico, monkeypatch):
+    monkeypatch.setattr(sim_brain, "WAITS_S", (0.15, 3), raising=False)
+    body = Body(pico.host)
+    for ask in (body.poll, lambda: body.tell("forward")):
+        pico.lost = 1
+        ask()
+    assert body.news and pico.heard == ["forward"]
+
+
+def test_the_second_try_comes_before_her_board_stops_the_flaps():
+    assert TICK + sim_brain.WAITS_S[0] < BOARD_STOPS_AFTER_S - 0.02
 
 
 def test_closing_the_window_stops_her_without_waiting_for_the_next_look(pico, tmp_path):

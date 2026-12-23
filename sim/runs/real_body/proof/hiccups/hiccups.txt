@@ -1,0 +1,20 @@
+2% of requests lost, answers take 50 ms, 60 minutes each
+before             422 of 21855 requests lost | her board stopped by itself  6.70 times a minute, 10.17% of the time | memory wiped   3.55 times a minute
+waits 0.2 + 0.2 s  466 of 24411 requests lost | her board stopped by itself  7.28 times a minute,  0.20% of the time | memory wiped   0.00 times a minute
+now                466 of 24435 requests lost | her board stopped by itself  0.20 times a minute,  0.10% of the time | memory wiped   0.00 times a minute
+10% of requests lost, answers take 50 ms, 60 minutes each
+before            1601 of 15779 requests lost | her board stopped by itself 20.37 times a minute, 40.12% of the time | memory wiped  13.08 times a minute
+waits 0.2 + 0.2 s 2582 of 25695 requests lost | her board stopped by itself 30.90 times a minute,  2.72% of the time | memory wiped   0.02 times a minute
+now               2592 of 25738 requests lost | her board stopped by itself  5.33 times a minute,  2.72% of the time | memory wiped   0.02 times a minute
+2% of requests lost, answers take 100 ms, 10 minutes each
+before              68 of 3635  requests lost | her board stopped by itself  6.50 times a minute, 10.40% of the time | memory wiped   3.20 times a minute
+waits 0.2 + 0.2 s   78 of 4023  requests lost | her board stopped by itself  6.40 times a minute,  0.12% of the time | memory wiped   0.00 times a minute
+now                 78 of 4049  requests lost | her board stopped by itself  0.00 times a minute,  0.01% of the time | memory wiped   0.00 times a minute
+2% of requests lost, answers take 160 ms, 10 minutes each
+before              65 of 3406  requests lost | her board stopped by itself  6.20 times a minute, 10.77% of the time | memory wiped   3.10 times a minute
+waits 0.2 + 0.2 s   72 of 3729  requests lost | her board stopped by itself  7.20 times a minute,  0.30% of the time | memory wiped   0.00 times a minute
+now                 72 of 3708  requests lost | her board stopped by itself  5.40 times a minute,  2.93% of the time | memory wiped   0.00 times a minute
+2% of requests lost, answers take 250 ms, 10 minutes each
+before              40 of 2280  requests lost | her board stopped by itself  3.80 times a minute,  8.42% of the time | memory wiped   1.90 times a minute
+waits 0.2 + 0.2 s   52 of 2860  requests lost | her board stopped by itself  0.00 times a minute,  0.00% of the time | memory wiped  71.40 times a minute
+now                 53 of 2914  requests lost | her board stopped by itself 72.00 times a minute, 21.41% of the time | memory wiped   0.00 times a minute
