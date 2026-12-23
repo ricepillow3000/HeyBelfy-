@@ -26,10 +26,10 @@ def test_a_trip_in_a_one_room_house_visits_one_room():
     assert floor > 0 and flaps == 0 and rooms == 1
 
 
-def test_the_practice_scoreboard_shows_four_players_in_two_drafts():
+def test_the_practice_scoreboard_shows_five_players_in_two_drafts():
     run = subprocess.run([sys.executable, str(HERE / "score.py"), "practice", "judged", "drafty"], capture_output=True, text=True, timeout=300,
                          env={**score.os.environ, "HOUSES": "1", "LEVELS": "0"}, stdin=subprocess.DEVNULL)
     assert run.returncode == 0, run.stderr
     for draft in ("0.05", "0.10"):
-        for player in ("brain", "random", "always_forward", "idle"):
+        for player in ("brain", "rule", "random", "always_forward", "idle"):
             assert any(f"{draft} m/s draft L0 {player}: 1 trips" in line and "rooms visited 1.00" in line for line in run.stdout.splitlines()), (draft, player)
