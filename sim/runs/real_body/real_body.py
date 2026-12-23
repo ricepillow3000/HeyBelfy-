@@ -10,6 +10,8 @@ Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the pro
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
              the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from the
              middle of her front balloon.
+  A sensor body.json says isn't fitted reads 9999 mm like the real board's, so her reflex ignores it, and her brain gets
+  what the laptop makes of it (sensed, HB-391).
 
 Every body number lives in body.json (HB-380), and an env can fly a copy of it instead (body_path). Body, from
 sim/runs/physics/physics_facts.md (PR 186, all estimates) scaled to her balloons by balloon.py (HB-384): push thrust x power
@@ -121,6 +123,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.nominal, self.ranges = physics(self.body)
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
+        self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
@@ -164,10 +167,12 @@ class RealBodyEnv(E.BlankRoomEnv):
     def _read(self):
         reach, rng = MAX_M + self.radius, self.np_random
         skin = lidar(self._balloons(self.pos, self.heading)[0], self.heading, self.room, self.boxes, 8, reach)[:2] * reach - self.radius
-        return np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, skin + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        seen = np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, skin + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
 
     def _remember(self, move, before):
-        self.looks = np.vstack([self.looks[1:], look(*self.read, move, before, self.body["sensor_max_m"])]).astype(np.float32)
+        seen = None if before is None else sensed(before, self.fitted)
+        self.looks = np.vstack([self.looks[1:], look(*sensed(self.read, self.fitted), move, seen, self.body["sensor_max_m"])]).astype(np.float32)
         return self.looks.ravel()
 
     def _fly(self, power):
@@ -238,9 +243,15 @@ def look(front_m, left_m, move, before=None, far=MEDIUM_M):
     return [m / MAX_M for m in read] + change + did + [float(min(read) < BUMP_M)]
 
 
+def sensed(meters, ok):
+    """What her brain gets from each reading in meters. A front sensor that is not ok counts as a wall, like the firmware's broken
+    reading. A left sensor that is not ok counts as nothing there, like her reflex treats the 9999 a missing one sends."""
+    return [meters[0] if ok[0] else 0.0, meters[1] if ok[1] else MAX_M]
+
+
 def status_meters(status):
-    """Both readings in meters from the body's /status JSON. A sensor that is not ok counts as a wall, like the firmware's broken reading."""
-    return [status[name] / 1000 if ok else 0.0 for name, ok in zip(("forward_mm", "angled_mm"), status["tof_ok"])]
+    """Both readings in meters from the body's /status JSON, through sensed."""
+    return sensed([status[name] / 1000 for name in ("forward_mm", "angled_mm")], status["tof_ok"])
 
 
 def status_look(status, move, before):

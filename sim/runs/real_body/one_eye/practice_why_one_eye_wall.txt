@@ -1,0 +1,4 @@
+FILL=wall HOUSES=10200-10239 L0: 40 trips, floor 7.43 m2 per trip (sd 1.57), 0 hard hits, stalled 5% of moves
+FILL=wall HOUSES=10200-10239 L9: 40 trips, floor 4.86 m2 per trip (sd 1.65), 1 hard hits, stalled 6% of moves
+L9   left 135: 1
+L9   hit: house 10234 move 481 side left 135 speed 0.061 m/s last move 1 reflex backing off False
