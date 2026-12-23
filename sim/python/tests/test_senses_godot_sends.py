@@ -22,4 +22,7 @@ def test_a_v2_brain_feels_bumps_and_being_stuck_so_godot_may_not_fly_one_until_i
     main = (GODOT / "main.gd").read_text(encoding="utf-8")
     sent = re.search(r"BelfyObs\.compute\((.*)\)", main)[1]
     flown = json.loads((GODOT / re.search(r'BRAIN_PATH := "res://(.*?)"', main)[1]).read_text(encoding="utf-8")).get("senses", "v1")
+    trips = json.loads((GODOT / "fixtures" / "rule_cases.json").read_text(encoding="utf-8")).get("feels", [])
+    for sense in ("bump", "stuck"):
+        assert sum(value > 0 for trip in trips for value in trip.get(sense, [])) > 100, f"rule_cases.json has no trips that feel {sense}, so nothing checks what Godot sends"
     assert flown == "v1" or ("bump" in sent and "stuck" in sent), f"Godot flies a {flown} brain but only sends it {sent}"

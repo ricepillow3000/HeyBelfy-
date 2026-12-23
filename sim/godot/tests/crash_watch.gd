@@ -11,9 +11,5 @@ func _init(running: SceneTree) -> void:
 
 func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
 	if error_type == ERROR_TYPE_SCRIPT:
-		_stop.call_deferred()
+		OS.crash("a script error stopped this run early")
 
-
-func _stop() -> void:
-	print("FAIL  a script error stopped this run early")
-	tree.quit(1)
