@@ -49,7 +49,7 @@ def test_only_the_firmware_and_her_real_bench_tests_are_measured():
     bench = {k for k in measured if (note := re.search(r"progress/[\w-]+", raw[k]["source"]))
              and (PROTOTYPE / note[0] / "README.md").is_file()}
     assert set(PARTS) <= bench
-    assert all(raw[k]["source"] == "belfy_pico.ino" for k in measured - bench)
+    assert measured - bench and all(raw[k]["source"] == "belfy_pico.ino" for k in measured - bench)
 
 
 def test_adding_a_part_is_one_entry_and_too_many_grams_mean_she_cannot_float(tmp_path):
