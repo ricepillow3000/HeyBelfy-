@@ -54,11 +54,12 @@ def trip(env, pick, seed):
 
 
 def players(name, seed):
-    dice = np.random.default_rng(seed)
+    own = [11, seed]
+    dice = np.random.default_rng(own)
     if name == "old":
         from rule import Rule
         return Rule().pick
-    return {"pilot": Pilot(seed=seed).pick, "brain": BRAIN.pick, "random": lambda looks: int(dice.integers(5)), "forward": lambda looks: 1}[name]
+    return {"pilot": Pilot(seed=own).pick, "brain": BRAIN.pick, "random": lambda looks: int(dice.integers(5)), "forward": lambda looks: 1}[name]
 
 
 def line(trips):

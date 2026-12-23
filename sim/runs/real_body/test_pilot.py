@@ -8,7 +8,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "robot")]
 
 from pilot import FORWARD, Pilot
-from pilot_race import RaceEnv, trip
+from pilot_race import RaceEnv, players, trip
 from real_body import MAX_M, SLOTS, RealBodyEnv, look, pool, status_look
 from run import run
 
@@ -57,8 +57,16 @@ def test_the_laptop_loop_gets_the_same_moves_from_her_looks_alone(tmp_path):
     assert sent[:-1] == moves and len(set(moves)) > 2
 
 
+def test_the_pilot_and_the_home_never_share_their_dice():
+    for seed in range(11_000, 11_020):
+        pick = players("pilot", seed)
+        pilot = pick.__self__
+        pilot.reset()
+        assert pilot.dice.random() != np.random.default_rng(seed).random()
+
+
 def test_no_hard_hit_in_40_random_practice_homes():
     seeds = np.random.default_rng(0).choice(np.arange(10_000, 10_200), 40, replace=False)
     homes = [home for level, some in ((0, seeds[:28]), (9, seeds[28:])) for home in pool(map(int, some), [level])]
-    hits = {home["seed"]: trip(RaceEnv(homes=[home]), Pilot(seed=home["seed"]).pick, home["seed"])[1] for home in homes}
+    hits = {home["seed"]: trip(RaceEnv(homes=[home]), players("pilot", home["seed"]), home["seed"])[1] for home in homes}
     assert len(hits) == 40 and not any(hits.values()), {seed: n for seed, n in hits.items() if n}

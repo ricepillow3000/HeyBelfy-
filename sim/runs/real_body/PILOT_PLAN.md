@@ -41,7 +41,19 @@ Homes 2000 to 2199 stay sealed. This test never builds or flies them.
 
 ## What happened (added after the test)
 
-**It won.** With the front sensor only, the pilot saw 21% more floor than her brain in empty homes and 19% more in furnished ones. Neither of them hit hard in 1,200 trips.
+**The floor part is a real win. The hard hit part was luck.** With the front sensor only, the pilot saw 21% more floor than her brain in empty homes and 19% more in furnished ones. Neither of them hit hard in these 1,200 trips.
+
+Then a second helper flew the same homes 24 more times with new dice for the pilot. The floor part passed 24 of 24 times. The whole rule passed only 4 of 24, because the pilot hits hard about once in 330 furnished trips and her brain didn't hit at all.
+
+The pilot's dice were also a copy of the home's dice. They have their own now, so the first table below can't be repeated number for number from this code. These can, with `python pilot_race.py 18000 18599 middle pilot` (then `brain` and `random`), on homes nobody had flown:
+
+| | Empty: floor m2 | hard hits | Furnished: floor m2 | hard hits |
+|---|---|---|---|---|
+| The pilot | 7.71 ±0.13 | 1 | 4.75 ±0.14 | 2 |
+| Her brain | 6.25 ±0.14 | 0 | 4.09 ±0.12 | 0 |
+| Random moves | 5.94 ±0.13 | 0 | 4.00 ±0.12 | 0 |
+
+That is 23% and 16% more floor than her brain, for 3 hard hits in 1,200 trips. By the rule at the top, this run is a miss.
 
 600 homes of each kind, one trip each. Hard hits are the total. The rest is the average for one trip, and ± is the 95% range. A soft touch is a tenth of a second of touching something at 0.06 m/s or slower.
 
@@ -70,7 +82,7 @@ With changes to her body or sensors, not part of the win:
 | Front and left sensor: her brain | 7.15 ±0.16 | 7 | 137 | 50% | 4.55 ±0.14 | 9 | 219 | 48% |
 | Front and left sensor: earlier hand rule | 10.83 ±0.15 | 18 | 46 | 100% | 5.71 ±0.17 | 22 | 155 | 100% |
 
-**Where it is not safe yet.** If her real push or drag is far from my guess, the pilot hits hard more often than her brain. Measure both on the real body before it flies near anything that matters. Zero hits in 1,200 trips also does not mean never: it can still be 1 in 400.
+**Where it is not safe yet.** If her real push is far from my guess, the pilot hits hard more often than her brain. When the pilot was told her true push, its hits fell from 48 to 7. Telling it her true drag didn't help (53). So measure the push first, before it flies near anything that matters.
 
 **A left sensor does not help it.** With front and left, her brain sees more floor in furnished homes (4.55 m2 against 4.37), but hits hard more often (16 times against 2 over both kinds of home). I tuned the pilot for the front sensor only.
 

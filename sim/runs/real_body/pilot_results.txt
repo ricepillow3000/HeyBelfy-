@@ -33,3 +33,11 @@ middle two L0 old: 600 trips, floor 10.83 +-0.15, hard hits 0.0300 +-0.0137, sof
 middle two L9 pilot: 600 trips, floor 4.37 +-0.13, hard hits 0.0033 +-0.0046, soft touches 148.5 +-17.3, flapping 0.879 +-0.008, 2 hard hits in 2 trips. Real body check: 10 of 10 the same. 458s
 middle two L9 brain: 600 trips, floor 4.55 +-0.14, hard hits 0.0150 +-0.0097, soft touches 219.4 +-20.1, flapping 0.480 +-0.006, 9 hard hits in 9 trips. Real body check: 10 of 10 the same. 473s
 middle two L9 old: 600 trips, floor 5.71 +-0.17, hard hits 0.0367 +-0.0151, soft touches 155.1 +-17.0, flapping 1.000 +-0.000, 22 hard hits in 22 trips. Real body check: 10 of 10 the same. 490s
+
+With the pilot's own dice, homes 18000 to 18599, pilot_race.py:
+middle L0 pilot: 600 trips, floor 7.71 +-0.13, hard hits 0.0017 +-0.0033, soft touches 40.4 +-7.2, flapping 0.694 +-0.008, 1 hard hits in 1 trips
+middle L9 pilot: 600 trips, floor 4.75 +-0.14, hard hits 0.0033 +-0.0046, soft touches 138.4 +-16.8, flapping 0.815 +-0.010, 2 hard hits in 2 trips
+middle L0 brain: 600 trips, floor 6.25 +-0.14, hard hits 0.0000 +-0.0000, soft touches 45.5 +-9.8, flapping 0.385 +-0.006, 0 hard hits in 0 trips
+middle L9 brain: 600 trips, floor 4.09 +-0.12, hard hits 0.0000 +-0.0000, soft touches 138.7 +-16.7, flapping 0.438 +-0.005, 0 hard hits in 0 trips
+middle L0 random: 600 trips, floor 5.94 +-0.13, hard hits 0.0000 +-0.0000, soft touches 75.6 +-9.2, flapping 0.800 +-0.001, 0 hard hits in 0 trips
+middle L9 random: 600 trips, floor 4.00 +-0.12, hard hits 0.0000 +-0.0000, soft touches 185.1 +-18.5, flapping 0.800 +-0.001, 0 hard hits in 0 trips
