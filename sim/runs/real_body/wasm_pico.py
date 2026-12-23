@@ -44,7 +44,8 @@ def build(folder):
 
 class Firmware:
     """Her code running in node. woke is her millis() after setup(), until(ms) runs her loop up to that millis(),
-    ask() is one request, see() sets what a sensor reads next and pin() her buzzer's changes since the last pin()."""
+    ask() is one request, see() sets what a sensor reads next, wifi() whether her board says it's on the network,
+    and pin() her buzzer's changes since the last pin()."""
 
     def __init__(self, wasm, unplugged=(), battery_v=0.0):
         self.node = subprocess.Popen(["node", "--no-warnings", str(FIRMWARE / "tests" / "play.mjs"), str(wasm)],
@@ -67,6 +68,10 @@ class Firmware:
     def battery(self, volts):
         with self.lock:
             self._say("battery", volts)
+
+    def wifi(self, up):
+        with self.lock:
+            self._say("wifi", int(up))
 
     def until(self, ms):
         with self.lock:
