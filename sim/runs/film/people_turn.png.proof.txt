@@ -1,0 +1,5 @@
+made by: blender, one camera, film_people.walk() on the saved trip, first with film_people.py from commit e839696 and then with the new one
+from: sim/runs/house1/walk_trips/L10/L10_seed2005.json
+from: sim/godot/models/film/person_a.glb
+from: sim/blender/film_people.py
+shows: walker 0 at frames 4036, 4040, 4044, 4050 and 4056, the worst turn of all 16 saved walkers, before on top and after below.
