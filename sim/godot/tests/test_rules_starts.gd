@@ -6,7 +6,7 @@ const EXPECTED_CHECKS := 3
 const SEED := 10000
 const FROZEN_AFTER := 30.0
 const DEMO_NAMES := ["", "nope", "Hug", "hug.png", "../hug"]
-const TOO_SLOW_TO_CRASH := ["test_obs.gd", "test_replay.gd", "test_rules_trips.gd"]
+const TOO_SLOW_TO_CRASH := ["test_obs.gd", "test_replay.gd", "test_rules_trips.gd", "test_view.gd"]
 const MARK := "user://rules_crash_mark"
 const CRASH := "\tFileAccess.open(\"%s\", FileAccess.WRITE).close()\n\tvar crash_now = null\n\tcrash_now.crash()\n" % MARK
 

@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-# Opens her real apartment (home.tscn) or a plain room from the Room Size slider, keeps the camera close above Belfy with a sign to her nest,
+# Opens her real apartment (home.tscn) or a plain room from the Room Size slider, keeps the camera near Belfy's face with a sign to her nest,
 # moves the nest when Belfy lands on it gently, and runs her pout meter and moods.
 
 const GOAL_RADIUS := 0.25
@@ -11,8 +11,6 @@ const BOX_HEIGHT := 0.5
 const MAX_NEST_TRIES := 1000
 const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
 const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
-const EYE := Vector3(0, 1.05, 0.35)
-const CATCH_UP := 3.0
 const SIGN_ROOM := Rect2(100, 120, -200, -220)
 const HOME_PATH := "res://fixtures/real_%s.json"
 const HOME_FLOAT := 1.25
@@ -36,7 +34,7 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 @onready var belfy = $Belfy
 @onready var boxes_node: Node3D = $Boxes
 @onready var goal: Node3D = $Goal
-@onready var camera: Camera3D = $Camera
+@onready var camera: FollowCam = $Camera
 @onready var you: Node3D = $You
 @onready var mood_label: Label = $HUD/Mood
 @onready var nest_sign: Node2D = $HUD/NestSign
@@ -106,7 +104,7 @@ func _ready() -> void:
 		if home.is_empty():
 			_new_goal()
 		else:
-			show_home(home).open_top()
+			show_home(home)
 			look_at_her()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
@@ -115,7 +113,7 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if Engine.is_editor_hint() or not replay.is_empty():
 		return
-	follow_her(dt)
+	follow_her(dt, dt)
 	if home.is_empty() and landed() and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
 		_new_goal()
@@ -146,13 +144,15 @@ func _physics_process(dt: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not replay.is_empty():
 		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:
 		KEY_R:
 			_new_goal()
+		KEY_V:
+			look_from_above(not camera.from_above)
 		KEY_B:
 			brain_on = not brain_on and brain_ok
 			brain_frames = 0
@@ -199,7 +199,8 @@ func _build_room() -> void:
 	belfy.pos = s / 2 if home.is_empty() else Vector2(home.near[0], home.near[1])
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
-	look_at_her()
+	if replay.is_empty():
+		look_at_her()
 	you.position = Vector3(s.x / 2, 0.01, -0.3) if home.is_empty() else Vector3(home.people[0].at[0], 0.01, -home.people[0].at[1])
 	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
 	var given: Dictionary = home if replay.is_empty() else replay
@@ -228,12 +229,22 @@ func show_home(plan: Dictionary) -> Node3D:
 
 
 func look_at_her() -> void:
-	camera.look_at_from_position(_her_spot() + EYE, _her_spot())
+	camera.things.assign([$Decor, get_node_or_null("House")].filter(func(n): return n != null))
+	camera.start(_her_spot(), belfy.heading)
 
 
-func follow_her(dt: float) -> void:
-	camera.position = camera.position.lerp(_her_spot() + EYE, 1.0 - exp(-CATCH_UP * dt))
+func follow_her(dt: float, watched: float) -> void:
+	camera.follow(_her_spot(), belfy.heading, dt, watched)
 	_show_nest_sign()
+
+
+func look_from_above(on: bool) -> void:
+	camera.from_above = true
+	look_at_her()
+	if has_node("House"):
+		$House.open_top(on)
+	camera.from_above = on
+	look_at_her()
 
 
 func _her_spot() -> Vector3:

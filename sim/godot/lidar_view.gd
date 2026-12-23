@@ -5,7 +5,7 @@ const HEIGHT := 0.3
 
 @export_range(1, 360) var num_rays := 36
 @export_range(0.5, 20.0, 0.5, "suffix:m") var max_range := 4.0
-@export var show_rays := true
+@export var show_rays := false
 
 var readings := PackedFloat64Array()
 

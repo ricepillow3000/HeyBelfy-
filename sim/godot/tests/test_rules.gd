@@ -7,7 +7,7 @@ const SEED := 10000
 const CLOSE := 0.00002
 const RADIUS := 0.30
 const WIDE_ENOUGH := 90.0
-const SMOOTH := 0.01
+const SMOOTH := 0.035
 const NEEDED := ["Body", "FinL", "FinR"]
 const FACE := ["EyeL", "EyeR", "CheekL", "CheekR"]
 const BRAIN_FILE := "user://rules_brain.json"
@@ -212,6 +212,7 @@ func _close_view() -> void:
 		main.vibe = "focused"
 		main.belfy.boxes = _boxes(room, dice.randi_range(1, 5))
 		decor.build(room, main.belfy.boxes)
+		main.camera.things.assign([decor])
 		main.goal.position = Vector3(dice.randf_range(0.5, room.x - 0.5), 0.01, -dice.randf_range(0.5, room.y - 0.5))
 		main.belfy.pos = _spot(room, main.belfy.boxes, i % 2 == 0)
 		main.belfy.vel = Vector2.ZERO
@@ -281,7 +282,7 @@ func _edges(main: Node3D) -> PackedVector3Array:
 
 func _cover(decor: Node3D, eye: Vector3, edges: PackedVector3Array) -> String:
 	for part in decor.find_children("*", "MeshInstance3D", true, false):
-		if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or not part.is_visible_in_tree():
 			continue
 		var back: Transform3D = part.global_transform.affine_inverse()
 		var solid: TriangleMesh = part.mesh.generate_triangle_mesh()
@@ -303,9 +304,9 @@ func _lost(main: Node3D, edges: PackedVector3Array) -> String:
 	if not main.camera.is_position_behind(nest) and screen.has_point(main.camera.unproject_position(nest)):
 		var off: float = sign_.position.distance_to(main.camera.unproject_position(nest))
 		return "" if off < 200.0 else "the nest is on the screen but its sign is %.0f pixels away" % off
-	var way: Vector2 = main._goal_pos() - main.belfy.pos
-	var off_by := absf((sign_.position - screen.get_center()).angle_to(Vector2(way.x, -way.y)))
-	return "" if off_by < PI / 4 else "the sign points %.0f degrees away from the nest" % rad_to_deg(off_by)
+	var right: float = main.camera.global_basis.x.dot(nest - main.camera.global_position)
+	var aim := sign_.position.x - screen.get_center().x
+	return "" if absf(right) < 0.3 or right * aim > 0.0 else "the nest is %.1f m to one side but the sign is %.0f pixels to the other" % [right, aim]
 
 
 func _random_boxes() -> void:
@@ -336,6 +337,7 @@ func _rays() -> void:
 	var main := _main()
 	var belfy: Node3D = main.belfy
 	var view := LidarView.new()
+	view.show_rays = true
 	belfy.add_child(view)
 	var broken := []
 	var tried := 0

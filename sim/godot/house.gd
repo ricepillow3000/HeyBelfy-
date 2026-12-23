@@ -56,15 +56,15 @@ func build_house(trip: Dictionary) -> void:
 	add_child(sun)
 
 
-func open_top() -> void:
+func open_top(on: bool) -> void:
 	for wall in find_children("Wall*", "MeshInstance3D", false, false):
 		var tall: float = wall.mesh.size.y
-		if tall > CUT:
-			wall.scale.y = CUT / tall
-			wall.position.y = CUT / 2
+		var high := minf(tall, CUT) if on else tall
+		wall.scale.y = high / tall
+		wall.position.y = high / 2
 	for node in find_children("*", "Node3D", true, false):
 		if ABOVE_CUT.any(func(n): return node.name.begins_with(n)) or node.get_parent() == self and node.name.begins_with("Piece") and (node.position.y > CUT or node.name.ends_with("_art")):
-			node.visible = false
+			node.visible = not on
 
 
 func _person(trip: Dictionary) -> void:

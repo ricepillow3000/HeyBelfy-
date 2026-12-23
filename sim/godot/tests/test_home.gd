@@ -4,7 +4,6 @@ extends SceneTree
 
 const EXPECTED_CHECKS := 14
 const SEED := 10000
-const WIDE_ENOUGH := 90.0
 const EVERY := 10
 const TICK := 1.0 / 60
 const Body := preload("res://belfy.gd")
@@ -13,7 +12,7 @@ var fails := 0
 var checks := 0
 var dice := RandomNumberGenerator.new()
 var ear := Ear.new()
-var solids := {}
+var look := preload("res://tests/look.gd").new()
 
 
 class Ear extends Logger:
@@ -82,10 +81,10 @@ func _live() -> void:
 		belfy._show(0.0, 0.0)
 		for _t in 240:
 			main._physics_process(TICK)
-		var why := _view_trouble(main)
+		var why := look.trouble(main)
 		if why != "":
 			bad.append("at %s: %s" % [belfy.pos, why])
-	rule("anywhere at home she is at least %d pixels wide and nothing hides her" % WIDE_ENOUGH, 60, bad)
+	rule("anywhere at home she is at least %d pixels wide and nothing hides her" % look.WIDE_ENOUGH, 60, bad)
 	belfy.pos = nest
 	belfy.vel = Vector2.ZERO
 	main._physics_process(TICK)
@@ -122,11 +121,11 @@ func _flight() -> void:
 		var step := int(player.at)
 		player._physics_process(TICK)
 		if step >= next:
-			var why := _view_trouble(main)
+			var why := look.trouble(main)
 			if why != "":
 				bad.append("step %d: %s" % [step, why])
 			next += EVERY
-	rule("at every %dth step of the real flight she is at least %d pixels wide and nothing hides her" % [EVERY, WIDE_ENOUGH], next / EVERY, bad)
+	rule("at every %dth step of the real flight she is at least %d pixels wide and nothing hides her" % [EVERY, look.WIDE_ENOUGH], next / EVERY, bad)
 	check(main.nest_sign.visible, "a sign points to her nest in the flight too")
 	_check_words(main, "flight")
 	main.free()
@@ -144,44 +143,6 @@ func _put(main: Node3D, home: Dictionary) -> void:
 
 func _gap(boxes: Array, p: Vector2) -> float:
 	return boxes.reduce(func(m, b): return minf(m, Body.gap_to_box(b, p)), INF)
-
-
-func _view_trouble(main: Node3D) -> String:
-	var screen := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
-	var eye: Vector3 = main.camera.global_position
-	var skin := PackedVector3Array()
-	for part in main.belfy.find_children("*", "MeshInstance3D", true, false):
-		if part is LidarView:
-			continue
-		var faces: PackedVector3Array = part.mesh.get_faces()
-		for i in range(0, faces.size(), maxi(1, faces.size() / 40)):
-			skin.append(part.global_transform * faces[i])
-	var left := INF
-	var right := -INF
-	for at in skin:
-		var pixel: Vector2 = main.camera.unproject_position(at)
-		if main.camera.is_position_behind(at) or not screen.has_point(pixel):
-			return "she is off the screen"
-		left = minf(left, pixel.x)
-		right = maxf(right, pixel.x)
-	if right - left < WIDE_ENOUGH:
-		return "she is %.0f pixels wide" % (right - left)
-	for mesh in main.find_children("*", "MeshInstance3D", true, false):
-		if main.belfy.is_ancestor_of(mesh) or not mesh.is_visible_in_tree() or mesh.mesh == null:
-			continue
-		var around: AABB = mesh.global_transform * mesh.get_aabb()
-		if around.grow(0.4).intersects_segment(eye, main.belfy.global_position) == null:
-			continue
-		var back: Transform3D = mesh.global_transform.affine_inverse()
-		var from := back * eye
-		if not solids.has(mesh.mesh):
-			solids[mesh.mesh] = mesh.mesh.generate_triangle_mesh()
-		if solids[mesh.mesh] == null:
-			continue
-		for at in skin:
-			if solids[mesh.mesh].intersect_segment(from, back * at):
-				return "%s of %s is in front of her" % [mesh.name, mesh.get_parent().name]
-	return ""
 
 
 func _check_words(main: Node3D, when: String) -> void:
