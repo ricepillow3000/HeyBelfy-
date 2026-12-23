@@ -11,6 +11,14 @@ const FOLLOW_EASE := 0.08
 const STEP_SECONDS := 0.1
 const GENTLE_SPEED := 0.12
 const SLOW_ADVANCE := 1.0 / 6.0
+const FLOAT_HEIGHT := 1.1
+const PARTS_EYE := Vector3(0.0, 0.6, 1.4)
+const PARTS_CLOSE := Vector3(1.0, 0.35, -0.85)
+const SENSORS := ["sensor1", "sensor2"]
+const BEAM_ACROSS := 0.005
+const STOP_M := 0.45
+const SLOW_M := 0.9
+const TOUCH_SHOWN := 10
 
 var at := 0.0
 var next_dot := 0
@@ -19,6 +27,8 @@ var every := 1
 var follow := false
 var aim := Vector3.ZERO
 var speed_label := Label.new()
+var parts: BelfyParts
+var beams: Array[MeshInstance3D] = []
 
 
 const TRAIL_EVERY := 6
@@ -37,6 +47,9 @@ func _ready() -> void:
 			shot_dir = arg.trim_prefix("--shots=")
 		elif arg.begins_with("--at="):
 			shot_at = Array(arg.trim_prefix("--at=").split(",")).map(func(s): return int(s))
+		elif arg.begins_with("--from="):
+			at = float(arg.trim_prefix("--from="))
+			next_dot = int(at)
 	var trip: Dictionary = get_parent().replay
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--every="):
@@ -66,6 +79,8 @@ func _ready() -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		trail_mats.append(mat)
 	get_parent().belfy.set_physics_process(false)
+	if trip.has("powers"):
+		return _wear_parts()
 	var rays := LidarView.new()
 	rays.name = "LidarView"
 	if trip.has("lidar_rays"):
@@ -101,15 +116,84 @@ func _film_setup(house: Node3D) -> void:
 	get_parent().get_node("HUD").add_child(speed_label)
 
 
+func _wear_parts() -> void:
+	follow = false
+	var belfy: Node3D = get_parent().belfy
+	for shape in belfy.get_children():
+		shape.free()
+	parts = BelfyParts.new()
+	parts.name = "BelfyParts"
+	parts.set_process(false)
+	belfy.add_child(parts)
+	for sensor in SENSORS:
+		var eye := Node3D.new()
+		eye.position = parts.find_child(sensor, true, false).position
+		eye.rotation.y = atan2(-eye.position.z, eye.position.x)
+		belfy.add_child(eye)
+		var beam := MeshInstance3D.new()
+		beam.name = "Beam_" + sensor
+		beam.mesh = BoxMesh.new()
+		beam.material_override = StandardMaterial3D.new()
+		beam.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		eye.add_child(beam)
+		beams.append(beam)
+	var world: WorldEnvironment = get_parent().get_node("WorldEnvironment")
+	world.environment = world.environment.duplicate()
+	world.environment.sky = Sky.new()
+	world.environment.sky.sky_material = ProceduralSkyMaterial.new()
+	world.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	_film_setup(null)
+	speed_label.add_theme_font_size_override("font_size", 24)
+	speed_label.position.y = 24
+	get_parent().mood_label.visible = false
+	_fly_parts()
+	aim = belfy.position
+
+
+func _fly_parts() -> void:
+	var trip: Dictionary = get_parent().replay
+	var now := minf(at, trip.path.size() - 1)
+	var i := int(now)
+	var to := mini(i + 1, trip.path.size() - 1)
+	var part := now - i
+	var a: Array = trip.path[i]
+	var b: Array = trip.path[to]
+	var belfy = get_parent().belfy
+	belfy.pos = Vector2(a[0], a[1]).lerp(Vector2(b[0], b[1]), part)
+	belfy.heading = lerpf(a[2], b[2], part)
+	belfy.position = Vector3(belfy.pos.x, FLOAT_HEIGHT, -belfy.pos.y)
+	belfy.rotation = Vector3(0.0, belfy.heading, 0.0)
+	var power: Array = trip.powers[i]
+	var next: Array = trip.powers[to]
+	parts.pose(lerpf(power[0], next[0], part), lerpf(power[1], next[1], part), now * STEP_SECONDS * BelfyParts.FLAP_HZ)
+	var words: Array[String] = []
+	for k in beams.size():
+		var read: float = trip.reads[i][k]
+		beams[k].visible = read <= trip.sees_m
+		beams[k].mesh.size = Vector3(read, BEAM_ACROSS, BEAM_ACROSS)
+		beams[k].position.x = read / 2
+		beams[k].material_override.albedo_color = Color.RED if read < STOP_M else Color.ORANGE if read < SLOW_M else Color.LIME_GREEN
+		words.append("%.2f m" % read if read <= trip.sees_m else "nothing near")
+	speed_label.text = "home %d, %.0f s\n%s, %.2f m/s\nfront %s\nleft %s" % [trip.seed, now * STEP_SECONDS, trip.modes[i], trip.speed[i], words[0], words[1]]
+	var touch: float = trip.hits.slice(maxi(i - TOUCH_SHOWN, 0), i + 1).max()
+	if touch >= 0.001:
+		speed_label.text += "\ntouch at %.3f m/s" % touch
+	aim = aim.lerp(belfy.position, FOLLOW_EASE)
+	get_parent().camera.look_at_from_position(aim + PARTS_EYE, aim)
+
+
 func _physics_process(dt: float) -> void:
 	var trip: Dictionary = get_parent().replay
 	var path: Array = trip.path
 	var i := mini(int(at), path.size() - 1)
 	var p: Array = path[i]
 	var belfy = get_parent().belfy
-	belfy.pos = Vector2(p[0], p[1])
-	belfy.heading = p[2]
-	belfy._show(dt, 0.0)
+	if parts:
+		_fly_parts()
+	else:
+		belfy.pos = Vector2(p[0], p[1])
+		belfy.heading = p[2]
+		belfy._show(dt, 0.0)
 	_walk(i)
 	if i >= next_dot:
 		next_dot += TRAIL_EVERY
@@ -128,7 +212,7 @@ func _physics_process(dt: float) -> void:
 				set_physics_process(false)
 				await _shoot(i)
 				set_physics_process(true)
-	var advance := float(every) / FRAMES_PER_STEP
+	var advance := every * dt / STEP_SECONDS if parts else float(every) / FRAMES_PER_STEP
 	if follow:
 		var speed: float = trip.speed[i] if trip.has("speed") else 0.0
 		var gentle := speed < GENTLE_SPEED and i > 0
@@ -185,7 +269,7 @@ func _shoot(step: int) -> void:
 	var wide := cam.transform
 	await _save(step, "wide")
 	var her: Vector3 = get_parent().belfy.position
-	cam.look_at_from_position(her + CLOSE, her)
+	cam.look_at_from_position(her + (PARTS_CLOSE.rotated(Vector3.UP, get_parent().belfy.rotation.y) if parts else CLOSE), her)
 	await _save(step, "close")
 	cam.transform = wide
 
