@@ -10,7 +10,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import pretend_pico
 from wasm_pico import Firmware, build
-from wifi_drop import Link, flight, tick_gos
+from wifi_drop import Link, flight
 
 BODY = HERE / "proof" / "wifi" / "body_36in.json"
 MESS = pretend_pico.settings(BODY)
@@ -85,10 +85,5 @@ def test_a_stop_lost_in_a_stall_still_lands_her_once_the_link_comes_back(wasm):
     row, _, log = flight(wasm, BODY, "one sensor", "wander then stop", "silent 3 s", 5000)
     assert row["back"] == "idle"
     stops = [r for r in log if r["query"].get("go") == "stop"]
-    assert stops[0]["status_code"] == 0 and any(r["status_code"] == 200 for r in stops)
-
-
-def test_held_keys_still_go_every_tick_and_stop_repeats_only_until_another_command():
-    assert tick_gos({"w", "a"}, "stop") == ["left", "forward"]
-    assert tick_gos(set(), "stop") == ["stop"]
-    assert tick_gos(set(), "wander") == tick_gos(set(), "hello") == tick_gos(set(), "forward") == tick_gos(set(), None) == []
+    landed = [r["t"] for r in stops if r["status_code"] == 200]
+    assert stops[0]["status_code"] == 0 and landed and stops[-1]["t"] <= landed[0] + 0.15

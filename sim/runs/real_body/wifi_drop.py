@@ -2,8 +2,8 @@
 
 PREREG.md's Wifi drops line is the plan and the pass marks. Her code is belfy_pico.ino built to WebAssembly by
 wasm_pico.py and stepped 10 ms at a time on a sim clock. pretend_pico.py's World flies her body down an empty hall on
-her real flap power, and her sensors read that hall. The laptop presses buttons and runs belfy_remote.py's own 0.15 s
-tick, through a Link that loses or holds back messages. The trouble lives only here, never in belfy_remote.py or the firmware.
+her real flap power, and her sensors read that hall. The laptop is belfy_remote.py's own Belfy, pressed and ticked every
+0.15 s, through a Link that loses or holds back messages. The trouble lives only here, never in belfy_remote.py or the firmware.
 
     python wifi_drop.py --body proof/wifi/body_36in.json --out proof/wifi
 """
@@ -18,7 +18,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "hardware" / "prototype-1" / "laptop")]
 
-from belfy_remote import tick_gos
+from belfy_remote import Belfy
 from lidar import lidar
 
 import pretend_pico
@@ -86,22 +86,32 @@ def clearance(env):
     return float(np.minimum(balloons, env.room - balloons).min() - env.radius)
 
 
-def asks(pilot, ms, start, last):
-    """The laptop's requests at ms: a /status every 0.1 s, button presses, then belfy_remote.py's own 0.15 s tick."""
-    out = [("/status", {})] if ms % ASK_MS == 0 else []
-    pressed = ["wander"] if ms in (500, 700) else ["stop"] if ms == start else []
-    gos = pressed if pilot == "wander then stop" else []
-    if ms >= 500 and (ms - 500) % HOLD_MS == 0:
-        gos += tick_gos({"w"} if pilot == "held forward" else set(), gos[-1] if gos else last)
-    return out + [("/cmd", {"go": go}) for go in gos]
+class Laptop(Belfy):
+    """belfy_remote.py's own sender. Its messages wait in out for the Link instead of going over real wifi."""
+
+    def __init__(self):
+        super().__init__("her")
+        self.out = []
+
+    def deliver(self, number, cmd):
+        self.out.append(("/cmd", cmd, number))
+
+    def asks(self, pilot, ms, start):
+        """Its requests at ms: a /status every 0.1 s, button presses, then the window's 0.15 s tick."""
+        self.out = [("/status", {}, None)] if ms % ASK_MS == 0 else []
+        if pilot == "wander then stop" and (ms in (500, 700) or ms == start):
+            self.press("stop" if ms == start else "wander")
+        if ms >= 500 and (ms - 500) % HOLD_MS == 0:
+            self.tick({"w"} if pilot == "held forward" else ())
+        return self.out
 
 
 def flight(wasm, body_path, sensors, pilot, trouble, seed):
     mess, env, world = hall_world(body_path, seed)
     plugged = [i for i in (0, 1) if i not in SENSORS[sensors]]
     firmware = wasm_pico.Firmware(wasm, SENSORS[sensors], mess["battery_v"])
-    link, log, pending, before = Link(seed, trouble, mess), [], [], []
-    start = end = stop_s = back = last = None
+    link, laptop, log, pending, answers, before = Link(seed, trouble, mess), Laptop(), [], [], [], []
+    start = end = stop_s = back = None
     closest, top, speed_then, now = float("inf"), 0.0, None, 0
     try:
         while end is None or now <= end:
@@ -113,9 +123,13 @@ def flight(wasm, body_path, sensors, pilot, trouble, seed):
                     firmware.wifi(False)
             if link.kind == "radio" and now == link.end:
                 firmware.wifi(True)
-            for path, query in asks(pilot, now, start, last):
-                last = query.get("go", last)
+            for at, number, answered in [a for a in answers if a[0] <= now]:
+                answers.remove((at, number, answered))
+                laptop.landed(number, answered)
+            for path, query, number in laptop.asks(pilot, now, start):
                 wait = link.send(now)
+                if number:
+                    answers.append((now + (LAPTOP_WAIT_MS if wait is None else 2 * wait), number, wait is not None))
                 if wait is None:
                     log.append({"t": now / 1000, "path": path, "query": query, "status_code": 0, "body": "", "rtt_ms": LAPTOP_WAIT_MS})
                 else:
