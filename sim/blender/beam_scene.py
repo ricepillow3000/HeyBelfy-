@@ -186,6 +186,11 @@ def build(flight, home):
     return belfy
 
 
+def look(samples):
+    film.set_render(samples)
+    bpy.context.scene.cycles.sample_clamp_indirect, bpy.context.scene.cycles.transparent_max_bounces = 2, 64
+
+
 def main():
     a = args()
     flight = story.load(a.flight)
@@ -195,8 +200,7 @@ def main():
     every = [at for moment in moments for at in moment]
     wide, tall = map(int, a.size.split("x"))
     belfy = build(flight, home)
-    film.set_render(a.samples)
-    bpy.context.scene.cycles.sample_clamp_indirect = 2
+    look(a.samples)
     nice_look.dress(home, belfy, bpy.data.objects["Sun"])
     evening()
     hers = [o for o in belfy.children_recursive if o.type == "MESH"]
