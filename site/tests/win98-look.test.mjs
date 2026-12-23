@@ -16,7 +16,7 @@ test('no rounded corners anywhere except the glossy pill buttons, the taskbar ca
 });
 
 test('only the logo colors: the page uses the nine colors measured from the Instagram logo (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
-  const brand = { '120c9e': '18,12,158', '23207a': '35,32,122', '6086f2': '96,134,242', '4956d7': '73,86,215', '87a0ff': '135,160,255', cfe2fa: '207,226,250', ff9db8: '255,157,184', '141c33': '20,28,51', ffffff: '255,255,255', f8f8ff: '248,248,255' };
+  const brand = { '120c9e': '18,12,158', '23207a': '35,32,122', '6086f2': '96,134,242', '4956d7': '73,86,215', '87a0ff': '135,160,255', cfe2fa: '207,226,250', ff9db8: '255,157,184', '141c33': '20,28,51', ffffff: '255,255,255', f8f8ff: '248,248,255', '3d9c9c': '61,156,156' };
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/svg>/g, '');
   for (const [file, text] of [['style.css', noPills(css)], ['index.html', page]]) {
     const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
@@ -37,14 +37,14 @@ test('the palette is the Instagram logo: its blue bubble is the sea, its backgro
   assert.match(root, /--deep:#23207A/, 'title bars');
 });
 
-test('windows are a light ice with raised edges, a step lighter than the ice sections around them', () => {
+test('windows are a light ice with raised edges, like a Win98 window on the teal desk', () => {
   const win = rule('.window');
   assert.match(win, /box-shadow:var\(--bevel\)/, 'give .window the raised edge');
   assert.match(win, /background:linear-gradient\(var\(--white\),var\(--icy\)\)/);
 });
 
 test('title bars are deep indigo with the name on the left and the three buttons on the right', () => {
-  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(var\(--edge\) 50%,var\(--deep\) 50%\)/, 'title bars are deep indigo with a lighter glassy top half');
+  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--deep\),var\(--edge\)\)/, 'John 2026-12-22: title bars fade from deep indigo on the left to the edge blue, like a Win98 Notepad');
   for (const [bar] of html.matchAll(/<div class="window-bar">[\s\S]*?<\/div>/g)) {
     assert.ok(bar.indexOf('window-name') < bar.search(/<(?:i|button)[ >]/), 'put the window name first, then the buttons');
   }
@@ -62,7 +62,7 @@ test('a taskbar with a start button, window buttons and a clock', () => {
 test('boxes look pressed in, buttons sink when you press them', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
-  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
+  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
 });
 
 test('keyboard focus shows on every background: a dotted ink ring on the light map and the ice, white on the dark footer', () => {

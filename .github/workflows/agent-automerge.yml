@@ -10,7 +10,7 @@ permissions: {}
 
 env:
   GATE: "python3 -m venv /tmp/gate && . /tmp/gate/bin/activate && pip install -q gymnasium==1.4.0 numpy==2.5.5 pytest==9.2.0 ruff==0.17.7 vulture==2.16 && python -m pytest -q docs/tests brand/tests .github/scripts && (cd sim/python && python -m pytest -q) && (cd site && node --test tests/*.test.mjs)"
-  E2E: "cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs"
+  E2E: "cd site && npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium webkit && PLAYWRIGHT=./node_modules/playwright/index.mjs node tests/flows.e2e.mjs"
   AFTER_MERGE: ""
   TITLE_CHECK: |
     if grep -qiE '^ *(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert) *(\([^)]*\))? *!? *:' <<<"$TITLE" || grep -qE '^ *[a-z][a-z0-9-]* *(\([^)]*\) *!?|!) *:' <<<"$TITLE" || grep -q $'\xe2\x80\x94\|\xe2\x80\x93' <<<"$TITLE"; then

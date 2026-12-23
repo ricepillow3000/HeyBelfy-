@@ -4,12 +4,12 @@ import { html, sections } from './source.mjs';
 import { declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
-const FACES = { hero: ['var(--sea)', 'var(--peri)'], join: ['var(--sea)', 'var(--peri)'] };
+const FACES = { hero: ['var(--desk)'] };
 const text = (sel) => declared(sel).color ?? declared('a').color;
 
 const links = (part) => [...part.matchAll(/<a\b([^>]*)>/g)].map((m) => ({ cls: m[1].match(/class="([^"]*)"/)?.[1] ?? '', before: part.slice(0, m.index) }));
 
-test('every plain link on the blue light map is ink, never the deep link colour, so it holds 4.5 to 1 on sea and periwinkle (the bend moves pixels but never tints them)', () => {
+test('every plain link on the teal desk is ink, never the deep link colour, so it holds 4.5 to 1 on it (John 2026-12-22: teal like nostalgiasoup)', () => {
   assert.equal(text('.privacy a'), 'var(--ink)');
   for (const face of FACES.hero) {
     const flat = ratio(resolve(text('.privacy a')), resolve(face));

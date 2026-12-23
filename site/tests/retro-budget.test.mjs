@@ -12,7 +12,7 @@ const has = (text, name) => tokens(text).filter((t) => t === name).length;
 test('the retro lives in containers and props: one Win98 window (the note), the four photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
   assert.equal(has(html, 'window'), 5);
   assert.equal(has(html, 'window-bar'), 9, 'five windows and four cards, each with its own title bar');
-  assert.equal(has(by('hero'), 'window'), 0, 'no software window behind Belfy');
+  assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: the Explorer box is gone, and still no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame in the note section');
   assert.equal(count(by('meet'), /<article class="tile /g), 4, 'four title barred cards in the bento');
   assert.equal(has(by('meet'), 'sticky'), 0, 'no note stuck on a card: each card is a quiet room');
@@ -49,7 +49,7 @@ test('the taskbar is calm: start, join, the sound button and the clock, nothing 
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
-  assert.equal(count(bar, /<(a|button)\b/g), 6, 'three controls and three menu links');
+  assert.equal(count(bar, /<(a|button)\b/g), 11, 'three controls, three menu links and a task for each of the five windows');
 });
 
 test('at most three things loop on the whole page: Belfy, and one gentle bob for the pixel Belfy in the rooms', () => {

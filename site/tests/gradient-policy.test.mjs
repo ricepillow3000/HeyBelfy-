@@ -8,12 +8,12 @@ const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'p
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)/g)].map((m) => m[0]);
 
 test('soft gradients are allowed only on windows, title bars, the taskbar and the pills, and banned on every other rule', () => {
-  assert.deepEqual(GLASS, ['.window', '.window-bar', '.taskbar']);
+  assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
   assert.deepEqual(strays(), [], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.crt', '.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar'].sort(), 'the three shiny places, the glass layer and the pill rules');
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar', '.inactive>.window-bar'].sort(), 'the three shiny places and the pill rules; the tape layer is pictures');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
-  assert.deepEqual(SCAN, ['.crt'], 'the glass layer carries the taskbar vignette; the pillow and the scanlines are pictures');
+  assert.deepEqual(SCAN, [], 'the tape grain, vignette and band are pictures, not CSS gradients');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
@@ -35,18 +35,16 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
     for (let i = 1; i < list.length; i++) assert.ok(ratio(resolve(list[i - 1]), resolve(list[i])) < 2.5, `${g.sels}: stops ${i - 1} and ${i} are gentle`);
   }
   assert.doesNotMatch(css, /(conic|repeating-radial)-gradient/);
-  assert.doesNotMatch(css, /repeating-linear-gradient/, 'the scanlines are bowed lines in the pillow picture, never a straight repeat');
+  assert.doesNotMatch(css, /repeating-linear-gradient/, 'no straight-repeat scanlines');
 });
 
-test('the glossy shine is there on title bars and the taskbar, a glassy lighter top half over a deeper base, windows tilt from white to ice', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(var(--edge) 50%,var(--deep) 50%)');
+test('the glossy shine is there on the taskbar, a glassy lighter top half over a deeper base, title bars fade like Win98 (John 2026-12-22), windows tilt from white to ice', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
   assert.equal(declared('.taskbar').background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
-  for (const sel of ['.window-bar', '.taskbar']) {
-    const [top, bottom] = stops(declared(sel).background);
-    assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `${sel}: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
-  }
-  assert.equal(declared('.window-bar')['box-shadow'], 'inset 0 1px var(--peri)', 'a thin bright line over the top, like glass');
+  const [top, bottom] = stops(declared('.taskbar').background);
+  assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `.taskbar: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
+  assert.equal(declared('.window-bar')['box-shadow'], undefined, 'a Win98 bar has no glass line over the top');
 });
 
 test('text on the glossy places still holds 4.5 to 1 at both ends of the gradient', () => {

@@ -203,6 +203,13 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
+const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
+const raise = (win) => windows.forEach((w) => w.classList.toggle('inactive', w !== win));
+raise(document.querySelector('.win-founder'));
+for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
+  const win = e.target.closest('.tile, .window');
+  if (windows.includes(win)) raise(win);
+});
 
 const plant = () => {
   mountain.classList.add('planted');
@@ -535,12 +542,12 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll(gif.matches('.gif') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif, .hero .psst' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll(gif.matches('.gif, .mountain') ? '.hero .stage, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .waitlist, .hero .gif' : '.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
 const PIECES = '.hero .gif:not(.drift), .hero .toy, .hero .nokia, .hero .px-seal';
 const tidy = () => {
-  const moved = () => [...document.querySelectorAll(PIECES)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
+  const moved = () => [...document.querySelectorAll(`${PIECES}, .hero .mountain`)].filter((piece) => piece.style.getPropertyValue('--dx') || piece.style.getPropertyValue('--dy'));
   for (let bad = moved().find(crowded); bad; bad = moved().find(crowded)) ['--dx', '--dy'].forEach((name) => bad.style.removeProperty(name));
 };
 const wander = (piece) => {
@@ -852,4 +859,25 @@ noteTabs.forEach((tab, i) => {
     pickNote(next);
     next.focus();
   });
+});
+const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
+const onScreen = new Map();
+let picked = null;
+const pressFront = () => {
+  const [win, area] = [...onScreen].reduce((best, next) => (next[1] > best[1] ? next : best), [null, 0]);
+  const front = picked ?? (area > 0 ? win : null);
+  tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
+};
+const inView = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    const area = entry.intersectionRect.width * entry.intersectionRect.height;
+    onScreen.set(entry.target, area);
+    if (entry.target === picked && !area) picked = null;
+  }
+  pressFront();
+}, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+tasks.forEach((_, win) => inView.observe(win));
+document.addEventListener('focusin', (e) => {
+  picked = [...tasks.keys()].find((win) => win.contains(e.target)) ?? picked;
+  pressFront();
 });

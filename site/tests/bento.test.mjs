@@ -32,14 +32,15 @@ test('the grid has the alarm across the full row and three equal windows under i
 
 test('each card is a Win98 window: a title bar in the pixel face, a matte face, a crisp 2px deep indigo border and a short soft shadow', () => {
   for (const t of tiles) {
-    assert.match(t.body, /<div class="window-bar"><span class="window-name">[a-z ]+<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
+    assert.match(t.body, /<div class="window-bar" id="([a-z]+)"><span class="window-name">\1<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
     assert.match(t.attrs, /aria-labelledby="[a-z]+-title"/);
   }
   assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['bedroom', 'desk', 'shelf', 'hallway']);
   const card = declared('.tile');
   assert.ok(['var(--white)', 'var(--icy)'].includes(card.background), `matte ${card.background}`);
   assert.equal(card.border, '2px solid var(--deep)', 'every card edge is 2px, one colour');
-  const shadow = card['box-shadow'].replace('var(--lift)', declared(':root')['--lift']);
+  assert.ok(card['box-shadow'].startsWith('var(--bevel),'), 'John 2026-12-22: a card is a Win98 window now, so it wears the same raised edge as the note window');
+  const shadow = card['box-shadow'].replace('var(--bevel),', '').replace('var(--lift)', declared(':root')['--lift']);
   const m = shadow.match(/^0 (\d+)px (\d+)px rgba\(20,28,51,(\.\d+)\)$/);
   assert.ok(m, `a plain ink shadow: ${shadow}`);
   assert.ok(+m[1] <= 8 && +m[2] <= 20 && +m[3] <= 0.2, 'short, soft and faint');

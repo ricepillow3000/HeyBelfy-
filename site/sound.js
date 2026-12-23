@@ -1,6 +1,7 @@
 const KEY = 'heybelfy-sound';
 const LEVEL = 0.2;
 const BUSY = 8;
+const HUM = 0.05;
 
 export const createSound = (Ctx, store) => {
   let ctx, master, noise, owed = false, recent = [];
@@ -11,7 +12,7 @@ export const createSound = (Ctx, store) => {
     }
     return noise;
   };
-  let muted = false;
+  let muted = false, chosen = false, drone = [];
   try { muted = store.getItem(KEY) === 'off'; } catch {}
   const last = {};
 
@@ -66,6 +67,27 @@ export const createSound = (Ctx, store) => {
     s.connect(f).connect(g).connect(master);
     s.start(t, Math.random() * noise.duration);
     s.stop(t + end + 0.02);
+  };
+  const buzz = () => {
+    if (drone.length || !chosen || ctx?.state !== 'running') return;
+    drone = [120, 120.4].map((hz) => {
+      const o = ctx.createOscillator();
+      const f = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = hz;
+      f.type = 'lowpass';
+      f.frequency.value = 420;
+      g.gain.setValueAtTime(0, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(HUM / 2, ctx.currentTime + 4);
+      o.connect(f).connect(g).connect(master);
+      o.start();
+      return o;
+    });
+  };
+  const quiet = () => {
+    for (const o of drone) o.stop(ctx.currentTime + 0.1);
+    drone = [];
   };
   const steps = (n, span, curve) => Array.from({ length: n }, (_, i) => span * (i / n) ** curve);
   const mm = (t, from, to, len, peak = 0.3) => {
@@ -140,13 +162,19 @@ export const createSound = (Ctx, store) => {
   };
   engine.unlock = () => {
     engine.prepare();
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().then(buzz);
+    else buzz();
   };
   engine.toggle = () => {
     muted = !muted;
     try { store.setItem(KEY, muted ? 'off' : 'on'); } catch {}
     master?.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.02);
-    if (!muted) play('tap');
+    chosen = !muted;
+    if (muted) quiet();
+    else {
+      play('tap');
+      buzz();
+    }
     return !muted;
   };
   Object.defineProperty(engine, 'muted', { get: () => muted });
@@ -176,6 +204,8 @@ export const table = [
   ['click', '.spot', 'pick'],
   ['click', '.tile .bevel', 'winbtn'],
   ['click', '.photo .bevel', 'winbtn'],
+  ['click', '.task', 'winbtn'],
+  ['click', '.desk-icon', 'pick'],
   ['click', 'a[href], .button', 'tap'],
   ...press('.window-bar i', 'winbtn'),
   ['focusin', 'input[type=email]', 'pick'],

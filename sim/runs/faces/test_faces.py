@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
@@ -69,3 +71,51 @@ def test_the_grid_marks_right_faces_green_and_wrong_faces_red_and_says_how_it_wa
     assert colors(tmp_path, [r for r in ROWS if r["raw"] != r["truth"]]) == (False, True)
     proof = (tmp_path / "grid.png.proof.txt").read_text(encoding="utf-8").splitlines()
     assert proof[:2] == ["made by: python faces.py data", "from: sim/runs/faces/results.json"]
+
+
+def picked(name, index):
+    model = faces.READERS[name]
+    scores = np.zeros(len(model.names))
+    scores[index] = 1.0
+    return faces.FEELINGS[int(np.argmax(faces.in_belfy_order(scores, model.names)))]
+
+
+def test_each_new_reader_reads_its_feelings_in_the_order_its_model_card_lists_them():
+    seven = ["angry", "disgust", "fearful", "happy", "neutral", "sad", "surprised"]
+    assert [picked("ferplus", i) for i in range(7)] == ["neutral", "happy", "surprised", "sad", "angry", "disgust", "fearful"]
+    assert [picked("vit", i) for i in range(7)] == seven
+    assert [picked("enet", i) for i in range(7)] == seven
+
+
+def test_contempt_never_wins_because_belfy_has_no_contempt():
+    scores = np.array([0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 9.0])
+    order = faces.in_belfy_order(scores, faces.READERS["ferplus"].names)
+    assert len(order) == 7 and faces.FEELINGS[int(np.argmax(order))] == "angry"
+
+
+def test_the_face_cut_stays_inside_the_photo():
+    assert faces.cut(np.zeros((100, 80, 3), np.uint8), [-10.4, 50.2, 40.0, 70.0]).shape == (50, 30, 3)
+
+
+def test_each_new_reader_gets_pixels_the_way_its_model_card_says():
+    blue = np.zeros((30, 20, 3), np.uint8)
+    blue[..., 0] = 255
+    gray = faces.blob(blue, faces.READERS["ferplus"])
+    assert gray.shape == (1, 1, 64, 64) and np.all(gray == 29)
+    vit = faces.blob(blue, faces.READERS["vit"])
+    assert vit.shape == (1, 3, 224, 224) and np.allclose(vit[0, 0], -1.0) and np.allclose(vit[0, 2], 1.0)
+    enet = faces.blob(blue, faces.READERS["enet"])
+    assert enet.shape == (1, 3, 260, 260)
+    assert np.allclose(enet[0, 0], -0.485 / 0.229) and np.allclose(enet[0, 2], (1 - 0.406) / 0.225)
+
+
+def test_a_model_file_with_the_wrong_fingerprint_is_thrown_away_and_never_loaded(tmp_path, monkeypatch):
+    monkeypatch.setattr(faces.fetch.urllib.request, "urlretrieve", lambda url, path: Path(path).write_bytes(b"not a model"))
+    with pytest.raises(SystemExit):
+        faces.Reader("vit", tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_code_runs_the_exact_files_written_down_before_testing():
+    prereg = (Path(faces.__file__).parent / "PREREG.md").read_text(encoding="utf-8")
+    assert all(m.file in prereg and m.sha256 in prereg for m in faces.READERS.values())

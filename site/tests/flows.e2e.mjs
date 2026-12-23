@@ -4,7 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { decodePng } from './png.mjs';
 
-const { chromium } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
+const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 const safety = Object.fromEntries((await readFile(new URL('../_headers', import.meta.url), 'utf8')).split(/\r?\n(?=\S)/)[0].split(/\r?\n/).slice(1).filter(Boolean).map((l) => [l.slice(0, l.indexOf(':')).trim().toLowerCase(), l.slice(l.indexOf(':') + 1).trim()]));
@@ -526,7 +526,6 @@ for (const [w, h] of [[375, 812], [360, 740]]) {
   await page.goto(base);
   await settled(page);
   await coverCheck(page, `${w}x${h}`);
-  await mixCheck(page, `${w}x${h}`);
   await context.close();
 }
 
@@ -868,16 +867,13 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} both tiles sit fully inside the screen, 8px from its edges at least`, g.edges.every((e) => e >= 8), JSON.stringify(g.edges.map(Math.round)));
   check(`${tag} no sideways scroll, page under the height limit`, !g.sideways && (w !== 1440 || g.page <= 3010), `${g.page}px`);
-  const glass = await page.evaluate(() => {
-    const e = document.querySelector('.crt');
+  const film = await page.evaluate(() => {
+    const e = document.querySelector('.film');
     const c = getComputedStyle(e);
     const r = e.getBoundingClientRect();
-    return { position: c.position, pointer: c.pointerEvents, covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, above: +c.zIndex > +getComputedStyle(document.querySelector('.hero')).zIndex || getComputedStyle(document.querySelector('.hero')).zIndex === 'auto' && +c.zIndex > 0 };
+    return { position: c.position, pointer: c.pointerEvents, covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, glass: document.querySelectorAll('.crt').length };
   });
-  check(`${tag} the CRT glass is fixed over the whole screen, above the hero, and lets every tap through`, glass.position === 'fixed' && glass.pointer === 'none' && glass.covers && glass.above, JSON.stringify(glass));
-  const corner = decodePng(await page.screenshot({ clip: { x: 0, y: 0, width: 4, height: 4 } })).at(0, 0);
-  const [cr, cg, cb] = [0, 2, 4].map((i) => parseInt(corner.slice(i, i + 2), 16));
-  check(`${tag} the top-left corner pixel is the dark tube colour, so the rounded glass corner is there`, Math.abs(cr - 0x14) <= 12 && Math.abs(cg - 0x1c) <= 12 && Math.abs(cb - 0x33) <= 12, corner);
+  check(`${tag} the film grain is fixed over the whole screen, lets every tap through, and the CRT glass is gone`, film.position === 'fixed' && film.pointer === 'none' && film.covers && film.glass === 0, JSON.stringify(film));
   if (w === 1440) {
     await page.locator('#email').fill('real@example.com');
     await click(page, '.hero button[type=submit]');
@@ -913,7 +909,7 @@ for (const [w, h] of [[1280, 480], [1280, 600], [1280, 720], [1440, 900]]) {
 
 const overlaps = (page) => page.evaluate(() => {
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .made-by', '.psst', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia']
+  const solid = ['#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .form-note', '.hero .made-by', '.hero .privacy', '.hero .win-logo', '.hero .belfy-hum', '.hero .mountain', '.hero .nokia']
     .filter((q) => document.querySelector(q).offsetWidth).map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
   const parts = [...solid, ...['.hero h1', '.hero .lede'].flatMap((q) => lines(q).map((r) => [q, r]))];
   const shown = [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => e.offsetWidth).map((e) => [e.dataset.video, e.getBoundingClientRect()]);
@@ -945,8 +941,7 @@ const drag = async (page, from, to, touch) => {
   await page.mouse.up();
 };
 
-for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, true], [375, 667, true], [360, 640, true], [360, 740, true], [360, 800, true], [375, 752, true], [375, 812, true], [412, 780, true], [390, 844, true], [430, 932, true]]) {
-  const cramped = touch && h <= 784 && (w >= 406 || (w >= 340 && h <= 752));
+for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024, true]]) {
   const tag = `${w}x${h}`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, reducedMotion: 'no-preference' });
   const page = await context.newPage();
@@ -957,29 +952,6 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   check(`${tag} gif stickers: four show in the hero`, first.shown === 4, `${first.shown}`);
   check(`${tag} gif stickers: none overlaps another sticker, a tile, a label, the text, a control, Belfy or the capsule note, and all sit inside the hero`, first.found.length === 0, first.found.join(', '));
   check(`${tag} gif stickers: no sideways scroll, and the page stays under its height limit`, !first.sideways && first.height <= ({ 1440: 3400, 390: 4500 }[w] ?? Infinity), `${first.height}px`);
-  const spread = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => e.offsetWidth).map((e) => [e.dataset.video.slice(4), e.getBoundingClientRect()]);
-    const tops = boxes.map(([, r]) => r.top);
-    return { names: boxes.map(([n]) => n), left: boxes.filter(([, r]) => r.left + r.width / 2 < innerWidth / 2).length, right: boxes.filter(([, r]) => r.left + r.width / 2 > innerWidth / 2).length, rise: Math.max(...tops) - Math.min(...tops) };
-  });
-  check(`${tag} gif stickers: both sides of the middle hold stickers, in two loose clusters`, !touch || (spread.left >= 2 && spread.right >= 2), `${spread.left} left, ${spread.right} right`);
-  check(`${tag} gif stickers: the phone set has seals, a cat and the alarm`, !touch || (spread.names.filter((n) => ['babyseal', 'harbor', 'sandseal', 'furpup'].includes(n)).length >= 2 && spread.names.some((n) => ['nap', 'kitty', 'whiskers'].includes(n)) && spread.names.includes('alarm')), spread.names.join());
-  check(`${tag} gif stickers: on every phone they sit in two bands, 30px or more apart, except where the headline leaves only one band`, !touch || cramped || spread.rise >= 30, `${Math.round(spread.rise)}px`);
-  const scatter = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => e.offsetWidth).map((e) => ({ box: e.getBoundingClientRect(), turn: getComputedStyle(e).rotate }));
-    const at = ({ box }) => box.left + box.width / 2;
-    const left = boxes.filter((b) => at(b) < innerWidth / 2);
-    const right = boxes.filter((b) => at(b) > innerWidth / 2);
-    const twins = left.filter((a) => right.some((b) => Math.abs(innerWidth - at(b) - at(a)) <= 6 && Math.abs(b.box.top - a.box.top) <= 6));
-    return { twins: twins.map((a) => Math.round(at(a))), turns: boxes.map((b) => b.turn) };
-  });
-  check(`${tag} gif stickers: the phone set is scattered, no left sticker has a right twin at the mirrored spot`, !touch || scatter.twins.length === 0, `twins at x ${scatter.twins}`);
-  check(`${tag} gif stickers: no two phone stickers lean the same way by the same amount`, !touch || new Set(scatter.turns).size === scatter.turns.length, scatter.turns.join());
-  const low = await page.evaluate(() => {
-    const note = Math.max(...['.hero .form-note', '.hero .made-by', '.hero .privacy'].map((q) => document.querySelector(q).getBoundingClientRect().bottom));
-    return { room: Math.round(document.querySelector('.taskbar').getBoundingClientRect().top - note), under: [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => e.offsetWidth && e.getBoundingClientRect().top >= note).length };
-  });
-  check(`${tag} gif stickers: when 60px or more is free under the form, a sticker sits there`, !touch || low.room < 60 || low.under >= 1, JSON.stringify(low));
   const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
   check(`${tag} gif stickers: only the picture, no caption or label text, a short name ending in GIF`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 0 && s.alt.length <= 20 && s.alt.endsWith(' GIF')), JSON.stringify(look.map((s) => [s.text, s.alt])));
   check(`${tag} gif stickers: every sticker is 44px or more each way, so a finger can hit it`, look.length === 8 && look.every((s) => s.tall >= 44), JSON.stringify(look.map((s) => s.tall)));
@@ -992,10 +964,6 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   const hiddenStill = await page.evaluate(() => [...document.querySelectorAll('.hero .gif:not(.drift)')].filter((e) => !e.offsetWidth).every((e) => e.querySelector('img') && !e.querySelector('video')));
   check(`${tag} gif stickers: a sticker that is not shown downloads no video`, hiddenStill);
 
-  if (!first.shown || (touch && h < 704)) {
-    await context.close();
-    continue;
-  }
   const sticker = (n) => page.locator('.hero .gif:not(.drift):visible').nth(n % first.shown);
   const mid = async (n) => { const b = await sticker(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const running = (n) => sticker(n).evaluate((e) => !e.querySelector('video').paused);
@@ -1012,7 +980,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   const spot = await page.evaluate(([own, skip]) => {
     const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
     const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-    const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .made-by, .hero .psst, .hero .privacy,.hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .px-seal, .hero .gif:not(.drift)')].filter((e) => e.offsetWidth && e !== document.querySelectorAll('.hero .gif:not(.drift)')[skip]).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+    const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .made-by, .hero .privacy,.hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .px-seal, .hero .gif:not(.drift)')].filter((e) => e.offsetWidth && e !== document.querySelectorAll('.hero .gif:not(.drift)')[skip]).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
     const hero = document.querySelector('.hero').getBoundingClientRect();
     const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
     const found = [];
@@ -1034,12 +1002,6 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [320, 720, 
   await drag(page, await mid(3), [target.x + target.width / 2, target.y + target.height / 2], touch);
   const back = await sticker(3).boundingBox();
   check(`${tag} gif stickers: dropped over the lede it snaps back to where it started`, Math.abs(back.x - before.x) <= 1 && Math.abs(back.y - before.y) <= 1, `${[before.x, before.y]} then ${[back.x, back.y]}`);
-  const hint = await page.locator('.hero .psst').boundingBox();
-  if (hint) {
-    await drag(page, await mid(3), [hint.x + hint.width / 2, hint.y + hint.height / 2], touch);
-    const off = await sticker(3).boundingBox();
-    check(`${tag} gif stickers: dropped over the psst note it snaps back, so the note is never covered`, Math.abs(off.x - before.x) <= 1 && Math.abs(off.y - before.y) <= 1, `${[before.x, before.y]} then ${[off.x, off.y]}`);
-  }
   const next = await sticker(4).boundingBox();
   await drag(page, await mid(3), [next.x + next.width / 2, next.y + next.height / 2], touch);
   const again = await sticker(3).boundingBox();
@@ -1133,7 +1095,7 @@ const freeSpot = (page, query, top) => page.evaluate(([query, top]) => {
   const own = me.getBoundingClientRect();
   const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
   const lines = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .made-by, .hero .psst, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .gif:not(.drift)')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
+  const others = [...document.querySelectorAll('#email, .hero button[type=submit], .hero .see-alarm, .hero .form-note, .hero .made-by, .hero .privacy, .hero .win-logo, .hero .belfy-hum, .hero .mountain, .hero .nokia, .hero .gif:not(.drift)')].filter((e) => e.offsetWidth && e !== me).map((e) => e.getBoundingClientRect()).concat(lines('.hero h1'), lines('.hero .lede'));
   const hero = document.querySelector('.hero').getBoundingClientRect();
   const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
   const found = [];
@@ -1144,44 +1106,92 @@ const freeSpot = (page, query, top) => page.evaluate(([query, top]) => {
   return found.sort((a, b) => a[2] - b[2])[0];
 }, [query, top]);
 
-for (const [to, keeps] of [[740, false], [780, true]]) {
-  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
+for (const [w, h] of [[320, 720], [375, 667], [360, 640], [360, 740], [360, 800], [375, 752], [375, 812], [412, 780], [390, 844], [430, 932]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  const clips = [];
+  page.on('request', (req) => { if (/\/gif\//.test(req.url()) && /\.(webm|mp4)$/.test(req.url())) clips.push(req.url()); });
+  await page.goto(base);
+  await settled(page);
+  const g = await page.evaluate(() => ({ stickers: [...document.querySelectorAll('.hero .gif')].filter((e) => e.offsetWidth).length, sideways: document.documentElement.scrollWidth > innerWidth }));
+  check(`${w}x${h} a phone shows no photo stickers by the join button, downloads none of their videos, and never scrolls sideways`, g.stickers === 0 && clips.length === 0 && !g.sideways, JSON.stringify({ ...g, clips }));
+  await context.close();
+}
+
+for (const engine of [chromium, webkit]) {
+  const shell = await engine.launch();
+  for (const [from, to] of [[844, 760], [844, 700], [664, 780]]) {
+    const context = await shell.newContext({ viewport: { width: 390, height: from }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto(base);
+    await settled(page);
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+    await scrolled(page, 120);
+    const read = () => page.evaluate(() => [...document.querySelectorAll('.hero *')].filter((e) => !e.ownerSVGElement && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [`${e.tagName.toLowerCase()}.${e.className}`, r.left, r.top + scrollY, r.width, r.height]; }));
+    const start = await read();
+    for (const h of [to, from]) {
+      await page.setViewportSize({ width: 390, height: h });
+      await frames(page, 3);
+      const now = await read();
+      const moved = now.filter((n, i) => n.slice(1).some((v, k) => Math.abs(v - start[i][k + 1]) > 0.5)).map((n) => n[0]);
+      check(`${engine.name()} 390x${from} to ${h} HB-302: a phone app's bars sliding in or out move nothing in the hero`, moved.length === 0, `${moved.length} moved: ${moved.slice(0, 5)}`);
+    }
+    await context.close();
+  }
+  await shell.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  const dark = await page.evaluate(() => [...document.querySelectorAll('html, a, button, summary, input, .toy, .stick')].filter((e) => getComputedStyle(e).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').length);
+  check('390x844 HB-303: a tap draws no dark box on any link, button or toy', dark === 0, `${dark} still do`);
+  await context.close();
+}
+
+const HARBOR = '.hero .gif:not(.drift)[data-video*=harbor]';
+const tablet = async () => {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(base);
   await settled(page);
-  const harbor = page.locator('.hero .gif:not(.drift)[data-video*=harbor]');
+  return [context, page];
+};
+const nudged = (page) => page.locator(HARBOR).evaluate((e) => [e.style.getPropertyValue('--dx'), e.style.getPropertyValue('--dy')].join());
+
+for (const [to, keeps] of [[600, false], [1028, true]]) {
+  const [context, page] = await tablet();
+  const harbor = page.locator(HARBOR);
   const start = await harbor.boundingBox();
-  const spot = await freeSpot(page, '.hero .gif:not(.drift)[data-video*=harbor]', true);
+  const spot = await freeSpot(page, HARBOR, true);
   await drag(page, [start.x + start.width / 2, start.y + start.height / 2], [spot[0] + start.width / 2, spot[1] + start.height / 2], true);
   const dropped = await harbor.boundingBox();
-  check(`360x800 gif stickers: harbor is dropped on a free spot in the top row`, Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
-  await page.setViewportSize({ width: 360, height: to });
+  check('1366x1024 gif stickers: harbor is dropped on a free spot in the top row', Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
+  const was = await nudged(page);
+  await page.setViewportSize({ width: 1366, height: to });
   await frames(page, 3);
-  const now = await harbor.boundingBox();
   const after = await overlaps(page);
-  if (keeps) check(`360x${to} gif stickers: a height-only resize that leaves the dragged spot free keeps it`, Math.abs(now.x - dropped.x) <= 1 && Math.abs(now.y - dropped.y) <= 1 && after.found.length === 0, `${[dropped.x, dropped.y]} then ${[now.x, now.y]} ${after.found.join(', ')}`);
-  else check(`360x${to} gif stickers: a resize that leaves the dragged spot outside the hero or on something clears it`, after.found.length === 0, after.found.join(', '));
+  check(`1366x${to} gif stickers: after a height-only resize the dragged sticker sits on nothing and stays inside the hero`, after.found.length === 0, after.found.join(', '));
+  if (keeps) check(`1366x${to} gif stickers: a small resize that leaves the dragged spot free keeps it`, await nudged(page) === was, `${was} then ${await nudged(page)}`);
   await context.close();
 }
 
 {
-  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-  await page.goto(base);
-  await settled(page);
-  const hero = await page.locator('.hero').boundingBox();
-  for (const [name, left, top] of [['harbor', 165, 6], ['babyseal', 112, 3]]) {
-    const sticker = page.locator(`.hero .gif:not(.drift)[data-video*=${name}]`);
-    const at = await sticker.boundingBox();
-    await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [hero.x + left + at.width / 2, hero.y + top + at.height / 2], true);
+  const [context, page] = await tablet();
+  for (const name of ['harbor', 'babyseal']) {
+    const one = `.hero .gif:not(.drift)[data-video*=${name}]`;
+    const at = await page.locator(one).boundingBox();
+    const spot = await freeSpot(page, one, true);
+    await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [spot[0] + at.width / 2, spot[1] + at.height / 2], true);
   }
-  check('360x800 gif stickers: harbor and the baby seal dragged side by side both fit', (await overlaps(page)).found.length === 0, (await overlaps(page)).found.join(', '));
-  await page.setViewportSize({ width: 360, height: 740 });
+  check('1366x1024 gif stickers: harbor and the baby seal dragged to free spots both fit', (await overlaps(page)).found.length === 0, (await overlaps(page)).found.join(', '));
+  await page.setViewportSize({ width: 1366, height: 600 });
   await frames(page, 3);
   const after = await overlaps(page);
-  check('360x740 gif stickers: a resize that clears one dragged sticker rechecks the rest, nothing overlaps and all sit inside the hero', after.found.length === 0, after.found.join(', '));
+  check('1366x600 gif stickers: a resize that clears one dragged sticker rechecks the rest, nothing overlaps and all sit inside the hero', after.found.length === 0, after.found.join(', '));
   await context.close();
 }
 
@@ -1268,7 +1278,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
     await page.goto(base);
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     await settled(page);
-    const tag = `${w}x${h} the glass`;
+    const tag = `${w}x${h} the film`;
     const stops = [];
     for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) + h / 2; y += h / 2) {
       await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
@@ -1282,43 +1292,31 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
       const shot = async () => decodePng(await page.screenshot());
       const [x0, y0, x1, y1] = [w * 0.25, h * 0.25, w * 0.75, h * 0.75].map(Math.round);
       const withGlass = average(await shot(), [x0, y0, x1, y1]);
-      await page.addStyleTag({ content: '.crt{display:none!important}' });
+      await page.addStyleTag({ content: '.film{display:none!important}' });
       const without = average(await shot(), [x0, y0, x1, y1]);
       middle = Math.abs(withGlass - without) / without;
       await page.evaluate(() => document.head.lastChild.remove());
     }
-    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.crt){visibility:hidden!important}` });
+    const onlyGlass = (back) => page.addStyleTag({ content: `html,body{background:${back}!important}body>*:not(.film){visibility:hidden!important}` });
     await onlyGlass('#808080');
     const glass = decodePng(await page.screenshot());
     if (middle !== null) {
-      check(`${tag} leaves the middle of the screen within 2 percent of how bright it is without the glass`, middle <= 0.02, `${(middle * 100).toFixed(1)}%`);
+      check(`${tag} leaves the middle of the screen within 12 percent of how bright it is without it`, middle <= 0.12, `${(middle * 100).toFixed(1)}%`);
+      const strip = (x0, y0, x1, y1) => average(glass, [x0, y0, x1, y1].map(Math.round));
       const sides = { top: (a, n) => [a, n], bottom: (a, n) => [a, h - 1 - n], left: (a, n) => [n, a], right: (a, n) => [w - 1 - n, a] };
       for (const [side, from] of Object.entries(sides)) {
         const long = side === 'top' || side === 'bottom' ? w : h;
-        const [far, between, mid] = [0.15, 0.3, 0.5].map((at) => depth(glass, Math.round(long * at), from));
-        check(`${tag} bows at the ${side} edge: the sliver outside the glass gets steadily thinner from 15 to 30 to 50 percent along it, by half a percent of the width or more (a phone by 2 percent)`, far > between && between > mid && far - mid >= w * (w < 600 ? 0.02 : 0.005), `${far}px, ${between}px, ${mid}px`);
+        const slivers = [0.02, 0.15, 0.3, 0.5, 0.7, 0.85, 0.98].map((at) => depth(glass, Math.round(long * at), from));
+        check(`${tag} is flat at the ${side} edge: no dark rim anywhere along it`, slivers.every((n) => n === 0), slivers.join());
       }
-      const rows = Array.from({ length: 12 }, (_, i) => bright(glass, Math.round(w / 2), Math.round(h / 2) + i));
-      for (const [side, from] of Object.entries(sides)) {
-        const long = side === 'top' || side === 'bottom' ? w : h;
-        const [x, y] = from(Math.round(long / 2), 1);
-        check(`${tag} has no frame at the ${side} edge: the sliver in the middle is at most 1.5 percent of the width, and never lighter than the screen`, depth(glass, Math.round(long / 2), from) <= w * 0.015 && bright(glass, x, y) < 150, `${depth(glass, Math.round(long / 2), from)}px, edge pixel ${Math.round(bright(glass, x, y))}`);
-      }
-      check(`${tag} has a near-black sliver in the corners, like the edge of a monitor: brightness 32 or less at the very corner`, bright(glass, 2, 2) <= 32 && bright(glass, w - 3, h - 3) <= 32, `${Math.round(bright(glass, 2, 2))} and ${Math.round(bright(glass, w - 3, h - 3))}`);
-      const column = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => bright(glass, x, y0 + i));
-      const peak = (x, y, reach) => { const near = column(x, y - reach, y + reach + 1); return y - reach + near.indexOf(Math.min(...near)); };
-      let line = column(Math.round(w / 2), 60, 90);
-      line = 60 + line.indexOf(Math.min(...line));
-      const centre = line;
-      for (let x = Math.round(w / 2); x > w * 0.1; x -= 4) line = peak(x, line, 1);
-      check(`${tag} bends its scanlines: a line near the top sits at least 2px lower at 10 percent across than at the middle`, line - centre >= 2, `middle ${centre}, at 10 percent ${line}`);
-      check(`${tag} shows scanlines: rows in the middle differ by 4 levels or more`, Math.max(...rows) - Math.min(...rows) >= 4, rows.map(Math.round).join());
-      const edgeDark = average(glass, [Math.round(w * 0.4), Math.round(h * 0.93), Math.round(w * 0.6), Math.round(h * 0.97)]);
-      const midLight = average(glass, [Math.round(w * 0.4), Math.round(h * 0.45), Math.round(w * 0.6), Math.round(h * 0.55)]);
-      check(`${tag} has a soft dark vignette: just above the bottom edge the glass is at least 6 levels darker than in the middle`, midLight - edgeDark >= 6, `edge ${edgeDark.toFixed(1)}, middle ${midLight.toFixed(1)}`);
+      const mid = strip(w * 0.4, h * 0.45, w * 0.6, h * 0.55);
+      const corners = [[0, 0], [w - 24, 0], [0, h - 24], [w - 24, h - 24]].map(([x, y]) => strip(x, y, x + 24, y + 24));
+      check(`${tag} only shades the corners softly: darker than the middle, by a third at most`, corners.every((c) => c < mid && c > mid * 0.66), `middle ${mid.toFixed(1)}, corners ${corners.map((c) => c.toFixed(1))}`);
+      const rows = Array.from({ length: 24 }, (_, i) => strip(w * 0.2, h / 2 + i, w * 0.8, h / 2 + i + 1));
+      check(`${tag} has no scanlines: whole rows in the middle stay within 4 levels of each other`, Math.max(...rows) - Math.min(...rows) < 4, rows.map((r) => r.toFixed(1)).join());
     }
     const covered = stops.filter(([, x0, y0, x1, y1]) => { for (let y = Math.floor(y0); y < y1; y += 3) for (let x = Math.floor(x0); x < x1; x += 3) if (solid(glass, x, y)) return true; return false; }).map((r) => r[0]);
-    check(`${tag} frame never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
+    check(`${tag} never covers a link, button or field (${stops.length} looked at while scrolling)`, covered.length === 0, [...new Set(covered)].join());
     await context.close();
   }
 }
@@ -1473,29 +1471,31 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
 }
 
 {
-  const context = await browser.newContext({ viewport: { width: 320, height: 720 }, hasTouch: true, reducedMotion: 'no-preference' });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-  await page.goto(base);
-  await settled(page);
-  const harbor = page.locator('.hero .gif:not(.drift)[data-video*=harbor]');
+  const [context, page] = await tablet();
+  const harbor = page.locator(HARBOR);
   const at = await harbor.boundingBox();
-  await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [at.x + at.width / 2 + 3, at.y + at.height / 2], true);
+  const spot = await freeSpot(page, HARBOR, true);
+  await drag(page, [at.x + at.width / 2, at.y + at.height / 2], [spot[0] + at.width / 2, spot[1] + at.height / 2], true);
+  const seal = page.locator('.hero .gif:not(.drift)[data-video*=babyseal]');
+  const own = await seal.boundingBox();
+  const next = await harbor.boundingBox();
+  const side = next.x > own.width + 20 ? next.x - own.width - 1 : next.x + next.width + 1;
+  await drag(page, [own.x + own.width / 2, own.y + own.height / 2], [side + own.width / 2, next.y + own.height / 2], true);
+  const beside = await seal.boundingBox();
+  check('1366x1024 gif stickers: the baby seal lands 1px beside harbor', Math.abs(beside.x - side) <= 1.5, `wanted ${side} got ${beside.x}`);
+  const push = side < next.x ? 3 : -3;
+  await drag(page, [beside.x + beside.width / 2, beside.y + beside.height / 2], [beside.x + beside.width / 2 + push, beside.y + beside.height / 2], true);
   await frames(page, 3);
   const after = await overlaps(page);
-  check('320x720 gif stickers: a 3px nudge into the next sticker does not leave them overlapping', after.found.length === 0, after.found.join(', '));
+  check('1366x1024 gif stickers: a 3px nudge into the next sticker does not leave them overlapping', after.found.length === 0, after.found.join(', '));
   await context.close();
 }
 
 {
-  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, reducedMotion: 'no-preference' });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-  await page.goto(base);
-  await settled(page);
-  const harbor = page.locator('.hero .gif:not(.drift)[data-video*=harbor]');
+  const [context, page] = await tablet();
+  const harbor = page.locator(HARBOR);
   const start = await harbor.boundingBox();
-  const spot = await freeSpot(page, '.hero .gif:not(.drift)[data-video*=harbor]', true);
+  const spot = await freeSpot(page, HARBOR, true);
   const cdp = await context.newCDPSession(page);
   const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
   const from = [start.x + start.width / 2, start.y + start.height / 2];
@@ -1511,8 +1511,8 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   await touch('touchEnd', [[1, ...to]]);
   await frames(page, 3);
   const dropped = await harbor.boundingBox();
-  check('360x800 gif stickers: a second finger tapping the sticker mid drag does not stop the first finger', Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
-  check('360x800 gif stickers: a second finger tapping the sticker mid drag leaves it playing', await harbor.evaluate((e) => !e.querySelector('video').paused));
+  check('1366x1024 gif stickers: a second finger tapping the sticker mid drag does not stop the first finger', Math.abs(dropped.x - spot[0]) <= 2 && Math.abs(dropped.y - spot[1]) <= 2, `wanted ${spot.slice(0, 2)} got ${[dropped.x, dropped.y]}`);
+  check('1366x1024 gif stickers: a second finger tapping the sticker mid drag leaves it playing', await harbor.evaluate((e) => !e.querySelector('video').paused));
   await context.close();
 }
 
@@ -1533,8 +1533,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     return out;
   });
   check(`${tag} never put a 3D tilt on a window, card, button or sticker`, flat.length === 0, flat.join());
-  const decor = await page.evaluate(() => { const c = document.querySelector('.crt'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
-  check(`${tag} glass stays out of taps and out of screen readers, with no text`, JSON.stringify(decor) === JSON.stringify(['none', 'true', true]), JSON.stringify(decor));
+  const decor = await page.evaluate(() => { const c = document.querySelector('.film'); return [getComputedStyle(c).pointerEvents, c.getAttribute('aria-hidden'), c.textContent.trim() === '']; });
+  check(`${tag} film grain stays out of taps and out of screen readers, with no text`, JSON.stringify(decor) === JSON.stringify(['none', 'true', true]), JSON.stringify(decor));
   await context.close();
 }
 
@@ -1599,7 +1599,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await centre(page, '.tile-cheer');
   await settled(page);
   const seen = await page.evaluate(() => { const el = document.querySelector('.tile-cheer'); const style = getComputedStyle(el, '::after'); return { wipes: window.wipes.filter((c) => c.includes('tile-cheer')).length, name: style.animationName, timing: style.animationTimingFunction, opacity: getComputedStyle(el).opacity }; });
-  check(`${w} a section waits unseen, then wipes in once in steps, and scrolling away and back never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(6/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
+  check(`${w} a section waits unseen, then zooms open once in steps, and scrolling away and back never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(1/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
   await centre(page, '.foot');
   await click(page, '.join-now');
   await page.waitForFunction(() => document.activeElement.id === 'email');
@@ -1624,7 +1624,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.waitForFunction(() => !document.querySelector('.speaker').hidden);
   await click(page, '.speaker');
   await click(page, '.speaker');
-  await page.waitForFunction(() => { const v = document.querySelector('.gif video'); return v && !v.paused && v.currentTime > 0.2; }, null, { timeout: 15000 });
+  if (w >= 1280) await page.waitForFunction(() => { const v = document.querySelector('.gif video'); return v && !v.paused && v.currentTime > 0.2; }, null, { timeout: 15000 });
   await click(page, '.belfy-px');
   await settled(page);
   const seen = await page.evaluate(() => window.violations);
