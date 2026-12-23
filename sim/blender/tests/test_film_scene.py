@@ -92,14 +92,15 @@ def test_a_hanging_piece_is_drawn_as_high_as_it_hangs(tmp_path):
 
 
 def apartment():
-    """A tiny made up apartment in the words film_trip.py --plan saves, only for tests: two rooms with a door between them, a window, a hanging cabinet and a lamp on a nightstand."""
+    """A tiny made up apartment in the words film_trip.py --plan saves, only for tests: two rooms with a door between them, a window, a hanging cabinet, a lamp on a nightstand and two pictures, one on a wall that is cut low."""
     flat = handmade(SMALL)
     piece = {"model": "", "wall": "N", "lift": 0.0, "room": 0}
     house = {"ceiling": 2.6, "size": [4.6, 6.4], "windows": [{"sill": 0.5, "top": 2.4, "rects": [[1.0, 6.0, 2.0, 6.2]]}],
              "rooms": [{"type": "BEDROOM", "rects": [[0.2, 3.2, 4.4, 6.0]]}, {"type": "LIVING_ROOM", "rects": [[0.2, 0.2, 4.4, 3.0]]}], "doors": [{"height": 2.0, "rects": [[2.0, 3.0, 2.9, 3.2]]}],
              "walls": [[0, 0, 4.6, 0.2, 2.6], [0, 0.2, 0.2, 6.2, 2.6], [4.4, 0.2, 4.6, 6.2, 2.6], [0.2, 3.0, 2.0, 3.2, 2.6], [2.9, 3.0, 4.4, 3.2, 2.6], [0.2, 6.0, 1.0, 6.2, 2.6], [2.0, 6.0, 4.4, 6.2, 2.6]],
              "furniture": [{**piece, "type": "nightstand", "rect": [3.9, 5.5, 4.4, 6.0], "height": 0.55}, {**piece, "type": "wardrobe", "rect": [2.4, 5.6, 3.2, 6.0], "height": 0.76, "lift": 1.1},
-                           {**piece, "type": "sofa", "model": "res://models/cc0/sofa_02.glb", "rect": [0.2, 0.7, 1.05, 2.5], "height": 0.709, "wall": "W"}],
+                           {**piece, "type": "sofa", "model": "res://models/cc0/sofa_02.glb", "rect": [0.2, 0.7, 1.05, 2.5], "height": 0.709, "wall": "W"},
+                           *({**piece, "type": "art", "model": "res://models/cc0/hanging_picture_frame_02.glb", "rect": r, "height": 0.5, "lift": 1.6, "wall": w} for w, r in (("S", [0.6, 3.2, 1.4, 3.25]), ("N", [3.3, 5.95, 4.1, 6.0])))],
              "decor": [{"type": "lamp", "model": "res://models/cc0/desk_lamp_arm_01.glb", "on": 0, "wall": "N", "height": 0.893}], "people": []}
     boxes = [[0, 0, 4.6, 0.2], [0, 0.2, 0.2, 6.4], [4.4, 0.2, 4.6, 6.4], [0.2, 3.0, 2.0, 3.2], [2.9, 3.0, 4.4, 3.2], [0.2, 6.0, 4.4, 6.4], [3.9, 5.5, 4.4, 6.0], [2.4, 5.6, 3.2, 6.0]]
     return {"seed": 1, "level": 0, "landed": True, "room": house["size"], "boxes": boxes, "nest": [3.0, 1.0], "real": house, "radius": SMALL,
@@ -122,6 +123,9 @@ def test_the_check_catches_a_box_she_felt_that_is_not_drawn_true(flat_film):
     trip = apartment()
     trip["real"]["windows"][0]["sill"] = 0.4
     assert "the window at [1.0, 6.0, 2.0, 6.2] is walled up" in mistakes(flat_film, trip)
+    trip = apartment()
+    trip["real"]["decor"][0]["height"] = 0.654
+    assert mistakes(flat_film, trip) == ["Decor0_lamp goes from 0.55 to 1.44 m, in the trip it goes from 0.55 to 1.20 m"]
 
 
 def test_a_speed_up_is_written_on_the_picture_and_still_shows_the_saved_steps(tmp_path):

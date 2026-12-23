@@ -111,6 +111,11 @@ def sim_mistakes(objects, trip):
     return wrong
 
 
+def hangs(box, walls):
+    (x, y), near = middle([*box[:2], *box[3:5]]), min(box[3] - box[0], box[4] - box[1]) / 2 + CM
+    return any(b[5] > box[2] and b[0] - near <= x <= b[3] + near and b[1] - near <= y <= b[4] + near for b in walls)
+
+
 def house_mistakes(objects, trip):
     if "real" in trip and "shell" not in trip:
         return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip))
@@ -125,14 +130,17 @@ def house_mistakes(objects, trip):
         got = objects.get(f"Decor{i}_{d['type']}")
         if got and "on" in d:
             top = span(trip["furniture"][d["on"]])[1]
-            if "real" in trip and abs(got["box"][2] - top) > CM:
-                wrong.append(f"Decor{i}_{d['type']} does not stand on Piece{d['on']}")
+            if "real" in trip and off([got["box"][2], got["box"][5]], [top, top + d["height"]]) > CM:
+                wrong.append(f"Decor{i}_{d['type']} goes from {got['box'][2]:.2f} to {got['box'][5]:.2f} m, in the trip it goes from {top:.2f} to {top + d['height']:.2f} m")
             x0, y0, x1, y1 = host = trip["furniture"][d["on"]]["rect"]
             gx0, gy0, _, gx1, gy1, _ = got["box"]
             if off(got["at"][:2], middle(host)) > CM or min(gx0 - x0, gy0 - y0, x1 - gx1, y1 - gy1) < -CM:
                 wrong.append(f"Decor{i}_{d['type']} is not on Piece{d['on']}")
         elif got and "at" in d and off(got["at"], [*d["at"], POSTER]) > CM:
             wrong.append(f"Decor{i}_{d['type']} is not where the trip hangs it")
+    walls = [o["box"] for n, o in objects.items() if n.startswith("Wall")]
+    wrong += [f"{n} is {'shown with no wall behind it' if o['shown'] else 'hidden on a wall you can see'}" for n, o in objects.items()
+              if n.endswith(("_art", "_poster")) and o["shown"] != hangs(o["box"], walls)]
     if "Nest" in objects and off(objects["Nest"]["at"][:2], trip["nest"]) > CM:
         wrong.append("Nest is not where the trip has it")
     solid = [(n, o["box"]) for n, o in objects.items() if n.startswith(("Wall", "Piece")) and o["box"][2] < UNDER]
