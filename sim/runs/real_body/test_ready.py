@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import sys
 
 import numpy as np
@@ -143,9 +144,11 @@ def test_a_typo_in_body_json_is_said_in_words_not_a_crash(tmp_path, capsys):
 
 
 def test_the_clay_and_the_nose_match_balance_py(body_file, capsys):
-    out = run(capsys, "--body", body_file())[1]
-    assert "nose 11.4 deg down" in out and "nose 14.6 deg down" in out
-    assert "25.4 g" in out and "1.8 cm back" in out and "19.3 g" in out and "3.4 cm back" in out
+    path = body_file()
+    said = " ".join(run(capsys, "--body", path)[1].split())
+    facts = re.findall(r"no clay: (.+)|([\d.]+ g) clay|with that clay (.+) of her", ready.balance.report(path))
+    facts = ["".join(fact) for fact in facts]
+    assert len(facts) == 6 and [fact for fact in facts if fact not in said] == []
 
 
 def test_parts_day_says_where_every_number_goes():

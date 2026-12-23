@@ -48,7 +48,8 @@ def test_each_reading_is_the_distance_from_her_skin_at_that_step(flown):
     aims, reach = np.radians([0.0, BODY["sensor2_left_deg"]]), MAX_M + BODY_R
     true = np.array([[lidar(np.array([x, y]), h + aim, np.array(flown["room"]), np.array(flown["boxes"]), 1, reach)[0] * reach - BODY_R for aim in aims]
                      for x, y, h in flown["path"]])
-    reads = np.array(flown["reads"])
+    fitted = [BODY["front_present"], BODY["left_present"]]
+    reads, true = np.array(flown["reads"])[:, fitted], true[:, fitted]
     seen = reads <= flown["sees_m"]
     assert 0.5 < seen.mean() and (np.abs(reads - true)[seen] > 6 * BODY["sensor_noise_m"]).mean() < 0.002
 
