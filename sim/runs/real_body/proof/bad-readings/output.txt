@@ -58,6 +58,6 @@ fixed, bad rate 0.01 minus no bad readings, 40 houses:
   floor m2 +0.08 (+-0.16)
 
 $ python count_zeros.py --ip 127.0.0.1:8097 --minutes 1   (pretend Pico, 1% bad readings, front sensor only)
-front: 283 looks, 1 zeros (0.35%)
+front: 571 looks, 10 zeros (1.75%)
 left: not answering, so not counted
-lost messages: 5
+lost messages: 12
