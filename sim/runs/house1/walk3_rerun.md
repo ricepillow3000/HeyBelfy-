@@ -51,13 +51,16 @@ WALKERS=4 LEVELS=9 TRIPS=walk3_trips/L9 python split.py BRAIN > walk3_valid_L9.t
 WALKERS=4 LEVELS=10 TRIPS=walk3_trips/L10 python split.py BRAIN > walk3_valid_L10.txt
 ```
 
+The level 10 run was stopped at the deadline after 31 of 200 houses, so it has no score. Its printout is `walk3_valid_L10_stopped_early.txt`.
+
 Only the filmed trip files are kept in git. Every other trip file comes back by rerunning the line above.
 
 ## Pictures
 
 ```
 godot --headless --path sim/godot --import
-python film_people.py walk3_valid_L10.txt walk3_trips/L10/L10_seedNNNN.json walk3_pictures
+python film_people.py walk3_valid_L9.txt walk3_trips/L9/L9_seed2000.json walk3_pictures
+python film_people.py walk3_valid_L9.txt walk3_trips/L9/L9_seed2143.json walk3_pictures
 ```
 
 ## Not proven
