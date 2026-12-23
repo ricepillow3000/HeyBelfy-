@@ -163,6 +163,14 @@ def test_a_touch_faster_than_gentle_is_never_left_out():
     assert seen > 100
 
 
+def test_a_slow_touch_that_turns_into_a_fast_slide_is_told_when_it_is_fast():
+    for day in DAYS:
+        nudge = next(e["step"] for e in day["events"] if e["what"] == "nudge")
+        day = {**day, "touches": [{"step": nudge, "person": 1, "speed": 0.04, "hard": False, "fastest": 0.3, "fastest_step": nudge + 9}]}
+        words = film_day.plan(day)["words"]
+        assert any("person 2 touched at 30 cm a second, faster than gentle" in w["text"] and w["from"] == nudge + 9 for w in words)
+
+
 def test_the_dock_words_only_say_she_is_back():
     assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back at her dock. Battery 18%."
 

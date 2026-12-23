@@ -49,7 +49,7 @@ def tell(e):
 def felt(t):
     if t["hard"]:
         return f"She bumped person {t['person'] + 1} too hard."
-    return f"She and person {t['person'] + 1} touched at {100 * t['speed']:.0f} cm a second, faster than gentle."
+    return f"She and person {t['person'] + 1} touched at {100 * t.get('fastest', t['speed']):.0f} cm a second, faster than gentle."
 
 
 def moments(day):
@@ -91,8 +91,8 @@ def plan(day):
     for e in day["events"]:
         told.setdefault(e["step"], []).append((tell(e), e["data"].get("eyes", {}).get("picture")))
     for t in day["touches"]:
-        if t["hard"] or t["speed"] > GENTLE_SPEED:
-            told.setdefault(t["step"], []).append((felt(t), None))
+        if t["hard"] or t.get("fastest", t["speed"]) > GENTLE_SPEED:
+            told.setdefault(t["step"] if t["hard"] else t.get("fastest_step", t["step"]), []).append((felt(t), None))
     read = round(READ / dt)
     while True:
         shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
