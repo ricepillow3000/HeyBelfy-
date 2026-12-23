@@ -96,10 +96,16 @@ for (const part of [start, menu]) {
     if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu')) open(false);
   });
 }
+const founder = document.querySelector('.win-founder');
+const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
 const jump = (e, link) => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  const target = document.querySelector(link.hash);
+  let target = document.querySelector(link.hash);
+  if (desk.matches && (target.contains(founder) || founder.contains(target))) {
+    founder.classList.add('open');
+    target = founder;
+  }
   const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3')) ?? target;
   if (!spot.matches('input')) spot.tabIndex = -1;
   spot.focus({ preventScroll: true });
@@ -192,6 +198,11 @@ addEventListener('click', (e) => {
   if (px) pulse(px, 'squish', 'squish');
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
+  const shut = e.target.closest('.bar-btn');
+  if (shut) {
+    founder.classList.remove('open');
+    document.querySelector(`.task[href="#${shut.parentElement.id}"]`).focus();
+  }
 });
 document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
@@ -205,7 +216,7 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
 });
 const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
 const raise = (win) => windows.forEach((w) => w.classList.toggle('inactive', w !== win));
-raise(document.querySelector('.win-founder'));
+raise(founder);
 for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   const win = e.target.closest('.tile, .window');
   if (windows.includes(win)) raise(win);

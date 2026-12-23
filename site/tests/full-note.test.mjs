@@ -30,7 +30,7 @@ test('nothing in the css clips, folds or hides the note: no line clamp, no max h
   for (const r of rulesIn()) {
     if (!r.sels.some((s) => /(^|\s)(\.win-founder|\.letter|\.letter p|\.note)(?![\w-])/.test(s) && !/::|\.note-/.test(s))) continue;
     for (const bad of ['-webkit-line-clamp', 'line-clamp', 'max-height', 'height']) assert.equal(r.decls[bad], undefined, `${r.sels} sets ${bad}`);
-    assert.notEqual(r.decls.display, 'none', `${r.sels} hides itself`);
+    assert.ok(r.decls.display !== 'none' || r.sels.join() === '.win-founder:not(.open)', `${r.sels} hides itself. Only a closed notes window on a laptop waits in the taskbar, and it opens whole`);
     assert.ok(!/hidden|clip/.test(r.decls.overflow ?? ''), `${r.sels} clips`);
   }
   assert.doesNotMatch(css, /\.letter[^{]*\{[^}]*(visibility:hidden|opacity:0)/);
