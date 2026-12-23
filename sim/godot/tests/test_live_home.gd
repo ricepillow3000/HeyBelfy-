@@ -29,6 +29,7 @@ func _run() -> void:
 		await process_frame
 		_pieces(live, trip)
 		_solid(live, trip)
+		_windows(live, trip)
 		_flight(live, trip)
 		_words(live, trip)
 		_light(live)
@@ -60,6 +61,18 @@ func _solid(live: Node3D, trip: Dictionary) -> void:
 	check(drawn.size() > 0 and extra.is_empty(), "nothing at her height is drawn that she could not bump (%d of %d drawn parts, first %s)" % [extra.size(), drawn.size(), extra.slice(0, 3)])
 	var bare: Array = trip.boxes.filter(func(r): return _inside(trip, r) and not drawn.any(func(b): return b.position.x < r[2] and b.end.x > r[0] and -b.end.z < r[3] and -b.position.z > r[1]))
 	check(bare.is_empty(), "every solid box she could bump is drawn (%d of %d bare, first %s)" % [bare.size(), trip.boxes.size(), bare.slice(0, 3)])
+
+
+func _windows(live: Node3D, trip: Dictionary) -> void:
+	var walls: Array = live.house.find_children("Wall*", "MeshInstance3D", false, false).map(_box)
+	var shut := 0
+	for w in trip.real.windows:
+		for r in w.rects:
+			var flat: bool = r[2] - r[0] >= r[3] - r[1]
+			var mid := Vector3((r[0] + r[2]) / 2, (w.sill + w.top) / 2, -(r[1] + r[3]) / 2)
+			var out := Vector3(0, 0, 0.5) if flat else Vector3(0.5, 0, 0)
+			shut += int(walls.any(func(b): return b.intersects_segment(mid - out, mid + out) != null))
+	check(shut == 0, "daylight gets through every window (%d walled up)" % shut)
 
 
 func _inside(trip: Dictionary, r: Array) -> bool:

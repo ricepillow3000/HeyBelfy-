@@ -8,6 +8,7 @@ const BACK := 2.0
 const NEAR := 0.7
 const WALK := 2.0
 const SETTLE := 90
+const SHARP := 1200.0
 
 var trip := {}
 var house: Node3D
@@ -30,7 +31,10 @@ var times := PackedFloat64Array()
 func _ready() -> void:
 	get_window().hdr_output_requested = false
 	get_viewport().use_hdr_2d = false
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	get_viewport().msaa_3d = Viewport.MSAA_2X
+	get_viewport().use_taa = true
+	get_viewport().size_changed.connect(_keep_fast)
+	_keep_fast()
 	var file := "res://fixtures/live_trip.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--trip="):
@@ -71,6 +75,12 @@ func _ready() -> void:
 	_aim(1.0)
 	if not shots.is_empty():
 		_shoot()
+
+
+func _keep_fast() -> void:
+	var tall := get_viewport().get_visible_rect().size.y
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if tall > SHARP else Viewport.SCALING_3D_MODE_BILINEAR
+	get_viewport().scaling_3d_scale = minf(1.0, SHARP / tall)
 
 
 func _write_words() -> void:
@@ -186,6 +196,6 @@ func _report() -> void:
 	var sorted := Array(times.slice(30))
 	sorted.sort()
 	var total: float = sorted.reduce(func(a, b): return a + b, 0.0)
-	print("measured %d frames in %.1f s at %s on %s, %s: %.0f frames a second, slowest 1 in 100 at %.0f" % [
-		sorted.size(), total, get_viewport().get_visible_rect().size, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), sorted.size() / total, 1.0 / sorted[int(sorted.size() * 0.99)]])
+	print("measured %d frames in %.1f s at %s on %s, %s: %.0f frames a second, slowest 1 in 100 at %.0f, HDR output %s" % [
+		sorted.size(), total, get_viewport().get_visible_rect().size, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), sorted.size() / total, 1.0 / sorted[int(sorted.size() * 0.99)], "on" if DisplayServer.window_is_hdr_output_enabled() else "off"])
 	get_tree().quit()

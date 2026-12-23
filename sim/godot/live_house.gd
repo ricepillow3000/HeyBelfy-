@@ -2,6 +2,7 @@ extends "res://real_house.gd"
 
 const SUN_DAY := Color(1.0, 0.86, 0.68)
 const SKY_LIGHT := Color(0.86, 0.92, 1.0)
+const SLIVER := 0.06
 const LID := 0.3
 const FILL_MIN := 1.0
 const TV_GLOW := Color(0.6, 0.75, 1.0)
@@ -16,6 +17,8 @@ func _curtains(_k: int, _r: Array, _h: Dictionary) -> void:
 
 
 func build_real(h: Dictionary) -> void:
+	h = h.duplicate()
+	h.walls = h.walls.filter(func(w): return not h.windows.any(func(o): return o.rects.any(func(r): return _rect(r).grow(SLIVER).encloses(_rect(w)))))
 	super(h)
 	var white := _plain(Color(0.8, 0.79, 0.76))
 	var n := 0
@@ -58,9 +61,9 @@ func _daylight(h: Dictionary) -> void:
 			var flat: bool = r[2] - r[0] >= r[3] - r[1]
 			var wide := maxf(r[2] - r[0], r[3] - r[1])
 			var way := Vector2(0, signf(_mid(r).y - mid.y)) if flat else Vector2(signf(_mid(r).x - mid.x), 0)
-			from += way * wide * (w.top - w.sill)
-			if wide < 0.4:
+			if wide < 0.4 or _in_room(h, _mid(r) + way * 0.4):
 				continue
+			from += way * wide * (w.top - w.sill)
 			var sky := AreaLight3D.new()
 			sky.name = "Sky%d" % sky.get_instance_id()
 			sky.area_size = Vector2(wide, w.top - w.sill)
@@ -70,7 +73,7 @@ func _daylight(h: Dictionary) -> void:
 			sky.shadow_enabled = true
 			add_child(sky)
 			sky.look_at_from_position(_at(_mid(r) - way * 0.2, (w.sill + w.top) / 2), _at(_mid(r) - way, (w.sill + w.top) / 2))
-	var side := from.normalized().rotated(0.45)
+	var side := from.normalized().rotated(0.2)
 	get_node("Sun").basis = Basis.looking_at(Vector3(-side.x, -0.5, side.y))
 
 
@@ -90,21 +93,23 @@ func _fill(r: Array, ceiling: float) -> void:
 func _table_lamp(d: Dictionary, host: Dictionary) -> void:
 	super(d, host)
 	get_node("Lamp%d" % d.on).rotation.y += PI / 2
+	get_node("Lamp%d/LampLight%d" % [d.on, d.on]).light_energy = 0.6
 
 
 func _light() -> void:
 	super()
 	var sun: DirectionalLight3D = get_node("Sun")
 	sun.light_color = SUN_DAY
-	sun.light_energy = 3.0
+	sun.light_energy = 2.2
 	sun.light_angular_distance = 1.0
 	sun.directional_shadow_max_distance = 30.0
 	var env: Environment = get_node("Mood").environment
 	env.sky.sky_material.sky_top_color = Color(0.3, 0.48, 0.78)
 	env.sky.sky_material.sky_horizon_color = Color(0.86, 0.82, 0.76)
 	env.sky.sky_material.ground_horizon_color = Color(0.7, 0.68, 0.62)
+	env.sky.sky_material.ground_bottom_color = Color(0.45, 0.47, 0.4)
 	env.sky.sky_material.sky_energy_multiplier = 1.0
-	env.background_energy_multiplier = 1.0
+	env.background_energy_multiplier = 2.0
 	env.ambient_light_energy = 0.12
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
