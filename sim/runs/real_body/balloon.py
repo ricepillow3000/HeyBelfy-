@@ -12,7 +12,9 @@ Every number is worked three ways, slow end, middle and fast end, and the middle
       4/15 x 1.20 x Cd x radius^5 with Cd 1.2, 0.8 and 0.6, and has spin weight 0.007 kg m^2 at 36 inch, from skin
       (grows with size^4), parts near the edge (size^2), helium and dragged air (size^5). A balloon whose middle sits
       d from hers also swings around her middle: drag 0.5 x 1.20 x Cd x A x d^3 and weight moving mass x d^2
-  lift (parts-and-weight.md): 1.02 g a liter of helium, minus two flat foil circles at 40, 35 and 30 g a square meter, every balloon
+  lift (parts-and-weight.md): 1.02 g a liter of helium, minus two flat foil circles at 40, the fitted foil and 30 g a square
+      meter, every balloon. The fitted foil is the one that makes two 28 inch balloons lift what John and MJ measured on
+      Dec 22 (hardware/prototype-1/progress/2026-12-22-sensor-and-balloons: about 26 g and 26.3 g, MEASURED_LIFT)
 """
 import json
 import sys
@@ -28,7 +30,20 @@ CDA_36 = np.array([0.15, 0.09, 0.06])
 TORQUE_36 = np.array([0.0001, 0.0003, 0.00105])
 SPIN_CD = np.array([1.2, 0.8, 0.6])
 SPIN_WEIGHT_36 = ((0.001, 4), (0.003, 2), (0.001, 5), (0.002, 5))
-SKIN_G_M2 = np.array([40, 35, 30])
+MEASURED_LIFT = (28, 2, 52.3)
+
+
+def liters_and_foil(inches):
+    flat = inches * 0.0254 / 2
+    return 2.7458 * (flat / 1.3110) ** 3 * 1000, 2 * np.pi * flat ** 2
+
+
+def foil_fit(inches, count, grams):
+    liters, foil = liters_and_foil(inches)
+    return ((RHO - HELIUM) * liters - grams / count) / foil
+
+
+SKIN_G_M2 = np.array([40, foil_fit(*MEASURED_LIFT), 30])
 
 
 def two(x):

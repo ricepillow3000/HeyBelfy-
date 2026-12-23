@@ -378,6 +378,12 @@ def test_without_balloons_she_sits_still_even_in_a_draft(bench):
     assert (last["forward_mm"], last["angled_mm"]) == (first["forward_mm"], first["angled_mm"])
 
 
+def test_parts_heavier_than_her_lift_keep_her_on_the_floor(bench):
+    too_heavy = [CALM["lift_g"] + 1] * 2
+    flew = [moved(bench(mess={**CALM, "part_battery_g": grams}, place=((2.0, 2.0), 0.0))) for grams in ([8.2, 8.2], too_heavy)]
+    assert flew == [True, False]
+
+
 def test_a_low_battery_grounds_her_like_the_firmware(bench):
     b = bench(mess={**CALM, "battery_v": 3.3})
     b.held = "forward"
