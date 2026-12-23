@@ -13,6 +13,7 @@ MARGIN = 1.0
 HIT = int(os.environ.get("MAP_HIT", "3"))
 CAP = int(os.environ.get("MAP_CAP", "6"))
 DETOUR = 2.0
+LOOKS = int(os.environ.get("MAP_LOOKS", "10"))
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
@@ -80,6 +81,7 @@ class FeelerMap:
         self.n = (int(round(2 * HALF / CELL)),) * 2
         self.grid = np.zeros(self.n, np.int8)
         self.score = np.zeros(self.n, np.int8)
+        self.looks = np.zeros(self.n, np.int16)
         self.stop, self.age = None, 99
         self.last = None, None
         self.people_now = np.zeros(0, int), np.zeros(0, int)
@@ -98,6 +100,7 @@ class FeelerMap:
         add_high = np.where(high > 0, self._index(hi + 2 * MARGIN) - np.array(self.n) + 1, 0).clip(0)
         self.grid = np.pad(self.grid, list(zip(add_low, add_high)))
         self.score = np.pad(self.score, list(zip(add_low, add_high)))
+        self.looks = np.pad(self.looks, list(zip(add_low, add_high)))
         self.origin = self.origin - add_low * CELL
         self.n = self.grid.shape
 
@@ -189,7 +192,9 @@ class FeelerMap:
             src = (self.grid == OPEN) & near_unknown & (self._unknown_share(unknown) >= BIG)
             ci, cj = self.cell(pos)
             ii, jj = np.ogrid[:self.n[0], :self.n[1]]
-            src &= (ii - ci) ** 2 + (jj - cj) ** 2 > NEAR ** 2
+            close = (ii - ci) ** 2 + (jj - cj) ** 2 <= NEAR ** 2
+            self.looks += src & close
+            src &= ~close & (self.looks < LOOKS)
             goal = None
         d = self._field(src, ok)
         here = self.cell(pos)
@@ -199,6 +204,7 @@ class FeelerMap:
             if far[here] <= d[here] + DETOUR:
                 ok, d = around, far
         if not np.isfinite(d[here]):
+            self.looks[:] = 0
             self.stop = goal if goal is not None else np.asarray(pos, float)
             return self.stop
         path = [here]
