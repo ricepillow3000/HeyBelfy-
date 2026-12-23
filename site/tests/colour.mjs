@@ -1,6 +1,7 @@
 import { declared } from './css.mjs';
 
-export const logo = { '120c9e': 'indigo', '23207a': 'deep', '6086f2': 'sea', '4956d7': 'edge', '87a0ff': 'peri', cfe2fa: 'icy', ff9db8: 'pink', '141c33': 'ink', ffffff: 'white' };
+export const logo = { '120c9e': 'indigo', '23207a': 'deep', '6086f2': 'sea', '4956d7': 'edge', '87a0ff': 'peri', e9e7f3: 'icy', ff9db8: 'pink', '141c33': 'ink', ffffff: 'white', c3c8e4: 'idle', '475078': 'idle-ink', '3a46c4': 'link' };
+export const art = ['cfe2fa'];
 
 const root = declared(':root');
 const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
