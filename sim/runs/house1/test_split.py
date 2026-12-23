@@ -253,3 +253,14 @@ def test_a_trip_file_keeps_every_walkers_spot_at_every_step(tmp_path, monkeypatc
     assert " people=3 " in line
     saved = json.loads(split.save(log, home, line, tmp_path).read_text())
     assert saved["walks"] == log["walks"] and saved["people"] == home["people"]
+
+
+def test_her_map_is_told_which_lidar_rays_hit_a_person():
+    env = split.SafeEnv(n_boxes=0, held_out=True, senses="v2")
+    env.reset(seed=0)
+    env.room, env.pos, env.heading = np.array([8.0, 8.0]), np.array([4.0, 4.0]), 0.0
+    env.boxes = np.array([[6.0, 0.0, 6.2, 8.0], [5.0, 3.8, 5.3, 4.2]])
+    rays = split.people_rays(env, 1)
+    assert rays[0], "the ray straight ahead hits the person"
+    assert rays.sum() < len(rays) / 2 and not rays[len(rays) // 2], "rays that hit a wall or the room's edge are not people"
+    assert not split.people_rays(env, 0).any(), "with nobody in the house no ray is a person"

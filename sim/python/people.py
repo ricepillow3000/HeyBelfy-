@@ -240,6 +240,18 @@ def _where(p, state):
     return [float(at[0]), float(at[1])], _facing(a, b) if way > 0 else _facing(b, a)
 
 
+def _back(p, state):
+    leg, along, hold, way = state
+    route = p["route"]
+    length = math.dist(route[leg], route[(leg + 1) % len(route)])
+    if way > 0 and along == 0:
+        leg = (leg - 1) % len(route)
+        along = math.dist(route[leg], route[(leg + 1) % len(route)])
+    elif way < 0 and along >= length:
+        leg, along = (leg + 1) % len(route), 0.0
+    return leg, along, hold, -way
+
+
 def _crowds(rect, her, now):
     gap = _to_point(rect, her)
     return gap < E.RADIUS + SPACE and gap < now
@@ -272,7 +284,7 @@ class Crowd:
             if at != self.poses[i][:2] and _crowds(rect, her, now):
                 self.blocked[i] += 1
                 if self.blocked[i] >= round(PATIENCE / self.dt):
-                    self.state[i], self.blocked[i] = (*state[:3], -state[3]), 0
+                    self.state[i], self.blocked[i] = _back(p, state), 0
                 continue
             self.vel[i] = np.subtract(at, self.poses[i][:2]) / self.dt
             self.state[i], self.rects[i], self.poses[i], self.blocked[i] = ahead, rect, [*at, turn], 0

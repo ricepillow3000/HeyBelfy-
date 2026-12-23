@@ -147,6 +147,21 @@ def test_a_walker_blocked_by_her_waits_a_moment_then_turns_back():
     assert people.PATIENCE == 3.0
 
 
+def test_a_walker_who_turns_back_at_a_stop_walks_off_instead_of_pausing_there_again():
+    route = [[0.0, 2.0], [4.0, 2.0], [4.0, 4.0], [-2.0, 4.0], [-2.0, 2.0]]
+    turn = people._facing(route[0], route[1])
+    p = {"pose": "stand", "at": route[0], "turn": turn, "lift": 0.0, "rect": people._box("stand", route[0], turn),
+         "route": route, "stops": [0], "waits": [5.0], "speed": 1.0}
+    her = np.array([p["rect"][2] + E.RADIUS + people.SPACE - 0.05, 2.0])
+    rects, spots = run({"people": [p]}, her=her, steps=200)
+    moved = np.hypot(*(spots[:, 0, :2] - route[0]).T)
+    pause, patience = round(5.0 / E.DT), round(people.PATIENCE / E.DT)
+    left = int(np.argmax(moved > 0.3))
+    assert left > pause + patience, "they finish the pause, then wait for her a moment"
+    assert left <= pause + patience + 10, f"after turning back they walk off within a second, not after another pause (step {left})"
+    assert np.all(np.diff(np.hypot(*(spots[pause + patience:pause + patience + 20, 0, :2] - her).T)) >= -1e-9), "and they walk away from her"
+
+
 def test_a_walker_pausing_right_next_to_her_still_finishes_the_pause_and_walks_off():
     home = WALK[(2000, 10)]
     p = home["people"][0]

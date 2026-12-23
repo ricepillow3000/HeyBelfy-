@@ -116,6 +116,11 @@ def house(seed, level):
     return people.walkers(home, WALKERS) if WALKERS else people.add(home, PEOPLE)
 
 
+def people_rays(env, crowd):
+    rays = env.pos, env.heading, env.room
+    return lidar(*rays, env.boxes, LIDAR_RAYS, LIDAR_RANGE) < lidar(*rays, env.boxes[:len(env.boxes) - crowd], LIDAR_RAYS, LIDAR_RANGE)
+
+
 def fly(model, home):
     global RNG
     RNG = np.random.default_rng(home["seed"])
@@ -129,11 +134,12 @@ def fly(model, home):
     env._remember_nest()
     plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
     eye = NestEye(LIDAR_RANGE)
+    crowd = len(home.get("people", []))
 
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
         if OWN_MAP:
-            plan.see(env.pos, env.heading, scan(env, LIDAR_RAYS, LIDAR_RANGE), LIDAR_RANGE)
+            plan.see(env.pos, env.heading, scan(env, LIDAR_RAYS, LIDAR_RANGE), LIDAR_RANGE, people_rays(env, crowd) if WALKERS else None)
             eye.look(env.pos, env.goal, env.boxes)
             env.goal = plan.next_stop(env.pos, eye.seen_at)
             env.nest_seen_at, env.nest_since = eye.seen_at, eye.since
@@ -150,7 +156,6 @@ def fly(model, home):
     looks = deque([np.zeros_like(first)] * (stack - 1) + [first], maxlen=stack)
     bumps, hits, steps, touch, person_hard = 0, [], 0, 0, 0
     walk = people.Crowd(home.get("people", []), E.DT)
-    crowd = len(walk.people)
     first_person = 4 + len(env.boxes) - crowd
     path = [[*map(float, env.pos), float(env.heading), False]]
     walking = any("route" in p for p in walk.people)
