@@ -11,12 +11,12 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 3. Every 0.3 s, read `/status` and make her look with `status_look(status, last_move, last_status)` from `sim/runs/real_body/real_body.py`. The brain file stores the 0.3 s as `tick_s`. Put that folder on `sys.path` next to `robot` and `sim/python`. `last_move` and `last_status` are `None` before her first move.
 4. Pick with `brain.pick(brain.observe(look))`. Send move 0 as `stop`, and 1 to 4 as `forward`, `back`, `left`, `right` at the firmware's default power of 0.6. Keep the move and this status for the next tick.
 5. Sending every 0.3 s keeps her inside PR 185's 0.5 s rule. If a tick runs late, she stops by herself.
-6. If `tof_ok` is 0 for either sensor, send `stop` and don't fly. The brain never saw a dead sensor in training.
+6. If `tof_ok` is 0 for her front sensor, send `stop` and don't fly. With only her left one dead she flies on the front one alone (HB-391: one eye VALID, 0 hard hits in 400 trips, one_eye/valid_one_eye.txt).
 7. This needs PR 185's firmware. Main's older firmware reads a touching wall as open space.
 
 `status_look` gives 10 numbers:
 
-- front and left reading in meters divided by 4. Past 3 m reads 1. A sensor that isn't ok reads 0, like a wall.
+- front and left reading in meters divided by 4. Past 3 m reads 1. A front sensor that isn't ok reads 0, like a wall. A left sensor that isn't ok reads 1, nothing there, the way her reflex treats the 9999 a missing one sends (HB-391).
 - how much each reading changed since the last tick, per 10 cm, from -1 to 1
 - her last move as 5 zeros and ones
 - bump, which is 1 when a reading is under 5 cm

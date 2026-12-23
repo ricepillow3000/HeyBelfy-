@@ -1,7 +1,8 @@
 """Belfy's real-room brain, flying on nothing but the two distance sensors on her Pico.
 
 Every 0.3 s it reads both sensors, picks a move and shows it in a window.
-The real flaps stay off unless you add --flaps. If either sensor stops answering, she stops until both are back.
+The real flaps stay off unless you add --flaps. If her front sensor stops answering, she stops until it's back.
+Without her left sensor she flies on the front one alone, and her brain reads nothing there on her left, like her reflex does.
 
 Run:  python sim_brain.py            (finds her at belfy.local)
       python sim_brain.py --ip 192.168.1.50
@@ -62,8 +63,7 @@ class Body:
 def why_grounded(status):
     if status is None:
         return "Looking for Belfy's body. Is she on the same Wi-Fi? Try --ip"
-    dead = [name for name, ok in zip(("front", "left"), status["tof_ok"]) if not ok]
-    return f"Staying put. No answer from her {' and '.join(dead)} sensor. Check the wires" if dead else None
+    return None if status["tof_ok"][0] else "Staying put. No answer from her front sensor. Check the wires"
 
 
 class Pilot:

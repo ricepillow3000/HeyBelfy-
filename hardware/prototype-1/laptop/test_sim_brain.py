@@ -97,8 +97,8 @@ def test_she_picks_moves_as_often_as_she_did_in_training():
     assert Pilot(Body("nowhere"), flaps=False).tick == TICK
 
 
-@pytest.mark.parametrize("tof_ok", [[0, 1], [1, 0], [0, 0]])
-def test_a_dead_sensor_grounds_her_until_both_work_and_then_she_starts_fresh(pico, tmp_path, tof_ok):
+@pytest.mark.parametrize("tof_ok", [[0, 1], [0, 0]])
+def test_a_dead_front_sensor_grounds_her_until_it_works_and_then_she_starts_fresh(pico, tmp_path, tof_ok):
     pilot = Pilot(Body(pico.host), flaps=True, tick=0)
     dead = {**FAR, "tof_ok": tof_ok}
     sent = play(pico, pilot, [FAR, FAR, dead, dead, dead, FAR, FAR])
@@ -110,11 +110,21 @@ def test_a_dead_sensor_grounds_her_until_both_work_and_then_she_starts_fresh(pic
     assert first_looks == ["1 1 0 0 0 0 0 0 0 0"] * 2
 
 
-def test_a_sensor_dead_from_the_start_means_no_flight(pico, tmp_path):
+def test_a_front_sensor_dead_from_the_start_means_no_flight(pico, tmp_path):
     pilot = Pilot(Body(pico.host), flaps=True, tick=0)
-    play(pico, pilot, [{**FAR, "tof_ok": [1, 0]}] * 4)
+    play(pico, pilot, [{**FAR, "tof_ok": [0, 1]}] * 4)
     assert fly(pilot, tmp_path / "trip.log") == []
     assert set(pico.heard) == {"stop"}
+
+
+def test_with_only_her_front_sensor_she_flies_and_sees_nothing_on_her_left(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    one_eye = {"forward_mm": 1700, "angled_mm": 9999, "tof_ok": [1, 0]}
+    play(pico, pilot, [one_eye] * 6)
+    log = fly(pilot, tmp_path / "trip.log")
+    assert len(log) >= 4
+    assert all(line[-1].split()[:2] == ["0.425", "1"] for line in log)
+    assert len(pico.heard) >= len(log)
 
 
 def test_she_flies_again_after_the_body_goes_quiet(pico, tmp_path):
