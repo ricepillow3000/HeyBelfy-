@@ -1058,6 +1058,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForFunction(() => innerWidth === 1440);
   await frames(page, 4);
+  await page.locator('.hero .mountain').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
   const over = await hillOver();
   check('1920 to 1440 the matterhorn does not cover a gif after the resize', over.length === 0, over.join());
   await context.close();
