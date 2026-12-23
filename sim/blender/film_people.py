@@ -3,11 +3,12 @@
     import film_people
     rig = film_people.load("a")                                   standing, or load("a", "sit")
     film_people.place(rig, x, y, turn, lift)                      someone who never walks: the person's "at", "turn" and "lift"
-    film_people.walk(rig, frames, [w[i] for w in log["walks"]], log["dt"])   walker i for the whole trip, frames[k] is step k's film frame
+    film_people.walk(rig, frames, [w[i] for w in log["walks"]], log["dt"])   walker i for the whole trip, frames[k] is step k's film frame at real speed
     film_people.mood(rig, "neutral")                              neutral, happy, sad or calm
 
 walk() puts the body where the trip has it on every film frame and turns the shoulders to the saved facing.
 Legs are worked out from that path: each foot is set down on the floor once and stays there until it lifts, and longer steps go with faster people.
+In a half turn one foot goes down pointing sideways, the other comes round it, then the first one follows.
 make_film_people.py builds the models.
 """
 import math
@@ -27,6 +28,7 @@ BOTH_DOWN = 0.1
 SWAY = 0.066
 BEHIND = 0.056
 MAX_TWIST = math.radians(50)
+SPIN, SET_OFF = (0.0, 0.2), (0.12, 0.0)
 
 
 def model(look, pose="stand"):
@@ -106,8 +108,31 @@ def _runs(path, dt):
     return runs
 
 
+def _legs(path, turn, dt):
+    """The trip as [first step, last step, turn it starts with, turn it ends with]. Turning on the spot is a leg nobody walks."""
+    legs, soon, done = [[a, b, None, None] for a, b in _runs(path, dt)], round(SHORT_PAUSE / dt), 0
+    for k in np.flatnonzero(np.abs(np.diff(turn)) > 1e-6) + 1:
+        if k <= done:
+            continue
+        round_now = np.abs(turn[k:k + 3] - turn[k - 1]) > 0.75 * math.pi
+        half, near = round_now.any(), soon if round_now.any() else 0
+        done = k + int(round_now.argmax())
+        leg = next((leg for leg in legs if leg[0] - near < k <= leg[1] + near), None)
+        if leg is None:
+            legs.append([k, k, (k, done) if half else None, (k, done)])
+        elif done >= leg[1]:
+            leg[3] = k, done
+        elif k <= leg[0] + 1:
+            leg[2] = k, done
+        elif half:
+            legs.append([k - 1, leg[1], (k, done), leg[3]])
+            leg[1], leg[3] = k - 1, (k, done)
+    return sorted(legs, key=lambda leg: leg[:2])
+
+
 def _plants(frames, walks, dt, stand):
-    """Where and when each foot is down: per side a list of [frame down, frame up, x, y, yaw, roll when landing, roll when lifting]."""
+    """Where and when each foot is down: per side a list of [frame down, frame up, x, y, yaw, roll when landing, roll when lifting].
+    The saved facing comes back too, with each half turn going round the way that keeps the legs apart."""
     path, turn = walks[:, :2], np.unwrap(walks[:, 2])
     per_step = (frames[-1] - frames[0]) / max(len(frames) - 1, 1)
 
@@ -117,27 +142,36 @@ def _plants(frames, walks, dt, stand):
         return [path[k, 0] + c * x - s * y, path[k, 1] + s * x + c * y, turn[k]]
 
     feet = [[[-math.inf, math.inf, *standing(side, 0), 0.0, 0.0]] for side in (0, 1)]
-    strides, runs, side = [], _runs(path, dt), 0
+    strides, legs, side, off, push = [], _legs(path, turn, dt), 0, None, 0.0
 
     def step(side, up, down, spot, lands, lifts):
+        up = max(up, feet[0][-1][0], feet[1][-1][0])
         feet[side][-1][1], feet[side][-1][6] = up, lifts
         feet[side].append([max(down, up + 1e-3), math.inf, *spot, lands, 0.0])
 
-    busy = np.zeros(len(path), bool)
-    for a, b in runs:
-        busy[a + 1:b + 1] = True
-    pivots = [[k, k] for k in np.flatnonzero((np.abs(np.diff(turn)) > 1e-6) & ~busy[1:]) + 1]
-    for a, b in sorted(pivots + runs):
-        if a == b:
-            free = min((r[0] for r in runs if r[0] >= a), default=len(path) - 1)
+    def sideways(side, about, k, out, ahead):
+        before, after = about[0] - 1, about[1]
+        old, way = turn[before], turn[after] - turn[before]
+        if before + 1 == after and abs(way) > 0.75 * math.pi:
+            turn[after:] += (math.pi if side else -math.pi) - way
+            way = turn[after] - old
+        c, s, x = math.cos(old), math.sin(old), -out if side else out
+        return [path[k, 0] + c * x + s * ahead, path[k, 1] + s * x - c * ahead, old + (way / 2 if abs(way) > 0.75 * math.pi else 0.0)]
+
+    for (a, b, first, last), (_, _, following, _) in zip(legs, legs[1:] + [[0, 0, None, None]]):
+        if a == b and not first:
+            free = min((leg[0] for leg in legs if leg[0] >= a and leg[1] > leg[0]), default=len(path) - 1)
             half = min(0.3 / dt, max(free - a, 0.2) / 2) * per_step
             for n in (0, 1):
                 step(n, frames[a] + n * half, frames[a] + (n + 1) * half, standing(n, a), 0.0, 0.0)
             continue
+        if first and off is None:
+            side, off = int(_wrap(turn[min(first[1] + 3, len(turn) - 1)] - turn[first[0] - 1]) > 0), (frames[first[0] - 1] + frames[first[1]]) / 2 - 0.2 / dt * per_step
+            step(side, off - 0.4 / dt * per_step, off - 0.05 / dt * per_step, sideways(side, first, a, *(SPIN if a == b else SET_OFF)), 0.0, 0.0)
         far = np.r_[0, np.cumsum(np.hypot(*np.diff(path[a:b + 1], axis=0).T))]
         total, rising = far[-1], far + np.arange(len(far)) * 1e-9
-        count = max(1, round(total / step_length(total / ((b - a) * dt))))
-        size = total / count
+        count = math.ceil(total / step_length(total / ((b - a) * dt))) if b > a else 0
+        size = total / max(count, 1)
         strides += [2 * size] * count
 
         def when(s):
@@ -146,29 +180,39 @@ def _plants(frames, walks, dt, stand):
         def where(s):
             return np.array([np.interp(s, rising, path[a:b + 1, i]) for i in (0, 1)])
         effort = min(1.0, size / 0.6)
-        for i in range(1, count + 2):
+        for i in range(1, count + (1 if last else 2)):
             side = 1 - side
             up, down = when(max(0.0, (i - 1.5 + BOTH_DOWN) * size)), when(min(total, (i - 0.5 - BOTH_DOWN) * size))
-            if i >= count:
+            if i == count and last:
+                spot = sideways(side, last, b, 0.0, 0.0)
+            elif i >= count:
                 spot = standing(side, b)
             else:
                 ahead = where(min(total, (i + 0.5) * size)) - where((i - 0.5) * size)
                 ahead = ahead / (np.hypot(*ahead) or 1.0)
-                facing = float(np.interp(down, frames, turn))
-                off = _wrap(math.atan2(ahead[0], -ahead[1]) - facing)
-                off = _wrap(off + math.pi) if abs(off) > math.radians(100) else off
+                facing = float(np.interp(when(i * size), frames, turn))
+                off_line = _wrap(math.atan2(ahead[0], -ahead[1]) - facing)
+                off_line = _wrap(off_line + math.pi) if abs(off_line) > math.radians(100) else off_line
                 out = SWAY if side == 0 else -SWAY
-                yaw = facing + float(np.clip(off, -MAX_TWIST, MAX_TWIST))
+                yaw = facing + float(np.clip(off_line, -MAX_TWIST, MAX_TWIST))
                 spot = [*(where(i * size) - BEHIND * np.array([math.sin(yaw), -math.cos(yaw)]) + out * np.array([math.cos(yaw), math.sin(yaw)])), yaw]
-            step(side, up, down, spot, 0.31 * effort if i <= count else 0.0, 0.70 * effort if i > 1 else 0.0)
-    return feet, strides
+            step(side, off if i == 1 and first else up, down, spot, 0.31 * effort if i <= count else 0.0, 0.70 * effort if i > 1 else push)
+        if last and count:
+            off, push = when((count - 0.5 + BOTH_DOWN) * size), 0.70 * effort
+        if last and last != following:
+            down = max(frames[last[0] - 1] + frames[last[1]] - off, off + 0.35 / dt * per_step)
+            step(1 - side, off, down, standing(1 - side, last[1]), 0.0, push)
+            step(side, down + 0.05 / dt * per_step, down + 0.4 / dt * per_step, standing(side, last[1]), 0.0, 0.0)
+        if not last or last != following:
+            off, push = None, 0.0
+    return turn, feet, strides
 
 
-def _foot(plants, now, ankle):
+def _foot(plants, now, at, ankle):
     """The ankle's x, y, z, the foot's yaw and pitch and the toe's bend, per film frame."""
     rows = np.array(plants)
-    at = np.clip(np.searchsorted(rows[:, 0], now, side="right") - 1, 0, len(rows) - 1)
-    this, then = rows[at], rows[np.minimum(at + 1, len(rows) - 1)]
+    n = np.clip(np.searchsorted(rows[:, 0], now, side="right") - 1, 0, len(rows) - 1)
+    this, then = rows[n], rows[np.minimum(n + 1, len(rows) - 1)]
     down, up = this[:, 0], this[:, 1]
     swing = now > up
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -180,20 +224,22 @@ def _foot(plants, now, ankle):
     pitch = np.where(swing, this[:, 6] + (-then[:, 5] - this[:, 6]) * _ease(u / 0.9), this[:, 6] * lift - this[:, 5] * land)
     toe = np.where(swing, this[:, 6] * (1 - _ease(u * 2.2)), np.maximum(pitch, 0))
 
-    def ankle_from(spot, tilt):
+    def ankle_from(spot, tilt, when):
         pivot = np.where(tilt > 0, BALL[0], HEEL) - ankle[1]
         y, z = -pivot, ankle[2]
         along = pivot + y * np.cos(tilt) - z * np.sin(tilt)
         high = y * np.sin(tilt) + z * np.cos(tilt)
-        return spot[:, 2] - along * np.sin(spot[:, 4]), spot[:, 3] + along * np.cos(spot[:, 4]), high
-    from_, to = ankle_from(this, np.where(swing, this[:, 6], pitch)), ankle_from(then, -then[:, 5])
-    x, y, z = (a + (b - a) * np.where(swing, g, 0.0) for a, b, g in zip(from_, to, (_ease(u), _ease(u), u)))
-    yaw = this[:, 4] + np.where(swing, _wrap(then[:, 4] - this[:, 4]) * _ease(u), 0.0)
+        body = np.interp(np.clip(when, now[0], now[-1]), now, at)
+        return body, (spot[:, 2] + 1j * spot[:, 3] - body) * np.exp(-1j * spot[:, 4]) + 1j * along, high
+    from_, to = ankle_from(this, np.where(swing, this[:, 6], pitch), up), ankle_from(then, -then[:, 5], then[:, 0])
+    body, beside, z = (a + (b - a) * np.where(swing, g, 0.0) for a, b, g in zip(from_, to, (_ease(u), _ease(u), u)))
+    yaw = this[:, 4] + np.where(swing, (then[:, 4] - this[:, 4]) * _ease(u), 0.0)
+    spot = body + beside * np.exp(1j * yaw)
     reach = np.array([HEEL, BALL[0]]) - ankle[1]
     lows = [v * np.sin(pitch) - ankle[2] * np.cos(pitch) for v in reach]
     lows.append(lows[1] + (TIP - BALL[0]) * np.sin(pitch - toe))
     clear = np.where(swing, 0.03 * (1 - np.clip(1 - np.minimum(u, 1 - u) / 0.2, 0, 1) ** 2), 0.0)
-    return x, y, np.maximum(z, clear - np.min(lows, axis=0)), yaw, pitch, toe
+    return spot.real, spot.imag, np.maximum(z, clear - np.min(lows, axis=0)), yaw, pitch, toe
 
 
 def _turn(axis, angle):
@@ -236,18 +282,18 @@ def _poses(rig, frames, walks, dt):
     joint = {name: m[:3, 3] for name, m in rest.items()}
     frames, walks = np.asarray(frames, float), np.asarray(walks, float)
     now = np.arange(int(frames[0]), int(frames[-1]) + 1, dtype=float)
-    x, y, turn = (np.interp(now, frames, v) for v in (walks[:, 0], walks[:, 1], np.unwrap(walks[:, 2])))
-    feet, strides = _plants(frames, walks, dt, [joint["foot.L"][:2], joint["foot.R"][:2]])
+    turn, feet, strides = _plants(frames, walks, dt, [joint["foot.L"][:2], joint["foot.R"][:2]])
+    x, y, turn = (np.interp(now, frames, v) for v in (walks[:, 0], walks[:, 1], turn))
     ankles, yaws, pitches, toes = [], [], [], []
     for side, plants in zip("LR", feet):
-        fx, fy, fz, yaw, pitch, toe = _foot(plants, now, joint[f"foot.{side}"] * (0, 1, 1))
+        fx, fy, fz, yaw, pitch, toe = _foot(plants, now, x + 1j * y, joint[f"foot.{side}"] * (0, 1, 1))
         dx, dy, c, s = fx - x, fy - y, np.cos(turn), np.sin(turn)
         ankles.append(np.stack([c * dx + s * dy, c * dy - s * dx, fz], -1))
-        yaws.append(_wrap(yaw - turn))
+        yaws.append(yaw - turn)
         pitches.append(pitch)
         toes.append(toe)
     split = (ankles[1][:, 1] - ankles[0][:, 1]) / 2
-    hips = (yaws[0] + yaws[1]) / 2
+    hips = np.clip((yaws[0] + yaws[1]) / 2, -MAX_TWIST, MAX_TWIST)
     hip_turn = _turn("z", hips + 0.22 * split)
     legs = {side: (np.linalg.norm(joint[f"shin.{side}"] - joint[f"thigh.{side}"]), np.linalg.norm(joint[f"foot.{side}"] - joint[f"shin.{side}"])) for side in "LR"}
     room = np.zeros(len(now))

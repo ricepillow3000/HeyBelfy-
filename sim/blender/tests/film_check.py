@@ -11,11 +11,14 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from plan_house import as_home, span
+
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 BLENDER = pathlib.Path("C:/Users/john4/Tools/blender-5.3.1-windows-x64/blender.exe")
 SCRIPT = ROOT / "sim" / "blender" / "film.py"
 CM, FPS, STEP, HIGH, POSTER, STRIDE = 0.01, 30, 0.1, 1.25, 1.2, 0.2
-SAMPLES = 20
+SAMPLES, UNDER = 20, 1.65
 
 
 def run(trip, *options):
@@ -57,6 +60,7 @@ def middle(rect):
 
 def names(trip):
     listed = {"Belfy", "Nest", "Camera"} | {f"Floor{i}" for i in range(len(trip["rooms"]) + len(trip["doors"]))} | {f"Wall{i}" for i in range(len(trip["shell"]))}
+    listed |= {f"Glass{i}" for i in range(len(trip.get("glass", [])))}
     listed |= {f"Piece{i}_{p['type']}" for i, p in enumerate(trip["furniture"])} | {f"Decor{i}_{d['type']}" for i, d in enumerate(trip["decor"])}
     return listed | {f"Person{i}" for i in range(len(trip.get("people", [])))}
 
@@ -64,12 +68,52 @@ def names(trip):
 def boxes(trip):
     """Each thing with a size in the trip, as name -> [x0, y0, x1, y1, bottom, top], None where the trip gives no number."""
     want = {f"Floor{i}": [*r, None, 0] for i, r in enumerate(trip["rooms"] + trip["doors"])}
-    want |= {f"Wall{i}": [*w[:4], 0, w[4]] for i, w in enumerate(trip["shell"])}
-    want |= {f"Piece{i}_{p['type']}": [*p["rect"], 0, p["height"]] for i, p in enumerate(trip["furniture"])}
-    return want | {f"Decor{i}_{d['type']}": [*d["rect"], 0, None] for i, d in enumerate(trip["decor"]) if "rect" in d}
+    for name, slabs in (("Wall", trip["shell"]), ("Glass", trip.get("glass", []))):
+        want |= {f"{name}{i}": [*w[:4], w[5] if len(w) > 5 else 0, w[4]] for i, w in enumerate(slabs)}
+    want |= {f"Piece{i}_{p['type']}": [*p["rect"], *span(p)] for i, p in enumerate(trip["furniture"])}
+    return want | {f"Decor{i}_{d['type']}": [*d["rect"], 0, d.get("height")] for i, d in enumerate(trip["decor"]) if "rect" in d}
+
+
+def cells(rects, size):
+    out = np.zeros([round(v / CM) for v in size], bool)
+    for r in rects:
+        x0, y0, x1, y1 = (max(round(v / CM), 0) for v in r)
+        out[x0:x1, y0:y1] = True
+    return out
+
+
+def sim_mistakes(objects, trip):
+    """The drawn house against the very boxes she flew around: what the plan calls floor, wall, window or furniture must be the same in both, to 1 cm."""
+    real, wrong = trip["real"], []
+    floor = cells([r for part in real["rooms"] + real["doors"] for r in part["rects"]], trip["room"])
+    boxes = trip["boxes"][:len(trip["boxes"]) - len(real["people"])]
+    solid = [b for b in boxes if (cells([b], trip["room"]) & floor).any()]
+    drawn = {n: [*o["box"][:2], *o["box"][3:5]] for n, o in objects.items()}
+    for b in solid:
+        if not any(off(b, d) <= CM for n, d in drawn.items() if n.startswith(("Piece", "Decor"))):
+            wrong.append(f"she bumped a box at {[round(v, 2) for v in b]} that is not in the picture")
+    for n, o in objects.items():
+        if n.startswith(("Piece", "Decor")) and o["box"][2] <= HIGH <= o["box"][5]:
+            host = f"Piece{real['decor'][int(re.findall(r'[0-9]+', n)[0])]['on']}_" if n.startswith("Decor") and "on" in real["decor"][int(re.findall(r"[0-9]+", n)[0])] else n
+            if not any(off(b, d) <= CM for b in solid for m, d in drawn.items() if m.startswith(host)):
+                wrong.append(f"{n} is drawn where she flies, but she could not feel it")
+    walls = cells([d for n, d in drawn.items() if n.startswith("Wall") and objects[n]["box"][2] < UNDER], trip["room"])
+    asked = cells([w[:4] for w in real["walls"]] + [r for w in real["windows"] for r in w["rects"]], trip["room"])
+    felt = cells([b for b in boxes if b not in solid], trip["room"])
+    for what, bad in (("walls drawn on her floor or missing from the picture", walls != asked), ("walls drawn where she could fly", walls & ~felt)):
+        if bad.any():
+            wrong.append(f"{bad.sum()} square cm of {what}")
+    for w in real["windows"]:
+        for x0, y0, x1, y1 in w["rects"]:
+            over = [o["box"] for n, o in objects.items() if n.startswith("Wall") and min(drawn[n][2], x1) - max(drawn[n][0], x0) > CM and min(drawn[n][3], y1) - max(drawn[n][1], y0) > CM]
+            if any(min(b[5], w["top"]) - max(b[2], w["sill"]) > CM for b in over):
+                wrong.append(f"the window at {[x0, y0, x1, y1]} is walled up")
+    return wrong
 
 
 def house_mistakes(objects, trip):
+    if "real" in trip and "shell" not in trip:
+        return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip))
     wrong = [f"{n} is in the scene but not in the trip" for n in sorted(set(objects) - names(trip)) if not objects[n]["light"]]
     wrong += [f"{n} is in the trip but not in the scene" for n in sorted(names(trip) - set(objects))]
     for name, want in boxes(trip).items():
@@ -80,6 +124,9 @@ def house_mistakes(objects, trip):
     for i, d in enumerate(trip["decor"]):
         got = objects.get(f"Decor{i}_{d['type']}")
         if got and "on" in d:
+            top = span(trip["furniture"][d["on"]])[1]
+            if "real" in trip and abs(got["box"][2] - top) > CM:
+                wrong.append(f"Decor{i}_{d['type']} does not stand on Piece{d['on']}")
             x0, y0, x1, y1 = host = trip["furniture"][d["on"]]["rect"]
             gx0, gy0, _, gx1, gy1, _ = got["box"]
             if off(got["at"][:2], middle(host)) > CM or min(gx0 - x0, gy0 - y0, x1 - gx1, y1 - gy1) < -CM:
@@ -88,7 +135,7 @@ def house_mistakes(objects, trip):
             wrong.append(f"Decor{i}_{d['type']} is not where the trip hangs it")
     if "Nest" in objects and off(objects["Nest"]["at"][:2], trip["nest"]) > CM:
         wrong.append("Nest is not where the trip has it")
-    solid = [(n, o["box"]) for n, o in objects.items() if n.startswith(("Wall", "Piece"))]
+    solid = [(n, o["box"]) for n, o in objects.items() if n.startswith(("Wall", "Piece")) and o["box"][2] < UNDER]
     for i, (x0, y0, x1, y1) in enumerate(trip["doors"]):
         wrong += [f"{n} blocks door {i}" for n, b in solid if min(b[3], x1) - max(b[0], x0) > CM and min(b[4], y1) - max(b[1], y0) > CM]
     return wrong
@@ -130,6 +177,7 @@ def caption_mistakes(frame, now, trip, speed):
 def mistakes(got, trip, speed=1, radius=0.30):
     first = got["frames"][min(got["frames"], key=int)]
     wrong = house_mistakes(first["objects"], trip)
+    trip = as_home(trip)
     for frame, now in got["frames"].items():
         wrong += moving_mistakes(int(frame), now, trip, speed, radius) + caption_mistakes(int(frame), now, trip, speed)
     blocked = [f for f, now in got["frames"].items() if not now["sees_her"] or (math.dist(now["objects"]["Belfy"]["at"][:2], trip["nest"]) < 1 and not now["sees_nest"])]

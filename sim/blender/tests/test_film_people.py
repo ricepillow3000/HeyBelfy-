@@ -10,7 +10,9 @@ import belfy_env as E
 import people
 from test_film_scene import BLENDER, ROOT
 
+TRIPS = sorted((ROOT / "sim" / "runs" / "house1").glob("walk*_trips/L10/*.json"))
 TRIP = ROOT / "sim" / "runs" / "house1" / "walk2_trips" / "L10" / "L10_seed2000.json"
+SITTER = {"pose": "sit", "at": [2.0, -3.0], "turn": math.pi / 2, "lift": people.SEAT_LIFT}
 FLIES_AT = 1.25
 CREEP = 0.003
 WALKERS = {"stroll": people.SPEED[0], "brisk": people.SPEED[1]}
@@ -29,8 +31,16 @@ def got(tmp_path_factory):
             for look, (name, speed) in zip("ab", WALKERS.items())}
     jobs["turns"] = {"look": "b", "dt": E.DT, "walks": straight(1.0, E.DT, 1.0) + [[1.0, 4.0, math.pi / 2]] * 20}
     jobs["real"] = {"look": "a", "dt": trip["dt"], "walks": [w[0] for w in trip["walks"][:600]]}
+    whole = {}
+    for path in TRIPS:
+        saved = json.loads(path.read_text())
+        for i in range(len(saved["walks"][0])):
+            whole[f"{path.parts[-3]} {path.stem} walker {i}"] = {"look": "ab"[i % 2], "dt": saved["dt"], "walks": [w[i] for w in saved["walks"]]}
+    there = straight(people.SPEED[1], E.DT, 3.0, 1.0)[:round(4 / E.DT) + 1]
+    whole["made up: walks back the way they came"] = {"look": "a", "dt": E.DT, "walks": there + [[x, y, math.pi] for x, y, _ in there[-2::-1]]}
+    whole["made up: turns round on the spot"] = {"look": "b", "dt": E.DT, "walks": [[0.0, 0.0, 0.0]] * 20 + [[0.0, 0.0, math.pi]] * 20}
     asked = tmp_path_factory.mktemp("people") / "jobs.json"
-    asked.write_text(json.dumps(jobs))
+    asked.write_text(json.dumps({"close": jobs, "whole": whole, "placed": SITTER}))
     done = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(pathlib.Path(__file__).with_name("film_people_probe.py")), "--", str(asked)],
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
     line = next((x for x in done.stdout.splitlines() if x.startswith("PEOPLE ")), None)
@@ -103,3 +113,24 @@ def test_a_real_saved_walker_is_where_the_trip_says_on_every_step_and_does_not_s
     assert max(walk["off"]) < 1e-4
     assert walk["both_up"] == 0
     assert max(walk["slides"]) < CREEP, f"a planted shoe crept {max(walk['slides']) * 1000:.1f} mm before it lifted"
+
+
+def test_every_saved_walker_turns_round_without_sinking_or_tying_their_legs_in_a_knot(got):
+    whole = got["whole"]
+    assert len(whole) == 16 + 2
+    assert max(w["off"] for w in whole.values()) < 1e-4, "someone is not where the trip says, or faces another way"
+    bad = {name: {k: round(v, 2) for k, v in w.items()} for name, w in whole.items()
+           if w["sinks"] > 0.08 or w["foot_off_body"] > 115 or w["feet_apart"] < -0.25 or w["waist"] > 65}
+    worst = max(whole.values(), key=lambda w: w["sinks"])
+    assert not bad, f"{len(bad)} of {len(whole)} walkers, deepest {worst['sinks'] * 100:.1f} cm, feet up to {max(w['foot_off_body'] for w in whole.values()):.0f} degrees off the body: {bad}"
+
+
+def test_knees_only_bend_forward(got):
+    for name, w in got["whole"].items():
+        assert w["knees_back"] > -0.02 and w["knees_front"] > 0.02, (name, w["knees_back"], w["knees_front"])
+
+
+def test_a_sitting_person_lands_on_the_spot_the_sim_saved_facing_the_same_way(got):
+    lo, hi = got["placed"]
+    assert [*lo[:2], *hi[:2]] == pytest.approx(people._box("sit", SITTER["at"], SITTER["turn"]), abs=0.05)
+    assert lo[2] == pytest.approx(SITTER["lift"], abs=0.005)

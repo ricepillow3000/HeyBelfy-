@@ -98,7 +98,48 @@ def walk(job):
     return out
 
 
+def whole(jobs):
+    """Every frame of every walker, read off the bones: how far they sink, and how the hips, knees and feet point."""
+    rigs, step_at, off, out = {}, {}, dict.fromkeys(jobs, 0.0), {name: [] for name in jobs}
+    for name, job in jobs.items():
+        rigs[name] = rig = F.load(job["look"])
+        bpy.data.batch_remove(F.meshes(rig))
+        step_at[name] = {round(k * job["dt"] * FPS): k for k in range(len(job["walks"]))}
+        F.walk(rig, list(step_at[name]), job["walks"], job["dt"])
+    for f in range(max(max(steps) for steps in step_at.values()) + 1):
+        bpy.context.scene.frame_set(f)
+        for name, rig in rigs.items():
+            if f > max(step_at[name]):
+                continue
+            if f in step_at[name]:
+                x, y, turn = jobs[name]["walks"][step_at[name][f]]
+                at = rig.matrix_world.translation
+                off[name] = max(off[name], abs(at.x - x), abs(at.y - y), abs((rig.matrix_world.to_euler().z - turn + np.pi) % (2 * np.pi) - np.pi))
+            bones = rig.pose.bones
+            turned = {b: np.array(bones[b].matrix @ bones[b].bone.matrix_local.inverted())[:2, :2] for b in ("pelvis", "chest", "foot.L", "foot.R")}
+            yaw = {b: float(np.arctan2(m[1, 0] - m[0, 1], m[0, 0] + m[1, 1])) for b, m in turned.items()}
+            apart = np.array(bones["foot.L"].head - bones["foot.R"].head)[:2] @ (np.cos(yaw["pelvis"]), np.sin(yaw["pelvis"]))
+            knees = [np.array(bones[f"shin.{s}"].head - (bones[f"thigh.{s}"].head + bones[f"foot.{s}"].head) / 2)[:2] @ (np.sin(yaw[f"foot.{s}"]), -np.cos(yaw[f"foot.{s}"])) for s in "LR"]
+            feet = [abs(np.arctan2(*turned[f"foot.{s}"][:, 1] * (-1, 1))) for s in "LR"]
+            waist = abs((yaw["pelvis"] - yaw["chest"] + np.pi) % (2 * np.pi) - np.pi)
+            out[name].append([bones["pelvis"].bone.head_local.z - bones["pelvis"].head.z, np.degrees(max(feet)), apart, np.degrees(waist), *knees])
+    for rig in rigs.values():
+        F.remove(rig)
+    return {name: {"off": off[name], "sinks": max(r[0] for r in rows), "foot_off_body": max(r[1] for r in rows), "feet_apart": min(r[2] for r in rows),
+                   "waist": max(r[3] for r in rows), "knees_back": min(min(r[4:]) for r in rows), "knees_front": max(max(r[4:]) for r in rows)} for name, rows in out.items()}
+
+
+def placed(job):
+    rig = F.load("a", job["pose"])
+    F.place(rig, *job["at"], job["turn"], job["lift"])
+    bpy.context.view_layer.update()
+    out = box(seen(rig))
+    F.remove(rig)
+    return out
+
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
 bpy.context.scene.render.fps = FPS
-print("PEOPLE " + json.dumps({"looks": looks(), "walks": {name: walk(job) for name, job in jobs.items()}}))
+print("PEOPLE " + json.dumps({"looks": looks(), "walks": {name: walk(job) for name, job in jobs["close"].items()},
+                              "whole": whole(jobs["whole"]), "placed": placed(jobs["placed"])}))

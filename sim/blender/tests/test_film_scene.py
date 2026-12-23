@@ -25,11 +25,11 @@ def walk_film():
 
 
 def handmade(radius, **extra):
-    """A tiny made up trip, only for tests: one empty room, a piece no model exists for, and a body that slides along the west wall."""
+    """A tiny made up trip, only for tests: one empty room, one bookshelf, and a body that slides along the west wall."""
     path = [[max(radius, 1.5 - 0.03 * k), 1.0 + 0.02 * k, 0.1 * k] for k in range(60)]
     return {"seed": 1, "level": 0, "landed": True, "room": [4.0, 4.0], "boxes": [[2.0, 3.0, 3.0, 4.0]], "walls": [], "rooms": [[0, 0, 4.0, 4.0]], "doors": [],
             "shell": [[-0.1, -0.1, 4.1, 0, 0.45], [-0.1, 0, 0, 4.0, 2.5], [-0.1, 4.0, 4.1, 4.1, 2.5], [4.0, 0, 4.1, 4.0, 2.5]],
-            "furniture": [{"type": "aquarium", "rect": [2.0, 3.0, 3.0, 4.0], "wall": "N", "height": 1.4}], "decor": [], "nest": [3.0, 1.0],
+            "furniture": [{"type": "bookshelf", "rect": [2.0, 3.0, 3.0, 4.0], "wall": "N", "height": 1.4}], "decor": [], "nest": [3.0, 1.0],
             "path": path, "brain": "test_brain", "senses": "2 distance sensors", **extra}
 
 
@@ -73,9 +73,55 @@ def test_the_check_catches_a_trip_that_was_changed_by_hand(walk_film, what):
         assert "blocks door 0" in " ".join(mistakes(walk_film, trip))
 
 
-def test_a_piece_with_no_model_is_a_plain_box_of_its_true_size(tmp_path):
+def test_a_piece_is_stretched_to_its_true_size(tmp_path):
     trip = handmade(SMALL)
     assert mistakes(scene(write(tmp_path, trip)), trip) == []
+
+
+def test_a_piece_with_no_model_stops_the_film(tmp_path):
+    trip = handmade(SMALL)
+    trip["furniture"][0]["type"] = "piano"
+    done = run(write(tmp_path, trip), "--check", "0")
+    assert done.returncode != 0 and "there is no model for the piano" in done.stderr + done.stdout
+
+
+def test_a_hanging_piece_is_drawn_as_high_as_it_hangs(tmp_path):
+    trip = handmade(SMALL)
+    trip["furniture"].append({"type": "wardrobe", "rect": [1.0, 3.67, 1.8, 4.0], "wall": "N", "height": 2.13, "underside": 1.37})
+    assert mistakes(scene(write(tmp_path, trip)), trip) == []
+
+
+def apartment():
+    """A tiny made up apartment in the words film_trip.py --plan saves, only for tests: two rooms with a door between them, a window, a hanging cabinet and a lamp on a nightstand."""
+    flat = handmade(SMALL)
+    piece = {"model": "", "wall": "N", "lift": 0.0, "room": 0}
+    house = {"ceiling": 2.6, "size": [4.6, 6.4], "windows": [{"sill": 0.5, "top": 2.4, "rects": [[1.0, 6.0, 2.0, 6.2]]}],
+             "rooms": [{"type": "BEDROOM", "rects": [[0.2, 3.2, 4.4, 6.0]]}, {"type": "LIVING_ROOM", "rects": [[0.2, 0.2, 4.4, 3.0]]}], "doors": [{"height": 2.0, "rects": [[2.0, 3.0, 2.9, 3.2]]}],
+             "walls": [[0, 0, 4.6, 0.2, 2.6], [0, 0.2, 0.2, 6.2, 2.6], [4.4, 0.2, 4.6, 6.2, 2.6], [0.2, 3.0, 2.0, 3.2, 2.6], [2.9, 3.0, 4.4, 3.2, 2.6], [0.2, 6.0, 1.0, 6.2, 2.6], [2.0, 6.0, 4.4, 6.2, 2.6]],
+             "furniture": [{**piece, "type": "nightstand", "rect": [3.9, 5.5, 4.4, 6.0], "height": 0.55}, {**piece, "type": "wardrobe", "rect": [2.4, 5.6, 3.2, 6.0], "height": 0.76, "lift": 1.1},
+                           {**piece, "type": "sofa", "model": "res://models/cc0/sofa_02.glb", "rect": [0.2, 0.7, 1.05, 2.5], "height": 0.709, "wall": "W"}],
+             "decor": [{"type": "lamp", "model": "res://models/cc0/desk_lamp_arm_01.glb", "on": 0, "wall": "N", "height": 0.893}], "people": []}
+    boxes = [[0, 0, 4.6, 0.2], [0, 0.2, 0.2, 6.4], [4.4, 0.2, 4.6, 6.4], [0.2, 3.0, 2.0, 3.2], [2.9, 3.0, 4.4, 3.2], [0.2, 6.0, 4.4, 6.4], [3.9, 5.5, 4.4, 6.0], [2.4, 5.6, 3.2, 6.0]]
+    return {"seed": 1, "level": 0, "landed": True, "room": house["size"], "boxes": boxes, "nest": [3.0, 1.0], "real": house, "radius": SMALL,
+            "path": [[x + 1.0, y, t] for x, y, t in flat["path"]], "brain": "test_brain", "senses": "2 distance sensors"}
+
+
+@pytest.fixture(scope="module")
+def flat_film(tmp_path_factory):
+    return scene(write(tmp_path_factory.mktemp("flat"), apartment()))
+
+
+def test_a_real_apartment_is_drawn_as_the_same_boxes_she_flew_around(flat_film):
+    assert mistakes(flat_film, apartment()) == []
+
+
+def test_the_check_catches_a_box_she_felt_that_is_not_drawn_true(flat_film):
+    trip = apartment()
+    trip["boxes"][-1] = [2.42, 5.6, 3.22, 6.0]
+    assert mistakes(flat_film, trip) == ["she bumped a box at [2.42, 5.6, 3.22, 6.0] that is not in the picture", "Piece1_wardrobe is drawn where she flies, but she could not feel it"]
+    trip = apartment()
+    trip["real"]["windows"][0]["sill"] = 0.4
+    assert "the window at [1.0, 6.0, 2.0, 6.2] is walled up" in mistakes(flat_film, trip)
 
 
 def test_a_speed_up_is_written_on_the_picture_and_still_shows_the_saved_steps(tmp_path):
