@@ -322,6 +322,11 @@ def test_the_words_and_her_picture_go_where_nobody_is(who):
         assert places["words"][1][1] > 0.7, "with nobody there, the words stay at the bottom"
 
 
+def test_the_words_about_the_fish_stay_long_enough_to_read():
+    for day in [the_day(), *DAYS]:
+        assert sum(w["until"] - w["from"] for w in film_day.plan(day)["words"] if "A fish from a friend. We sent this one as a test." in w["text"]) >= 30
+
+
 def test_the_words_never_cover_the_dock_she_lands_on():
     pytest.importorskip("PIL")
     dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": "She's back above her dock. Battery 18%. We skip the wait, about 84 minutes. That's a guess."}

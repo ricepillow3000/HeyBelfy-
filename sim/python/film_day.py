@@ -28,7 +28,8 @@ PICKS = {"come_over": "Her brain picks: go to them.", "stay_near": "Her brain pi
          "give_space": "Her brain picks: give them space."}
 OPENING = "Meet Belfy, a floating companion robot. This is a simulator, not real life."
 GAP = "In the simulator people are boxes, so a gap shows."
-SLOWER = {OPENING: 3.0, GAP: 3.0}
+FISH = "A fish from a friend. We sent this one as a test."
+SLOWER = {OPENING: 3.0, GAP: 3.0, FISH: 3.0}
 SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62), ("high", 0.24, 30), ("high", 0.76, 30)
 LETTER, LINE, STAY_PUT = 1 / 27, 1.5, 0.05
 TABLE = "all_20_days.txt"
@@ -47,7 +48,7 @@ def tell(e):
     if what == "nudge":
         return f"A {'soft nudge' if d['soft'] else 'nudge that was too fast'}, {100 * d['speed']:.0f} cm a second."
     if what == "fish":
-        return "A fish from a friend. We sent this one as a test."
+        return FISH
     if what == "chirp":
         return "She chirps."
     if what == "dock":
