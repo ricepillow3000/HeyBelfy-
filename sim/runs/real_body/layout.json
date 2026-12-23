@@ -1,0 +1,23 @@
+{
+  "source": "MJ's drawing, hardware/prototype-1/progress/2026-12-22-sensor-and-balloons/diagrams/belfy-body-layout.png, angles read off the picture. Not taped on yet, so all GUESS",
+  "ring_below_seam_m": 0.05,
+  "flap": {"long_m": 0.17, "tall_m": 0.1, "starts_m": 0.015, "swing_deg": 40, "source": "size from hardware/prototype-1/parts-and-weight.md row 4, swing from SERVO_SWING_US in belfy_pico.ino, the 15 mm start is a GUESS"},
+  "parts": [
+    {"name": "pico", "grams_from": "part_pico_buzzer_sensor1_g", "share": 1, "around_deg": 0},
+    {"name": "turn_sensor", "grams_from": "part_turn_sensor_g", "share": 1, "around_deg": 0},
+    {"name": "sensor2", "grams_from": "part_sensor2_g", "share": 1, "around_deg": 28},
+    {"name": "switch", "grams_from": "part_switch_capacitor_resistors_g", "share": 1, "around_deg": -28},
+    {"name": "motor_front_left", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": 50},
+    {"name": "motor_front_right", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": -50},
+    {"name": "motor_back_left", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": 130},
+    {"name": "motor_back_right", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": -130},
+    {"name": "flap_front_left", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": 50, "sticks_out_m": 0.085},
+    {"name": "flap_front_right", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": -50, "sticks_out_m": 0.085},
+    {"name": "flap_back_left", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": 130, "sticks_out_m": 0.085},
+    {"name": "flap_back_right", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": -130, "sticks_out_m": 0.085},
+    {"name": "battery", "grams_from": "part_battery_g", "share": 1, "around_deg": 180},
+    {"name": "booster", "grams_from": "part_booster_g", "share": 1, "around_deg": -152},
+    {"name": "wire", "grams_from": "part_wire_g", "share": 1, "around_deg": "all the way around"},
+    {"name": "tape", "grams_from": "part_tape_g", "share": 1, "around_deg": "all the way around"}
+  ]
+}

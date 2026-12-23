@@ -119,6 +119,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
+        self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
@@ -161,10 +162,14 @@ class RealBodyEnv(E.BlankRoomEnv):
             return True
         return bool(len(self.boxes)) and any((E._gaps(self.boxes, b) < r).any() for b in balloons)
 
+    def gaps(self, wobble=0.0):
+        """True meters from her skin to whatever sensor 1 (her nose) and sensor 2 (sensor2_left_deg to her left) point at, wobble radians off."""
+        reach, nose = MAX_M + self.radius, self._balloons(self.pos, self.heading)[0]
+        return np.array([lidar(nose, self.heading + wobble + aim, self.room, self.boxes, 1, reach)[0] for aim in self.aims]) * reach - self.radius
+
     def _read(self):
-        reach, rng = MAX_M + self.radius, self.np_random
-        skin = lidar(self._balloons(self.pos, self.heading)[0], self.heading, self.room, self.boxes, 8, reach)[:2] * reach - self.radius
-        return np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, skin + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        rng = self.np_random
+        return np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
 
     def _remember(self, move, before):
         self.looks = np.vstack([self.looks[1:], look(*self.read, move, before, self.body["sensor_max_m"])]).astype(np.float32)

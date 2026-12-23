@@ -203,7 +203,7 @@ def test_she_sees_the_room_through_her_two_sensors_only(bench):
     b = bench(place=((2.0, 2.0), 0.0))
     b.run(100)
     look = b.status()
-    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE * np.sqrt(2) - BODY_R) * 1000), [1, 1])
+    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE / np.cos(np.radians(BODY["sensor2_left_deg"])) - BODY_R) * 1000), [1, 1])
     b = bench(place=((1.2, 1.2), np.pi / 4))
     b.run(100)
     assert b.status()["forward_mm"] == 9999
