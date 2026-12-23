@@ -4,7 +4,7 @@
     rig = film_people.load("a")                                   standing, or load("a", "sit")
     film_people.place(rig, x, y, turn, lift)                      someone who never walks: the person's "at", "turn" and "lift"
     film_people.walk(rig, frames, [w[i] for w in log["walks"]], log["dt"])   walker i for the whole trip, frames[k] is step k's film frame at real speed
-    film_people.mood(rig, "neutral")                              neutral, happy, sad or calm
+    film_people.mood(rig, "neutral")                              neutral, happy, sad, calm or surprised. "plain" is neutral and "tired" is calm. With frame=F it is keyed there, so faces change smoothly
 
 walk() puts the body where the trip has it on every film frame and turns the shoulders to the saved facing.
 Legs are worked out from that path: each foot is set down on the floor once and stays there until it lifts, and longer steps go with faster people.
