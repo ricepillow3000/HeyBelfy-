@@ -10,11 +10,12 @@ import pathlib
 import sys
 
 import bpy
+import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from film import first_seen, set_frame, share_shown
+from film import first_seen, set_frame
 
 SIDE, HAIR, MOMENTS, EACH, FACE, HEAD, MOST = 100, 80, ("look", "nudge", "fish", "chirp", "dock"), 3, 0.12, 1.59, 0.8
 
@@ -29,11 +30,32 @@ def faces_us(eye, spot, ahead, side=SIDE):
     return abs(math.remainder(math.atan2(eye.y - spot[1], eye.x - spot[0]) - ahead, math.tau)) <= math.radians(side)
 
 
+def reaches(eye, spot):
+    """If a ray from eye through spot meets her at all, no matter what stands in front of her."""
+    way = (spot - eye).normalized()
+    while True:
+        hit, where, _, _, thing, _ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), eye, way)
+        while hit and thing.parent:
+            thing = thing.parent
+        if not hit or thing.name == "Belfy":
+            return hit
+        eye = where + way * 1e-4
+
+
+def uncovered(eye, her):
+    """The share of her that nothing covers, from a grid of rays through her outline."""
+    ahead = (her - eye).normalized()
+    side = ahead.cross(Vector((0, 0, 1))).normalized()
+    spots = [her + side * float(a) + side.cross(ahead) * float(b) for a in np.linspace(-0.38, 0.38, 20) for b in np.linspace(-0.26, 0.26, 14)]
+    hers = [spot for spot in spots if reaches(eye, spot)]
+    return np.mean([first_seen(eye, spot + 0.5 * (spot - eye)) == "Belfy" for spot in hers]) if hers else 0
+
+
 def look(day, belfy, what, who, step):
     set_frame(step * EACH)
     eye, her = bpy.context.scene.camera.matrix_world.translation.copy(), belfy.matrix_world.translation.copy()
     turn = day["path"][step][2]
-    shows = in_picture(her) and share_shown(eye, belfy) >= MOST
+    shows = in_picture(her) and uncovered(eye, her) >= MOST
     seen = {"her not blocked": shows, "her face or side": shows and faces_us(eye, her, turn) and first_seen(eye, her + 0.31 * Vector((math.cos(turn), math.sin(turn), 0))) in ("Belfy", None)}
     if who is not None:
         x, y, faces = day["walks"][step][who]
