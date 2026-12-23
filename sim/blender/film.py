@@ -4,7 +4,7 @@ Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py --
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
-The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
+The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
@@ -20,6 +20,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from plan_house import as_home, span
 from textures import apply_set_materials
 
 GODOT = pathlib.Path(__file__).resolve().parents[1] / "godot"
@@ -28,6 +29,8 @@ FILM_PEOPLE = pathlib.Path(__file__).resolve().with_name("film_people.py")
 FPS, STEP, HOLD = 30, 0.1, 2
 HIGH, POSTER, OFF_WALL = 1.25, 1.2, 0.006
 RADII, SAME = {"seal": 0.30, "parts": 0.3487}, 0.01
+GLOWS = (("lamp", "Shade"), ("floor_lamp", "Shade"), ("hanging_lamp", "Shade"), ("monitor", "Screen"))
+SAME_AS = {"kitchen": "kitchen_counter", "sink": "vanity"}
 FACING = {"N": 0.0, "E": -math.pi / 2, "S": math.pi, "W": math.pi / 2}
 INWARD = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}
 AIM_Z, CAM_AWAY, CAM_TILT, CAM_SMOOTH = 0.6, 6.8, math.radians(45), 3.0
@@ -181,19 +184,34 @@ def reach(objs, turn=0.0):
     return points.min(axis=0), points.max(axis=0)
 
 
-def furniture_mesh(kind, stock):
-    """The kit's model for this kind of piece as one mesh with its size, or None when there is no model."""
-    path = MODELS / "furniture" / f"{kind}.glb"
-    if kind not in stock and path.exists():
-        obj, = load(path)
+def furniture_mesh(p, stock):
+    """The model for this piece as one mesh standing on its own middle: the file the trip names, or the kit's model for its type."""
+    kind = p["type"]
+    path = GODOT / p["model"].removeprefix("res://") if p.get("model") else MODELS / "furniture" / f"{SAME_AS.get(kind, kind)}.glb"
+    if not path.exists():
+        raise SystemExit(f"there is no model for the {kind} in this trip: {path.name} is not in {path.parent}")
+    if path not in stock:
+        new = load(path)
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        bpy.ops.object.select_all(action="DESELECT")
+        parts, empty = ([o for o in new if (o.type == "MESH") == mesh] for mesh in (True, False))
+        for o in parts:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = obj = parts[0]
         bpy.ops.object.transform_apply()
+        if len(parts) > 1:
+            bpy.ops.object.join()
+        if "cc0" in path.parts:
+            low, high = reach([obj])
+            obj.data.transform(Matrix.Translation((*-(low + high)[:2] / 2, -low[2])))
         for mat in obj.data.materials:
-            if (kind, mat.name.split(".")[0]) in (("lamp", "Shade"), ("monitor", "Screen")):
+            if (kind, mat.name.split(".")[0]) in GLOWS:
                 shine(mat, mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value[:3], 1.5)
         apply_set_materials([obj], TEXTURES)
-        stock[kind] = obj.data
-        bpy.data.objects.remove(obj)
-    return stock.get(kind)
+        stock[path] = obj.data
+        for o in (obj, *empty):
+            bpy.data.objects.remove(o)
+    return stock[path]
 
 
 def soften(obj, kind):
@@ -201,18 +219,23 @@ def soften(obj, kind):
     edge.width, edge.segments, edge.limit_method, edge.harden_normals = 0.035 if "bed" in kind else 0.006, 4, "ANGLE", True
 
 
-def put(name, kind, at, turn, stock, size=None):
-    """The model at this spot, stretched to size as [along x, along y, high] in the house when the trip gives one."""
-    mesh = furniture_mesh(kind, stock)
-    if mesh is None:
-        return None
+def put(name, p, at, turn, stock, size=None, inside=None):
+    """The model at this spot, stretched to fill size as [along x, along y, high] in the house when the trip gives one. inside is the top it stands on: a model that would stick out over it, where she feels nothing, is made smaller."""
+    mesh = furniture_mesh(p, stock)
     obj = add(name, mesh)
     obj.location, obj.rotation_euler = at, (0, 0, turn)
+    points = np.array([v.co for v in mesh.vertices])
+    have, sideways = np.ptp(points, axis=0), abs(math.sin(turn)) > 0.5
+    if inside:
+        obj.scale = (min(1, *(w / h for w, h in zip(inside[::-1] if sideways else inside, have))),) * 3
     if size:
-        have = np.ptp(np.array([v.co for v in mesh.vertices]), axis=0)
-        want = [size[1], size[0], size[2]] if abs(math.sin(turn)) > 0.5 else size
+        off = (points.min(axis=0) + points.max(axis=0)) / 2
+        want = [size[1], size[0], size[2]] if sideways else size
         obj.scale = [w / h if w else 1 for w, h in zip(want, have)]
-    soften(obj, kind)
+        off[2] = points[:, 2].min()
+        obj.location = Vector(at) - Matrix.Rotation(turn, 3, "Z") @ (Vector(off) * obj.scale)
+    if "cc0" not in p.get("model", ""):
+        soften(obj, p["type"])
     return obj
 
 
@@ -224,33 +247,41 @@ def across(rect):
     return rect[2] - rect[0], rect[3] - rect[1]
 
 
+def clear_glass():
+    mat = material("WindowGlass", (0.92, 0.97, 1.0), 0.02)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Alpha"].default_value = 0.12
+    return mat
+
+
 def build_house(trip):
     wood, paint = tiled("laminate_floor_02", (0.60, 0.38, 0.22), 0.7, 2.0, 0.4), tiled("beige_wall_001", (0.86, 0.77, 0.66), 0.1, 2.0, 0.9)
-    plain, stock = material("Plain", (0.55, 0.5, 0.45)), {}
+    stock = {}
     for i, rect in enumerate(trip["rooms"] + trip["doors"]):
         slab(f"Floor{i}", rect, -0.1, 0, wood)
-    for i, (*rect, high) in enumerate(trip["shell"]):
-        slab(f"Wall{i}", rect, 0, high, paint)
+    for name, slabs, mat in (("Wall", trip["shell"], paint), ("Glass", trip.get("glass", []), clear_glass())):
+        for i, (x0, y0, x1, y1, high, *low) in enumerate(slabs):
+            made = slab(f"{name}{i}", (x0, y0, x1, y1), *(low or [0]), high, mat)
+            made.visible_shadow = name == "Wall"
     for i, p in enumerate(trip["furniture"]):
-        name = f"Piece{i}_{p['type']}"
-        if not put(name, p["type"], (*middle(p["rect"]), 0), FACING[p["wall"]], stock, [*across(p["rect"]), p["height"]]):
-            slab(name, p["rect"], 0, p["height"], plain)
+        low, high = span(p)
+        made = put(f"Piece{i}_{p['type']}", p, (*middle(p["rect"]), low), FACING[p["wall"]] + p.get("yaw", 0), stock, [*across(p["rect"]), high - low])
+        if p["type"] == "hanging_lamp":
+            lamp(f"{i}Hanging", made, below=True)
     for i, d in enumerate(trip["decor"]):
         name = f"Decor{i}_{d['type']}"
         if "on" in d:
             host = trip["furniture"][d["on"]]
-            made = put(name, d["type"], (*middle(host["rect"]), 0), FACING[host["wall"]], stock)
-            if made and d["type"] == "lamp":
-                lamp(i, made)
+            own = "model" in d
+            made = put(name, d, (*middle(host["rect"]), span(host)[1] if own else 0), FACING[host["wall"]], stock, inside=across(host["rect"]) if own else None)
         elif "rect" in d:
-            made = put(name, d["type"], (*middle(d["rect"]), 0), 0, stock, [*across(d["rect"]), None])
+            made = put(name, d, (*middle(d["rect"]), 0), 0, stock, [*across(d["rect"]), d.get("height")])
         else:
             (x, y), (dx, dy) = d["at"], INWARD[d["wall"]]
-            made = put(name, d["type"], (x + dx * OFF_WALL, y + dy * OFF_WALL, POSTER), FACING[d["wall"]], stock)
-            if made:
-                made.visible_camera = made.visible_shadow = any(high > POSTER and x0 - SAME <= x <= x1 + SAME and y0 - SAME <= y <= y1 + SAME for x0, y0, x1, y1, high in trip["shell"])
-        if not made:
-            raise SystemExit(f"there is no model for the {d['type']} in this trip, and the trip doesn't give its size")
+            made = put(name, d, (x + dx * OFF_WALL, y + dy * OFF_WALL, POSTER), FACING[d["wall"]], stock)
+            made.visible_camera = made.visible_shadow = any(high > POSTER and x0 - SAME <= x <= x1 + SAME and y0 - SAME <= y <= y1 + SAME for x0, y0, x1, y1, high, *_ in trip["shell"])
+        if d["type"] in ("lamp", "floor_lamp"):
+            lamp(i, made)
     nest = add("Nest")
     nest.location = (*trip["nest"], 0)
     for wide, high, mat in ((0.3, 0.03, material("Pad", (0.93, 0.93, 0.95))), (0.25, 0.035, material("PadGlow", (0.2, 0.8, 1.0), glow=5)), (0.22, 0.04, material("PadTop", (0.14, 0.15, 0.18)))):
@@ -259,10 +290,10 @@ def build_house(trip):
         bpy.context.object.data.materials.append(mat)
 
 
-def lamp(i, shade):
+def lamp(i, shade, below=False):
     low, high = reach([shade])
     light = add(f"Lamp{i}", bpy.data.lights.new("Lamp", "POINT"))
-    light.location = (*(low[:2] + high[:2]) / 2, high[2] + 0.06)
+    light.location = (*(low[:2] + high[:2]) / 2, low[2] - 0.06 if below else high[2] + 0.06)
     light.data.energy, light.data.color, light.data.shadow_soft_size = 7, (1.0, 0.66, 0.36), 0.06
 
 
@@ -478,6 +509,7 @@ def main():
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
     who = flown_by(trip, a.results)
+    trip = as_home(trip)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
     frames = np.arange(len(trip["path"])) * STEP * FPS / a.speed
