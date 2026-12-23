@@ -21,6 +21,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
 | [laptop/belfy_remote.py](laptop/belfy_remote.py) | Her brain: listens for "Hey Belfy" and drives her |
 | [laptop/sim_brain.py](laptop/sim_brain.py) | Her trained brain for the real room. It only uses her two distance sensors |
+| [laptop/fish.py](laptop/fish.py) | A little phone page: a friend sends her a fish and she chirps |
 | [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
 | [progress/2026-12-21-first-beep](progress/2026-12-21-first-beep/README.md) | Night 1: photos, soldering pictures and her first beep |
 | [progress/2026-12-22-sensor-and-balloons](progress/2026-12-22-sensor-and-balloons/README.md) | Night 2: her first sensor, the balloon lift test and where each part goes |
@@ -62,6 +63,21 @@ Run it from the main folder, with the Python that trains her in the sim. Every 0
 The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
 
 She's careful, but she isn't a good explorer yet. In 200 practice trips with no furniture she never hit anything hard, but she saw 7.6 square meters a trip. Her goal was 9.1, and random moves got 6.1. This brain has never flown the real Belfy.
+
+## Send her a fish
+
+```
+python hardware/prototype-1/laptop/fish.py --wifi
+```
+
+1. Turn Belfy on. She needs to be on the same Wi-Fi as this computer.
+2. Run the line above. If Windows asks, let Python use your private network.
+3. Open the address it prints on your phone.
+4. Type a name and tap the fish. She chirps when it lands.
+
+If she doesn't answer, the page says so. Leave out `--wifi` and only this computer can open the page. If `belfy.local` isn't found, add `--ip` and the address she printed when she woke up. We've tried this with the pretend Belfy only, not the real one yet.
+
+![The phone page with a fish swimming to Belfy](laptop/fish.png)
 
 ## Bench test (balloon off)
 
