@@ -180,6 +180,14 @@ def test_a_reader_that_finds_no_face_says_so():
     assert film_day.tell(look) == "She looks at person 1. Her reader finds no face. Really: sad."
 
 
+def test_when_she_picks_go_to_them_the_film_stays_until_she_gets_there():
+    for day in DAYS:
+        look = next(e["step"] for e in day["events"] if e["what"] == "nudge") + 30
+        there = event(look + 120, "nudge", person=1, speed=0.05, soft=True)
+        day = {**day, "events": sorted([*day["events"], *visit(look, who=1), there], key=lambda e: e["step"])}
+        assert any(w["from"] == there["step"] and "A soft nudge, 5 cm a second." in w["text"] for w in film_day.plan(day)["words"])
+
+
 def test_a_day_that_is_too_short_is_refused():
     day = make_day(10000)
     day["events"] = [{**e, "step": 10 * k} for k, e in enumerate(day["events"])]

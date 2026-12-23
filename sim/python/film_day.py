@@ -16,7 +16,7 @@ from pretend_pico import write_wav
 
 FONT = "C:/Windows/Fonts/seguisb.ttf"
 FPS, CARD, SHORTEST, LONGEST = 30, 5, 60, 90
-SHOW, READ = 4.0, 1.5
+SHOW, READ, TRIP = 4.0, 1.5, 15.0
 AROUND = {"room": (4, 4), "look": (4, 5), "nudge": (5, 4), "fish": (3, 5), "chirp": (3, 5), "dock": (5, 5)}
 PICKS = {"come_over": "Her brain picks: go to them.", "stay_near": "Her brain picks: stay near.", "wait_and_watch": "Her brain picks: wait and watch.",
          "give_space": "Her brain picks: give them space."}
@@ -66,6 +66,13 @@ def moments(day):
     return [looks[-1], nudge, *(first[what] for what in ("room", "fish", "chirp", "dock"))]
 
 
+def arrival(day, decide):
+    """The step she touches the person she just picked to go to, if that is soon enough to wait for."""
+    who, k = decide["data"]["person"], decide["step"]
+    after = (e["step"] for e in day["events"] if e["what"] == "nudge" and e["data"]["person"] == who and k <= e["step"] <= k + TRIP / day["dt"])
+    return next(after, None) if decide["data"]["choice"] == "come_over" else None
+
+
 def joined(windows):
     shots = []
     for a, b in sorted(windows):
@@ -94,11 +101,12 @@ def plan(day):
         if t["hard"] or t.get("fastest", t["speed"]) > GENTLE_SPEED:
             told.setdefault(t["step"] if t["hard"] else t.get("fastest_step", t["step"]), []).append((felt(t), None))
     read = round(READ / dt)
+    stay = {k: k + read for k in told} | {e["step"]: there + read for e in day["events"] if e["what"] == "decide" and (there := arrival(day, e))}
     while True:
         shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
-        while cut := [(shot, k) for shot in shots for k in told if shot[0] <= k < shot[1] < k + read]:
+        while cut := [(shot, k) for shot in shots for k in stay if shot[0] <= k < shot[1] < stay[k]]:
             for shot, k in cut:
-                shot[1] = max(shot[1], k + read)
+                shot[1] = max(shot[1], stay[k])
             shots = joined(shots)
         if shots[-1][1] > end or not any(a <= keys[-1]["step"] < b for a, b in shots):
             raise SystemExit("this day ends too soon to read its last words")
