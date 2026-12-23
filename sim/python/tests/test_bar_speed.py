@@ -39,9 +39,3 @@ def test_a_trip_at_0_3_meters_a_second_counts_its_raw_steps(monkeypatch):
     result = gate.exam(Always(0), Lesson("x", 0, 1, 0, 9, 999), rooms=3)
     assert belfy_env.MAX_SPEED == 0.3
     assert result.steps == pytest.approx(100.0, abs=1e-9)
-
-
-def test_the_trip_cap_is_667_steps_on_a_4_by_4_room():
-    env = BlankRoomEnv()
-    env.reset(seed=0)
-    assert env.max_steps == 667

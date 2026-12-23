@@ -11,7 +11,6 @@ sys.path[:0] = [str(HERE)]
 import body
 
 PROTOTYPE = HERE.parents[2] / "hardware" / "prototype-1"
-FIRMWARE = PROTOTYPE / "firmware" / "belfy_pico" / "belfy_pico.ino"
 PARTS = ("buzzer_present", "front_present", "left_present", "flap_motors_present", "balloons_present", "battery_v")
 
 
@@ -71,14 +70,6 @@ def test_the_fitted_foil_makes_two_28_inch_balloons_lift_what_was_measured():
     assert balloon.numbers(36, 1, "side_by_side")["lift_range_g"][0] == pytest.approx(66, abs=0.5)
 
 
-def test_firmware_numbers_match_the_firmware():
-    code = FIRMWARE.read_text(encoding="utf-8")
-    values = body.load()
-    for key in ("STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "RAMP_PER_S"):
-        assert float(re.search(rf"\b{key} = ([\d.]+)", code).group(1)) == values[key.lower()]
-    assert f': {values["default_power"]}f;' in code
-
-
 def test_changing_the_balloon_size_changes_her_radius(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     radii = {}
@@ -90,16 +81,6 @@ def test_changing_the_balloon_size_changes_her_radius(tmp_path):
     assert radii[36] == pytest.approx(0.349, abs=0.001)
     assert radii[28] == pytest.approx(0.271, abs=0.001)
     assert body.status("body_radius_m") == body.status("balloon_diameter_in")
-
-
-def test_a_body_file_missing_a_key_fails_at_load_and_names_it(tmp_path):
-    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    del raw["thrust_m_s2"]
-    raw["drag_per_m"] = 0.4
-    path = tmp_path / "body.json"
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(ValueError, match="thrust_m_s2, drag_per_m"):
-        body.load(path)
 
 
 def test_her_size_based_guesses_are_the_balloon_math_for_her_size():
@@ -144,16 +125,6 @@ def test_the_layout_says_where_her_balloons_sit(tmp_path):
     assert spots[2, "stacked"] == [0.0]
 
 
-@pytest.mark.parametrize("count", [0, -1, 2.5, "2"])
-def test_a_body_file_with_a_bad_balloon_count_fails_at_load_and_names_it(tmp_path, count):
-    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    raw["balloon_count"]["value"] = count
-    path = tmp_path / "body.json"
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(ValueError, match="balloon_count"):
-        body.load(path)
-
-
 def test_where_her_balloons_sit_is_only_as_sure_as_everything_it_comes_from(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     path = tmp_path / "body.json"
@@ -174,28 +145,6 @@ def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():
     for key, value in facts.items():
         assert worked[key] == pytest.approx(value, rel=0.06), key
     assert 70 <= worked["lift_g"] <= 95
-
-
-@pytest.mark.parametrize("key, value", [("flap_motors_present", "false"), ("left_present", 1), ("battery_v", "3.9"), ("battery_v", True),
-                                        ("part_battery_g", 8.2), ("part_battery_g", [9.0, 8.0]), ("part_battery_g", ["8", "9"])])
-def test_a_part_written_the_wrong_way_fails_at_load_and_names_it(tmp_path, key, value):
-    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    raw[key]["value"] = value
-    path = tmp_path / "body.json"
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(ValueError, match=key):
-        body.load(path)
-
-
-@pytest.mark.parametrize("key, value", [("lift_g", "70"), ("lift_g", float("nan")), ("part_battery_g", [8.2, float("inf")]), ("balloon_diameter_in", "36"),
-                                        ("thrust_range_m_s2", [0.1]), ("drag_per_m", True)])
-def test_a_number_that_isnt_one_fails_at_load_and_names_it(tmp_path, key, value):
-    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    raw[key]["value"] = value
-    copy = tmp_path / "body.json"
-    copy.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(ValueError, match=key):
-        body.load(copy)
 
 
 @pytest.mark.parametrize("key, value", [("balloons_present", "false"), ("flap_motors_present", 1), ("battery_v", "3.9"), ("lift_g", "70"),

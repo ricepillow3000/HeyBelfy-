@@ -27,7 +27,7 @@ REAL_BODY = REPO / "sim" / "runs" / "real_body"
 sys.path[:0] = [str(REPO / "robot"), str(REPO / "sim" / "python"), str(REAL_BODY)]
 
 from brain import MOVES, Brain
-from real_body import TICK, status_look
+from real_body import TICK, check_brain, status_look
 from run import run
 
 BRAIN = REAL_BODY / "real_body_brain.json"
@@ -146,6 +146,7 @@ def main():
     parser.add_argument("--flaps", action="store_true", help="also send each move to the real flaps")
     parser.add_argument("--one-eye", action="store_true", help="fly with only the front sensor on her, never with two sensors")
     args = parser.parse_args()
+    check_brain(BRAIN)
     pilot, brain = Pilot(Body(args.ip), args.flaps, one_eye=args.one_eye), Brain(BRAIN)
 
     root = tk.Tk()
