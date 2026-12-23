@@ -4,14 +4,26 @@ import json
 import math
 import subprocess
 
+import numpy as np
 import pytest
-from film_check import FPS, ROOT, STEP, frames_of, mistakes, owed, run, saved, scene
+from film_check import (
+    FPS,
+    ROOT,
+    STEP,
+    either_way,
+    frames_of,
+    mistakes,
+    owed,
+    run,
+    saved,
+    scene,
+)
 
 RUNS = ROOT / "sim" / "runs" / "house1"
 WALKERS = RUNS / "walk2_pictures" / "L10_seed2000_replay.json", RUNS / "walk2_valid_L10.txt"
 SEATED = RUNS / "people_pictures" / "L10_seed2000_replay.json", RUNS / "people_valid_L10.txt"
 SMALL, TRUE = 0.30, 0.3487
-PARTS = "origin/john/real-parts:sim/godot/models/belfy_parts.glb"
+PARTS = ROOT / "sim" / "godot" / "models" / "belfy_parts.glb"
 SERVO = {"front_left": (1, 0, 0), "front_right": (-1, 1, 0), "back_left": (1, 0, 0.25), "back_right": (-1, 1, 0.25)}
 SPOIL = """
 import math
@@ -64,14 +76,6 @@ def write(folder, trip):
     return out
 
 
-@pytest.fixture
-def parts(tmp_path):
-    git = subprocess.run(["git", "show", PARTS], check=False, cwd=ROOT, capture_output=True)
-    assert git.returncode == 0, "run git fetch origin john/real-parts"
-    (tmp_path / "belfy_parts.glb").write_bytes(git.stdout)
-    return tmp_path / "belfy_parts.glb"
-
-
 def test_a_walker_trip_has_everything_where_it_was_saved(walk_film):
     assert mistakes(walk_film, load(WALKERS[0]), words=owed(*WALKERS)) == []
 
@@ -117,6 +121,16 @@ def test_a_trip_with_seated_people_has_everything_where_it_was_saved():
     assert "hit a person" not in " ".join(got["frames"]["0"]["caption"])
 
 
+def test_only_an_exact_half_turn_may_go_round_either_way():
+    rng = np.random.default_rng(10000)
+    for before in rng.uniform(-math.pi, math.pi, 200):
+        way = rng.uniform(-3.1, 3.1)
+        for step, ways in ((math.pi, 2), (-math.pi, 2), (way, 1)):
+            assert len(either_way([before, before + step], before + step / 3, 1, 1)) == ways
+        left, right = either_way([before, before + math.pi], before + math.pi / 3, 1, 1)
+        assert left - before == pytest.approx(before - right)
+
+
 @pytest.mark.parametrize("what", ["furniture", "path", "walks", "doors"])
 def test_the_check_catches_a_trip_that_was_changed_by_hand(walk_film, what):
     trip = copy.deepcopy(load(WALKERS[0]))
@@ -148,8 +162,8 @@ def test_a_speed_up_is_written_on_the_picture_and_still_shows_the_saved_steps(tm
 
 
 @pytest.mark.parametrize(("body", "flew"), [("parts", SMALL), ("seal", TRUE)])
-def test_a_body_that_is_not_the_size_that_flew_is_refused(tmp_path, parts, body, flew):
-    done = run(write(tmp_path, handmade(flew, power=[[0.6, 0.6]] * 60)), "--body", body, "--parts", parts, "--check", "0")
+def test_a_body_that_is_not_the_size_that_flew_is_refused(tmp_path, body, flew):
+    done = run(write(tmp_path, handmade(flew, power=[[0.6, 0.6]] * 60)), "--body", body, "--parts", PARTS, "--check", "0")
     assert done.returncode != 0
     assert f"this trip flew a body {200 * flew:.1f} cm across" in done.stderr + done.stdout
 
@@ -161,10 +175,10 @@ def test_a_trip_that_never_says_how_big_she_was_is_refused(tmp_path):
     assert done.returncode != 0 and "doesn't say how big she was" in done.stderr + done.stdout
 
 
-def test_the_real_parts_flap_with_the_saved_power(tmp_path, parts):
+def test_the_real_parts_flap_with_the_saved_power(tmp_path):
     power = [[0.6 * min(k / 10, 1), -0.3] for k in range(60)]
     trip = handmade(TRUE, power=power)
-    got = scene(write(tmp_path, trip), "--body", "parts", "--parts", parts)
+    got = scene(write(tmp_path, trip), "--body", "parts", "--parts", PARTS)
     assert mistakes(got, trip, radius=TRUE) == []
     for frame in frames_of(trip):
         for corner, (way, side, late) in SERVO.items():
@@ -174,8 +188,8 @@ def test_the_real_parts_flap_with_the_saved_power(tmp_path, parts):
             assert got["frames"][str(frame)]["flaps"][f"flap_{corner}"] == pytest.approx(want, abs=0.01)
 
 
-def test_the_real_parts_need_the_saved_flap_power(tmp_path, parts):
-    done = run(write(tmp_path, handmade(TRUE)), "--body", "parts", "--parts", parts, "--check", "0")
+def test_the_real_parts_need_the_saved_flap_power(tmp_path):
+    done = run(write(tmp_path, handmade(TRUE)), "--body", "parts", "--parts", PARTS, "--check", "0")
     assert done.returncode != 0 and "no saved flap power" in done.stderr + done.stdout
 
 

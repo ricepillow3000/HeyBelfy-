@@ -50,6 +50,13 @@ def saved(rows, frame, speed):
     return [float(np.interp(frame * speed / FPS / STEP, range(len(rows)), column)) for column in rows.T]
 
 
+def either_way(turns, turn, frame, speed):
+    """An exact half turn between two saved steps could go round either way. The trip can't say which."""
+    k = min(int(frame * speed / FPS / STEP), len(turns) - 2)
+    half = turned(turns[k + 1], turns[k]) > math.pi - 1e-6
+    return [turn, 2 * turns[k] - turn] if half else [turn]
+
+
 def off(got, want):
     return max(abs(g - w) for g, w in zip(got, want, strict=True))
 
@@ -154,9 +161,10 @@ def moving_mistakes(frame, now, trip, speed, radius):
         if "walks" in trip:
             walk = np.array([w[i] for w in trip["walks"]])
             *spot, turn = saved(np.column_stack([walk[:, :2], np.unwrap(walk[:, 2])]), frame, speed)
+            ways = either_way(walk[:, 2], turn, frame, speed)
         else:
-            spot, turn = p["at"], p["turn"]
-        if off(got["at"], [*spot, p["lift"]]) > CM or turned(got["turn"], turn) > AIM:
+            spot, ways = p["at"], [p["turn"]]
+        if off(got["at"], [*spot, p["lift"]]) > CM or min(turned(got["turn"], way) for way in ways) > AIM:
             wrong.append(f"frame {frame}: Person{i} is not where the trip has them")
         elif off(middle([*got["box"][:2], *got["box"][3:5]]), spot if "walks" in trip else middle(p["rect"])) > STRIDE:
             wrong.append(f"frame {frame}: Person{i}'s body is not at their own spot")
