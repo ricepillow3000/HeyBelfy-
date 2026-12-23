@@ -165,13 +165,13 @@ def test_parts_heavier_than_her_lift_never_leave_the_floor_in_either_sim(tmp_pat
     for seed, rng in cases(60):
         grams = {key: sorted(rng.uniform(0, 12, 2).tolist()) for key in parts}
         lift = sum(map(sum, grams.values())) / 2 + float(rng.choice([-1, 1])) * float(rng.uniform(0.1, 30))
-        path = a_body(rng, tmp_path, **grams, lift_g=lift)
-        env, twin = RealBodyEnv(body_path=path), RealBodyEnv(body_path=path)
+        env = RealBodyEnv(body_path=a_body(rng, tmp_path, **grams, lift_g=lift))
+        twin = RealBodyEnv(body_path=a_body(rng, tmp_path))
         floats = lift > sum(map(sum, grams.values())) / 2
         for one in (env, twin):
             one.reset(seed=seed)
             one.room, one.boxes, one.pos = np.array([30.0, 30.0]), np.zeros((0, 4)), np.array([15.0, 15.0])
-        world = World(twin, {**STILL, **twin.body}, rng)
+        world = World(twin, {**STILL, **env.body}, rng)
         for _ in range(10):
             env.step(1)
             world.fly(300, (0.6, 0.6))
@@ -207,6 +207,10 @@ def test_breaking_any_one_body_number_any_way_is_refused_by_name(tmp_path):
             assert key in refused(tmp_path, {**raw, key: entry}), (key, entry)
     for key in RAW:
         assert key in refused(tmp_path, {k: v for k, v in raw.items() if k != key}), key
+    for seed, rng in cases(50):
+        gone = [str(key) for key in rng.choice(list(RAW), 3, replace=False)]
+        said = refused(tmp_path, {k: v for k, v in raw.items() if k not in gone})
+        assert all(key in said for key in gone), (seed, gone, said)
 
 
 SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn")
