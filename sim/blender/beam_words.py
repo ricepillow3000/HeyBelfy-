@@ -1,22 +1,24 @@
 """Writes the few words on a beam film picture and says back exactly what it wrote and where, for check_beams.py.
 
 A card shows her speed, the distance ahead and one short line. A small steady line says it is a simulator, and how much faster than real the film runs.
-The first LEGEND seconds also say which sensor she has and which is coming.
+The first OPENING seconds also tell a stranger what the beam is, and the next LEGEND seconds which sensor she has and which is coming.
 The distance has the color of her beam. Sizes are in thousandths of the picture's short side, so a wide and a tall picture read the same on a phone.
 """
 import pathlib
+import textwrap
 
 import beam_story as story
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 FONT = pathlib.Path(__file__).resolve().parents[2] / "site" / "fonts" / "Figtree.ttf"
-LEGEND, FADE = 3.2, 8
+OPENING, LEGEND, FADE = 2.0, 3.2, 8
+STRANGER = "Her nose sensor sees what's ahead."
 WHITE, SOFT, GLASS = (255, 255, 255), (214, 219, 230), (16, 20, 32)
 LAYOUTS = {
     True: {"steady": (0.04, 0.06, 28, "l"), "card": (0.5, 0.885, 1230, 150), "speed": (-458, 0), "ahead": (-170, 0), "doing": (297, 0, 46), "rules": [(-315, -45, -315, 45), (-20, -45, -20, 45)],
-           "number": (76, 26, 50), "legend": (0.96, 0.06, 28, [(0, 0), (560, 0)], 1110, 62), "ending": ([(-250, -120), (250, -120)], 200, 38, 150, 50)},
+           "number": (76, 26, 50), "opening": (0.5, 0.06, 44, 1), "legend": (0.96, 0.06, 28, [(0, 0), (560, 0)], 1110, 62), "ending": ([(-460, -120), (0, -120), (460, -120)], 180, 38, 150, 50), "credit": (0.93, 28, 99)},
     False: {"steady": (0.5, 0.155, 36, "m"), "card": (0.5, 0.688, 800, 290), "speed": (-200, -58), "ahead": (200, -58), "doing": (0, 88, 50), "rules": [(0, -105, 0, -10), (-340, 32, 340, 32)],
-            "number": (100, 32, 64), "legend": (0.88, 0.222, 36, [(0, -32), (0, 32)], 740, 144), "ending": ([(0, -330), (0, -20)], 230, 44, 250, 50)},
+            "number": (100, 32, 64), "opening": (0.5, 0.222, 52, 2), "legend": (0.88, 0.222, 36, [(0, -32), (0, 32)], 740, 144), "ending": ([(0, -415), (0, -175), (0, 65)], 165, 42, 250, 50), "credit": (0.735, 30, 44)},
 }
 
 
@@ -66,6 +68,17 @@ def steady_line(page, look, words):
     page.write(x, y, words, size, WHITE, 600)
 
 
+def opening(page, look, words):
+    across, down, size, rows = look["opening"]
+    x, y, middle = across * page.picture.width, down * page.picture.height, len(words) // 2
+    cut = words.index(" ", middle - 2) if rows == 2 else len(words)
+    lines = [line for line in (words[:cut], words[cut + 1:]) if line]
+    page.glass(x, y, max(font(size * page.unit).getlength(line) for line in lines) / page.unit + 1.6 * size, (0.5 + 1.2 * rows) * size, 120)
+    for k, line in enumerate(lines):
+        page.write(x, y + (k - (len(lines) - 1) / 2) * 1.2 * size * page.unit, line, size)
+    return words
+
+
 def small_beam(page, x, y, solid):
     """A small picture of a beam: whole with a light at its end for the sensor she has, dashed for the one that is coming."""
     long, half = 66 * page.unit, 3.2 * page.unit
@@ -105,21 +118,25 @@ def numbers(page, look, said, color):
 
 
 def write(picture, flight, at, k, speed):
-    """The k-th picture of the film with its words on, and what those words and their boxes are."""
+    """The k-th picture of the film with the words and numbers of one saved moment on it, and what they are and where."""
     look, page, read = LAYOUTS[picture.width > picture.height], Page(picture), story.hit(flight.sensors[0], story.step_of(at))
     steady_line(page, look, story.steady(speed))
     color = SOFT if read is None else tuple(round(255 * (0.35 + 0.65 * c ** 0.45)) for c in story.glow(read))
     said = {"steady": story.steady(speed), **numbers(page, look, story.words(flight, at), color)}
-    done, left = page.onto(), round(LEGEND * story.FPS) - k
-    if left <= 0:
+    done, first = page.onto(), round(OPENING * story.FPS)
+    last = first + round(LEGEND * story.FPS)
+    if k >= last:
         return done, {"words": said, "boxes": page.boxes}
     more = Page(done)
-    said["legend"] = legend(more, look, story.legend(flight))
-    return more.onto(min(1, left / FADE)), {"words": said, "boxes": page.boxes + more.boxes}
+    if k < first:
+        said["opening"], share = opening(more, look, STRANGER), (first - k) / FADE
+    else:
+        said["legend"], share = legend(more, look, story.legend(flight)), min(k - first + 1, last - k) / FADE
+    return more.onto(min(1, share)), {"words": said, "boxes": page.boxes + more.boxes}
 
 
-def close(picture, lines):
-    """The end card: the counts from the table over the last picture, blurred and dark."""
+def close(picture, lines, credit):
+    """The end card: the counts from the table over the last picture, blurred and dark, with thanks for the floor plan when the home has one."""
     look, shade = LAYOUTS[picture.width > picture.height], ImageEnhance.Brightness(picture.filter(ImageFilter.GaussianBlur(min(picture.size) / 60))).enhance(0.32)
     page, (spots, big, small, gap, line) = Page(shade), look["ending"]
     steady_line(page, look, "Simulator")
@@ -128,4 +145,7 @@ def close(picture, lines):
         page.write(x + dx * page.unit, y + dy * page.unit, number, big)
         page.write(x + dx * page.unit, y + dy * page.unit + 0.68 * big * page.unit, words, small, SOFT, 500)
     page.write(x, y + gap * page.unit + 40 * page.unit, lines[-1][1], line)
-    return page.onto(), {"words": {"steady": "Simulator", "ending": [list(row) for row in lines]}}
+    down, size, wide = look["credit"]
+    for k, row in enumerate(textwrap.wrap(credit, wide)):
+        page.write(x, down * picture.height + 1.3 * k * size * page.unit, row, size, SOFT, 500)
+    return page.onto(), {"words": {"steady": "Simulator", "ending": [list(row) for row in lines], "credit": credit}}

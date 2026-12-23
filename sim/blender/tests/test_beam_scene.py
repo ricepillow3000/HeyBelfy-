@@ -13,7 +13,7 @@ from beam_flights import TRIP, repo_flight
 def make(folder, moments):
     repo_flight(folder)
     table = folder / "table.json"
-    table.write_text(json.dumps({"nose": {"rows": [{"hard_hits": 0}]}}))
+    table.write_text(json.dumps({"nose": {"rows": [{"soft_touches": 1, "hard_hits": 0}]}}))
     return subprocess.run([sys.executable, str(SIM / "blender" / "make_beam_film.py"), str(folder / "repo_flight.json"), str(table), str(folder), "--moments", moments, "--shapes", "wide", "--speed", "12",
                            "--percent", "10", "--samples", "1", "--blenders", "1"], check=False, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
 

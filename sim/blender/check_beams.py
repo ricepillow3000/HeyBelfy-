@@ -13,7 +13,7 @@ import sys
 
 SAVED_EVERY, PICTURES, HER_HEIGHT = 0.1, 30, 1.0
 NEAR, SAME_ANGLE, SAME_SIZE, SLIM = 0.003, math.radians(0.2), 0.01, 0.15
-LEGEND_PICTURES, LOOK_BACK = 96, 10
+OPENING_PICTURES, LEGEND_PICTURES, HELD = 60, 96, 6
 WARM, COOL = [1.0, 0.25, 0.03], [0.07, 0.34, 1.0]
 CLOSE, TOUCHES = 0.9, 0.06
 STILL_A_GUESS = "measured", "real speed", "like the real"
@@ -21,8 +21,9 @@ SAFE_ON_PHONES = 0.07, 0.12, 0.93, 0.78
 
 
 def moments_of(film):
+    """For every picture, where in the flight she is, and the moment its words and numbers have to come from."""
     each = film["speed"] * 1.0 / PICTURES / SAVED_EVERY
-    return [first + k * each for first, last in film["stretches"] for k in range(math.ceil((last - first) / each - 1e-6))]
+    return [(first + k * each, first + k // HELD * HELD * each) for first, last in film["stretches"] for k in range(math.ceil((last - first) / each - 1e-6))]
 
 
 def between(trip, at):
@@ -35,17 +36,17 @@ def between(trip, at):
 def line(trip, step):
     nose, left = ([*trip["heard"][step], "off"])[:2]
     near = [not isinstance(meters, str) and float(f"{meters:.1f}") <= CLOSE for meters in (nose, left)]
-    if trip["modes"][step] == "reflex" or (near[0] and "reflex" in trip["modes"][max(0, step - LOOK_BACK + 1):step]):
+    if trip["modes"][step] == "reflex":
         return "Backing off"
     if nose == "lost":
         return "No reading"
-    return "Something close" if near[0] else "Something on her left" if near[1] else "Path is clear"
+    return "Something close" if near[0] else "Something on her left" if near[1] else "Clear ahead"
 
 
 def disagree(ahead, doing):
     """True when a stranger would see the number and the words say different things."""
     near = ahead not in ("lost", "3 m+") and float(ahead.split()[0]) <= CLOSE
-    return {"Path is clear": near or ahead == "lost", "Something close": not near, "No reading": ahead != "lost"}.get(doing, False)
+    return {"Clear ahead": near or ahead == "lost", "Something close": not near, "No reading": ahead != "lost"}.get(doing, False)
 
 
 def apart(a, b):
@@ -92,8 +93,8 @@ def beam_lies(trip, sensor, beam, heard, her):
         yield "has the wrong color for that distance"
 
 
-def picture_lies(film, trip, k, at, said):
-    step, words = int(at + 1e-6), said["words"]
+def picture_lies(film, trip, k, at, held, said):
+    step, read, words = int(at + 1e-6), int(held + 1e-6), said["words"]
     if said["picture"] != k or abs(said["at"] - at) > 1e-3:
         yield "shows another moment of the flight"
         return
@@ -117,11 +118,15 @@ def picture_lies(film, trip, k, at, said):
     if words.get("steady") != f"Simulator, {film['speed']:g}x speed":
         yield "doesn't say it is a simulator and tell the speed-up"
     legend = [["Distance sensor", "She has it now"] if sensor["status"] == "working" else ["Second sensor", "Coming next"] for sensor in trip["sensors"]]
-    if words.get("legend") != (legend if k < LEGEND_PICTURES else None):
+    if words.get("opening") != ("Her nose sensor sees what's ahead." if k < OPENING_PICTURES else None):
+        yield "has the wrong opening words, or shows them at the wrong time"
+    if words.get("legend") != (legend if 0 <= k - OPENING_PICTURES < LEGEND_PICTURES else None):
         yield "has a legend that doesn't match her sensors, or that shows at the wrong time"
-    heard = trip["heard"][step][0]
+    if abs(said["words_at"] - held) > 1e-3:
+        yield "has words and numbers that don't change together 5 times a second"
+    heard = trip["heard"][read][0]
     ahead = f"{trip['sensors'][0]['reach_m']:g} m+" if heard == "empty" else heard if isinstance(heard, str) else f"{heard:.1f} m"
-    for name, true in (("speed", f"{100 * trip['speed'][step]:.1f}"), ("ahead", ahead), ("doing", line(trip, step))):
+    for name, true in (("speed", f"{100 * trip['speed'][read]:.1f}"), ("ahead", ahead), ("doing", line(trip, read))):
         if words.get(name) != true:
             yield f"has the {'line' if name == 'doing' else name} {words.get(name)!r}, and the saved step says {true!r}"
     if disagree(words.get("ahead", "lost"), words.get("doing")):
@@ -139,11 +144,15 @@ def lies(film):
     at = moments_of(film)
     if len(at) != len(film["pictures"]):
         found.append(f"there are {len(film['pictures'])} pictures, and those moments need {len(at)}")
-    for k, (moment, said) in enumerate(zip(at, film["pictures"])):
-        found += [f"picture {k} {lie}" for lie in picture_lies(film, trip, k, moment, said)]
-    hard = [flight["hard_hits"] > 0 for setting in table.values() if isinstance(setting, dict) for flight in setting["rows"]]
-    if film["ending"] != {"steady": "Simulator", "ending": [[str(len(hard)), "simulated flight" + "s" * (len(hard) != 1)], [str(hard.count(True)), "had a hard hit"], ["", "The real Belfy hasn't flown yet."]]}:
-        found.append("the end card doesn't match the table")
+    for k, ((moment, held), said) in enumerate(zip(at, film["pictures"])):
+        found += [f"picture {k} {lie}" for lie in picture_lies(film, trip, k, moment, held, said)]
+    if film["stretches"] != sorted(film["stretches"]):
+        found.append("the film jumps back in time")
+    flown = [flight for setting in table.values() if isinstance(setting, dict) for flight in setting["rows"]]
+    hard, soft = ([flight[kind] > 0 for flight in flown] for kind in ("hard_hits", "soft_touches"))
+    thanks = " ".join(word for word in trip.get("real", {}).get("credits", "").split() if "http" not in word).rstrip(",")
+    if film["ending"] != {"credit": thanks and f"{thanks}, changed by us", "steady": "Simulator", "ending": [[str(len(hard)), "simulated flight" + "s" * (len(hard) != 1)], ["All" if all(soft) and len(soft) > 1 else str(soft.count(True)), "had soft bumps"], [str(hard.count(True)), "had a hard hit"], ["", "The real Belfy hasn't flown yet."]]}:
+        found.append("the end card doesn't match the table, or misses its floor plan credit")
     return found
 
 

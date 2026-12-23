@@ -60,8 +60,8 @@ def line(folder, at=45, **changes):
 
 def test_the_line_says_what_she_does(tmp_path):
     near = {"heard": [[1.5, 2.0]] * 20 + [[0.7, 2.0]] * 40}
-    assert line(tmp_path) == "Path is clear"
-    assert line(tmp_path, heard=[["empty", "empty"]] * 60) == "Path is clear"
+    assert line(tmp_path) == "Clear ahead"
+    assert line(tmp_path, heard=[["empty", "empty"]] * 60) == "Clear ahead"
     assert line(tmp_path, heard=[["lost", 2.0]] * 60) == "No reading"
     assert line(tmp_path, **near) == "Something close"
     assert line(tmp_path, **near, modes=["forward"] * 45 + ["reflex"] * 15) == "Backing off"
@@ -70,19 +70,25 @@ def test_the_line_says_what_she_does(tmp_path):
 
 def test_the_line_counts_her_left_sensor_only_when_it_is_on(tmp_path):
     assert line(tmp_path, heard=[[2.0, 0.5]] * 60) == "Something on her left"
-    assert line(tmp_path, heard=[[2.0, "off"]] * 60, sensors=sensors(left=False)) == "Path is clear"
+    assert line(tmp_path, heard=[[2.0, "off"]] * 60, sensors=sensors(left=False)) == "Clear ahead"
 
 
-def test_backing_off_stays_between_two_short_bursts_while_something_is_close(tmp_path):
-    bursts = ["reflex"] * 40 + ["idle"] * 3 + ["reflex"] * 3 + ["idle"] * 14
-    assert [line(tmp_path, at, heard=[[0.5, 2.0]] * 60, modes=bursts) for at in (39, 41, 44, 50, 59)] == ["Backing off"] * 4 + ["Something close"]
+def test_the_line_comes_from_one_saved_step_only(tmp_path):
+    bursts = ["reflex"] * 40 + ["idle"] * 20
+    assert [line(tmp_path, at, heard=[[0.5, 2.0]] * 60, modes=bursts) for at in (39, 40)] == ["Backing off", "Something close"]
+
+
+def test_the_words_and_numbers_change_together_five_times_a_second():
+    held = story.held([(0, 20), (50, 60)], 3)
+    assert held == [0] * 6 + [6] * 6 + [12] * 6 + [18] * 2 + [50] * 6 + [56] * 4
+    assert len(story.held([(0, 30)], 1)) == 90 and len(set(story.held([(0, 30)], 1))) == 15
 
 
 def test_the_line_always_agrees_with_the_number_beside_it(tmp_path):
     heard = [[m, 2.0] for m in (0.6, 2.7, "lost", 0.94, 0.96, "empty", 0.6, 2.7, "lost", 0.3)] * 6
     flew = flown(tmp_path, heard=heard)
     said = {story.words(flew, k)["ahead"]: story.words(flew, k)["doing"] for k in range(60)}
-    assert said == {"0.6 m": "Something close", "2.7 m": "Path is clear", "lost": "No reading", "0.9 m": "Something close", "1.0 m": "Path is clear", "3 m+": "Path is clear", "0.3 m": "Something close"}
+    assert said == {"0.6 m": "Something close", "2.7 m": "Clear ahead", "lost": "No reading", "0.9 m": "Something close", "1.0 m": "Clear ahead", "3 m+": "Clear ahead", "0.3 m": "Something close"}
 
 
 def test_the_glow_is_blue_when_far_and_orange_when_close():
@@ -120,12 +126,13 @@ def test_every_stretch_counts_for_the_speed_up(tmp_path):
 
 def table(folder, **rows):
     file = folder / "table.json"
-    file.write_text(json.dumps({"home": "x", "hard_is_over_m_s": 0.06, **{name: {"flights": 99, "rows": [{"hard_hits": h} for h in hits]} for name, hits in rows.items()}}))
+    file.write_text(json.dumps({"home": "x", "hard_is_over_m_s": 0.06, **{name: {"flights": 99, "rows": [{"soft_touches": soft, "hard_hits": hard} for soft, hard in flown]} for name, flown in rows.items()}}))
     return file
 
 
 def test_the_ending_is_counted_from_every_flight_in_the_table(tmp_path):
-    assert story.ending(table(tmp_path, nose=[0, 2, 0], both=[1, 0])) == [("5", "simulated flights"), ("2", "had a hard hit"), ("", "The real Belfy hasn't flown yet.")]
-    assert story.ending(table(tmp_path, nose=[0]))[0] == ("1", "simulated flight")
+    assert story.ending(table(tmp_path, nose=[(1, 0), (3, 2), (2, 0)], both=[(1, 1), (9, 0)])) == [("5", "simulated flights"), ("All", "had soft bumps"), ("2", "had a hard hit"), ("", "The real Belfy hasn't flown yet.")]
+    assert story.ending(table(tmp_path, nose=[(1, 0), (0, 0)]))[1] == ("1", "had soft bumps")
+    assert story.ending(table(tmp_path, nose=[(1, 0)]))[0] == ("1", "simulated flight")
     with pytest.raises(SystemExit, match="no flights"):
         story.ending(table(tmp_path))

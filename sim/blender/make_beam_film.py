@@ -1,14 +1,15 @@
 """Makes the beam film from one saved flight, wide for the website and tall for phones. Every beam and number is that flight's own.
 
-    python sim/blender/make_beam_film.py FLIGHT.json TABLE.json FOLDER --moments 72.5-89,164-179 [--shapes wide,tall] [--speed 2] [--percent 100] [--samples 16] [--blenders 2]
+    python sim/blender/make_beam_film.py FLIGHT.json TABLE.json FOLDER --moments 75-87.1,150.8-163.3 [--shapes wide,tall] [--speed 2] [--percent 100] [--samples 16] [--blenders 2] [--note "Why these moments"]
 
-FLIGHT is a flight from sim/runs/real_body/trip.py, TABLE the count of every flight flown (beam_film/table.json there). --moments are the flight seconds to show, in the order to show them.
+FLIGHT is a flight from sim/runs/real_body/trip.py, TABLE the count of every flight flown (beam_film/table.json there). --moments are the flight seconds to show, and they always show in the order they happened. Each --note goes into the proof note.
 --speed is how much faster than the flight it runs. Without it, it takes the lowest speed-up where anyone sees her move within 2 seconds.
 FOLDER gets wide.mp4 and tall.mp4, their pictures, a .json for each with everything the film shows, and a proof note beside each file. check_beams.py has to pass, or it stops.
 Stop it any time and run it again: it only draws what is missing.
 """
 import argparse
 import hashlib
+import itertools
 import json
 import math
 import pathlib
@@ -19,11 +20,12 @@ import beam_story as story
 import beam_words
 import check_beams
 from PIL import Image
+from plan_house import floor_plan_credit
 
 HERE = pathlib.Path(__file__).resolve().parent
 BLENDER = "C:/Users/john4/Tools/blender-5.3.1-windows-x64/blender.exe"
 SHAPES = {"wide": (1920, 1080), "tall": (1080, 1920)}
-ENDING, MELT = 4.0, 12
+ENDING, MELT = 3.0, 12
 RECIPE = ("beam_story.py", "beam_camera.py", "beam_scene.py", "film.py", "nice_look.py", "plan_house.py")
 
 
@@ -57,10 +59,9 @@ def draw(flight_file, folder, stretches, size, a):
             raise SystemExit(f"Blender stopped:\n{pathlib.Path(log.name).read_text(encoding='utf-8', errors='replace')[-2000:]}")
 
 
-def finish(flight, folder, table, a, video):
+def finish(flight, folder, table, stretches, a, video):
     """Puts the words on every picture, adds the end card and writes the video. Gives back what every picture says."""
     files, said, encoder = sorted(folder.glob("[0-9]*.png")), [], None
-    lines = story.ending(table)
 
     def send(picture):
         nonlocal encoder
@@ -68,12 +69,12 @@ def finish(flight, folder, table, a, video):
             encoder = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{picture.width}x{picture.height}", "-r", str(story.FPS), "-i", "-",
                                         "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(video)], stdin=subprocess.PIPE)
         encoder.stdin.write(picture.tobytes())
-    for k, file in enumerate(files):
+    for k, (file, held) in enumerate(zip(files, story.held(stretches, a.speed), strict=True)):
         seen, raw = json.loads(file.with_suffix(".json").read_text(encoding="utf-8")), Image.open(file).convert("RGB")
-        done, words = beam_words.write(raw, flight, seen["at"], k, a.speed)
-        said.append(seen | words)
+        done, words = beam_words.write(raw, flight, held, k, a.speed)
+        said.append(seen | words | {"words_at": held})
         send(done)
-    card, last = beam_words.close(raw, lines)
+    card, last = beam_words.close(raw, story.ending(table), floor_plan_credit(flight.home))
     for k in range(round(ENDING * story.FPS)):
         send(Image.blend(done, card, min(1, (k + 1) / MELT)))
     encoder.stdin.close()
@@ -91,16 +92,29 @@ def closest(flight, stretches):
     return min(math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) for first, last in stretches for x, y, _ in flight.path[first:last] for x0, y0, x1, y1 in flight.home["boxes"]) - flight.radius
 
 
+def skipped(flight, stretches, hard):
+    """Every touch that a cut between two moments leaves out, in words."""
+    hits, told = flight.home.get("hits", []), []
+    for one, two in zip(stretches, stretches[1:]):
+        for touched, steps in itertools.groupby(range(one[1], min(two[0], len(hits))), key=lambda k: hits[k] > 0):
+            if touched:
+                steps = list(steps)
+                told.append(f"a {'hard hit' if max(hits[k] for k in steps) > hard else 'soft touch'} at flight second {steps[0] * story.DT:.1f}")
+    return told
+
+
 def notes(flight, table, speed, stretches):
     home = flight.home
-    known = json.loads(pathlib.Path(table).read_text(encoding="utf-8"))
+    hard = json.loads(pathlib.Path(table).read_text(encoding="utf-8")).get("hard_is_over_m_s", 0.06)
     near = closest(flight, stretches)
     return [f"This is a simulator. {story.NOT_YET}",
             f"Her seal look is a drawing. The real one is a plain balloon today. She is drawn {200 * flight.radius:.1f} cm across, the size of the body that flew.",
-            "Every beam and number is the saved step at that moment, and the beam is what she heard, noise and lost readings too. The line of words comes from that same step too, but \"Backing off\" stays up for as long as 1 second of flight between two short bursts. It never says why she did something, because the flight can't tell.",
+            "The beam follows every saved step, and it shows what she heard, noise and lost readings too. The numbers and the words change together 5 times a second, so people can read them, and each time they all come from one saved step. The words never say why she did something, because the flight can't tell.",
+            "\"Clear ahead\" only talks about where her sensor looks. She can drift backward or sideways at the same time.",
             f"The film runs {speed:g} times as fast as the flight, and the camera stands still in every shot, so all the moving is hers. The speed number is her true one in the simulator, and her size, push and drag there are still our best guesses.",
             "She touches or slides along something in these moments." if near < 0.01 else f"The closest her skin comes to anything in these moments is {100 * near:.0f} cm, worked out from her path and the walls and furniture of the flight.",
-            f"A hard hit is one faster than {100 * known.get('hard_is_over_m_s', 0.06):g} cm a second.",
+            *([f"The cuts skip {' and '.join(missed)}."] if (missed := skipped(flight, stretches, hard)) else []),
+            f"A hard hit is one faster than {100 * hard:g} cm a second. Every other touch counts as a soft bump.",
             "The simulator measures one thin line for each sensor, so the beam is a thin line. The real sensor sees a cone about 27 degrees wide. The film doesn't draw that cone, because the simulator doesn't use it.",
             f"The simulator is flat and knows no height, so low furniture stops her sensor like a wall. We picked {beam_camera.HIGH:g} m for the drawing, because every beam that hit something in these moments then ends on a drawn wall, person or piece of furniture. The checker looks at that on every picture.",
             "The evening light and the colors of the beams are only for the film. The real sensor's light can't be seen.",
@@ -119,20 +133,21 @@ def main():
     ap.add_argument("--percent", type=int, default=100)
     ap.add_argument("--samples", type=int, default=16)
     ap.add_argument("--blenders", type=int, default=2)
+    ap.add_argument("--note", action="append", default=[])
     a = ap.parse_args()
-    flight, stretches = story.load(a.flight), story.moments(a.moments)
+    flight, stretches = story.load(a.flight), sorted(story.moments(a.moments))
     a.speed = a.speed or story.pace(flight, stretches)
     if not 1 <= a.speed <= story.FASTEST:
         ap.error(f"the film may run 1 to {story.FASTEST} times as fast as the flight")
     for shape in a.shapes.split(","):
         pictures, video, told = (a.folder / name for name in (f"{shape}_pictures", f"{shape}.mp4", f"{shape}.json"))
         draw(a.flight, pictures, stretches, SHAPES[shape], a)
-        said, ending, size = finish(flight, pictures, a.table, a, video)
+        said, ending, size = finish(flight, pictures, a.table, stretches, a, video)
         film = record(a.flight, a.table, stretches, a.speed, size, said, ending)
         told.write_text(json.dumps(film), encoding="utf-8")
         if found := check_beams.lies(film) + check_beams.video_lies(film, video):
             raise SystemExit("\n".join([f"{video} doesn't match its flight, so don't use it:", *found[:20]]))
-        proof(video, (a.flight, a.table), *notes(flight, a.table, a.speed, stretches))
+        proof(video, (a.flight, a.table), *notes(flight, a.table, a.speed, stretches), *a.note)
         proof(told, (a.flight, a.table))
         print(f"{video} matches its flight on all {len(said)} pictures", flush=True)
 
