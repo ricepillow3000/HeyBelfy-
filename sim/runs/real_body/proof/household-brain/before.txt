@@ -1,0 +1,56 @@
+level 11, houses 10000 to 10039, 800 trips of 3 minutes
+air 0.00 m/s forward      floor  4.64 m2, rooms 1.15, touches 2.65, hard hits 0.025 a trip
+air 0.00 m/s random       floor  4.14 m2, rooms 1.10, touches 2.60, hard hits 0.000 a trip
+air 0.00 m/s idle         floor  1.81 m2, rooms 1.00, touches 0.15, hard hits 0.000 a trip
+air 0.00 m/s real_body_brain floor  4.49 m2, rooms 1.07, touches 1.57, hard hits 0.000 a trip
+air 0.00 m/s rule         floor  4.97 m2, rooms 1.12, touches 2.55, hard hits 0.000 a trip
+air 0.05 m/s forward      floor  4.46 m2, rooms 1.15, touches 2.17, hard hits 0.100 a trip
+air 0.05 m/s random       floor  3.65 m2, rooms 1.07, touches 2.58, hard hits 0.000 a trip
+air 0.05 m/s idle         floor  3.13 m2, rooms 1.10, touches 2.17, hard hits 0.000 a trip
+air 0.05 m/s real_body_brain floor  3.78 m2, rooms 1.07, touches 2.05, hard hits 0.000 a trip
+air 0.05 m/s rule         floor  4.75 m2, rooms 1.12, touches 2.23, hard hits 0.050 a trip
+air 0.10 m/s forward      floor  4.72 m2, rooms 1.27, touches 4.40, hard hits 0.225 a trip
+air 0.10 m/s random       floor  4.22 m2, rooms 1.18, touches 4.28, hard hits 0.275 a trip
+air 0.10 m/s idle         floor  4.24 m2, rooms 1.23, touches 4.22, hard hits 0.075 a trip
+air 0.10 m/s real_body_brain floor  4.42 m2, rooms 1.20, touches 3.85, hard hits 0.100 a trip
+air 0.10 m/s rule         floor  4.51 m2, rooms 1.18, touches 3.80, hard hits 0.325 a trip
+air 0.15 m/s forward      floor  5.05 m2, rooms 1.25, touches 5.55, hard hits 1.700 a trip
+air 0.15 m/s random       floor  4.86 m2, rooms 1.27, touches 5.72, hard hits 1.975 a trip
+air 0.15 m/s idle         floor  4.82 m2, rooms 1.27, touches 5.17, hard hits 1.650 a trip
+air 0.15 m/s real_body_brain floor  5.10 m2, rooms 1.30, touches 5.40, hard hits 1.500 a trip
+air 0.15 m/s rule         floor  4.84 m2, rooms 1.18, touches 5.55, hard hits 1.375 a trip
+all airs     forward      floor  4.72 m2, rooms 1.21, touches 3.69, hard hits 0.512 a trip
+all airs     random       floor  4.22 m2, rooms 1.16, touches 3.79, hard hits 0.562 a trip
+all airs     idle         floor  3.50 m2, rooms 1.15, touches 2.93, hard hits 0.431 a trip
+all airs     real_body_brain floor  4.45 m2, rooms 1.16, touches 3.22, hard hits 0.400 a trip
+all airs     rule         floor  4.77 m2, rooms 1.15, touches 3.53, hard hits 0.438 a trip
+forward      touched most: wall 344, dining_chair 27, kitchen_island 26, armchair 25, towel_rail 24, shower 24
+forward      hit hard most: wall 44, bookshelf 6, sofa 4, shower 3, dining_chair 3, fish_tank 3
+random       touched most: wall 341, armchair 34, kitchen_island 34, shower 25, vanity 20, sofa 18
+random       hit hard most: wall 63, shower 4, wardrobe 4, towel_rail 3, kitchen_island 2, fish_tank 2
+idle         touched most: wall 263, armchair 30, towel_rail 21, kitchen_island 20, shower 18, bookshelf 16
+idle         hit hard most: wall 47, shower 3, wardrobe 3, bookshelf 3, towel_rail 2, dining_chair 2
+real_body_brain touched most: wall 293, armchair 31, kitchen_island 28, shower 25, bookshelf 19, towel_rail 18
+real_body_brain hit hard most: wall 46, shower 4, wardrobe 4, bookshelf 2, tv 2, vanity 1
+rule         touched most: wall 335, armchair 27, shower 24, kitchen_island 24, bookshelf 22, dining_chair 20
+rule         hit hard most: wall 44, bookshelf 5, shower 4, wardrobe 4, dining_chair 3, towel_rail 2
+rule minus forward, air 0.00: floor +0.33 +-0.49, rooms -0.03 +-0.11, touches -0.10 +-0.70, hits -0.03 +-0.05 | more floor in 16 houses, less in 23
+rule minus forward, air 0.05: floor +0.29 +-0.56, rooms -0.03 +-0.15, touches +0.05 +-0.55, hits -0.05 +-0.12 | more floor in 19 houses, less in 21
+rule minus forward, air 0.10: floor -0.21 +-0.36, rooms -0.10 +-0.12, touches -0.60 +-0.56, hits +0.10 +-0.21 | more floor in 17 houses, less in 20
+rule minus forward, air 0.15: floor -0.21 +-0.47, rooms -0.07 +-0.15, touches +0.00 +-0.58, hits -0.33 +-0.40 | more floor in 12 houses, less in 26
+rule minus forward, all airs: floor +0.05 +-0.30, rooms -0.06 +-0.09, touches -0.16 +-0.39, hits -0.07 +-0.12 | more floor in 18 houses, less in 22
+rule minus random, air 0.00: floor +0.83 +-0.55, rooms +0.03 +-0.09, touches -0.05 +-0.55, hits +0.00 +-0.00 | more floor in 27 houses, less in 12
+rule minus random, air 0.05: floor +1.10 +-0.52, rooms +0.05 +-0.12, touches -0.35 +-0.52, hits +0.05 +-0.07 | more floor in 28 houses, less in 11
+rule minus random, air 0.10: floor +0.29 +-0.41, rooms +0.00 +-0.10, touches -0.47 +-0.63, hits +0.05 +-0.21 | more floor in 27 houses, less in 10
+rule minus random, air 0.15: floor -0.02 +-0.36, rooms -0.10 +-0.14, touches -0.17 +-0.54, hits -0.60 +-0.41 | more floor in 18 houses, less in 18
+rule minus random, all airs: floor +0.55 +-0.29, rooms -0.01 +-0.05, touches -0.26 +-0.31, hits -0.12 +-0.10 | more floor in 28 houses, less in 12
+rule minus idle, air 0.00: floor +3.16 +-0.57, rooms +0.12 +-0.10, touches +2.40 +-0.57, hits +0.00 +-0.00 | more floor in 40 houses, less in 0
+rule minus idle, air 0.05: floor +1.62 +-0.50, rooms +0.03 +-0.13, touches +0.05 +-0.63, hits +0.05 +-0.07 | more floor in 37 houses, less in 3
+rule minus idle, air 0.10: floor +0.27 +-0.40, rooms -0.05 +-0.10, touches -0.42 +-0.60, hits +0.25 +-0.15 | more floor in 25 houses, less in 13
+rule minus idle, air 0.15: floor +0.02 +-0.26, rooms -0.10 +-0.09, touches +0.38 +-0.57, hits -0.28 +-0.33 | more floor in 22 houses, less in 13
+rule minus idle, all airs: floor +1.27 +-0.32, rooms +0.00 +-0.06, touches +0.60 +-0.35, hits +0.01 +-0.08 | more floor in 39 houses, less in 1
+rule minus real_body_brain, air 0.00: floor +0.48 +-0.41, rooms +0.05 +-0.07, touches +0.97 +-0.52, hits +0.00 +-0.00 | more floor in 25 houses, less in 15
+rule minus real_body_brain, air 0.05: floor +0.97 +-0.48, rooms +0.05 +-0.10, touches +0.17 +-0.50, hits +0.05 +-0.07 | more floor in 31 houses, less in 8
+rule minus real_body_brain, air 0.10: floor +0.09 +-0.33, rooms -0.03 +-0.09, touches -0.05 +-0.53, hits +0.23 +-0.18 | more floor in 21 houses, less in 16
+rule minus real_body_brain, air 0.15: floor -0.26 +-0.32, rooms -0.12 +-0.10, touches +0.15 +-0.48, hits -0.12 +-0.34 | more floor in 17 houses, less in 17
+rule minus real_body_brain, all airs: floor +0.32 +-0.24, rooms -0.01 +-0.05, touches +0.31 +-0.29, hits +0.04 +-0.09 | more floor in 24 houses, less in 16
