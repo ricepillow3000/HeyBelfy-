@@ -17,6 +17,7 @@ const RUG_TILE := 0.8
 const RUG_WOOL := Color(0.55, 0.36, 0.27)
 const PAD_ENERGY := 0.5
 const PAD_RANGE := 0.6
+const OWN_KIT := "res://models/furniture/%s.glb"
 const CABINET := Color(0.93, 0.91, 0.87)
 const COUNTER_TOP := 0.04
 const GLASS := Color(0.78, 0.88, 1.0, 0.18)
@@ -102,13 +103,14 @@ func _real_piece(i: int, p: Dictionary) -> void:
 	holder.name = "Piece%d_%s" % [i, p.type]
 	holder.position = _at(_mid(p.rect), p.lift)
 	add_child(holder)
-	if p.model == "":
+	var model: String = OWN_KIT % p.type if p.model == "" and not p.get("plan", false) and ResourceLoader.exists(OWN_KIT % p.type) else p.model
+	if model == "":
 		var size := Vector3(p.rect[2] - p.rect[0], p.height, p.rect[3] - p.rect[1])
 		_box("Body", size - Vector3(0, COUNTER_TOP, 0), Vector3(0, (p.height - COUNTER_TOP) / 2, 0), _plain(CABINET), holder)
 		_box("Top", Vector3(size.x, COUNTER_TOP, size.z), Vector3(0, p.height - COUNTER_TOP / 2, 0), _wood(), holder)
 	else:
 		holder.rotation.y = FACING[p.wall] + p.get("yaw", 0.0)
-		_sit_on_origin(load(p.model).instantiate(), p.scale, holder)
+		_sit_on_origin(load(model).instantiate(), p.scale, holder)
 		_clear_glass(holder)
 	if p.get("plan", false) and p.type in CERAMIC:
 		var china := _plain(CHINA)
