@@ -22,18 +22,18 @@ WALKERS = int(os.environ.get("WALKERS", "0"))
 TRIPS = os.environ.get("TRIPS", "")
 
 
-def scan(env, n, reach):
-    d = lidar(env.pos, env.heading, env.room, env.boxes, n, reach) * reach
+def scan(env, n, reach, boxes=None):
+    d = lidar(env.pos, env.heading, env.room, env.boxes if boxes is None else boxes, n, reach) * reach
     if NOISE or DROP:
         d = np.where(RNG.random(n) < DROP, reach, np.clip(d + RNG.normal(0, NOISE, n), 0, reach))
     return d
 
 
 class SafeEnv(E.BlankRoomEnv):
-    govern, felt = os.environ.get("GOVERN", ""), np.zeros((0, 2))
+    govern, felt, walkers = os.environ.get("GOVERN", ""), np.zeros((0, 2)), 0
 
     def _feelers(self):
-        return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE) / E.FEELER_RANGE
+        return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE, self.boxes[:len(self.boxes) - self.walkers]) / E.FEELER_RANGE
 
     def _cap(self, vel):
         vel = E.BlankRoomEnv._cap(vel)
@@ -135,6 +135,8 @@ def fly(model, home):
     plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
     eye = NestEye(LIDAR_RANGE)
     crowd = len(home.get("people", []))
+    walking = any("route" in p for p in home.get("people", []))
+    env.walkers = crowd if walking else 0
 
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
@@ -158,7 +160,6 @@ def fly(model, home):
     walk = people.Crowd(home.get("people", []), E.DT)
     first_person = 4 + len(env.boxes) - crowd
     path = [[*map(float, env.pos), float(env.heading), False]]
-    walking = any("route" in p for p in walk.people)
     walks = [walk.where()] if walking else []
     while True:
         walk.step(env.pos)
