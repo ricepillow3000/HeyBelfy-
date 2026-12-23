@@ -1,0 +1,420 @@
+{
+ "home": "site85_10aa8e7b",
+ "seconds": 240,
+ "brain": "real_body_brain.json",
+ "hard_is_over_m_s": 0.06,
+ "nose": {
+  "flights": 20,
+  "flights_with_a_hard_hit": 0,
+  "picked": 10310,
+  "rows": [
+   {
+    "seed": 10300,
+    "hard_hits": 0,
+    "soft_touches": 9,
+    "hardest_m_s": 0.0311,
+    "touching_s": 15.6,
+    "floor_seen_m2": 1.56,
+    "top_speed_m_s": 0.0342,
+    "lies": 0
+   },
+   {
+    "seed": 10301,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0281,
+    "touching_s": 11.3,
+    "floor_seen_m2": 5.44,
+    "top_speed_m_s": 0.0387,
+    "lies": 0
+   },
+   {
+    "seed": 10302,
+    "hard_hits": 0,
+    "soft_touches": 4,
+    "hardest_m_s": 0.0174,
+    "touching_s": 6.8,
+    "floor_seen_m2": 2.69,
+    "top_speed_m_s": 0.0438,
+    "lies": 0
+   },
+   {
+    "seed": 10303,
+    "hard_hits": 0,
+    "soft_touches": 6,
+    "hardest_m_s": 0.0149,
+    "touching_s": 24.0,
+    "floor_seen_m2": 2.62,
+    "top_speed_m_s": 0.0271,
+    "lies": 0
+   },
+   {
+    "seed": 10304,
+    "hard_hits": 0,
+    "soft_touches": 4,
+    "hardest_m_s": 0.0331,
+    "touching_s": 28.8,
+    "floor_seen_m2": 6.31,
+    "top_speed_m_s": 0.0343,
+    "lies": 0
+   },
+   {
+    "seed": 10305,
+    "hard_hits": 0,
+    "soft_touches": 3,
+    "hardest_m_s": 0.0104,
+    "touching_s": 16.7,
+    "floor_seen_m2": 5.12,
+    "top_speed_m_s": 0.0347,
+    "lies": 0
+   },
+   {
+    "seed": 10306,
+    "hard_hits": 0,
+    "soft_touches": 3,
+    "hardest_m_s": 0.0183,
+    "touching_s": 9.6,
+    "floor_seen_m2": 4.62,
+    "top_speed_m_s": 0.0234,
+    "lies": 0
+   },
+   {
+    "seed": 10307,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.0111,
+    "touching_s": 1.3,
+    "floor_seen_m2": 5.88,
+    "top_speed_m_s": 0.0341,
+    "lies": 0
+   },
+   {
+    "seed": 10308,
+    "hard_hits": 0,
+    "soft_touches": 8,
+    "hardest_m_s": 0.0338,
+    "touching_s": 15.6,
+    "floor_seen_m2": 3.5,
+    "top_speed_m_s": 0.0367,
+    "lies": 0
+   },
+   {
+    "seed": 10309,
+    "hard_hits": 0,
+    "soft_touches": 3,
+    "hardest_m_s": 0.0217,
+    "touching_s": 0.3,
+    "floor_seen_m2": 4.0,
+    "top_speed_m_s": 0.027,
+    "lies": 0
+   },
+   {
+    "seed": 10310,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.0182,
+    "touching_s": 0.1,
+    "floor_seen_m2": 8.81,
+    "top_speed_m_s": 0.0301,
+    "lies": 0
+   },
+   {
+    "seed": 10311,
+    "hard_hits": 0,
+    "soft_touches": 10,
+    "hardest_m_s": 0.0299,
+    "touching_s": 59.8,
+    "floor_seen_m2": 2.44,
+    "top_speed_m_s": 0.034,
+    "lies": 0
+   },
+   {
+    "seed": 10312,
+    "hard_hits": 0,
+    "soft_touches": 2,
+    "hardest_m_s": 0.023,
+    "touching_s": 0.2,
+    "floor_seen_m2": 4.69,
+    "top_speed_m_s": 0.0291,
+    "lies": 0
+   },
+   {
+    "seed": 10313,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0242,
+    "touching_s": 32.0,
+    "floor_seen_m2": 2.81,
+    "top_speed_m_s": 0.042,
+    "lies": 0
+   },
+   {
+    "seed": 10314,
+    "hard_hits": 0,
+    "soft_touches": 2,
+    "hardest_m_s": 0.018,
+    "touching_s": 0.2,
+    "floor_seen_m2": 5.38,
+    "top_speed_m_s": 0.0261,
+    "lies": 0
+   },
+   {
+    "seed": 10315,
+    "hard_hits": 0,
+    "soft_touches": 3,
+    "hardest_m_s": 0.0345,
+    "touching_s": 47.7,
+    "floor_seen_m2": 3.62,
+    "top_speed_m_s": 0.0348,
+    "lies": 0
+   },
+   {
+    "seed": 10316,
+    "hard_hits": 0,
+    "soft_touches": 11,
+    "hardest_m_s": 0.0294,
+    "touching_s": 17.2,
+    "floor_seen_m2": 4.44,
+    "top_speed_m_s": 0.0414,
+    "lies": 0
+   },
+   {
+    "seed": 10317,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0073,
+    "touching_s": 5.1,
+    "floor_seen_m2": 5.25,
+    "top_speed_m_s": 0.0183,
+    "lies": 0
+   },
+   {
+    "seed": 10318,
+    "hard_hits": 0,
+    "soft_touches": 6,
+    "hardest_m_s": 0.0237,
+    "touching_s": 19.7,
+    "floor_seen_m2": 2.56,
+    "top_speed_m_s": 0.0398,
+    "lies": 0
+   },
+   {
+    "seed": 10319,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0176,
+    "touching_s": 4.3,
+    "floor_seen_m2": 3.06,
+    "top_speed_m_s": 0.0302,
+    "lies": 0
+   }
+  ]
+ },
+ "both": {
+  "flights": 20,
+  "flights_with_a_hard_hit": 1,
+  "picked": 10310,
+  "rows": [
+   {
+    "seed": 10300,
+    "hard_hits": 0,
+    "soft_touches": 10,
+    "hardest_m_s": 0.0287,
+    "touching_s": 49.3,
+    "floor_seen_m2": 1.56,
+    "top_speed_m_s": 0.034,
+    "lies": 0
+   },
+   {
+    "seed": 10301,
+    "hard_hits": 0,
+    "soft_touches": 13,
+    "hardest_m_s": 0.0313,
+    "touching_s": 66.5,
+    "floor_seen_m2": 5.38,
+    "top_speed_m_s": 0.0408,
+    "lies": 0
+   },
+   {
+    "seed": 10302,
+    "hard_hits": 0,
+    "soft_touches": 2,
+    "hardest_m_s": 0.0116,
+    "touching_s": 2.0,
+    "floor_seen_m2": 2.62,
+    "top_speed_m_s": 0.0276,
+    "lies": 0
+   },
+   {
+    "seed": 10303,
+    "hard_hits": 1,
+    "soft_touches": 15,
+    "hardest_m_s": 0.0614,
+    "touching_s": 72.5,
+    "floor_seen_m2": 2.81,
+    "top_speed_m_s": 0.0632,
+    "lies": 0
+   },
+   {
+    "seed": 10304,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0471,
+    "touching_s": 22.9,
+    "floor_seen_m2": 7.19,
+    "top_speed_m_s": 0.0772,
+    "lies": 0
+   },
+   {
+    "seed": 10305,
+    "hard_hits": 0,
+    "soft_touches": 9,
+    "hardest_m_s": 0.0117,
+    "touching_s": 8.1,
+    "floor_seen_m2": 3.88,
+    "top_speed_m_s": 0.0173,
+    "lies": 0
+   },
+   {
+    "seed": 10306,
+    "hard_hits": 0,
+    "soft_touches": 4,
+    "hardest_m_s": 0.0221,
+    "touching_s": 14.9,
+    "floor_seen_m2": 8.31,
+    "top_speed_m_s": 0.0631,
+    "lies": 0
+   },
+   {
+    "seed": 10307,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.0427,
+    "touching_s": 0.1,
+    "floor_seen_m2": 6.75,
+    "top_speed_m_s": 0.0661,
+    "lies": 0
+   },
+   {
+    "seed": 10308,
+    "hard_hits": 0,
+    "soft_touches": 11,
+    "hardest_m_s": 0.0214,
+    "touching_s": 19.5,
+    "floor_seen_m2": 2.94,
+    "top_speed_m_s": 0.0435,
+    "lies": 0
+   },
+   {
+    "seed": 10309,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.0344,
+    "touching_s": 0.1,
+    "floor_seen_m2": 8.31,
+    "top_speed_m_s": 0.0445,
+    "lies": 0
+   },
+   {
+    "seed": 10310,
+    "hard_hits": 0,
+    "soft_touches": 2,
+    "hardest_m_s": 0.0177,
+    "touching_s": 3.9,
+    "floor_seen_m2": 9.44,
+    "top_speed_m_s": 0.0639,
+    "lies": 0
+   },
+   {
+    "seed": 10311,
+    "hard_hits": 0,
+    "soft_touches": 5,
+    "hardest_m_s": 0.0341,
+    "touching_s": 45.8,
+    "floor_seen_m2": 3.56,
+    "top_speed_m_s": 0.0532,
+    "lies": 0
+   },
+   {
+    "seed": 10312,
+    "hard_hits": 0,
+    "soft_touches": 7,
+    "hardest_m_s": 0.0093,
+    "touching_s": 22.7,
+    "floor_seen_m2": 2.88,
+    "top_speed_m_s": 0.0153,
+    "lies": 0
+   },
+   {
+    "seed": 10313,
+    "hard_hits": 0,
+    "soft_touches": 17,
+    "hardest_m_s": 0.0352,
+    "touching_s": 43.7,
+    "floor_seen_m2": 3.19,
+    "top_speed_m_s": 0.052,
+    "lies": 0
+   },
+   {
+    "seed": 10314,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.0098,
+    "touching_s": 0.1,
+    "floor_seen_m2": 5.88,
+    "top_speed_m_s": 0.0485,
+    "lies": 0
+   },
+   {
+    "seed": 10315,
+    "hard_hits": 0,
+    "soft_touches": 18,
+    "hardest_m_s": 0.0289,
+    "touching_s": 72.7,
+    "floor_seen_m2": 2.56,
+    "top_speed_m_s": 0.0302,
+    "lies": 0
+   },
+   {
+    "seed": 10316,
+    "hard_hits": 0,
+    "soft_touches": 8,
+    "hardest_m_s": 0.0434,
+    "touching_s": 71.3,
+    "floor_seen_m2": 5.81,
+    "top_speed_m_s": 0.0436,
+    "lies": 0
+   },
+   {
+    "seed": 10317,
+    "hard_hits": 0,
+    "soft_touches": 1,
+    "hardest_m_s": 0.023,
+    "touching_s": 0.2,
+    "floor_seen_m2": 5.94,
+    "top_speed_m_s": 0.0367,
+    "lies": 0
+   },
+   {
+    "seed": 10318,
+    "hard_hits": 0,
+    "soft_touches": 8,
+    "hardest_m_s": 0.0261,
+    "touching_s": 8.5,
+    "floor_seen_m2": 2.5,
+    "top_speed_m_s": 0.0315,
+    "lies": 0
+   },
+   {
+    "seed": 10319,
+    "hard_hits": 0,
+    "soft_touches": 18,
+    "hardest_m_s": 0.0206,
+    "touching_s": 68.9,
+    "floor_seen_m2": 2.88,
+    "top_speed_m_s": 0.0247,
+    "lies": 0
+   }
+  ]
+ }
+}
