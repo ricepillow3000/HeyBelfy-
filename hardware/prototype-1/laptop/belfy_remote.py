@@ -18,12 +18,16 @@ import urllib.request
 
 from hear import Ears
 
+MOVES = {"w": "forward", "s": "back", "a": "left", "d": "right"}
+
 
 class Belfy:
     def __init__(self, host):
-        self.base = f"http://{host}"
+        self.base, self.last = f"http://{host}", None
 
     def send(self, **cmd):
+        self.last = cmd.get("go")
+
         def go():
             try:
                 urllib.request.urlopen(f"{self.base}/cmd?{urllib.parse.urlencode(cmd)}", timeout=1).read()
@@ -36,6 +40,11 @@ class Belfy:
             return json.loads(urllib.request.urlopen(f"{self.base}/status", timeout=1).read())
         except (OSError, ValueError):
             return None
+
+
+def tick_gos(held, last):
+    """What one 0.15 s tick sends: every held move, or stop again while STOP was the last thing sent, so a STOP lost on bad wifi still lands."""
+    return [MOVES[k] for k in sorted(held)] or (["stop"] if last == "stop" else [])
 
 
 def listen(belfy, label):
@@ -74,11 +83,10 @@ def main():
         tk.Button(row, text=text, width=8, command=lambda g=go: belfy.send(go=g)).pack(side="left", padx=4)
 
     held = set()
-    moves = {"w": "forward", "s": "back", "a": "left", "d": "right"}
 
     def key_down(e):
         k = e.keysym.lower()
-        if k in moves:
+        if k in MOVES:
             held.add(k)
         elif k == "r":
             belfy.send(go="wander")
@@ -92,8 +100,8 @@ def main():
         held.discard(e.keysym.lower())
 
     def tick():
-        for k in list(held):
-            belfy.send(go=moves[k])
+        for go in tick_gos(held, belfy.last):
+            belfy.send(go=go)
         root.after(150, tick)
 
     def refresh():

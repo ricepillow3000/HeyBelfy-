@@ -2,8 +2,8 @@
 
 PREREG.md's Wifi drops line is the plan and the pass marks. Her code is belfy_pico.ino built to WebAssembly by
 wasm_pico.py and stepped 10 ms at a time on a sim clock. pretend_pico.py's World flies her body down an empty hall on
-her real flap power, and her sensors read that hall. The laptop sends like belfy_remote.py through a Link that loses or
-holds back messages. Nothing here changes belfy_remote.py or the firmware.
+her real flap power, and her sensors read that hall. The laptop presses buttons and runs belfy_remote.py's own 0.15 s
+tick, through a Link that loses or holds back messages. The trouble lives only here, never in belfy_remote.py or the firmware.
 
     python wifi_drop.py --body proof/wifi/body_36in.json --out proof/wifi
 """
@@ -16,8 +16,9 @@ import tempfile
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "hardware" / "prototype-1" / "laptop")]
 
+from belfy_remote import tick_gos
 from lidar import lidar
 
 import pretend_pico
@@ -85,15 +86,14 @@ def clearance(env):
     return float(np.minimum(balloons, env.room - balloons).min() - env.radius)
 
 
-def asks(pilot, ms, start):
+def asks(pilot, ms, start, last):
+    """The laptop's requests at ms: a /status every 0.1 s, button presses, then belfy_remote.py's own 0.15 s tick."""
     out = [("/status", {})] if ms % ASK_MS == 0 else []
-    if pilot == "held forward" and ms >= 500 and (ms - 500) % HOLD_MS == 0:
-        out.append(("/cmd", {"go": "forward"}))
-    if pilot == "wander then stop" and ms in (500, 700):
-        out.append(("/cmd", {"go": "wander"}))
-    if pilot == "wander then stop" and ms == start:
-        out.append(("/cmd", {"go": "stop"}))
-    return out
+    pressed = ["wander"] if ms in (500, 700) else ["stop"] if ms == start else []
+    gos = pressed if pilot == "wander then stop" else []
+    if ms >= 500 and (ms - 500) % HOLD_MS == 0:
+        gos += tick_gos({"w"} if pilot == "held forward" else set(), gos[-1] if gos else last)
+    return out + [("/cmd", {"go": go}) for go in gos]
 
 
 def flight(wasm, body_path, sensors, pilot, trouble, seed):
@@ -101,7 +101,7 @@ def flight(wasm, body_path, sensors, pilot, trouble, seed):
     plugged = [i for i in (0, 1) if i not in SENSORS[sensors]]
     firmware = wasm_pico.Firmware(wasm, SENSORS[sensors], mess["battery_v"])
     link, log, pending, before = Link(seed, trouble, mess), [], [], []
-    start = end = stop_s = back = None
+    start = end = stop_s = back = last = None
     closest, top, speed_then, now = float("inf"), 0.0, None, 0
     try:
         while end is None or now <= end:
@@ -113,7 +113,8 @@ def flight(wasm, body_path, sensors, pilot, trouble, seed):
                     firmware.wifi(False)
             if link.kind == "radio" and now == link.end:
                 firmware.wifi(True)
-            for path, query in asks(pilot, now, start):
+            for path, query in asks(pilot, now, start, last):
+                last = query.get("go", last)
                 wait = link.send(now)
                 if wait is None:
                     log.append({"t": now / 1000, "path": path, "query": query, "status_code": 0, "body": "", "rtt_ms": LAPTOP_WAIT_MS})
@@ -183,6 +184,7 @@ def main(argv=None):
     parser.add_argument("--body", help="a body.json copy to fly, like proof/wifi/body_36in.json")
     parser.add_argument("--out", required=True, help="a folder for flights.jsonl and the two picture logs")
     parser.add_argument("--seeds", type=int, nargs=2, default=(0, 20), metavar=("FIRST", "COUNT"))
+    parser.add_argument("--pilots", nargs="+", choices=PILOTS, default=list(PILOTS), help="which pilots fly, all by default")
     args = parser.parse_args(argv)
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -192,7 +194,7 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as folder:
         wasm = wasm_pico.build(folder)
         for sensors in SENSORS:
-            for pilot in PILOTS:
+            for pilot in args.pilots:
                 for trouble in TROUBLES:
                     for seed in seeds:
                         row, _, log = flight(wasm, args.body, sensors, pilot, trouble, seed)
