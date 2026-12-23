@@ -46,6 +46,24 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
       });
       check(`${tag} John 2026-12-22: on the first screen the rooms heading and its line sit fully above the taskbar, not half under it`, first.every((r) => r.bottom <= r.bar), JSON.stringify(first));
     }
+    for (const said of ['poke me, i have moods', 'yay, see you soon']) {
+      const bubble = await page.evaluate((said) => {
+        const hum = document.querySelector('.belfy-hum');
+        if (getComputedStyle(hum).clipPath !== 'none') return null;
+        const force = document.createElement('style');
+        force.textContent = `.belfy-hum .hum::before{content:${JSON.stringify(said)}!important;animation:none!important}`;
+        document.head.append(force);
+        const b = hum.getBoundingClientRect();
+        const lines = Math.round((hum.clientHeight - parseFloat(getComputedStyle(hum).paddingTop) * 2) / parseFloat(getComputedStyle(hum).lineHeight));
+        const win = document.querySelector('.welcome').getBoundingClientRect();
+        const under = [...document.querySelectorAll('.hero .mountain, .hero .nokia, .hero .px-seal, .hero .toy, .win-logo, .welcome h1, .welcome .lede, .welcome form')]
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; })
+          .map((e) => (e.className.baseVal ?? e.className) || e.tagName);
+        force.remove();
+        return { lines, under, inside: b.left >= win.left && b.right <= win.right };
+      }, said);
+      if (bubble) check(`${tag} John 2026-12-22: Belfy's bubble fits "${said}" on one or two lines inside the welcome window and covers none of her toys or words`, bubble.lines <= 2 && !bubble.under.length && bubble.inside, JSON.stringify(bubble));
+    }
     await reveal(page, scrolled, settled);
     const d = await look(page);
 
