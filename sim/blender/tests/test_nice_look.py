@@ -4,8 +4,8 @@ import subprocess
 
 import numpy as np
 import pytest
-from PIL import Image
 from film_check import BLENDER, scene
+from PIL import Image
 from test_film_scene import SMALL, WALKERS, load, write
 
 WORDS = ("procedural noise", "normal mapping", "roughness map", "ambient occlusion", "soft directional shadows", "subsurface scattering",
