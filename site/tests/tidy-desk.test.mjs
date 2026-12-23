@@ -45,6 +45,7 @@ test('John 2026-12-22, "mimic the menu bar bottom left": on a laptop the taskbar
 test('John 2026-12-22, "mimic the icons": the desk icons are 32px pictures snapped to a 70px step', () => {
   assert.equal(declared('.desk-icon svg').width, '2rem');
   assert.equal(declared('.desk-icons', desk)['grid-auto-rows'], '4.375rem', 'icons snap to a 70px step');
+  assert.equal(declared('.desk-icon span')['white-space'], 'nowrap', 'a long file name stays on one line, so it never runs into the next icon');
 });
 
 test('John 2026-12-22, "make the files of us like icon application": the four photo files are desk icons with their file name under them, and still open their photos', () => {

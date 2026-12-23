@@ -578,9 +578,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   html{scroll-behavior:auto}
 }
 .desk-icons{display:none}
-.desk-icon,.desk-icons .toy{box-sizing:border-box;position:relative;z-index:auto;display:grid;justify-items:center;align-content:start;gap:2px;width:5rem;margin:0;padding:2px 0 0;color:var(--ink);text-decoration:none}
+.desk-icon,.desk-icons .toy{box-sizing:border-box;position:relative;z-index:auto;display:grid;justify-items:center;align-content:start;gap:2px;width:7rem;margin:0;padding:2px 0 0;color:var(--ink);text-decoration:none}
 .desk-icon svg,.desk-icons .toy svg{display:block;width:2rem;height:2rem;image-rendering:pixelated}
-.desk-icon span,.desk-icons .toy span{padding:0 2px;font-size:.875rem;font-weight:500;line-height:round(1.2em,1px);color:var(--white);text-shadow:1px 0 var(--deep),-1px 0 var(--deep),0 1px var(--deep),0 -1px var(--deep)}
+.desk-icon span,.desk-icons .toy span{padding:0 2px;white-space:nowrap;font-size:.875rem;font-weight:500;line-height:round(1.2em,1px);color:var(--white);text-shadow:1px 0 var(--deep),-1px 0 var(--deep),0 1px var(--deep),0 -1px var(--deep)}
 .desk-icon:focus-visible{outline:1px dotted var(--ink);outline-offset:0}
 .desk-icon:focus span,.desk-icons .toy:focus span{background:var(--deep)}
 .desk-icon:focus svg{filter:brightness(.8)}
