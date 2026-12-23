@@ -9,11 +9,12 @@ PYTHON, BLENDER = str(SIM / "python"), str(SIM / "blender")
 BLENDER_READS = ("camera compute_device_type default_value denoiser device engine file_format filepath gradient_type hide_render lens levels "
                  "material_index operation position render_levels resolution_x resolution_y rotation_euler samples smooth use "
                  "use_denoising use_nodes use_smooth view_transform active adaptive_threshold aperture_fstop denoising_input_passes energy "
-                 "focus_object fps frame_end frame_start image keep_sharp motion_blur_shutter parent resolution_percentage rotation_mode scale "
-                 "size target track_axis up_axis use_adaptive_sampling use_animated_seed use_dof use_motion_blur action_slot align_x caustics_reflective "
-                 "caustics_refractive clip_start compositor_device data_type denoising_use_gpu diffuse_bounces falloff harden_normals interpolation layer_name "
-                 "limit_method max_bounces ratio receiver_collection resolution_u sample_clamp_indirect sensor_fit shadow_soft_size spot_blend spot_size tail use_offset "
-                 "use_pass_mist use_persistent_data visible_diffuse visible_glossy visible_shadow visible_transmission visible_volume_scatter").split()
+                 "focus_object fps frame_end frame_start image keep_sharp motion_blur_shutter parent resolution_percentage rotation_mode scale size "
+                 "target track_axis up_axis use_adaptive_sampling use_animated_seed use_dof use_motion_blur action_slot align_x caustics_reflective "
+                 "caustics_refractive clip_start compositor_device data_type denoising_use_gpu diffuse_bounces falloff harden_normals interpolation "
+                 "layer_name limit_method max_bounces ratio receiver_collection resolution_u sample_clamp_indirect sensor_fit shadow_soft_size "
+                 "spot_blend spot_size tail use_offset use_pass_mist use_persistent_data visible_diffuse visible_glossy visible_shadow "
+                 "visible_transmission visible_volume_scatter filepath_raw width").split()
 OUTSIDE_API = {
     "options": "gymnasium calls reset(seed=..., options=...)",
     "action_space": "gymnasium and SB3 read env.action_space",
