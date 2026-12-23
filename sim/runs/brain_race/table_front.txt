@@ -1,0 +1,117 @@
+homes 13000 to 14199, 180 s trips, second sensor and levels as each block says
+  as she is: the middle body in 0.05 m/s air, like score.py's judged
+  frozen 5 s a minute: her front number stops changing for 5 s, once a minute
+  frozen for good: it stops changing 10 to 59 s into the trip and never moves again
+  lost readings: 1 reading in 5 comes back empty, not 1 in 20
+  1 wrong in 100: 1 reading in 100 says 0, her firmware's broken reading
+  weak echoes: 1 wall or box in 5 is black cloth or glass and reads as open air
+  room air: 0.10 m/s air
+  uneven flaps: one side pushes 20% less
+  wrong body: push, drag and turning drawn from body.json's guess ranges
+  reflex off: her firmware never backs her away or slows her down
+
+front sensor only, level 0 (empty room), 1200 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            brain         6.35 +-0.10   0.000 +-0.000 (0)         0.58 +-0.05   38% +-0%
+as she is            random        6.07 +-0.09   0.003 +-0.003 (3)         2.09 +-0.14   79% +-0%
+as she is            forward       9.50 +-0.12   0.684 +-0.041 (821)       1.16 +-0.05   100% +-0%
+as she is            still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+as she is            pilot        10.91 +-0.10   0.048 +-0.012 (57)        1.36 +-0.06   100% +-0%
+frozen 5 s a minute  brain         6.36 +-0.09   0.000 +-0.000 (0)         0.60 +-0.05   37% +-0%
+frozen 5 s a minute  random        6.07 +-0.09   0.003 +-0.003 (3)         2.10 +-0.14   79% +-0%
+frozen 5 s a minute  forward       9.52 +-0.12   0.662 +-0.040 (795)       1.19 +-0.05   100% +-0%
+frozen 5 s a minute  still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+frozen 5 s a minute  pilot        10.94 +-0.10   0.113 +-0.018 (135)       1.40 +-0.06   100% +-0%
+frozen for good      brain         6.03 +-0.11   0.019 +-0.008 (23)        1.43 +-0.06   21% +-2%
+frozen for good      random        5.63 +-0.10   0.023 +-0.009 (28)        3.95 +-0.20   79% +-0%
+frozen for good      forward       8.12 +-0.14   0.973 +-0.044 (1168)      1.29 +-0.09   100% +-0%
+frozen for good      still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+frozen for good      pilot         7.96 +-0.11   0.879 +-0.047 (1055)      1.19 +-0.08   100% +-0%
+lost readings        brain         6.27 +-0.10   0.000 +-0.000 (0)         0.69 +-0.05   36% +-0%
+lost readings        random        6.07 +-0.09   0.002 +-0.002 (2)         2.08 +-0.14   79% +-0%
+lost readings        forward       9.51 +-0.12   0.731 +-0.041 (877)       1.18 +-0.05   100% +-0%
+lost readings        still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+lost readings        pilot        10.66 +-0.10   0.050 +-0.012 (60)        1.45 +-0.06   100% +-0%
+1 wrong in 100       brain         6.39 +-0.09   0.000 +-0.000 (0)         0.54 +-0.05   41% +-0%
+1 wrong in 100       random        6.05 +-0.10   0.003 +-0.003 (4)         2.57 +-0.16   79% +-0%
+1 wrong in 100       forward       8.92 +-0.12   0.349 +-0.031 (419)       1.25 +-0.06   100% +-0%
+1 wrong in 100       still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+1 wrong in 100       pilot         8.62 +-0.10   0.028 +-0.009 (34)        0.67 +-0.05   100% +-0%
+weak echoes          brain         6.12 +-0.10   0.005 +-0.004 (6)         0.93 +-0.06   29% +-1%
+weak echoes          random        5.90 +-0.09   0.002 +-0.002 (2)         2.62 +-0.16   79% +-0%
+weak echoes          forward       8.89 +-0.15   0.828 +-0.043 (993)       1.12 +-0.05   100% +-0%
+weak echoes          still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+weak echoes          pilot         9.69 +-0.14   0.492 +-0.038 (591)       1.24 +-0.06   100% +-0%
+room air             brain         6.52 +-0.12   0.052 +-0.013 (63)        3.38 +-0.08   40% +-0%
+room air             random        6.46 +-0.12   0.115 +-0.018 (138)       3.68 +-0.11   79% +-0%
+room air             forward       8.25 +-0.13   0.778 +-0.042 (934)       2.13 +-0.08   100% +-0%
+room air             still         6.08 +-0.12   0.077 +-0.015 (93)        2.47 +-0.07   0% +-0%
+room air             pilot         8.87 +-0.12   0.186 +-0.024 (223)       1.85 +-0.07   100% +-0%
+uneven flaps         brain         6.25 +-0.10   0.000 +-0.000 (0)         0.67 +-0.05   38% +-0%
+uneven flaps         random        5.92 +-0.09   0.000 +-0.000 (0)         2.11 +-0.14   79% +-0%
+uneven flaps         forward       8.79 +-0.11   0.304 +-0.029 (365)       0.88 +-0.06   100% +-0%
+uneven flaps         still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+uneven flaps         pilot         8.90 +-0.09   0.034 +-0.010 (41)        0.56 +-0.05   100% +-0%
+wrong body           brain         6.55 +-0.11   0.007 +-0.005 (9)         0.69 +-0.06   38% +-0%
+wrong body           random        6.20 +-0.11   0.015 +-0.007 (18)        2.08 +-0.14   79% +-0%
+wrong body           forward       9.90 +-0.16   1.109 +-0.077 (1331)      1.20 +-0.06   100% +-0%
+wrong body           still         5.03 +-0.10   0.000 +-0.000 (0)         1.41 +-0.06   0% +-0%
+wrong body           pilot        10.04 +-0.12   0.092 +-0.018 (111)       1.17 +-0.06   100% +-0%
+reflex off           brain         5.93 +-0.11   0.000 +-0.000 (0)         2.04 +-0.12   39% +-0%
+reflex off           random        5.16 +-0.10   0.000 +-0.000 (0)         4.45 +-0.22   79% +-0%
+reflex off           forward       5.29 +-0.11   0.773 +-0.035 (928)       0.53 +-0.03   100% +-0%
+reflex off           still         5.09 +-0.10   0.000 +-0.000 (0)         1.48 +-0.06   0% +-0%
+reflex off           pilot        10.39 +-0.13   0.042 +-0.012 (50)        1.52 +-0.06   100% +-0%
+
+front sensor only, level 9 (furnished home), 1200 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            brain         3.91 +-0.09   0.000 +-0.000 (0)         1.96 +-0.11   44% +-0%
+as she is            random        3.85 +-0.09   0.004 +-0.004 (5)         3.80 +-0.16   80% +-0%
+as she is            forward       5.41 +-0.11   0.415 +-0.037 (498)       2.58 +-0.11   100% +-0%
+as she is            still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+as she is            pilot         5.96 +-0.12   0.119 +-0.020 (143)       2.46 +-0.10   100% +-0%
+frozen 5 s a minute  brain         3.91 +-0.09   0.000 +-0.000 (0)         2.02 +-0.11   43% +-0%
+frozen 5 s a minute  random        3.87 +-0.09   0.004 +-0.004 (5)         3.80 +-0.16   80% +-0%
+frozen 5 s a minute  forward       5.40 +-0.12   0.429 +-0.038 (515)       2.58 +-0.11   100% +-0%
+frozen 5 s a minute  still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+frozen 5 s a minute  pilot         5.93 +-0.12   0.142 +-0.021 (170)       2.47 +-0.10   100% +-0%
+frozen for good      brain         3.79 +-0.09   0.055 +-0.014 (66)        2.68 +-0.10   33% +-2%
+frozen for good      random        3.65 +-0.09   0.044 +-0.013 (53)        5.50 +-0.20   80% +-0%
+frozen for good      forward       5.02 +-0.12   0.913 +-0.051 (1096)      2.72 +-0.11   100% +-0%
+frozen for good      still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+frozen for good      pilot         5.04 +-0.12   0.719 +-0.048 (863)       2.36 +-0.10   100% +-0%
+lost readings        brain         3.82 +-0.09   0.000 +-0.000 (0)         2.14 +-0.12   40% +-0%
+lost readings        random        3.86 +-0.09   0.002 +-0.002 (2)         3.76 +-0.16   80% +-0%
+lost readings        forward       5.34 +-0.12   0.412 +-0.037 (495)       2.64 +-0.11   100% +-0%
+lost readings        still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+lost readings        pilot         5.94 +-0.12   0.117 +-0.019 (140)       2.51 +-0.10   100% +-0%
+1 wrong in 100       brain         3.91 +-0.09   0.000 +-0.000 (0)         2.18 +-0.12   45% +-0%
+1 wrong in 100       random        3.88 +-0.09   0.007 +-0.005 (8)         4.16 +-0.17   80% +-0%
+1 wrong in 100       forward       5.15 +-0.11   0.224 +-0.026 (269)       2.65 +-0.12   100% +-0%
+1 wrong in 100       still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+1 wrong in 100       pilot         4.90 +-0.10   0.029 +-0.010 (35)        2.53 +-0.12   100% +-0%
+weak echoes          brain         3.75 +-0.09   0.003 +-0.003 (4)         2.27 +-0.10   33% +-1%
+weak echoes          random        3.77 +-0.09   0.004 +-0.004 (5)         4.34 +-0.18   80% +-0%
+weak echoes          forward       5.23 +-0.12   0.594 +-0.042 (713)       2.67 +-0.11   100% +-0%
+weak echoes          still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+weak echoes          pilot         5.54 +-0.12   0.428 +-0.035 (514)       2.52 +-0.10   100% +-0%
+room air             brain         4.40 +-0.11   0.063 +-0.014 (76)        4.66 +-0.10   46% +-0%
+room air             random        4.34 +-0.11   0.122 +-0.019 (147)       4.79 +-0.11   80% +-0%
+room air             forward       5.18 +-0.12   0.627 +-0.044 (752)       3.96 +-0.11   100% +-0%
+room air             still         4.15 +-0.11   0.043 +-0.011 (51)        3.39 +-0.08   0% +-0%
+room air             pilot         5.21 +-0.12   0.236 +-0.027 (283)       3.73 +-0.10   100% +-0%
+uneven flaps         brain         3.85 +-0.09   0.000 +-0.000 (0)         2.07 +-0.11   44% +-0%
+uneven flaps         random        3.78 +-0.09   0.000 +-0.000 (0)         3.72 +-0.17   80% +-0%
+uneven flaps         forward       5.20 +-0.11   0.258 +-0.029 (310)       2.29 +-0.11   100% +-0%
+uneven flaps         still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+uneven flaps         pilot         5.25 +-0.10   0.048 +-0.012 (57)        2.15 +-0.10   100% +-0%
+wrong body           brain         4.08 +-0.09   0.015 +-0.008 (18)        2.19 +-0.12   44% +-0%
+wrong body           random        3.95 +-0.09   0.068 +-0.017 (82)        3.82 +-0.17   80% +-0%
+wrong body           forward       5.56 +-0.13   0.900 +-0.077 (1080)      2.62 +-0.11   100% +-0%
+wrong body           still         3.21 +-0.08   0.000 +-0.000 (0)         2.15 +-0.07   0% +-0%
+wrong body           pilot         5.83 +-0.12   0.245 +-0.033 (294)       2.47 +-0.11   100% +-0%
+reflex off           brain         3.60 +-0.09   0.000 +-0.000 (0)         4.09 +-0.16   46% +-0%
+reflex off           random        3.32 +-0.09   0.000 +-0.000 (0)         6.45 +-0.23   80% +-0%
+reflex off           forward       3.88 +-0.12   0.762 +-0.043 (915)       1.18 +-0.05   100% +-0%
+reflex off           still         3.24 +-0.08   0.000 +-0.000 (0)         2.21 +-0.07   0% +-0%
+reflex off           pilot         5.27 +-0.13   0.083 +-0.017 (100)       2.76 +-0.10   100% +-0%
