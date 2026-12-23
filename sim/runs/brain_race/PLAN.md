@@ -27,7 +27,7 @@ Floor seen in a 3 minute trip, empty room then furnished home. The first three a
 - **The brain in the repo.** Front only: 6.13 and 4.00 m2, 0 and 1 hits. Both: 6.89 and 4.52 m2, 8 and 6 hits.
 - **Best hand rule, the simple pilot.** Both: 10.46 and 5.49 m2, 12 and 17 hits. It sees the most floor and bumps too much.
 - **The pilot, front only.** 11.02 and 6.04 m2, 5 and 18 hits on 120 other homes I flew today. The repo's brain on those: 6.21 and 3.77 m2, no hits (`practice.csv`).
-- **Sealed homes, front only.** The repo's brain saw 6.43 and 3.83 m2, random moves 6.08 and 3.86 (`real_body/one_eye/valid_one_eye.txt`). So in a furnished home it's no better than random.
+- **Sealed homes, front only.** The repo's brain saw 6.43 and 3.83 m2, random moves 6.08 and 3.86 (`real_body/one_eye/valid_one_eye.txt`). So in a furnished home it's barely better than random. Over 1,200 practice homes each, a second check found 0.07 m2 more floor, somewhere from 0.01 to 0.13.
 
 Don't compare these with `valid_28in.txt` or `valid_twin28.txt` (other balloons), PR 230 (left sensor at 45 degrees) or `saved/c6b.txt` (scored on the homes that picked it).
 
@@ -71,8 +71,8 @@ The sums (`sums.txt`):
 
 ## 5. The first three steps
 
-1. **Fix the fast simulator.** It fails its own test on today's body: line 156 of `fast.py` points the left sensor at 45 degrees and reads it even though it isn't wired. Run `git merge origin/john/true-sim` (one clash, in `score.py`), fix that line, then run `python -m pytest -q sim/runs/real_body/test_fast.py`.
-2. **Build the scoreboard.** Write `sim/runs/brain_race/judge.py`, add t1 to the repo, and fly today's players on practice homes 13000 to 14199, front only and then both.
+1. **Done: the fast simulator is fixed.** It matches the normal one at every step on 100 fresh trips.
+2. **Done: the scoreboard is built** (`judge.py`). Two things to add before the race: a round with all the faults mixed, and a tighter lock on the sealed homes, because today any old line from `PREREG.md` opens them. Then add t1 and fly it.
 3. **Test bet 1 before building it.** Write `sim/runs/brain_race/ceiling.py`: tell the pilot her true speed and hidden walls, front only, same homes. If hits don't fall by half, drop bet 1. With both sensors, over four settings, true speed took them from 0.328 to 0.262, and a right eye too took them to 0.148 (`saved/ceil.txt`).
 
 Then add gaps 3, 4 and 6 to the fast simulator, push the PREREG line and start.
