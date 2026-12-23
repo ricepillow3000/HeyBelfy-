@@ -452,7 +452,7 @@ def add_belfy(trip, body, parts, frames):
     if body == "seal":
         bpy.context.view_layer.update()
         low, high = reach([obj for obj in made if obj.name == "Body"])
-        belfy.scale = (2 * RADII[body] / (high[0] - low[0]),) * 3
+        belfy.scale = (2 * trip.get("radius", RADII[body]) / (high[0] - low[0]),) * 3
     path = np.array(trip["path"], float)
     animate(belfy, "location", frames, np.column_stack([path[:, :2], np.full(len(path), HIGH)]))
     animate(belfy, "rotation_euler", frames, turning(path[:, 2]))
