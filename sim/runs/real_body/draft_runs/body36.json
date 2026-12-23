@@ -1,0 +1,272 @@
+{
+  "balloon_diameter_in": {
+    "value": 36,
+    "unit": "inch",
+    "status": "GUESS",
+    "source": "John's shopping list: 36 inch round balloons (HB-393)"
+  },
+  "balloon_count": {
+    "value": 1,
+    "unit": "balloons",
+    "status": "GUESS",
+    "source": "John's shopping list: one 36 inch round balloon (HB-393)"
+  },
+  "balloon_layout": {
+    "value": "side_by_side",
+    "unit": "side_by_side or stacked",
+    "status": "GUESS",
+    "source": "my guess, John to confirm. side_by_side: edge to edge, one balloon ahead of the other along her heading, sensors on the front balloon's nose (wiring.md puts them on the nose), so from above she is two touching circles. stacked: one on top of the other, one 0.271 m circle from above. body.py works out where each balloon sits from this"
+  },
+  "moving_mass_kg": {
+    "value": 0.19,
+    "unit": "kg",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "lift_g": {
+    "value": 73.0,
+    "unit": "g",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "lift_range_g": {
+    "value": [
+      66.0,
+      79.0
+    ],
+    "unit": "g",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "thrust_m_s2": {
+    "value": 0.0053,
+    "unit": "m/s^2",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "thrust_range_m_s2": {
+    "value": [
+      0.0019,
+      0.016
+    ],
+    "unit": "m/s^2",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "drag_per_m": {
+    "value": 0.29,
+    "unit": "1/m",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "drag_range_per_m": {
+    "value": [
+      0.19,
+      0.34
+    ],
+    "unit": "1/m",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "top_speed_m_s": {
+    "value": 0.14,
+    "unit": "m/s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "top_speed_range_m_s": {
+    "value": [
+      0.075,
+      0.29
+    ],
+    "unit": "m/s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "turn_rate_rad_s": {
+    "value": 0.48,
+    "unit": "rad/s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "turn_rate_range_rad_s": {
+    "value": [
+      0.22,
+      1.0
+    ],
+    "unit": "rad/s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "spin_up_s": {
+    "value": 11.0,
+    "unit": "s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "spin_up_range_s": {
+    "value": [
+      6.9,
+      16.0
+    ],
+    "unit": "s",
+    "status": "GUESS",
+    "source": "balloon.py 36 1 side_by_side (HB-395 copy, until HB-393 switches body.json to one 36 inch balloon)"
+  },
+  "buzzer_present": {
+    "value": true,
+    "unit": "yes/no",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: she chirped back at Hey Belfy 5 out of 5 times"
+  },
+  "front_present": {
+    "value": true,
+    "unit": "yes/no",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: the first distance sensor works, it read about 1.8 m across the room"
+  },
+  "left_present": {
+    "value": false,
+    "unit": "yes/no",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: the second distance sensor isn't connected, angled_mm stays at 9999"
+  },
+  "flap_motors_present": {
+    "value": false,
+    "unit": "yes/no",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: the flap motors aren't connected, so nothing wiggles"
+  },
+  "balloons_present": {
+    "value": false,
+    "unit": "yes/no",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: no balloons yet, she sits on her USB cable, so nothing floats her"
+  },
+  "battery_v": {
+    "value": 0,
+    "unit": "V",
+    "status": "MEASURED",
+    "source": "John, Dec 22, progress/2026-12-22-hey-belfy: no battery yet, she runs on the USB cable, so her battery pin reads under 2.5 V and she reports 0. Put the real battery's volts here when it's wired"
+  },
+  "sensor_max_m": {
+    "value": 3.0,
+    "unit": "m",
+    "status": "GUESS",
+    "source": "pololu.com/product/3415, medium mode in the dark"
+  },
+  "sensor_min_m": {
+    "value": 0.04,
+    "unit": "m",
+    "status": "GUESS",
+    "source": "pololu.com/product/3415"
+  },
+  "sensor_fov_deg": {
+    "value": 27,
+    "unit": "deg",
+    "status": "GUESS",
+    "source": "pololu.com/product/3415"
+  },
+  "sensor_noise_m": {
+    "value": 0.02,
+    "unit": "m",
+    "status": "GUESS",
+    "source": "real_body.py (PR 190), ST tables not read yet"
+  },
+  "sensor_dropout": {
+    "value": 0.05,
+    "unit": "share of readings",
+    "status": "GUESS",
+    "source": "real_body.py (PR 190), ST tables not read yet"
+  },
+  "sensor_far_mm": {
+    "value": 9999,
+    "unit": "mm",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "wifi_delay_ms": {
+    "value": 50,
+    "unit": "ms",
+    "status": "GUESS",
+    "source": "guess for home wifi, not timed on her yet"
+  },
+  "wifi_loss_rate": {
+    "value": 0.02,
+    "unit": "share of messages",
+    "status": "GUESS",
+    "source": "guess for home wifi, not timed on her yet"
+  },
+  "draft_m_s": {
+    "value": 0.05,
+    "unit": "m/s",
+    "status": "GUESS",
+    "source": "the room draft in real_body.py (PR 189 idea), ASHRAE 55 says rooms reach 0.15 to 0.25"
+  },
+  "stop_mm": {
+    "value": 450,
+    "unit": "mm",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "slow_mm": {
+    "value": 900,
+    "unit": "mm",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "escape_ms": {
+    "value": 1200,
+    "unit": "ms",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "quiet_ms": {
+    "value": 500,
+    "unit": "ms",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "ramp_per_s": {
+    "value": 1.5,
+    "unit": "power/s",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "default_power": {
+    "value": 0.6,
+    "unit": "power",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "escape_power": {
+    "value": 0.6,
+    "unit": "power",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "escape_turn": {
+    "value": 0.5,
+    "unit": "power",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "slow_share": {
+    "value": 0.3,
+    "unit": "share of power",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "slow_turn": {
+    "value": 0.4,
+    "unit": "power",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  },
+  "flap_hz": {
+    "value": 1.2,
+    "unit": "flaps/s",
+    "status": "MEASURED",
+    "source": "belfy_pico.ino"
+  }
+}
