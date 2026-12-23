@@ -85,6 +85,54 @@ def test_the_first_nudge_says_why_a_gap_shows_long_enough_to_read_it():
         assert said[0]["from"] == nudge and sum(w["until"] - w["from"] for w in said) >= 30
 
 
+FILM_DAY = pathlib.Path(__file__).resolve().parents[2] / "runs" / "home_day" / "film_day"
+TABLE = (FILM_DAY / "all_20_days.txt").read_text(encoding="utf-8")
+
+
+def the_day():
+    return json.loads((FILM_DAY / "a10018.json").read_text(encoding="utf-8"))
+
+
+def test_the_end_card_says_the_day_was_picked_and_how_well_she_read_on_all_of_them():
+    said = " ".join(film_day.plan(the_day(), TABLE)["card"])
+    assert "picked from 20" in said and "4 of 4 faces right that day" in said and "39 of 67 over all 20 days" in said
+    assert "has not flown yet" in said
+
+
+def test_a_day_nobody_picked_does_not_say_it_was_picked():
+    said = " ".join(film_day.plan(make_day(10000))["card"])
+    assert "picked" not in said and "over all" not in said and "has not flown yet" in said
+
+
+@pytest.mark.parametrize(("old", "new"), [("10018   4 of 4", "10018   3 of 4"), ("The rule picked day 10018", "The rule picked day 10011")])
+def test_a_table_that_disagrees_with_the_day_stops_the_film(old, new):
+    assert old in TABLE
+    with pytest.raises(SystemExit, match="table"):
+        film_day.plan(the_day(), TABLE.replace(old, new))
+
+
+@pytest.mark.parametrize(("bumps", "top", "words"), [(0, 0.0, "bumped into people 0 times."), (1, 0.12, "bumped into people 1 time, at up to 12 cm a second."), (3, 0.258, "bumped into people 3 times, at up to 26 cm a second.")])
+def test_the_end_card_counts_her_bumps(bumps, top, words):
+    assert any(line.endswith(words) for line in film_day.plan({**the_day(), "bumps": bumps, "bump_top_speed": top}, TABLE)["card"])
+
+
+def test_the_end_card_thanks_who_drew_the_floor_plan():
+    assert film_day.plan(the_day(), TABLE)["card"][-1] == "Floor plan: Swiss Dwellings v3.0.0 by Archilyse AG, CC BY 4.0, changed by us"
+
+
+@pytest.mark.parametrize("size", [(960, 540), (1920, 1080)])
+def test_every_line_of_the_end_card_fits_in_the_picture(size):
+    np_picture = pytest.importorskip("PIL.Image").new("RGB", size, (120, 120, 120))
+    card = np.asarray(film_day.end_card(np_picture, film_day.plan(the_day(), TABLE)["card"])).astype(int).max(axis=2) > 200
+    rows, columns = np.flatnonzero(card.any(axis=1)), np.flatnonzero(card.any(axis=0))
+    assert rows[0] > 0.1 * size[1] and rows[-1] < 0.95 * size[1] and columns[0] > 0.05 * size[0] and columns[-1] < 0.95 * size[0]
+
+
+def test_the_film_never_skips_less_than_six_seconds():
+    for day in [*DAYS, the_day()]:
+        assert all(b[0] - a[1] > 60 for a, b in pairwise(film_day.plan(day)["shots"]))
+
+
 def test_captions_never_overlap_and_can_be_read():
     for day in DAYS:
         film = film_day.plan(day)

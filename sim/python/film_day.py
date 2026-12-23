@@ -4,21 +4,25 @@
     python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words and her own chirp on the pictures
 
 FRAMES_FOLDER also holds who.json from sim/blender/film.py: where everyone is in each picture, so the words go where nobody is.
+When all_20_days.txt lies next to the day, the end card says the day was picked, and how well she read faces on all of the days.
 """
 import itertools
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import textwrap
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "runs" / "real_body"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "blender"))
 from belfy_env import GENTLE_SPEED
+from plan_house import floor_plan_credit
 from pretend_pico import write_wav
 
 FONT = "C:/Windows/Fonts/seguisb.ttf"
-FPS, CARD, SHORTEST, LONGEST = 30, 5, 60, 90
-SHOW, READ, TRIP = 4.0, 1.5, 15.0
+FPS, CARD, SHORTEST, LONGEST = 30, 9, 60, 90
+SHOW, READ, TRIP, SKIP = 4.0, 1.5, 15.0, 6.0
 AROUND = {"room": (4, 4), "look": (4, 5), "nudge": (5, 4), "fish": (3, 5), "chirp": (3, 5), "dock": (5, 5)}
 PICKS = {"come_over": "Her brain picks: go to them.", "stay_near": "Her brain picks: stay near.", "wait_and_watch": "Her brain picks: wait and watch.",
          "give_space": "Her brain picks: give them space."}
@@ -27,7 +31,7 @@ GAP = "In the simulator people are boxes, so a gap shows."
 SLOWER = {OPENING: 3.0, GAP: 3.0}
 SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62), ("high", 0.24, 30), ("high", 0.76, 30)
 LETTER, LINE, STAY_PUT = 1 / 27, 1.5, 0.05
-ENDING = "Every moment here is from one saved practice day in a simulator.", "The real Belfy has not flown yet."
+TABLE = "all_20_days.txt"
 
 
 def tell(e):
@@ -73,6 +77,22 @@ def moments(day):
     return [looks[-1], nudge, *(first[what] for what in ("room", "fish", "chirp", "dock"))]
 
 
+def card(day, table):
+    """The lines of the end card, all worked out from the saved day and the table of every day it was picked from."""
+    right = [e["data"]["right"] for e in day["events"] if e["what"] == "look"]
+    lines = ["Every moment here is from one saved practice day in a simulator."]
+    if table:
+        row, whole = re.search(rf"^{day['seed']} +(\d+) of (\d+) ", table, re.MULTILINE), re.search(r"^All (\d+) days: (\d+) faces read right.* out of (\d+) looks", table, re.MULTILINE)
+        if not (row and whole) or [int(n) for n in row.groups()] != [sum(right), len(right)] or f"The rule picked day {day['seed']}." not in table:
+            raise SystemExit(f"the table of all days doesn't match day {day['seed']}")
+        days, good, looks = whole.groups()
+        lines += [f"This day was picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days."]
+    if "bumps" in day:
+        times, fast = day["bumps"], f", at up to {100 * day['bump_top_speed']:.0f} cm a second"
+        lines.append(f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.")
+    return [*lines, "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
+
+
 def arrival(day, decide):
     """The step she touches the person she just picked to go to, if that is soon enough to wait for."""
     who, k = decide["data"]["person"], decide["step"]
@@ -80,10 +100,10 @@ def arrival(day, decide):
     return next(after, None) if decide["data"]["choice"] == "come_over" else None
 
 
-def joined(windows):
+def joined(windows, skip):
     shots = []
     for a, b in sorted(windows):
-        if shots and a <= shots[-1][1] + 10:
+        if shots and a <= shots[-1][1] + skip:
             shots[-1][1] = max(shots[-1][1], b)
         else:
             shots.append([a, b])
@@ -98,8 +118,9 @@ def seconds(film):
     return length(film["shots"], film["dt"])
 
 
-def plan(day):
+def plan(day, table=""):
     dt, end = day["dt"], len(day["path"]) - 1
+    skip = round(SKIP / dt)
     keys, wider = moments(day), 0
     told = {}
     for e in day["events"]:
@@ -112,11 +133,11 @@ def plan(day):
     told[keys[1]["step"]].append((GAP, None))
     stay[keys[1]["step"]] += round(SLOWER[GAP] / dt) - read
     while True:
-        shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
+        shots = joined(([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys), skip)
         while cut := [(shot, k) for shot in shots for k in stay if shot[0] <= k < shot[1] < stay[k]]:
             for shot, k in cut:
                 shot[1] = max(shot[1], stay[k])
-            shots = joined(shots)
+            shots = joined(shots, skip)
         if shots[-1][1] > end or not any(a <= keys[-1]["step"] < b for a, b in shots):
             raise SystemExit("this day ends too soon to read its last words")
         if length(shots, dt) >= SHORTEST:
@@ -135,7 +156,7 @@ def plan(day):
             still = [(born, *line) for born, *line in still if k - born < SLOWER.get(line[0], READ) / dt] + [(k, *line) for line in told[k]]
             sees = [picture for _, _, picture in still if picture]
             words.append({"from": k, "until": min(k + round(SHOW / dt), after, b), "text": " ".join(text for _, text, _ in still), **({"sees": sees[-1]} if sees else {})})
-    return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words}
+    return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words, "card": card(day, table)}
 
 
 def when(film, step, dt):
@@ -225,8 +246,17 @@ def corner(picture, file, left):
     write_on(picture, ["What she saw"], picture.height // 36, edge + saw.height + picture.height // 36, left + saw.width / 2)
 
 
+def end_card(picture, lines):
+    from PIL import ImageEnhance
+
+    dark = ImageEnhance.Brightness(picture).enhance(0.35)
+    write_on(dark, lines[:-1], dark.height // 26, dark.height * 0.28)
+    write_on(dark, lines[-1:], dark.height // 40, dark.height * 0.8)
+    return dark
+
+
 def pictures(film, folder, seen):
-    from PIL import Image, ImageEnhance
+    from PIL import Image
 
     each, folder, places = round(FPS * film["dt"]), pathlib.Path(folder), {}
     who = json.loads((folder / "who.json").read_text(encoding="utf-8"))
@@ -240,8 +270,7 @@ def pictures(film, folder, seen):
                         corner(picture, pathlib.Path(seen) / w["sees"], spots["picture"][0])
                     write_on(picture, *spots["words"][0])
             yield picture
-    last = ImageEnhance.Brightness(picture).enhance(0.35)
-    write_on(last, ENDING, last.height // 24, last.height * 0.46)
+    last = end_card(picture, film["card"])
     for _ in range(CARD * FPS):
         yield last
 
@@ -265,7 +294,8 @@ def main():
     job, file = sys.argv[1:3]
     try:
         day = json.loads(pathlib.Path(file).read_text(encoding="utf-8"))
-        film = plan(day)
+        table = pathlib.Path(file).with_name(TABLE)
+        film = plan(day, table.read_text(encoding="utf-8") if table.exists() else "")
     except OSError as e:
         raise SystemExit(f"can't open the day: {e}") from e
     except KeyError as e:
