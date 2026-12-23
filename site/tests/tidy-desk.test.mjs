@@ -10,11 +10,10 @@ const bar = between('<nav class="taskbar"', '</nav>\n<div class="film"');
 const icons = between('<nav class="desk-icons"', '</nav>');
 const FILES = [['lab', 'lab day.jpg'], ['nap', 'nap time.jpg'], ['mirror', 'mirror check.jpg'], ['meetup', 'mj.jpg']];
 
-test('John 2026-12-22, "more organized": on a laptop the rooms reach across both columns, so the hallway sits under the notes and both columns end together', () => {
-  assert.equal(declared('.meet', desk)['grid-column'], '2/5', 'the rooms section spans the left column, the gutter and the right column');
-  assert.equal(declared('.bento', desk)['grid-template-columns'], 'repeat(2,minmax(0,1fr)) minmax(0,30rem)', 'two half tracks fill the left column and a third track is the right column, on the same lines as the windows above');
-  assert.equal(declared('.tile-checkin', desk)['grid-column'], '3', 'the hallway moves to the right column, under the notes');
-  assert.equal(declared('.tile-checkin', desk)['align-self'], 'end', 'its bottom lines up with the desk and shelf');
+test('John 2026-12-22, "more organized", and John 2026-12-23: on a laptop the rooms fill both columns, so the hallway sits under the bedroom and both columns end together', () => {
+  assert.equal(declared('.tile-checkin', desk)['grid-area'], '2/4/5', 'the hallway runs from the rooms heading row down to the desk and shelf row');
+  assert.equal(declared('.tile-checkin', desk)['align-self'], 'stretch', 'it stretches, so its bottom lines up with the desk and shelf');
+  assert.equal(declared('.tile-alarm', desk)['align-self'], 'stretch', 'the bedroom stretches to the welcome window, so their bottoms line up too');
 });
 
 test('John 2026-12-22, "more organized": the computer and ball move in with the bin, whose spot never shifts when the welcome window shrinks, so they stay on the sticker grid', () => {

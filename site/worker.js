@@ -41,7 +41,7 @@ const routes = {
       return json({ error: 'Cross-site posts are not allowed.' }, 403);
     }
     const type = request.headers.get('content-type') || '';
-    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(type);
+    const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type);
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
       return form ? redirect('/?error=busy') : json({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }, 429);
     }
@@ -49,7 +49,7 @@ const routes = {
       return json({ error: 'That request is too big.' }, 413);
     }
 
-    if (!form && !type.startsWith('application/json')) {
+    if (!form && !/^application\/json/i.test(type)) {
       return json({ error: 'Please send JSON or a form.' }, 415);
     }
 
@@ -66,7 +66,7 @@ const routes = {
     const ok = () => (form ? redirect('/?joined=1') : json({ message: "You're on the list!" }));
     if (body.website) return ok();
 
-    const email = String(body.email ?? '').trim().toLowerCase();
+    const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
     if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
       return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
     }

@@ -30,7 +30,9 @@ export const node = (extra = {}) => {
     remove() {},
     scrollIntoView(o) { (this.scrolled ??= []).push(JSON.stringify(o)); },
     matches: () => false,
+    contains: () => false,
     setPointerCapture() {},
+    getClientRects: () => [{}],
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     ...extra,
   };
@@ -79,7 +81,7 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     belfySound,
     history: { pushState() {}, replaceState() {} },
     getComputedStyle: () => ({ position: 'absolute', rotate: 'none' }),
-    location: { search },
+    location: { search, hash: '' },
     devicePixelRatio: 1,
     scrollX: 0,
     scrollY: 0,
