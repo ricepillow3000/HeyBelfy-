@@ -69,6 +69,17 @@ height = 0.04
 [sub_resource type="StandardMaterial3D" id="EyeMat"]
 albedo_color = Color(0, 0, 0, 1)
 
+[sub_resource type="StyleBoxFlat" id="Strip"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.6)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Main" type="Node3D" unique_id=1791785584]
 script = ExtResource("1_main")
 room_size = 4.0
@@ -168,22 +179,23 @@ surface_material_override/0 = SubResource("EyeMat")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1691673593]
 
 [node name="Help" type="Label" parent="HUD" unique_id=122969378]
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 8.0
-offset_right = 600.0
-offset_bottom = 60.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
+offset_top = -60.0
+offset_right = 540.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("Strip")
 text = "Hold W / A / S / D to fly her yourself   R: new nest   B: her brain flies
 H: say hi   1: you look focused   2: tired   3: frustrated   0: done studying   T: skip a day"
 
 [node name="Mood" type="Label" parent="HUD"]
 offset_left = 12.0
-offset_top = 60.0
-offset_right = 700.0
-offset_bottom = 90.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
+offset_top = 12.0
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("Strip")
 text = "Belfy: cheerful"
 
 [node name="NestSign" type="Node2D" parent="HUD"]

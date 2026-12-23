@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-# Builds the room from one Room Size slider, keeps the camera close above Belfy with a sign to her nest,
+# Opens her real apartment (home.tscn) or a plain room from the Room Size slider, keeps the camera close above Belfy with a sign to her nest,
 # moves the nest when Belfy lands on it gently, and runs her pout meter and moods.
 
 const GOAL_RADIUS := 0.25
@@ -11,10 +11,14 @@ const BOX_HEIGHT := 0.5
 const MAX_NEST_TRIES := 1000
 const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
 const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
-const EYE := Vector3(0, 1.05, 0.5)
+const EYE := Vector3(0, 1.05, 0.35)
 const CATCH_UP := 3.0
-const SIGN_ROOM := Rect2(100, 120, -200, -170)
+const SIGN_ROOM := Rect2(100, 120, -200, -220)
+const HOME_PATH := "res://fixtures/real_%s.json"
+const HOME_FLOAT := 1.25
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
+
+@export var home_name := ""
 
 ## How big the square room is, in meters. Belfy's brain was trained in a 4 m room.
 @export_range(2.0, 10.0, 0.5, "suffix:m") var room_size := 4.0:
@@ -37,7 +41,9 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 @onready var mood_label: Label = $HUD/Mood
 @onready var nest_sign: Node2D = $HUD/NestSign
 
+const BESIDE_YOU := 0.8
 const NUDGE_EVERY := 2.0 # seconds between nudges while you look tired
+const LOST := "\nHer brain only learned in a small empty room, so she gets lost in a real home. Use W A S D to help her."
 const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
 
 var state := {} # pout, forgive, last_hi (see BelfySave)
@@ -50,11 +56,15 @@ var brain_frames := 0 # physics frames since the brain was switched on
 var nest_seen_at = null
 var nest_since := 0.0
 var desk := Vector2.ZERO # where focused Belfy settles: picked in _build_room so she can reach it
+var by_you := Vector2.ZERO
+var home := {}
 var replay := {} # a saved Python trip (--replay=FILE): its house, nest and her real path
 
 
 func _enter_tree() -> void:
+	var plain := home_name == "" or Engine.is_editor_hint()
 	for arg in OS.get_cmdline_user_args():
+		plain = plain or arg.begins_with("--room=") or arg.begins_with("--demo=")
 		if arg.begins_with("--room="):
 			_set_room_from(arg.trim_prefix("--room="))
 		if arg.begins_with("--replay="):
@@ -62,6 +72,10 @@ func _enter_tree() -> void:
 	if not replay.is_empty():
 		room_size = replay.room[0]
 		room_depth = replay.room[1]
+	elif not plain:
+		home = JSON.parse_string(FileAccess.get_file_as_string(HOME_PATH % home_name))
+		room_size = home.size[0]
+		room_depth = home.size[1]
 
 
 func _set_room_from(text: String) -> bool:
@@ -89,7 +103,11 @@ func _ready() -> void:
 				add_child(demo)
 				break # one demo at a time
 		brain_ok = brain.load(BRAIN_PATH) # if it can't load, B does nothing and the HUD says brain: off
-		_new_goal()
+		if home.is_empty():
+			_new_goal()
+		else:
+			show_home(home).open_top()
+			look_at_her()
 		state = BelfySave.load_state(_now())
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
 
@@ -97,9 +115,8 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if Engine.is_editor_hint() or not replay.is_empty():
 		return
-	camera.position = camera.position.lerp(_her_spot() + EYE, 1.0 - exp(-CATCH_UP * dt))
-	_show_nest_sign()
-	if landed() and vibe == "" and _pout() < 50.0:
+	follow_her(dt)
+	if home.is_empty() and landed() and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
 		_new_goal()
 	if brain_on:
@@ -114,7 +131,7 @@ func _physics_process(dt: float) -> void:
 			belfy.brain_drive = BelfyBrain.MOVES[brain.pick(brain.observe(obs))]
 		brain_frames += 1
 	var where := BelfyMood.target_for(vibe, _pout())
-	belfy.target = {"you": _you_pos() + Vector2(0, 0.35), "desk": desk, "nest": _goal_pos()}[where]
+	belfy.target = {"you": by_you, "desk": desk, "nest": _goal_pos()}[where]
 	belfy.pout_turn = BelfyMood.turn_away(_pout()) if vibe == "" else 0.0
 	var near: bool = belfy.pos.distance_to(belfy.target) < 0.3
 	if near and vibe == "frustrated":
@@ -124,6 +141,8 @@ func _physics_process(dt: float) -> void:
 		next_nudge = _now() + NUDGE_EVERY
 	var hmph := " (hmph)" if _pout() >= 80.0 or (_pout() >= 50.0 and vibe in ["tired", "frustrated"]) else ""
 	mood_label.text = "Belfy: %s%s   pout %d   you look: %s   brain: %s" % [BelfyMood.mood_name(_pout()), hmph, int(_pout()), vibe if vibe != "" else "away", "on" if brain_on else "off"]
+	if brain_on and not home.is_empty():
+		mood_label.text += LOST
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -174,27 +193,51 @@ func _build_room() -> void:
 	$WallWest.position = Vector3(-0.05, 0.15, -s.y / 2)
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
 	_build_boxes()
-	if not (replay.has("shell") or replay.has("real")):
+	if home.is_empty() and not (replay.has("shell") or replay.has("real")):
 		$Decor.build(s, belfy.boxes)
 	belfy.room = s
-	belfy.pos = s / 2
+	belfy.pos = s / 2 if home.is_empty() else Vector2(home.near[0], home.near[1])
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
-	camera.look_at_from_position(_her_spot() + EYE, _her_spot())
-	you.position = Vector3(s.x / 2, 0.01, -0.3)
+	look_at_her()
+	you.position = Vector3(s.x / 2, 0.01, -0.3) if home.is_empty() else Vector3(home.people[0].at[0], 0.01, -home.people[0].at[1])
 	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
-	if not replay.is_empty():
-		nest = Vector2(replay.nest[0], replay.nest[1])
+	var given: Dictionary = home if replay.is_empty() else replay
+	if not given.is_empty():
+		nest = Vector2(given.nest[0], given.nest[1])
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
 	if not Engine.is_editor_hint():
 		_forget_trip()
-	if replay.is_empty() and not _clear_of_boxes(nest):
+	if given.is_empty() and not _clear_of_boxes(nest):
 		_new_goal()
-	_pick_desk()
+	if replay.is_empty():
+		_pick_desk()
+
+
+func show_home(plan: Dictionary) -> Node3D:
+	var house: Node3D = load("res://real_house.gd").new()
+	house.name = "House"
+	add_child(house)
+	house.build_real(plan)
+	for old in ["Floor", "WallSouth", "WallNorth", "WallWest", "WallEast", "Goal", "You"]:
+		get_node(old).visible = false
+	$WorldEnvironment.environment = null
+	belfy.float_height = HOME_FLOAT
+	belfy.step(0, 0, 0)
+	return house
+
+
+func look_at_her() -> void:
+	camera.look_at_from_position(_her_spot() + EYE, _her_spot())
+
+
+func follow_her(dt: float) -> void:
+	camera.position = camera.position.lerp(_her_spot() + EYE, 1.0 - exp(-CATCH_UP * dt))
+	_show_nest_sign()
 
 
 func _her_spot() -> Vector3:
-	return Vector3(belfy.pos.x, 0.25, -belfy.pos.y)
+	return Vector3(belfy.pos.x, belfy.float_height, -belfy.pos.y)
 
 
 func _show_nest_sign() -> void:
@@ -216,12 +259,22 @@ func _show_nest_sign() -> void:
 
 
 func _pick_desk() -> void:
-	var spots := [_you_pos() + Vector2(0.7, 0.3), Vector2(room_size - NEST_MARGIN, NEST_MARGIN), Vector2(NEST_MARGIN, NEST_MARGIN), _goal_pos()]
+	if home.is_empty():
+		by_you = _you_pos() + Vector2(0, 0.35)
+		desk = _first_open([_you_pos() + Vector2(0.7, 0.3), Vector2(room_size - NEST_MARGIN, NEST_MARGIN), Vector2(NEST_MARGIN, NEST_MARGIN), _goal_pos()])
+		return
+	var round_you := range(16).map(func(k): return _you_pos() + Vector2.from_angle(TAU * k / 16) * BESIDE_YOU)
+	by_you = _first_open(round_you)
+	round_you.reverse()
+	desk = _first_open(round_you)
+
+
+func _first_open(spots: Array) -> Vector2:
 	for spot in spots:
-		desk = spot
 		if _desk_is_reachable(spot):
-			return
+			return spot
 	push_error("no desk spot is clear of the boxes")
+	return spots[-1]
 
 
 func _desk_is_reachable(p: Vector2) -> bool:
@@ -237,6 +290,8 @@ func _build_boxes() -> void: # Level 2: solid boxes, same as the Python room (be
 		old.free()
 	if not replay.is_empty():
 		belfy.boxes = replay.boxes
+	elif not home.is_empty():
+		belfy.boxes = home.boxes
 	else:
 		var data = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 		if not (data is Dictionary and data.has_all(["layout", "rooms"])):
@@ -291,6 +346,8 @@ func _new_goal() -> void:
 		var spot := Vector2(randf_range(NEST_MARGIN, far.x), randf_range(NEST_MARGIN, far.y))
 		if _clear_of_boxes(spot):
 			goal.position = Vector3(spot.x, 0.01, -spot.y)
+			if has_node("House/Charger"):
+				$House/Charger.position = Vector3(spot.x, 0.0, -spot.y)
 			return
 	push_error("no nest spot is %s m from every box, the nest stays where it was" % BOX_CLEARANCE)
 

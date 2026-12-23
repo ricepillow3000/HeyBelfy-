@@ -69,7 +69,7 @@ func _camera(close: bool) -> void:
 	if close:
 		main.camera.look_at_from_position(main.belfy.position + Vector3(0.6, 0.3, 0.5), main.belfy.position)
 	else:
-		main.camera.look_at_from_position(main._her_spot() + main.EYE, main._her_spot())
+		main.look_at_her()
 
 
 func _fly() -> void:

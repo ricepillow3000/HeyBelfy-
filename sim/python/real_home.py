@@ -841,7 +841,8 @@ def build(plan_path):
              "walls": walls,
              "furniture": [{k: v for k, v in p.items() if k != "cells"} for p in furniture],
              "decor": [{k: v for k, v in d.items() if k != "cells"} for d in decor],
-             "left_out": left, "people": people, "people_left_out": dropped, "nest": home["nest"], "start": home["start"]}
+             "left_out": left, "people": people, "people_left_out": dropped, "nest": home["nest"], "start": home["start"],
+             "boxes": homes.boxes(home).tolist(), "near": starts(home)[-1]}
     return house, home, grid
 
 

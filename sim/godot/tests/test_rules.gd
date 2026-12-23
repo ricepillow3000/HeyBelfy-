@@ -103,16 +103,17 @@ func _feels(cases: Array) -> void:
 	var bumps := 0
 	var stuck := 0
 	var steps := 0
+	var belfy: Node3D = preload("res://belfy.gd").new()
+	belfy.fin_left = Node3D.new()
+	belfy.fin_right = Node3D.new()
 	for i in cases.size():
 		var start: Dictionary = cases[i].start
-		var belfy: Node3D = preload("res://belfy.gd").new()
-		belfy.fin_left = Node3D.new()
-		belfy.fin_right = Node3D.new()
 		belfy.boxes = start.boxes
 		belfy.room = _v(start.room)
 		belfy.pos = _v(start.pos)
 		belfy.heading = start.heading
 		belfy.vel = _v(start.vel)
+		belfy.forget_feelings()
 		belfy.feel()
 		for n in cases[i].actions.size():
 			steps += 1
@@ -123,10 +124,10 @@ func _feels(cases: Array) -> void:
 			stuck += int(cases[i].stuck[n] > 0)
 			if belfy.bump != cases[i].bump[n] or absf(belfy.stuck - cases[i].stuck[n]) > CLOSE:
 				broken.append("trip %d step %d at %s: bump %s stuck %.2f, Python feels bump %s stuck %.2f" % [i, n, belfy.pos, belfy.bump, belfy.stuck, cases[i].bump[n], cases[i].stuck[n]])
-		belfy.fin_left.free()
-		belfy.fin_right.free()
-		belfy.free()
-	rule("she feels every bump and being stuck like Python", steps, broken)
+	belfy.fin_left.free()
+	belfy.fin_right.free()
+	belfy.free()
+	rule("she feels every bump and being stuck like Python, trip after trip", steps, broken)
 	check(bumps > 100 and stuck > 500, "those trips really hit things and get stuck (%d bumps, %d stuck looks)" % [bumps, stuck])
 
 

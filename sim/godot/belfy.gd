@@ -32,6 +32,7 @@ var brain_on := false # set by main.gd: her trained brain picks the move
 var brain_drive := Vector2.ZERO # the brain's latest pick as (push, turn), set by main.gd
 var pout_turn := 0.0 # radians she turns away when tsundere (set by main.gd)
 var body_path := MODEL_PATH
+var float_height := 0.25
 var bump := 0.0
 var stuck := 0.0
 var _bumped := false
@@ -132,6 +133,7 @@ func feel() -> void:
 
 func forget_feelings() -> void:
 	_bumped = false
+	_touching.clear()
 	_still_looks = 0
 	_trail.clear()
 
@@ -198,7 +200,7 @@ func _push_out_of_boxes(p: Vector2, v: Vector2) -> Dictionary: # same rules as t
 func _show(dt: float, turn: float) -> void:
 	time += dt
 	var bump := Vector2.from_angle(heading) * 0.06 * sin(nudge * 10.0) # nudge: little bumps forward
-	position = Vector3(pos.x + bump.x, 0.25 + 0.03 * sin(time * 2.0), -(pos.y + bump.y)) # gentle bob
+	position = Vector3(pos.x + bump.x, float_height + 0.03 * sin(time * 2.0), -(pos.y + bump.y)) # gentle bob
 	lean = lerpf(lean, -turn * minf(vel.length() / 0.3, 1.0) * LEAN_MAX, minf(dt * 6.0, 1.0)) # leans toward the inside of the turn
 	rotation = Vector3(lean, heading + pout_turn + 0.25 * sin(time * 18.0) * minf(joy, 1.0), 0)
 	var squish := 0.1 * minf(hug, 1.0) # hug: a soft squish
