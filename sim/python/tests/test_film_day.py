@@ -49,8 +49,8 @@ def test_every_caption_comes_from_something_saved_at_that_very_moment():
     for day in DAYS:
         saved = {step for step, _ in told(day)}
         film = film_day.plan(day)
-        assert film["words"]
-        for line in film["words"]:
+        assert len(film["words"]) > 1
+        for line in film["words"][1:]:
             assert line["from"] in saved
             assert any(first <= line["from"] < line["until"] <= last for first, last in film["shots"])
 
@@ -71,6 +71,20 @@ def test_shots_are_in_order_and_never_show_a_step_twice():
         assert all(a < b for a, b in shots) and all(b[0] > a[1] for a, b in pairwise(shots))
 
 
+def test_the_film_opens_by_saying_who_she_is_and_that_this_is_a_simulator():
+    for day in DAYS:
+        film = film_day.plan(day)
+        said = [w for w in film["words"] if "Belfy" in w["text"] and "simulator" in w["text"]]
+        assert said[0]["from"] == film["shots"][0][0] and sum(w["until"] - w["from"] for w in said) >= 30
+
+
+def test_the_first_nudge_says_why_a_gap_shows_long_enough_to_read_it():
+    for day in DAYS:
+        nudge = next(e["step"] for e in day["events"] if e["what"] == "nudge")
+        said = [w for w in film_day.plan(day)["words"] if "gap" in w["text"]]
+        assert said[0]["from"] == nudge and sum(w["until"] - w["from"] for w in said) >= 30
+
+
 def test_captions_never_overlap_and_can_be_read():
     for day in DAYS:
         film = film_day.plan(day)
@@ -82,7 +96,8 @@ def test_captions_never_overlap_and_can_be_read():
 
 
 def told(day):
-    return [(e["step"], film_day.tell(e)) for e in day["events"]] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
+    nudge = next(e["step"] for e in day["events"] if e["what"] == "nudge")
+    return [(0, film_day.OPENING), (nudge, film_day.GAP)] + [(e["step"], film_day.tell(e)) for e in day["events"]] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
 
 
 def test_a_wrong_read_is_owned_up_to():
@@ -230,11 +245,33 @@ def test_what_she_saw_is_in_the_corner_only_while_the_film_tells_about_it(tmp_pa
     film = film_day.plan(day)
     a, b = next(shot for shot in film["shots"] if shot[0] <= look["step"] < shot[1])
     film["shots"] = [[a, b]]
+    (tmp_path / "who.json").write_text("{}")
     for frame in range(a * 3, b * 3):
         Image.new("RGB", (320, 180), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
     red = [(np.asarray(p)[..., 0].astype(int) - np.asarray(p)[..., 1] > 150).sum() for p in film_day.pictures(film, tmp_path, tmp_path)][: (b - a) * 3]
     told = [any(film_day.tell(look) in w["text"] and w["from"] * 3 <= f < w["until"] * 3 for w in film["words"]) for f in range(a * 3, b * 3)]
     assert any(told) and [n > 500 for n in red] == told
+
+
+HER, FACE = [0.3, 0.72, 0.7, 0.95], [0.4, 0.05, 0.6, 0.3]
+
+
+def covered(box, them):
+    across, down = min(box[2], them[2]) - max(box[0], them[0]), min(box[3], them[3]) - max(box[1], them[1])
+    return max(across, 0) * max(down, 0)
+
+
+@pytest.mark.parametrize("who", [{"her": HER, "faces": [], "bodies": []}, {"her": None, "faces": [FACE], "bodies": []}, {"her": HER, "faces": [FACE], "bodies": []}, {"her": None, "faces": [], "bodies": []}])
+def test_the_words_and_her_picture_go_where_nobody_is(who):
+    pytest.importorskip("PIL")
+    word = {"from": 100, "until": 140, "text": "She looks at person 1. Her reader says happy. Her brain picks: go to them.", "sees": "saw.png"}
+    places = film_day.place(word, {str(f): who for f in range(300, 420, 3)}, 3, 960, 540)
+    for _, box in places.values():
+        assert box[0] >= 0 and box[1] >= 0 and box[2] <= 1 and box[3] <= 1
+        assert not any(covered(box, them) for them in [who["her"], *who["faces"]] if them)
+    assert not covered(places["words"][1], places["picture"][1])
+    if not who["her"]:
+        assert places["words"][1][1] > 0.7, "with nobody there, the words stay at the bottom"
 
 
 def test_pretend_eyes_never_show_a_picture():
@@ -248,6 +285,7 @@ def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path):
     a, _ = film["shots"][0]
     film["shots"] = [[a, a + 60]]
     film["words"] = [w for w in film["words"] if w["from"] < a + 60][:1]
+    (tmp_path / "who.json").write_text("{}")
     for frame in range(a * 3, (a + 60) * 3):
         Image.new("RGB", (640, 360), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
     shown = [np.asarray(p).max() > 200 for p in film_day.pictures(film, tmp_path, tmp_path)]

@@ -6,7 +6,7 @@ It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_texture
 The title only says "real saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away. A saved home day (home_day.py) is a trip too.
---view inside, the usual one for --look home, films from her own height inside the rooms. It cuts every few seconds and at the edges of each range in --frames. --view above looks down over walls cut low.
+--view inside, the usual one for --look home, films from her own height inside the rooms. film_camera.py picks each spot, lens and cut by points. --save writes who.json next to the home then: where she and everyone else are in the picture. --view above looks down over walls cut low.
 A shot is refused when she shows in under 90% of its frames, whichever the view.
 The picture has one small line. It says the simulator helps her. Everything else it owes you goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
@@ -19,7 +19,6 @@ import pathlib
 import re
 import subprocess
 import sys
-from itertools import pairwise
 
 import bpy
 import numpy as np
@@ -27,6 +26,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import film_camera
+from film_camera import SENSOR
 from plan_house import as_home, floor_plan_credit, span
 from textures import apply_set_materials
 
@@ -44,7 +45,6 @@ INWARD = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}
 CAM_SMOOTH = 3.0
 AIM_Z, CAM_AWAY, CAM_TILT = 0.6, 6.8, math.radians(45)
 CAM_TURNS = [math.radians(a) for a in (-12, 12, -8, 8, -4, 4, 0)]
-SHOT, LOOKS, GRID, BEST_FAR, NEAREST, FARTHEST, ELBOW, CLOSE, DEEP = 4.5, 5, 0.3, 2.4, 1.3, 4.5, 0.4, 1.2, 6.0
 CAPTION_FAR = 0.2
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
@@ -496,7 +496,13 @@ def sees(eye, belfy, trip):
 def camera(lens):
     cam = bpy.context.scene.camera = add("Camera", bpy.data.cameras.new("Camera"))
     cam.data.lens, cam.data.clip_start = lens, 0.05
+    add("CaptionRig", parent=cam).scale = line_size(lens)
     return cam
+
+
+def line_size(lens):
+    """The small line keeps its size in the picture whatever the lens is."""
+    return SENSOR / 2 / lens, SENSOR / 2 / lens, 1
 
 
 def share_shown(eye, belfy):
@@ -510,7 +516,7 @@ def share_shown(eye, belfy):
 def refuse_hidden(belfy, shots):
     """Stops the film when a shot doesn't show her. A frame counts when at least half of her is in the picture with nothing in front."""
     scene, bad = bpy.context.scene, []
-    for first, last in shots:
+    for first, last, *_ in shots:
         looks = np.unique(np.linspace(first, last, max(8, round((last - first) / LOOK_EVERY) + 1)).round().astype(int))
         good = 0
         for frame in looks:
@@ -544,68 +550,30 @@ def above(trip, belfy, frames, asked):
     return cam, asked
 
 
-def openness(eye, ahead):
-    """How far the picture reaches, from 0 to 1, with a window counting as far. Below 0 when the camera would touch something, or when close things fill an eighth of the picture."""
-    def reaches(way):
-        hit, where, _, _, obj, _ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), eye, way, distance=DEEP)
-        return (where - eye).length if hit and not obj.name.startswith("Glass") else DEEP
-    around = min(reaches(Matrix.Rotation(math.radians(a), 3, "Z") @ ahead) for a in range(0, 360, 30))
-    fan = np.array([reaches((Matrix.Rotation(math.radians(a), 3, "Z") @ ahead + Vector((0, 0, up))).normalized()) for a in range(-35, 36, 10) for up in (-0.3, 0, 0.3)])
-    return fan.mean() / DEEP - (around < ELBOW) - ((fan < CLOSE).mean() > 0.12)
-
-
 def inside(trip, belfy, frames, asked):
-    """A camera at her height that stands still in a room for each shot. Shots are planned inside the asked frames only. Every shot takes the free spot that sees her the whole time, near her, with her face toward it, and that looks different from the shot before."""
-    path, last_way = np.array(trip["path"], float)[:, :3], None
-    spots = np.array([(x, y) for x0, y0, x1, y1 in trip["rooms"] + trip["doors"] for x in np.arange(x0 + ELBOW, x1 - ELBOW, GRID) for y in np.arange(y0 + ELBOW, y1 - ELBOW, GRID)])
-    for x0, y0, x1, y1 in (p["rect"] for p in trip["furniture"] if span(p)[0] < HIGH < span(p)[1]):
-        spots = spots[(spots[:, 0] < x0 - ELBOW) | (spots[:, 0] > x1 + ELBOW) | (spots[:, 1] < y0 - ELBOW) | (spots[:, 1] > y1 + ELBOW)]
-    shots = [shot for first, last in sorted(asked) for shot in pairwise(np.linspace(first, last + 1, max(1, round((last + 1 - first) / FPS / SHOT)) + 1).round())]
-    cam, eyes, turns, saw = camera(24), [], [], 0
-    for first, last in shots:
-        looks = np.interp(np.linspace(first, last - 1, LOOKS), frames, range(len(path))).round().astype(int)
-        x, y, facing = path[looks].T
-        away = (x + 1j * y)[None] - (spots @ [1, 1j])[:, None]
-        far, aim = np.abs(away), away.mean(axis=1)
-        framed = (np.abs(np.angle(away / aim[:, None])) < math.radians(28)) & (far > NEAREST) & (far < FARTHEST)
-        nice = 0.4 * np.cos(np.angle(-away) - facing).mean(axis=1) - 0.3 * np.abs(far.mean(axis=1) - BEST_FAR)
-        if eyes:
-            nice -= (np.hypot(*(spots - eyes[-1][:2]).T) < 1.2) & (np.abs(np.angle(aim / last_way)) < math.radians(30))
-        seen = np.zeros(framed.shape)
-        tried = np.argsort(-10 * framed.mean(axis=1) - nice)[:200]
-        for n, k in enumerate(looks):
-            set_frame(round(frames[k]))
-            near = math.dist(path[k, :2], trip["nest"]) < 1
-            for i in tried[framed[tried, n]]:
-                eye = Vector((*spots[i], HIGH))
-                if not near or sees(eye, belfy, trip)[1]:
-                    side = Vector((away[i, n].imag, -away[i, n].real, 0)).normalized() * 0.22
-                    seen[i, n] = np.mean([first_seen(eye, belfy.matrix_world.translation + off) == "Belfy" for off in (side, -side, Vector((0, 0, 0.15)), Vector((0, 0, -0.15)))])
-        ahead = [Vector((a.real, a.imag, 0)).normalized() for a in aim]
-        i = max(tried, key=lambda i: 10 * seen[i].mean() + nice[i] + 2 * openness(Vector((*spots[i], HIGH)), ahead[i]))
-        saw, last_way = saw + seen[i].sum(), aim[i]
-        eyes.append([*spots[i], HIGH])
-        turns.append((ahead[i] - Vector((0, 0, 0.09))).to_track_quat("-Z", "Y").to_euler())
-    print(f"the camera sees her in {saw:.0f} of {LOOKS * len(eyes)} looks along the trip")
-    starts = [first - 0.5 for first, _ in shots]
-    animate(cam, "location", starts, eyes, "CONSTANT")
-    animate(cam, "rotation_euler", starts, turns, "CONSTANT")
-    return cam, [(int(first), int(last) - 1) for first, last in shots]
+    """A camera at her height that stands still in a room for each shot. film_camera.py picks the spots, lenses and cuts from the saved day, and all of them are planned inside the asked frames."""
+    shots, cam = film_camera.plan(trip, frames, asked), camera(24)
+    starts = [shot.first - 0.5 for shot in shots]
+    animate(cam, "location", starts, [shot.eye for shot in shots], "CONSTANT")
+    animate(cam, "rotation_euler", starts, [Vector(film_camera.ahead_of(shot)[0]).to_track_quat("-Z", "Y").to_euler() for shot in shots], "CONSTANT")
+    animate(cam.data, "lens", starts, [[shot.lens] for shot in shots], "CONSTANT")
+    animate(cam.children[0], "scale", starts, [line_size(shot.lens) for shot in shots], "CONSTANT")
+    return cam, shots
 
 
 def add_caption(cam, trip, who, speed):
     """One small line. Every second of the trip has its own words, keyed to show only then, so a saved home tells the true time too."""
     white, dark = material("CaptionWhite", (1, 1, 1), glow=1.5), material("CaptionPlate", (0.02, 0.02, 0.025))
     dark.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.6
-    half = CAPTION_FAR * cam.data.sensor_width / 2 / cam.data.lens
+    rig, half = cam.children[0], CAPTION_FAR
     low = -half * 9 / 16
-    plate = add("CaptionPlate", bpy.data.meshes.new("CaptionPlate"), cam)
+    plate = add("CaptionPlate", bpy.data.meshes.new("CaptionPlate"), rig)
     plate.data.from_pydata([(x, y, -1.001 * CAPTION_FAR) for x, y in ((-1.1 * half, 1.1 * low), (1.1 * half, 1.1 * low), (1.1 * half, low + 0.052 * half), (-1.1 * half, low + 0.052 * half))], [], [(0, 1, 2, 3)])
     plate.data.materials.append(dark)
     font = bpy.data.fonts.load(bpy.utils.system_resource("DATAFILES", path="fonts") + "/Inter.woff2")
 
     def write(name, words, side):
-        line = add(name, bpy.data.curves.new(name, "FONT"), cam)
+        line = add(name, bpy.data.curves.new(name, "FONT"), rig)
         line.location, line.data.align_x = ((0.97 if side == "RIGHT" else -0.97) * half, low + 0.016 * half, -CAPTION_FAR), side
         line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, 0.026 * half, font, 3
         line.data.materials.append(white)
@@ -815,6 +783,8 @@ def main():
         set_frame(asked[0][0])
         bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()), compress=True)
         pathlib.Path(f"{a.save}.proof.txt").write_text(card(trip, who, a), encoding="utf-8")
+        if a.view == "inside":
+            pathlib.Path(a.save).with_name("who.json").write_text(json.dumps(film_camera.on_screen(trip, frames, shots)), encoding="utf-8")
     if not a.out:
         return None
     out = pathlib.Path(a.out).resolve()

@@ -2,6 +2,8 @@
 
     python film_day.py plan DAY.json                         prints the shots, the words and the --frames for sim/blender/film.py
     python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words and her own chirp on the pictures
+
+FRAMES_FOLDER also holds who.json from sim/blender/film.py: where everyone is in each picture, so the words go where nobody is.
 """
 import itertools
 import json
@@ -20,6 +22,11 @@ SHOW, READ, TRIP = 4.0, 1.5, 15.0
 AROUND = {"room": (4, 4), "look": (4, 5), "nudge": (5, 4), "fish": (3, 5), "chirp": (3, 5), "dock": (5, 5)}
 PICKS = {"come_over": "Her brain picks: go to them.", "stay_near": "Her brain picks: stay near.", "wait_and_watch": "Her brain picks: wait and watch.",
          "give_space": "Her brain picks: give them space."}
+OPENING = "Meet Belfy, a floating companion robot. This is a simulator, not real life."
+GAP = "In the simulator people are boxes, so a gap shows."
+SLOWER = {OPENING: 3.0, GAP: 3.0}
+SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62), ("high", 0.24, 30), ("high", 0.76, 30)
+LETTER, LINE, STAY_PUT = 1 / 27, 1.5, 0.05
 ENDING = "Every moment here is from one saved practice day in a simulator.", "The real Belfy has not flown yet."
 
 
@@ -102,6 +109,8 @@ def plan(day):
             told.setdefault(t["step"] if t["hard"] else t.get("fastest_step", t["step"]), []).append((felt(t), None))
     read = round(READ / dt)
     stay = {k: k + read for k in told} | {e["step"]: there + read for e in day["events"] if e["what"] == "decide" and (there := arrival(day, e))}
+    told[keys[1]["step"]].append((GAP, None))
+    stay[keys[1]["step"]] += round(SLOWER[GAP] / dt) - read
     while True:
         shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
         while cut := [(shot, k) for shot in shots for k in stay if shot[0] <= k < shot[1] < stay[k]]:
@@ -117,12 +126,13 @@ def plan(day):
         wider += 0.1
     if length(shots, dt) > LONGEST:
         raise SystemExit(f"these moments take {length(shots, dt):.0f} seconds")
+    told.setdefault(shots[0][0], []).insert(0, (OPENING, None))
     words = []
     for a, b in shots:
         steps = [k for k in sorted(told) if a <= k < b]
         still = []
         for k, after in zip(steps, [*steps[1:], b]):
-            still = [(born, *line) for born, *line in still if k - born < READ / dt] + [(k, *line) for line in told[k]]
+            still = [(born, *line) for born, *line in still if k - born < SLOWER.get(line[0], READ) / dt] + [(k, *line) for line in told[k]]
             sees = [picture for _, _, picture in still if picture]
             words.append({"from": k, "until": min(k + round(SHOW / dt), after, b), "text": " ".join(text for _, text, _ in still), **({"sees": sees[-1]} if sees else {})})
     return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words}
@@ -154,44 +164,81 @@ def sound(day, film, out):
     write_wav(out, [*tune, (0, seconds(film) * 1000 - done)])
 
 
+def lines_box(lines, size, middle, across, shape):
+    """Each line's own box and the plate behind them all, in dots."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    draw, font = ImageDraw.Draw(Image.new("RGB", (1, 1))), ImageFont.truetype(FONT, size)
+    boxes = [draw.textbbox((across, middle + LINE * size * k), line, font, anchor="mm") for k, line in enumerate(lines)]
+    x0, y0, x1, y1 = (edge(box[k] for box in boxes) for k, edge in enumerate((min, min, max, max)))
+    shift = max(0, size - x0) - max(0, x1 + size - shape[0])
+    return across + shift, (x0 - size + shift, y0 - size / 2, x1 + size + shift, y1 + size / 2)
+
+
 def write_on(picture, lines, size, middle, across=None):
     from PIL import ImageDraw, ImageFont
 
-    across = across or picture.width / 2
+    across, plate = lines_box(lines, size, middle, across or picture.width / 2, picture.size)
     draw, font = ImageDraw.Draw(picture, "RGBA"), ImageFont.truetype(FONT, size)
-    boxes = [draw.textbbox((across, middle + 1.5 * size * k), line, font, anchor="mm") for k, line in enumerate(lines)]
-    x0, y0, x1, y1 = (edge(box[k] for box in boxes) for k, edge in enumerate((min, min, max, max)))
-    draw.rounded_rectangle((x0 - size, y0 - size / 2, x1 + size, y1 + size / 2), size / 2, (10, 12, 16, 170))
+    draw.rounded_rectangle(plate, size / 2, (10, 12, 16, 170))
     for k, line in enumerate(lines):
-        draw.text((across, middle + 1.5 * size * k), line, (255, 255, 255), font, anchor="mm")
+        draw.text((across, middle + LINE * size * k), line, (255, 255, 255), font, anchor="mm")
 
 
-def wrapped(text, width=62):
-    return textwrap.wrap(text, width)
+def hidden(box, them):
+    """How much of them this box covers, from 0 to 1."""
+    across, down = min(box[2], them[2]) - max(box[0], them[0]), min(box[3], them[3]) - max(box[1], them[1])
+    return max(across, 0) * max(down, 0) / max((them[2] - them[0]) * (them[3] - them[1]), 1e-6)
 
 
-def corner(picture, file):
+def place(word, who, each, wide, tall):
+    """Where the words and the picture of what she saw go: the spot that covers her, a face or a body the least while they are up. The words stay at the bottom unless that is clearly worse."""
+    now = [who[str(f)] for f in range(word["from"] * each, word["until"] * each, each) if str(f) in who]
+    taken, out = [], {}
+
+    def cost(box):
+        crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], *seen["faces"]) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
+        return crowd / max(len(now), 1) + 9 * sum(hidden(box, other) + hidden(other, box) for other in taken)
+    if "sees" in word:
+        high, edge = tall * 2 // 5, tall // 40
+        across = high * 3 // 4 + 2 * max(2, edge // 5)
+        spots = [(left, (left / wide, edge / tall, (left + across) / wide, (edge + high + tall / 12) / tall)) for left in (wide - across - edge, edge)]
+        out["picture"] = min(spots, key=lambda spot: cost(spot[1]))
+        taken.append(out["picture"][1])
+    size, found = round(tall * LETTER), []
+    for k, (where, across, width) in enumerate(SPOTS):
+        lines = textwrap.wrap(word["text"], width)
+        middle = tall * (0.88 - LINE * LETTER * (len(lines) - 1)) if where == "low" else tall * 0.07
+        x, plate = lines_box(lines, size, middle, across * wide, (wide, tall))
+        box = (plate[0] / wide, plate[1] / tall, plate[2] / wide, plate[3] / tall)
+        found.append((cost(box) + STAY_PUT * (k > 0), k, (lines, size, middle, x), box))
+    out["words"] = min(found)[2:]
+    return out
+
+
+def corner(picture, file, left):
     from PIL import Image, ImageOps
 
     size, edge = picture.height * 2 // 5, picture.height // 40
     saw = ImageOps.expand(Image.open(file).convert("RGB").resize((size * 3 // 4, size)), max(2, edge // 5), (255, 255, 255))
-    picture.paste(saw, (picture.width - saw.width - edge, edge))
-    write_on(picture, ["What she saw"], picture.height // 36, edge + saw.height + picture.height // 36, picture.width - saw.width / 2 - edge)
+    picture.paste(saw, (left, edge))
+    write_on(picture, ["What she saw"], picture.height // 36, edge + saw.height + picture.height // 36, left + saw.width / 2)
 
 
 def pictures(film, folder, seen):
     from PIL import Image, ImageEnhance
 
-    each, folder = round(FPS * film["dt"]), pathlib.Path(folder)
+    each, folder, places = round(FPS * film["dt"]), pathlib.Path(folder), {}
+    who = json.loads((folder / "who.json").read_text(encoding="utf-8"))
     for a, b in film["shots"]:
         for frame in range(a * each, b * each):
             picture = Image.open(folder / f"{frame:04d}.png").convert("RGB")
             for w in film["words"]:
                 if w["from"] * each <= frame < w["until"] * each:
+                    spots = places[w["from"]] = places.get(w["from"]) or place(w, who, each, *picture.size)
                     if "sees" in w:
-                        corner(picture, pathlib.Path(seen) / w["sees"])
-                    lines = wrapped(w["text"])
-                    write_on(picture, lines, picture.height // 27, picture.height * (0.88 - 0.055 * (len(lines) - 1)))
+                        corner(picture, pathlib.Path(seen) / w["sees"], spots["picture"][0])
+                    write_on(picture, *spots["words"][0])
             yield picture
     last = ImageEnhance.Brightness(picture).enhance(0.35)
     write_on(last, ENDING, last.height // 24, last.height * 0.46)
