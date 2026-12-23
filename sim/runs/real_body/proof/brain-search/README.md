@@ -21,12 +21,14 @@ Calm is a 0.05 m/s draft. Drafty is 0.10. One room is level 0. A full home is le
 - The real sim flew both calm columns and the first three drafty rows for one room. The fast copy printed the same numbers on all of those lines. The rest of the drafty numbers come from the fast copy alone, because the real sim was too slow to finish in time.
 - Doing nothing already sees 5.33, because the draft carries her around. So today's brain only adds about 2.3 in a calm room.
 - Nobody explores a home yet. In full homes every player visits about 1.0 to 1.2 rooms a trip. That is the biggest thing to fix.
+- The pilot sees more floor, but it doesn't reach more rooms. In drafty full homes it visits 1.15 rooms a trip and today's brain visits 1.20.
+- Always forward sees a bit more floor than the pilot in drafty full homes (5.11 against 4.88), with more bumps (38 against 23).
 
 ## What worked
 
 - `rule.py`, the simple pilot. It goes forward, backs up until she nearly stops, turns to the open side, stops the spin and goes again. It only uses her two distance readings and her own last moves.
-- Remembering her own moves to guess her speed and spin. Without stopping the spin first, she saw much less floor.
-- `fast.py`, the fast copy of the sim. `test_fast.py` checks it against the real one at every step.
+- Remembering her own moves to guess her speed and spin. I didn't measure how much each part helps.
+- `fast.py`, the fast copy of the sim. `test_fast.py` checks it against the real one at every step. GitHub doesn't run that test yet, so run it by hand after any change to `real_body.py`.
 
 ## What didn't work
 
@@ -41,15 +43,21 @@ These are the last helper's numbers, from its own older fast copy and other prac
 
 `why_hits.py` flew the pilot on 200 practice trips for each line below.
 
-| Home | Draft | Hard hits | Where neither sensor points |
-|---|---|---|---|
-| One room | none | 0 | 0 |
-| One room | 0.05 | 5 | 5 |
-| One room | 0.10 | 40 | 39 |
-| Full home | none | 7 | 7 |
-| Full home | 0.05 | 12 | 12 |
+| Home | Draft | Hard hits | On a side no sensor points at | Same wall or box was in a sensor's beam at the hit | In a beam in the last 10 seconds |
+|---|---|---|---|---|---|
+| One room | none | 0 | 0 | 0 | 0 |
+| One room | 0.05 | 5 | 5 | 3 | 5 |
+| One room | 0.10 | 40 | 39 | 19 | 26 |
+| Full home | none | 7 | 7 | 1 | 1 |
+| Full home | 0.05 | 12 | 12 | 1 | 1 |
+| Full home | 0.10 | 40 | 38 | 7 | 8 |
 
-So 63 of 64 hits were on a wall or furniture she couldn't see. In one room, all of them came with the draft: my best guess is that it pushes her sideways or backward, and she can't feel it. In a full home she also clips things beside her with no draft at all. I stopped before the full home line at 0.10, because the PC was too busy.
+101 of these 104 hits landed on a side of her that no sensor points at. That doesn't mean she never saw it coming. In 41 of the 104, a sensor had been pointing at that same wall or furniture in the last 10 seconds.
+
+- In one room homes that was 31 of 45 hits. The pilot forgets the wall once she turns away, so remembering it might help. I haven't tried that. All of those hits came with a draft, and my best guess is that it pushes her sideways or backward.
+- In full homes it was only 10 of 59. Most of those really were things she hadn't seen in that time, and 7 came with no draft at all.
+
+This only checks where the middle of each beam points, up to 3 m. It leaves out noise and missed readings.
 
 ## Before it flies for real
 
@@ -58,10 +66,11 @@ So 63 of 64 hits were on a wall or furniture she couldn't see. In one room, all 
 
 ## What to try next
 
-1. Try a sensor on her right or back in the sim before buying one, and see how many hits go away.
-2. Pay a new brain for reaching new rooms, not just new floor.
-3. Start training from the pilot's moves, with longer runs in `fast.py`, and only keep a brain that beats the pilot on floor and today's brain on hits.
-4. Measure her real push and drag, then score everybody again.
+1. Let the pilot remember where the wall was after it leaves her sensors, and see how many one room hits go away. It costs no new parts.
+2. Try a sensor on her right or back in the sim before buying one. That may matter more in full homes.
+3. Pay a new brain for reaching new rooms, not just new floor.
+4. Start training from the pilot's moves, with longer runs in `fast.py`, and only keep a brain that beats the pilot on floor and today's brain on hits.
+5. Measure her real push and drag, then score everybody again.
 
 ## Run it again
 
@@ -69,4 +78,5 @@ So 63 of 64 hits were on a wall or furniture she couldn't see. In one room, all 
 HOUSES=100 python sim/runs/real_body/score.py practice judged drafty
 FAST=1 HOUSES=100 python sim/runs/real_body/score.py practice judged drafty
 python sim/runs/real_body/proof/brain-search/why_hits.py
+python -m pytest -q sim/runs/real_body/test_fast.py sim/runs/real_body/proof/brain-search/test_why_hits.py
 ```

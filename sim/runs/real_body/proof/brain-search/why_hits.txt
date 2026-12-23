@@ -1,5 +1,6 @@
-L0 draft 0.00: 200 trips, 0 hard hits, 0 where neither sensor points, speed just before 0.000 m/s
-L0 draft 0.05: 200 trips, 5 hard hits, 5 where neither sensor points, speed just before 0.075 m/s
-L0 draft 0.10: 200 trips, 40 hard hits, 39 where neither sensor points, speed just before 0.073 m/s
-L9 draft 0.00: 200 trips, 7 hard hits, 7 where neither sensor points, speed just before 0.064 m/s
-L9 draft 0.05: 200 trips, 12 hard hits, 12 where neither sensor points, speed just before 0.068 m/s
+L0 draft 0.00: 200 trips, 0 hard hits, 0 on a side no sensor points at, 0 with that same wall or box in a beam at the hit, 0 in a beam in the last 10 seconds
+L0 draft 0.05: 200 trips, 5 hard hits, 5 on a side no sensor points at, 3 with that same wall or box in a beam at the hit, 5 in a beam in the last 10 seconds
+L0 draft 0.10: 200 trips, 40 hard hits, 39 on a side no sensor points at, 19 with that same wall or box in a beam at the hit, 26 in a beam in the last 10 seconds
+L9 draft 0.00: 200 trips, 7 hard hits, 7 on a side no sensor points at, 1 with that same wall or box in a beam at the hit, 1 in a beam in the last 10 seconds
+L9 draft 0.05: 200 trips, 12 hard hits, 12 on a side no sensor points at, 1 with that same wall or box in a beam at the hit, 1 in a beam in the last 10 seconds
+L9 draft 0.10: 200 trips, 40 hard hits, 38 on a side no sensor points at, 7 with that same wall or box in a beam at the hit, 8 in a beam in the last 10 seconds
