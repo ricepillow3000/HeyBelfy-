@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { decodePng } from './png.mjs';
+import { tidyDesk } from './tidy-desk.e2e.mjs';
 
 const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -717,7 +718,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.goto(base);
   await settled(page);
   let seen = 0;
-  for (const sel of ['.hero button[type=submit]', '.nav-join', '.start', '.join-now', '.ring-btn', '.glossy.song']) {
+  for (const sel of ['.hero button[type=submit]', '.nav-join', ...(w >= 1280 ? [] : ['.start', '.join-now']), '.ring-btn', '.glossy.song']) {
     const pill = page.locator(sel).first();
     const box = await pill.boundingBox();
     if (!box) continue;
@@ -750,7 +751,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
-  check(`${w} the pill check saw the pills`, seen === (w < 768 ? 5 : 6), `${seen}`);
+  check(`${w} the pill check saw the pills (John 2026-12-22, "mimic the menu bar": the laptop taskbar start and join are Win98 bevels instead)`, seen === (w < 768 ? 5 : 4), `${seen}`);
   await context.close();
 }
 
@@ -789,7 +790,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   });
   const near = (a, b) => Math.abs(a - b) < 0.02;
   const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
-  for (const [name, p] of [['join', got.join], ['start', got.start], ['nav join', got.nav], ['taskbar join', got.task]].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
+  const desk = w >= 1280;
+  if (desk) check(`${w} John 2026-12-22, "mimic the menu bar": the taskbar start and join are square Win98 bevels on the icy bar`, [got.start, got.task].every((p) => p.radius === '0px' && /inset/.test(p.shadow) && p.border[0] === '0px'), JSON.stringify([got.start, got.task].map((p) => [p.radius, p.shadow, p.border])));
+  for (const [name, p] of [['join', got.join], ...(desk ? [] : [['start', got.start]]), ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
     const tag = `${w} ${name} pill`;
     const high = w < 768 && name === 'join' ? '44px' : '40px';
     check(`${tag} is 40px tall (44px for the phone hero buttons), a 999px capsule, padding 0 20 1 16, flex centred`, p.height === high && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
@@ -802,8 +805,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   }
   const blue = ['rgb(237, 244, 255) 0%', 'rgb(214, 231, 255) 18%', 'rgb(162, 199, 255) 50%', 'rgb(153, 203, 248) 80%', 'rgb(162, 210, 247) 100%'];
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
-  for (const [name, p] of [['join', got.join], ['nav join', got.nav], ['taskbar join', got.task]]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
-  check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
+  for (const [name, p] of [['join', got.join], ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
+  if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
   check(`${w} see the alarm is a quiet underlined ink link next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(20, 28, 51)' && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
   const a = await page.locator('.hero button[type=submit]').boundingBox();
@@ -2087,6 +2090,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   check(`${w} HB-356 switching notes keeps the page and the notes window the same height`, before.join() === mj.join() && mj.join() === back.join(), JSON.stringify({ before, mj, back }));
   await context.close();
 }
+
+await tidyDesk({ browser, base, check, scrolled, settled });
 
 await browser.close();
 server.close();
