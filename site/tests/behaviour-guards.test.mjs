@@ -88,6 +88,7 @@ test('M61: the ringing clock flashes once and not more', () => {
   assert.equal(rule.decls['animation-iteration-count'], undefined);
 });
 
+const STICKER = 'drop-shadow(3px 3px 0 var(--ink))';
 test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, the cards and the windows: every rule with a box-shadow, found by looking, not by a list', () => {
   const softButtons = new Set(['.glossy', '.glossy.button-main']);
   let seen = 0;
@@ -101,10 +102,11 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, t
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
+    if (r.sels.join() === '.bubble-word' && r.decls.filter === STICKER) continue;
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);
   }
   assert.ok(seen >= 15, 'the check really looked at the page rules');
-  assert.doesNotMatch(css, /filter:[^;}]*drop-shadow/);
+  assert.doesNotMatch(css.replace(`filter:${STICKER}`, ''), /filter:[^;}]*drop-shadow/, 'John 2026-12-23: the wordmark alone wears a hard navy sticker edge, no blur');
 });
 
 test('M65: a keyboard focus ring is always drawn: a dotted two pixel outline, and nothing turns it off', () => {

@@ -31,14 +31,15 @@ test('John 2026-12-23: a laptop shows two GIF stickers up top, the alarm clock a
   assert.deepEqual(stickers.filter((s) => !s.drift).map((s) => s.file).sort(), ['alarm.gif', 'babyseal.gif']);
 });
 
-test('John 2026-12-23: the legal line under the email keeps every word, stays 14px, and turns a softer colour that still reads 4.5 to 1', () => {
-  const ink = resolve('var(--ink)');
-  for (const [where, colour, face] of [['phone', declared('.privacy').color, 'var(--desk)'], ['laptop', declared('.hero .privacy', desk).color, 'var(--white)']]) {
-    assert.ok(colour, `${where}: the legal line has its own colour`);
+test('John 2026-12-23: the legal line under the email keeps every word, stays 14px, reads 4.5 to 1 everywhere, and is softer than the other words in the white laptop window', () => {
+  assert.equal(declared('.privacy').color, undefined, 'on a phone it sits on the blue desk, so it keeps the white of the words around it');
+  assert.equal(declared('.privacy a').color, 'inherit', 'and so do its links');
+  const soft = declared('.hero .privacy', desk).color;
+  for (const [where, colour, face] of [['phone', declared('.hero').color, 'var(--desk)'], ['laptop', soft, 'var(--white)']]) {
     const r = ratio(resolve(colour), resolve(face));
     assert.ok(r >= 4.5, `${where}: ${colour} on ${face} is ${r.toFixed(2)}`);
-    assert.ok(r < ratio(ink, resolve(face)), `${where}: softer than the ink of the words above it`);
   }
+  assert.ok(ratio(resolve(soft), resolve('var(--white)')) < ratio(resolve('var(--ink)'), resolve('var(--white)')), 'laptop: softer than the ink above it');
   assert.equal(declared('.privacy')['font-size'], '.875rem');
   assert.doesNotMatch(desk, /\.privacy\{[^}]*(display:none|visibility:hidden)/);
 });
