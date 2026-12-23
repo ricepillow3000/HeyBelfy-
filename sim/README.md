@@ -52,18 +52,19 @@ want the small CPU-only one, install it first with
 
 1. Download Godot 4.7 (the normal one, not .NET; we use 4.7.2) from https://godotengine.org/download
 2. Open Godot, press Import, pick `sim/godot/project.godot`, then press the Play button.
+   It opens a real apartment, with her nest, its walls and its furniture. For the old plain room, start Godot with `--room=4x4`.
 3. Belfy drives herself now and follows her mood. Hold W / A / S / D (or the arrows) to fly her
-   yourself; let go and she goes back to her mood. R moves the green nest. The pink circle is you.
+   yourself; let go and she goes back to her mood. R moves her nest. The person in the living room is you.
    Mood keys (HB-24, keys stand in for your face until the webcam step):
    - H = say hi (her pout goes down)
    - 1 = you look focused (she floats by your desk), 2 = tired (she nudges you), 3 = frustrated (she hugs you)
    - 0 = done studying (happy wiggle)
    - T = pretend a day went by without a hello (her pout goes up 12)
    Her mood is saved in a small file on your computer only.
-4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
-   The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
+4. Change the plain room's size: open `main.tscn`, click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
+   The floor, walls and nest all follow. The camera stays close to her, and a blue arrow points to her nest. Her brain learned in a 4 m room, so 4 is the default there.
 
-Press **B** to let her trained brain fly her (HUD says brain: on). Hold W / A / S / D and you take over; let go and the brain flies again.
+Press **B** to let her trained brain fly her (HUD says brain: on). It learned in a small plain room, so in the apartment she often gets lost (she landed in 6 of 20 tries), and the screen says so. Hold W / A / S / D and you take over; let go and the brain flies again.
 The brain comes from `python export_brain.py` in `sim/python`: run it after `train.py`, then run `make_fixtures.py` and commit both files in `sim/godot`.
 
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.
@@ -82,6 +83,8 @@ $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_person.gd # the person from make_person.py loads, adult sized, standing and sitting, happy, sad and calm in 2 looks, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_rules.gd  # rules from old bugs, each tried on many random rooms, spots and models
+& $g --headless --path sim/godot -s res://tests/test_home.gd   # it opens the real apartment, and she stays big and in view there and in a saved flight
+& $g --headless --path sim/godot -s res://tests/test_view.gd   # the camera floats near her face, nothing hides her, and it never jumps
 & $g --headless --path sim/godot -s res://tests/test_rules_trips.gd   # every kind of old and new saved trip opens
 & $g --headless --path sim/godot -s res://tests/test_rules_starts.gd  # a test that crashes, or a demo nobody made, always exits 1
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
@@ -89,9 +92,9 @@ $g = Get-Content sim/godot/.godot-path
 
 Demos: `cheerful`, `boxes` (the Level 2 room), `tsundere4`, `tsundere5`, `nudge`, `hug`, `takeover` (hold W during a hug, then let go), `brain` (her brain flies her to the nest from 5 starts and prints the steps each took).
 They count frames instead of using a clock, use their own save file (yours is never touched), and only
-run when you add `--demo=`. Add new ones in `godot/demo.gd`.
+run when you add `--demo=`. They play in the plain room. Add new ones in `godot/demo.gd`.
 
-Replay: `--replay=FILE.json` builds a house from a saved Python trip (its walls, furniture and nest) and moves Belfy along the exact path the Python brain flew, leaving blue dots behind her. Add `--quit-at-end` to stop when she is done. Make the file from a fly log with `python export_replay.py --log LOG.json --out trip.json` in `sim/python`: then the house gets wood floors, painted walls (low on the camera side, no ceiling), the real furniture models and a glowing charger pad on the nest. It is a replay, so the brain thinks in Python, not in Godot. Check: `& $g --headless --path sim/godot -s res://tests/test_replay.gd`.
+Replay: `--replay=FILE.json` builds a house from a saved Python trip (its walls, furniture and nest) and moves Belfy along the exact path the Python brain flew, leaving blue dots behind her. Add `--quit-at-end` to stop when she is done. A flight in a real apartment gets the camera that floats near her face: V looks from above, L shows her sight lines. Make the file from a fly log with `python export_replay.py --log LOG.json --out trip.json` in `sim/python`: then the house gets wood floors, painted walls (low on the camera side, no ceiling), the real furniture models and a glowing charger pad on the nest. It is a replay, so the brain thinks in Python, not in Godot. Check: `& $g --headless --path sim/godot -s res://tests/test_replay.gd`.
 
 Real parts replay: `& $g --path sim/godot -- --replay=C:/path/to/repo/sim/runs/real_body/parts_trip.json` flies her true-size parts through a furnished home at real speed. Her flaps move with the power she used, and two thin beams show what her two distance sensors read: red under 0.45 m, amber under 0.9 m, no beam when they see nothing. Walls on the camera side are drawn low, but she feels them at full height. Add `--from=520` to start 52 seconds in, or `--every=5` to play 5 times faster. `python trip.py --seed 10200 --out C:/path/new_trip.json` in `sim/runs/real_body` flies a new trip and says in words what she did. Checks: `python -m pytest test_trip.py` there, and `& $g --headless --path sim/godot -s res://tests/test_parts_trip.gd`.
 

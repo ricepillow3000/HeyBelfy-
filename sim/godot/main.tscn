@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bx50clkt6siul" path="res://main.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://davr2k7qyf4e0" path="res://belfy.gd" id="2_belfy"]
 [ext_resource type="Script" uid="uid://b2lgxm8ei44wk" path="res://decor.gd" id="3_decor"]
+[ext_resource type="Script" uid="uid://420mpku4bm51" path="res://follow_cam.gd" id="4_cam"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -69,6 +70,17 @@ height = 0.04
 [sub_resource type="StandardMaterial3D" id="EyeMat"]
 albedo_color = Color(0, 0, 0, 1)
 
+[sub_resource type="StyleBoxFlat" id="Strip"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.6)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Main" type="Node3D" unique_id=1791785584]
 script = ExtResource("1_main")
 room_size = 4.0
@@ -84,6 +96,7 @@ visible = false
 
 [node name="Camera" type="Camera3D" parent="." unique_id=1319614739]
 transform = Transform3D(1, 0, 0, 0, 0.6273295, 0.77875394, 0, -0.77875394, 0.6273295, 3, 5.4, 1.35)
+script = ExtResource("4_cam")
 current = true
 
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=1491824318]
@@ -168,16 +181,36 @@ surface_material_override/0 = SubResource("EyeMat")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1691673593]
 
 [node name="Help" type="Label" parent="HUD" unique_id=122969378]
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 8.0
-offset_right = 600.0
-offset_bottom = 60.0
-text = "Hold W / A / S / D to fly her yourself   R: new nest   B: her brain flies
+offset_top = -60.0
+offset_right = 540.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("Strip")
+text = "Hold W / A / S / D to fly her yourself   R: new nest   B: her brain flies   V: from above
 H: say hi   1: you look focused   2: tired   3: frustrated   0: done studying   T: skip a day"
 
 [node name="Mood" type="Label" parent="HUD"]
 offset_left = 12.0
-offset_top = 60.0
-offset_right = 700.0
-offset_bottom = 90.0
+offset_top = 12.0
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("Strip")
 text = "Belfy: cheerful"
+
+[node name="NestSign" type="Node2D" parent="HUD"]
+visible = false
+
+[node name="Arrow" type="Polygon2D" parent="HUD/NestSign"]
+color = Color(0.2, 0.8, 1, 1)
+polygon = PackedVector2Array(18, 0, -10, -13, -10, 13)
+
+[node name="Words" type="Label" parent="HUD/NestSign"]
+offset_right = 130.0
+offset_bottom = 26.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+text = "her nest"
