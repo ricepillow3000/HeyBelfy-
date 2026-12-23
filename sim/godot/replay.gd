@@ -4,9 +4,6 @@ extends Node
 
 const FRAMES_PER_STEP := 2
 const HOLD_FRAMES := 90
-const CUT := 1.2
-const ABOVE_CUT := ["Header", "Door", "Head", "Glass", "Curtain"]
-const FOLLOW_EYE := Vector3(0.0, 6.5, 3.2)
 const FOLLOW_EASE := 0.08
 const STEP_SECONDS := 0.1
 const GENTLE_SPEED := 0.12
@@ -26,6 +23,7 @@ var held := 0
 var every := 1
 var follow := false
 var aim := Vector3.ZERO
+var rays: LidarView
 var speed_label := Label.new()
 var parts: BelfyParts
 var beams: Array[MeshInstance3D] = []
@@ -54,25 +52,18 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--every="):
 			every = maxi(1, int(arg.trim_prefix("--every=")))
-	follow = "--follow" in OS.get_cmdline_user_args()
+	follow = trip.has("real") or "--follow" in OS.get_cmdline_user_args()
 	var big := maxf(trip.room[0], trip.room[1])
 	get_parent().camera.fov = 40.0
 	get_parent().camera.look_at_from_position(Vector3(trip.room[0] / 2, 1.75 * big, 0.3 * big), Vector3(trip.room[0] / 2, 0, -trip.room[1] / 2))
 	var house: Node3D = null
 	if trip.has("real"):
-		house = load("res://real_house.gd").new()
-		house.name = "House"
-		get_parent().add_child(house)
-		house.build_real(trip.real)
-		for old in ["Floor", "WallSouth", "WallNorth", "WallWest", "WallEast", "Goal", "You"]:
-			get_parent().get_node(old).visible = false
+		house = get_parent().show_home(trip.real)
 	elif trip.has("shell"):
 		house = preload("res://house.gd").new()
 		house.name = "House"
 		get_parent().add_child(house)
 		house.build_house(trip)
-	if house != null:
-		get_parent().get_node("HUD/Help").visible = false
 	for color in LEVEL_COLORS:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
@@ -81,38 +72,41 @@ func _ready() -> void:
 	get_parent().belfy.set_physics_process(false)
 	if trip.has("powers"):
 		return _wear_parts()
-	var rays := LidarView.new()
+	rays = LidarView.new()
 	rays.name = "LidarView"
 	if trip.has("lidar_rays"):
 		rays.num_rays = int(trip.lidar_rays)
 		rays.max_range = float(trip.lidar_range)
 	get_parent().belfy.add_child(rays)
 	get_parent().mood_label.text = "REPLAY of the Python brain, home %d level %d: %s" % [trip.get("seed"), trip.get("level"), "landed" if trip.get("landed") else "did not land"]
+	if trip.has("real"):
+		get_parent().mood_label.text = "A saved flight from the Python simulator in a real apartment: she %s" % ("landed" if trip.get("landed") else "did not land")
+	var help: Label = get_parent().get_node("HUD/Help")
+	help.text = "L: sight lines" + ("   V: from above" if follow else "")
+	help.offset_right = help.offset_left
+	help.offset_top = help.offset_bottom
 	if follow:
-		_film_setup(house)
+		_film_setup()
+		get_parent().look_at_her()
 
 
-func _film_setup(house: Node3D) -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
+	if rays == null or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_L:
+		rays.show_rays = not rays.show_rays
+	if event.keycode == KEY_V and follow:
+		get_parent().look_from_above(not get_parent().camera.from_above)
+
+
+func _film_setup() -> void:
 	get_parent().boxes_node.visible = false
-	get_parent().get_node("HUD/Help").visible = false
-	if house != null:
-		for wall in house.find_children("Wall*", "MeshInstance3D", false, false):
-			var tall: float = wall.mesh.size.y
-			if tall > CUT:
-				wall.scale.y = CUT / tall
-				wall.position.y = CUT / 2
-		for node in house.find_children("*", "Node3D", true, false):
-			if ABOVE_CUT.any(func(n): return node.name.begins_with(n)) or node.name.ends_with("_art"):
-				node.visible = false
-	get_parent().camera.fov = 55.0
-	var p: Array = get_parent().replay.path[0]
-	aim = Vector3(p[0], 0.0, -p[1])
-	get_parent().camera.look_at_from_position(aim + FOLLOW_EYE, aim)
-	speed_label.add_theme_font_size_override("font_size", 34)
-	speed_label.add_theme_color_override("font_color", Color.WHITE)
-	speed_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	speed_label.add_theme_constant_override("outline_size", 8)
-	speed_label.position = Vector2(24, 96)
+	var p: Array = get_parent().replay.path[mini(int(at), get_parent().replay.path.size() - 1)]
+	get_parent().belfy.pos = Vector2(p[0], p[1])
+	get_parent().belfy.heading = p[2]
+	speed_label.add_theme_font_size_override("font_size", 18)
+	speed_label.add_theme_stylebox_override("normal", get_parent().mood_label.get_theme_stylebox("normal"))
+	speed_label.position = Vector2(12, 48)
 	get_parent().get_node("HUD").add_child(speed_label)
 
 
@@ -142,7 +136,9 @@ func _wear_parts() -> void:
 	world.environment.sky = Sky.new()
 	world.environment.sky.sky_material = ProceduralSkyMaterial.new()
 	world.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_film_setup(null)
+	_film_setup()
+	get_parent().camera.fov = 55.0
+	get_parent().get_node("HUD/Help").visible = false
 	speed_label.add_theme_font_size_override("font_size", 24)
 	speed_label.position.y = 24
 	get_parent().mood_label.visible = false
@@ -218,8 +214,7 @@ func _physics_process(dt: float) -> void:
 		var gentle := speed < GENTLE_SPEED and i > 0
 		if gentle:
 			advance = minf(advance, SLOW_ADVANCE)
-		aim = aim.lerp(Vector3(p[0], 0.0, -p[1]), FOLLOW_EASE)
-		get_parent().camera.look_at_from_position(aim + FOLLOW_EYE, aim)
+		get_parent().follow_her(advance * STEP_SECONDS, dt)
 		var done := ("   LANDED at the nest" if trip.get("landed") else "   did not land") if i == path.size() - 1 else ("   gentle" if gentle else "")
 		speed_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.55) if gentle or i == path.size() - 1 else Color.WHITE)
 		speed_label.text = "speed %.2f m/s%s\nstep %d of %d   (%.0fx real time)" % [speed, done, i, path.size() - 1, STEP_SECONDS * advance * Engine.physics_ticks_per_second]

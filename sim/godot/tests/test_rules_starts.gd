@@ -5,8 +5,8 @@ extends SceneTree
 const EXPECTED_CHECKS := 3
 const SEED := 10000
 const FROZEN_AFTER := 30.0
+const SLOWEST_TEST := 600.0
 const DEMO_NAMES := ["", "nope", "Hug", "hug.png", "../hug"]
-const TOO_SLOW_TO_CRASH := ["test_obs.gd", "test_replay.gd", "test_rules_trips.gd"]
 const MARK := "user://rules_crash_mark"
 const CRASH := "\tFileAccess.open(\"%s\", FileAccess.WRITE).close()\n\tvar crash_now = null\n\tcrash_now.crash()\n" % MARK
 
@@ -61,7 +61,7 @@ func _crashes() -> void:
 		var lines := FileAccess.get_file_as_string("res://tests/" + file).replace("\r", "").split("\n")
 		if not "crash_watch.gd" in "\n".join(lines):
 			unwatched.append(file)
-		if file in TOO_SLOW_TO_CRASH or file == "test_rules_starts.gd":
+		if file == "test_rules_starts.gd":
 			continue
 		for _try in 6:
 			var at := dice.randi_range(0, lines.size() - 1)
@@ -71,11 +71,11 @@ func _crashes() -> void:
 			out.store_string("\n".join(lines.slice(0, at)) + "\n" + CRASH + "\n".join(lines.slice(at)))
 			out.close()
 			DirAccess.remove_absolute(MARK)
-			var ended := await _start(["-s", copy])
+			var ended := await _start(["-s", copy], true)
 			if not FileAccess.file_exists(MARK):
 				continue
 			tried += 1
-			if ended != "exit 1":
+			if ended in ["exit 0", "froze"]:
 				broken.append("%s crashed at line %d: %s" % [file, at + 1, ended])
 			break
 	DirAccess.remove_absolute(copy)
@@ -92,11 +92,15 @@ func _is_a_step(lines: PackedStringArray, at: int) -> bool:
 	return before != "" and not ["(", "[", "{", ",", "\\"].any(func(end): return before.ends_with(end))
 
 
-func _start(args: Array) -> String:
+func _start(args: Array, crashes := false) -> String:
 	var child := OS.create_process(OS.get_executable_path(), ["--headless", "--fixed-fps", "60", "--path", ProjectSettings.globalize_path("res://")] + args)
-	var began := Time.get_ticks_msec()
+	var opened := Time.get_ticks_msec()
+	var began := opened
 	while OS.is_process_running(child):
-		if Time.get_ticks_msec() - began > FROZEN_AFTER * 1000:
+		var now := Time.get_ticks_msec()
+		if crashes and not FileAccess.file_exists(MARK):
+			began = now
+		if now - began > FROZEN_AFTER * 1000 or now - opened > SLOWEST_TEST * 1000:
 			OS.kill(child)
 			return "froze"
 		await create_timer(0.05).timeout

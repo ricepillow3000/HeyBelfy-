@@ -10,7 +10,7 @@ const LOOK_V2 := 31
 const MEMORY_SECONDS := 60.0
 
 
-static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, boxes: Array, room: Vector2 = Vector2(ROOM, ROOM), senses := "v1", seen_at = null, since := 0.0, bump := 0.0) -> PackedFloat32Array:
+static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, boxes: Array, room: Vector2 = Vector2(ROOM, ROOM), senses := "v1", seen_at = null, since := 0.0, bump := 0.0, stuck := 0.0) -> PackedFloat32Array:
 	var c := cos(heading)
 	var s := sin(heading)
 	var to_goal := _to_body(goal - pos, c, s)
@@ -22,7 +22,7 @@ static func compute(pos: Vector2, heading: float, vel: Vector2, goal: Vector2, b
 		var seen := sees_nest(pos, goal, boxes)
 		obs.append_array([s, c, v.x, v.y, unit.x, unit.y, minf(dist / FEELER_RANGE, 1.0)] if seen else [s, c, v.x, v.y, 0.0, 0.0, 1.0])
 		obs.append_array(_feelers(pos, heading, boxes, room))
-		obs.append(bump)
+		obs.append_array([bump, stuck])
 		obs.resize(LOOK_V2 - 6)
 		var remembered = goal if seen else seen_at
 		var ago := 0.0 if seen else since

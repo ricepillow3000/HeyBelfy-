@@ -1,0 +1,83 @@
+# The brain race
+
+Goal: pick Belfy's best flying brain before her real parts arrive. Written 23 December 2026. Nothing here is trained yet. Every score is from the simulator, and she has never flown.
+
+## 1. What she can do and sense
+
+- **Today** (`real_body/body.json`): one distance sensor on her nose. No flaps, balloon or battery yet.
+- **Full parts list** (`hardware/prototype-1/parts-and-weight.md`): a second distance sensor 28 degrees to her left, 4 flaps and one 36 inch balloon. She can go forward, back and turn, but not up or down.
+- **Never:** she can't feel her speed, or see behind her or to her right.
+
+Where the simulator may be wrong, worst first. The number is the simple pilot's hard hits a trip in a furnished home, normally 0.05 (`saved/knobs_out.txt`).
+
+1. Weight. Up to 0.1 g off, she keeps her height for 20% of a trip. No brain fixes that. Trim her before each flight.
+2. Room air at 0.15 m/s: 1.68. Don't fly in that.
+3. Her push, which nobody has measured. At the strong end of our guess: 0.67.
+4. Strong sun, which cuts her sight to 0.76 m: 0.29.
+5. No left sensor: 0.13.
+6. One bad reading in 100. She sees 7.60 m2 of an empty room, not 10.93.
+
+A brain for the real Belfy has to practise with 3, 4 and 6 changing every trip. Gap 5 gets its own half of the race.
+
+## 2. Best scores today
+
+Floor seen in a 3 minute trip, empty room then furnished home. The first three are fair to compare: same 600 homes, same body (`saved/chk2.txt`). `saved/` holds last night's outputs, which were only in a temp folder.
+
+- **Best trained brain, "t1".** Front sensor only: 7.11 and 4.49 m2, 1 and 3 hard hits. Both sensors: 8.14 and 4.73 m2, 0 and 4 hits. It's only on the desktop PC, in `notes-1223/models/hb399b_t1.zip`.
+- **The brain in the repo.** Front only: 6.13 and 4.00 m2, 0 and 1 hits. Both: 6.89 and 4.52 m2, 8 and 6 hits.
+- **Best hand rule, the simple pilot.** Both: 10.46 and 5.49 m2, 12 and 17 hits. It sees the most floor and bumps too much.
+- **The pilot, front only.** 11.02 and 6.04 m2, 5 and 18 hits on 120 other homes I flew today. The repo's brain on those: 6.21 and 3.77 m2, no hits (`practice.csv`).
+- **Sealed homes, front only.** The repo's brain saw 6.43 and 3.83 m2, random moves 6.08 and 3.86 (`real_body/one_eye/valid_one_eye.txt`). So in a furnished home it's barely better than random. Over 1,200 practice homes each, a second check found 0.07 m2 more floor, somewhere from 0.01 to 0.13.
+
+Don't compare these with `valid_28in.txt` or `valid_twin28.txt` (other balloons), PR 230 (left sensor at 45 degrees) or `saved/c6b.txt` (scored on the homes that picked it).
+
+## 3. The methods, in the order I'd bet
+
+Nobody passes every line in part 4 today, and t1 comes closest. So this order is a bet.
+
+| Method | Why it fits her | What others measured | To build, and time a run |
+|---|---|---|---|
+| 1. **Remembering pilot.** From her last 19 seconds, a small memory network guesses her speed and the walls she can't see. The simple pilot steers with that | Fills in the missing sides and speed | A [walking robot](https://ar5iv.labs.arxiv.org/html/2202.05481) that guessed its speed stayed up 86 s on rough ground, against 25 s. Weak: simulated, with legs and motion sensors | The guesser. 5 to 15 min (guess) |
+| 2. **Tuned pilot, the cheap baseline.** Try hundreds of settings, keep the best | Already sees the most floor | [Random search](https://ar5iv.labs.arxiv.org/html/1803.07055) learned to walk in about 70% of 100 runs. Weak: 20% on one task | Finish `evolve.py` from john/household-brain-prototype-1. 5 min (guess) |
+| 3. **Leashed copy.** A small network copies the pilot, then practises and pays for straying | With no leash, practice took our copy from 10.72 to 9.54 m2 (`saved/t3.txt`) | [Staying close](https://ar5iv.labs.arxiv.org/html/2402.02868) solved a robot arm job in 80% of runs. Weak: simulated | The leash. 14 min (from `saved/t1.txt`) |
+| 4. **Memory from zero.** Trial and error with memory, no pilot | The pilot can't hold it back | A [blimp](https://ar5iv.labs.arxiv.org/html/2203.05360) gained 47% with memory, 33% without. Weak: simulated, one real flight. [Elsewhere](https://ar5iv.labs.arxiv.org/html/2303.01859) networks without memory won most finding-the-way tasks | Little, the tool is installed. 30 to 60 min (guess) |
+
+Sounds good, doesn't fit:
+
+- Copying a teacher that sees everything. She'd copy moves she can't explain. On [one hard task](https://ar5iv.labs.arxiv.org/html/2007.12173) copying worked 14% of the time, plain practice 32%.
+- Big networks or camera brains. She gets two numbers a look.
+- Learning from zero on the real Belfy. 10 million moves is 35 days in the air.
+
+## 4. The rules, fixed before any training
+
+- **Same budget.** 10 million moves or 60 minutes a run, whichever ends first. Test flights in a search count too. 5 runs a method, front only and then both sensors: 40 runs, at most 4 at once, about one night (guess).
+- **Same homes, empty and furnished.** Practise on 10000 to 10199. Pick each run's best save on 60000 to 60399: fewest hits, then most floor. Judge on the first 1,200 that build from 50000 up.
+- **Same pay.** New floor in m2, minus 10 for each hard hit.
+- **No peeking.** Every brain's fingerprint is pushed before a judging home is opened. Someone who trained nothing keeps score. Floating still, random, always forward, t1 and the untuned pilot fly too.
+- **Pass line**, for each sensor set and both kinds of home:
+  1. At most 6 hard hits in 1,200 trips.
+  2. The same with her body drawn from our guess ranges.
+  3. With gaps 3, 4 and 6 on, air up to 0.10 m/s and flaps up to 20% uneven: at most 6 more hits than floating still.
+  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 9.1 and 5.1 m2, about what always forward sees.
+- **Winner.** Of the methods with a brain that passes, the one whose 5 brains see the most floor on average.
+- **Stop rule.** No extra time and no tuning once judging starts. Only a crash gets a restart. If nobody passes, nobody wins, and the next race needs new judging homes. If only line 2 fails, wait for her real push and score again.
+- **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and at least 6.43 and 3.83 m2 with the front sensor only, or 7.59 and 4.30 with both.
+
+The sums (`sums.txt`):
+
+- Floor. The gap between two brains varies by up to 2.76 m2 from home to home. Seeing a 0.3 m2 gap 4 times in 5, with four methods, takes ((2.50 + 0.84) x 2.76 / 0.3)^2, about 950 homes. We fly 1,200.
+- Hits. 6 in 1,200 means under 1 in 100 trips, 95% sure. Telling 0.02 from 0.005 a trip takes 873 trips each. Telling 0.01 from 0.005 takes 4,710, so that's a tie.
+- Luck. With 5 runs each, we see a gap of twice the run-to-run spread 79% of the time. With 3, 46%.
+
+## 5. The first three steps
+
+1. **Done: the fast simulator is fixed.** It matches the normal one at every step on 100 fresh trips.
+2. **Done: the scoreboard is built** (`judge.py`). Two things to add before the race: a round with all the faults mixed, and a tighter lock on the sealed homes, because today any old line from `PREREG.md` opens them. Then add t1 and fly it.
+3. **Test bet 1 before building it.** Write `sim/runs/brain_race/ceiling.py`: tell the pilot her true speed and hidden walls, front only, same homes. If hits don't fall by half, drop bet 1. With both sensors, over four settings, true speed took them from 0.328 to 0.262, and a right eye too took them to 0.148 (`saved/ceil.txt`).
+
+Then add gaps 3, 4 and 6 to the fast simulator, push the PREREG line and start.
+
+## For John to decide
+
+1. Your sealed bar is zero hard hits. A brain that hits once in 200 trips would fail it 86% of the time. I'd allow 3 in the 400 sealed trips. It stays zero unless you say so.
+2. I left the optional turn sensor out of the full parts list. Her code can't read it yet.
