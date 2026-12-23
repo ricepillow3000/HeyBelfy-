@@ -16,24 +16,11 @@ sys.path.insert(0, str(HERE.parent))
 import drafts
 import numpy as np
 import score
-from real_body import DT, RealBodyEnv, pool
+from drafts import GUST_S, TU, Gusty
+from real_body import RealBodyEnv, pool
 
-TU = 0.4
-GUST_S = 2.0
 VENT_M = 1.0
 SPEEDS = (0.05, 0.1)
-
-
-class Gusty(RealBodyEnv):
-    def reset(self, seed=None, options=None):
-        out = super().reset(seed=seed, options=options)
-        self.gust, self.gust_rng, self.steady = 0.0, np.random.default_rng(seed), self.draft[0]
-        return out
-
-    def _fly(self, power):
-        self.gust += -self.gust * DT / GUST_S + np.sqrt(2 * DT / GUST_S) * self.gust_rng.normal()
-        self.draft = (self.steady * max(1 + TU * self.gust, 0.0), *self.draft[1:])
-        return super()._fly(power)
 
 
 class Vent(RealBodyEnv):
