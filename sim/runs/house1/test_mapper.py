@@ -188,3 +188,48 @@ def test_a_stray_short_reading_is_forgotten_but_a_real_wall_stays():
     long[0] += 0.1
     m.see(pos, 0.0, long)
     assert m.grid[m.cell([3.02, 2.0])] == mapper.WALL, "one long reading does not erase a wall seen many times"
+
+
+def looks(world, boxes, people, pos, told=True):
+    m = mapper.FeelerMap(pos)
+    for k in range(12):
+        heading = k * np.radians(10) / 12
+        seen = lidar(pos, heading, world, np.vstack([boxes, people]), 36, 6.0) * 6.0
+        m.see(pos, heading, seen, 6.0, people=seen < lidar(pos, heading, world, boxes, 36, 6.0) * 6.0 - 1e-9 if told else None)
+    return m
+
+
+def hallway(person_seen):
+    pos = np.array([1.0, 1.5])
+    walls = np.array([[0.0, 0.0, 10.0, 1.0], [0.0, 2.0, 10.0, 3.0]])
+    return looks(np.array([10.0, 3.0]), walls, np.array([[3.9, 1.1, 4.4, 1.9]]), pos, person_seen), pos
+
+
+def test_a_person_she_sees_in_a_hallway_never_becomes_a_wall_in_her_map():
+    m, pos = hallway(person_seen=True)
+    assert m.grid[m.cell([3.92, 1.5])] != mapper.WALL, "the person is not a wall"
+    assert m.grid[m.cell([3.5, 1.5])] == mapper.OPEN, "the floor up to them is open"
+    assert m.grid[m.cell([1.0, 2.02])] == mapper.WALL, "the real walls are walls"
+    assert np.linalg.norm(m.next_stop(pos, None) - pos) > 0.9, "so she heads on down the hallway"
+
+
+def test_a_box_that_seals_the_hallway_stays_in_her_map():
+    m, pos = hallway(person_seen=False)
+    assert m.grid[m.cell([3.92, 1.5])] == mapper.WALL
+    m.next_stop(pos, None)
+    assert m.grid[m.cell([3.92, 1.5])] == mapper.WALL and m.grid[m.cell([1.0, 2.02])] == mapper.WALL, "she keeps what she saw instead of wiping her map"
+
+
+def test_she_goes_around_a_person_she_sees_when_the_way_around_is_short_and_forgets_them_once_they_go():
+    world, pos, nest = np.array([8.0, 6.0]), np.array([1.0, 3.0]), np.array([6.0, 3.0])
+    m = looks(world, np.zeros((0, 4)), np.array([[2.5, 2.7, 2.82, 3.3]]), pos)
+    assert abs(m.next_stop(pos, nest)[1] - 3.0) > 0.3, "she heads around the person, not straight at them"
+    m.see(pos, 0.0, lidar(pos, 0.0, world, np.zeros((0, 4)), 36, 6.0) * 6.0, 6.0, people=np.zeros(36, bool))
+    m.age = 99
+    assert np.allclose(m.next_stop(pos, nest), nest), "once they are gone she flies straight to the nest"
+
+
+def test_she_waits_behind_a_person_in_a_hallway_instead_of_turning_away():
+    m, pos = hallway(person_seen=True)
+    stop = m.next_stop(pos, np.array([8.0, 1.5]))
+    assert stop[0] > pos[0] + 0.9 and 1.0 < stop[1] < 2.0, "there is no way around, so she keeps to the hallway toward the nest"

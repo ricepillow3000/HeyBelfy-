@@ -12,6 +12,7 @@ HALF = 2.0
 MARGIN = 1.0
 HIT = int(os.environ.get("MAP_HIT", "3"))
 CAP = int(os.environ.get("MAP_CAP", "6"))
+DETOUR = 2.0
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
@@ -81,6 +82,7 @@ class FeelerMap:
         self.score = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
         self.last = None, None
+        self.people_now = np.zeros(0, int), np.zeros(0, int)
 
     def _index(self, p):
         return np.floor((np.asarray(p, float) - self.origin) / CELL).astype(int)
@@ -99,7 +101,7 @@ class FeelerMap:
         self.origin = self.origin - add_low * CELL
         self.n = self.grid.shape
 
-    def see(self, pos, heading, dists, max_range=E.FEELER_RANGE):
+    def see(self, pos, heading, dists, max_range=E.FEELER_RANGE, people=None):
         dists = np.asarray(dists, float)
         angles = heading + np.arange(len(dists)) * (2 * np.pi / len(dists))
         u = np.stack([np.cos(angles), np.sin(angles)], 1)
@@ -112,6 +114,10 @@ class FeelerMap:
         i, j = np.clip(self._index(pts[k[None, :] < counts[:, None]]), 0, top).T
         self.score[i, j] = np.maximum(self.score[i, j] - 1, -CAP)
         hit = dists < max_range - 1e-6
+        if people is not None:
+            on = hit & people
+            self.people_now = tuple(np.clip(self._index(pos + (dists[on, None] + CELL / 2) * u[on]), 0, top).T)
+            hit &= ~people
         hi, hj = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
         self.score[hi, hj] = np.minimum(self.score[hi, hj] + HIT, CAP)
         i, j = np.concatenate([i, hi]), np.concatenate([j, hj])
@@ -129,9 +135,11 @@ class FeelerMap:
         seen = np.hypot(rx, ry) < free
         view[ii[seen], jj[seen]] = OPEN
 
-    def _ok(self, *keep):
+    def _ok(self, *keep, people=False):
         bad = np.zeros(self.n, bool)
         wall = self.grid == WALL
+        if people:
+            wall[self.people_now] = True
         for di, dj in DISK:
             src, dst = shift_pairs(self.n, di, dj)
             bad[dst] |= wall[src]
@@ -166,13 +174,13 @@ class FeelerMap:
         if self.age < 5 and self.stop is not None:
             return self.stop
         self.age = 0
+        keep = (pos, nest) if nest is not None else (pos,)
+        ok = self._ok(*keep)
         if nest is not None:
-            ok = self._ok(pos, nest)
             src = np.zeros(self.n, bool)
             src[self.cell(nest)] = True
             goal = np.asarray(nest, float)
         else:
-            ok = self._ok(pos)
             unknown = self.grid == UNKNOWN
             near_unknown = np.zeros(self.n, bool)
             for di, dj, _ in STEPS:
@@ -185,6 +193,11 @@ class FeelerMap:
             goal = None
         d = self._field(src, ok)
         here = self.cell(pos)
+        if len(self.people_now[0]):
+            around = self._ok(*keep, people=True)
+            far = self._field(src, around)
+            if far[here] <= d[here] + DETOUR:
+                ok, d = around, far
         if not np.isfinite(d[here]):
             self.stop = goal if goal is not None else np.asarray(pos, float)
             return self.stop

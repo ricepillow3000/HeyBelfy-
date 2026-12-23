@@ -1,4 +1,5 @@
 import json
+import math
 
 import numpy as np
 import pytest
@@ -92,3 +93,36 @@ def test_a_trip_with_no_people_key_keeps_the_old_shape():
 
 def test_the_godot_people_fixture_is_fresh():
     assert json.loads(export_replay.PEOPLE_FIXTURE.read_text()) == export_replay.people_fixture(), "run `python export_replay.py --fixture` in sim/python"
+
+
+def test_a_walking_trip_brings_every_walkers_spot_at_every_step():
+    walking = people.walkers(homes.make_home(2001, 10), 4)
+    walks = [[[1.0, 2.0, 0.0]] * 4, [[1.1, 2.0, math.pi / 2]] * 4]
+    log = {"seed": 2001, "level": 10, "size": walking["size"], "landed": False, "steps": [[*walking["start"], 0.0, False]] * 2, "people": walking["people"]}
+    assert replay({**log, "walks": walks})["walks"] == walks
+    assert "walks" not in replay(log) and "walks" not in replay({**log, "walks": []}), "a trip with nobody walking has no walk"
+    with pytest.raises(ValueError):
+        replay({**log, "walks": walks[:1]})
+
+
+def test_a_walking_trip_needs_one_spot_for_each_person_at_every_step():
+    walking = people.walkers(homes.make_home(2001, 10), 4)
+    log = {"seed": 2001, "level": 10, "size": walking["size"], "landed": False, "steps": [[*walking["start"], 0.0, False]] * 2, "people": walking["people"]}
+    with pytest.raises(ValueError, match="spots"):
+        replay({**log, "walks": [[[1.0, 2.0, 0.0]] * 4, [[1.0, 2.0, 0.0]] * 3]})
+    with pytest.raises(ValueError, match="spots"):
+        replay({**{k: v for k, v in log.items() if k != "people"}, "walks": [[[1.0, 2.0, 0.0]] * 4] * 2})
+
+
+def test_only_standing_people_walk_in_a_trip():
+    walking = people.walkers(homes.make_home(2001, 10), 4)
+    seated = [{**walking["people"][0], "pose": "sit"}, *walking["people"][1:]]
+    log = {"seed": 2001, "level": 10, "size": walking["size"], "landed": False, "steps": [[*walking["start"], 0.0, False]] * 2, "people": seated}
+    with pytest.raises(ValueError, match="stand"):
+        replay({**log, "walks": [[[1.0, 2.0, 0.0]] * 4] * 2})
+
+
+def test_the_godot_walking_fixture_is_fresh():
+    fresh = export_replay.walk_fixture()
+    assert json.loads(export_replay.WALK_FIXTURE.read_text()) == fresh, "run `python export_replay.py --fixture` in sim/python"
+    assert fresh["walks"][0] != fresh["walks"][-1]

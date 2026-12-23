@@ -51,6 +51,7 @@ FLOOR_CELL = 0.25
 REPEAT_RADIUS = 0.5
 
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
+STILL = np.zeros(2)
 
 
 def _axes(room):
@@ -280,6 +281,7 @@ class BlankRoomEnv(gym.Env):
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.bump, self.in_contact, self.touch = 0.0, set(), 0.0
+        self.box_vel, self.hit_speed = np.zeros((0, 2)), 0.0
         self.stuck, self._trail = 0, []
         self.person = (0.0, 0.0, 0.0)
 
@@ -300,6 +302,7 @@ class BlankRoomEnv(gym.Env):
         self.vel = np.zeros(2)
         self.steps = 0
         self.bump, self.in_contact, self.touch = 0.0, set(), 0.0
+        self.box_vel, self.hit_speed = np.zeros((0, 2)), 0.0
         self.stuck, self._trail = 0, [self.pos.copy()]
         self._last = None
         self.nest_seen_at, self.nest_since = None, 0.0
@@ -382,7 +385,7 @@ class BlankRoomEnv(gym.Env):
     def step(self, action):
         before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
         gap_before = self._clearance() if self.knobs.zone_k else 0.0
-        speed = np.linalg.norm(self.vel)
+        was = self.vel.copy()
         prev = self.pos.copy()  # she was legal here
 
         if action == LEFT:
@@ -412,11 +415,13 @@ class BlankRoomEnv(gym.Env):
         after = np.linalg.norm(self.goal - self.pos)
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
         new = contacts.keys() - self.in_contact
-        impact = max([0.0] + [-(moving @ contacts[k]) for k in new])
+        closing = {k: -((moving - self._drift(k)) @ contacts[k]) for k in new}
+        impact = max([0.0, *closing.values()])
         self.bump = float(bool(new) and impact >= BUMP_MIN_SPEED_CHANGE)
         if new:
-            k = max(new, key=lambda k: -(moving @ contacts[k]))
+            k = max(new, key=closing.get)
             self.touch = 1.0 if 4 <= k < 4 + len(self.soft) and self.soft[k - 4] else -1.0
+        self.hit_speed = float(np.linalg.norm(was - self._drift(k))) if new else 0.0
         self.in_contact = set(contacts)
         self.steps += 1
         self._remember_nest()
@@ -428,7 +433,7 @@ class BlankRoomEnv(gym.Env):
             gap = max(self._clearance(), 0.0)
             if gap < ZONE_GAP:
                 closed_in, nearness = max(gap_before - gap, 0.0), 1 - gap / ZONE_GAP
-        hard = wall_hit and bool(self.bump) and speed > GENTLE_SPEED
+        hard = wall_hit and bool(self.bump) and self.hit_speed > GENTLE_SPEED
         events = Events(DT, progress=before - distance, new_floor=self._new_floor() if self.see_floor else 0.0, closed_in=closed_in,
                         nearness=nearness, hit=wall_hit, hard=hard, repeats=self._repeats(hard), landed=bool(reached))
         reward, level, reason = judge(events, self.knobs)
@@ -473,6 +478,9 @@ class BlankRoomEnv(gym.Env):
             else:
                 found[4 + i] = np.array([(-1, 0), (0, -1), (1, 0), (0, 1)][int(np.argmin(np.concatenate([pos - lo, hi - pos])))], dtype=float)
         return found
+
+    def _drift(self, k):
+        return self.box_vel[k - 4] if 4 <= k < 4 + len(self.box_vel) else STILL
 
     def _overlaps_a_box(self):
         return len(self.boxes) > 0 and bool((_gaps(self.boxes, self.pos) < RADIUS - TOUCH).any())

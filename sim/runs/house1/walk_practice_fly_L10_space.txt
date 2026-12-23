@@ -1,0 +1,11 @@
+trip seed=10000 end=clock steps=1829/1829 hard=0 left=4.14m people=4 touch=0 person_hard=0 walkers=4 speeds=[1.017, 0.888, 0.674, 1.071] made_in=0.1s took=6s
+trip seed=10001 end=clock steps=3107/3107 hard=0 left=10.76m people=4 touch=4 person_hard=0 walkers=4 speeds=[0.526, 0.506, 0.868, 1.349] made_in=0.4s took=12s
+trip seed=10002 end=clock steps=2875/2875 hard=0 left=20.41m people=4 touch=0 person_hard=0 walkers=4 speeds=[1.298, 0.756, 1.289, 1.081] made_in=0.4s took=8s
+trip seed=10003 end=clock steps=2372/2372 hard=0 left=7.46m people=4 touch=0 person_hard=0 walkers=4 speeds=[1.007, 0.819, 1.307, 1.062] made_in=0.2s took=9s
+trip seed=10004 end=clock steps=2406/2406 hard=0 left=7.48m people=4 touch=5 person_hard=0 walkers=4 speeds=[0.827, 1.092, 0.945, 0.932] made_in=0.3s took=8s
+trip seed=10005 end=clock steps=2587/2587 hard=0 left=11.15m people=4 touch=0 person_hard=0 walkers=4 speeds=[1.161, 1.101, 0.584, 0.771] made_in=0.3s took=9s
+trip seed=10006 end=clock steps=2325/2325 hard=0 left=6.08m people=4 touch=0 person_hard=0 walkers=4 speeds=[0.908, 0.539, 0.544, 1.108] made_in=0.2s took=8s
+trip seed=10007 end=clock steps=2383/2383 hard=0 left=13.69m people=4 touch=24 person_hard=0 walkers=4 speeds=[1.181, 1.234, 1.391, 0.843] made_in=0.3s took=7s
+trip seed=10008 end=clock steps=1930/1930 hard=0 left=7.68m people=4 touch=10 person_hard=0 walkers=4 speeds=[1.072, 0.682, 0.878, 1.224] made_in=0.2s took=7s
+trip seed=10009 end=clock steps=2418/2418 hard=0 left=11.57m people=4 touch=8 person_hard=0 walkers=4 speeds=[1.185, 1.215, 0.527, 1.336] made_in=0.2s took=9s
+practice level 10: walkers per house 4 to 4, mean 4.00 over 10 houses

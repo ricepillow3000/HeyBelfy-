@@ -110,6 +110,7 @@ func _physics_process(dt: float) -> void:
 	belfy.pos = Vector2(p[0], p[1])
 	belfy.heading = p[2]
 	belfy._show(dt, 0.0)
+	_walk(i)
 	if i >= next_dot:
 		next_dot += TRAIL_EVERY
 		var dot := MeshInstance3D.new()
@@ -143,6 +144,30 @@ func _physics_process(dt: float) -> void:
 		held += 1
 	if held > HOLD_FRAMES and "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit()
+
+
+func _walk(step: int) -> void:
+	var trip: Dictionary = get_parent().replay
+	var walks: Array = trip.get("walks", [])
+	if walks.is_empty():
+		return
+	var now: Array = walks[mini(step, walks.size() - 1)]
+	var boxes: Array = get_parent().belfy.boxes
+	for j in now.size():
+		var x: float = now[j][0]
+		var y: float = now[j][1]
+		var person: Node3D = get_parent().get_node("House/Person%d" % j)
+		person.position = Vector3(x, person.position.y, -y)
+		person.rotation.y = now[j][2]
+		var r: Array = trip.people[j].rect
+		var half := Vector2(r[2] - r[0], r[3] - r[1]) / 2
+		if absf(sin(now[j][2] - trip.people[j].turn)) > 0.5:
+			half = Vector2(half.y, half.x)
+		var row := boxes.size() - now.size() + j
+		boxes[row] = [x - half.x, y - half.y, x + half.x, y + half.y]
+		var drawn: MeshInstance3D = get_parent().boxes_node.get_child(row)
+		drawn.mesh.size = Vector3(2 * half.x, drawn.mesh.size.y, 2 * half.y)
+		drawn.position = Vector3(x, drawn.position.y, -y)
 
 
 func _strongest_level(step: int) -> int:

@@ -1,0 +1,64 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 LIDAR_NOISE=0.0 LIDAR_DROP=0.0 SIGHT_RANGE=2.0 TIME=1 LEAD=0 GAPS= TOL=0.5 PEOPLE=0 WALKERS=4 TRIPS=walk_trips/L9 LEVELS=9 SEEDS=VALID houses=200 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip
+trip seed=2000 end=landed steps=987/1935 hard=0 left=0.24m people=3 touch=0 person_hard=0
+trip seed=2001 end=landed steps=631/1730 hard=0 left=0.20m people=3 touch=0 person_hard=0
+trip seed=2002 end=clock steps=1833/1833 hard=0 left=3.95m people=3 touch=0 person_hard=0
+trip seed=2003 end=landed steps=1666/1786 hard=0 left=0.21m people=3 touch=0 person_hard=0
+trip seed=2004 end=landed steps=954/1813 hard=0 left=0.22m people=3 touch=0 person_hard=0
+trip seed=2005 end=clock steps=1804/1804 hard=0 left=3.37m people=3 touch=10 person_hard=0
+trip seed=2006 end=clock steps=1838/1838 hard=0 left=8.98m people=3 touch=7 person_hard=0
+trip seed=2007 end=clock steps=1605/1605 hard=0 left=9.18m people=3 touch=0 person_hard=0
+trip seed=2008 end=landed steps=809/1697 hard=0 left=0.25m people=3 touch=5 person_hard=0
+trip seed=2009 end=clock steps=1717/1717 hard=0 left=3.82m people=3 touch=8 person_hard=0
+trip seed=2010 end=clock steps=1918/1918 hard=0 left=5.41m people=3 touch=12 person_hard=0
+trip seed=2011 end=landed steps=1242/1837 hard=0 left=0.24m people=3 touch=0 person_hard=0
+trip seed=2012 end=clock steps=1685/1685 hard=0 left=5.21m people=3 touch=0 person_hard=0
+trip seed=2013 end=clock steps=1605/1605 hard=0 left=5.68m people=3 touch=0 person_hard=0
+trip seed=2014 end=hard hit steps=1770/1770 hard=2 left=5.78m people=3 touch=12 person_hard=0
+trip seed=2015 end=clock steps=1585/1585 hard=0 left=2.30m people=3 touch=25 person_hard=0
+trip seed=2016 end=landed steps=1297/1904 hard=0 left=0.16m people=3 touch=0 person_hard=0
+trip seed=2017 end=landed steps=1459/1860 hard=0 left=0.21m people=3 touch=0 person_hard=0
+trip seed=2018 end=landed steps=1574/1697 hard=0 left=0.07m people=3 touch=13 person_hard=0
+trip seed=2019 end=clock steps=1583/1583 hard=0 left=3.14m people=3 touch=21 person_hard=0
+trip seed=2020 end=clock steps=1815/1815 hard=0 left=5.97m people=3 touch=43 person_hard=0
+trip seed=2021 end=clock steps=1642/1642 hard=0 left=4.07m people=3 touch=0 person_hard=0
+trip seed=2022 end=clock steps=1821/1821 hard=0 left=9.32m people=3 touch=3 person_hard=0
+trip seed=2023 end=landed steps=1123/1741 hard=0 left=0.23m people=3 touch=0 person_hard=0
+trip seed=2024 end=clock steps=1926/1926 hard=0 left=8.16m people=3 touch=2 person_hard=0
+trip seed=2025 end=landed steps=1544/1954 hard=0 left=0.25m people=3 touch=6 person_hard=0
+trip seed=2026 end=clock steps=1796/1796 hard=0 left=9.27m people=3 touch=0 person_hard=0
+trip seed=2027 end=clock steps=1709/1709 hard=0 left=6.74m people=3 touch=29 person_hard=0
+trip seed=2028 end=stuck steps=1617/1617 hard=0 left=8.44m people=3 touch=1157 person_hard=0
+trip seed=2029 end=landed steps=1585/1707 hard=0 left=0.25m people=3 touch=3 person_hard=0
+trip seed=2030 end=clock steps=1803/1803 hard=0 left=6.62m people=3 touch=19 person_hard=0
+trip seed=2031 end=landed steps=1165/1692 hard=0 left=0.24m people=3 touch=0 person_hard=0
+trip seed=2032 end=clock steps=1803/1803 hard=0 left=6.22m people=3 touch=0 person_hard=0
+trip seed=2033 end=landed steps=1556/1774 hard=0 left=0.25m people=3 touch=0 person_hard=0
+trip seed=2034 end=clock steps=1784/1784 hard=0 left=6.50m people=3 touch=2 person_hard=0
+trip seed=2035 end=stuck steps=1689/1689 hard=0 left=6.49m people=3 touch=1642 person_hard=0
+trip seed=2036 end=landed steps=1197/1721 hard=0 left=0.17m people=3 touch=1 person_hard=0
+trip seed=2037 end=landed steps=488/1835 hard=0 left=0.22m people=3 touch=0 person_hard=0
+trip seed=2038 end=landed steps=1386/1770 hard=0 left=0.25m people=3 touch=0 person_hard=0
+trip seed=2039 end=clock steps=1850/1850 hard=0 left=8.79m people=3 touch=6 person_hard=0
+trip seed=2040 end=clock steps=1738/1738 hard=0 left=8.45m people=3 touch=0 person_hard=0
+trip seed=2041 end=clock steps=1671/1671 hard=0 left=2.11m people=3 touch=0 person_hard=0
+trip seed=2042 end=clock steps=1684/1684 hard=0 left=6.76m people=3 touch=18 person_hard=0
+trip seed=2043 end=landed steps=1252/1725 hard=0 left=0.25m people=3 touch=0 person_hard=0
+trip seed=2044 end=clock steps=1792/1792 hard=0 left=4.94m people=3 touch=4 person_hard=0
+trip seed=2045 end=landed steps=649/1683 hard=0 left=0.21m people=3 touch=8 person_hard=0
+trip seed=2046 end=landed steps=926/1700 hard=0 left=0.25m people=3 touch=2 person_hard=0
+trip seed=2047 end=landed steps=1414/1870 hard=0 left=0.23m people=3 touch=0 person_hard=0
+trip seed=2048 end=landed steps=791/1733 hard=0 left=0.23m people=3 touch=35 person_hard=0
+trip seed=2049 end=clock steps=1719/1719 hard=0 left=10.01m people=3 touch=3 person_hard=0
+trip seed=2050 end=landed steps=829/1718 hard=0 left=0.25m people=3 touch=0 person_hard=0
+Traceback (most recent call last):
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\split.py", line 206, in <module>
+    home = house(s, level)
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\split.py", line 116, in house
+    return people.walkers(home, WALKERS) if WALKERS else people.add(home, PEOPLE)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\..\..\python\people.py", line 209, in walkers
+    route += _way(spots[a], fields[b], xs, ys, blocks)[:-1]
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a20b22b4a3b844ac0\sim\runs\house1\..\..\python\people.py", line 177, in _way
+    raise ValueError("a walker cannot get from one stop to the next")
+ValueError: a walker cannot get from one stop to the next

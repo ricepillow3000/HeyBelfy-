@@ -3,6 +3,7 @@ Run: python film_people.py RESULTS.txt TRIP.json OUT_DIR   (TRIP.json is a file 
 import json, math, pathlib, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "python"))
 import export_replay
+import people
 
 GODOT = pathlib.Path(__file__).resolve().parents[2] / "godot"
 
@@ -12,19 +13,25 @@ def check_scored(log, results):
         raise ValueError(f"the trip line '{log['line']}' is not in {results}, so this is not a scored trip")
 
 
-def gap_to(person, at):
-    r = person["rect"]
+def rects_at(log, k):
+    if not log.get("walks"):
+        return [p["rect"] for p in log["people"]]
+    return [people._box(p["pose"], w[:2], w[2]) for p, w in zip(log["people"], log["walks"][k])]
+
+
+def gap_to(r, at):
     return math.hypot(max(r[0] - at[0], 0, at[0] - r[2]), max(r[1] - at[1], 0, at[1] - r[3]))
 
 
 def shot_steps(log):
     steps = log["steps"]
-    nearest = [min(range(len(steps)), key=lambda k: gap_to(p, steps[k][:2])) for p in log["people"]]
+    gaps = [[gap_to(r, step[:2]) for r in rects_at(log, k)] for k, step in enumerate(steps)]
+    nearest = [min(range(len(steps)), key=lambda k: gaps[k][j]) for j in range(len(log["people"]))]
     return sorted({0, *nearest, len(steps) - 1})
 
 
 def what(log, k):
-    near = ", ".join(f"{gap_to(p, log['steps'][k][:2]):.2f} m from person {i} ({p['pose']})" for i, p in enumerate(log["people"]))
+    near = ", ".join(f"{gap_to(r, log['steps'][k][:2]):.2f} m from person {i} ({p['pose']})" for i, (p, r) in enumerate(zip(log["people"], rects_at(log, k))))
     return f"step {k} of {len(log['steps']) - 1} of '{log['line']}'; her middle is {near}"
 
 

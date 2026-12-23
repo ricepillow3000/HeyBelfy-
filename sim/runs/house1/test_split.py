@@ -190,3 +190,77 @@ class Still:
 
     def predict(self, obs, deterministic):
         return E.IDLE, None
+
+
+class Watcher(Still):
+    def __init__(self):
+        self.looks = []
+
+    def predict(self, obs, deterministic):
+        self.looks.append(obs[-E.LOOK["v2"]:].copy())
+        return E.IDLE, None
+
+
+def test_walkers_knob_off_flies_the_same_house(monkeypatch):
+    assert split.house(2000, 9) == split.homes.make_home(2000, 9)
+    monkeypatch.setattr(split, "WALKERS", 4)
+    home = split.house(2000, 9)
+    assert len(home["people"]) == 3 and all("route" in p for p in home["people"])
+    assert home["walls"] == split.homes.make_home(2000, 9)["walls"]
+
+
+def crossing():
+    env = split.SafeEnv(n_boxes=0, held_out=True, senses="v2")
+    env.reset(seed=0)
+    ahead = np.array([math.cos(env.heading), math.sin(env.heading)])
+    side = np.array([-ahead[1], ahead[0]])
+    start = np.array([4.0, 4.0])
+    route = [(start + 1.2 * ahead - 1.8 * side).tolist(), (start + 1.2 * ahead + 1.8 * side).tolist()]
+    turn = split.people._facing(route[0], route[1])
+    walker = {"pose": "stand", "at": route[0], "turn": turn, "lift": 0.0, "rect": split.people._box("stand", route[0], turn), "room": 0,
+              "route": route, "stops": [0, 1], "waits": [0.0, 0.0], "speed": 1.0}
+    return {"seed": 0, "level": 0, "size": [8.0, 8.0], "walls": [], "rooms": [[0.0, 0.0, 8.0, 8.0]], "doors": [], "furniture": [], "decor": [],
+            "start": start.tolist(), "nest": (start - 2.0 * ahead).tolist(), "people": [walker]}
+
+
+def test_her_feelers_see_a_walker_where_it_is_at_that_step():
+    home, eyes = crossing(), Watcher()
+    log = split.fly(eyes, home)
+    feel = slice(7, 7 + len(E.FEELER_ANGLES))
+    room = np.array(home["size"])
+    stale = []
+    for k, look in enumerate(eyes.looks):
+        x, y, heading = log["path"][k][:3]
+        now = split.people._box("stand", log["walks"][k][0][:2], log["walks"][k][0][2])
+        want = split.lidar(np.array([x, y]), heading, room, np.array([now]), len(E.FEELER_ANGLES), E.FEELER_RANGE)
+        assert np.allclose(look[feel], want, atol=1e-6), f"step {k}: her feelers read the walker where it is now"
+        stale.append(not np.allclose(want, split.lidar(np.array([x, y]), heading, room, np.array([home["people"][0]["rect"]]), len(E.FEELER_ANGLES), E.FEELER_RANGE)))
+    assert any(stale), "the walker crossed in front of her, so a box left at its start would read differently"
+    assert len({tuple(w[0]) for w in log["walks"]}) > 10, "the walker walked"
+
+
+def test_a_trip_file_keeps_every_walkers_spot_at_every_step(tmp_path, monkeypatch):
+    monkeypatch.setattr(split, "WALKERS", 4)
+    home = split.house(2000, 9)
+    log = split.fly(Still(), home)
+    crowd = split.people.Crowd(home["people"], E.DT)
+    replayed = [crowd.where()]
+    for step in log["path"][:-1]:
+        crowd.step(np.array(step[:2]))
+        replayed.append(crowd.where())
+    assert log["walks"] == replayed and len(log["walks"]) == log["steps"] + 1
+    line = split.trip_line(2000, log)
+    assert " people=3 " in line
+    saved = json.loads(split.save(log, home, line, tmp_path).read_text())
+    assert saved["walks"] == log["walks"] and saved["people"] == home["people"]
+
+
+def test_her_map_is_told_which_lidar_rays_hit_a_person():
+    env = split.SafeEnv(n_boxes=0, held_out=True, senses="v2")
+    env.reset(seed=0)
+    env.room, env.pos, env.heading = np.array([8.0, 8.0]), np.array([4.0, 4.0]), 0.0
+    env.boxes = np.array([[6.0, 0.0, 6.2, 8.0], [5.0, 3.8, 5.3, 4.2]])
+    rays = split.people_rays(env, 1)
+    assert rays[0], "the ray straight ahead hits the person"
+    assert rays.sum() < len(rays) / 2 and not rays[len(rays) // 2], "rays that hit a wall or the room's edge are not people"
+    assert not split.people_rays(env, 0).any(), "with nobody in the house no ray is a person"

@@ -1,0 +1,13 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 LIDAR_NOISE=0.0 LIDAR_DROP=0.0 SIGHT_RANGE=2.0 TIME=1 LEAD=0 GAPS= TOL=0.5 PEOPLE=0 WALKERS=0 TRIPS= LEVELS=9 SEEDS=VALID houses=10 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip
+trip seed=2000 end=landed steps=429/1935 hard=0 left=0.25m
+trip seed=2001 end=landed steps=634/1730 hard=0 left=0.19m
+trip seed=2002 end=landed steps=840/1833 hard=0 left=0.23m
+trip seed=2003 end=landed steps=453/1786 hard=0 left=0.24m
+trip seed=2004 end=landed steps=518/1813 hard=0 left=0.22m
+trip seed=2005 end=landed steps=1117/1804 hard=0 left=0.23m
+trip seed=2006 end=landed steps=497/1838 hard=0 left=0.20m
+trip seed=2007 end=landed steps=768/1605 hard=0 left=0.19m
+trip seed=2008 end=landed steps=780/1697 hard=0 left=0.25m
+trip seed=2009 end=landed steps=999/1717 hard=0 left=0.24m
+trips recorded 10; miss split: landed 10, hard hit 0, stuck 0, clock 0
+level 9: landed 10/10, mean bumps 34.30, mean steps 703.5, hard hits/trip 0.00, fastest hit 0.000 m/s  (21s)

@@ -18,6 +18,7 @@ NOISE = float(os.environ.get("LIDAR_NOISE", "0"))
 DROP = float(os.environ.get("LIDAR_DROP", "0"))
 RNG = np.random.default_rng(0)
 PEOPLE = int(os.environ.get("PEOPLE", "0"))
+WALKERS = int(os.environ.get("WALKERS", "0"))
 TRIPS = os.environ.get("TRIPS", "")
 
 
@@ -111,7 +112,13 @@ def houses(n):
 
 
 def house(seed, level):
-    return people.add(homes.make_home(seed, level), PEOPLE)
+    home = homes.make_home(seed, level)
+    return people.walkers(home, WALKERS) if WALKERS else people.add(home, PEOPLE)
+
+
+def people_rays(env, crowd):
+    rays = env.pos, env.heading, env.room
+    return lidar(*rays, env.boxes, LIDAR_RAYS, LIDAR_RANGE) < lidar(*rays, env.boxes[:len(env.boxes) - crowd], LIDAR_RAYS, LIDAR_RANGE)
 
 
 def fly(model, home):
@@ -127,11 +134,12 @@ def fly(model, home):
     env._remember_nest()
     plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
     eye = NestEye(LIDAR_RANGE)
+    crowd = len(home.get("people", []))
 
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
         if OWN_MAP:
-            plan.see(env.pos, env.heading, scan(env, LIDAR_RAYS, LIDAR_RANGE), LIDAR_RANGE)
+            plan.see(env.pos, env.heading, scan(env, LIDAR_RAYS, LIDAR_RANGE), LIDAR_RANGE, people_rays(env, crowd) if WALKERS else None)
             eye.look(env.pos, env.goal, env.boxes)
             env.goal = plan.next_stop(env.pos, eye.seen_at)
             env.nest_seen_at, env.nest_since = eye.seen_at, eye.since
@@ -147,25 +155,31 @@ def fly(model, home):
     first = look()
     looks = deque([np.zeros_like(first)] * (stack - 1) + [first], maxlen=stack)
     bumps, hits, steps, touch, person_hard = 0, [], 0, 0, 0
-    crowd = len(home.get("people", []))
+    walk = people.Crowd(home.get("people", []), E.DT)
     first_person = 4 + len(env.boxes) - crowd
     path = [[*map(float, env.pos), float(env.heading), False]]
+    walking = any("route" in p for p in walk.people)
+    walks = [walk.where()] if walking else []
     while True:
-        speed = float(np.linalg.norm(env.vel))
+        walk.step(env.pos)
+        env.boxes[len(env.boxes) - crowd:] = walk.rects
+        env.box_vel = np.vstack([np.zeros((len(env.boxes) - crowd, 2)), walk.vel])
         _, _, landed, truncated, info = env.step(model.predict(np.concatenate(list(looks)), deterministic=True)[0])
         looks.append(look())
         steps += 1
         bumps += info["wall_hit"]
         if env.bump:
-            hits.append(speed)
+            hits.append(env.hit_speed)
         near = any(k >= first_person for k in env.in_contact)
         touch += near
-        person_hard += bool(near and env.bump and speed > E.GENTLE_SPEED)
+        person_hard += bool(near and env.bump and env.hit_speed > E.GENTLE_SPEED)
         path.append([*map(float, env.pos), float(env.heading), bool(info["wall_hit"])])
+        if walking:
+            walks.append(walk.where())
         if landed or truncated:
             return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "clock": env.max_steps,
                     "end": "landed" if landed else "stuck" if env.stuck >= E.STUCK_LOOKS else "clock", "left": float(np.linalg.norm(env.pos - env.goal)),
-                    "people": crowd, "touch": int(touch), "person_hard": int(person_hard), "path": path}
+                    "people": crowd, "touch": int(touch), "person_hard": int(person_hard), "path": path, "walks": walks}
 
 
 def why(log):
@@ -174,13 +188,13 @@ def why(log):
 
 def trip_line(seed, log):
     line = f"trip seed={seed} end={why(log)} steps={log['steps']}/{log['clock']} hard={sum(h > E.GENTLE_SPEED for h in log['hits'])} left={log['left']:.2f}m"
-    return line + (f" people={log['people']} touch={log['touch']} person_hard={log['person_hard']}" if PEOPLE else "")
+    return line + (f" people={log['people']} touch={log['touch']} person_hard={log['person_hard']}" if PEOPLE or WALKERS else "")
 
 
 def save(log, home, line, folder):
     out = pathlib.Path(folder) / f"L{home['level']}_seed{home['seed']}.json"
     out.write_text(json.dumps({"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": log["path"], "landed": log["landed"],
-                               "bumps": log["bumps"], "people": home.get("people", []), "line": line}), encoding="utf-8")
+                               "bumps": log["bumps"], "people": home.get("people", []), "walks": log["walks"], "line": line}), encoding="utf-8")
     return out
 
 
@@ -189,7 +203,7 @@ if __name__ == "__main__":
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
     print(f"settings: PLANNER={os.environ.get('PLANNER', '')} GOVERN={SafeEnv.govern} LIDAR_RAYS={LIDAR_RAYS} LIDAR_RANGE={LIDAR_RANGE} LIDAR_NOISE={NOISE} LIDAR_DROP={DROP} "
           f"SIGHT_RANGE={E.SIGHT_RANGE} TIME={os.environ.get('TIME', '1')} LEAD={os.environ.get('LEAD', '0')} GAPS={os.environ.get('GAPS', '')} TOL={TOL} "
-          f"PEOPLE={PEOPLE} TRIPS={TRIPS} LEVELS={os.environ.get('LEVELS', '0,7,8,9')} SEEDS={os.environ.get('SEEDS', 'VALID')} houses={n} brain={sys.argv[1]}", flush=True)
+          f"PEOPLE={PEOPLE} WALKERS={WALKERS} TRIPS={TRIPS} LEVELS={os.environ.get('LEVELS', '0,7,8,9')} SEEDS={os.environ.get('SEEDS', 'VALID')} houses={n} brain={sys.argv[1]}", flush=True)
     for level in map(int, os.environ.get("LEVELS", "0,7,8,9").split(",")):
         t = time.time()
         logs = []
@@ -205,7 +219,7 @@ if __name__ == "__main__":
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
               f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
-        if PEOPLE:
+        if PEOPLE or WALKERS:
             crowd = [l["people"] for l in logs]
             print(f"people level {level}: {np.mean(crowd):.2f} per house ({min(crowd)} to {max(crowd)}), trips touching a person {sum(l['touch'] > 0 for l in logs)}/{len(logs)}, "
-                  f"steps touching a person {sum(l['touch'] for l in logs)}, hard hits on a person {sum(l['person_hard'] for l in logs)}", flush=True)
+                  f"steps touching a person {sum(l['touch'] for l in logs)}, hard hits on a person {sum(l['person_hard'] for l in logs)} ({np.mean([l['person_hard'] for l in logs]):.3f} per trip)", flush=True)
