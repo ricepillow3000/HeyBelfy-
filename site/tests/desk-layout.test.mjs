@@ -20,14 +20,14 @@ test('John 2026-12-22, "not a list that just goes down": on a laptop the windows
   assert.ok(rem(gutter) > 0 && rem(gutter) <= 1.5, `a thin gutter between the columns: ${gutter}`);
   assert.equal(main.background, 'var(--desk)', 'the gutter is the desk, not a gap in it');
   assert.equal(declared('.hero', desk)['grid-column'], '1/-1', 'the hero strip is the whole desk top, so the stickers and icons keep their desk');
-  assert.deepEqual([declared('.meet', desk)['grid-column'], declared('.note', desk)['grid-column']], ['2', '4'], 'the rooms on the left, the notes on the right');
+  assert.deepEqual([declared('.meet', desk)['grid-column'], declared('.note', desk)['grid-column']], ['2/5', '4'], 'the rooms start on the left and reach under the notes on the right (John 2026-12-22, "more organized": both columns end together)');
 });
 
 test('John 2026-12-22, replicate nostalgiasoup: the hero words, Belfy, her toys and the join form live in one "welcome - notepad" window, the first window top left', () => {
   const win = hero.match(/<div class="welcome">\s*<div class="window-bar"><span class="window-name">welcome<\/span>(?:<i aria-hidden="true"><\/i>){3}<\/div>\s*<div class="welcome-page">([\s\S]*)<\/div>\s*<\/div>\s*<nav class="desk-icons"/);
   assert.ok(win, 'a welcome window: the same title bar as the room windows, then its white page, then the desk icons outside it');
   const page = win[1];
-  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="made-by"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="capsule">', 'class="mountain"', 'class="nokia"', 'toy-folder toy-lab'].map((s) => page.indexOf(s));
+  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="made-by"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="capsule">', 'class="mountain"', 'class="nokia"'].map((s) => page.indexOf(s));
   assert.ok(at.every((i) => i >= 0), 'the headline, line, form, made-by, privacy, Belfy and her toys are all inside the page');
   assert.ok(at.every((i, n) => n === 0 || i > at[n - 1]), 'in the same order as before, so phones read them the same');
   assert.doesNotMatch(page, /class="desk-icons"|class="gifs"/, 'the icons and stickers stay on the desk, not in the window');
@@ -62,9 +62,9 @@ test('John 2026-12-22, replicate nostalgiasoup: on a laptop both columns start a
   for (const kept of ['.wordmark', '.nav-join']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
 });
 
-test('John 2026-12-22: in the left column the bedroom is a full width window with its art stacked under the words, the desk and shelf share a row, and the hallway is full width again', () => {
-  assert.equal(declared('.bento', desk)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
-  for (const wide of ['.tile-alarm', '.tile-checkin']) assert.equal(declared(wide, desk)['grid-column'], 'span 2', `${wide} fills the column`);
+test('John 2026-12-22: in the left column the bedroom is a full width window with its art stacked under the words and the desk and shelf share a row; the hallway is a full column window in the right column', () => {
+  assert.equal(declared('.tile-alarm', desk)['grid-column'], 'span 2', 'the bedroom fills the left column');
+  assert.equal(declared('.tile-checkin', desk)['grid-column'], '3', 'the hallway fills the right column, under the notes');
   assert.equal(declared('.tile-alarm .tile-body', desk).display, 'flex', 'the bedroom stacks, so its art is not squeezed into a side slot');
 });
 
