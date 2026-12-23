@@ -320,7 +320,7 @@ def test_training_can_never_open_a_judging_house():
 
 
 def test_the_robot_loader_flies_the_exported_brain_the_same(tmp_path):
-    from stable_baselines3 import PPO
+    PPO = pytest.importorskip("stable_baselines3", reason="CI has no training library").PPO
     env = RealBodyEnv()
     model = PPO("MlpPolicy", env, seed=0, device="cpu")
     export_brain(model, tmp_path / "brain.json")
