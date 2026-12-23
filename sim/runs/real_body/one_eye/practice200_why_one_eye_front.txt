@@ -1,0 +1,4 @@
+FILL=front HOUSES=10240-10439 L0: 200 trips, floor 6.31 m2 per trip (sd 1.71), 0 hard hits, stalled 11% of moves
+FILL=front HOUSES=10240-10439 L9: 200 trips, floor 3.96 m2 per trip (sd 1.58), 1 hard hits, stalled 15% of moves
+L9   left 135: 1
+L9   hit: house 10267 move 534 side left 135 speed 0.061 m/s last move 0 reflex backing off False

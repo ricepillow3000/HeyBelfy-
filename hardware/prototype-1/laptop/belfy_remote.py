@@ -15,21 +15,63 @@ import time
 import tkinter as tk
 import urllib.parse
 import urllib.request
+from http.client import HTTPException
 
 from hear import Ears
 
+MOVES = {"w": "forward", "s": "back", "a": "left", "d": "right"}
+
 
 class Belfy:
+    """Sends her commands. A pressed STOP goes out every tick until she answers one that nothing older can land after.
+    Any other press waits for older messages still on their way, and only the newest press waits."""
+
     def __init__(self, host):
-        self.base = f"http://{host}"
+        self.base, self.lock = f"http://{host}", threading.Lock()
+        self.stopping, self.waiting = False, None
+        self.sent, self.flying, self.unsure = 0, {}, 0
+
+    def press(self, go):
+        if go == "stop":
+            self.stopping, self.waiting = True, None
+        else:
+            self.waiting = go
+        self.tick()
+
+    def tick(self, held=()):
+        if held:
+            for k in sorted(held):
+                self.send(go=MOVES[k])
+        elif self.stopping:
+            self.send(go="stop")
+        elif self.waiting and set(self.flying.values()) <= {self.waiting}:
+            go, self.waiting = self.waiting, None
+            self.send(go=go)
 
     def send(self, **cmd):
+        with self.lock:
+            self.sent += 1
+            number = self.sent
+            self.flying[number] = cmd.get("go")
+        self.deliver(number, cmd)
+
+    def deliver(self, number, cmd):
         def go():
+            answered = False
             try:
                 urllib.request.urlopen(f"{self.base}/cmd?{urllib.parse.urlencode(cmd)}", timeout=1).read()
-            except OSError as err:
+                answered = True
+            except (OSError, HTTPException) as err:
                 print("send failed:", err)
+            self.landed(number, answered)
         threading.Thread(target=go, daemon=True).start()
+
+    def landed(self, number, answered):
+        with self.lock:
+            if self.flying.pop(number) != "stop":
+                self.unsure = self.sent
+            elif answered and number > self.unsure and set(self.flying.values()) <= {"stop"}:
+                self.stopping = False
 
     def status(self):
         try:
@@ -53,7 +95,8 @@ def listen(belfy, label):
             level = float(np.sqrt(np.mean(block ** 2)))
             if ears.hear(level, time.monotonic()):
                 print("Heard you!")
-                belfy.send(go="hello")
+                if not belfy.stopping:
+                    belfy.send(go="hello")
 
 
 def main():
@@ -71,29 +114,27 @@ def main():
     row = tk.Frame(root)
     row.pack(pady=8)
     for text, go in [("hello", "hello"), ("wander", "wander"), ("STOP", "stop")]:
-        tk.Button(row, text=text, width=8, command=lambda g=go: belfy.send(go=g)).pack(side="left", padx=4)
+        tk.Button(row, text=text, width=8, command=lambda g=go: belfy.press(g)).pack(side="left", padx=4)
 
     held = set()
-    moves = {"w": "forward", "s": "back", "a": "left", "d": "right"}
 
     def key_down(e):
         k = e.keysym.lower()
-        if k in moves:
+        if k in MOVES:
             held.add(k)
         elif k == "r":
-            belfy.send(go="wander")
+            belfy.press("wander")
         elif k == "h":
-            belfy.send(go="hello")
+            belfy.press("hello")
         elif k == "space":
             held.clear()
-            belfy.send(go="stop")
+            belfy.press("stop")
 
     def key_up(e):
         held.discard(e.keysym.lower())
 
     def tick():
-        for k in list(held):
-            belfy.send(go=moves[k])
+        belfy.tick(held)
         root.after(150, tick)
 
     def refresh():

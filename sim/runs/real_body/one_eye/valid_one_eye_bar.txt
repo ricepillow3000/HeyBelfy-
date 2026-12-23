@@ -1,0 +1,2 @@
+one eye bar (PREREG, HB-391) L0: hard hits 0.000 = 0, floor 6.43 >= 5.95: PASS
+one eye bar (PREREG, HB-391) L9: hard hits 0.000 = 0, floor 3.83 >= 3.45: PASS

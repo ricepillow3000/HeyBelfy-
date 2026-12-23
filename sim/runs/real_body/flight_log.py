@@ -5,7 +5,8 @@
 
 Each line of the log: {"t", "path", "query", "status_code", "body", "rtt_ms"}. status_code 0 means the Pico never
 answered in time, or its reply came cut off. It won't start on a log that already holds a flight, so use a new name
-per flight. Keep --timeout under the brain's own wait: 1 s for belfy_remote.py and sim_brain.py, 0.5 s for face_lock.py.
+per flight. Keep --timeout under the brain's own wait: 1 s for belfy_remote.py, 0.5 s for
+face_lock.py, 0.15 s for sim_brain.py.
 """
 
 import argparse

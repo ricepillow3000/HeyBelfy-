@@ -1,0 +1,71 @@
+FILL=wall HOUSES=10200-10239 L0: 40 trips, floor 9.79 m2 per trip (sd 2.06), 31 hard hits, stalled 3% of moves
+L0   ahead: 3
+L0   left 45: 12
+L0   left 90: 10
+L0   left 135: 6
+L0   hit: house 10202 move 427 side left 90 speed 0.071 m/s last move 1 reflex backing off False
+L0   hit: house 10204 move 148 side left 45 speed 0.078 m/s last move 4 reflex backing off True
+L0   hit: house 10204 move 266 side left 135 speed 0.070 m/s last move 4 reflex backing off False
+L0   hit: house 10204 move 378 side left 45 speed 0.069 m/s last move 1 reflex backing off False
+L0   hit: house 10206 move 183 side ahead speed 0.060 m/s last move 4 reflex backing off True
+L0   hit: house 10206 move 439 side left 90 speed 0.063 m/s last move 1 reflex backing off False
+L0   hit: house 10207 move 265 side left 90 speed 0.065 m/s last move 3 reflex backing off False
+L0   hit: house 10208 move 200 side left 45 speed 0.080 m/s last move 4 reflex backing off True
+L0   hit: house 10208 move 434 side left 45 speed 0.098 m/s last move 0 reflex backing off True
+L0   hit: house 10211 move 157 side ahead speed 0.076 m/s last move 1 reflex backing off True
+L0   hit: house 10211 move 529 side left 45 speed 0.088 m/s last move 4 reflex backing off True
+L0   hit: house 10213 move 149 side left 45 speed 0.066 m/s last move 1 reflex backing off True
+L0   hit: house 10216 move 219 side left 90 speed 0.074 m/s last move 4 reflex backing off False
+L0   hit: house 10217 move 201 side left 90 speed 0.083 m/s last move 1 reflex backing off True
+L0   hit: house 10217 move 525 side ahead speed 0.069 m/s last move 1 reflex backing off True
+L0   hit: house 10218 move 339 side left 45 speed 0.078 m/s last move 1 reflex backing off True
+L0   hit: house 10218 move 441 side left 90 speed 0.072 m/s last move 1 reflex backing off False
+L0   hit: house 10218 move 587 side left 45 speed 0.064 m/s last move 1 reflex backing off True
+L0   hit: house 10219 move 422 side left 45 speed 0.064 m/s last move 1 reflex backing off True
+L0   hit: house 10220 move 165 side left 90 speed 0.072 m/s last move 1 reflex backing off False
+L0   hit: house 10223 move 360 side left 135 speed 0.081 m/s last move 4 reflex backing off False
+L0   hit: house 10224 move 541 side left 135 speed 0.081 m/s last move 1 reflex backing off False
+L0   hit: house 10225 move 274 side left 135 speed 0.083 m/s last move 4 reflex backing off False
+L0   hit: house 10225 move 302 side left 45 speed 0.066 m/s last move 1 reflex backing off True
+L0   hit: house 10225 move 559 side left 90 speed 0.063 m/s last move 4 reflex backing off False
+L0   hit: house 10226 move 345 side left 90 speed 0.077 m/s last move 1 reflex backing off False
+L0   hit: house 10228 move 291 side left 135 speed 0.062 m/s last move 1 reflex backing off False
+L0   hit: house 10232 move 390 side left 45 speed 0.087 m/s last move 0 reflex backing off False
+L0   hit: house 10234 move 352 side left 135 speed 0.062 m/s last move 1 reflex backing off False
+L0   hit: house 10235 move 350 side left 45 speed 0.093 m/s last move 3 reflex backing off True
+L0   hit: house 10237 move 157 side left 90 speed 0.066 m/s last move 1 reflex backing off False
+FILL=wall HOUSES=10200-10239 L9: 40 trips, floor 6.10 m2 per trip (sd 1.84), 29 hard hits, stalled 9% of moves
+L9   ahead: 3
+L9   left 45: 8
+L9   left 90: 12
+L9   left 135: 5
+L9   behind: 1
+L9   hit: house 10202 move 480 side left 45 speed 0.082 m/s last move 4 reflex backing off True
+L9   hit: house 10206 move 464 side left 45 speed 0.086 m/s last move 1 reflex backing off True
+L9   hit: house 10209 move 285 side left 135 speed 0.062 m/s last move 1 reflex backing off False
+L9   hit: house 10210 move 489 side left 90 speed 0.085 m/s last move 1 reflex backing off True
+L9   hit: house 10212 move 193 side left 45 speed 0.103 m/s last move 1 reflex backing off False
+L9   hit: house 10214 move 161 side left 90 speed 0.063 m/s last move 3 reflex backing off False
+L9   hit: house 10215 move 442 side left 90 speed 0.068 m/s last move 4 reflex backing off False
+L9   hit: house 10216 move 521 side left 90 speed 0.088 m/s last move 0 reflex backing off False
+L9   hit: house 10221 move 362 side left 90 speed 0.070 m/s last move 4 reflex backing off False
+L9   hit: house 10222 move 321 side left 45 speed 0.070 m/s last move 4 reflex backing off False
+L9   hit: house 10222 move 406 side left 135 speed 0.070 m/s last move 1 reflex backing off False
+L9   hit: house 10223 move 262 side left 90 speed 0.095 m/s last move 4 reflex backing off False
+L9   hit: house 10225 move 311 side left 90 speed 0.087 m/s last move 1 reflex backing off True
+L9   hit: house 10225 move 517 side left 90 speed 0.063 m/s last move 1 reflex backing off False
+L9   hit: house 10228 move 567 side left 135 speed 0.069 m/s last move 4 reflex backing off False
+L9   hit: house 10229 move 319 side left 90 speed 0.062 m/s last move 1 reflex backing off True
+L9   hit: house 10229 move 330 side ahead speed 0.061 m/s last move 1 reflex backing off True
+L9   hit: house 10230 move 149 side left 135 speed 0.071 m/s last move 1 reflex backing off False
+L9   hit: house 10230 move 590 side left 45 speed 0.089 m/s last move 1 reflex backing off True
+L9   hit: house 10231 move 170 side left 45 speed 0.061 m/s last move 1 reflex backing off True
+L9   hit: house 10231 move 518 side left 45 speed 0.072 m/s last move 1 reflex backing off True
+L9   hit: house 10232 move 434 side ahead speed 0.066 m/s last move 1 reflex backing off True
+L9   hit: house 10233 move 457 side left 90 speed 0.073 m/s last move 1 reflex backing off False
+L9   hit: house 10234 move 218 side behind speed 0.075 m/s last move 4 reflex backing off False
+L9   hit: house 10234 move 440 side left 45 speed 0.074 m/s last move 1 reflex backing off True
+L9   hit: house 10235 move 463 side left 90 speed 0.082 m/s last move 0 reflex backing off False
+L9   hit: house 10237 move 392 side left 90 speed 0.092 m/s last move 4 reflex backing off False
+L9   hit: house 10238 move 472 side ahead speed 0.068 m/s last move 1 reflex backing off True
+L9   hit: house 10239 move 347 side left 135 speed 0.069 m/s last move 4 reflex backing off False
