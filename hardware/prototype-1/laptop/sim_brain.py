@@ -113,7 +113,7 @@ class Pilot:
         return look, None
 
     def send(self, move):
-        self.move = move
+        self.move = move = 0 if self.closing.is_set() else move
         if self.flaps:
             self.body.tell(MOVES[move] if move else "stop")
 

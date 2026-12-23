@@ -12,6 +12,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	_run()
 
 
