@@ -71,7 +71,7 @@ test('the note window is one centred column about 720px wide and no section hide
 });
 
 test('the hero fills one screen under the top bar on a phone, is as tall as its content from a tablet up, a phone has no band, and a tablet keeps the band for its props', () => {
-  assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(100svh - var(--nav) - var(--bar)))');
+  assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(var(--vh,100svh) - var(--nav) - var(--bar)))');
   assert.equal(declaredAt('.hero', 60)['min-height'], '0');
   assert.equal(declaredAt('.hero', PHONE)['padding-top'], '2rem', 'a phone has a short band so the join pills stay above the taskbar');
   assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'a tablet has no band, its props stand beside the globe');

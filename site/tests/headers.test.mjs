@@ -53,7 +53,7 @@ test("eval is allowed only for John's Spotify song player (HB-86): script-src on
   assert.doesNotMatch(sent['content-security-policy'], /script-src[^;]*('unsafe-inline'|'strict-dynamic'|\*)/);
   assert.deepEqual(Object.keys(policy).filter((d) => /'unsafe-eval'/.test(policy[d].join(' '))), ['script-src']);
   assert.deepEqual(Object.keys(policy).filter((d) => d !== 'style-src' && policy[d].includes("'unsafe-inline'")), []);
-  for (const [name, text] of [['app.js', js], ['sound.js', readFileSync(new URL('../sound.js', import.meta.url), 'utf8')]]) {
+  for (const [name, text] of [['app.js', js], ['pin.js', readFileSync(new URL('../pin.js', import.meta.url), 'utf8')], ['sound.js', readFileSync(new URL('../sound.js', import.meta.url), 'utf8')]]) {
     assert.doesNotMatch(text, /\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(|\bset(Timeout|Interval)\s*\(/, `${name} must not run strings as code: no eval, no new Function, and no timers at all, since a timer can run a string`);
   }
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
