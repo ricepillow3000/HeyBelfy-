@@ -119,8 +119,10 @@ def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
         assert left == pytest.approx((2 - ahead) / np.cos(AIM) - PAIR_R, abs=0.01), layout
 
 
-def test_she_never_starts_inside_a_wall_or_box():
-    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)))
+@pytest.mark.parametrize("count, inches", [(1, 36), (2, 28)])
+def test_she_never_starts_inside_a_wall_or_box(tmp_path, count, inches):
+    path = body_copy(tmp_path, balloon_count=count, balloon_diameter_in=inches)
+    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)), body_path=path)
     for seed in range(10_000, 10_120):
         env.reset(seed=seed)
         start = env.pos.copy()

@@ -25,15 +25,16 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 
 - PR 185's reflex runs under the brain. Under 45 cm she backs off for 1.2 s. Under 90 cm forward power drops to 30% and she steers right. Power ramps at 1.5 a second. `stop` turns the reflex off, like the firmware's idle.
 - This brain learned on the 36 inch body, PR 186's middle numbers with a 0.35 m radius. Training drew a new body each trip from PR 186's ranges.
-- The sim now flies one 36 inch balloon from `body.json`, like the shopping list. A short two balloon brain missed its bar with 68 hard hits in 200 trips on level 0 and 62 on level 9, so this file still holds the 36 inch brain. The score is in `valid_twin28.txt`. A short one balloon 28 inch brain missed too, in `valid_28in.txt`.
+- The sim flies one 36 inch balloon from `body.json` again, the size this brain learned on. It still missed the bar of no hard hits: 5 in 200 trips on level 0 and 2 on level 9, and on level 9 it saw a little less floor than the bar (4.22 m2, the bar is 4.30). The score is in `valid_36in.txt`. It was flown on PR 210's body, which lifted 73 g. `body.json` says 70 g now. Lift is the only flight setting that changed. The sim only uses lift to check that she isn't too heavy to fly, and she isn't on either body. Both flew 40 practice trips exactly the same. We tried two 28 inch balloons, but they lift about 52 g and she should weigh about 52 g. A short brain for them hit things hard 68 times in 200 trips on level 0 and 62 on level 9 (`valid_twin28.txt`). A short one balloon 28 inch brain missed too, in `valid_28in.txt`.
 - Coasting with `stop` is free. Every flapping move costs a little, because flapping drains the battery about 4 times faster (PR 187).
 - Every move costs a little for each bit of speed over 0.06 m/s, so she stays slow enough that a bump is soft.
 - Room air is a slow wandering draft of up to 0.05 m/s (PR 189). The judge used 0.05 m/s. Still fly with the AC, heat and fans off.
 
 ## Check these on the body, the sim can't
 
-- The sim puts both sensors on her front balloon's skin, pointing straight out from that balloon's middle. One points ahead and one points 28 degrees to her left (`TOF_ANGLED_SIDE = -1`), where MJ drew it. Don't tape it past 31, or her own flap swings into its view.
+- The sim puts both sensors on her balloon's skin, pointing straight out from its middle. One points ahead and one points 28 degrees to her left (`TOF_ANGLED_SIDE = -1`), where MJ drew it. Don't tape it past 31, or her own flap swings into its view.
 - Today's saved brain learned with that sensor at 45 degrees, not 28. It needs new training or a new check at 28 before it flies her.
+- Nobody has tested a 36 inch balloon yet. Qualatex says 66 g of lift. The math says 70 g, with the foil weight that matches the lift we weighed on two 28 inch balloons. When ours is measured, put the real number in `lift_g` in `body.json`, mark it `MEASURED` and name its `progress/` page in `source`.
 - Flaps stick out 10 to 17 cm past the balloon. The sim leaves them out.
 - The sim has no broken readings, which the firmware sends as 0, and no Wi-Fi delay.
 - She has no sensor behind her, so `back` and the reflex's backing up are blind.

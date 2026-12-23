@@ -10,16 +10,16 @@ HERE = pathlib.Path(__file__).parent
 BODY_CODE = HERE.parent / "belfy_pico" / "belfy_pico.ino"
 VALID, SIGMA, SIGNAL, CLIPPED, OUT_OF_RANGE, HARDWARE = range(6)
 WRAPPED, SYNC, MIN_RANGE = 7, 10, 13
+NO_SHUT_WIRE, GP6, GP7 = -1, 6, 7
 
 
-@pytest.fixture(scope="session")
-def belfy(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("belfy")
-    shutil.copytree(HERE / "pretend", folder, dirs_exist_ok=True)
+def build(folder, *more_parts):
+    for parts in (HERE / "pretend", *more_parts):
+        shutil.copytree(parts, folder, dirs_exist_ok=True)
     shutil.copy(BODY_CODE, folder)
     bench = folder / "bench.wasm"
     subprocess.run([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-fno-exceptions",
-                    "-I", str(folder), "-o", str(bench), str(folder / "bench.cpp")], check=True)
+                    "-I", str(folder), "-o", str(bench), *map(str, folder.glob("*.cpp"))], check=True)
 
     def play(script):
         done = subprocess.run(["node", "--no-warnings", str(HERE / "play.mjs"), str(bench)], input=script,
@@ -27,6 +27,17 @@ def belfy(tmp_path_factory):
         looks = [json.loads(line) for line in done.stdout.splitlines()]
         return looks[0] if len(looks) == 1 else looks
     return play
+
+
+@pytest.fixture(scope="session")
+def belfy(tmp_path_factory):
+    return build(tmp_path_factory.mktemp("belfy"))
+
+
+@pytest.fixture(scope="session")
+def soldered(tmp_path_factory):
+    play = build(tmp_path_factory.mktemp("soldered"), HERE / "pololu_vl53l1x", HERE / "two_sensors")
+    return lambda *sensors: play(" ".join(f"{shut_pin} {mm}" for shut_pin, mm in sensors))
 
 
 def still(look):
@@ -112,3 +123,30 @@ def test_every_chirp_is_as_gentle_as_her_first_beep_and_then_goes_quiet(belfy, s
     assert 0 < buzz["loudest"] <= 0.1
     assert buzz["strongest_ma"] == 2
     assert 0 < buzz["on_ms"] <= 200 * (2 if start else 1)
+
+
+def test_with_no_shut_wires_two_sensors_answer_at_once_and_mix_into_a_wall_that_is_not_there(soldered):
+    powered_up, restarted = soldered((NO_SHUT_WIRE, 3000), (NO_SHUT_WIRE, 2000))
+    assert powered_up["tof_ok"] == [1, 0], "nothing keeps the angled sensor asleep, so both take the front one's address"
+    assert powered_up["forward_mm"] < 1000, "each bit reads low if either sensor pulls it low"
+    assert restarted["tof_ok"] == [0, 0]
+
+
+def test_a_shut_wire_on_only_the_angled_sensor_loses_the_front_one_at_a_restart(soldered):
+    powered_up, restarted = soldered((NO_SHUT_WIRE, 3000), (GP7, 2000))
+    assert powered_up["tof_ok"] == [1, 1]
+    assert [powered_up["forward_mm"], powered_up["angled_mm"]] == pytest.approx([3000, 2000], abs=1)
+    assert restarted["tof_ok"] == [0, 1]
+
+
+def test_a_shut_wire_on_each_sensor_works_after_power_up_and_after_a_restart(soldered):
+    for look in soldered((GP6, 3000), (GP7, 2000)):
+        assert look["tof_ok"] == [1, 1]
+        assert [look["forward_mm"], look["angled_mm"]] == pytest.approx([3000, 2000], abs=1)
+
+
+def test_one_sensor_with_no_shut_wire_works_after_power_up_but_not_after_a_restart(soldered):
+    powered_up, restarted = soldered((NO_SHUT_WIRE, 3000))
+    assert powered_up["tof_ok"] == [1, 0]
+    assert powered_up["forward_mm"] == pytest.approx(3000, abs=1)
+    assert restarted["tof_ok"] == [0, 0]

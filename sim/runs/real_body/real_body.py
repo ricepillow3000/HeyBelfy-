@@ -127,7 +127,8 @@ class RealBodyEnv(E.BlankRoomEnv):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed, options=options)
         rng = self.np_random
-        spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets, self.radius) for h in self.heading + np.arange(16) * np.pi / 8]
+        spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
+        spots += [(self.pos + d * np.array([np.cos(a), np.sin(a)]), self.heading) for d in np.arange(1, 8) * 0.05 for a in np.arange(16) * np.pi / 8]
         self.pos, self.heading = next(((p, h) for p, h in spots if not self._inside(p, h)), (self.pos, self.heading))
         self._unseen[:] = True
         self._new_floor()
