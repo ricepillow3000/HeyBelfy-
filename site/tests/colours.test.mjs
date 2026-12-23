@@ -29,8 +29,8 @@ test('title bars are the deep indigo, the taskbar and the footer are the logo ba
   assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))', 'John 2026-12-22: a Win98 Notepad bar, deep indigo on the left fading to the edge blue');
   assert.equal(declared('.window-name').color, 'var(--white)');
   for (const sel of ['.taskbar', '.foot']) {
-    assert.match(declared(sel).background, sel === '.taskbar' ? /^linear-gradient\(var\(--edge\) 50%,var\(--indigo\) 50%\)$/ : /^var\(--indigo\)$/, `${sel} sits on the logo background`);
-    assert.equal(declared(sel).color, 'var(--white)', `${sel} text is white`);
+    assert.match(declared(sel, offDesk).background, sel === '.taskbar' ? /^linear-gradient\(var\(--edge\) 50%,var\(--indigo\) 50%\)$/ : /^var\(--indigo\)$/, `${sel} sits on the logo background`);
+    assert.equal(declared(sel, offDesk).color, 'var(--white)', `${sel} text is white`);
   }
   assert.equal(declared('.credits a').color, 'var(--white)');
   assert.equal(declared('.foot a:focus-visible')['outline-color'], 'var(--white)', 'the focus ring on the dark footer links is white');

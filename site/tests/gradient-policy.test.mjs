@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css } from './source.mjs';
+import { css, offDesk } from './source.mjs';
 import { declared, gradientRules, gradients, strays, GLASS, SCAN, PILL, looseGradients } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
@@ -40,16 +40,16 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
 
 test('the glossy shine is there on the taskbar, a glassy lighter top half over a deeper base, title bars fade like Win98 (John 2026-12-22), windows tilt from white to ice', () => {
   assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
-  assert.equal(declared('.taskbar').background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)');
+  assert.equal(declared('.taskbar', offDesk).background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)', 'phones keep the glass bar; a laptop gets the flat Win98 one, see win98-taskbar');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
-  const [top, bottom] = stops(declared('.taskbar').background);
+  const [top, bottom] = stops(declared('.taskbar', offDesk).background);
   assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `.taskbar: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
   assert.equal(declared('.window-bar')['box-shadow'], undefined, 'a Win98 bar has no glass line over the top');
 });
 
 test('text on the glossy places still holds 4.5 to 1 at both ends of the gradient', () => {
   for (const sel of ['.window-bar', '.taskbar']) {
-    for (const s of stops(declared(sel).background)) assert.ok(ratio(resolve('var(--white)'), resolve(s)) >= 4.5, `${sel} white text on ${s}`);
+    for (const s of stops(declared(sel, offDesk).background)) assert.ok(ratio(resolve('var(--white)'), resolve(s)) >= 4.5, `${sel} white text on ${s}`);
   }
   for (const s of stops(declared('.window').background)) assert.ok(ratio(resolve('var(--ink)'), resolve(s)) >= 4.5, `window ink text on ${s}`);
 });

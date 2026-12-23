@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, motion, blocks } from './source.mjs';
+const lapBar = new Set(rulesInDesk());
+function rulesInDesk() { return blocks(css, '@media (min-width:80rem) and (min-height:35rem)').flatMap((b) => [...b.matchAll(/(?<=^|[};{])\s*([^{}@;][^{}]*)\{([^{}]*)\}/g)].map((m) => m[1].trim())).filter((s) => s.split(',').every((x) => x.trim().startsWith('.taskbar'))); }
 import { declared, declaredAt, rulesIn, strays, smooth } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
@@ -161,7 +163,7 @@ const tapReach = () => {
   return -top - parseFloat(shine.top) - 1 + (-bottom - (40 - parseFloat(shine.top) - parseFloat(shine.height) - 1));
 };
 
-test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught', () => {
+test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught; the thin Win98 taskbar on a laptop is the one place a mouse gets 24px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'nokia', 'mountain', 'tile', 'secret']) worn.add(c);
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
@@ -174,7 +176,8 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
       if (px === null || (px === 0 && k.startsWith('min'))) continue;
       looked++;
       const reach = mine.includes('.glossy') && k === 'height' ? tapReach() : 0;
-      assert.ok(px + reach >= 44, `${mine.join()} sets ${k}:${r.decls[k]}, under 44px to tap`);
+      const floor = lapBar.has(r.sels.join(',')) ? 24 : 44;
+      assert.ok(px + reach >= floor, `${mine.join()} sets ${k}:${r.decls[k]}, under ${floor}px to tap`);
     }
   }
   assert.ok(looked >= 8, `${looked} sizes looked at`);

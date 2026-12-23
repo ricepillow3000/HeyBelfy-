@@ -22,7 +22,7 @@ test('the taskbar start and join are pills and the speaker is a Win98 bevel, one
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
   for (const [kind, sel] of [['glossy', 'start'], ['glossy', 'join-now'], ['bevel', 'speaker']]) assert.match(bar, new RegExp(`class="${kind} ${sel}"`), `${sel} wears the ${kind}`);
   assert.ok(bar.indexOf('class="glossy join-now"') < bar.indexOf('class="tray"'), 'join sits next to the tray');
-  assert.equal((bar.replace(/<div class="start-menu"[\s\S]*?<\/ul>/, '').match(/href="#email"/g) || []).length, 1, 'one join button');
+  assert.equal((bar.replace(/<div class="start-menu"[\s\S]*?<\/ul>/, '').replace(/<span class="quick">[\s\S]*?<\/span>/, '').match(/href="#email"/g) || []).length, 1, 'one join button');
   assert.notEqual(declared('.join-now').display, 'none', 'phones get it too');
   assert.ok(px(declared('.bevel')['min-height']) >= 44);
 });
@@ -40,7 +40,7 @@ test('an empty status line under a form takes no room', () => {
 });
 
 test('no word on the page is smaller than 14px, except the 13px mono captions, props labels and pixel labels, and the tiny glyphs inside the window buttons', () => {
-  const allowed = new Set(['.window-name', '.caption', '.window-bar i']);
+  const allowed = new Set(['.window-name', '.caption', '.window-bar i', '.taskbar>.start', '.taskbar>.join-now', '.taskbar .task', '.tray', '.tray-clock']);
   let looked = 0;
   for (const r of rulesIn()) {
     const size = px(r.decls['font-size'] ?? '');

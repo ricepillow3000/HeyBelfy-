@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declared } from './css.mjs';
+import { offDesk } from './source.mjs';
 import { resolve, ratio, lum } from './colour.mjs';
 import { GLASS, strays } from './css.mjs';
 
@@ -9,7 +10,7 @@ const PLACES = ['.taskbar'];
 
 test('the XP gloss is a glassy top: the taskbar (title bars are the Win98 fade since John 2026-12-22) is a lighter top half over a deeper bottom half with a sharp line between, in logo colours only', () => {
   for (const sel of PLACES) {
-    const parts = split(declared(sel).background ?? '');
+    const parts = split(declared(sel, offDesk).background ?? '');
     assert.ok(parts, `${sel} has a two tone glass gradient`);
     const [top, bottom] = [resolve(parts[1]), resolve(parts[2])];
     assert.ok(lum(top) > lum(bottom), `${sel}: the top half is the lighter one`);
@@ -19,7 +20,7 @@ test('the XP gloss is a glassy top: the taskbar (title bars are the Win98 fade s
 
 test('words on the glass hold 4.5 to 1 on both halves: white on the taskbar', () => {
   for (const [sel, text] of [['.taskbar', 'var(--white)']]) {
-    const parts = split(declared(sel).background);
+    const parts = split(declared(sel, offDesk).background);
     for (const face of [parts[1], parts[2]]) assert.ok(ratio(resolve(text), resolve(face)) >= 4.5, `${sel}: ${text} on ${face}`);
   }
 });

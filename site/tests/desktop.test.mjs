@@ -36,10 +36,10 @@ test('the icons only show on a big desktop screen, where the stickers are', () =
   assert.notEqual(declared('.desk-icons', desk).display ?? 'none', 'none', 'the icons show on a desktop');
 });
 
-test('the icon labels are white on a dark box, and a focused icon gets the Win98 dotted ring', () => {
+test('the icon labels are white with a 1px ink edge and no box, like Win98, and a focused icon gets the Win98 dotted ring', () => {
   const label = declared('.desk-icon span');
   assert.equal(label.color, 'var(--white)');
-  assert.ok(label.background, 'the label sits on its own box, so it reads on any desktop colour');
+  assert.match(label['text-shadow'] ?? '', /var\(--ink\)/, 'the ink edge keeps it readable on any desktop colour');
   assert.match(declared('.desk-icon:focus-visible').outline ?? '', /^1px dotted /);
 });
 
