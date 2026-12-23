@@ -278,6 +278,15 @@ def test_a_look_with_her_real_eyes_is_not_a_lie(whole_day):
     assert H.lies(day) == []
 
 
+@pytest.mark.parametrize("gone", [["fish_step"], ["fish_step", "visit_table"], H.NEEDED])
+def test_an_older_file_says_what_is_missing(whole_day, gone):
+    day = json.loads(whole_day)
+    for name in gone:
+        del day[name]
+    (lie,) = H.lies(day)
+    assert all(name in lie for name in gone)
+
+
 def test_lies_says_what_it_cannot_catch():
     assert "can't catch" in H.lies.__doc__
 
@@ -361,6 +370,22 @@ def test_a_nudge_felt_a_hair_early_is_not_missing(whole_day):
     assert not [lie for lie in H.lies(day) if "there is no nudge" in lie]
 
 
+def test_stopping_a_quarter_millimeter_short_is_not_a_touch():
+    path = [[2.5322, 4.0062], [2.5327, 4.0013], [2.5331, 3.9968], [2.5336, 3.9928]]
+    walk = [[2.4, 3.5366, 3.1416, "stand"]] * 3 + [[2.4, 3.3973, 0.0, "walk"]]
+    assert H.arrival({"path": path, "battery": [0.26] * 4}, walk, 0) is None
+
+
+def test_a_real_touch_is_seen_after_the_file_rounds_it():
+    rng = np.random.default_rng(0)
+    for _ in range(3000):
+        x, y, way, turn = *rng.uniform(1, 9, 2), rng.uniform(0, math.tau), rng.choice(list(people.FACING.values()))
+        x0, y0, x1, y1 = people._box("stand", [x, y], turn)
+        corner = (x1 if math.cos(way) > 0 else x0) + E.RADIUS * math.cos(way), (y1 if math.sin(way) > 0 else y0) + E.RADIUS * math.sin(way)
+        path, walk = [[round(v, 4) for v in corner]], [[*(round(float(v), 4) for v in (x, y, turn)), "stand"]]
+        assert H.arrival({"path": path, "battery": [1.0]}, walk, 0) == 0
+
+
 def test_already_touching_counts_as_arrived(home, table):
     day = a_day(home, table, "sad")
     x, y = home["people"][0]["at"]
@@ -410,6 +435,17 @@ def test_each_bump_outside_a_nudge_is_counted_once(home, table):
     day.events = [{"step": 21, "what": "nudge", "why": "", "data": {"person": 0}}]
     file = day.file()
     assert len(file["touches"]) == 6 and file["bumps"] == 2
+
+
+def test_a_bump_just_before_she_picks_a_nudge_still_counts(home, table):
+    day = a_day(home, table, "sad")
+    x, y = home["people"][0]["at"]
+    day.path = [[x - 0.16 - E.RADIUS - (k < 3), y + 0.02 * max(k - 4, 0), 0.0, 0.0] for k in range(8)]
+    walks = [[[x, y, -math.pi / 2, "stand"]] * 8]
+    nudge = {"step": 6, "what": "nudge", "data": {"person": 0}}
+    came_over = [[{"step": k, "what": "decide", "data": {"person": 0, "choice": "come_over"}}, nudge] for k in (2, 5)]
+    assert H.bumps(day.path, walks, came_over[0]) == (0, 0.0)
+    assert H.bumps(day.path, walks, came_over[1])[0] == 1
 
 
 def test_a_bump_says_how_fast_she_went(home, table):

@@ -2,7 +2,7 @@
 
 Run: python sim/blender/her_eyes.py --day DAY.json --step N --person I --out PICTURE.png
 It prints one JSON line. "feeling" and "doing" are the reader's own words, "raw" is which of its 7 feelings scored highest and "score" is how sure it was.
-"whose" is the person in the day who stands closest to where the reader saw the face, so a face that isn't person I's shows.
+"whose" is the person in the day who stands closest to where the reader saw the face, by its side and how far away it is, so a face that isn't person I's shows.
 The camera sits level on her front, 1.25 m up, held upright like a phone, as wide as the reader expects (eyes.FOV_DEG).
 People face the way people.py says: turn 0 looks toward -y. They stand or sit still in the picture, their legs don't show a stride.
 A film trip only saves the walls near the film camera cut low, so in a practice home she can see over those.
@@ -62,6 +62,14 @@ def shoot(house, shots, field_of_view):
             film_people.remove(rig)
 
 
+def whose(eye, people, s, c, away):
+    x, y, heading = eye
+    turn = heading + math.atan2(s, c)
+    face = x + away * math.cos(turn), y + away * math.sin(turn)
+    off = [math.dist(p["at"][:2], face) for p in people]
+    return off.index(min(off))
+
+
 def read(shots):
     """What the real reader says about each picture."""
     sys.path.insert(0, str(ROOT / "sim" / "eyes"))
@@ -71,14 +79,12 @@ def read(shots):
     reader, answers = eyes.Eyes(), []
     for shot in shots:
         picture = cv2.imread(shot["out"])
-        feeling, doing, s, c, _ = reader.sense(picture)
+        feeling, doing, *where = reader.sense(picture)
         answer = {"feeling": feeling, "doing": doing, "raw": None, "score": 0.0, "whose": None}
         scores = reader.scores(picture)
         if scores is not None:
             sure = np.exp(scores - scores.max())
-            x, y, heading = shot["eye"]
-            off = [abs(math.remainder(math.atan2(p["at"][1] - y, p["at"][0] - x) - heading - math.atan2(s, c), math.tau)) for p in shot["people"]]
-            answer |= {"raw": eyes.FEELINGS[int(scores.argmax())], "score": round(float(sure.max() / sure.sum()), 3), "whose": off.index(min(off))}
+            answer |= {"raw": eyes.FEELINGS[int(scores.argmax())], "score": round(float(sure.max() / sure.sum()), 3), "whose": whose(shot["eye"], shot["people"], *where)}
         answers.append(answer)
     return answers
 

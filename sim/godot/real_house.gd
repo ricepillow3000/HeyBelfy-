@@ -1,16 +1,21 @@
 extends "res://house.gd"
 
-const LAMP_COLOR := Color(1.0, 0.72, 0.45)
-const LAMP_ENERGY := 1.3
+const LAMP_COLOR := Color(1.0, 0.86, 0.7)
+const LAMP_ENERGY := 0.22
 const LAMP_RANGE := 3.5
 const LAMP_HEAD := 0.12
-const SUN_COLOR := Color(1.0, 0.8, 0.6)
-const SUN_ENERGY := 0.35
-const AMBIENT_COLOR := Color(1.0, 0.86, 0.72)
-const AMBIENT_ENERGY := 0.35
+const SUN_COLOR := Color(1.0, 0.95, 0.88)
+const SUN_ENERGY := 0.18
+const SOFT := 0.4
+const SUN_BLOCKERS := ["Wall", "Header", "Door", "Sill", "Head", "Curtain"]
+const CALM := {"coffee_table": Color(0.9, 0.62, 0.6)}
+const AMBIENT_COLOR := Color(0.96, 0.97, 1.0)
+const AMBIENT_ENERGY := 0.45
 const SKY_TOP := Color(0.1, 0.09, 0.28)
 const SKY_HORIZON := Color(0.95, 0.46, 0.3)
 const SKY_GROUND := Color(0.16, 0.12, 0.13)
+const FLOOR_WOOD := Color(0.8, 0.68, 0.58)
+const WALL_PAINT := Color(0.95, 0.97, 1.0)
 const FLOOR_TILE := 2.0
 const WALL_TILE := 2.0
 const RUG_TILE := 0.8
@@ -41,8 +46,8 @@ const SHADE_WIDE := 0.22
 
 
 func build_real(h: Dictionary) -> void:
-	var laminate := _textured("polyhaven_laminate_floor_02/laminate_floor_02", Color.WHITE, FLOOR_TILE)
-	var beige := _textured("polyhaven_beige_wall_001/beige_wall_001", Color.WHITE, WALL_TILE)
+	var laminate := _textured("polyhaven_laminate_floor_02/laminate_floor_02", FLOOR_WOOD, FLOOR_TILE)
+	var beige := _textured("polyhaven_beige_wall_001/beige_wall_001", WALL_PAINT, WALL_TILE)
 	var n := 0
 	var tile := _plain(TILE)
 	tile.roughness = 0.35
@@ -112,6 +117,11 @@ func _real_piece(i: int, p: Dictionary) -> void:
 		holder.rotation.y = FACING[p.wall] + p.get("yaw", 0.0)
 		_sit_on_origin(load(model).instantiate(), p.scale, holder)
 		_clear_glass(holder)
+	if p.type in CALM:
+		for mesh in holder.find_children("*", "MeshInstance3D", true, false):
+			var paint: BaseMaterial3D = mesh.get_active_material(0).duplicate()
+			paint.albedo_color = CALM[p.type]
+			mesh.set_surface_override_material(0, paint)
 	if p.get("plan", false) and p.type in CERAMIC:
 		var china := _plain(CHINA)
 		china.roughness = 0.08
@@ -158,6 +168,7 @@ func _table_lamp(d: Dictionary, host: Dictionary) -> void:
 	glow.light_energy = LAMP_ENERGY
 	glow.omni_range = LAMP_RANGE
 	glow.shadow_enabled = true
+	glow.shadow_opacity = SOFT
 	holder.add_child(glow)
 
 
@@ -234,6 +245,7 @@ func _floor_lamp(k: int, d: Dictionary) -> void:
 	glow.light_energy = LAMP_ENERGY
 	glow.omni_range = 4.5
 	glow.shadow_enabled = true
+	glow.shadow_opacity = SOFT
 	holder.add_child(glow)
 
 
@@ -268,12 +280,16 @@ func _window_in(k: int, r: Array, sill: float, top: float, ceiling: float, paint
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.basis = Basis.looking_at(Vector3(0.6, -0.55, 0.45))
+	sun.basis = Basis.looking_at(Vector3(0.3, -1.0, 0.25))
 	sun.light_color = SUN_COLOR
 	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
-	sun.shadow_blur = 2.0
+	sun.shadow_blur = 4.0
+	sun.shadow_opacity = SOFT
 	add_child(sun)
+	for mesh in find_children("*", "MeshInstance3D", true, false):
+		if SUN_BLOCKERS.any(func(n): return mesh.name.begins_with(n)):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var env := Environment.new()
 	var dusk := ProceduralSkyMaterial.new()
 	dusk.sky_top_color = SKY_TOP
@@ -290,6 +306,7 @@ func _light() -> void:
 	env.ambient_light_color = AMBIENT_COLOR
 	env.ambient_light_energy = AMBIENT_ENERGY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.6
 	env.ssao_enabled = true
 	var world := WorldEnvironment.new()
 	world.name = "Mood"

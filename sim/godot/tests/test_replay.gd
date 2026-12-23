@@ -246,9 +246,11 @@ func _check_person(main: Node, trip: Dictionary, pose: String) -> void:
 
 func _check_lidar(main: Node) -> void:
 	var view = main.belfy.get_node_or_null("LidarView")
-	check(view != null and view.num_rays == 36 and view.max_range == 4.0 and view.show_rays, "Belfy carries a LidarView with 36 rays reaching 4 m")
+	check(view != null and view.num_rays == 36 and view.max_range == 4.0 and not view.show_rays, "Belfy carries a LidarView with 36 rays reaching 4 m, hidden until you press L")
 	if view == null:
 		return
+	view.show_rays = true
+	view._process(0.0)
 	var b = main.belfy
 	check(view.readings == Lidar.lidar(b.pos, b.heading, b.room, b.boxes, 36, 4.0), "the rays show her real LiDAR numbers in this house")
 	check(Array(view.readings).any(func(r): return r < 1.0), "at least one ray is red because it hits a wall or furniture")

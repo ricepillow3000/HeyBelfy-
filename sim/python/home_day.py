@@ -46,7 +46,7 @@ STAY = 6
 LONG, MOMENTS = 5, ("looked", "read a face right", "nudged softly", "crossed rooms", "reached the dock", "chirped")
 SKIN, LULL, BRUSH, APART, NOSE, ASIDE = 0.005, 10, 30, 0.3, math.radians(30), 100
 SLOW, SLOW_NEAR, FULL_SPEED_FROM = 0.1, 0.05, 0.3
-HAIR, TINY = 2e-4, 1e-3
+HAIR, TINY = 1.5e-4, 1e-3
 GUESSES = ["CHARGE_MA 200 mA is a GUESS, no charger is built yet", "every current in power.py is a GUESS, nothing is measured on her body",
            "people stay 6 times longer at each stop than in people.py, a GUESS at home life"]
 SENSES = ("36 distance rays to 6 m that the sim tells apart as person or not, and it tells her where a person she can see stands and faces. "
@@ -63,6 +63,7 @@ FLAP = json.loads((SIM / "runs" / "real_body" / "body.json").read_text(encoding=
 FLAPS = {E.IDLE: (0, 0), E.FORWARD: (FLAP, FLAP), E.BACK: (-FLAP, -FLAP), E.LEFT: (-FLAP, FLAP), E.RIGHT: (FLAP, -FLAP)}
 POWER_FROM = "The sim picks one of 5 moves a step and has no flap power. power is that move as [left, right] at the default power of her firmware"
 ALWAYS = {"dt": E.DT, "radius": E.RADIUS, "senses": SENSES, "left_out": LEFT_OUT, "power_from": POWER_FROM, "guesses": GUESSES}
+NEEDED = ["house", "people", "path", "walks", "battery", "power", "events", "touches", "nest", "landed", "rules", "visit_table", "fish_step"]
 FIRMWARE = SIM.parent / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino"
 
 
@@ -152,9 +153,19 @@ def touch(path, walk, run, step):
 
 
 def bumps(path, walks, events):
-    """How many separate times she touched a person outside a nudge, and her own top speed in those touches. The step before each one counts too, that is how she came in."""
-    nudges = [(e["data"]["person"], e["step"]) for e in events if e["what"] == "nudge"]
-    runs = [(walk, *run) for who, walk in enumerate(walks) for run in presses(path, walk) if not any(who == person and run[0] <= k <= run[1] for person, k in nudges)]
+    """How many separate times she touched a person outside a nudge, and her own top speed in those touches. The step before each one counts too, that is how she came in.
+    A touch that was already there when her brain picked the nudge counts up to that step."""
+    picked, nudges, runs = {}, [], []
+    for e in events:
+        if e["what"] == "decide":
+            picked[e["data"]["person"]] = e["step"]
+        if e["what"] == "nudge":
+            nudges.append((e["data"]["person"], e["step"], picked.get(e["data"]["person"], -1)))
+    for who, walk in enumerate(walks):
+        for start, end in presses(path, walk):
+            last = next((pick for person, k, pick in nudges if person == who and start <= k <= end), end)
+            if start <= last:
+                runs.append((walk, start, last))
     speeds = [math.hypot(*moved(path, max(j, 0))) for walk, start, end in runs for k in range(start, end + 1) if clear(path[k], walk[k]) <= SKIN for j in (k - 1, k)]
     return len(runs), round(max(speeds, default=0.0), 4)
 
@@ -461,6 +472,9 @@ def lies(day):
     It can't catch a made-up day whose numbers all agree. It also can't catch moods or a visit table that were swapped everywhere in the file, a face word that was changed together with her choice,
     a look that was left out together with its choice, a second row for the same touch that was left out, a picture that isn't from that moment, a flap back saved as a flap forward, a fast brush that should count as a hard hit,
     a touch row saved twice, heads that turned on the spot, how sure her eyes were, the name of her brain, or the charger's current and its GUESS label."""
+    gone = [name for name in NEEDED if name not in day]
+    if gone:
+        return [f"step 0: this file can't be checked, it has no {', '.join(gone)}. Older code saved it"]
     crowd, found = [p["path"] for p in day["people"]], []
 
     def check(true, k, what):

@@ -6,7 +6,7 @@ import belfy_env as E
 import homes
 import people
 
-SEEDS = list(homes.VALID)[:10]
+SEEDS = range(homes.FIRST_TRAIN_SEED, homes.FIRST_TRAIN_SEED + 10)
 PLAIN = {s: homes.make_home(s, 10) for s in SEEDS}
 FULL = {s: people.add(PLAIN[s], 4) for s in SEEDS}
 
