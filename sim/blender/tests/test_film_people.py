@@ -8,7 +8,7 @@ import pytest
 
 import belfy_env as E
 import people
-from test_film_scene import BLENDER, ROOT
+from film_check import BLENDER, ROOT
 
 TRIPS = sorted((ROOT / "sim" / "runs" / "house1").glob("walk*_trips/L10/*.json"))
 TRIP = ROOT / "sim" / "runs" / "house1" / "walk2_trips" / "L10" / "L10_seed2000.json"

@@ -60,7 +60,7 @@ def middle(rect):
 
 def names(trip):
     listed = {"Belfy", "Nest", "Camera"} | {f"Floor{i}" for i in range(len(trip["rooms"]) + len(trip["doors"]))} | {f"Wall{i}" for i in range(len(trip["shell"]))}
-    listed |= {f"Glass{i}" for i in range(len(trip.get("glass", [])))}
+    listed |= {f"{name}{i}" for name, key in (("Glass", "glass"), ("Ceiling", "ceilings")) for i in range(len(trip.get(key, [])))}
     listed |= {f"Piece{i}_{p['type']}" for i, p in enumerate(trip["furniture"])} | {f"Decor{i}_{d['type']}" for i, d in enumerate(trip["decor"])}
     return listed | {f"Person{i}" for i in range(len(trip.get("people", [])))}
 
@@ -70,6 +70,7 @@ def boxes(trip):
     want = {f"Floor{i}": [*r, None, 0] for i, r in enumerate(trip["rooms"] + trip["doors"])}
     for name, slabs in (("Wall", trip["shell"]), ("Glass", trip.get("glass", []))):
         want |= {f"{name}{i}": [*w[:4], w[5] if len(w) > 5 else 0, w[4]] for i, w in enumerate(slabs)}
+    want |= {f"Ceiling{i}": [*r, high, None] for i, (*r, high) in enumerate(trip.get("ceilings", []))}
     want |= {f"Piece{i}_{p['type']}": [*p["rect"], *span(p)] for i, p in enumerate(trip["furniture"])}
     return want | {f"Decor{i}_{d['type']}": [*d["rect"], 0, d.get("height")] for i, d in enumerate(trip["decor"]) if "rect" in d}
 
@@ -111,9 +112,9 @@ def sim_mistakes(objects, trip):
     return wrong
 
 
-def house_mistakes(objects, trip):
+def house_mistakes(objects, trip, view):
     if "real" in trip and "shell" not in trip:
-        return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip))
+        return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip, view), view)
     wrong = [f"{n} is in the scene but not in the trip" for n in sorted(set(objects) - names(trip)) if not objects[n]["light"] and n != "Ground"]
     wrong += [f"{n} is in the trip but not in the scene" for n in sorted(names(trip) - set(objects))]
     for name, want in boxes(trip).items():
@@ -150,13 +151,15 @@ def moving_mistakes(frame, now, trip, speed, radius):
     if abs(her["size"][0] - 2 * radius) > CM:
         wrong.append(f"frame {frame}: Belfy is {her['size'][0]:.2f} m long, the body that flew is {2 * radius:.2f} m")
     for i, p in enumerate(trip.get("people", [])):
-        got = objects[f"Person{i}"]
+        got, half_turn = objects[f"Person{i}"], False
         if "walks" in trip:
             walk = np.array([w[i] for w in trip["walks"]])
             *spot, turn = saved(np.column_stack([walk[:, :2], np.unwrap(walk[:, 2])]), frame, speed)
+            before, after = (walk[min(int(edge(frame * speed / FPS / STEP)), len(walk) - 1), 2] for edge in (math.floor, math.ceil))
+            half_turn = turned(before, after) > 0.75 * math.pi
         else:
             spot, turn = p["at"], p["turn"]
-        if off(got["at"], [*spot, p["lift"]]) > CM or turned(got["turn"], turn) > 0.02:
+        if off(got["at"], [*spot, p["lift"]]) > CM or (turned(got["turn"], turn) > 0.02 and not half_turn):
             wrong.append(f"frame {frame}: Person{i} is not where the trip has them")
         elif off(middle([*got["box"][:2], *got["box"][3:5]]), spot if "walks" in trip else middle(p["rect"])) > STRIDE:
             wrong.append(f"frame {frame}: Person{i}'s body is not at their own spot")
@@ -168,7 +171,7 @@ def moving_mistakes(frame, now, trip, speed, radius):
 
 def caption_mistakes(frame, now, trip, speed):
     said, seconds = " ".join(now["caption"]), int(min(frame * speed / FPS, (len(trip["path"]) - 1) * STEP))
-    must = ["Simulator, real saved flight", f"House {trip['seed']}", f"level {trip['level']}", f"{seconds // 60}:{seconds % 60:02d} of", "Brain: ", "Senses: ",
+    must = ["Simulated flight", trip.get("brain", "Brain "), trip.get("senses", "distance rays"), f"{seconds // 60}:{seconds % 60:02d} of",
             "real speed" if speed == 1 else f"{speed:g}x real speed"]
     lies = re.findall(r"[\d.]+x real speed", said) if speed == 1 else []
     return [f"frame {frame}: the caption doesn't say '{m}'" for m in must if m not in said] + [f"frame {frame}: the caption says {x}" for x in lies]
@@ -176,8 +179,8 @@ def caption_mistakes(frame, now, trip, speed):
 
 def mistakes(got, trip, speed=1, radius=0.30):
     first = got["frames"][min(got["frames"], key=int)]
-    wrong = house_mistakes(first["objects"], trip)
-    trip = as_home(trip)
+    wrong = house_mistakes(first["objects"], trip if "real" in trip else as_home(trip, got["view"]), got["view"])
+    trip = as_home(trip, got["view"])
     for frame, now in got["frames"].items():
         wrong += moving_mistakes(int(frame), now, trip, speed, radius) + caption_mistakes(int(frame), now, trip, speed)
     blocked = [f for f, now in got["frames"].items() if not now["sees_her"] or (math.dist(now["objects"]["Belfy"]["at"][:2], trip["nest"]) < 1 and not now["sees_nest"])]

@@ -34,7 +34,7 @@ HANGS = {"tv": 0.39, "wall_cabinet": 1.37, "range_hood": 1.60, "hanging_lamp": 1
 PARTS = {
     "sofa": {"fabric"}, "tv": {"screen"}, "floor_lamp": {"Shade", "bulb", "metal_brushed"}, "house_plant": {"leaf", "soil", "ceramic_white"},
     "fish_tank": {"glass", "water", "gravel", "stone", "leaf", "fish"}, "kitchen_counter": {"stone_marble", "metal_brushed", "painted_white"},
-    "wall_cabinet": {"painted_white", "metal_brushed", "glass"}, "fridge": {"metal_brushed"}, "stove": {"metal_brushed", "black_glass"},
+    "wall_cabinet": {"painted_white", "metal_brushed", "glass"}, "fridge": {"metal_brushed"}, "stove": {"metal_brushed", "black_gloss"},
     "range_hood": {"metal_brushed", "bulb"}, "hanging_lamp": {"Shade", "bulb"}, "washing_machine": {"painted_white", "glass"},
     "coat_stand": {"wood_walnut", "fabric"}, "standing_mirror": {"mirror", "metal_brushed"}, "dining_table": {"wood_oak"},
 }
@@ -149,6 +149,12 @@ def test_household_piece_has_its_real_parts_and_stays_light(name):
     assert not missing, f"the {name} has no {sorted(missing)}: build those parts in make_furniture.py"
     triangles = sum(doc["accessors"][p["indices"]]["count"] // 3 for mesh in doc["meshes"] for p in mesh["primitives"])
     assert triangles < MAX_TRIANGLES and path.stat().st_size < MAX_BYTES, f"the {name} has {triangles} triangles and {path.stat().st_size} bytes: make its parts simpler"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_only_see_through_parts_are_called_glass(name):
+    solid = [m["name"] for m in glb_json(COMMITTED / f"{name}.glb")["materials"] if "glass" in m["name"] and m.get("alphaMode") != "BLEND"]
+    assert not solid, f"real_house.gd makes everything called glass see-through, and {solid} on the {name} is solid: rename it in make_furniture.py"
 
 
 def part_top(name, material):

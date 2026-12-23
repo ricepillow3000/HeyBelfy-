@@ -28,10 +28,14 @@ def test_the_look_moves_and_resizes_nothing(shots):
     assert {name for name in before if not np.allclose(before[name], after[name], atol=1e-4)} == set()
 
 
+def test_the_tank_lamp_hangs_under_the_real_lid_and_over_the_water(shots):
+    assert shots[1]["tank"] == {"above": "bulb", "below": "water"}
+
+
 def test_the_look_moves_nothing_in_a_real_saved_flight(tmp_path):
     whole = load(WALKERS[0])
     start = write(tmp_path, {**whole, "path": whole["path"][:20], "walks": whole["walks"][:20], "radius": SMALL, "brain": "test_brain", "senses": "test senses"})
-    plain, home = (scene(start, "--look", name, frames=[0, 50])["frames"] for name in ("plain", "home"))
+    plain, home = (scene(start, "--look", name, "--view", "inside", frames=[0, 50])["frames"] for name in ("plain", "home"))
     for frame, then in plain.items():
         now = home[frame]["objects"]
         for name, thing in then["objects"].items():

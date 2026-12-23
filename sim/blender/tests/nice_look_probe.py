@@ -107,6 +107,16 @@ def boxes(names):
     return {n: box_of(bpy.data.objects[n]) for n in names}
 
 
+def round_the_tank_lamp():
+    """What is right above and right below the lamp the look puts in the fish tank."""
+    bpy.context.view_layer.update()
+    lamp, found = next(o for o in bpy.context.scene.objects if o.name.endswith("fish_tank_light")), {}
+    for word, way in (("above", 1), ("below", -1)):
+        hit, _, _, face, obj, _ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), lamp.matrix_world.translation, (0, 0, way))
+        found[word] = look.called(obj.data.materials[obj.data.polygons[face].material_index]) if hit else None
+    return found
+
+
 def aim(target, far):
     if target == "home":
         mid, way = Vector((3.0, 2.2, 0.7)), Vector((-0.15, -0.8, 0.75))
@@ -139,7 +149,7 @@ def main():
     names = [o.name for o in scene.objects if o.type == "MESH"]
     before = boxes(names)
     look.dress(trip, belfy, sun)
-    (out / "boxes.json").write_text(json.dumps({"before": before, "after": boxes(names)}))
+    (out / "boxes.json").write_text(json.dumps({"before": before, "after": boxes(names), "tank": round_the_tank_lamp()}))
     scene.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
     prefs.compute_device_type = "OPTIX"

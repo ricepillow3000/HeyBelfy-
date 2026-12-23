@@ -107,16 +107,15 @@ def weather(mat, grain=0.35, scale=9.0, crease=0.6, rough=0.3):
 
 
 def plaster(mat):
-    """Warm painted walls. The cut top is plain cream, like the edge of a paper model."""
+    """Smooth warm white paint. The cut top is plain cream, like the edge of a paper model."""
     n, bsdf = Nodes(mat.node_tree), shader(mat)
     where, _, flat = patch_of(n)
     trowel = n.noise(where, 2.2, 7.0)
-    warm = n.mix(0.55, base(bsdf, "Base Color"), (0.62, 0.40, 0.25, 1))
-    warm = n.mix(0.5, warm, n.gray(n.steps(trowel, 0.25, 0.75)), "SOFT_LIGHT", NOISE)
-    warm = n.mix(0.8, warm, n.crease(0.5, 1.4, (0.16, 0.09, 0.06)), "MULTIPLY", AO)
-    n.put(n.mix(flat, warm, (0.50, 0.40, 0.30, 1)), bsdf.inputs["Base Color"])
+    paint = n.mix(0.08, base(bsdf, "Base Color"), n.gray(n.steps(trowel, 0.25, 0.75)), "SOFT_LIGHT", NOISE)
+    paint = n.mix(0.2, paint, n.crease(0.5, 1.4, (0.16, 0.09, 0.06)), "MULTIPLY", AO)
+    n.put(n.mix(flat, paint, (0.60, 0.56, 0.50, 1)), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
-    bumped(n, bsdf, trowel, 0.03, 0.5, NOISE)
+    bumped(n, bsdf, n.noise(where, 90.0, 3.0), 0.001, 0.4, NOISE)
 
 
 def grain(mat):
@@ -280,16 +279,13 @@ def dyed(mat):
     weather(mat, 0.1, 40.0, 0.6, 0.0)
 
 
-def dusk_pane(mat):
-    """A window at blue hour: peach near the ground, deep blue above, and a clear thin pane for the light."""
-    set_all(mat, Base_Color=(0.55, 0.72, 1.0, 1), Alpha=1.0, Roughness=0.03, Transmission_Weight=1.0, Thin_Wall=True, Emission_Strength=0.7)
-    n = Nodes(mat.node_tree)
-    up = n.steps(n.add("ShaderNodeSeparateXYZ", i0=n.add("ShaderNodeNewGeometry").outputs["Position"]).outputs[2], 0.3, 2.0)
-    n.put(n.mix(up, (0.62, 0.36, 0.28, 1), (0.10, 0.17, 0.36, 1)), shader(mat).inputs["Emission Color"])
+def pane(mat):
+    """Thin clear window glass: the real outside shows, and the daylight comes in."""
+    set_all(mat, Base_Color=(1.0, 1.0, 1.0, 1), Alpha=1.0, Roughness=0.0, Transmission_Weight=1.0, Thin_Wall=True)
     shadow_free(mat)
 
 
-STYLE = {"gothicbed_01": dyed, "armchair_01": dyed, "windowglass": dusk_pane, "wood_oak": grain, "wood_walnut": grain, "fabric": lambda m: cloth(m, "fabric"), "blue": lambda m: cloth(m, "fabric"), "blanket": lambda m: cloth(m, "blanket"),
+STYLE = {"gothicbed_01": dyed, "armchair_01": dyed, "windowglass": pane, "wood_oak": grain, "wood_walnut": grain, "fabric": lambda m: cloth(m, "fabric"), "blue": lambda m: cloth(m, "fabric"), "blanket": lambda m: cloth(m, "blanket"),
          "rug": lambda m: cloth(m, "rug", 0.03, 0.008), "curtain": lambda m: glow_through(m, (0.75, 0.52, 0.32)), "tile": tiles, "glass": glass,
          "water": lambda m: glass(m, (0.45, 0.85, 0.88), 0.15), "shade": lambda m: glow_through(m, (1.0, 0.80, 0.55), 0.12), "leaf": lambda m: glow_through(m, (0.13, 0.30, 0.07)),
          "bulb": bulb, "screen": screen, "mirror": lambda m: shiny(m, (0.88, 0.90, 0.90), 0.6, 1.0), "metal": metal, "metal_brushed": metal, "white": linen,
@@ -369,14 +365,14 @@ def light_piece(g, obj):
 
 
 def ground(g, wide, deep):
-    mat = paint("Ground", (0.055, 0.070, 0.030), 0.95)
+    mat = paint("Ground", (0.44, 0.45, 0.34), 0.95)
     n, bsdf = Nodes(mat.node_tree), shader(mat)
     where = n.add("ShaderNodeNewGeometry").outputs["Position"]
-    color = n.mix(n.steps(n.noise(where, 0.35, 5.0), 0.3, 0.7), (0.035, 0.050, 0.022, 1), (0.095, 0.105, 0.045, 1))
+    color = n.mix(n.steps(n.noise(where, 0.35, 5.0), 0.3, 0.7), (0.38, 0.40, 0.28, 1), (0.50, 0.50, 0.40, 1))
     blade = n.noise(where, 45.0, 6.0)
-    n.put(n.mix(0.8, color, n.gray(n.steps(blade, 0.3, 0.7)), "OVERLAY", NOISE), bsdf.inputs["Base Color"])
+    n.put(n.mix(0.3, color, n.gray(n.steps(blade, 0.3, 0.7)), "OVERLAY", NOISE), bsdf.inputs["Base Color"])
     bumped(n, bsdf, blade, 0.03, 1.0, NOISE)
-    g.box("Ground", -60, -60, -0.14, wide + 60, deep + 60, -0.1, mat)
+    g.box("Ground", -900, -900, -0.14, wide + 900, deep + 900, -0.1, mat)
 
 
 def rim_her(g, belfy):
@@ -397,29 +393,24 @@ def rim_her(g, belfy):
         follow.target, follow.use_offset = belfy, True
 
 
-def sky(scene, sun):
-    """Early evening: a low gold sun, so every leg and stool has a shadow to stand on, and a soft blue sky."""
-    n = Nodes(scene.world.node_tree)
-    up = n.steps(n.add("ShaderNodeSeparateXYZ", i0=n.add("ShaderNodeTexCoord").outputs["Generated"]).outputs[2], -0.05, 0.55)
-    dusk = n.add("ShaderNodeBackground", Color=n.mix(up, (0.85, 0.52, 0.36, 1), (0.22, 0.28, 0.45, 1)), Strength=0.7)
-    n.put(dusk.outputs[0], scene.world.node_tree.nodes["World Output"].inputs["Surface"])
-    sun["word"], sun.data.energy, sun.data.angle, sun.data.color = SHADOW, 4.0, math.radians(2.5), (1.0, 0.72, 0.45)
-    sun.rotation_euler = Vector((0.62, 0.42, -0.80)).to_track_quat("-Z", "Y").to_euler()
+def sky(scene, sun, sunny):
+    """A clear late afternoon: a real sky, with one low warm sun that comes in through the windows, so every leg and stool has a shadow to stand on."""
+    n, down = Nodes(scene.world.node_tree), Vector((0.62, 0.42, -0.50))
+    air = n.add("ShaderNodeTexSky", props={"sky_type": "MULTIPLE_SCATTERING", "sun_disc": False, "sun_elevation": math.asin(-down.normalized().z), "sun_rotation": math.atan2(-down.x, -down.y)})
+    n.put(n.add("ShaderNodeBackground", Color=air.outputs[0], Strength=0.12).outputs[0], scene.world.node_tree.nodes["World Output"].inputs["Surface"])
+    sun["word"], sun.data.energy, sun.data.angle, sun.data.color = SHADOW, sunny, math.radians(2.5), (1.0, 0.84, 0.66)
+    sun.rotation_euler = down.to_track_quat("-Z", "Y").to_euler()
 
 
-def tone(scene, bloom=0.9, exposure=0.5, haze=0.45, soft_past=None):
-    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays, and so is the blur behind soft_past, this many meters away."""
+def tone(scene, bloom=1.1, exposure=0.9, haze=0.45):
+    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays."""
     group = bpy.data.node_groups.new("BelfyLook", "CompositorNodeTree")
     group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     n = Nodes(group)
     scene.view_layers[0].use_pass_mist = True
     scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 4, 26, "LINEAR"
     drawn = n.add("CompositorNodeRLayers")
-    hazy = n.mix(n.math("MULTIPLY", drawn.outputs["Mist"], haze), drawn.outputs["Image"], (0.80, 0.58, 0.45, 1), word=FOG)
-    if soft_past:
-        scene.view_layers[0].use_pass_z = True
-        blurred = n.add("CompositorNodeBlur", Image=hazy, Size=(14, 14)).outputs["Image"]
-        hazy = n.mix(n.steps(drawn.outputs["Depth"], soft_past + 0.4, soft_past + 5), hazy, blurred)
+    hazy = n.mix(n.math("MULTIPLY", drawn.outputs["Mist"], haze), drawn.outputs["Image"], (0.82, 0.78, 0.74, 1), word=FOG)
     glare = n.add("CompositorNodeGlare", BLOOM, Type="Bloom", Quality="High", Threshold=2.0, Smoothness=0.2, Strength=bloom, Size=0.62, Image=hazy)
     n.put(glare.outputs["Image"], n.add("NodeGroupOutput").inputs[0])
     scene.compositing_node_group = group
@@ -443,7 +434,7 @@ class Floors:
         return self.made[kind]
 
 
-def dress(trip, belfy, sun, soft_past=None):
+def dress(trip, belfy, sun):
     scene, g, (wide, deep) = bpy.context.scene, Extras(), trip["room"]
     bpy.context.view_layer.update()
     things = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("Wall", "Glass", "Piece", "Decor"))]
@@ -451,20 +442,20 @@ def dress(trip, belfy, sun, soft_past=None):
         STYLE.get(called(mat), weather)(mat)
     for obj in things:
         light_piece(g, obj)
-    floors = Floors()
+    floors, (sunny, fill, exposure) = Floors(), (12.0, 6.0, 0.9) if trip.get("ceilings") else (4.0, 2.8, 0.5)
     room_of, here = trip.get("room_of", range(len(trip["rooms"]))), {}
     for room, (a, b, c, d) in zip(room_of, trip["rooms"], strict=True):
         here.setdefault(room, set()).update(p["type"] for p in trip["furniture"] if a <= (p["rect"][0] + p["rect"][2]) / 2 <= c and b <= (p["rect"][1] + p["rect"][3]) / 2 <= d)
     for i, (room, (a, b, c, d)) in enumerate(zip(room_of, trip["rooms"], strict=True)):
         scene.objects[f"Floor{i}"].data.materials[0] = floors.under(here[room], room)
-        glow = g.light(f"RoomGlow{i}", "AREA", ((a + c) / 2, (b + d) / 2, 2.45), 2.8 * (c - a) * (d - b), (1.0, 0.66, 0.38), min(c - a, d - b) * 0.6, ((a + c) / 2, (b + d) / 2, 0))
+        glow = g.light(f"RoomGlow{i}", "AREA", ((a + c) / 2, (b + d) / 2, 2.45), fill * (c - a) * (d - b), (1.0, 0.85, 0.70), min(c - a, d - b) * 0.6, ((a + c) / 2, (b + d) / 2, 0))
         glow.visible_camera = glow.visible_glossy = False
     for i in range(len(trip["rooms"]), len(trip["rooms"]) + len(trip.get("doors", []))):
         scene.objects[f"Floor{i}"].data.materials[0] = floors.under(set(), 0)
     ground(g, wide, deep)
-    sky(scene, sun)
+    sky(scene, sun, sunny)
     rim_her(g, belfy)
-    tone(scene, soft_past=soft_past)
+    tone(scene, exposure=exposure)
 
 
 def without(word):

@@ -1,5 +1,5 @@
 """Turns a real apartment's saved trip (sim/python/film_trip.py --plan) into the same words a homes.py trip uses, so film.py builds both one way. Plain Python, no Blender."""
-LOW_WALL, SHELL = 0.45, 0.35
+LOW_WALL, SHELL, STRIP, PANE = 0.45, 0.35, 0.06, 0.02
 
 
 def span(p):
@@ -30,23 +30,40 @@ def near_and_far(rect, floors):
     return near, far
 
 
-def as_home(trip):
+def outer_strip(wall, window):
+    """The map leaves a 5 cm strip of wall outside some windows, as wide as the window. It is part of the window's own hole, or no light would come in."""
+    return any(wall[i] == window[i] and wall[i + 2] == window[i + 2] and wall[j + 2] - wall[j] < STRIP and (wall[j] == window[j + 2] or wall[j + 2] == window[j]) for i, j in ((0, 1), (1, 0)))
+
+
+def pane(rect):
+    """A thin sheet of glass in the middle of a window's hole."""
+    x0, y0, x1, y1 = rect
+    x, y, half = (x0 + x1) / 2, (y0 + y1) / 2, PANE / 2
+    return [x0, y - half, x1, y + half] if x1 - x0 > y1 - y0 else [x - half, y0, x + half, y1]
+
+
+def as_home(trip, view="above"):
+    """From above, the walls on the camera's side are cut low. Inside, every wall is whole and every room but a balcony has a ceiling."""
     if "real" not in trip:
-        return trip
+        tall = max(high for *_, high in trip["shell"])
+        return trip if view == "above" else {**trip, "shell": [[*rect, tall] for *rect, _ in trip["shell"]], "ceilings": [[*r, tall] for r in trip["rooms"] + trip["doors"]]}
     house = trip["real"]
     rooms = [r for room in house["rooms"] for r in room["rects"]]
     doors = [(r, d["height"]) for d in house["doors"] for r in d["rects"]]
     floors, tall = rooms + [r for r, _ in doors], house["ceiling"]
-    openings = [(r, 0, high, False) for r, high in doors] + [(r, w["sill"], w["top"], True) for w in house["windows"] for r in w["rects"]]
+    strips = [(wall[:4], w["sill"], w["top"], False) for wall in house["walls"] for w in house["windows"] if any(outer_strip(wall, r) for r in w["rects"])]
+    openings = [(r, 0, high, False) for r, high in doors] + [(r, w["sill"], w["top"], True) for w in house["windows"] for r in w["rects"]] + strips
+    ceilings = [] if view == "above" else [[*r, tall] for r in [r for room in house["rooms"] if room["type"] != "BALCONY" for r in room["rects"]] + [r for r, _ in doors]]
+    cut = near_and_far if view == "above" else lambda rect, _: ([], [rect])
     shell, glass = [], []
-    for *rect, high in house["walls"]:
-        near, far = near_and_far(rect, floors)
+    for *rect, high in (w for w in house["walls"] if w[:4] not in [s[0] for s in strips]):
+        near, far = cut(rect, floors)
         shell += [[*r, min(high, LOW_WALL), 0] for r in near] + [[*r, high, 0] for r in far]
-    for rect, low, high, pane in openings:
-        near, far = near_and_far(rect, floors)
+    for rect, low, high, clear in openings:
+        near, far = cut(rect, floors)
         shell += [[*r, min(low, LOW_WALL), 0] for r in near if low] + [[*r, low, 0] for r in far if low] + [[*r, tall, high] for r in far]
-        glass += [[*r, high, low] for r in far if pane]
+        glass += [[*pane(r), high, low] for r in far if clear]
     people = house["people"]
     boxes = trip["boxes"][len(trip["boxes"]) - len(people):]
-    return {**trip, "rooms": rooms, "room_of": [i for i, room in enumerate(house["rooms"]) for _ in room["rects"]], "doors": [r for r, _ in doors], "shell": shell, "glass": glass, "furniture": house["furniture"], "decor": house["decor"],
+    return {**trip, "rooms": rooms, "room_of": [i for i, room in enumerate(house["rooms"]) for _ in room["rects"]], "doors": [r for r, _ in doors], "shell": shell, "glass": glass, "ceilings": ceilings, "furniture": house["furniture"], "decor": house["decor"],
             "people": [{**p, "lift": 0, "rect": box} for p, box in zip(people, boxes, strict=True)]}

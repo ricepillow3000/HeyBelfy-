@@ -56,7 +56,7 @@ Sizes (width x depth x height, meters) and where they come from:
 
 These 22 have rounded parts on every edge. Sizes come from John's household list (Dec 23). "Same as" means a helper opened that page on Dec 23 and the size matches. "Close to" means the real thing differs, and by how much.
 
-Material names, for the film tool: `glass`, `water`, `bulb`, `screen` (a TV that is off), `mirror`, `leaf`, `leaf_young`, `gravel`, `stone`, `pebble`, `soil`, `fish`, `fish_gold`, `tank_back`, `black_glass`, `black_plastic`, `steel_side`, next to the older `Shade`, `metal_brushed`, `fabric`, `wood_oak`, `wood_walnut`, `ceramic_white`, `painted_white` and `stone_marble`.
+Material names, for the film tool: `glass`, `water`, `bulb`, `screen` (a TV that is off), `mirror`, `leaf`, `leaf_young`, `gravel`, `stone`, `pebble`, `soil`, `fish`, `fish_gold`, `tank_back`, `black_gloss`, `black_plastic`, `steel_side`, next to the older `Shade`, `metal_brushed`, `fabric`, `wood_oak`, `wood_walnut`, `ceramic_white`, `painted_white` and `stone_marble`.
 
 Four of them hang or stand on something. Their model starts at its own underside, so lift it by the height in its row.
 

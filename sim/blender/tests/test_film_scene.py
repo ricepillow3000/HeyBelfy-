@@ -2,16 +2,16 @@ import copy
 import itertools
 import json
 import math
-import subprocess
 
 import pytest
-from film_check import FPS, ROOT, STEP, frames_of, mistakes, run, saved, scene
+from film_check import FPS, HIGH, ROOT, STEP, frames_of, mistakes, run, saved, scene
+from plan_house import as_home
 
 RUNS = ROOT / "sim" / "runs" / "house1"
 WALKERS = RUNS / "walk2_pictures" / "L10_seed2000_replay.json", RUNS / "walk2_valid_L10.txt"
 SEATED = RUNS / "people_pictures" / "L10_seed2000_replay.json", RUNS / "people_valid_L10.txt"
+REAL_HOME = ROOT / "sim" / "runs" / "film" / "real_homes" / "site85_10aa8e7b.json"
 SMALL, TRUE = 0.30, 0.3487
-PARTS = "origin/john/real-parts:sim/godot/models/belfy_parts.glb"
 SERVO = {"front_left": (1, 0, 0), "front_right": (-1, 1, 0), "back_left": (1, 0, 0.25), "back_right": (-1, 1, 0.25)}
 
 
@@ -37,14 +37,6 @@ def write(folder, trip):
     out = folder / "trip.json"
     out.write_text(json.dumps(trip), encoding="utf-8")
     return out
-
-
-@pytest.fixture
-def parts(tmp_path):
-    git = subprocess.run(["git", "show", PARTS], check=False, cwd=ROOT, capture_output=True)
-    assert git.returncode == 0, "run git fetch origin john/real-parts"
-    (tmp_path / "belfy_parts.glb").write_bytes(git.stdout)
-    return tmp_path / "belfy_parts.glb"
 
 
 def test_a_walker_trip_has_everything_where_it_was_saved(walk_film):
@@ -132,8 +124,8 @@ def test_a_speed_up_is_written_on_the_picture_and_still_shows_the_saved_steps(tm
 
 
 @pytest.mark.parametrize(("body", "flew"), [("parts", SMALL), ("seal", TRUE)])
-def test_a_body_that_is_not_the_size_that_flew_is_refused(tmp_path, parts, body, flew):
-    done = run(write(tmp_path, handmade(flew, power=[[0.6, 0.6]] * 60)), "--body", body, "--parts", parts, "--check", "0")
+def test_a_body_that_is_not_the_size_that_flew_is_refused(tmp_path, body, flew):
+    done = run(write(tmp_path, handmade(flew, power=[[0.6, 0.6]] * 60)), "--body", body, "--check", "0")
     assert done.returncode != 0
     assert f"this trip flew a body {200 * flew:.1f} cm across" in done.stderr + done.stdout
 
@@ -145,10 +137,10 @@ def test_a_trip_that_never_says_how_big_she_was_is_refused(tmp_path):
     assert done.returncode != 0 and "doesn't say how big she was" in done.stderr + done.stdout
 
 
-def test_the_real_parts_flap_with_the_saved_power(tmp_path, parts):
+def test_the_real_parts_flap_with_the_saved_power(tmp_path):
     power = [[0.6 * min(k / 10, 1), -0.3] for k in range(60)]
     trip = handmade(TRUE, power=power)
-    got = scene(write(tmp_path, trip), "--body", "parts", "--parts", parts)
+    got = scene(write(tmp_path, trip), "--body", "parts")
     assert mistakes(got, trip, radius=TRUE) == []
     for frame in frames_of(trip):
         for corner, (way, side, late) in SERVO.items():
@@ -158,8 +150,8 @@ def test_the_real_parts_flap_with_the_saved_power(tmp_path, parts):
             assert got["frames"][str(frame)]["flaps"][f"flap_{corner}"] == pytest.approx(want, abs=0.01)
 
 
-def test_the_real_parts_need_the_saved_flap_power(tmp_path, parts):
-    done = run(write(tmp_path, handmade(TRUE)), "--body", "parts", "--parts", parts, "--check", "0")
+def test_the_real_parts_need_the_saved_flap_power(tmp_path):
+    done = run(write(tmp_path, handmade(TRUE)), "--body", "parts", "--check", "0")
     assert done.returncode != 0 and "no saved flap power" in done.stderr + done.stdout
 
 
@@ -176,3 +168,22 @@ def test_the_camera_glides_and_the_caption_says_how_the_trip_ended():
     assert max(math.dist(a, b) for a, b in itertools.pairwise(eyes)) <= 0.3 / FPS + 0.001
     assert "She did not reach her nest" not in " ".join(got["frames"][str(last - 1)]["caption"])
     assert "She did not reach her nest" in " ".join(got["frames"][str(last)]["caption"])
+
+
+def test_from_inside_she_is_filmed_at_her_own_height_in_still_shots_with_whole_walls_and_a_ceiling():
+    trip = load(REAL_HOME)
+    got = scene(REAL_HOME, "--view", "inside", frames=range(0, len(trip["path"]) * 3, 15))
+    assert mistakes(got, trip) == []
+    eyes = [tuple(round(v, 3) for v in now["camera"]) for now in got["frames"].values()]
+    assert {z for *_, z in eyes} == {HIGH}
+    assert all(any(x0 < x < x1 and y0 < y < y1 for part in trip["real"]["rooms"] + trip["real"]["doors"] for x0, y0, x1, y1 in part["rects"]) for x, y, _ in eyes)
+    assert all(3 <= len(list(shot)) * 0.5 <= 6 for _, shot in itertools.groupby(eyes))
+
+
+def test_every_window_of_a_real_home_lets_the_day_in():
+    house = as_home(load(REAL_HOME), "inside")
+    for x0, y0, x1, y1, *_ in house["glass"]:
+        x, y, wide = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 > y1 - y0
+        for far in (-0.4, -0.2, 0.2, 0.4):
+            at = (x, y + far) if wide else (x + far, y)
+            assert not [w for w in house["shell"] if w[0] < at[0] < w[2] and w[1] < at[1] < w[3] and w[4] > HIGH > (w[5] if len(w) > 5 else 0)]

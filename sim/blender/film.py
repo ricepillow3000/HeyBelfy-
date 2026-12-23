@@ -1,10 +1,11 @@
 """Films one real saved flight. Everything in the picture comes from the trip file that Godot replays too (sim/python/export_replay.py).
 
-Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--body seal|parts] [--parts FILE.glb]
+Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
+--view inside, the usual one for --look home, films from her own height inside the rooms. --view above looks down over walls cut low.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
@@ -14,11 +15,12 @@ import math
 import pathlib
 import re
 import sys
+from itertools import pairwise
 
 import bpy
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from plan_house import as_home, span
@@ -36,7 +38,10 @@ SAME_AS = {"kitchen": "kitchen_counter", "sink": "vanity"}
 FACING = {"N": 0.0, "E": -math.pi / 2, "S": math.pi, "W": math.pi / 2}
 INWARD = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}
 CAM_SMOOTH = 3.0
-VIEWS = {"above": (0.6, 6.8, 45, 32, (-12, 12, -8, 8, -4, 4, 0)), "near": (1.05, 2.6, 13, 28, (-50, 50, -35, 35, -20, 20, -8, 8, 0))}
+AIM_Z, CAM_AWAY, CAM_TILT = 0.6, 6.8, math.radians(45)
+CAM_TURNS = [math.radians(a) for a in (-12, 12, -8, 8, -4, 4, 0)]
+SHOT, LOOKS, GRID, BEST_FAR, NEAREST, FARTHEST, ELBOW, CLOSE, DEEP = 4.5, 5, 0.3, 2.4, 1.3, 4.5, 0.4, 1.2, 6.0
+CAPTION_FAR = 0.2
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
 
@@ -52,7 +57,7 @@ def args():
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--look", choices=("plain", "home"), default="plain")
-    ap.add_argument("--view", choices=VIEWS, default="above")
+    ap.add_argument("--view", choices=("inside", "above"))
     ap.add_argument("--without")
     ap.add_argument("--save")
     ap.add_argument("--percent", type=int, default=100)
@@ -60,6 +65,7 @@ def args():
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if not (a.out or a.check or a.save):
         ap.error("say where the pictures go with --out")
+    a.view = a.view or ("inside" if a.look == "home" else "above")
     return a
 
 
@@ -287,7 +293,7 @@ def clear_glass():
 
 
 def build_house(trip):
-    wood, paint = tiled("laminate_floor_02", (0.60, 0.38, 0.22), 0.7, 2.0, 0.4), tiled("beige_wall_001", (0.86, 0.77, 0.66), 0.1, 2.0, 0.9)
+    wood, paint = tiled("laminate_floor_02", (0.60, 0.38, 0.22), 0.7, 2.0, 0.4), tiled("beige_wall_001", (0.80, 0.77, 0.72), 0.05, 3.0, 0.9)
     stock = {}
     for i, rect in enumerate(trip["rooms"] + trip["doors"]):
         slab(f"Floor{i}", rect, -0.1, 0, wood)
@@ -295,6 +301,9 @@ def build_house(trip):
         for i, (x0, y0, x1, y1, high, *low) in enumerate(slabs):
             made = slab(f"{name}{i}", (x0, y0, x1, y1), *(low or [0]), high, mat)
             made.visible_shadow = name == "Wall"
+    white = material("CeilingPaint", (0.82, 0.81, 0.79), 0.9)
+    for i, (*rect, high) in enumerate(trip.get("ceilings", [])):
+        slab(f"Ceiling{i}", rect, high, high + 0.1, white)
     for i, p in enumerate(trip["furniture"]):
         low, high = span(p)
         made = put(f"Piece{i}_{p['type']}", p, (*middle(p["rect"]), low), FACING[p["wall"]] + p.get("yaw", 0), stock, [*across(p["rect"]), high - low])
@@ -326,11 +335,11 @@ def lamp(i, shade, below=False):
     light.data.energy, light.data.color, light.data.shadow_soft_size = 14, (1.0, 0.62, 0.32), 0.06
 
 
-def animate(obj, what, frames, values):
-    """Keys every saved step and blends straight between them."""
+def animate(obj, what, frames, values, blend="LINEAR"):
+    """Keys every saved step and blends straight between them, or holds each one until the next with CONSTANT."""
     if not obj.animation_data:
         obj.animation_data_create().action = bpy.data.actions.new(obj.name)
-    straight = bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
+    straight = bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items[blend].value
     for i, column in enumerate(np.asarray(values, float).T):
         curve = obj.animation_data.action.fcurve_ensure_for_datablock(obj, what, index=i)
         curve.keyframe_points.add(len(frames))
@@ -388,13 +397,15 @@ def add_belfy(trip, body, parts, frames):
 
 
 def flap(flaps, trip, seconds):
-    """Turns each flap about its motor shaft like sim/godot/belfy_parts.gd, with the trip's saved power."""
+    """Turns each flap about its motor shaft like sim/godot/belfy_parts.gd, with the trip's saved power, on every film frame."""
     steps = range(len(trip["path"]))
     for name, (obj, rest) in flaps.items():
         way, side, late = FLAPS[name]
         beat = (FLAP_HZ * seconds - late) % 1
-        stroke = 1 - 2 * beat / POWER_SHARE if beat < POWER_SHARE else -1 + 2 * (beat - POWER_SHARE) / (1 - POWER_SHARE)
-        obj.matrix_basis = rest @ Matrix.Rotation(-way * np.interp(seconds / STEP, steps, [p[side] for p in trip["power"]]) * SWING * stroke, 4, "Z")
+        stroke = np.where(beat < POWER_SHARE, 1 - 2 * beat / POWER_SHARE, -1 + 2 * (beat - POWER_SHARE) / (1 - POWER_SHARE))
+        turns = -way * np.interp(seconds / STEP, steps, [p[side] for p in trip["power"]]) * SWING * stroke
+        obj.rotation_mode = "QUATERNION"
+        animate(obj, "rotation_quaternion", range(len(seconds)), [rest.to_quaternion() @ Quaternion((0, 0, 1), turn) for turn in turns])
 
 
 def first_seen(origin, target):
@@ -419,59 +430,119 @@ def sees(eye, belfy, trip):
     return first_seen(eye, her) == "Belfy", first_seen(eye, Vector((*trip["nest"], 0.045))) in ("Nest", None)
 
 
-def add_camera(trip, belfy, frames, view):
-    """On the side whose walls the trip keeps low, from the angle that sees her most: above every wall, or near her at her own height with the far things soft."""
-    aim, far, tilt, lens, turns = VIEWS[view]
-    tilt = math.radians(tilt)
+def camera(lens):
+    cam = bpy.context.scene.camera = add("Camera", bpy.data.cameras.new("Camera"))
+    cam.data.lens, cam.data.clip_start = lens, 0.05
+    return cam
+
+
+def above(trip, belfy, frames):
+    """Above every wall, so it is never inside one, on the side whose walls the trip keeps low, from the angle that sees her most."""
     path = smoothed([p[:2] for p in trip["path"]], CAM_SMOOTH)
-    away = [Vector((math.sin(t) * math.cos(tilt), -math.cos(t) * math.cos(tilt), math.sin(tilt))) * far for t in map(math.radians, turns)]
+    away = [Vector((math.sin(t) * math.cos(CAM_TILT), -math.cos(t) * math.cos(CAM_TILT), math.sin(CAM_TILT))) * CAM_AWAY for t in CAM_TURNS]
     seen = np.zeros(len(away))
     looks = range(0, len(path), max(1, len(path) // 100))
     for k in looks:
         set_frame(round(frames[k]))
         near = math.dist(trip["path"][k][:2], trip["nest"]) < 1
         for i, off in enumerate(away):
-            her, nest = sees(Vector((*path[k], aim)) + off, belfy, trip)
+            her, nest = sees(Vector((*path[k], AIM_Z)) + off, belfy, trip)
             seen[i] += her and (nest or not near)
     best = away[int(np.argmax(seen))]
     print(f"the camera sees her in {seen.max():.0f} of {len(looks)} looks along the trip")
-    cam = add("Camera", bpy.data.cameras.new("Camera"))
-    cam.data.lens, cam.rotation_euler = lens, (-best).to_track_quat("-Z", "Y").to_euler()
-    animate(cam, "location", frames, np.column_stack([path, np.full(len(path), aim)]) + np.array(best))
-    bpy.context.scene.camera = cam
+    cam = camera(32)
+    cam.rotation_euler = (-best).to_track_quat("-Z", "Y").to_euler()
+    animate(cam, "location", frames, np.column_stack([path, np.full(len(path), AIM_Z)]) + np.array(best))
+    return cam
+
+
+def openness(eye, ahead):
+    """How far the picture reaches, from 0 to 1, with a window counting as far. Below 0 when the camera would touch something, or when close things fill an eighth of the picture."""
+    def reaches(way):
+        hit, where, _, _, obj, _ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), eye, way, distance=DEEP)
+        return (where - eye).length if hit and not obj.name.startswith("Glass") else DEEP
+    around = min(reaches(Matrix.Rotation(math.radians(a), 3, "Z") @ ahead) for a in range(0, 360, 30))
+    fan = np.array([reaches((Matrix.Rotation(math.radians(a), 3, "Z") @ ahead + Vector((0, 0, up))).normalized()) for a in range(-35, 36, 10) for up in (-0.3, 0, 0.3)])
+    return fan.mean() / DEEP - (around < ELBOW) - ((fan < CLOSE).mean() > 0.12)
+
+
+def inside(trip, belfy, frames):
+    """A camera at her height that stands still in a room for each shot. Every shot takes the free spot that sees her the whole time, near her, with her face toward it, and that looks different from the shot before."""
+    path, last_way = np.array(trip["path"], float), None
+    spots = np.array([(x, y) for x0, y0, x1, y1 in trip["rooms"] + trip["doors"] for x in np.arange(x0 + ELBOW, x1 - ELBOW, GRID) for y in np.arange(y0 + ELBOW, y1 - ELBOW, GRID)])
+    for x0, y0, x1, y1 in (p["rect"] for p in trip["furniture"] if span(p)[0] < HIGH < span(p)[1]):
+        spots = spots[(spots[:, 0] < x0) | (spots[:, 0] > x1) | (spots[:, 1] < y0) | (spots[:, 1] > y1)]
+    cuts = np.linspace(0, len(path) - 1, max(1, round(frames[-1] / FPS / SHOT)) + 1).round().astype(int)
+    cam, eyes, turns, saw = camera(24), [], [], 0
+    for first, last in pairwise(cuts):
+        looks = np.linspace(first, last, LOOKS).round().astype(int)
+        x, y, facing = path[looks].T
+        away = (x + 1j * y)[None] - (spots @ [1, 1j])[:, None]
+        far, aim = np.abs(away), away.mean(axis=1)
+        framed = (np.abs(np.angle(away / aim[:, None])) < math.radians(28)) & (far > NEAREST) & (far < FARTHEST)
+        nice = 0.4 * np.cos(np.angle(-away) - facing).mean(axis=1) - 0.3 * np.abs(far.mean(axis=1) - BEST_FAR)
+        if eyes:
+            nice -= (np.hypot(*(spots - eyes[-1][:2]).T) < 1.2) & (np.abs(np.angle(aim / last_way)) < math.radians(30))
+        seen = np.zeros(framed.shape)
+        tried = np.argsort(-10 * framed.mean(axis=1) - nice)[:200]
+        for n, k in enumerate(looks):
+            set_frame(round(frames[k]))
+            near = math.dist(path[k, :2], trip["nest"]) < 1
+            for i in tried[framed[tried, n]]:
+                eye = Vector((*spots[i], HIGH))
+                if not near or sees(eye, belfy, trip)[1]:
+                    side = Vector((away[i, n].imag, -away[i, n].real, 0)).normalized() * 0.22
+                    seen[i, n] = np.mean([first_seen(eye, belfy.matrix_world.translation + off) == "Belfy" for off in (side, -side, Vector((0, 0, 0.15)), Vector((0, 0, -0.15)))])
+        ahead = [Vector((a.real, a.imag, 0)).normalized() for a in aim]
+        i = max(tried, key=lambda i: 10 * seen[i].mean() + nice[i] + 2 * openness(Vector((*spots[i], HIGH)), ahead[i]))
+        saw, last_way = saw + seen[i].sum(), aim[i]
+        eyes.append([*spots[i], HIGH])
+        turns.append((ahead[i] - Vector((0, 0, 0.09))).to_track_quat("-Z", "Y").to_euler())
+    print(f"the camera sees her in {saw:.0f} of {LOOKS * len(eyes)} looks along the trip")
+    starts = frames[cuts[:-1]].round() - 0.5
+    animate(cam, "location", starts, eyes, "CONSTANT")
+    animate(cam, "rotation_euler", starts, turns, "CONSTANT")
     return cam
 
 
 def add_caption(cam, trip, who, speed):
-    white, dark = material("CaptionWhite", (1, 1, 1), glow=3), material("CaptionPlate", (0.02, 0.02, 0.025))
-    dark.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.75
+    """One small line. Every second of the trip has its own words, keyed to show only then, so a saved home tells the true time too."""
+    white, dark = material("CaptionWhite", (1, 1, 1), glow=1.5), material("CaptionPlate", (0.02, 0.02, 0.025))
+    dark.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.6
+    half = CAPTION_FAR * cam.data.sensor_width / 2 / cam.data.lens
+    low = -half * 9 / 16
     plate = add("CaptionPlate", bpy.data.meshes.new("CaptionPlate"), cam)
-    plate.data.from_pydata([(x, y, -1.001) for x, y in ((-0.55, -0.32), (0.0, -0.32), (0.0, -0.18), (-0.55, -0.18))], [], [(0, 1, 2, 3)])
+    plate.data.from_pydata([(x, y, -1.001 * CAPTION_FAR) for x, y in ((-1.1 * half, 1.1 * low), (1.1 * half, 1.1 * low), (1.1 * half, low + 0.045 * half), (-1.1 * half, low + 0.045 * half))], [], [(0, 1, 2, 3)])
     plate.data.materials.append(dark)
     font = bpy.data.fonts.load(bpy.utils.system_resource("DATAFILES", path="fonts") + "/Inter.woff2")
-    lines = []
-    for i, (size, down) in enumerate(((0.027, 0), (0.018, 0.028), (0.018, 0.051), (0.018, 0.074))):
-        line = add(f"Caption{i}", bpy.data.curves.new(f"Caption{i}", "FONT"), cam)
-        line.location, line.data.size, line.data.font, line.data.resolution_u = (-0.54, -0.21 - down, -1), size, font, 3
+
+    def write(name, words, side):
+        line = add(name, bpy.data.curves.new(name, "FONT"), cam)
+        line.location, line.data.align_x = ((0.97 if side == "RIGHT" else -0.97) * half, low + 0.016 * half, -CAPTION_FAR), side
+        line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, 0.021 * half, font, 3
         line.data.materials.append(white)
-        lines.append(line)
-    for obj in (plate, *lines):
-        obj.visible_diffuse = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = obj.visible_shadow = False
+        return line
     brain, senses = who
-    lines[0].data.body = "Simulator, real saved flight"
-    lines[2].data.body, lines[3].data.body = f"Brain: {brain}", f"Senses: {senses}"
-    return lines[1].data
+    lines = [plate, write("Caption", f"Simulated flight.  Brain {brain}, {senses}", "LEFT")]
+    said = [told(trip, frame * speed / FPS, speed) for frame in range(math.ceil((len(trip["path"]) - 1) * STEP * FPS / speed) + 1)]
+    starts = [0, *(k for k in range(1, len(said)) if said[k] != said[k - 1])]
+    for start, end in zip(starts, [*starts[1:], 1e6], strict=True):
+        lines.append(write(f"Clock{start}", said[start], "RIGHT"))
+        for hide in ("hide_render", "hide_viewport"):
+            animate(lines[-1], hide, (start - 1, start, end), [[1], [0], [1]], "CONSTANT")
+    for obj in lines:
+        obj.visible_diffuse = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = obj.visible_shadow = False
 
 
 def clock(seconds):
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
-def say(words, trip, seconds, speed):
+def told(trip, seconds, speed):
     whole = (len(trip["path"]) - 1) * STEP
     pace = "real speed" if speed == 1 else f"{speed:g}x real speed"
-    ending = ("She made it to her nest" if trip["landed"] else "She did not reach her nest") if seconds >= whole - 1e-6 else "Near walls cut low to see in"
-    words.body = f"House {trip['seed']}, level {trip['level']}.  {clock(min(seconds, whole) + 1e-6)} of {clock(whole + 1e-6)}, {pace}.  {ending}."
+    ending = ("  She made it to her nest" if trip["landed"] else "  She did not reach her nest") if seconds >= whole - 1e-6 else ""
+    return f"{clock(min(seconds, whole) + 1e-6)} of {clock(whole + 1e-6)}, {pace}.{ending}"
 
 
 def add_light(trip):
@@ -546,9 +617,10 @@ def look(belfy, flaps, trip):
         objects[root.name] = {"at": list(root.matrix_world.translation), "turn": root.matrix_world.to_euler().z, "box": [*map(float, low), *map(float, high)], "light": root.type == "LIGHT"}
     eye = scene.camera.matrix_world.translation.copy()
     her, nest = sees(eye, belfy, trip)
+    x, y, _ = world_to_camera_view(scene, scene.camera, belfy.matrix_world.translation)
     low, high = reach([o for o in belfy.children_recursive if o.name == "Body"], objects["Belfy"]["turn"])
     objects["Belfy"]["size"] = [float(v) for v in high - low]
-    return {"objects": objects, "camera": list(eye), "sees_her": her, "sees_nest": nest, "caption": [o.data.body for o in scene.objects if o.type == "FONT"],
+    return {"objects": objects, "camera": list(eye), "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": [o.data.body for o in scene.objects if o.type == "FONT" and not o.hide_render],
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 
@@ -557,7 +629,7 @@ def main():
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
     who = flown_by(trip, a.results)
-    trip = as_home(trip)
+    trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
     frames = np.arange(len(trip["path"])) * STEP * FPS / a.speed
@@ -565,28 +637,24 @@ def main():
     for i, p in enumerate(trip.get("people", [])):
         add_person(i, p, np.array([now[i] for now in trip["walks"]], float) if "walks" in trip else None, frames)
     belfy, flaps = add_belfy(trip, a.body, a.parts, frames)
-    words = add_caption(add_camera(trip, belfy, frames, a.view), trip, who, a.speed)
+    flap(flaps, trip, np.arange(math.ceil(frames[-1]) + HOLD * FPS + 1) * a.speed / FPS)
+    add_caption({"inside": inside, "above": above}[a.view](trip, belfy, frames), trip, who, a.speed)
     add_light(trip)
     set_render(a.samples)
     bpy.context.scene.render.resolution_percentage = a.percent
     if a.look == "home":
         import nice_look
-        nice_look.dress(trip, belfy, bpy.data.objects["Sun"], soft_past=VIEWS["near"][1] if a.view == "near" else None)
+        nice_look.dress(trip, belfy, bpy.data.objects["Sun"])
         if a.without:
             nice_look.without(a.without)
 
-    def live(scene, _=None):
-        say(words, trip, scene.frame_current * a.speed / FPS, a.speed)
-        flap(flaps, trip, scene.frame_current * a.speed / FPS)
-
-    bpy.app.handlers.frame_change_pre.append(live)
     if a.check:
         shown = {}
         for frame in a.check.split(","):
             set_frame(int(frame))
             shown[frame] = look(belfy, flaps, trip)
         drawn_on = sorted({d.type for d in bpy.context.preferences.addons["cycles"].preferences.devices if d.use})
-        return print("SCENE " + json.dumps({"frames": shown, "draws_on": drawn_on}))
+        return print("SCENE " + json.dumps({"frames": shown, "view": a.view, "draws_on": drawn_on}))
     scene = bpy.context.scene
     asked = [(int(first), int(last or first)) for first, _, last in (part.partition("-") for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","))]
     hide_unseen(scene.camera, sorted({f for first, last in asked for f in (*range(first, last, FPS // 3), last)}))

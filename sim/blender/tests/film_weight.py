@@ -1,4 +1,4 @@
-"""Weighs a home that film.py saved: file size, triangles, picture memory, and the time and memory of each frame.
+"""Weighs a home that film.py saved: file size, triangles, picture memory, and the time, memory and words of each frame.
 
 Run: blender -b HOME.blend --python-exit-code 1 -P sim/blender/tests/film_weight.py -- OUT_DIR FRAME[,FRAME...] [CYCLES|BLENDER_EEVEE]
 It draws every frame once to warm up the graphics card, then times it.
@@ -20,7 +20,7 @@ def tris(mesh):
 
 def main():
     out, frames, *engine = sys.argv[sys.argv.index("--") + 1:]
-    scene, peak, seconds = bpy.context.scene, [0.0], {}
+    scene, peak, seconds, words = bpy.context.scene, [0.0], {}, {}
     if engine:
         scene.render.engine = engine[0]
     else:
@@ -49,9 +49,10 @@ def main():
             scene.render.filepath, began = str(pathlib.Path(out).resolve() / f"{name}.png"), time.perf_counter()
             bpy.ops.render.render(write_still=True)
             seconds[frame] = round(time.perf_counter() - began, 2)
+        words[frame] = " ".join(o.data.body for o in scene.objects if o.type == "FONT" and not o.hide_render)
     images = [i for i in bpy.data.images if i.size[0] and i.users and i.type == "IMAGE"]
     print("WEIGHT " + json.dumps({"engine": scene.render.engine, "blend_mb": round(os.path.getsize(bpy.data.filepath) / 1e6, 2), "triangles_drawn": drawn, "triangles_kept": sum(kept.values()),
-                                  "pictures": len(images), "picture_mb": round(sum(i.size[0] * i.size[1] * 4 for i in images) / 1e6, 1), "render_peak_mb": peak[0], "seconds": seconds}))
+                                  "pictures": len(images), "picture_mb": round(sum(i.size[0] * i.size[1] * 4 for i in images) / 1e6, 1), "render_peak_mb": peak[0], "seconds": seconds, "words": words}))
 
 
 main()
