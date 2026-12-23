@@ -17,6 +17,7 @@ import sys
 
 import bpy
 import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -29,6 +30,7 @@ FILM_PEOPLE = pathlib.Path(__file__).resolve().with_name("film_people.py")
 FPS, STEP, HOLD = 30, 0.1, 2
 HIGH, POSTER, OFF_WALL = 1.25, 1.2, 0.006
 RADII, SAME = {"seal": 0.30, "parts": 0.3487}, 0.01
+MOST_TRIANGLES, FEW_TRIANGLES, PICTURE, NEARBY = 5000, 2000, 512, 0.25
 GLOWS = (("lamp", "Shade"), ("floor_lamp", "Shade"), ("hanging_lamp", "Shade"), ("monitor", "Screen"))
 SAME_AS = {"kitchen": "kitchen_counter", "sink": "vanity"}
 FACING = {"N": 0.0, "E": -math.pi / 2, "S": math.pi, "W": math.pi / 2}
@@ -122,6 +124,7 @@ def tiled(name, paint, photo, meters, rough):
         pictures[kind].image = bpy.data.images.load(str(ASSETS / f"polyhaven_{name}" / f"{name}_{kind}_1k.jpg"))
         links.new(grow.outputs["Vector"], pictures[kind].inputs["Vector"])
     pictures["nor_gl"].image.colorspace_settings.name = "Non-Color"
+    shrink({p.image for p in pictures.values()})
     mix.data_type = "RGBA"
     mix.inputs["Factor"].default_value = photo
     mix.inputs[6].default_value = (*paint, 1)
@@ -208,15 +211,45 @@ def furniture_mesh(p, stock):
             if (kind, mat.name.split(".")[0]) in GLOWS:
                 shine(mat, mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value[:3], 1.5)
         apply_set_materials([obj], TEXTURES)
+        lighten(obj, kind, "cc0" in path.parts)
         stock[path] = obj.data
         for o in (obj, *empty):
             bpy.data.objects.remove(o)
     return stock[path]
 
 
-def soften(obj, kind):
-    edge = obj.modifiers.new("Soft", "BEVEL")
-    edge.width, edge.segments, edge.limit_method, edge.harden_normals = 0.035 if "bed" in kind else 0.006, 4, "ANGLE", True
+def lighten(obj, kind, scanned):
+    """Gives a model only the detail a film can show, once, so every copy of it in the house shares the same mesh and pictures."""
+    obj.data.calc_loop_triangles()
+    thin(obj, MOST_TRIANGLES)
+    if len(obj.data.loop_triangles) < FEW_TRIANGLES and not scanned:
+        edge = obj.modifiers.new("Soft", "BEVEL")
+        edge.width, edge.segments, edge.limit_method, edge.harden_normals = 0.035 if "bed" in kind else 0.006, 2, "ANGLE", True
+        apply(obj, edge)
+    shrink({node.image for mat in obj.data.materials for node in mat.node_tree.nodes if node.type == "TEX_IMAGE" and node.image})
+
+
+def apply(obj, change):
+    obj.modifiers.move(len(obj.modifiers) - 1, 0)
+    with bpy.context.temp_override(object=obj, active_object=obj):
+        bpy.ops.object.modifier_apply(modifier=change.name)
+
+
+def thin(obj, most):
+    obj.data.calc_loop_triangles()
+    if len(obj.data.loop_triangles) > most:
+        fewer = obj.modifiers.new("Light", "DECIMATE")
+        fewer.ratio = most / len(obj.data.loop_triangles)
+        apply(obj, fewer)
+
+
+def shrink(pictures):
+    for image in pictures:
+        if max(image.size) > PICTURE:
+            image.scale(*(max(1, side * PICTURE // max(image.size)) for side in image.size))
+            small = pathlib.Path(bpy.app.tempdir) / "small"
+            image.save(filepath=str(small), quality=90)
+            image.pack(data=small.read_bytes(), data_len=small.stat().st_size)
 
 
 def put(name, p, at, turn, stock, size=None, inside=None):
@@ -234,8 +267,6 @@ def put(name, p, at, turn, stock, size=None, inside=None):
         obj.scale = [w / h if w else 1 for w, h in zip(want, have)]
         off[2] = points[:, 2].min()
         obj.location = Vector(at) - Matrix.Rotation(turn, 3, "Z") @ (Vector(off) * obj.scale)
-    if "cc0" not in p.get("model", ""):
-        soften(obj, p["type"])
     return obj
 
 
@@ -294,7 +325,7 @@ def lamp(i, shade, below=False):
     low, high = reach([shade])
     light = add(f"Lamp{i}", bpy.data.lights.new("Lamp", "POINT"))
     light.location = (*(low[:2] + high[:2]) / 2, low[2] - 0.06 if below else high[2] + 0.06)
-    light.data.energy, light.data.color, light.data.shadow_soft_size = 7, (1.0, 0.66, 0.36), 0.06
+    light.data.energy, light.data.color, light.data.shadow_soft_size = 14, (1.0, 0.62, 0.32), 0.06
 
 
 def animate(obj, what, frames, values):
@@ -328,6 +359,8 @@ def add_person(i, p, walk, frames):
     if FILM_PEOPLE.exists():
         import film_people
         rig = film_people.load(film_people.LOOKS[i % len(film_people.LOOKS)], p["pose"], f"Person{i}")
+        for part in (m for m in film_people.meshes(rig) if not m.data.shape_keys):
+            thin(part, MOST_TRIANGLES)
         if walk is None:
             return film_people.place(rig, *p["at"], p["turn"], p["lift"])
         return film_people.walk(rig, frames, walk, STEP, p["lift"])
@@ -419,7 +452,7 @@ def add_caption(cam, trip, who, speed):
     lines = []
     for i, (size, down) in enumerate(((0.027, 0), (0.018, 0.028), (0.018, 0.051), (0.018, 0.074))):
         line = add(f"Caption{i}", bpy.data.curves.new(f"Caption{i}", "FONT"), cam)
-        line.location, line.data.size, line.data.font = (-0.54, -0.21 - down, -1), size, font
+        line.location, line.data.size, line.data.font, line.data.resolution_u = (-0.54, -0.21 - down, -1), size, font, 3
         line.data.materials.append(white)
         lines.append(line)
     for obj in (plate, *lines):
@@ -475,12 +508,26 @@ def set_render(samples):
         raise SystemExit("no graphics card found, and I don't render on the processor")
     c = scene.cycles
     c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_animated_seed = "GPU", samples, True, 0.02, True
-    c.use_denoising, c.denoiser, c.denoising_input_passes, c.denoising_use_gpu = True, "OPENIMAGEDENOISE", "RGB_ALBEDO_NORMAL", True
+    c.use_denoising, c.denoiser, c.denoising_input_passes = True, "OPTIX", "RGB_ALBEDO_NORMAL"
+    c.sample_clamp_indirect, c.max_bounces, c.diffuse_bounces, c.caustics_reflective, c.caustics_refractive = 30, 8, 3, False, False
     scene.render.use_persistent_data = scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.5
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage, scene.render.fps = 1920, 1080, 100, FPS
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
+
+
+def hide_unseen(cam, frames):
+    """Leaves furniture that no asked picture can hold out of the render, so it costs nothing."""
+    scene, unseen = bpy.context.scene, [o for o in bpy.context.scene.objects if o.name.startswith(("Piece", "Decor"))]
+    for frame in frames:
+        set_frame(frame)
+        for obj in list(unseen):
+            x, y, far = np.array([world_to_camera_view(scene, cam, obj.matrix_world @ Vector(c)) for c in obj.bound_box]).T
+            if far.max() > 0 and x.min() < 1 + NEARBY and x.max() > -NEARBY and y.min() < 1 + NEARBY and y.max() > -NEARBY:
+                unseen.remove(obj)
+    for obj in unseen:
+        obj.hide_render = True
 
 
 def set_frame(frame):
@@ -540,15 +587,15 @@ def main():
         drawn_on = sorted({d.type for d in bpy.context.preferences.addons["cycles"].preferences.devices if d.use})
         return print("SCENE " + json.dumps({"frames": shown, "draws_on": drawn_on}))
     scene = bpy.context.scene
+    asked = [(int(first), int(last or first)) for first, _, last in (part.partition("-") for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","))]
+    hide_unseen(scene.camera, sorted({f for first, last in asked for f in (*range(first, last, FPS // 3), last)}))
     if a.save:
-        set_frame(int(re.split("[-,]", a.frames)[0]) if a.frames else 0)
-        bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()))
+        set_frame(asked[0][0])
+        bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()), compress=True)
     if not a.out:
         return None
     scene.render.filepath = str(pathlib.Path(a.out).resolve() / "####")
-    for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","):
-        first, _, last = part.partition("-")
-        scene.frame_start, scene.frame_end = int(first), int(last or first)
+    for scene.frame_start, scene.frame_end in asked:
         bpy.ops.render.render(animation=True)
 
 

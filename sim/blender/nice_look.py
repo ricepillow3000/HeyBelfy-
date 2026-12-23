@@ -16,7 +16,7 @@ NOISE, NORMAL, ROUGH, AO, SHADOW, SSS, MIRROR, CAUSTIC, RIM, FOG, BLOOM, ACES = 
     "procedural noise", "normal mapping", "roughness map", "ambient occlusion", "soft directional shadows", "subsurface scattering",
     "planar reflection", "water caustics", "fresnel rim light", "volumetric fog", "emissive bloom", "ACES filmic tone mapping")
 KNOB = {"ShaderNodeMix": 0, "ShaderNodeMath": 1, "ShaderNodeBump": "Strength", "ShaderNodeBsdfPrincipled": "Subsurface Weight",
-        "ShaderNodeVolumeScatter": "Density", "CompositorNodeGlare": "Strength"}
+        "CompositorNodeGlare": "Strength"}
 
 
 class Nodes:
@@ -59,7 +59,7 @@ class Nodes:
         return self.add("ShaderNodeCombineColor", i0=value, i1=value, i2=value).outputs[0]
 
     def crease(self, far, power, dark):
-        open_air = self.add("ShaderNodeAmbientOcclusion", props={"samples": 8}, Distance=far).outputs["AO"]
+        open_air = self.add("ShaderNodeAmbientOcclusion", props={"samples": 1}, Distance=far).outputs["AO"]
         return self.mix(self.math("POWER", open_air, power), (*dark, 1), (1, 1, 1, 1))
 
 
@@ -107,14 +107,14 @@ def weather(mat, grain=0.35, scale=9.0, crease=0.6, rough=0.3):
 
 
 def plaster(mat):
-    """Warm painted walls. The cut top is dark, the way a cutaway drawing shows it."""
+    """Warm painted walls. The cut top is plain cream, like the edge of a paper model."""
     n, bsdf = Nodes(mat.node_tree), shader(mat)
     where, _, flat = patch_of(n)
     trowel = n.noise(where, 2.2, 7.0)
     warm = n.mix(0.55, base(bsdf, "Base Color"), (0.62, 0.40, 0.25, 1))
     warm = n.mix(0.5, warm, n.gray(n.steps(trowel, 0.25, 0.75)), "SOFT_LIGHT", NOISE)
     warm = n.mix(0.8, warm, n.crease(0.5, 1.4, (0.16, 0.09, 0.06)), "MULTIPLY", AO)
-    n.put(n.mix(flat, warm, (0.045, 0.024, 0.015, 1)), bsdf.inputs["Base Color"])
+    n.put(n.mix(flat, warm, (0.50, 0.40, 0.30, 1)), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
     bumped(n, bsdf, trowel, 0.03, 0.5, NOISE)
 
@@ -137,19 +137,27 @@ CLOTHS = {"fabric": ((0.42, 0.13, 0.055), (0.13, 0.19, 0.12), (0.50, 0.30, 0.10)
           "rug": ((0.40, 0.25, 0.15), (0.20, 0.22, 0.20), (0.45, 0.20, 0.13), (0.19, 0.22, 0.30))}
 
 
+DYES = (1.9, 0.95, 0.62), (0.85, 1.25, 0.80), (0.80, 1.05, 1.55), (2.0, 1.45, 0.70)
+
+
+def calm(n, colors):
+    """One of these colors for each thing, always the same one for the same thing."""
+    pick = n.add("ShaderNodeValToRGB", i0=n.add("ShaderNodeObjectInfo").outputs["Random"])
+    pick.color_ramp.interpolation = "CONSTANT"
+    for i, color in enumerate(colors):
+        spot = pick.color_ramp.elements[i] if i < 2 else pick.color_ramp.elements.new(i / 4)
+        spot.position, spot.color = i / 4, (*color, 1)
+    return pick.outputs[0]
+
+
 def cloth(mat, kind, weave=0.012, folds=0.02):
     """Woven thread, soft folds and a little fuzz. Each thing picks one of four calm colors, so no two rooms match."""
     n, bsdf = Nodes(mat.node_tree), shader(mat)
     where, flat, _ = patch_of(n)
     x, y, _ = n.add("ShaderNodeSeparateXYZ", i0=flat).outputs
     thread = n.math("MULTIPLY", n.math("SINE", n.math("MULTIPLY", x, math.tau / weave)), n.math("SINE", n.math("MULTIPLY", y, math.tau / weave)))
-    pick = n.add("ShaderNodeValToRGB", i0=n.add("ShaderNodeObjectInfo").outputs["Random"])
-    pick.color_ramp.interpolation = "CONSTANT"
-    for i, color in enumerate(CLOTHS[kind]):
-        spot = pick.color_ramp.elements[i] if i < 2 else pick.color_ramp.elements.new(i / 4)
-        spot.position, spot.color = i / 4, (*color, 1)
     stripe = n.steps(n.math("SINE", n.math("MULTIPLY", y, math.tau / (0.42 if kind == "rug" else 0.16))), 0.55, 0.75)
-    color = n.mix(n.math("MULTIPLY", stripe, 0.0 if kind == "fabric" else 0.45), pick.outputs[0], (0.72, 0.60, 0.45, 1))
+    color = n.mix(n.math("MULTIPLY", stripe, 0.0 if kind == "fabric" else 0.45), calm(n, CLOTHS[kind]), (0.72, 0.60, 0.45, 1))
     color = n.mix(0.5, color, n.gray(n.steps(n.noise(where, 60, 4.0), 0.3, 0.7)), "OVERLAY", NOISE)
     n.put(n.mix(0.8, color, n.crease(0.25, 1.4, (0.12, 0.06, 0.05)), "MULTIPLY", AO), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value, bsdf.inputs["Sheen Weight"].default_value = 0.9, 0.35
@@ -263,12 +271,31 @@ def metal(mat):
     weather(mat, 0.15, 30.0)
 
 
-STYLE = {"wood_oak": grain, "wood_walnut": grain, "fabric": lambda m: cloth(m, "fabric"), "blue": lambda m: cloth(m, "fabric"), "blanket": lambda m: cloth(m, "blanket"),
+def dyed(mat):
+    """The scanned bed and armchair have gray cloth. Each one gets its own calm color, and the dark wood around it stays wood."""
+    n, bsdf = Nodes(mat.node_tree), shader(mat)
+    gray = base(bsdf, "Base Color")
+    pale = n.steps(n.add("ShaderNodeRGBToBW", i0=gray).outputs[0], 0.06, 0.16)
+    n.put(n.mix(pale, gray, n.mix(1.0, gray, calm(n, DYES), "MULTIPLY")), bsdf.inputs["Base Color"])
+    weather(mat, 0.1, 40.0, 0.6, 0.0)
+
+
+def dusk_pane(mat):
+    """A window at blue hour: peach near the ground, deep blue above, and a clear thin pane for the light."""
+    set_all(mat, Base_Color=(0.55, 0.72, 1.0, 1), Alpha=1.0, Roughness=0.03, Transmission_Weight=1.0, Thin_Wall=True, Emission_Strength=0.7)
+    n = Nodes(mat.node_tree)
+    up = n.steps(n.add("ShaderNodeSeparateXYZ", i0=n.add("ShaderNodeNewGeometry").outputs["Position"]).outputs[2], 0.3, 2.0)
+    n.put(n.mix(up, (0.62, 0.36, 0.28, 1), (0.10, 0.17, 0.36, 1)), shader(mat).inputs["Emission Color"])
+    shadow_free(mat)
+
+
+STYLE = {"gothicbed_01": dyed, "armchair_01": dyed, "windowglass": dusk_pane, "wood_oak": grain, "wood_walnut": grain, "fabric": lambda m: cloth(m, "fabric"), "blue": lambda m: cloth(m, "fabric"), "blanket": lambda m: cloth(m, "blanket"),
          "rug": lambda m: cloth(m, "rug", 0.03, 0.008), "curtain": lambda m: glow_through(m, (0.75, 0.52, 0.32)), "tile": tiles, "glass": glass,
          "water": lambda m: glass(m, (0.45, 0.85, 0.88), 0.15), "shade": lambda m: glow_through(m, (1.0, 0.80, 0.55), 0.12), "leaf": lambda m: glow_through(m, (0.13, 0.30, 0.07)),
          "bulb": bulb, "screen": screen, "mirror": lambda m: shiny(m, (0.88, 0.90, 0.90), 0.6, 1.0), "metal": metal, "metal_brushed": metal, "white": linen,
          "paint": plaster, "beige_wall_001": plaster, "ceramic_white": lambda m: weather(m, 0.05, 6.0, 0.6, 0.05)}
-WET_ROOM = {"toilet", "bathtub", "shower"}
+WET_ROOM, COOK_ROOM = {"toilet", "bathtub", "shower"}, {"kitchen", "kitchen_counter", "fridge", "stove"}
+BOARDS = ((0.42, 0.215, 0.095), (0.215, 0.098, 0.042)), ((0.52, 0.36, 0.21), (0.36, 0.23, 0.125)), ((0.20, 0.095, 0.045), (0.10, 0.045, 0.022))
 
 
 def called(mat):
@@ -286,7 +313,7 @@ def middle_of(obj, name):
 
 
 class Extras:
-    """The only things the look adds: lights and fog, plus the plain ground outside."""
+    """The only things the look adds: lights, plus the plain ground outside."""
 
     def __init__(self):
         self.home = bpy.data.collections.new("Look")
@@ -341,15 +368,6 @@ def light_piece(g, obj):
         tank_light(g, f"{obj.name}_light", mid + Vector((0, 0, size.z / 2 + 0.45)), size.x)
 
 
-def fog(g, x0, y0, z0, x1, y1, z1, thick, tint):
-    mat = bpy.data.materials.new("Fog")
-    n = Nodes(mat.node_tree)
-    mat.node_tree.nodes.remove(shader(mat))
-    n.put(n.add("ShaderNodeVolumeScatter", FOG, Color=(*tint, 1), Density=thick, Anisotropy=0.35).outputs[0], mat.node_tree.nodes["Material Output"].inputs["Volume"])
-    cloud = g.box("Fog", x0, y0, z0, x1, y1, z1, mat)
-    cloud.visible_shadow, cloud.display_type = False, "WIRE"
-
-
 def ground(g, wide, deep):
     mat = paint("Ground", (0.055, 0.070, 0.030), 0.95)
     n, bsdf = Nodes(mat.node_tree), shader(mat)
@@ -385,41 +403,61 @@ def sky(scene, sun):
     up = n.steps(n.add("ShaderNodeSeparateXYZ", i0=n.add("ShaderNodeTexCoord").outputs["Generated"]).outputs[2], -0.05, 0.55)
     dusk = n.add("ShaderNodeBackground", Color=n.mix(up, (0.85, 0.52, 0.36, 1), (0.22, 0.28, 0.45, 1)), Strength=0.7)
     n.put(dusk.outputs[0], scene.world.node_tree.nodes["World Output"].inputs["Surface"])
-    sun["word"], sun.data.energy, sun.data.angle, sun.data.color = SHADOW, 5.0, math.radians(2.5), (1.0, 0.72, 0.45)
+    sun["word"], sun.data.energy, sun.data.angle, sun.data.color = SHADOW, 4.0, math.radians(2.5), (1.0, 0.72, 0.45)
     sun.rotation_euler = Vector((0.62, 0.42, -0.80)).to_track_quat("-Z", "Y").to_euler()
 
 
-def tone(scene, bloom=0.9, exposure=0.5):
-    """The glow around bright things, then film-like color at the very end."""
+def tone(scene, bloom=0.9, exposure=0.5, haze=0.45):
+    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays."""
     group = bpy.data.node_groups.new("BelfyLook", "CompositorNodeTree")
     group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     n = Nodes(group)
-    glare = n.add("CompositorNodeGlare", BLOOM, Type="Bloom", Quality="High", Threshold=2.0, Smoothness=0.2, Strength=bloom, Size=0.62, Image=n.add("CompositorNodeRLayers").outputs["Image"])
+    scene.view_layers[0].use_pass_mist = True
+    scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 4, 26, "LINEAR"
+    drawn = n.add("CompositorNodeRLayers")
+    hazy = n.mix(n.math("MULTIPLY", drawn.outputs["Mist"], haze), drawn.outputs["Image"], (0.80, 0.58, 0.45, 1), word=FOG)
+    glare = n.add("CompositorNodeGlare", BLOOM, Type="Bloom", Quality="High", Threshold=2.0, Smoothness=0.2, Strength=bloom, Size=0.62, Image=hazy)
     n.put(glare.outputs["Image"], n.add("NodeGroupOutput").inputs[0])
     scene.compositing_node_group = group
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = "ACES 2.0", "None", exposure
 
 
+class Floors:
+    """Wet tiles where there is a bath or toilet, dry warm tiles where people cook, and three woods for the rest."""
+
+    def __init__(self):
+        self.made = {}
+
+    def under(self, things, room):
+        kind = "bath" if things & WET_ROOM else "kitchen" if things & COOK_ROOM else 2 if any("bed" in t for t in things) and room % 2 else 1 if any("bed" in t for t in things) else 0
+        if kind not in self.made:
+            self.made[kind] = mat = planks("HomePlanks", *BOARDS[kind], 0.15, 1.9) if isinstance(kind, int) else paint("HomeTiles", (0.5, 0.5, 0.5))
+            if kind == "bath":
+                tiles(mat)
+            elif kind == "kitchen":
+                tiles(mat, 0.4, 0.0, (0.58, 0.47, 0.36), (0.45, 0.35, 0.26))
+        return self.made[kind]
+
+
 def dress(trip, belfy, sun):
     scene, g, (wide, deep) = bpy.context.scene, Extras(), trip["room"]
     bpy.context.view_layer.update()
-    things = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("Wall", "Piece", "Decor"))]
+    things = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("Wall", "Glass", "Piece", "Decor"))]
     for mat in {m for o in things for m in o.data.materials if m}:
         STYLE.get(called(mat), weather)(mat)
     for obj in things:
         light_piece(g, obj)
-    boards = [planks(f"HomePlanks{turn}", (0.42, 0.215, 0.095), (0.215, 0.098, 0.042), 0.15, 1.9, math.radians(turn)) for turn in (0, 90)]
-    bath = paint("HomeTiles", (0.5, 0.5, 0.5))
-    tiles(bath)
-    for i, (a, b, c, d) in enumerate(trip["rooms"]):
-        here = {p["type"] for p in trip["furniture"] if a <= (p["rect"][0] + p["rect"][2]) / 2 <= c and b <= (p["rect"][1] + p["rect"][3]) / 2 <= d}
-        scene.objects[f"Floor{i}"].data.materials[0] = bath if here & WET_ROOM else boards[d - b > c - a]
-        glow = g.light(f"RoomGlow{i}", "AREA", ((a + c) / 2, (b + d) / 2, 2.45), 4 * (c - a) * (d - b), (1.0, 0.66, 0.38), min(c - a, d - b) * 0.6, ((a + c) / 2, (b + d) / 2, 0))
+    floors = Floors()
+    room_of, here = trip.get("room_of", range(len(trip["rooms"]))), {}
+    for room, (a, b, c, d) in zip(room_of, trip["rooms"], strict=True):
+        here.setdefault(room, set()).update(p["type"] for p in trip["furniture"] if a <= (p["rect"][0] + p["rect"][2]) / 2 <= c and b <= (p["rect"][1] + p["rect"][3]) / 2 <= d)
+    for i, (room, (a, b, c, d)) in enumerate(zip(room_of, trip["rooms"], strict=True)):
+        scene.objects[f"Floor{i}"].data.materials[0] = floors.under(here[room], room)
+        glow = g.light(f"RoomGlow{i}", "AREA", ((a + c) / 2, (b + d) / 2, 2.45), 2.8 * (c - a) * (d - b), (1.0, 0.66, 0.38), min(c - a, d - b) * 0.6, ((a + c) / 2, (b + d) / 2, 0))
         glow.visible_camera = glow.visible_glossy = False
     for i in range(len(trip["rooms"]), len(trip["rooms"]) + len(trip.get("doors", []))):
-        scene.objects[f"Floor{i}"].data.materials[0] = boards[0]
+        scene.objects[f"Floor{i}"].data.materials[0] = floors.under(set(), 0)
     ground(g, wide, deep)
-    fog(g, -60, -60, -0.12, wide + 60, deep + 60, 2.6, 0.014, (1.0, 0.86, 0.72))
     sky(scene, sun)
     rim_her(g, belfy)
     tone(scene)

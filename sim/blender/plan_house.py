@@ -48,5 +48,5 @@ def as_home(trip):
         glass += [[*r, high, low] for r in far if pane]
     people = house["people"]
     boxes = trip["boxes"][len(trip["boxes"]) - len(people):]
-    return {**trip, "rooms": rooms, "doors": [r for r, _ in doors], "shell": shell, "glass": glass, "furniture": house["furniture"], "decor": house["decor"],
+    return {**trip, "rooms": rooms, "room_of": [i for i, room in enumerate(house["rooms"]) for _ in room["rects"]], "doors": [r for r, _ in doors], "shell": shell, "glass": glass, "furniture": house["furniture"], "decor": house["decor"],
             "people": [{**p, "lift": 0, "rect": box} for p, box in zip(people, boxes, strict=True)]}

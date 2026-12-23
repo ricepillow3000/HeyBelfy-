@@ -114,7 +114,7 @@ def sim_mistakes(objects, trip):
 def house_mistakes(objects, trip):
     if "real" in trip and "shell" not in trip:
         return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip))
-    wrong = [f"{n} is in the scene but not in the trip" for n in sorted(set(objects) - names(trip)) if not objects[n]["light"]]
+    wrong = [f"{n} is in the scene but not in the trip" for n in sorted(set(objects) - names(trip)) if not objects[n]["light"] and n != "Ground"]
     wrong += [f"{n} is in the trip but not in the scene" for n in sorted(names(trip) - set(objects))]
     for name, want in boxes(trip).items():
         x0, y0, z0, x1, y1, z1 = objects[name]["box"] if name in objects else [math.nan] * 6
