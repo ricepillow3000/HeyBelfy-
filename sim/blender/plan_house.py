@@ -25,7 +25,7 @@ def near_and_far(rect, floors):
     """The parts of a wall right in front of a floor, on the side the camera looks from, and the parts that can stay tall."""
     near, far = [], [rect]
     for x0, y0, x1, _ in floors:
-        inside, far = split(far, [x0 - SHELL, y0 - SHELL, x1 + SHELL, y0])
+        inside, far = split(far, [x0, y0 - SHELL, x1, y0])
         near += inside
     return near, far
 
