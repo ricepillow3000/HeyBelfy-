@@ -246,6 +246,26 @@ def test_her_speed_rule_still_slows_her_for_a_walker_her_brain_does_not_feel():
     assert env._room_ahead(np.array([0.3, 0.0])) < 0.5 < alone._room_ahead(np.array([0.3, 0.0])), "her speed rule still sees the walker ahead"
 
 
+def test_flying_at_a_walker_she_stops_short_and_never_leans_on_them(monkeypatch):
+    monkeypatch.setattr(split, "LIDAR_RAYS", 36)
+    gaps = {}
+    for walkers in (0, 1):
+        env = place([4.0, 4.0], [[2.0, 1.8, 2.3, 2.4]], [1.0, 2.0], 0.0)
+        env.walkers = walkers
+        drive(env, [E.FORWARD] * 160)
+        gaps[walkers] = env._clearance()
+    assert gaps[0] < 0.01, "she still nudges up to a box"
+    assert gaps[1] > 0.08, "she leaves a walker some room"
+
+
+def test_a_walker_right_up_against_her_makes_her_drift_back(monkeypatch):
+    monkeypatch.setattr(split, "LIDAR_RAYS", 36)
+    env = place([4.0, 4.0], [[1.3, 1.8, 1.6, 2.4]], [1.0, 2.0], 0.0)
+    env.walkers = 1
+    drive(env, [E.IDLE] * 30)
+    assert env._clearance() > 0.08
+
+
 def test_a_trip_file_keeps_every_walkers_spot_at_every_step(tmp_path, monkeypatch):
     monkeypatch.setattr(split, "WALKERS", 4)
     home = split.house(2000, 9)

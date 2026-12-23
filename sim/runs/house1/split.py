@@ -14,6 +14,7 @@ OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
 AHEAD, FLOOR, FELT = 0.3, 0.04, 400
+PERSONAL = 0.1
 NOISE = float(os.environ.get("LIDAR_NOISE", "0"))
 DROP = float(os.environ.get("LIDAR_DROP", "0"))
 RNG = np.random.default_rng(0)
@@ -35,8 +36,14 @@ class SafeEnv(E.BlankRoomEnv):
     def _feelers(self):
         return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE, self.boxes[:len(self.boxes) - self.walkers]) / E.FEELER_RANGE
 
+    def _give_room(self, vel):
+        d = np.where(people_rays(self, self.walkers), scan(self, LIDAR_RAYS, LIDAR_RANGE), np.inf)
+        angle = self.heading + d.argmin() * 2 * np.pi / LIDAR_RAYS
+        toward = np.array([np.cos(angle), np.sin(angle)])
+        return vel - max(vel @ toward - (d.min() - E.RADIUS - PERSONAL), 0.0) * toward
+
     def _cap(self, vel):
-        vel = E.BlankRoomEnv._cap(vel)
+        vel = E.BlankRoomEnv._cap(self._give_room(vel) if self.walkers else vel)
         if self.govern == "1":
             limit = np.interp(self._clearance(), [0.05, E.ZONE_GAP], [E.GENTLE_SPEED, E.MAX_SPEED])
         elif self.govern == "ahead":
