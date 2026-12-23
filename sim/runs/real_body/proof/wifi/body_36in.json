@@ -40,5 +40,15 @@
   "escape_turn": {"value": 0.5, "unit": "power", "status": "MEASURED", "source": "belfy_pico.ino"},
   "slow_share": {"value": 0.3, "unit": "share of power", "status": "MEASURED", "source": "belfy_pico.ino"},
   "slow_turn": {"value": 0.4, "unit": "power", "status": "MEASURED", "source": "belfy_pico.ino"},
-  "flap_hz": {"value": 1.2, "unit": "flaps/s", "status": "MEASURED", "source": "belfy_pico.ino"}
+  "flap_hz": {"value": 1.2, "unit": "flaps/s", "status": "MEASURED", "source": "belfy_pico.ino"},
+  "part_pico_buzzer_sensor1_g": {"value": [6.8, 6.8], "unit": "g, light to heavy", "status": "MEASURED", "source": "John and MJ, Dec 22, hardware/prototype-1/progress/2026-12-22-sensor-and-balloons: Pico, buzzer, distance sensor 1 and their wires weighed 6.8 g together"},
+  "part_sensor2_g": {"value": [2.4, 2.4], "unit": "g, light to heavy", "status": "MEASURED", "source": "John and MJ, Dec 22, hardware/prototype-1/progress/2026-12-22-sensor-and-balloons: distance sensor 2 alone weighed 2.4 g"},
+  "part_flap_motors_g": {"value": [17.6, 18.0], "unit": "g, light to heavy", "status": "GUESS", "source": "pololu.com/product/3420 (FEETECH FS0307): 4.4 g each, the page doesn't say if that counts the 15 cm lead, x 4 = 17.6 g (a 5th is a spare). parts-and-weight.md row 3 says up to 4.5 g with the lead"},
+  "part_flaps_g": {"value": [2.0, 4.0], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 4: 4 mylar flaps with horn tape, 0.5 to 1 g each"},
+  "part_battery_g": {"value": [8.2, 8.2], "unit": "g, light to heavy", "status": "GUESS", "source": "adafruit.com/product/3898 (400 mAh, 1 of 2 flies): Weight 8.2 g on the page, not weighed yet"},
+  "part_booster_g": {"value": [1.0, 1.0], "unit": "g, light to heavy", "status": "GUESS", "source": "adafruit.com/product/4654 (MiniBoost 5 V): Product Weight 1.0 g on the page"},
+  "part_switch_capacitor_resistors_g": {"value": [1.0, 1.7], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md rows 7 to 9: slide switch 0.3 to 0.5 g, 220 uF capacitor 0.5 to 1 g, two resistors 0.2 g"},
+  "part_wire_g": {"value": [3.0, 4.0], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 10: about 3 m of 30 AWG wire. Some of it is already in the 6.8 g, so this leans heavy"},
+  "part_tape_g": {"value": [2.0, 4.0], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 11: Kapton and packing tape"},
+  "part_turn_sensor_g": {"value": [0.6, 0.6], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 14: the optional Pololu LSM6DSO turn sensor, 0.6 g on the seller's page. Clay (row 12) isn't a part: the grams left over are room for clay"}
 }

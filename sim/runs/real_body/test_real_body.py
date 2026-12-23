@@ -38,6 +38,10 @@ def newest(obs):
     return obs[-LOOK:]
 
 
+PAIR = {"balloon_diameter_in": 28, "balloon_count": 2}
+PAIR_R = 28 * 0.0254 / 2 / 1.3110
+
+
 def body_copy(tmp_path, **values):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     for key, value in values.items():
@@ -64,9 +68,9 @@ def wall_stop_m(env):
 
 
 def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
-    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1))
+    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=28))
     big = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=36))
-    pair = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout="side_by_side"))
+    pair = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="side_by_side"))
     assert wall_reading_m(small) == pytest.approx(2 - 0.271, abs=0.01)
     assert wall_reading_m(big) == pytest.approx(2 - 0.349, abs=0.01)
     assert wall_reading_m(pair) == pytest.approx(2 - 2 * 0.271, abs=0.01)
@@ -78,13 +82,13 @@ def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
 @pytest.mark.parametrize("wall", ["room", "box"])
 def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
         env.reset(seed=10_043)
         place(env, (2.0, 2.0), heading=np.pi / 2, vel=(0.0, 0.1))
         if wall == "room":
-            env.room = np.array([4.0, 2 + BODY_R + 0.05])
+            env.room = np.array([4.0, 2 + PAIR_R + 0.05])
         else:
-            env.boxes = np.array([[1.5, 2 + BODY_R + 0.05, 2.5, 3.0]])
+            env.boxes = np.array([[1.5, 2 + PAIR_R + 0.05, 2.5, 3.0]])
         return env.step(E.IDLE)[4]["hard"]
 
     assert bump("side_by_side") and not bump("stacked")
@@ -92,9 +96,9 @@ def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
 
 def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
         env.reset(seed=10_045)
-        place(env, (2.0, BODY_R + 0.02))
+        place(env, (2.0, PAIR_R + 0.02))
         env.spin = -0.3
         return env.step(E.IDLE)[4]["hard"]
 
@@ -102,20 +106,22 @@ def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
 
 
 def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
-    for layout, ahead in (("side_by_side", BODY_R), ("stacked", 0.0)):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+    for layout, ahead in (("side_by_side", PAIR_R), ("stacked", 0.0)):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
         env.reset(seed=10_044)
         looks = []
         for _ in range(200):
             place(env, (2.0, 2.0), heading=np.pi / 2)
             looks.append(newest(env.step(E.IDLE)[0]))
         front, left = np.median(looks, axis=0)[:2] * 4
-        assert front == pytest.approx(2 - ahead - BODY_R, abs=0.01), layout
-        assert left == pytest.approx((2 - ahead) * np.sqrt(2) - BODY_R, abs=0.01), layout
+        assert front == pytest.approx(2 - ahead - PAIR_R, abs=0.01), layout
+        assert left == pytest.approx((2 - ahead) * np.sqrt(2) - PAIR_R, abs=0.01), layout
 
 
-def test_she_never_starts_inside_a_wall_or_box():
-    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)))
+@pytest.mark.parametrize("count, inches", [(1, 36), (2, 28)])
+def test_she_never_starts_inside_a_wall_or_box(tmp_path, count, inches):
+    path = body_copy(tmp_path, balloon_count=count, balloon_diameter_in=inches)
+    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)), body_path=path)
     for seed in range(10_000, 10_120):
         env.reset(seed=seed)
         start = env.pos.copy()
@@ -144,7 +150,7 @@ def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
 
 
 def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
-    env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout="stacked"))
+    env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="stacked"))
     env.reset(seed=10_001)
     looks = []
     for _ in range(400):
@@ -153,8 +159,8 @@ def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
         assert obs.shape == (STACK * LOOK,) and obs.min() >= -1 and obs.max() <= 1
         looks.append(newest(obs))
     front, left = np.array(looks)[:, 0], np.array(looks)[:, 1]
-    assert abs(np.median(front) - (4 - 2 - BODY_R) / 4) < 0.01
-    assert abs(np.median(left) - (2 * np.sqrt(2) - BODY_R) / 4) < 0.01
+    assert abs(np.median(front) - (4 - 2 - PAIR_R) / 4) < 0.01
+    assert abs(np.median(left) - (2 * np.sqrt(2) - PAIR_R) / 4) < 0.01
     assert 0.01 < np.mean(front == 1.0) < 0.15
     assert front.std() > 0
     place(env, (0.5, 2.0))
@@ -296,3 +302,15 @@ def test_people_in_the_house_are_boxes_her_sensors_and_body_meet():
     plain, crowded = pool([10_000], [10])[0], pool([10_000], [10], crowd=4)[0]
     assert len(crowded["people"]) == 4 and "people" not in plain
     assert crowded["boxes"] == plain["boxes"] + [p["rect"] for p in crowded["people"]]
+
+
+def test_the_sim_stays_down_when_her_parts_weigh_more_than_her_lift(tmp_path):
+    moved = []
+    for grams in (8.2, 1000):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, part_battery_g=[grams, grams]))
+        env.reset(seed=10_001)
+        place(env, (2.0, 2.0))
+        for _ in range(30):
+            env.step(E.FORWARD)
+        moved.append(bool(np.linalg.norm(env.pos - (2.0, 2.0)) > 0.01))
+    assert moved == [True, False]

@@ -51,12 +51,12 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
   }
 });
 
-test('HB-343: the four folders sit on the hero desk, two on each side, on a laptop and stay hidden below it', () => {
+test('HB-343: the four photo files sit in the laptop desk icon column and stay hidden below a laptop (John 2026-12-22, "make the files of us like icon application")', () => {
   assert.equal(declaredAt('.toy', 70).display, 'none', 'tablets and phones keep the toys hidden');
   assert.equal(declaredAt('.toy', 90).display, 'block');
-  for (const name of ['lab', 'meetup']) assert.ok(declaredAt(`.toy-${name}`, 90).left, `the ${name} folder stands on the left of the desk`);
-  for (const name of ['nap', 'mirror']) assert.ok(declaredAt(`.toy-${name}`, 90).right, `the ${name} folder stands on the right of the desk`);
-  for (const name of ['lab', 'mirror', 'nap', 'meetup']) assert.ok(declaredAt(`.toy-${name}`, 90).bottom, `the ${name} folder is placed from the bottom of the desk`);
+  const icons = html.slice(html.indexOf('<nav class="desk-icons"'), html.indexOf('</nav>', html.indexOf('<nav class="desk-icons"')));
+  for (const f of FOLDERS) assert.match(icons, new RegExp(`class="toy toy-folder toy-${f.name}"`), `the ${f.name} file is a desk icon`);
+  for (const f of FOLDERS) assert.equal(declaredAt(`.toy-${f.name}`, 90).left, undefined, `the ${f.name} file is placed by the icon column, not by hand`);
   assert.equal(declaredAt('.toy-folder', 90)['--hy'], '6px');
 });
 

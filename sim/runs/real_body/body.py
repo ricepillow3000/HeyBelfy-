@@ -6,11 +6,14 @@ load() gives plain key -> value, plus two worked-out numbers:
   body_offsets_m, where each balloon's middle sits along her heading from her middle, front first: side_by_side lines
       balloon_count balloons up edge to edge, one ahead of the next; stacked puts them on top of each other in one spot.
 A file without a value for every key in the body.json next to this file fails at load, naming the missing keys, and so
-does a balloon_count that isn't a whole number 1 or more, a balloon_layout that isn't side_by_side or stacked, a part
-ending in _present that isn't true or false, or a battery_v that isn't a number.
+does a balloon_count that isn't a whole number 1 or more, a balloon_layout that isn't side_by_side or stacked, a
+..._present that isn't true or false, a part_..._g or a range that isn't [low, high], or anything else that isn't one real number.
+parts_g(values) adds up every part_..._g entry, [light, heavy]. Adding a part is adding its one entry.
+spare_g(values) is lift_g minus the middle of that: under 0 she is too heavy to float.
 status(key) says GUESS or MEASURED. A worked-out number is MEASURED only when every entry it comes from is.
 """
 import json
+import math
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -26,7 +29,22 @@ def _raw(path):
     return json.loads(pathlib.Path(path or HERE / "body.json").read_text(encoding="utf-8"))
 
 
+def _number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _right(key, value):
+    if key == "balloon_layout":
+        return value in LAYOUTS
+    if key.endswith("_present"):
+        return type(value) is bool
+    if key.startswith("part_") or "_range_" in key:
+        return type(value) is list and len(value) == 2 and all(map(_number, value)) and 0 <= value[0] <= value[1]
+    return _number(value)
+
+
 def load(path=None):
+    path = path or HERE / "body.json"
     raw = _raw(path)
     missing = [key for key in _raw(None) if not isinstance(raw.get(key), dict) or "value" not in raw[key]]
     if missing:
@@ -36,13 +54,21 @@ def load(path=None):
         raise ValueError(f"{path} has balloon_count {values['balloon_count']!r}, not a whole number 1 or more")
     if values["balloon_layout"] not in LAYOUTS:
         raise ValueError(f"{path} has balloon_layout {values['balloon_layout']!r}, not one of {', '.join(LAYOUTS)}")
-    wrong = [k for k, v in values.items() if k.endswith("_present") and type(v) is not bool]
-    wrong += [] if type(values["battery_v"]) in (int, float) else ["battery_v"]
+    wrong = [key for key, value in values.items() if not _right(key, value)]
     if wrong:
-        raise ValueError(f"{path} has {', '.join(wrong)} written the wrong way: a part is true or false, battery_v is volts")
+        raise ValueError(f"{path} has {', '.join(wrong)} written the wrong way: a part is true or false, a part's weight is "
+                         "[light, heavy] grams, a range is [low, high], the rest are plain numbers like battery_v in volts")
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
     values["body_offsets_m"] = offsets(values["body_radius_m"], values["balloon_count"], values["balloon_layout"])
     return values
+
+
+def parts_g(values):
+    return [sum(v[end] for k, v in values.items() if k.startswith("part_")) for end in (0, 1)]
+
+
+def spare_g(values):
+    return values["lift_g"] - sum(parts_g(values)) / 2
 
 
 def status(key, path=None):
