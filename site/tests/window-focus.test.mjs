@@ -19,17 +19,27 @@ test('John 2026-12-22: like Win98, only the window you are in has the full blue 
   for (const face of idle) assert.ok(ratio(resolve(text), face) >= 4.5, `the name holds 4.5 to 1 on the faded bar, ${ratio(resolve(text), face).toFixed(2)}`);
 });
 
-const desk = () => {
-  const [notes, bedroom, desk1] = [node(), node(), node()];
-  const run = boot({ pieces: { '.win-founder': notes }, lists: { [WINDOWS]: [bedroom, desk1, notes] } });
-  const fire = (type, win) => { for (const fn of run.windowEvents[type] ?? []) fn({ target: { closest: (sel) => (sel === '.tile, .window' ? win : null) } }); };
-  return { notes, bedroom, desk1, fire };
+const desk = ({ laptop = true } = {}) => {
+  const [notes, bedroom, desk1, welcome] = [node(), node(), node(), node()];
+  const run = boot({ motion: laptop, pieces: { '.win-founder': notes, '.welcome': welcome }, lists: { [WINDOWS]: [bedroom, desk1, notes] } });
+  const fire = (type, win) => { for (const fn of run.windowEvents[type] ?? []) fn({ target: { closest: (sel) => (sel === '.tile, .window, .welcome' ? win : null) } }); };
+  return { notes, bedroom, desk1, welcome, fire };
 };
 
-test('on load the notes window is the one in front, and every other window is faded', () => {
-  const { notes, bedroom, desk1 } = desk();
+test('on load the one window in front is one you can see: welcome on a laptop, where the notes start closed, and the notes on a phone, which has no welcome window', () => {
+  const laptop = desk();
+  assert.equal(dimmed(laptop.welcome), false);
+  for (const w of [laptop.notes, laptop.bedroom, laptop.desk1]) assert.equal(dimmed(w), true);
+  const phone = desk({ laptop: false });
+  assert.equal(dimmed(phone.notes), false);
+  for (const w of [phone.welcome, phone.bedroom, phone.desk1]) assert.equal(dimmed(w), true);
+});
+
+test('a tap on the hero words of a phone never hands the blue bar to a window that is not there', () => {
+  const { notes, welcome, fire } = desk({ laptop: false });
+  fire('pointerdown', welcome);
   assert.equal(dimmed(notes), false);
-  for (const w of [bedroom, desk1]) assert.equal(dimmed(w), true);
+  assert.equal(dimmed(welcome), true);
 });
 
 for (const type of ['pointerdown', 'focusin']) test(`a ${type} inside another window brings it to the front and fades the last one`, () => {

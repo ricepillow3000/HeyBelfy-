@@ -368,6 +368,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .mountain svg,.nokia svg{transition:translate .12s ease}
   .stick.hop{animation:stick-on .5s cubic-bezier(.34,1.56,.64,1) .2s backwards,hop .45s steps(4,start)}
   .stick{animation:stick-on .5s cubic-bezier(.34,1.56,.64,1) .2s backwards}
+  .stick[popover]{animation:none}
+  .stick[popover].hop{animation:hop .45s steps(4,start)}
   .mountain.lifted{animation:wobble .8s ease-in-out 3}
   .dropped .puff{animation:puff .7s steps(5) both}
   .puff:nth-of-type(1){--px:-3px}
@@ -606,6 +608,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .belfy-hum{top:auto;bottom:calc(100% - 6rem);right:calc(100% + .5rem);max-width:7rem;padding-inline:.5rem;font-size:1rem;text-wrap:balance}
   .capsule{--mx:0rem;margin-inline:0}
   .seal-l{left:auto;right:1.5rem;top:3.5rem;bottom:auto}
+  .hero .px-seal,.hero .peak{filter:drop-shadow(1px 0 var(--edge)) drop-shadow(-1px 0 var(--edge)) drop-shadow(0 1px var(--edge)) drop-shadow(0 -1px var(--edge))}
   :root{--bar:1.875rem}
   .bubble-word{height:min(3rem,calc((50vw - 32.125rem) * .29))}
   .desk-icons{position:absolute;top:4.75rem;left:.5rem;display:grid;grid-auto-rows:4.375rem;gap:0}
@@ -643,7 +646,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .tile-study .tile-body,.tile-cheer .tile-body{--pad:var(--s4)}
   .win-founder{--w:7rem}
   .note>.win-founder{position:absolute;top:calc(var(--section) / 2);left:calc(50% + .625rem);width:30rem;margin:0}
-  .win-founder:not(.open){display:none}
+  [data-phone] .win-founder:not(.open){display:none}
   .bar-btn{display:grid;padding:0;border:0;background:none}
   .bar-btn~i:nth-of-type(odd){display:none}
   .bar-btn:last-child{margin-left:2px}

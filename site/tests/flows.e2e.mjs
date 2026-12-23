@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { decodePng } from './png.mjs';
 import { tidyDesk } from './tidy-desk.e2e.mjs';
 import { calmDesk } from './calm-desk.e2e.mjs';
+import { movedPhotos, notesManners, properties } from './properties.e2e.mjs';
 
 const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -701,7 +702,8 @@ for (const dpr of [1, 2]) {
   await page.goto(base);
   await settled(page);
   const bottom = await page.evaluate(() => document.querySelector('.nav').getBoundingClientRect().bottom);
-  const shot = await page.screenshot({ clip: { x: 290, y: bottom - 4, width: 570, height: 10 } });
+  const from = Math.ceil(await page.evaluate(() => document.querySelector('.wordmark').getBoundingClientRect().right)) + 8;
+  const shot = await page.screenshot({ clip: { x: from, y: bottom - 4, width: 860 - from, height: 10 } });
   const step = await page.evaluate(async (data) => {
     const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
     const c = new OffscreenCanvas(bmp.width, bmp.height);
@@ -717,7 +719,7 @@ for (const dpr of [1, 2]) {
     }
     return Math.max(...rows) - Math.min(...rows);
   }, [...shot]);
-  check(`1440x540 dpr ${dpr} the nav's bottom line is straight from 290 to 860, no step (John 2026-12-22, replicate nostalgiasoup: a 1440x900 laptop is the desk and has no bar)`, step === 0, `${step} device px`);
+  check(`1440x540 dpr ${dpr} the nav's bottom line is straight from the logo to 860, no step (John 2026-12-22, replicate nostalgiasoup: a 1440x900 laptop is the desk and has no bar)`, step === 0, `${step} device px`);
   await context.close();
 }
 
@@ -728,6 +730,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await settled(page);
   let seen = 0;
   for (const sel of ['.hero button[type=submit]', '.nav-join', ...(w >= 1280 ? [] : ['.start', '.join-now']), '.ring-btn', '.glossy.song']) {
+    if (sel === '.glossy.song') await openNotes(page);
     const pill = page.locator(sel).first();
     const box = await pill.boundingBox();
     if (!box) continue;
@@ -816,7 +819,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
   for (const [name, p] of [['join', got.join], ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
   if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
-  check(`${w} see the alarm is a quiet underlined ink link next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(20, 28, 51)' && got.link.height >= 44, JSON.stringify(got.link));
+  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === (desk ? 'rgb(20, 28, 51)' : 'rgb(248, 248, 255)') && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
   const a = await page.locator('.hero button[type=submit]').boundingBox();
   const b = await page.locator('.hero .see-alarm').boundingBox();
@@ -1732,6 +1735,7 @@ for (const w of [320, 390, 768, 1440]) {
       done({
         addListener(name, fn) { (heard[name] = heard[name] || []).push(fn); },
         play() { window.song.calls.push('play'); window.song.paused = false; say('playback_update', { isPaused: false }); },
+        pause() { window.song.calls.push('pause'); window.song.paused = true; say('playback_update', { isPaused: true }); },
         togglePlay() { window.song.calls.push('togglePlay'); window.song.paused = !window.song.paused; say('playback_update', { isPaused: window.song.paused }); },
       });
       say('ready');
@@ -1773,6 +1777,12 @@ for (const w of [320, 390, 768, 1440]) {
   await page.waitForFunction(() => window.song.calls.length === 2, null, { timeout: 5000 }).catch(() => {});
   const off = await page.evaluate(() => ({ calls: window.song.calls.join(), pressed: document.querySelector('#letter-john .song').getAttribute('aria-pressed'), hidden: document.querySelector('#letter-john .song-bar').hidden }));
   check(`${tag}: a third tap toggles, the pill lets go, the bar stays`, off.calls === 'play,togglePlay' && off.pressed === 'false' && !off.hidden, JSON.stringify(off));
+  if (w >= 1280) {
+    await click(page, '#letter-john .song');
+    await page.click('[aria-label="close notes"]');
+    const shut = await page.evaluate(() => ({ paused: window.song.paused, pressed: document.querySelector('#letter-john .song').getAttribute('aria-pressed') }));
+    check(`${tag}: closing the notes stops the song, since its buttons are gone too`, shut.paused && shut.pressed === 'false', JSON.stringify(shut));
+  }
   check(`${tag}: only the api script and the script it pulls from Spotify's cdn were asked for, and nothing was blocked`, asked.join() === 'https://open.spotify.com/embed/iframe-api/v1,https://embed-cdn.spotifycdn.com/iframe_api.js' && (await page.evaluate(() => window.violations.length)) === 0 && bad.length === 0, JSON.stringify([asked, bad]));
   await context.close();
 }
@@ -2107,6 +2117,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 
 await tidyDesk({ browser, base, check, scrolled, settled });
 await calmDesk({ browser, base, check, settled });
+await movedPhotos({ browser, base, check });
+await notesManners({ browser, base, check });
+await properties({ browser, base, check });
 
 await browser.close();
 server.close();

@@ -103,10 +103,11 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, t
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
     if (r.sels.join() === '.bubble-word' && r.decls.filter === STICKER) continue;
+    if (r.sels.join() === '.hero .px-seal,.hero .peak' && !/drop-shadow\((?!-?[01](px)? -?[01](px)? var\(--edge\)\))/.test(r.decls.filter)) continue;
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);
   }
   assert.ok(seen >= 15, 'the check really looked at the page rules');
-  assert.doesNotMatch(css.replace(`filter:${STICKER}`, ''), /filter:[^;}]*drop-shadow/, 'John 2026-12-23: the wordmark alone wears a hard navy sticker edge, no blur');
+  assert.doesNotMatch(css.replace(`filter:${STICKER}`, '').replace(/(\.hero \.px-seal,\.hero \.peak\{)filter:[^;}]*/, '$1'), /filter:[^;}]*drop-shadow/, 'John 2026-12-23: the wordmark alone wears a hard navy sticker edge, no blur');
 });
 
 test('M65: a keyboard focus ring is always drawn: a dotted two pixel outline, and nothing turns it off', () => {

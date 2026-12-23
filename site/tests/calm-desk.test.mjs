@@ -11,9 +11,9 @@ const notesBar = html.match(/<div class="window-bar" id="notes">([\s\S]*?)<\/div
 const stickers = [...html.matchAll(/<button class="gif( drift)?"[^>]*data-file="([^"]+)"/g)].map((m) => ({ drift: !!m[1], file: m[2] }));
 
 test('John 2026-12-23, "bombarded with a lot of words": on a laptop the notes window starts closed and only opens when asked, a phone keeps it in the page', () => {
-  assert.equal(declared('.win-founder:not(.open)', desk).display, 'none', 'closed until the notes button, the john\'s note icon or a notes link opens it');
-  assert.equal(declared('.win-founder:not(.open)', outsideMedia).display, undefined, 'phones never hide it');
-  assert.equal(declared('.win-founder:not(.open)', elsewhere).display, undefined, 'tablets never hide it');
+  assert.equal(declared('[data-phone] .win-founder:not(.open)', desk).display, 'none', 'closed until the notes button, the john\'s note icon or a notes link opens it. pin.js sets data-phone, so with no JavaScript the notes stay open');
+  assert.equal(declared('[data-phone] .win-founder:not(.open)', outsideMedia).display, undefined, 'phones never hide it');
+  assert.equal(declared('[data-phone] .win-founder:not(.open)', elsewhere).display, undefined, 'tablets never hide it');
   assert.equal(declared('.note>.win-founder', desk).position, 'absolute', 'an open notes window floats over the right column like a Win98 window, it does not push the rooms down');
   assert.match(js, /classList\.add\('open'\)/, 'app.js opens it');
   assert.match(js, /classList\.remove\('open'\)/, 'and closes it');
@@ -29,6 +29,12 @@ test('the notes title bar gets real minimize and close buttons on a laptop, and 
 
 test('John 2026-12-23: a laptop shows two GIF stickers up top, the alarm clock and the baby seal, and the rest drift lower down the margins', () => {
   assert.deepEqual(stickers.filter((s) => !s.drift).map((s) => s.file).sort(), ['alarm.gif', 'babyseal.gif']);
+});
+
+test('the white seal and the snow on the mountain wear a thin blue edge in the white laptop window, or only the seal\'s eyes would show', () => {
+  assert.match(declared('.hero .px-seal', desk).filter ?? '', /^(drop-shadow\(-?[01](px)? -?[01](px)? var\(--edge\)\) ?){4}$/);
+  assert.equal(declared('.hero .peak', desk).filter, declared('.hero .px-seal', desk).filter);
+  assert.ok(ratio(resolve('var(--edge)'), resolve('var(--white)')) >= 3);
 });
 
 test('John 2026-12-23: the legal line under the email keeps every word, stays 14px, reads 4.5 to 1 everywhere, and is softer than the other words in the white laptop window', () => {
