@@ -2,9 +2,23 @@ import copy
 import itertools
 import json
 import math
+import subprocess
 
+import numpy as np
 import pytest
-from film_check import FPS, HIGH, ROOT, STEP, frames_of, mistakes, run, saved, scene
+from film_check import (
+    FPS,
+    HIGH,
+    ROOT,
+    STEP,
+    either_way,
+    frames_of,
+    mistakes,
+    owed,
+    run,
+    saved,
+    scene,
+)
 from plan_house import as_home
 
 RUNS = ROOT / "sim" / "runs" / "house1"
@@ -13,6 +27,32 @@ SEATED = RUNS / "people_pictures" / "L10_seed2000_replay.json", RUNS / "people_v
 REAL_HOME = ROOT / "sim" / "runs" / "film" / "real_homes" / "site85_10aa8e7b.json"
 SMALL, TRUE = 0.30, 0.3487
 SERVO = {"front_left": (1, 0, 0), "front_right": (-1, 1, 0), "back_left": (1, 0, 0.25), "back_right": (-1, 1, 0.25)}
+SPOIL = """
+import math
+import subprocess
+import bpy
+from mathutils import Matrix
+
+
+def spoil(scene, _):
+    if not scene.camera:
+        return
+    bpy.app.handlers.frame_change_post.remove(spoil)
+    things = bpy.data.objects
+    for part in things["Person0"].children_recursive:
+        part.visible_camera = False
+    things["Person1"].scale = (0.5,) * 3
+    bpy.data.batch_remove([*things["Person2"].children_recursive, things["Person2"]])
+    things["Wall40"].visible_camera = False
+    things["Piece0_bed"].rotation_euler.z += math.pi
+    for part in things["Belfy"].children:
+        part.matrix_basis = Matrix.Rotation(math.pi, 4, "Z") @ part.matrix_basis
+    things["Decor5_lamp"].location.z += 0.1
+    things["Caption"].data.size *= 2
+
+
+bpy.app.handlers.frame_change_post.append(spoil)
+"""
 
 
 def load(trip):
@@ -40,12 +80,58 @@ def write(folder, trip):
 
 
 def test_a_walker_trip_has_everything_where_it_was_saved(walk_film):
-    assert mistakes(walk_film, load(WALKERS[0])) == []
+    assert mistakes(walk_film, load(WALKERS[0]), words=owed(*WALKERS)) == []
+
+
+def test_the_picture_has_one_line_and_its_card_says_what_the_simulator_told_her(walk_film):
+    assert walk_film["frames"]["0"]["caption"] == ["Simulator, real saved flight.  Brain house_safe_seed0, 36 distance rays and a map drawn from them, more than prototype 1 has, with help from the simulator",
+                                                   "0:00 of 4:47, real speed."]
+    for words in ("The simulator also tells her exactly where she is", "which way she faces", "where the nest is once it is in view within 6 m", "which rays hit a person",
+                  "Hand-written code picks her next stop", "saves no height, so her 1.25 m height is made up for the film"):
+        assert words in walk_film["card"]
+
+
+def test_a_flight_changed_by_hand_is_not_called_a_real_one(tmp_path):
+    trip = handmade(SMALL)
+    kept = write(tmp_path, trip)
+    who = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    for ask in (["init", "-q"], ["add", "trip.json"], [*who, "commit", "-qm", "test"]):
+        subprocess.run(["git", "-C", tmp_path, *ask], check=True, capture_output=True)
+    assert scene(kept, frames=[0])["frames"]["0"]["caption"][0].startswith("Simulator, real saved flight. ")
+    trip["nest"] = [3.0, 1.2]
+    write(tmp_path, trip)
+    assert scene(kept, frames=[0])["frames"]["0"]["caption"][0].startswith("Simulator, not a committed flight. ")
+
+
+def test_the_check_catches_a_scene_that_was_broken_on_purpose(tmp_path):
+    (tmp_path / "spoil.py").write_text(SPOIL, encoding="utf-8")
+    got = scene(WALKERS[0], "--results", WALKERS[1], frames=[0], spoil=tmp_path / "spoil.py")
+    assert sorted(mistakes(got, load(WALKERS[0]), words=owed(*WALKERS))) == [
+        "Decor5_lamp is 50.0 cm tall and 10.0 cm off the top it stands on, the trip says 50.0 cm tall",
+        "Person0 is hidden from the camera",
+        "Person2 is in the trip but not in the scene",
+        "Piece0_bed faces the wrong way",
+        "Wall40 is hidden from the camera",
+        "frame 0: 'Simulator, real saved flight.  Brain house_safe_seed0, 36 distance rays and a map drawn from them, more than prototype 1 has, with help from the simulator' runs off its plate",
+        "frame 0: Belfy's eyes don't point the way she flew",
+        "frame 0: Person1 is 0.86 m tall"]
 
 
 def test_a_trip_with_seated_people_has_everything_where_it_was_saved():
     assert any(p["pose"] == "sit" for p in load(SEATED[0])["people"])
-    assert mistakes(scene(SEATED[0], "--results", SEATED[1]), load(SEATED[0])) == []
+    got = scene(SEATED[0], "--results", SEATED[1])
+    assert mistakes(got, load(SEATED[0]), words=owed(*SEATED)) == []
+    assert "hit a person" not in got["card"]
+
+
+def test_only_an_exact_half_turn_may_go_round_either_way():
+    rng = np.random.default_rng(10000)
+    for before in rng.uniform(-math.pi, math.pi, 200):
+        way = rng.uniform(-3.1, 3.1)
+        for step, ways in ((math.pi, 2), (-math.pi, 2), (way, 1)):
+            assert len(either_way([before, before + step], before + step / 3, 1, 1)) == ways
+        left, right = either_way([before, before + math.pi], before + math.pi / 3, 1, 1)
+        assert left - before == pytest.approx(before - right)
 
 
 @pytest.mark.parametrize("what", ["furniture", "path", "walks", "doors"])
@@ -67,7 +153,8 @@ def test_the_check_catches_a_trip_that_was_changed_by_hand(walk_film, what):
 
 def test_a_piece_is_stretched_to_its_true_size(tmp_path):
     trip = handmade(SMALL)
-    assert mistakes(scene(write(tmp_path, trip)), trip) == []
+    saved_as = write(tmp_path, trip)
+    assert mistakes(scene(saved_as), trip, words=owed(saved_as)) == []
 
 
 def test_a_piece_with_no_model_stops_the_film(tmp_path):
@@ -187,3 +274,42 @@ def test_every_window_of_a_real_home_lets_the_day_in():
         for far in (-0.4, -0.2, 0.2, 0.4):
             at = (x, y + far) if wide else (x + far, y)
             assert not [w for w in house["shell"] if w[0] < at[0] < w[2] and w[1] < at[1] < w[3] and w[4] > HIGH > (w[5] if len(w) > 5 else 0)]
+
+
+def day(folder):
+    """A made up home day in the words home_day.py saves, only for tests: the tiny apartment, a person with a sad face and one with a plain one."""
+    trip = apartment()
+    crowd = [{"pose": "stand", "at": at, "turn": 0.0, "lift": 0} for at in ([1.5, 4.5], [3.5, 2.4])]
+    trip["real"]["people"] = crowd
+    trip["boxes"] += [[x - 0.2, y - 0.2, x + 0.2, y + 0.2] for x, y in (p["at"] for p in crowd)]
+    trip["path"] = [[*at, 0.3] for at in trip["path"]]
+    trip["people"] = [{**p, "rect": box, "look": look, "mood": mood} for p, box, look, mood in zip(crowd, trip["boxes"][-2:], "ab", ("sad", "plain"), strict=True)]
+    trip["walks"] = [[[*p["at"], p["turn"]] for p in crowd]] * len(trip["path"])
+    trip |= {"power": [[0.6, 0.6]] * len(trip["path"]), "brain": "pilot.zip with {'PLANNER': 'map'}, visits by table.json", "senses": "36 distance rays to 6 m, and it tells her where a person stands. Her real body has one.",
+             "rules": "Turning to face someone is a rule.", "left_out": "her height", "guesses": ["CHARGE_MA is a GUESS"]}
+    return write(folder, trip), trip
+
+
+def test_a_home_day_is_a_trip_with_the_faces_people_had(tmp_path):
+    saved_as, trip = day(tmp_path)
+    got = scene(saved_as, "--view", "inside", frames=[0, 60, 170])
+    assert mistakes(got, trip, words=owed(saved_as)) == []
+    assert got["frames"]["0"]["caption"][0].endswith("Brain pilot.zip, 36 distance rays to 6 m, and it tells her where a person stands")
+    for words in ("visits by table.json", "Her real body has one.", "Turning to face someone is a rule.", "CHARGE_MA is a GUESS."):
+        assert words in got["card"]
+
+
+def test_the_camera_plans_its_shots_inside_the_asked_frames():
+    asked = [range(300, 600, 15), range(1200, 1500, 15)]
+    got = scene(REAL_HOME, "--view", "inside", "--frames", "300-599,1200-1499", frames=[f for part in asked for f in part])
+    for part in asked:
+        eyes = [got["frames"][str(f)]["camera"] for f in part]
+        assert [len(list(shot)) for _, shot in itertools.groupby(eyes)] == [10, 10]
+        assert sum(got["frames"][str(f)]["sees_her"] for f in part) >= 0.9 * len(part)
+
+
+def test_the_card_lands_next_to_the_pictures_and_the_saved_home(tmp_path):
+    done = run(write(tmp_path, handmade(SMALL)), "--frames", "0", "--samples", "1", "--percent", "5", "--out", tmp_path / "film", "--save", tmp_path / "home.blend")
+    assert done.returncode == 0, done.stderr
+    cards = [(tmp_path / name).read_text(encoding="utf-8") for name in ("film/film.proof.txt", "home.blend.proof.txt")]
+    assert cards[0] == cards[1] and all(word in cards[0] for word in ("made by: ", "from: ", "shows: Simulator, not a committed flight. House 1, level 0. Brain: test_brain. Senses: 2 distance sensors. "))

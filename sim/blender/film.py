@@ -3,9 +3,11 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
+The title only says "real saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
-The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
---view inside, the usual one for --look home, films from her own height inside the rooms. --view above looks down over walls cut low.
+The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away. A saved home day (home_day.py) is a trip too.
+--view inside, the usual one for --look home, films from her own height inside the rooms. It cuts every few seconds and at the edges of each range in --frames. --view above looks down over walls cut low.
+The picture has one small line. Everything else it owes you, like what the simulator told her, goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
@@ -14,6 +16,7 @@ import json
 import math
 import pathlib
 import re
+import subprocess
 import sys
 from itertools import pairwise
 
@@ -44,6 +47,9 @@ SHOT, LOOKS, GRID, BEST_FAR, NEAREST, FARTHEST, ELBOW, CLOSE, DEEP = 4.5, 5, 0.3
 CAPTION_FAR = 0.2
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
+FRONT = ("EyeL", "EyeR", "sensor1")
+SHELVED = ("books", "figures")
+CLAUSE = r"\.(?: |$)| with \{"
 
 
 def args():
@@ -87,6 +93,12 @@ def check_body(trip, body):
         raise SystemExit("this trip has no saved flap power for every step, so I can't show the real parts flapping")
 
 
+def in_git(file):
+    file = pathlib.Path(file).resolve()
+    kept, now = (subprocess.run(["git", "-C", str(file.parent), *ask], check=False, capture_output=True, text=True).stdout for ask in (("rev-parse", f"HEAD:./{file.name}"), ("hash-object", file.name)))
+    return kept == now != ""
+
+
 def flown_by(trip, results):
     if "brain" in trip and "senses" in trip:
         return trip["brain"], trip["senses"]
@@ -99,8 +111,14 @@ def flown_by(trip, results):
     if not re.search(line, levels.get(trip["level"], "")):
         raise SystemExit(f"this trip is not in {results}, so I can't say which brain flew it")
     settings = dict(re.findall(r"(\w+)=(\S*)", said.splitlines()[0]))
-    knows = "a map" if settings["PLANNER"] == "map" else "the whole floor plan"
-    return pathlib.Path(settings["brain"]).stem, f"{settings['LIDAR_RAYS']} distance rays and {knows}, more than prototype 1 has"
+    own_map = settings["PLANNER"] == "map"
+    slows = " and slows her near things" if settings["GOVERN"] else ""
+    told = ["exactly where she is", "how fast she goes", "which way she faces"]
+    told.append(f"where the nest is once it is in view within {float(settings['LIDAR_RANGE']):g} m" if own_map else "the whole floor plan with the nest")
+    if int(settings.get("WALKERS", 0)) > 0:
+        told.append("which rays hit a person")
+    return (f"{pathlib.Path(settings['brain']).stem}. Hand-written code picks her next stop{slows}",
+            f"{settings['LIDAR_RAYS']} distance rays{' and a map drawn from them' * own_map}, more than prototype 1 has, with help from the simulator. The simulator also tells her {', '.join(told[:-1])}, and {told[-1]}")
 
 
 def material(name, color, rough=0.6, glow=0.0):
@@ -269,9 +287,9 @@ def put(name, p, at, turn, stock, size=None, inside=None):
     if inside:
         obj.scale = (min(1, *(w / h for w, h in zip(inside[::-1] if sideways else inside, have))),) * 3
     if size:
-        off = (points.min(axis=0) + points.max(axis=0)) / 2
         want = [size[1], size[0], size[2]] if sideways else size
         obj.scale = [w / h if w else 1 for w, h in zip(want, have)]
+        off = [mid if w else 0 for mid, w in zip((points.min(axis=0) + points.max(axis=0)) / 2, want)]
         off[2] = points[:, 2].min()
         obj.location = Vector(at) - Matrix.Rotation(turn, 3, "Z") @ (Vector(off) * obj.scale)
     return obj
@@ -312,9 +330,9 @@ def build_house(trip):
     for i, d in enumerate(trip["decor"]):
         name = f"Decor{i}_{d['type']}"
         if "on" in d:
-            host = trip["furniture"][d["on"]]
-            own = "model" in d
-            made = put(name, d, (*middle(host["rect"]), span(host)[1] if own else 0), FACING[host["wall"]], stock, inside=across(host["rect"]) if own else None)
+            host, own = trip["furniture"][d["on"]], "model" in d
+            shelved = d["type"] in SHELVED and not own
+            made = put(name, d, (*middle(host["rect"]), 0 if shelved else span(host)[1]), FACING[host["wall"]], stock, None if own or shelved else [None, None, d["height"]], across(host["rect"]) if own else None)
         elif "rect" in d:
             made = put(name, d, (*middle(d["rect"]), 0), 0, stock, [*across(d["rect"]), d.get("height")])
         else:
@@ -368,6 +386,7 @@ def add_person(i, p, walk, frames):
         rig = film_people.load(film_people.LOOKS[i % len(film_people.LOOKS)], p["pose"], f"Person{i}")
         for part in (m for m in film_people.meshes(rig) if not m.data.shape_keys):
             thin(part, MOST_TRIANGLES)
+        film_people.mood(rig, p.get("mood", "neutral"))
         if walk is None:
             return film_people.place(rig, *p["at"], p["turn"], p["lift"])
         return film_people.walk(rig, frames, walk, STEP, p["lift"])
@@ -436,7 +455,7 @@ def camera(lens):
     return cam
 
 
-def above(trip, belfy, frames):
+def above(trip, belfy, frames, _):
     """Above every wall, so it is never inside one, on the side whose walls the trip keeps low, from the angle that sees her most."""
     path = smoothed([p[:2] for p in trip["path"]], CAM_SMOOTH)
     away = [Vector((math.sin(t) * math.cos(CAM_TILT), -math.cos(t) * math.cos(CAM_TILT), math.sin(CAM_TILT))) * CAM_AWAY for t in CAM_TURNS]
@@ -466,16 +485,16 @@ def openness(eye, ahead):
     return fan.mean() / DEEP - (around < ELBOW) - ((fan < CLOSE).mean() > 0.12)
 
 
-def inside(trip, belfy, frames):
-    """A camera at her height that stands still in a room for each shot. Every shot takes the free spot that sees her the whole time, near her, with her face toward it, and that looks different from the shot before."""
-    path, last_way = np.array(trip["path"], float), None
+def inside(trip, belfy, frames, asked):
+    """A camera at her height that stands still in a room for each shot. Shots are planned inside the asked frames only. Every shot takes the free spot that sees her the whole time, near her, with her face toward it, and that looks different from the shot before."""
+    path, last_way = np.array(trip["path"], float)[:, :3], None
     spots = np.array([(x, y) for x0, y0, x1, y1 in trip["rooms"] + trip["doors"] for x in np.arange(x0 + ELBOW, x1 - ELBOW, GRID) for y in np.arange(y0 + ELBOW, y1 - ELBOW, GRID)])
     for x0, y0, x1, y1 in (p["rect"] for p in trip["furniture"] if span(p)[0] < HIGH < span(p)[1]):
         spots = spots[(spots[:, 0] < x0) | (spots[:, 0] > x1) | (spots[:, 1] < y0) | (spots[:, 1] > y1)]
-    cuts = np.linspace(0, len(path) - 1, max(1, round(frames[-1] / FPS / SHOT)) + 1).round().astype(int)
+    shots = [shot for first, last in sorted(asked) for shot in pairwise(np.linspace(first, last + 1, max(1, round((last + 1 - first) / FPS / SHOT)) + 1).round())]
     cam, eyes, turns, saw = camera(24), [], [], 0
-    for first, last in pairwise(cuts):
-        looks = np.linspace(first, last, LOOKS).round().astype(int)
+    for first, last in shots:
+        looks = np.interp(np.linspace(first, last - 1, LOOKS), frames, range(len(path))).round().astype(int)
         x, y, facing = path[looks].T
         away = (x + 1j * y)[None] - (spots @ [1, 1j])[:, None]
         far, aim = np.abs(away), away.mean(axis=1)
@@ -499,7 +518,7 @@ def inside(trip, belfy, frames):
         eyes.append([*spots[i], HIGH])
         turns.append((ahead[i] - Vector((0, 0, 0.09))).to_track_quat("-Z", "Y").to_euler())
     print(f"the camera sees her in {saw:.0f} of {LOOKS * len(eyes)} looks along the trip")
-    starts = frames[cuts[:-1]].round() - 0.5
+    starts = [first - 0.5 for first, _ in shots]
     animate(cam, "location", starts, eyes, "CONSTANT")
     animate(cam, "rotation_euler", starts, turns, "CONSTANT")
     return cam
@@ -522,8 +541,8 @@ def add_caption(cam, trip, who, speed):
         line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, 0.021 * half, font, 3
         line.data.materials.append(white)
         return line
-    brain, senses = who
-    lines = [plate, write("Caption", f"Simulated flight.  Brain {brain}, {senses}", "LEFT")]
+    title, brain, senses = who
+    lines = [plate, write("Caption", f"{title}.  Brain {re.split(CLAUSE, brain)[0]}, {re.split(CLAUSE, senses)[0]}", "LEFT")]
     said = [told(trip, frame * speed / FPS, speed) for frame in range(math.ceil((len(trip["path"]) - 1) * STEP * FPS / speed) + 1)]
     starts = [0, *(k for k in range(1, len(said)) if said[k] != said[k - 1])]
     for start, end in zip(starts, [*starts[1:], 1e6], strict=True):
@@ -532,6 +551,15 @@ def add_caption(cam, trip, who, speed):
             animate(lines[-1], hide, (start - 1, start, end), [[1], [0], [1]], "CONSTANT")
     for obj in lines:
         obj.visible_diffuse = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = obj.visible_shadow = False
+
+
+def card(trip, who, a):
+    """Everything the picture owes whoever watches, for the proof card next to it."""
+    title, brain, senses = who
+    said = [title, f"House {trip['seed']}, level {trip['level']}", f"Brain: {brain}", f"Senses: {senses}", f"The simulator is flat and saves no height, so her {HIGH:g} m height is made up for the film"]
+    said += ["Near walls are cut low to see in"] * (a.view == "above") + ["The soft light in the rooms is only for the film, the simulator has no such lamp"] * (a.look == "home")
+    said += [trip[k] for k in ("rules", "left_out", "power_from") if k in trip] + list(trip.get("guesses", []))
+    return f"made by: blender -P sim/blender/film.py -- {' '.join(sys.argv[sys.argv.index('--') + 1:])}\nfrom: {a.trip}\nshows: {' '.join(s.rstrip('.') + '.' for s in said)}\n"
 
 
 def clock(seconds):
@@ -614,13 +642,23 @@ def look(belfy, flaps, trip):
         family = [root, *root.children_recursive]
         real = [o for o in family if o.type == "MESH" and not o.name.startswith("Caption")]
         low, high = reach(real) if real else (root.matrix_world.translation,) * 2
-        objects[root.name] = {"at": list(root.matrix_world.translation), "turn": root.matrix_world.to_euler().z, "box": [*map(float, low), *map(float, high)], "light": root.type == "LIGHT"}
+        objects[root.name] = {"at": list(root.matrix_world.translation), "turn": root.matrix_world.to_euler().z, "box": [*map(float, low), *map(float, high)], "light": root.type == "LIGHT",
+                              "hidden": any(o.hide_render or not o.visible_camera for o in real),
+                              "mood": next((key.name for o in real if o.data.shape_keys for key in o.data.shape_keys.key_blocks[1:] if key.value), "neutral")}
     eye = scene.camera.matrix_world.translation.copy()
     her, nest = sees(eye, belfy, trip)
+    turn = objects["Belfy"]["turn"]
+    (low, high), eyes = (reach([o for o in belfy.children_recursive if o.name.split(".")[0] in part], turn) for part in (("Body",), FRONT))
+    ahead = sum(eyes) - low - high
+    objects["Belfy"] |= {"size": [float(v) for v in high - low], "eyes": turn + math.atan2(ahead[1], ahead[0])}
+
+    def shown(obj):
+        return np.array([world_to_camera_view(scene, scene.camera, obj.matrix_world @ Vector(c))[:2] for c in obj.bound_box])
     x, y, _ = world_to_camera_view(scene, scene.camera, belfy.matrix_world.translation)
-    low, high = reach([o for o in belfy.children_recursive if o.name == "Body"], objects["Belfy"]["turn"])
-    objects["Belfy"]["size"] = [float(v) for v in high - low]
-    return {"objects": objects, "camera": list(eye), "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": [o.data.body for o in scene.objects if o.type == "FONT" and not o.hide_render],
+    words = {o.data.body: shown(o) for o in scene.objects if o.type == "FONT" and not o.hide_render}
+    top, clock_at = shown(bpy.data.objects["CaptionPlate"])[:, 1].max(), max(spot[:, 0].min() for spot in words.values())
+    spilled = [said for said, spot in words.items() if spot.min() < 0 or spot[:, 1].max() > top or spot[:, 0].max() > (1 if spot[:, 0].min() == clock_at else clock_at)]
+    return {"objects": objects, "camera": list(eye), "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled,
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 
@@ -628,17 +666,19 @@ def main():
     a = args()
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
-    who = flown_by(trip, a.results)
+    kept = all(in_git(file) for file in (a.trip, a.results) if file)
+    who = "Simulator, real saved flight" if kept else "Simulator, not a committed flight", *flown_by(trip, a.results)
     trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
     frames = np.arange(len(trip["path"])) * STEP * FPS / a.speed
+    asked = [(int(first), int(last or first)) for first, _, last in (part.partition("-") for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","))]
     build_house(trip)
     for i, p in enumerate(trip.get("people", [])):
         add_person(i, p, np.array([now[i] for now in trip["walks"]], float) if "walks" in trip else None, frames)
     belfy, flaps = add_belfy(trip, a.body, a.parts, frames)
     flap(flaps, trip, np.arange(math.ceil(frames[-1]) + HOLD * FPS + 1) * a.speed / FPS)
-    add_caption({"inside": inside, "above": above}[a.view](trip, belfy, frames), trip, who, a.speed)
+    add_caption({"inside": inside, "above": above}[a.view](trip, belfy, frames, asked), trip, who, a.speed)
     add_light(trip)
     set_render(a.samples)
     bpy.context.scene.render.resolution_percentage = a.percent
@@ -654,16 +694,19 @@ def main():
             set_frame(int(frame))
             shown[frame] = look(belfy, flaps, trip)
         drawn_on = sorted({d.type for d in bpy.context.preferences.addons["cycles"].preferences.devices if d.use})
-        return print("SCENE " + json.dumps({"frames": shown, "view": a.view, "draws_on": drawn_on}))
+        return print("SCENE " + json.dumps({"frames": shown, "view": a.view, "card": card(trip, who, a), "draws_on": drawn_on}))
     scene = bpy.context.scene
-    asked = [(int(first), int(last or first)) for first, _, last in (part.partition("-") for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","))]
     hide_unseen(scene.camera, sorted({f for first, last in asked for f in (*range(first, last, FPS // 3), last)}))
     if a.save:
         set_frame(asked[0][0])
         bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()), compress=True)
+        pathlib.Path(f"{a.save}.proof.txt").write_text(card(trip, who, a), encoding="utf-8")
     if not a.out:
         return None
-    scene.render.filepath = str(pathlib.Path(a.out).resolve() / "####")
+    out = pathlib.Path(a.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "film.proof.txt").write_text(card(trip, who, a), encoding="utf-8")
+    scene.render.filepath = str(out / "####")
     for scene.frame_start, scene.frame_end in asked:
         bpy.ops.render.render(animation=True)
 

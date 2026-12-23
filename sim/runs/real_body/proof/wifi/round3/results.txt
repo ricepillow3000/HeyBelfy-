@@ -1,0 +1,45 @@
+flew one sensor, wander then stop, none
+flew one sensor, wander then stop, silent 1 s
+flew one sensor, wander then stop, silent 3 s
+flew one sensor, wander then stop, silent 10 s
+flew one sensor, wander then stop, radio off 3 s
+flew one sensor, wander then stop, delay 500 ms
+flew one sensor, wander then stop, jitter 50-500 ms
+flew one sensor, wander then stop, loss bursts
+flew two sensors, wander then stop, none
+flew two sensors, wander then stop, silent 1 s
+flew two sensors, wander then stop, silent 3 s
+flew two sensors, wander then stop, silent 10 s
+flew two sensors, wander then stop, radio off 3 s
+flew two sensors, wander then stop, delay 500 ms
+flew two sensors, wander then stop, jitter 50-500 ms
+flew two sensors, wander then stop, loss bursts
+
+sensors     pilot             trouble            hits  closest m  time to stop s  in hand  start m/s  top m/s   (1) (2) (3) (4)
+one sensor  wander then stop  none                  0      0.085            0.39    20/20      0.059    0.059   yes  -  yes yes 
+one sensor  wander then stop  silent 1 s            0      0.046            1.39    20/20      0.059    0.061   yes  -  yes yes 
+one sensor  wander then stop  silent 3 s            1     -0.000            3.39    20/20      0.059    0.064   NO   -  NO  yes 
+one sensor  wander then stop  silent 10 s           2     -0.000           10.52    20/20      0.059    0.068   NO   -  NO  yes 
+one sensor  wander then stop  radio off 3 s         0      0.068            0.75    20/20      0.059    0.060   yes  -  yes yes 
+one sensor  wander then stop  delay 500 ms          0      0.068            0.86    20/20      0.059    0.060   yes  -  yes yes 
+one sensor  wander then stop  jitter 50-500 ms      0      0.075            0.69    20/20      0.059    0.059   yes  -  yes yes 
+one sensor  wander then stop  loss bursts           0      0.061            1.39    20/20      0.059    0.061   yes  -  yes yes 
+two sensors wander then stop  none                  0      0.085            0.39    20/20      0.059    0.059   yes  -  yes yes 
+two sensors wander then stop  silent 1 s            0      0.046            1.39    20/20      0.059    0.061   yes  -  yes yes 
+two sensors wander then stop  silent 3 s            1     -0.000            3.39    20/20      0.059    0.064   NO   -  NO  yes 
+two sensors wander then stop  silent 10 s           2     -0.000           10.52    20/20      0.059    0.068   NO   -  NO  yes 
+two sensors wander then stop  radio off 3 s         0      0.068            0.75    20/20      0.059    0.060   yes  -  yes yes 
+two sensors wander then stop  delay 500 ms          0      0.068            0.86    20/20      0.059    0.060   yes  -  yes yes 
+two sensors wander then stop  jitter 50-500 ms      0      0.075            0.69    20/20      0.059    0.059   yes  -  yes yes 
+two sensors wander then stop  loss bursts           0      0.061            1.39    20/20      0.059    0.061   yes  -  yes yes 
+
+all limits hold: NO
+  limit (1) missed: one sensor, wander then stop, silent 10 s, seeds [5, 8]
+  limit (3) missed: one sensor, wander then stop, silent 10 s, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  limit (1) missed: one sensor, wander then stop, silent 3 s, seeds [5]
+  limit (3) missed: one sensor, wander then stop, silent 3 s, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  limit (1) missed: two sensors, wander then stop, silent 10 s, seeds [5, 8]
+  limit (3) missed: two sensors, wander then stop, silent 10 s, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  limit (1) missed: two sensors, wander then stop, silent 3 s, seeds [5]
+  limit (3) missed: two sensors, wander then stop, silent 3 s, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+wifi_drop exit: 0

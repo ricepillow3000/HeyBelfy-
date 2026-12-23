@@ -223,20 +223,47 @@ def crossing():
             "start": start.tolist(), "nest": (start - 2.0 * ahead).tolist(), "people": [walker]}
 
 
-def test_her_feelers_see_a_walker_where_it_is_at_that_step():
+def test_walkers_stay_out_of_her_brains_feelers_even_when_one_crosses_right_in_front_of_her():
     home, eyes = crossing(), Watcher()
     log = split.fly(eyes, home)
     feel = slice(7, 7 + len(E.FEELER_ANGLES))
     room = np.array(home["size"])
-    stale = []
+    crossed = []
     for k, look in enumerate(eyes.looks):
         x, y, heading = log["path"][k][:3]
+        empty = split.lidar(np.array([x, y]), heading, room, np.zeros((0, 4)), len(E.FEELER_ANGLES), E.FEELER_RANGE)
+        assert np.allclose(look[feel], empty, atol=1e-6), f"step {k}: her brain never feels the walker"
         now = split.people._box("stand", log["walks"][k][0][:2], log["walks"][k][0][2])
-        want = split.lidar(np.array([x, y]), heading, room, np.array([now]), len(E.FEELER_ANGLES), E.FEELER_RANGE)
-        assert np.allclose(look[feel], want, atol=1e-6), f"step {k}: her feelers read the walker where it is now"
-        stale.append(not np.allclose(want, split.lidar(np.array([x, y]), heading, room, np.array([home["people"][0]["rect"]]), len(E.FEELER_ANGLES), E.FEELER_RANGE)))
-    assert any(stale), "the walker crossed in front of her, so a box left at its start would read differently"
+        crossed.append(not np.allclose(empty, split.lidar(np.array([x, y]), heading, room, np.array([now]), len(E.FEELER_ANGLES), E.FEELER_RANGE)))
+    assert any(crossed), "the walker crossed right in front of her, so feelers that saw people would have felt it"
     assert len({tuple(w[0]) for w in log["walks"]}) > 10, "the walker walked"
+
+
+def test_her_speed_rule_still_slows_her_for_a_walker_her_brain_does_not_feel():
+    env, alone = place([4.0, 4.0], [[1.6, 1.8, 1.9, 2.2]], [1.0, 2.0], 0.0), place([4.0, 4.0], [], [1.0, 2.0], 0.0)
+    env.walkers = 1
+    assert np.allclose(env._feelers(), alone._feelers()), "her brain does not feel the walker"
+    assert env._room_ahead(np.array([0.3, 0.0])) < 0.5 < alone._room_ahead(np.array([0.3, 0.0])), "her speed rule still sees the walker ahead"
+
+
+def test_flying_at_a_walker_she_stops_short_and_never_leans_on_them(monkeypatch):
+    monkeypatch.setattr(split, "LIDAR_RAYS", 36)
+    gaps = {}
+    for walkers in (0, 1):
+        env = place([4.0, 4.0], [[2.0, 1.8, 2.3, 2.4]], [1.0, 2.0], 0.0)
+        env.walkers = walkers
+        drive(env, [E.FORWARD] * 160)
+        gaps[walkers] = env._clearance()
+    assert gaps[0] < 0.01, "she still nudges up to a box"
+    assert gaps[1] > 0.08, "she leaves a walker some room"
+
+
+def test_a_walker_right_up_against_her_makes_her_drift_back(monkeypatch):
+    monkeypatch.setattr(split, "LIDAR_RAYS", 36)
+    env = place([4.0, 4.0], [[1.3, 1.8, 1.6, 2.4]], [1.0, 2.0], 0.0)
+    env.walkers = 1
+    drive(env, [E.IDLE] * 30)
+    assert env._clearance() > 0.08
 
 
 def test_a_trip_file_keeps_every_walkers_spot_at_every_step(tmp_path, monkeypatch):

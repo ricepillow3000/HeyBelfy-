@@ -4,10 +4,9 @@ import pathlib
 import re
 import subprocess
 
-import pytest
-
 import belfy_env as E
 import people
+import pytest
 from film_check import BLENDER, ROOT
 
 TRIPS = sorted((ROOT / "sim" / "runs" / "house1").glob("walk*_trips/L10/*.json"))

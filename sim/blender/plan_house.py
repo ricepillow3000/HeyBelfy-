@@ -63,7 +63,7 @@ def as_home(trip, view="above"):
         near, far = cut(rect, floors)
         shell += [[*r, min(low, LOW_WALL), 0] for r in near if low] + [[*r, low, 0] for r in far if low] + [[*r, tall, high] for r in far]
         glass += [[*pane(r), high, low] for r in far if clear]
-    people = house["people"]
+    people = trip.get("people") or house["people"]
     boxes = trip["boxes"][len(trip["boxes"]) - len(people):]
     return {**trip, "rooms": rooms, "room_of": [i for i, room in enumerate(house["rooms"]) for _ in room["rects"]], "doors": [r for r, _ in doors], "shell": shell, "glass": glass, "ceilings": ceilings, "furniture": house["furniture"], "decor": house["decor"],
-            "people": [{**p, "lift": 0, "rect": box} for p, box in zip(people, boxes, strict=True)]}
+            "people": [{**p, "lift": p.get("lift", 0), "rect": box} for p, box in zip(people, boxes, strict=True)]}

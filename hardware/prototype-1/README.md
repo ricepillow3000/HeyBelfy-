@@ -15,6 +15,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | File | What it is |
 |---|---|
 | [shopping-list.md](shopping-list.md) | What to buy and where |
+| [PARTS-DAY.md](PARTS-DAY.md) | When the parts arrive: every step in order, up to her first flight |
 | [parts-and-weight.md](parts-and-weight.md) | The lift test (do this first) and the weight budget |
 | [wiring.md](wiring.md) | Which wire goes where |
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
@@ -31,7 +32,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 2. Tools > Board > Boards Manager: install "Raspberry Pi Pico/RP2040/RP2350" by Earle F. Philhower.
 3. Library Manager: install "VL53L1X" by Pololu.
 4. In `firmware/belfy_pico`, copy `secrets.example.h` to `secrets.h` and put your Wi-Fi name and password in it (2.4 GHz Wi-Fi).
-5. **Battery switch OFF.** Plug the Pico into the laptop with a micro-USB data cable.
+5. **Unplug the battery.** Switch OFF isn't enough ([why](wiring.md#power)). Plug the Pico into the laptop with a micro-USB data cable.
 6. Tools > Board: "Raspberry Pi Pico 2W". Pick the port, then Upload.
 7. Open the Serial Monitor (115200). It prints her address. The little light on the Pico turns on when she's on Wi-Fi.
 8. Open http://belfy.local (or the address) in a browser for test buttons.
@@ -51,10 +52,12 @@ A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Ho
 ## Try her trained brain
 
 ```
-sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py
+sim/.venv/Scripts/python.exe hardware/prototype-1/laptop/sim_brain.py --one-eye
 ```
 
-Run it from the main folder, with the Python that trains her in the sim. Every 0.3 seconds she reads her two sensors and picks a move, and the window shows both. Hold a hand in front of a sensor and watch her change her mind.
+Run it from the main folder, with the Python that trains her in the sim. Every 0.3 seconds she reads her two sensors and picks a move, and the window shows them and what her board says it's doing. Hold a hand in front of a sensor and watch her change her mind.
+
+`--one-eye` is for today, with only the front sensor on her. Leave it off once both sensors are on. Two sensors without their SHUT wires look like one, and then her front distance is wrong. Without `--one-eye` she stays put and tells you to check those wires.
 
 The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
 
