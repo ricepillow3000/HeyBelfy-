@@ -28,6 +28,8 @@ class Belfy:
         self.pico = Pico(lambda: self.ms, None, np.random.default_rng(10_000), calm)
         self.server = serve(self.pico, calm, 0)
         self.host = f"127.0.0.1:{self.server.server_port}"
+        self.asked, cmd = [], self.pico.cmd
+        self.pico.cmd = lambda args: self.asked.append("&".join(f"{k}={v}" for k, v in args.items())) or cmd(args)
         self.heard()
 
     def heard(self):
@@ -76,6 +78,7 @@ def test_a_fish_makes_her_play_the_chirp_in_her_real_code(belfy, pond, tmp_path)
     assert HER_CHIRP == ((1800, 40), (2400, 40), (2700, 60))
     code, say = send(pond(belfy.host))
     assert (code, belfy.heard()) == (200, [HER_CHIRP]) and "John" in say
+    assert belfy.asked == ["go=chirp"]
     assert [(line["name"], line["answered"]) for line in log(tmp_path)] == [("John", True)]
 
 
@@ -83,8 +86,17 @@ def test_when_she_is_off_nobody_says_the_fish_landed(belfy, pond, tmp_path):
     belfy.server.shutdown()
     belfy.server.server_close()
     code, say = send(pond(belfy.host))
-    assert code == 502 and "didn't answer" in say
+    assert code == 502 and "didn't hear back" in say
     assert [line["answered"] for line in log(tmp_path)] == [False]
+
+
+@pytest.mark.parametrize("her_answer, code", [(True, 200), (False, 502)])
+def test_a_log_that_cannot_be_saved_never_changes_what_the_friend_is_told(belfy, pond, tmp_path, capsys, her_answer, code):
+    if not her_answer:
+        belfy.pico.cmd = lambda args: (500, "text/plain", "no", True)
+    (tmp_path / "fish.log").mkdir()
+    assert send(pond(belfy.host))[0] == code
+    assert len(belfy.heard()) == her_answer and "not saved" in capsys.readouterr().out
 
 
 def test_only_a_yes_from_her_counts(belfy, pond):

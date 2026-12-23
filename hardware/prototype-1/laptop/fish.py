@@ -71,13 +71,16 @@ class Phone(BaseHTTPRequestHandler):
             return self.say(429, "One fish at a time! Try again in 2 seconds.")
         answered = chirp(pond.belfy)
         line = json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "name": name, "answered": answered})
-        with pond.log.open("a", encoding="utf-8") as log:
-            log.write(line + "\n")
         print(line, flush=True)
+        try:
+            with pond.log.open("a", encoding="utf-8") as log:
+                log.write(line + "\n")
+        except OSError as why:
+            print(f"That fish was not saved in {pond.log}: {why}", flush=True)
         if answered:
             self.say(200, f"Belfy got a fish from {name}! Listen for her chirp.")
         else:
-            self.say(502, "Belfy didn't answer, so this fish didn't land. Is she switched on?")
+            self.say(502, "I didn't hear back from Belfy, so I can't say this fish landed. Is she switched on?")
 
     def log_message(self, *args):
         pass
