@@ -19,7 +19,7 @@ def picture(nodes, path, srgb):
 
 
 def set_files(textures_dir, name):
-    base = re.sub(r"\.\d{3}$", "", name)
+    base = re.sub(r"\.\d{3,}$", "", name)
     files = {kind: pathlib.Path(textures_dir) / base / f"{base}_{kind}.jpg" for kind in MAPS}
     return files if all(path.is_file() for path in files.values()) else None
 
