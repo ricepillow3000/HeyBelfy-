@@ -44,6 +44,45 @@ def test_small_gaps_between_feelers_are_not_worth_a_trip():
     assert stop[0] > 1.5, "chase the big unexplored side, not a one-square gap next to her"
 
 
+def pocket_and_hall(right=2.4):
+    m = mapper.FeelerMap(np.array([4.0, 2.0]))
+    m._grow(np.array([1.0, 1.0]), np.array([7.0, 3.0]))
+    m.grid[:, :] = mapper.OPEN
+    m.grid[:, :m.cell([0.0, 0.9])[1]] = mapper.WALL
+    m.grid[m.cell([1.0, 0.0])[0]:m.cell([right, 0.0])[0], :m.cell([0.0, 0.9])[1]] = mapper.UNKNOWN
+    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.UNKNOWN
+    return m
+
+
+def replan(m, pos, times):
+    for _ in range(times):
+        m.age = 99
+        stop = m.next_stop(np.array(pos), None)
+    return stop
+
+
+def test_a_pocket_she_cannot_see_into_does_not_hold_her_all_day():
+    m = pocket_and_hall()
+    assert replan(m, [1.5, 2.2], 1)[1] < 1.2, "the pocket is the closest place she has not seen"
+    replan(m, [1.5, 1.6], 40)
+    assert replan(m, [1.5, 2.2], 1)[0] > 5.0, "20 seconds next to it is enough, now she looks at the big unseen side"
+
+
+def test_with_nothing_else_left_she_tries_the_pocket_again():
+    m = pocket_and_hall()
+    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.OPEN
+    replan(m, [1.5, 1.6], 40)
+    replan(m, [1.5, 2.2], 2)
+    assert replan(m, [1.5, 2.2], 1)[1] < 1.2
+
+
+def test_big_unseen_places_come_before_a_small_shadow():
+    m = pocket_and_hall(right=1.9)
+    assert replan(m, [1.5, 2.2], 1)[0] > 5.0, "a shadow behind a chair can wait"
+    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.OPEN
+    assert replan(m, [1.5, 2.2], 1)[1] < 1.2, "with nothing bigger left she looks at the shadow"
+
+
 def test_exploring_stops_are_held_far_enough_ahead_that_she_does_not_brake():
     m = mapper.FeelerMap(ROOM / 2, lead=1.5)
     m.grid[:, :] = mapper.OPEN
@@ -233,42 +272,3 @@ def test_she_waits_behind_a_person_in_a_hallway_instead_of_turning_away():
     m, pos = hallway(person_seen=True)
     stop = m.next_stop(pos, np.array([8.0, 1.5]))
     assert stop[0] > pos[0] + 0.9 and 1.0 < stop[1] < 2.0, "there is no way around, so she keeps to the hallway toward the nest"
-
-
-def pocket_and_hall(right=2.4):
-    m = mapper.FeelerMap(np.array([4.0, 2.0]))
-    m._grow(np.array([1.0, 1.0]), np.array([7.0, 3.0]))
-    m.grid[:, :] = mapper.OPEN
-    m.grid[:, :m.cell([0.0, 0.9])[1]] = mapper.WALL
-    m.grid[m.cell([1.0, 0.0])[0]:m.cell([right, 0.0])[0], :m.cell([0.0, 0.9])[1]] = mapper.UNKNOWN
-    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.UNKNOWN
-    return m
-
-
-def replan(m, pos, times):
-    for _ in range(times):
-        m.age = 99
-        stop = m.next_stop(np.array(pos), None)
-    return stop
-
-
-def test_a_pocket_she_cannot_see_into_does_not_hold_her_all_day():
-    m = pocket_and_hall()
-    assert replan(m, [1.5, 2.2], 1)[1] < 1.2, "the pocket is the closest place she has not seen"
-    replan(m, [1.5, 1.6], 40)
-    assert replan(m, [1.5, 2.2], 1)[0] > 5.0, "20 seconds next to it is enough, now she looks at the big unseen side"
-
-
-def test_with_nothing_else_left_she_tries_the_pocket_again():
-    m = pocket_and_hall()
-    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.OPEN
-    replan(m, [1.5, 1.6], 40)
-    replan(m, [1.5, 2.2], 2)
-    assert replan(m, [1.5, 2.2], 1)[1] < 1.2
-
-
-def test_big_unseen_places_come_before_a_small_shadow():
-    m = pocket_and_hall(right=1.9)
-    assert replan(m, [1.5, 2.2], 1)[0] > 5.0, "a shadow behind a chair can wait"
-    m.grid[m.cell([6.5, 0.0])[0]:, :] = mapper.OPEN
-    assert replan(m, [1.5, 2.2], 1)[1] < 1.2, "with nothing bigger left she looks at the shadow"
