@@ -32,7 +32,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 2. Tools > Board > Boards Manager: install "Raspberry Pi Pico/RP2040/RP2350" by Earle F. Philhower.
 3. Library Manager: install "VL53L1X" by Pololu.
 4. In `firmware/belfy_pico`, copy `secrets.example.h` to `secrets.h` and put your Wi-Fi name and password in it (2.4 GHz Wi-Fi).
-5. **Battery switch OFF.** Plug the Pico into the laptop with a micro-USB data cable.
+5. **Unplug the battery.** Switch OFF isn't enough ([why](wiring.md#power)). Plug the Pico into the laptop with a micro-USB data cable.
 6. Tools > Board: "Raspberry Pi Pico 2W". Pick the port, then Upload.
 7. Open the Serial Monitor (115200). It prints her address. The little light on the Pico turns on when she's on Wi-Fi.
 8. Open http://belfy.local (or the address) in a browser for test buttons.
