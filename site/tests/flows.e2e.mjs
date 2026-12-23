@@ -871,7 +871,7 @@ for (const [w, h, minType, minBelfy] of pcHero) {
   const centre = g.desk ? g.column : w / 2;
   if (g.desk) check(`${tag} John 2026-12-22, replicate nostalgiasoup: the headline fills the welcome window in two lines, 36px or bigger`, g.type >= 36 && g.lines === 2, `${g.type}px, ${g.lines} lines`);
   else check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
-  check(`${tag} Belfy is ${minBelfy}px or bigger and centred${g.desk ? ' in the welcome window' : ''}`, g.belfy >= minBelfy && Math.abs(g.mid - centre) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
+  check(`${tag} Belfy is ${g.desk ? (h < 740 ? 155 : 170) : minBelfy}px or bigger and centred${g.desk ? ' in the welcome window' : ''}`, g.belfy >= (g.desk ? (h < 740 ? 155 : 170) : minBelfy) && Math.abs(g.mid - centre) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
   const trim = { '1440x900': 257, '1280x720': 157 }[tag];
   if (trim) check(`${tag} Belfy's bubble is ${trim}px or smaller, a tenth smaller than she used to be`, g.belfy <= trim, `${Math.round(g.belfy * 10) / 10}px`);
   if (w >= 1280) await mixCheck(page, tag);
@@ -969,7 +969,8 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
   await page.goto(base);
   await settled(page);
   const first = await overlaps(page);
-  check(`${tag} gif stickers: four show in the hero`, first.shown === 4, `${first.shown}`);
+  const short = w >= 1280 && h < 740;
+  check(`${tag} gif stickers: ${short ? 'three' : 'four'} show in the hero (John 2026-12-22: harbor steps aside on a short laptop so the taskbar never hides it)`, first.shown === (short ? 3 : 4), `${first.shown}`);
   check(`${tag} gif stickers: none overlaps another sticker, a tile, a label, the text, a control, Belfy or the capsule note, and all sit inside the hero`, first.found.length === 0, first.found.join(', '));
   check(`${tag} gif stickers: no sideways scroll, and the page stays under its height limit`, !first.sideways && first.height <= ({ 1440: 3400, 390: 4500 }[w] ?? Infinity), `${first.height}px`);
   const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
@@ -1314,8 +1315,8 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const [wantSeals, wantToys] = [1, w >= 1280 ? 4 : 0];
-  const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
+  const [wantSeals, wantToys] = [w >= 1280 && h < 740 ? 0 : 1, w >= 1280 ? 4 : 0];
+  const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || ![...document.querySelectorAll('.hero .px-seal')].some((e) => e.offsetWidth || e.matches('canvas')), wantSeals, { timeout: 30000 });
   await riveSeals.dispose();
   const desk = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
@@ -1354,7 +1355,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero .toy']) {
     const first = await page.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); e?.setAttribute('data-probe', ''); return Boolean(e); }, sel);
     if (!first) {
-      check(`${tag}: ${sel} is on the desk to tap`, wantToys === 0 && sel.includes('toy'));
+      check(`${tag}: ${sel} is on the desk to tap`, (wantToys === 0 && sel.includes('toy')) || (wantSeals === 0 && sel.includes('px-seal')));
       continue;
     }
     await page.evaluate(() => { window.hopped = false; addEventListener('animationstart', (e) => { if (e.target.hasAttribute('data-probe') && e.animationName === 'hop') window.hopped = true; }, { capture: true }); });
