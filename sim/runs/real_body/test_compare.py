@@ -69,7 +69,6 @@ def test_the_sim_log_skips_open_air_and_dead_sensors_and_has_no_wall_to_slow_for
 
 
 def test_main_prints_both_flights_side_by_side_and_saves_a_picture(tmp_path, capsys):
-    pytest.importorskip("matplotlib")
     paths = []
     for name, records in (("real", REAL), ("sim", SIM)):
         p = tmp_path / f"{name}.jsonl"
@@ -89,7 +88,6 @@ def test_main_prints_both_flights_side_by_side_and_saves_a_picture(tmp_path, cap
 
 
 def test_a_half_written_line_and_a_garbled_status_are_counted_as_bad_lines(tmp_path, capsys):
-    pytest.importorskip("matplotlib")
     garbled = {**status(1.0, 500, 500, 0.5), "body": "<html>oops"}
     real = tmp_path / "real.jsonl"
     real.write_text("".join(json.dumps(r) + "\n" for r in [*REAL, garbled]) + json.dumps(REAL[0])[:20], encoding="utf-8")
@@ -200,7 +198,6 @@ def test_a_slow_round_trip_fails_the_timing_limit():
 
 
 def test_main_prints_the_twin_check_against_the_limits(tmp_path, capsys):
-    pytest.importorskip("matplotlib")
     paths = []
     for name, records in (("pretend", flight()), ("firmware", flight(hello_at=1.5))):
         p = tmp_path / f"{name}.jsonl"
