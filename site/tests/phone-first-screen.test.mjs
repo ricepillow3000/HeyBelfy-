@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declared, declaredAt } from './css.mjs';
-import { css, outsideMedia } from './source.mjs';
+import { css, outsideMedia, offDesk } from './source.mjs';
 
 const root = declaredAt(':root', 23.4);
 const len = (v) => {
@@ -58,7 +58,7 @@ test('the start menu is a 2 by 2 sheet on a phone, inset 16px from the curved ed
 });
 
 test('nav and taskbar words stay in the flat middle: at least 10 percent in from the sides on a laptop, 6 percent on a phone', () => {
-  assert.match(declared('.nav').padding, /max\(6vw,calc\(\(100% - var\(--wrap\)\) \/ 2\),1\.25rem\)/, 'nav text keeps 6vw, and the wrap keeps it at 10 percent or more on 1440');
+  assert.match(declared('.nav', offDesk).padding, /max\(6vw,calc\(\(100% - var\(--wrap\)\) \/ 2\),1\.25rem\)/, 'nav text keeps 6vw, and the wrap keeps it at 10 percent or more on 1440; John 2026-12-22, replicate nostalgiasoup: the laptop desk has no bar, its wordmark and join sit in the desk corners');
   assert.match(declared('.taskbar').padding, /max\(4px,10vw\)/, 'taskbar words 10vw in on a laptop');
   assert.match(css, /@media \(orientation:portrait\)\{[^@]*?\.taskbar\{padding-inline:max\(4px,9vw\)\}/, 'and exactly 9vw in on a portrait phone');
 });

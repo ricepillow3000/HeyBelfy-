@@ -32,13 +32,15 @@ Micro Center stock is for the **Duluth, GA** store, checked on Dec 21, 2026.
 
 | Item | Qty | Link | Price |
 |---|---|---|---|
-| FEETECH FS0307 flap motor (4.4 g, runs on 5 V) | 5 | [Pololu](https://www.pololu.com/product/3420) | $9.95 each |
+| FEETECH FS0307 flap motor (4.4 g, runs on 5 V) | 5 | [Pololu](https://www.pololu.com/product/3420) | $9.35 each for 5 |
 | 400 mAh 1-cell battery (8.2 g) | 2 | [Adafruit](https://www.adafruit.com/product/3898) | $6.95 each |
 | MiniBoost 5 V booster for the motors (1 g) | 1 | [Adafruit](https://www.adafruit.com/product/4654) | $3.95 |
 | USB-C battery charger (same plug as the battery) | 1 | [Adafruit](https://www.adafruit.com/product/4410) | $5.95 |
+| Battery extension cable, so the battery can unplug to charge | 1 | [Adafruit](https://www.adafruit.com/product/1131) | $1.95 |
+| 36" round silver foil balloon, Qualatex (66 g of lift on its chart) | 2 | [Balloon Warehouse](https://balloonwarehouse.com/product/36-silver-round-foil-balloon/) | $4.98 each |
 | Optional: LSM6DSO turn sensor (0.6 g, runs on 3.3 V) | 1 | [Pololu](https://www.pololu.com/product/2798) | $19.95 |
 
-About **$74 plus shipping**, or **$94** with the turn sensor. Pick the fastest shipping.
+About **$82 plus shipping**, or **$102** with the turn sensor. Pick the fastest shipping.
 
 Battery in person instead: Atlanta Hobby in Cumming lists a [HobbyZone 1S 400 mAh](https://www.atlantahobby.com/products/1-cell-400mah-1s-lipo-battery-molex-51005) for $4.99. Call first (678-513-4450), the site doesn't show stock. It has a different plug, so you'd also need their matching charger.
 

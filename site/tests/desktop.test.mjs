@@ -47,3 +47,9 @@ test('the icon labels are white on a dark box, and a focused icon gets the Win98
 test('John 2026-12-22, "remove the explorer tab": no Explorer pop-up anywhere, in the page, the styles, the scripts or the sounds', () => {
   for (const [name, text] of [['page', html], ['styles', css], ['script', js], ['sounds', sound]]) assert.doesNotMatch(text, /explorer/i, `the ${name} still has the Explorer box`);
 });
+
+test('on a short laptop the harbor sticker steps aside, so it never hides behind the taskbar', () => {
+  const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\) and \(max-height:46\.24rem\)\{([\s\S]*?)\n\}/);
+  assert.ok(block, 'the short laptop block is there');
+  assert.match(block[1], /\.hero \.gif\[data-video\*=harbor\]\{display:none\}/);
+});
