@@ -22,6 +22,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | [laptop/sim_brain.py](laptop/sim_brain.py) | Her trained brain for the real room. It only uses her two distance sensors |
 | [firmware/xiao_camera_later](firmware/xiao_camera_later), [laptop/face_lock.py](laptop/face_lock.py) | Later: the camera version that turns to your face |
 | [progress/2026-12-21-first-beep](progress/2026-12-21-first-beep/README.md) | Night 1: photos, soldering pictures and her first beep |
+| [progress/2026-12-22-sensor-and-balloons](progress/2026-12-22-sensor-and-balloons/README.md) | Night 2: her first sensor, the balloon lift test and where each part goes |
 | [progress/2026-12-22-hey-belfy](progress/2026-12-22-hey-belfy/README.md) | Night 2: she answers "Hey Belfy" |
 
 ## Load the body code (Arduino IDE)

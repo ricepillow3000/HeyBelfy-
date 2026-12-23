@@ -2,6 +2,15 @@
 
 Weigh every part on a 0.1 g scale before it goes on the balloon. Write the real number in the last column. The estimates come from the briefing and the parts' listings.
 
+## What we measured (Dec 22, 2026)
+
+- Pico, buzzer, distance sensor 1 and their wires, all together: **6.8 g**
+- Distance sensor 2 alone: **2.4 g**
+- Two store-filled 28" round foil balloons: about **26 g** of lift each, about **52 g** together
+- Qualatex says its 36" round foil balloon lifts **66 g** ([chart](https://www.balloons.com/docs/Qualatex-Helium-Chart.pdf)). We haven't tested one yet, but that's less than my guess below.
+
+With wires going all the way around her body, plan on about **52 g** in all. So the plan is one 36" round balloon. Where each part goes is in [this page](progress/2026-12-22-sensor-and-balloons/README.md).
+
 ## Do this first: the lift test (30 minutes, before buying the rest)
 
 This is the biggest risk. A 36" foil balloon may not lift 85 to 95 g.
@@ -24,8 +33,8 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 
 | # | Part | Qty | Est. each (g) | Est. total (g) | Real (g) |
 |---|---|---|---|---|---|
-| 1 | Raspberry Pi Pico 2 W (no headers) | 1 | 3-4 | 3-4 | |
-| 2 | SparkFun VL53L1X distance sensor | 2 | 1-3 | 2-6 | |
+| 1 | Raspberry Pi Pico 2 W (no headers) | 1 | 3-4 | 3-4 | 6.8 with the buzzer, 1 sensor and wires |
+| 2 | SparkFun VL53L1X distance sensor | 2 | 1-3 | 2-6 | 2.4 each |
 | 3 | Micro digital servo, 3.7 g class | 4 | 3.7-4.5 (with lead) | 15-18 | |
 | 4 | Mylar flap, about 170 x 100 mm, plus horn tape | 4 | 0.5-1 | 2-4 | |
 | 5 | 1S 3.7 V 400 mAh LiPo (Adafruit, 8.2 g) | 1 | 8.2 | 8.2 | |
