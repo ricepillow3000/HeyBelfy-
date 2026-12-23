@@ -4,12 +4,10 @@ import math
 import sys
 import weakref
 from pathlib import Path
-from typing import ClassVar
 
-import numpy as np
 import pytest
 
-cv2 = pytest.importorskip("cv2")
+pytest.importorskip("cv2")
 
 import check
 
@@ -74,27 +72,6 @@ def test_the_empty_room_counts_frames_that_saw_a_face():
     assert got["bearing_error"] is None
 
 
-class FakeCamera:
-    made: ClassVar[list] = []
-    events: ClassVar[list] = []
-    opened = True
-
-    def __init__(self, index):
-        self.released = False
-        FakeCamera.made.append(self)
-        FakeCamera.events.append("open")
-
-    def isOpened(self):
-        return self.opened
-
-    def read(self):
-        return True, np.zeros((2, 2, 3), np.uint8)
-
-    def release(self):
-        self.released = True
-        FakeCamera.events.append("close")
-
-
 class FakeEyes:
     def __init__(self):
         self.calls = 0
@@ -110,115 +87,89 @@ class StoppingEyes:
 
 
 @pytest.fixture
-def fake_camera(monkeypatch):
-    FakeCamera.made = []
-    FakeCamera.events = []
-    FakeCamera.opened = True
-    monkeypatch.setattr(check.cv2, "VideoCapture", FakeCamera)
-    monkeypatch.setattr(check, "Eyes", FakeEyes)
-    monkeypatch.setattr(check, "sleep", lambda seconds: FakeCamera.events.append("sleep"))
-    return FakeCamera
+def walk(fake_camera, monkeypatch, capsys):
+    """Runs check.main and gives back its prompts, how many cameras were open at each one, and what it printed."""
+
+    def go(*flags, eyes=FakeEyes, stop_at_prompt=False):
+        prompts, open_now = [], []
+
+        def answer(prompt):
+            if stop_at_prompt:
+                raise KeyboardInterrupt
+            prompts.append(prompt)
+            open_now.append(sum(not camera.released for camera in fake_camera.made))
+            fake_camera.events.append("input")
+
+        monkeypatch.setattr(builtins, "input", answer)
+        monkeypatch.setattr(check, "Eyes", eyes)
+        monkeypatch.setattr(check, "sleep", lambda seconds: fake_camera.events.append("sleep"))
+        monkeypatch.setattr(sys, "argv", ["check.py", *flags])
+        check.main()
+        assert all(camera.released for camera in fake_camera.made)
+        return prompts, open_now, capsys.readouterr().out
+
+    return go
 
 
-def answer(monkeypatch, prompts, open_at_prompt=None):
-    def fake_input(prompt=""):
-        prompts.append(prompt)
-        if open_at_prompt is not None:
-            open_at_prompt.append(sum(not camera.released for camera in FakeCamera.made))
-        FakeCamera.events.append("input")
-        return ""
-
-    monkeypatch.setattr(builtins, "input", fake_input)
+both_modes = pytest.mark.parametrize("mode", [[], ["--feelings"]], ids=["spots", "feelings"])
 
 
-def test_main_walks_every_spot_and_prints_one_table(fake_camera, monkeypatch, capsys):
-    prompts = []
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "4", "--wait", "2"])
-    answer(monkeypatch, prompts)
-    check.main()
-    out = capsys.readouterr().out
+def test_main_walks_every_spot_and_prints_one_table(fake_camera, walk):
+    prompts, _, out = walk("--frames", "4", "--wait", "2")
     assert len(prompts) == len(check.SPOTS)
     assert len(fake_camera.made) == len(check.SPOTS) + 1
-    assert all(camera.released for camera in fake_camera.made)
-    assert out.count("| Spot |") == 1
+    assert out.count("| Spot | Frames |") == 1
     assert all(spot[0] in out for spot in check.SPOTS)
     assert "55.35" in out
+    assert "Read right" not in out
+    assert LAST_LINE not in out
 
 
-def test_the_camera_waits_for_the_countdown_after_each_enter(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "2", "--wait", "3"])
-    answer(monkeypatch, [])
-    check.main()
+@both_modes
+def test_the_camera_waits_for_the_countdown_after_each_enter(fake_camera, walk, mode):
+    _, open_now, out = walk(*mode, "--frames", "2", "--wait", "3")
     step = ["input", "sleep", "sleep", "sleep", "open", "close"]
-    assert fake_camera.events == ["open", "close"] + step * len(check.SPOTS)
-    assert "go to your mark" in capsys.readouterr().out
+    assert fake_camera.events == ["open", "close"] + step * 6
+    assert open_now == [0] * 6
+    assert "go to your mark" in out
 
 
-def test_the_countdown_prints_each_second_and_defaults_to_ten(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "1"])
-    answer(monkeypatch, [])
-    check.main()
-    lines = capsys.readouterr().out.splitlines()
+def test_the_countdown_prints_each_second_and_defaults_to_ten(fake_camera, walk):
+    lines = walk("--frames", "1")[2].splitlines()
     assert lines.count("10") == len(check.SPOTS)
     assert lines.count("1") == len(check.SPOTS)
     assert fake_camera.events.count("sleep") == 10 * len(check.SPOTS)
 
 
-def test_no_camera_is_open_at_any_prompt(fake_camera, monkeypatch):
-    open_now = []
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "2", "--wait", "1"])
-    answer(monkeypatch, [], open_now)
-    check.main()
-    assert open_now == [0] * len(check.SPOTS)
-
-
-def test_main_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys, leaves_no_trace):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "3", "--wait", "1"])
-    answer(monkeypatch, [])
+@both_modes
+def test_main_never_saves_or_touches_the_network(walk, leaves_no_trace, mode):
     with leaves_no_trace():
-        check.main()
-    assert "| Spot |" in capsys.readouterr().out
+        out = walk(*mode, "--frames", "3", "--wait", "1")[2]
+    assert "| Spot |" in out
 
 
-def test_no_camera_found_exits_before_the_first_prompt(fake_camera, monkeypatch):
+@both_modes
+def test_no_camera_found_exits_before_the_first_prompt(fake_camera, walk, mode):
     fake_camera.opened = False
-    prompts = []
-    monkeypatch.setattr(sys, "argv", ["check.py"])
-    answer(monkeypatch, prompts)
     with pytest.raises(SystemExit) as stop:
-        check.main()
+        walk(*mode)
     assert stop.value.code == "no camera found"
-    assert prompts == []
-    assert fake_camera.made[0].released is True
-    assert len(fake_camera.made) == 1
+    assert fake_camera.events == ["open", "close"]
 
 
-def test_ctrl_c_at_a_prompt_ends_quietly(fake_camera, monkeypatch, capsys):
-    def stop(prompt=""):
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(sys, "argv", ["check.py"])
-    monkeypatch.setattr(builtins, "input", stop)
-    check.main()
-    assert capsys.readouterr().out.count("| Spot |") == 0
-    assert all(camera.released for camera in fake_camera.made)
+def test_ctrl_c_at_a_prompt_ends_quietly(walk):
+    assert "| Spot |" not in walk(stop_at_prompt=True)[2]
 
 
-def test_ctrl_c_while_reading_frees_the_camera(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(check, "Eyes", StoppingEyes)
-    monkeypatch.setattr(sys, "argv", ["check.py", "--wait", "1"])
-    answer(monkeypatch, [])
-    check.main()
+@both_modes
+def test_ctrl_c_while_reading_frees_the_camera(fake_camera, walk, mode):
+    out = walk(*mode, "--wait", "1", eyes=StoppingEyes)[2]
     assert len(fake_camera.made) == 2
-    assert all(camera.released for camera in fake_camera.made)
-    assert "| Spot |" not in capsys.readouterr().out
+    assert "| Spot |" not in out
 
 
-def test_the_words_say_direction_never_bearing(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "1", "--wait", "1"])
-    answer(monkeypatch, [])
-    check.main()
-    out = capsys.readouterr().out
+def test_the_words_say_direction_never_bearing(walk):
+    out = walk("--frames", "1", "--wait", "1")[2]
     assert "Direction off (deg)" in out
     assert "Direction off also includes" in out
     assert "bearing" not in out.lower()
@@ -240,40 +191,26 @@ def feeling(word):
 
 
 def scripted_eyes(per_step):
-    words = [word for step in per_step for word in step]
+    words = iter([word for step in per_step for word in step])
 
     class ScriptedEyes:
-        def __init__(self):
-            self.calls = 0
-
         def sense(self, frame):
-            word = words[self.calls]
-            self.calls += 1
-            return feeling(word)
+            return feeling(next(words))
 
     return ScriptedEyes
 
 
-def run_feelings(monkeypatch, per_step, extra=()):
-    monkeypatch.setattr(check, "Eyes", scripted_eyes(per_step))
-    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings", "--frames", str(len(per_step[0])), "--wait", "2", *extra])
-
-
-def test_feelings_asks_six_prompts_in_order(fake_camera, monkeypatch):
-    prompts = []
-    run_feelings(monkeypatch, [["happy"] * 3] * 6)
-    answer(monkeypatch, prompts)
-    check.main()
+def test_feelings_asks_six_prompts_in_order(fake_camera, walk):
+    prompts, _, _ = walk("--feelings", "--frames", "3", "--wait", "2")
     assert len(prompts) == 6
     for prompt, asked in zip(prompts, ASKED):
         meters, word = asked.split(" m ")
         assert f"{meters} m" in prompt
         assert word in prompt
     assert len(fake_camera.made) == 7
-    assert all(camera.released for camera in fake_camera.made)
 
 
-def test_feelings_table_tells_a_sad_read_as_neutral_from_one_read_as_happy(fake_camera, monkeypatch, capsys):
+def test_feelings_table_tells_a_sad_read_as_neutral_from_one_read_as_happy(walk):
     steps = [
         ["happy", "happy", "happy", "sad"],
         ["sad", "neutral", "neutral", "neutral"],
@@ -282,10 +219,7 @@ def test_feelings_table_tells_a_sad_read_as_neutral_from_one_read_as_happy(fake_
         ["sad", "sad", "sad", "sad"],
         ["neutral", "neutral", "no_face", "no_face"],
     ]
-    run_feelings(monkeypatch, steps)
-    answer(monkeypatch, [])
-    check.main()
-    lines = capsys.readouterr().out.splitlines()
+    lines = walk("--feelings", "--frames", "4", "--wait", "2", eyes=scripted_eyes(steps))[2].splitlines()
     assert "| Spot | Read right | happy | sad | neutral | no_face |" in lines
     assert "| 1 m happy | 3/4 | 3 | 1 | 0 | 0 |" in lines
     assert "| 1 m sad | 1/4 | 0 | 1 | 3 | 0 |" in lines
@@ -297,79 +231,17 @@ def test_feelings_table_tells_a_sad_read_as_neutral_from_one_read_as_happy(fake_
     assert [line.split("|")[1].strip() for line in lines if line.startswith("| ") and " m " in line] == ASKED
 
 
-def test_feelings_countdown_comes_before_the_camera_opens(fake_camera, monkeypatch, capsys):
-    run_feelings(monkeypatch, [["happy"] * 2] * 6)
-    answer(monkeypatch, [])
-    check.main()
-    step = ["input", "sleep", "sleep", "open", "close"]
-    assert fake_camera.events == ["open", "close"] + step * 6
-    assert "go to your mark" in capsys.readouterr().out
-
-
-def test_feelings_has_no_camera_open_at_any_prompt(fake_camera, monkeypatch):
-    open_now = []
-    run_feelings(monkeypatch, [["happy"] * 2] * 6)
-    answer(monkeypatch, [], open_now)
-    check.main()
-    assert open_now == [0] * 6
-
-
-def test_feelings_ctrl_c_while_reading_frees_the_camera(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings", "--wait", "1"])
-    answer(monkeypatch, [])
-    monkeypatch.setattr(check, "Eyes", StoppingEyes)
-    check.main()
-    assert len(fake_camera.made) == 2
-    assert all(camera.released for camera in fake_camera.made)
-    assert "| Spot |" not in capsys.readouterr().out
-
-
-def test_feelings_no_camera_found_exits_before_the_first_prompt(fake_camera, monkeypatch):
-    fake_camera.opened = False
-    prompts = []
-    monkeypatch.setattr(sys, "argv", ["check.py", "--feelings"])
-    answer(monkeypatch, prompts)
-    with pytest.raises(SystemExit) as stop:
-        check.main()
-    assert stop.value.code == "no camera found"
-    assert prompts == []
-
-
-def test_default_run_does_not_ask_for_feelings(fake_camera, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "2", "--wait", "1"])
-    answer(monkeypatch, [])
-    check.main()
-    out = capsys.readouterr().out
-    assert "| Spot | Frames |" in out
-    assert "Read right" not in out
-    assert LAST_LINE not in out
-
-
-def test_feelings_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys, leaves_no_trace):
-    run_feelings(monkeypatch, [["happy"] * 3] * 6)
-    answer(monkeypatch, [])
-    with leaves_no_trace():
-        check.main()
-    assert LAST_LINE in capsys.readouterr().out
-
-
-def faces_section():
-    text = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    return text.split("### Check the faces")[1].split("\n#")[0]
-
-
 def test_readme_faces_steps_are_laptop_only_and_enter_comes_before_the_walk():
     text = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    assert "### Check the faces (laptop only)" in text
-    section = faces_section()
+    section = text.split("### Check the faces (laptop only)")[1].split("\n#")[0]
     assert "python check.py --feelings" in section
     assert section.index("Press Enter") < section.index("Walk to the mark it names")
     assert section.index("1 meter") < section.index("2 meters")
     assert len(section.splitlines()) < 25
 
 
-@pytest.mark.parametrize("flags", [["--feelings"], []])
-def test_no_frame_outlives_its_step(fake_camera, monkeypatch, flags):
+@both_modes
+def test_no_frame_outlives_its_step(walk, mode):
     refs = []
 
     class Spy:
@@ -377,10 +249,7 @@ def test_no_frame_outlives_its_step(fake_camera, monkeypatch, flags):
             refs.append(weakref.ref(frame))
             return feeling("happy")
 
-    monkeypatch.setattr(check, "Eyes", Spy)
-    monkeypatch.setattr(sys, "argv", ["check.py", *flags, "--frames", "3", "--wait", "1"])
-    answer(monkeypatch, [])
-    check.main()
+    walk(*mode, "--frames", "3", "--wait", "1", eyes=Spy)
     gc.collect()
     assert refs
     assert all(ref() is None for ref in refs)

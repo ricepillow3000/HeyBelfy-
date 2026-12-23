@@ -1,6 +1,5 @@
 import statistics
 import sys
-from pathlib import Path
 
 import cv2
 
@@ -42,11 +41,8 @@ def row_text(name, counts):
 def cmu_heights(finder, folder):
     """Face box heights on the full size straight CMU photos where a face was found."""
     heights = []
-    for path in sorted(Path(folder).rglob("*.pgm")):
-        if path.name.endswith(cmu.SMALL_COPIES) or cmu.parse(path)[1] != "straight":
-            continue
-        image = cv2.cvtColor(cv2.imread(str(path), cv2.IMREAD_GRAYSCALE), cv2.COLOR_GRAY2BGR)
-        face = finder.find(image)[1]
+    for pose, _, image in cmu.photos(folder):
+        face = finder.find(image)[1] if pose == "straight" else None
         if face is not None:
             heights.append(float(face[3]))
     return heights

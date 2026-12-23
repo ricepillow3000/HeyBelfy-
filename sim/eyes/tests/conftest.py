@@ -38,3 +38,27 @@ def leaves_no_trace(monkeypatch):
             yield
 
     return guard
+
+
+@pytest.fixture
+def fake_camera(monkeypatch):
+    class FakeCamera:
+        made, events, opened = [], [], True
+
+        def __init__(self, index):
+            self.released = False
+            self.made.append(self)
+            self.events.append("open")
+
+        def isOpened(self):
+            return self.opened
+
+        def read(self):
+            return True, np.zeros((2, 2, 3), np.uint8)
+
+        def release(self):
+            self.released = True
+            self.events.append("close")
+
+    monkeypatch.setattr(pytest.importorskip("cv2"), "VideoCapture", FakeCamera)
+    return FakeCamera
