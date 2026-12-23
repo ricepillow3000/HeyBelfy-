@@ -181,7 +181,7 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
   for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '40px', `${rem}rem: a pill looks 40px tall at every width, on every pointer, and taps 44px`);
 });
 
-test('the start button is just the word, no star and no pixel Belfy', () => {
+test('the start button is just the word, no star and no pixel Belfy in the page; John 2026-12-22, "mimic the menu bar": only the laptop desk paints a tiny pixel seal beside it, Win98 style', () => {
   const start = html.match(/<button class="glossy start"[\s\S]*?<\/button>/)[0];
   assert.doesNotMatch(start, /<svg/);
   assert.match(start, /<span>start<\/span>/);

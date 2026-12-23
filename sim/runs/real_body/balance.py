@@ -1,4 +1,4 @@
-"""Does she hang level? Puts every weighed part of body.json where layout.json says and works out her nose dip and side lean.
+"""Does she hang level? Puts the middle of every weighed part of body.json where layout.json says and works out her nose dip and side lean.
 Run: python balance.py   (or python balance.py path/to/body.json)
 
 The balloon, its foil and its lift all sit at her middle, so only the taped-on parts tilt her: she turns until their
@@ -31,17 +31,30 @@ def skin(radius, below):
     return radius * math.sqrt(math.cos(low)), math.degrees(low)
 
 
+def spot(ring, around_deg, slide_mm, up_mm, lift_mm):
+    """Meters forward, left and below her middle, for a spot near her ring. ring is skin()'s answer there."""
+    out, lean, around = ring[0], math.radians(ring[1]), math.radians(around_deg)
+    slide, reach = slide_mm / 1000, out + (lift_mm * math.cos(lean) + up_mm * math.sin(lean)) / 1000
+    return (reach * math.cos(around) - slide * math.sin(around), reach * math.sin(around) + slide * math.cos(around),
+            LAYOUT["ring_below_seam_m"] + (lift_mm * math.sin(lean) - up_mm * math.cos(lean)) / 1000)
+
+
+def middle_mm(part):
+    """From a part's place on the ring to its own middle: left along the ring, up her skin, straight out."""
+    if part["name"].startswith("flap_"):
+        flap = LAYOUT["flap"]
+        slide, up, lift = flap["hinge_mm"]
+        return slide, up, lift + 1000 * (flap["starts_m"] + flap["long_m"] / 2)
+    return part.get("slide_mm", 0), part.get("up_mm", 0), LAYOUT["sizes_mm"][part["size"]][2] / 2
+
+
 def places(values, end):
-    below = LAYOUT["ring_below_seam_m"]
-    out, _ = skin(values["body_radius_m"], below)
+    ring = skin(values["body_radius_m"], LAYOUT["ring_below_seam_m"])
     found = []
     for part in LAYOUT["parts"]:
-        grams = values[part["grams_from"]][end] * part["share"]
-        if isinstance(part["around_deg"], str):
-            found.append((grams, 0.0, 0.0, below))
-            continue
-        around, reach = math.radians(part["around_deg"]), out + part.get("sticks_out_m", 0)
-        found.append((grams, reach * math.cos(around), reach * math.sin(around), below))
+        at = ((0.0, 0.0, LAYOUT["ring_below_seam_m"]) if isinstance(part["around_deg"], str)
+              else spot(ring, part["around_deg"], *middle_mm(part)))
+        found.append((values[part["grams_from"]][end] * part["share"], *at))
     return found
 
 

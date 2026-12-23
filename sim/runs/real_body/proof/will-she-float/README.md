@@ -10,7 +10,7 @@ RED checks (both failed before the fix):
 
 1. Too heavy still flew: `git checkout c97da28` then
    `python -m pytest -q sim/runs/real_body/test_pretend_pico.py -k heavier_than` gives `assert [True, True] == [True, False]`.
-2. Body still 28 inch: on this branch, `git show origin/main:sim/runs/real_body/body.json > /tmp/old.json`, put it in
+2. Body still 28 inch: on this branch, `git show ab05dde:sim/runs/real_body/body.json > /tmp/old.json`, put it in
    place of body.json, and `python -m pytest -q sim/runs/real_body/test_body.py -k keys_the_brain` gives
    `assert 28 == 36` (red_36_inch.txt).
 
