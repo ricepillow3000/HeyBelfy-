@@ -207,13 +207,15 @@ A low score is a warning, but a high score is no promise. 17 of the 35 missed sa
 ### Not proven yet
 
 - The 48 pictures of each face are close cousins, 2 drawn people in 1 spot in 1 room. The true ranges are wider than the table says.
-- Closer than 0.9 m, farther than 1.85 m, and turned more than 35 degrees.
+- Closer than 0.9 m, farther than 1.85 m, turned more than 35 degrees, and turned more than 20 degrees the other way.
 - Faces while someone walks or while a face is changing.
 
 ### Run round 3 again
 
 `python sim/blender/tests/face_table.py --out DIR --keep sim/runs/faces/film` takes about 8 minutes on the graphics card. Put the pictures in any DIR.
-`film/report.md` has every table, `film/answers.json` has every picture's answer, and `film/right_and_wrong.png` shows 5 right and 5 wrong per face, evenly spaced through the list.
+`film/report.md` has every table, `film/answers.json` has every picture's answer, and `film/right_and_wrong.png` shows up to 5 right and 5 wrong per face. Some faces had fewer than 5 wrong.
+
+A different helper drew all 480 pictures again and scored them again. 479 answers were the same word. One happy face was a near tie and flipped, so their total was 343 of 384. Expect a repeat to move by about one picture.
 `film/sad_read.png` and `film/sad_missed.png` are one sad face she read and one she missed. I picked those two.
 Tests: `python -m pytest -q -c sim/blender/pytest.ini sim/blender/tests/test_face_table.py`.
 
