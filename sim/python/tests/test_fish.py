@@ -128,7 +128,7 @@ def test_a_sneaky_name_stays_one_log_line_and_plain_words(belfy, pond, tmp_path)
     send(pond(belfy.host), "<b>Al</b>\r\n\x1b[2J")
     assert [line["name"] for line in log(tmp_path)] == ["<b>Al</b> [2J"]
     page = (ROOT / "hardware/prototype-1/laptop/fish.html").read_text(encoding="utf-8")
-    assert "textContent" in page and "innerHTML" not in page
+    assert "textContent" in page and "innerHTML" not in page and "wasn't sent" not in page
 
 
 def test_only_this_computer_can_open_it_unless_wifi_is_asked_for():

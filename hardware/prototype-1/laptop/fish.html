@@ -52,7 +52,7 @@ form.onsubmit = async event => {
     words.textContent = (await answer.json()).say
     sky.classList.toggle('landed', answer.ok)
   } catch {
-    words.textContent = "This page can't reach Belfy's computer, so your fish wasn't sent."
+    words.textContent = "I can't reach Belfy's computer, so I can't say this fish landed."
   }
   button.disabled = false
 }
