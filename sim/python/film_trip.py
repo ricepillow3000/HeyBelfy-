@@ -72,7 +72,7 @@ def main():
         log, path = record(split, model, home)
         print(summary(split, f"seed {args.seed} level {args.level}", log), flush=True)
         trip = export_replay.replay({"seed": args.seed, "level": args.level, "size": home["size"], "landed": log["landed"], "steps": path})
-    trip.update(speed=[round(p[3], 4) for p in path], lidar_rays=split.LIDAR_RAYS, lidar_range=split.LIDAR_RANGE,
+    trip.update(brain=pathlib.Path(args.model).stem, speed=[round(p[3], 4) for p in path], lidar_rays=split.LIDAR_RAYS, lidar_range=split.LIDAR_RANGE,
                 summary=summary(split, args.plan or f"seed {args.seed} level {args.level}", log))
     pathlib.Path(args.out).write_text(json.dumps(trip))
     print("wrote", args.out, flush=True)
