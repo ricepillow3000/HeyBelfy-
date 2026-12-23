@@ -35,8 +35,8 @@ GLOWS = (("lamp", "Shade"), ("floor_lamp", "Shade"), ("hanging_lamp", "Shade"), 
 SAME_AS = {"kitchen": "kitchen_counter", "sink": "vanity"}
 FACING = {"N": 0.0, "E": -math.pi / 2, "S": math.pi, "W": math.pi / 2}
 INWARD = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}
-AIM_Z, CAM_AWAY, CAM_TILT, CAM_SMOOTH = 0.6, 6.8, math.radians(45), 3.0
-CAM_TURNS = [math.radians(a) for a in (-12, 12, -8, 8, -4, 4, 0)]
+CAM_SMOOTH = 3.0
+VIEWS = {"above": (0.6, 6.8, 45, 32, (-12, 12, -8, 8, -4, 4, 0)), "near": (1.05, 2.6, 13, 28, (-50, 50, -35, 35, -20, 20, -8, 8, 0))}
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
 
@@ -52,6 +52,7 @@ def args():
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--look", choices=("plain", "home"), default="plain")
+    ap.add_argument("--view", choices=VIEWS, default="above")
     ap.add_argument("--without")
     ap.add_argument("--save")
     ap.add_argument("--percent", type=int, default=100)
@@ -315,10 +316,7 @@ def build_house(trip):
             lamp(i, made)
     nest = add("Nest")
     nest.location = (*trip["nest"], 0)
-    for wide, high, mat in ((0.3, 0.03, material("Pad", (0.93, 0.93, 0.95))), (0.25, 0.035, material("PadGlow", (0.2, 0.8, 1.0), glow=5)), (0.22, 0.04, material("PadTop", (0.14, 0.15, 0.18)))):
-        bpy.ops.mesh.primitive_cylinder_add(radius=wide, depth=high, location=(0, 0, high / 2), vertices=64)
-        bpy.context.object.parent = nest
-        bpy.context.object.data.materials.append(mat)
+    load_whole(MODELS / "furniture" / "charging_dock.glb", nest)
 
 
 def lamp(i, shade, below=False):
@@ -421,23 +419,25 @@ def sees(eye, belfy, trip):
     return first_seen(eye, her) == "Belfy", first_seen(eye, Vector((*trip["nest"], 0.045))) in ("Nest", None)
 
 
-def add_camera(trip, belfy, frames):
-    """Above every wall, so it is never inside one, on the side whose walls the trip keeps low, from the angle that sees her most."""
+def add_camera(trip, belfy, frames, view):
+    """On the side whose walls the trip keeps low, from the angle that sees her most: above every wall, or near her at her own height with the far things soft."""
+    aim, far, tilt, lens, turns = VIEWS[view]
+    tilt = math.radians(tilt)
     path = smoothed([p[:2] for p in trip["path"]], CAM_SMOOTH)
-    away = [Vector((math.sin(t) * math.cos(CAM_TILT), -math.cos(t) * math.cos(CAM_TILT), math.sin(CAM_TILT))) * CAM_AWAY for t in CAM_TURNS]
+    away = [Vector((math.sin(t) * math.cos(tilt), -math.cos(t) * math.cos(tilt), math.sin(tilt))) * far for t in map(math.radians, turns)]
     seen = np.zeros(len(away))
     looks = range(0, len(path), max(1, len(path) // 100))
     for k in looks:
         set_frame(round(frames[k]))
         near = math.dist(trip["path"][k][:2], trip["nest"]) < 1
         for i, off in enumerate(away):
-            her, nest = sees(Vector((*path[k], AIM_Z)) + off, belfy, trip)
+            her, nest = sees(Vector((*path[k], aim)) + off, belfy, trip)
             seen[i] += her and (nest or not near)
     best = away[int(np.argmax(seen))]
     print(f"the camera sees her in {seen.max():.0f} of {len(looks)} looks along the trip")
     cam = add("Camera", bpy.data.cameras.new("Camera"))
-    cam.data.lens, cam.rotation_euler = 32, (-best).to_track_quat("-Z", "Y").to_euler()
-    animate(cam, "location", frames, np.column_stack([path, np.full(len(path), AIM_Z)]) + np.array(best))
+    cam.data.lens, cam.rotation_euler = lens, (-best).to_track_quat("-Z", "Y").to_euler()
+    animate(cam, "location", frames, np.column_stack([path, np.full(len(path), aim)]) + np.array(best))
     bpy.context.scene.camera = cam
     return cam
 
@@ -513,6 +513,7 @@ def set_render(samples):
     scene.render.use_persistent_data = scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.5
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage, scene.render.fps = 1920, 1080, 100, FPS
+    scene.render.compositor_device = "GPU"
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
 
@@ -564,13 +565,13 @@ def main():
     for i, p in enumerate(trip.get("people", [])):
         add_person(i, p, np.array([now[i] for now in trip["walks"]], float) if "walks" in trip else None, frames)
     belfy, flaps = add_belfy(trip, a.body, a.parts, frames)
-    words = add_caption(add_camera(trip, belfy, frames), trip, who, a.speed)
+    words = add_caption(add_camera(trip, belfy, frames, a.view), trip, who, a.speed)
     add_light(trip)
     set_render(a.samples)
     bpy.context.scene.render.resolution_percentage = a.percent
     if a.look == "home":
         import nice_look
-        nice_look.dress(trip, belfy, bpy.data.objects["Sun"])
+        nice_look.dress(trip, belfy, bpy.data.objects["Sun"], soft_past=VIEWS["near"][1] if a.view == "near" else None)
         if a.without:
             nice_look.without(a.without)
 

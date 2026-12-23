@@ -50,6 +50,7 @@ Sizes (width x depth x height, meters) and where they come from:
 | `bathtub` | 1.524 x 0.768 x 0.368 | Kohler Bellwether K-837 alcove bath (60 in x 30-1/4 in, 14 in apron height = 0.356 m, 14-1/2 in overall), apron on +Z, the higher back edge (tile flange) on -Z: https://techcomm.kohler.com/techcomm/pdf/K-837_spec_US-CA_Kohler_en.pdf |
 | `towel_rail` | 0.654 x 0.076 x 0.060 | Moen P5124 24 in towel bar (2.375 in post), posts on the wall, bar out on +Z. Mount with the bottom edge at 1.189 m (bar center 48 in = 1.219 m, https://www.bobvila.com/articles/towel-bar-height/ and This Old House, "48 inches is the ideal height", https://www.thisoldhouse.com/bathrooms/installing-a-towel-bar), it sticks out 0.076 m: https://assets.moen.com/shared/docs/product-specifications/p5118sp.pdf |
 | `shower` | 1.524 x 0.914 x 1.956 | Sterling Accord 72270100 60x36 alcove shower (60 in, 36 in, 77 in, 3-1/2 in threshold = 0.089 m), walls on -Z, -X and +X, opening and curb on +Z, no glass door: https://techcomm.kohler.com/techcomm/pdf/72270100_spec_US-CA_Sterling_en.pdf |
+| `charging_dock` | 0.60 x 0.60 x 0.045 | our own idea, not a real product: no dock is on the shopping list yet and nothing here was tried on a real balloon. A round wireless pad with a glowing ring. Its shallow dish is flatter than her 0.9 m belly, so her middle rests on the pad's middle |
 
 ## The household pieces
 

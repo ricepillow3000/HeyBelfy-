@@ -82,6 +82,7 @@ GRAVEL = material("gravel", (0.62, 0.50, 0.36), 0.8)
 PEBBLE = material("pebble", (0.80, 0.76, 0.68), 0.7)
 STONE = material("stone", (0.27, 0.27, 0.28), 0.85)
 LEAVES = [material("leaf", (0.055, 0.20, 0.055), 0.4), material("leaf_young", (0.20, 0.40, 0.09), 0.4)]
+RING = material("dock_ring", (0.2, 0.8, 1.0), glow=3.0)
 FISH = [material("fish", (0.95, 0.32, 0.04), 0.35), material("fish_gold", (0.95, 0.62, 0.10), 0.35)]
 BOOKS = [material(f"Book{i}", c, 0.8) for i, c in enumerate([(0.75, 0.2, 0.2), (0.2, 0.4, 0.7), (0.25, 0.6, 0.35), (0.9, 0.7, 0.2),
                                                              (0.5, 0.3, 0.6), (0.9, 0.5, 0.2)])]
@@ -1222,6 +1223,13 @@ def standing_mirror():
     return p.fit(0.78, 0.06, 1.96)
 
 
+def charging_dock():
+    p = Soft()
+    for mat, profile in ((PAINTED, [(0.30, 0), (0.30, 0.018), (0.262, 0.045)]), (RING, [(0.262, 0.045), (0.242, 0.042)]), (DARK, [(0.242, 0.042), (0.13, 0.026), (0, 0.02)])):
+        p.turned(mat, (0, 0, 0), profile, 28)
+    return p.fit(0.60, 0.60, 0.045)
+
+
 def shoot(name, middle, distance, way=(0.8, -1.0, 0.75)):
     cam.location = middle + Vector(way).normalized() * distance
     cam.rotation_euler = (middle - cam.location).to_track_quat("-Z", "Y").to_euler()
@@ -1234,7 +1242,7 @@ PIECES = [bed, nightstand, desk, chair, bookshelf, dresser, pc_tower, figure_she
           daybed, guest_bed, small_dresser, side_table, luggage_rack, floor_mirror, reading_chair, wall_art, coat_hooks, twin_bed, wardrobe, toy_storage,
           king_bed, armchair, vanity, toilet, bathtub, towel_rail, shower,
           sofa, coffee_table, tv_stand, tv, floor_lamp, house_plant, fish_tank, sideboard, kitchen_counter, wall_cabinet, fridge, stove, range_hood,
-          kitchen_island, bar_stool, dining_table, dining_chair, hanging_lamp, washing_machine, drying_rack, coat_stand, standing_mirror]
+          kitchen_island, bar_stool, dining_table, dining_chair, hanging_lamp, washing_machine, drying_rack, coat_stand, standing_mirror, charging_dock]
 asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 unknown = set(asked) - {build.__name__ for build in PIECES}
 assert not unknown, f"no such piece: {sorted(unknown)}"

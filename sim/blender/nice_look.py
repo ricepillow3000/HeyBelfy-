@@ -365,7 +365,7 @@ def light_piece(g, obj):
     water = middle_of(obj, "water")
     if water:
         mid, size = water
-        tank_light(g, f"{obj.name}_light", mid + Vector((0, 0, size.z / 2 + 0.45)), size.x)
+        tank_light(g, f"{obj.name}_light", mid + Vector((0, 0, size.z / 2 + 0.04)), size.x)
 
 
 def ground(g, wide, deep):
@@ -407,8 +407,8 @@ def sky(scene, sun):
     sun.rotation_euler = Vector((0.62, 0.42, -0.80)).to_track_quat("-Z", "Y").to_euler()
 
 
-def tone(scene, bloom=0.9, exposure=0.5, haze=0.45):
-    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays."""
+def tone(scene, bloom=0.9, exposure=0.5, haze=0.45, soft_past=None):
+    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays, and so is the blur behind soft_past, this many meters away."""
     group = bpy.data.node_groups.new("BelfyLook", "CompositorNodeTree")
     group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     n = Nodes(group)
@@ -416,6 +416,10 @@ def tone(scene, bloom=0.9, exposure=0.5, haze=0.45):
     scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 4, 26, "LINEAR"
     drawn = n.add("CompositorNodeRLayers")
     hazy = n.mix(n.math("MULTIPLY", drawn.outputs["Mist"], haze), drawn.outputs["Image"], (0.80, 0.58, 0.45, 1), word=FOG)
+    if soft_past:
+        scene.view_layers[0].use_pass_z = True
+        blurred = n.add("CompositorNodeBlur", Image=hazy, Size=(14, 14)).outputs["Image"]
+        hazy = n.mix(n.steps(drawn.outputs["Depth"], soft_past + 0.4, soft_past + 5), hazy, blurred)
     glare = n.add("CompositorNodeGlare", BLOOM, Type="Bloom", Quality="High", Threshold=2.0, Smoothness=0.2, Strength=bloom, Size=0.62, Image=hazy)
     n.put(glare.outputs["Image"], n.add("NodeGroupOutput").inputs[0])
     scene.compositing_node_group = group
@@ -439,7 +443,7 @@ class Floors:
         return self.made[kind]
 
 
-def dress(trip, belfy, sun):
+def dress(trip, belfy, sun, soft_past=None):
     scene, g, (wide, deep) = bpy.context.scene, Extras(), trip["room"]
     bpy.context.view_layer.update()
     things = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("Wall", "Glass", "Piece", "Decor"))]
@@ -460,7 +464,7 @@ def dress(trip, belfy, sun):
     ground(g, wide, deep)
     sky(scene, sun)
     rim_her(g, belfy)
-    tone(scene)
+    tone(scene, soft_past=soft_past)
 
 
 def without(word):
