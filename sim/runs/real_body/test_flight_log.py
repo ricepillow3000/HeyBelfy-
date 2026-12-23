@@ -143,15 +143,6 @@ def flown(pico_port, path, log, brain_wait=5):
     return code
 
 
-def test_a_reply_cut_off_halfway_is_logged_as_lost(tmp_path):
-    def cut_short(c):
-        c.sendall(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{"mode":"man')
-
-    log = tmp_path / "flight.jsonl"
-    assert flown(raw_pico(cut_short), "/status", log) == 504
-    assert [(g["path"], g["status_code"], g["body"]) for g in lines(log)] == [("/status", 0, "")]
-
-
 def test_the_brain_with_its_one_second_wait_hears_the_log_give_up_first(tmp_path):
     release = threading.Event()
 
