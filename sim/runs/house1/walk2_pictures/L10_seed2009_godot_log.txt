@@ -1,0 +1,24 @@
+godot --path C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a287e066bbd4ddc74\sim\godot -- --replay=C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009_replay.json --shots=C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009 --at=0,710,1175,1344,1629,1917 --quit-at-end
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5080
+
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step00000_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step00000_close.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step00710_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step00710_close.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01175_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01175_close.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01344_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01344_close.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01629_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01629_close.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01917_wide.png
+saved C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a287e066bbd4ddc74/sim/runs/house1/walk2_pictures/L10_seed2009/step01917_close.png
+ERROR: 1 RID allocations of type 'N5GLES37TextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 1 RID of type "CanvasItem" was leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+ERROR: Texture with GL ID of 28: leaked 131072 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:82)
+WARNING: 7 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

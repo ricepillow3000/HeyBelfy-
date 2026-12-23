@@ -1,0 +1,18 @@
+settings: PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6.0 LIDAR_NOISE=0.0 LIDAR_DROP=0.0 SIGHT_RANGE=2.0 TIME=1 LEAD=0 GAPS= TOL=0.5 PEOPLE=0 WALKERS=4 TRIPS=walk2_trips/L10 LEVELS=10 SEEDS=VALID houses=200 brain=C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip
+trip seed=2000 end=clock steps=2870/2870 hard=0 left=6.96m people=4 touch=2 person_hard=0
+Traceback (most recent call last):
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a287e066bbd4ddc74\sim\runs\house1\split.py", line 216, in <module>
+    save(logs[-1], home, line, TRIPS)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a287e066bbd4ddc74\sim\runs\house1\split.py", line 196, in save
+    out.write_text(json.dumps({"seed": home["seed"], "level": home["level"], "dt": E.DT, "size": home["size"], "steps": log["path"], "landed": log["landed"],
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                               "bumps": log["bumps"], "people": home.get("people", []), "walks": log["walks"], "line": line}), encoding="utf-8")
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john4\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 809, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\john4\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'walk2_trips\\L10\\L10_seed2000.json'
