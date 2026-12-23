@@ -1,8 +1,6 @@
 import builtins
 import gc
 import math
-import os
-import socket
 import sys
 import weakref
 from pathlib import Path
@@ -174,24 +172,10 @@ def test_no_camera_is_open_at_any_prompt(fake_camera, monkeypatch):
     assert open_now == [0] * len(check.SPOTS)
 
 
-def test_main_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys):
-    def refuse(*args, **kwargs):
-        raise AssertionError("check must never save a frame or touch the network")
-
+def test_main_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys, leaves_no_trace):
     monkeypatch.setattr(sys, "argv", ["check.py", "--frames", "3", "--wait", "1"])
     answer(monkeypatch, [])
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (cv2, "imwrite"),
-            (cv2, "FileStorage"),
-            (cv2, "VideoWriter"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         check.main()
     assert "| Spot |" in capsys.readouterr().out
 
@@ -361,25 +345,10 @@ def test_default_run_does_not_ask_for_feelings(fake_camera, monkeypatch, capsys)
     assert LAST_LINE not in out
 
 
-def test_feelings_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys):
-    def refuse(*args, **kwargs):
-        raise AssertionError("feelings must never save a frame or touch the network")
-
+def test_feelings_never_saves_or_touches_the_network(fake_camera, monkeypatch, capsys, leaves_no_trace):
     run_feelings(monkeypatch, [["happy"] * 3] * 6)
     answer(monkeypatch, [])
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (os, "open"),
-            (cv2, "imwrite"),
-            (cv2, "FileStorage"),
-            (cv2, "VideoWriter"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         check.main()
     assert LAST_LINE in capsys.readouterr().out
 

@@ -1,6 +1,3 @@
-import builtins
-import os
-import socket
 from pathlib import Path
 
 import numpy as np
@@ -102,22 +99,9 @@ def test_main_walks_the_folder_skips_bad_and_small_copies_and_prints_markdown(tm
     assert "left: 1" in out
 
 
-def test_main_saves_nothing_and_never_touches_the_network(tmp_path, capsys, monkeypatch):
+def test_main_saves_nothing_and_never_touches_the_network(tmp_path, capsys, leaves_no_trace):
     root = make_folder(tmp_path / "faces")
 
-    def refuse(*args, **kwargs):
-        raise AssertionError("cmu must never save a file or touch the network")
-
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (os, "open"),
-            (cv2, "imwrite"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         cmu.main([str(root)], FakeEyes())
     assert "| pose |" in capsys.readouterr().out

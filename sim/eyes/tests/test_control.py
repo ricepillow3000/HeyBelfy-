@@ -1,7 +1,3 @@
-import builtins
-import os
-import socket
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -114,23 +110,10 @@ def test_main_uses_only_the_held_out_upper_half_of_people(tmp_path, capsys):
     assert all(image.shape in ((100, 80, 3), (40, 32, 3)) for image in fake.seen)
 
 
-def test_main_saves_nothing_and_never_touches_the_network(tmp_path, capsys, monkeypatch):
+def test_main_saves_nothing_and_never_touches_the_network(tmp_path, capsys, leaves_no_trace):
     cmu_root = make_cmu(tmp_path / "faces")
     london = make_london(tmp_path / "london")
 
-    def refuse(*args, **kwargs):
-        raise AssertionError("control must never save a file or touch the network")
-
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (os, "open"),
-            (cv2, "imwrite"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         control.main([str(cmu_root)], FakeEyes(), london)
     assert "| full-size |" in capsys.readouterr().out
