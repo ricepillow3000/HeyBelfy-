@@ -96,16 +96,33 @@ for (const part of [start, menu]) {
     if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu')) open(false);
   });
 }
-const jump = (e, link) => {
-  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  const target = document.querySelector(link.hash);
+const founder = document.querySelector('.win-founder');
+const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+const unfold = (target) => {
+  if (!desk.matches || (target !== founder.parentElement && !founder.contains(target))) return target;
+  founder.classList.add('open');
+  relay();
+  return founder;
+};
+const land = (target) => {
   const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3')) ?? target;
   if (!spot.matches('input')) spot.tabIndex = -1;
   spot.focus({ preventScroll: true });
-  target.scrollIntoView();
+  (target.getClientRects().length ? target : spot).scrollIntoView();
+};
+const jump = (e, link) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  land(unfold(document.querySelector(link.hash)));
   history.pushState(null, '', link.hash);
 };
+const arrive = (e) => {
+  const target = document.getElementById(location.hash.slice(1));
+  const stop = target && unfold(target);
+  if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
+  if (stop && (stop === founder || !stop.getClientRects().length)) land(stop);
+};
+addEventListener('popstate', arrive);
 
 const capsuleLine = document.querySelector('.capsule-line');
 nokia.addEventListener('click', (e) => {
@@ -192,6 +209,14 @@ addEventListener('click', (e) => {
   if (px) pulse(px, 'squish', 'squish');
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
+  const shut = e.target.closest('.bar-btn');
+  if (shut) {
+    founder.classList.remove('open');
+    for (const tune of tunes) if (tune.playing) tune.player.pause();
+    history.replaceState(null, '', location.pathname + location.search);
+    relight();
+    document.querySelector(`.task[href="#${shut.parentElement.id}"]`).focus();
+  }
 });
 document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
@@ -202,13 +227,6 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.querySelector('.bevel').addEventListener('click', () => photo.close());
   photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
-});
-const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
-const raise = (win) => windows.forEach((w) => w.classList.toggle('inactive', w !== win));
-raise(document.querySelector('.win-founder'));
-for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
-  const win = e.target.closest('.tile, .window');
-  if (windows.includes(win)) raise(win);
 });
 
 const plant = () => {
@@ -383,11 +401,16 @@ for (const spot of document.querySelectorAll('.spot')) {
 }
 
 const page = document.documentElement;
+const TILT = 3;
+const artOf = (stick) => {
+  const canvas = stick.querySelector('canvas');
+  return (canvas && !canvas.hidden ? canvas : stick).getBoundingClientRect();
+};
 const lay = (stick, x, y) => {
   const box = stick.getBoundingClientRect();
-  const art = stick.querySelector('canvas')?.getBoundingClientRect() ?? box;
-  const cx = keep(x, box.width / 2 + box.left - art.left, page.clientWidth - box.width / 2 - (art.left + art.width - box.left - box.width));
-  const cy = keep(y, box.height / 2 + box.top - art.top, page.scrollHeight - box.height / 2 - (art.top + art.height - box.top - box.height));
+  const art = artOf(stick);
+  const cx = keep(x, box.width / 2 + Math.max(0, box.left - art.left), page.clientWidth - TILT - box.width / 2 - Math.max(0, art.left + art.width - box.left - box.width));
+  const cy = keep(y, box.height / 2 + Math.max(0, box.top - art.top), page.scrollHeight - box.height / 2 - Math.max(0, art.top + art.height - box.top - box.height));
   stick.style.inset = `${cy - stick.offsetHeight / 2}px auto auto ${cx - stick.offsetWidth / 2}px`;
 };
 const centre = (stick) => {
@@ -406,12 +429,12 @@ const layoutBox = (el) => {
   return { left: left - scrollX - GAP, top: top - scrollY - GAP, right: left - scrollX + el.offsetWidth + GAP, bottom: top - scrollY + el.offsetHeight + GAP, width: el.offsetWidth + 2 * GAP, height: el.offsetHeight + 2 * GAP };
 };
 const hitOf = (stick) => {
-  const box = (stick.querySelector('canvas') ?? stick).getBoundingClientRect();
+  const box = artOf(stick);
   const hit = [...document.querySelectorAll(PROTECT)].filter((el) => el.offsetWidth).map(layoutBox).filter((t) => box.right > t.left && box.left < t.right && box.bottom > t.top && box.top < t.bottom).sort((a, b) => b.width * b.height - a.width * a.height)[0];
   return [box, hit];
 };
 const awayFromText = (stick) => {
-  const art = (stick.querySelector('canvas') ?? stick).getBoundingClientRect();
+  const art = artOf(stick);
   const boxes = [...document.querySelectorAll(PROTECT)].filter((el) => el.offsetWidth).map(layoutBox);
   const free = (dx, dy) => art.left + dx >= 0 && art.right + dx <= page.clientWidth && art.top + scrollY + dy >= 0 && art.bottom + scrollY + dy <= page.scrollHeight
     && !boxes.some((t) => art.right + dx > t.left + 0.5 && art.left + dx < t.right - 0.5 && art.bottom + dy > t.top + 0.5 && art.top + dy < t.bottom - 0.5);
@@ -500,8 +523,13 @@ const grab = (stick) => {
   };
 };
 const clips = [...document.querySelectorAll('img.clip')].map((clip) => [clip, grab(clip.parentElement)]);
+const relay = () => {
+  const moved = [...document.querySelectorAll('.stick[popover], canvas.scrap')].filter((stick) => stick.getClientRects().length).map((stick) => [stick, ...centre(stick)]);
+  for (const [stick] of moved) stick.style.inset = '0px auto auto 0px';
+  for (const spot of moved) lay(...spot);
+};
 addEventListener('resize', () => {
-  for (const stick of document.querySelectorAll('.stick[popover], canvas.scrap')) lay(stick, ...centre(stick));
+  relay();
   for (const piece of document.querySelectorAll('.mountain')) {
     if (!piece.getClientRects().length) continue;
     const box = piece.getBoundingClientRect();
@@ -679,6 +707,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
             translate: `${((-(w - 332) / 2) / w) * 100}% ${(-70 / h) * 100}%`,
           });
           stick.classList.add('rive-on');
+          relay();
           const model = piece.viewModelInstance;
           const rip = arm({ tug: model.trigger('tug'), retape: model.trigger('retape'), carried: model.boolean('carried'), side: model.number('side') });
           piece.on(rive.EventType.RiveEvent, (e) => {
@@ -783,6 +812,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   if (document.readyState === 'complete') startRive();
   else addEventListener('load', startRive);
 }
+addEventListener('load', arrive);
 
 const SONG_NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
 const SONG_FAILED = "Spotify didn't load. Tap to try again.";
@@ -799,7 +829,7 @@ const makeSongPlayer = (tune) => {
     tune.player = controller;
     controller.addListener('ready', () => {
       tune.song.removeAttribute('aria-busy');
-      controller.play();
+      if (tune.bar.getClientRects().length) controller.play();
     });
     controller.addListener('playback_update', (e) => {
       tune.playing = !e.data.isPaused;
@@ -860,24 +890,36 @@ noteTabs.forEach((tab, i) => {
     next.focus();
   });
 });
+const welcome = document.querySelector('.welcome');
+const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
 const onScreen = new Map();
-let picked = null;
-const pressFront = () => {
-  const [win, area] = [...onScreen].reduce((best, next) => (next[1] > best[1] ? next : best), [null, 0]);
-  const front = picked ?? (area > 0 ? win : null);
+const tucked = () => (!desk.matches ? welcome : founder.classList.contains('open') ? null : founder);
+let picked = welcome;
+const relight = () => {
+  if (picked === tucked()) picked = null;
+  const [biggest] = [...onScreen].reduce((best, next) => (next[0] !== tucked() && next[1] > best[1] ? next : best), [null, 0]);
+  const front = picked ?? (desk.matches ? biggest ?? welcome : founder);
+  windows.forEach((w) => w.classList.toggle('inactive', w !== front));
   tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
 };
+relight();
 const inView = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     const area = entry.intersectionRect.width * entry.intersectionRect.height;
     onScreen.set(entry.target, area);
     if (entry.target === picked && !area) picked = null;
   }
-  pressFront();
+  relight();
 }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
-tasks.forEach((_, win) => inView.observe(win));
-document.addEventListener('focusin', (e) => {
-  picked = [...tasks.keys()].find((win) => win.contains(e.target)) ?? picked;
-  pressFront();
+[welcome, ...tasks.keys()].forEach((win) => inView.observe(win));
+for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
+  const win = e.target.closest('.tile, .window, .welcome');
+  if (!windows.includes(win)) return;
+  picked = win;
+  relight();
+});
+desk.addEventListener('change', () => {
+  if (onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
+  relight();
 });

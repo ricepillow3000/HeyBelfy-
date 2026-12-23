@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, offDesk } from './source.mjs';
+import { css, html, offDesk, blocks } from './source.mjs';
 import { declared, strays, noPills } from './css.mjs';
-import { faces, logo, resolve, ratio, grey, rootVars } from './colour.mjs';
+import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
 const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
 
-test('the page colours are exactly the ones measured from the logo, nothing else', () => {
+test('the page colours are exactly the ones measured from the logo plus the 2026-12-23 pop palette, nothing else; the old ice blue stays only in the pixel art', () => {
   const root = declared(':root');
   const named = Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, root[`--${n}`]?.toLowerCase()]));
-  assert.deepEqual(named, Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, n === 'white' ? '#f8f8ff' : `#${h}`])), ':root names the nine logo colours');
+  assert.deepEqual(named, Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, n === 'white' ? '#f8f8ff' : `#${h}`])), ':root names every palette colour');
   for (const [name, text] of [['style.css', css], ['index.html', artExceptLogoAndMainsRiveToyFallbacks]]) {
-    assert.deepEqual([...new Set(hexes(text).filter((h) => !(h in logo) && h !== 'f8f8ff'))], [], `${name} uses a colour that is not in the logo`);
+    assert.deepEqual([...new Set(hexes(text).filter((h) => !(h in logo) && h !== 'f8f8ff' && !art.includes(h)))], [], `${name} uses a colour that is not in the logo`);
   }
 });
 
@@ -25,8 +25,8 @@ test('no grey anywhere: the old navy, mist and silver are gone, and every colour
   assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,157,184', '18,12,158', '35,32,122'].includes(r)), [], 'see-through colours are logo colours too');
 });
 
-test('title bars are the deep indigo, the taskbar and the footer are the logo background with white text', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))', 'John 2026-12-22: a Win98 Notepad bar, deep indigo on the left fading to the edge blue');
+test('title bars run from navy through deep indigo to the edge blue, the taskbar and the footer are the logo background with white text', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))', 'John 2026-12-23: navy on the left fading to Belfy blue, through the deep indigo so each step stays gentle');
   assert.equal(declared('.window-name').color, 'var(--white)');
   for (const sel of ['.taskbar', '.foot']) {
     assert.match(declared(sel, offDesk).background, sel === '.taskbar' ? /^linear-gradient\(var\(--edge\) 50%,var\(--indigo\) 50%\)$/ : /^var\(--indigo\)$/, `${sel} sits on the logo background`);
@@ -66,11 +66,9 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.clock', '.clock', 4.5],
     ['.taskbar', '.taskbar', 4.5],
     ['.foot', '.foot', 4.5],
-    ['.hero-copy', '.hero', 4.5],
-    ['.hero-copy', '.welcome-page', 4.5],
-    ['h2', '.meet', 4.5],
-    ['.cue', '.meet', 4.5],
-    ['.capsule-line', '.hero', 4.5],
+    ['.hero', '.hero', 4.5],
+    ['.meet', '.meet', 4.5],
+    ['.note', '.note', 4.5],
     ['.gif::after', '.hero', 4.5],
     ['.caption', '.window', 4.5],
     ['a', '.nav', 4.5],
@@ -84,4 +82,6 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     const got = Math.min(...faces(back(behind)).map((face) => ratio(resolve(fore), face)));
     assert.ok(got >= min, `${text} ${fore} on ${back(behind)} is ${got.toFixed(2)}, want ${min}`);
   }
+  const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
+  assert.ok(ratio(resolve(declared('.welcome', desk).color), resolve(declared('.welcome-page').background)) >= 4.5, 'the laptop welcome window words on its white page');
 });

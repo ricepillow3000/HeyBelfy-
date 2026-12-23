@@ -54,10 +54,10 @@ const spots = () => {
   return [...block.matchAll(/\.gifs \.gif:nth-child\((\d)\)\{--side:(-?1);top:([\d.]+)rem;/g)].map((m) => ({ n: Number(m[1]), side: Number(m[2]), top: Number(m[3]) }));
 };
 
-test('HB-344: on a laptop half the photo stickers drift down the page, below the 42.625rem welcome window, instead of stacking in the hero', () => {
+test('HB-344, John 2026-12-23: on a laptop six of the eight stickers drift down the page, below the 42.625rem welcome window, so the first screen shows only two', () => {
   const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\)\{([^@]*)\}/)?.[1] ?? '';
   assert.equal(spots().length, 8, 'each of the eight stickers gets its own laptop spot, a side and a top in rem from the top of the page');
-  assert.equal(spots().filter((s) => s.top > 42.625).length, 4, 'four stickers sit below the hero, in the side margins of the later sections');
+  assert.equal(spots().filter((s) => s.top > 42.625).length, 6, 'six stickers sit below the hero, in the side margins of the later sections');
   assert.match(block, /\.gifs\{[^}]*z-index:1/, 'John 2026-12-22, replicate nostalgiasoup: the sticker layer sits above the next sections so the drifting stickers are not hidden, and the notes window beside the hero still takes clicks');
 });
 
@@ -69,9 +69,9 @@ test('John 2026-12-22, "more organized": the stickers snap to two tidy margin co
   assert.equal(new Set(spots().map((s) => `${s.side} ${s.top}`)).size, 8, 'no two stickers share a cell');
 });
 
-test('HB-346: the drifting stickers are the four phones hide, marked drift, never dragged, and they are the ones below the hero', () => {
+test('HB-346, John 2026-12-23: every sticker but the baby seal and the alarm clock drifts, marked drift, never dragged, and they are the ones below the hero', () => {
   const stickers = [...html.matchAll(/<button class="gif( drift)?"/g)].map((m) => !!m[1]);
-  assert.deepEqual(stickers.map((d, i) => (d ? i + 1 : 0)).filter(Boolean), [3, 4, 5, 7], 'mark stickers 3, 4, 5 and 7 with class="gif drift": the same four a phone hides');
+  assert.deepEqual(stickers.map((d, i) => (d ? i + 1 : 0)).filter(Boolean), [2, 3, 4, 5, 6, 7], 'mark stickers 2 to 7 with class="gif drift": only the baby seal and the alarm clock stay up top');
   assert.match(js, /const PIECES = '\.hero \.gif:not\(\.drift\), /, 'a drifting sticker sits down the page, so dragging it would throw it back into the hero. Leave it out of PIECES');
-  for (const s of spots()) assert.equal(s.top > 42.625, [3, 4, 5, 7].includes(s.n), `sticker ${s.n}: only stickers 3, 4, 5 and 7 drift below the hero`);
+  for (const s of spots()) assert.equal(s.top > 42.625, [2, 3, 4, 5, 6, 7].includes(s.n), `sticker ${s.n}: only stickers 2 to 7 drift below the hero`);
 });

@@ -6,7 +6,8 @@ import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
 LAPTOP = HERE.parents[2] / "hardware" / "prototype-1" / "laptop"
-CODE = sorted(p for p in LAPTOP.glob("*.py") if not p.name.startswith("test_"))
+FISH_PAGE = LAPTOP / "fish.py"
+CODE = sorted(p for p in LAPTOP.glob("*.py") if not p.name.startswith("test_") and p != FISH_PAGE)
 TWIN_WORDS = re.compile(r"(?i)pretend|fake|twin|wasm|emulat|localhost|loopback|127\.0\.0\.1|ipaddress")
 WHICH_WORDS = re.compile(r"(?i)^(ip|host|base|url|addr|address|stream_url|port)$|\bsim\b|_sim|sim_|belfy\.local|\breal\b")
 PLANTED = [
@@ -65,3 +66,10 @@ def test_the_check_catches_a_planted_question_about_which_belfy(source):
 @pytest.mark.parametrize("path", CODE, ids=[p.name for p in CODE])
 def test_her_laptop_code_never_asks_whether_it_talks_to_the_real_or_the_pretend_belfy(path):
     assert CODE and tells_apart(path.read_text(encoding="utf-8")) == []
+
+
+def test_the_fish_page_checks_who_opens_it_but_never_which_belfy_it_chirps_to():
+    tree = ast.parse(FISH_PAGE.read_text(encoding="utf-8"))
+    asks = [n for n in tree.body if isinstance(n, ast.FunctionDef) and "urlopen" in words(n)]
+    assert [n.name for n in asks] == ["chirp"] and tells_apart(ast.unparse(asks[0])) == []
+    assert not [w for choice in choices(tree) for w in words(choice) if w in ("belfy", "ip", "belfy.local")]

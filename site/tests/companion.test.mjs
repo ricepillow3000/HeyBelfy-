@@ -17,7 +17,7 @@ const page = ({ motion = true, fail = false, face = 0, email = node() } = {}) =>
   const fake = fakeRive({ face, fail });
   const env = boot({ motion, rive: fake.api, fetch: async () => ({ ok: false }), belfySound: { hum: () => hums.push(1) }, pieces: { '.win-logo': bubble, '.mood': mood, '#email': email } });
   const load = () => {
-    env.windowEvents.load.at(-1)();
+    env.windowEvents.load[0]();
     env.appended[0].onload();
     const belfy = fake.made[0];
     belfy?.options.onLoad();
@@ -266,7 +266,7 @@ test('the hum works for a finger too and when the sound is not there yet it just
 
 test('if Rive cannot start (no WebGL) the page does not crash and the bubble keeps working with its still face', () => {
   const { env, bubble, mood } = page({ fail: true });
-  env.windowEvents.load.at(-1)();
+  env.windowEvents.load[0]();
   assert.doesNotThrow(() => env.appended[0].onload());
   bubble.fire('pointerenter');
   assert.equal(mood.textContent, 'curious');

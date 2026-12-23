@@ -48,6 +48,7 @@ MAX_M = 4.0
 BODY = body.load()
 MEDIUM_M = BODY["sensor_max_m"]
 BUMP_M = 0.05
+BLIND_POWER = 0.3
 CHANGE_M = 0.1
 SEE_M = 1.0
 DT = E.DT
@@ -106,6 +107,8 @@ class Firmware:
                 fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
             elif fwd > 0 and near < b["slow_mm"] / 1000:
                 fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
+            if not b["front_present"]:
+                fwd = min(fwd, BLIND_POWER)
             turn = np.clip(turn, -1, 1)
             want = np.clip([fwd + turn, fwd - turn], -1, 1)
         self.escape -= DT
@@ -132,7 +135,10 @@ class RealBodyEnv(E.BlankRoomEnv):
         rng = self.np_random
         spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
         spots += [(self.pos + d * np.array([np.cos(a), np.sin(a)]), self.heading) for d in np.arange(1, 8) * 0.05 for a in np.arange(16) * np.pi / 8]
-        self.pos, self.heading = next(((p, h) for p, h in spots if not self._inside(p, h)), (self.pos, self.heading))
+        spot = next(((p, h) for p, h in spots if not self._inside(p, h)), None)
+        if spot is None:
+            raise ValueError(f"she has no free spot to start near {self.pos.round(2)} in this {self.room} m room, reset seed {seed}")
+        self.pos, self.heading = spot
         self._unseen[:] = True
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
@@ -262,9 +268,18 @@ def status_meters(status):
     return sensed([status[name] / 1000 for name in ("forward_mm", "angled_mm")], status["tof_ok"])
 
 
-def status_look(status, move, before):
-    """The laptop's look: this /status, the last move sent and the /status one look ago (None at the start)."""
-    return look(*status_meters(status), move, None if before is None else status_meters(before))
+def status_look(status, move, before, far=MEDIUM_M):
+    """The laptop's look: this /status, the last move sent and the /status one look ago (None at the start). far is her sensors' reach."""
+    return look(*status_meters(status), move, None if before is None else status_meters(before), far)
+
+
+def check_brain(path):
+    """Refuses a brain file made for another tick, stack, look or slot order than this body's."""
+    brain = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    ours = {"tick_s": TICK, "n_stack": STACK, "look": len(SLOTS), "slots": list(SLOTS)}
+    wrong = [f"{key} {brain.get(key)!r}, not {value!r}" for key, value in ours.items() if brain.get(key) != value]
+    if wrong:
+        raise ValueError(f"{path} was made for another body: {', '.join(wrong)}")
 
 
 def export_brain(model, out):

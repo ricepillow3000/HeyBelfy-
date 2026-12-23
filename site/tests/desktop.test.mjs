@@ -49,8 +49,9 @@ test('John 2026-12-22, "remove the explorer tab": no Explorer pop-up anywhere, i
   for (const [name, text] of [['page', html], ['styles', css], ['script', js], ['sounds', sound]]) assert.doesNotMatch(text, /explorer/i, `the ${name} still has the Explorer box`);
 });
 
-test('on a short laptop the harbor sticker steps aside, so it never hides behind the taskbar', () => {
+test('John 2026-12-23: on a short laptop no sticker has to step aside, the harbor seal drifts down the margin with the others', () => {
   const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\) and \(max-height:46\.24rem\)\{([\s\S]*?)\n\}/);
   assert.ok(block, 'the short laptop block is there');
-  assert.match(block[1], /\.hero \.gif\[data-video\*=harbor\]\{display:none\}/);
+  assert.doesNotMatch(block[1], /\.gif/);
+  assert.match(html, /<button class="gif drift" type="button" aria-label="harbor seal GIF"/);
 });

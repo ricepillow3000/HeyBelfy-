@@ -27,7 +27,7 @@ REAL_BODY = REPO / "sim" / "runs" / "real_body"
 sys.path[:0] = [str(REPO / "robot"), str(REPO / "sim" / "python"), str(REAL_BODY)]
 
 from brain import MOVES, Brain
-from real_body import TICK, status_look
+from real_body import TICK, check_brain, status_look
 from run import run
 
 BRAIN = REAL_BODY / "real_body_brain.json"
@@ -52,11 +52,13 @@ class Body:
     def __init__(self, host):
         self.base, self.news, self.missed = f"http://{host}", None, 0
 
-    def _get(self, path):
+    def _get(self, path, still_wanted=lambda: True):
         first, again = WAITS_S
         try:
             return urllib.request.urlopen(self.base + path, timeout=first).read()
         except NO_ANSWER:
+            if not still_wanted():
+                raise
             return urllib.request.urlopen(self.base + path, timeout=again).read()
 
     def poll(self):
@@ -67,9 +69,9 @@ class Body:
             if self.missed > 1:
                 self.news = None
 
-    def tell(self, go):
+    def tell(self, go, still_wanted=lambda: True):
         try:
-            self._get(f"/cmd?go={go}")
+            self._get(f"/cmd?go={go}", still_wanted)
         except NO_ANSWER as err:
             print("send failed:", err)
 
@@ -113,9 +115,9 @@ class Pilot:
         return look, None
 
     def send(self, move):
-        self.move = move
+        self.move = move = 0 if self.closing.is_set() else move
         if self.flaps:
-            self.body.tell(MOVES[move] if move else "stop")
+            self.body.tell(MOVES[move] if move else "stop", lambda: not (move and self.closing.is_set()))
 
     def fly_until_closed(self, brain, log=LOG):
         try:
@@ -144,6 +146,7 @@ def main():
     parser.add_argument("--flaps", action="store_true", help="also send each move to the real flaps")
     parser.add_argument("--one-eye", action="store_true", help="fly with only the front sensor on her, never with two sensors")
     args = parser.parse_args()
+    check_brain(BRAIN)
     pilot, brain = Pilot(Body(args.ip), args.flaps, one_eye=args.one_eye), Brain(BRAIN)
 
     root = tk.Tk()

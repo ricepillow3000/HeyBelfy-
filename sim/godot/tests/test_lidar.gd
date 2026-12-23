@@ -12,6 +12,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/lidar_cases.json"))
 	var cases: Array = data.cases if data is Dictionary else data
 	var worst := 0.0
