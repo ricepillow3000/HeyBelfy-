@@ -32,7 +32,8 @@ These steps are for `hardware/prototype-1/laptop/sim_brain.py`. Nothing in `hard
 
 ## Check these on the body, the sim can't
 
-- The sim puts both sensors on her front balloon's skin, pointing straight out from that balloon's middle. One points ahead and one points 45 degrees to her left (`TOF_ANGLED_SIDE = -1`).
+- The sim puts both sensors on her front balloon's skin, pointing straight out from that balloon's middle. One points ahead and one points 28 degrees to her left (`TOF_ANGLED_SIDE = -1`), where MJ drew it. Don't tape it past 31, or her own flap swings into its view.
+- Today's saved brain learned with that sensor at 45 degrees, not 28. It needs new training or a new check at 28 before it flies her.
 - The sim guesses the two balloons sit one ahead of the other. If you stack them instead, set `balloon_layout` to `stacked` in `body.json`.
 - Flaps stick out 10 to 17 cm past the balloon. The sim leaves them out.
 - The sim has no broken readings, which the firmware sends as 0, and no Wi-Fi delay.

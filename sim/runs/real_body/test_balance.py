@@ -1,6 +1,7 @@
 import json
 import math
 import pathlib
+import re
 import sys
 
 import pytest
@@ -43,6 +44,21 @@ def test_clay_under_her_belly_makes_the_same_dip_smaller():
     assert balance.tilt([*parts, (16, 0, 0, 0.209)])[0] < balance.tilt(parts)[0] / 2
 
 
+def test_clay_at_the_clay_spot_hangs_her_level():
+    parts = [(20, -0.34, 0.05, 0.05), (25, 0.34, 0, 0.07)]
+    forward, left = balance.clay_spot(parts, 16)
+    assert forward < 0 and left < 0
+    assert balance.tilt([*parts, (16, forward / 100, left / 100, 0.209)]) == pytest.approx((0, 0), abs=0.001)
+
+
+def test_the_report_puts_the_clay_on_her_high_side():
+    said = balance.report()
+    dips = re.findall(r"no clay: nose \S+ deg (down|up), (left|right) side", said)
+    clay = re.findall(r"cm (back|forward) and \S+ cm (left|right) of her belly", said)
+    high = {"down": "back", "up": "forward", "left": "right", "right": "left"}
+    assert clay and all(spot == (high[nose], high[side]) for (nose, side), spot in zip(dips, clay))
+
+
 def test_every_weighed_part_in_body_json_has_a_place_on_her():
     values = body.load()
     for end, grams in zip((0, 1), body.parts_g(values)):
@@ -65,3 +81,8 @@ def test_her_flap_stays_out_of_sensor_2_where_mj_drew_it_but_not_at_45_degrees()
 
 def test_the_widest_safe_spot_for_sensor_2_is_a_little_past_the_drawing():
     assert 28 < balance.widest_sensor_spot(body.load()) < 36
+
+
+def test_the_laptop_page_says_where_sensor_2_really_points():
+    points = f"one points {body.load()['sensor2_left_deg']} degrees to her left"
+    assert points in (HERE / "LAPTOP.md").read_text(encoding="utf-8"), f"LAPTOP.md should say {points!r}, like body.json"
