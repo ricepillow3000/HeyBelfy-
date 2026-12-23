@@ -35,7 +35,7 @@ Now weigh. The grams are GUESSes, so write what your scale says. Step 17 checks 
 | 7 | The booster | 1 g | `part_booster_g` |
 | 8 | Switch, capacitor, diode and 2 resistors | 1.3 to 2 g | `part_switch_capacitor_resistors_g` |
 | 9 | 4 flaps with their horns | 3 to 4 g | `part_flaps_g` |
-| 10 | All the wires and the cable piece | 6 to 10 g | `part_wire_g` |
+| 10 | All the wires and the cable piece | 8 to 11 g | `part_wire_g` |
 | 11 | The whole tape roll | any | On paper, for step 43 |
 
 `part_pico_buzzer_sensor1_g` and `part_sensor2_g` are done. The turn sensor stays off, so `part_turn_sensor_g` is `[0, 0]`.
@@ -45,7 +45,7 @@ Now weigh. The grams are GUESSes, so write what your scale says. Step 17 checks 
 ## 2. Lift test
 
 13. **Measure the empty balloon across.** 36 inches goes in `balloon_diameter_in`. Set `balloon_count` to 1 too.
-14. **Have a store fill it, then wait 1 hour.** Ask for 95 percent helium or more, no throwaway tanks. It's firm and pulls up.
+14. **Have a store fill it, then wait 1 hour.** Ask for helium as close to 100 percent as they have, 95 at least. No throwaway tanks. It's firm and pulls up.
 15. **Hang a cup under its middle and add coins** ([picture](progress/2026-12-22-sensor-and-balloons/diagrams/balloon-weight-test.png)). It hovers for 10 seconds, fans off. If it rises, add a coin. If it sinks, take one out.
 16. **Weigh the cup, coins, string and tape together.** 66 to 73 g (GUESS) goes in `lift_g`, just one number. Under 60? The helium is weak.
 17. **Run the ready check without `--ip ADDRESS`.** It says "She floats". The other `NO-GO` lines can wait. If she's too heavy, cut parts in [this order](parts-and-weight.md#if-its-too-heavy-cut-in-this-order).
@@ -101,9 +101,9 @@ Draw a ring 5 cm under the seam. Measure along it from her nose, to her left or 
 |---|---|---|---|---|---|---|
 | 0 cm | 16.7 cm left | 16.7 cm right | 30 cm each side | 77 cm each side | 91 cm right | 107 cm, her back |
 
-42. **Switch OFF, then tape each part on its spot, motors on their cards, shafts DOWN.** Leave a small wire loop at each motor. Set `sensor2_left_deg` to 28. If sensor 2 isn't at 16.7 cm, its degrees are cm x 1.68. Never past 18 cm, or her flap gets in its way.
+42. **Unplug the battery, then tape each part on its spot, motors on their cards, shafts DOWN.** Leave a small wire loop at each motor. Set `sensor2_left_deg` to 28. If sensor 2 isn't at 16.7 cm, its degrees are cm x 1.68. Never past 18 cm, or her flap gets in its way.
 43. **Weigh the tape roll again.** What's gone, 2 to 4 g, goes in `part_tape_g`.
-44. **Run the ready check.** It says how much clay and where. Today's GUESS is 6 to 23 g, 1.5 to 10 cm behind her belly middle.
+44. **Run the ready check.** It says how much clay and where. Today's GUESS is 5 to 21 g, 1.5 to 10 cm behind her belly middle.
 45. **Hold her and press the clay on.** She's level. With no clay her nose tips down 8 to 10 degrees (GUESS). If she tips, slide the clay toward the high side.
 46. **Let go for 10 seconds, fans off.** She hovers or sinks very slowly. If she rises, add a crumb. If she sinks fast, take one off. Set `balloons_present` to `true`.
 
@@ -111,7 +111,7 @@ Draw a ring 5 cm under the seam. Measure along it from her nose, to her left or 
 
 47. **Turn off the AC, heat and fans, and shut the doors.** Still air, and nobody in the room but you.
 48. **Tape 2 m of string next to the clay and hold the other end.** She still hovers. If she sinks, take off a crumb.
-49. **Run the ready check.** It says `GO`. If not, fix each `NO-GO` line.
+49. **Plug in, switch ON and run the ready check.** It says `GO`. If not, fix each `NO-GO` line.
 50. **Hold `w` for 2 seconds.** Nose first, and the flaps stop when you let go. If she backs up or spins, go back to 37.
 51. **Hold `w` toward a wall.** She backs away by 45 cm. A soft bump is OK. If she keeps pushing, go back to 40.
 
