@@ -146,6 +146,25 @@ def test_every_gate_step_is_chained_with_and_so_a_failure_stops_the_run():
         assert env.count(" && ") >= count, f"the steps in {name} are chained with &&"
 
 
+def test_the_simulator_tests_run_in_3_groups_and_any_failing_group_stops_the_landing(tmp_path):
+    step = re.search(r"\(cd sim/python .*?\)(?= && )", _gate(WORKFLOW.read_text(encoding="utf-8"))).group(0)
+    runs = [part for part in re.split(r"[{}]| && ", step) if "pytest" in part]
+    alone = [set(re.findall(r"(?<!=)\btests/\S+", part)) for part in runs]
+    assert len(runs) == 3 and sum(map(len, alone)) == len(set().union(*alone)), "the simulator tests go in 3 groups that share no file"
+    assert set(re.findall(r"--ignore=(\S+)", runs[-1])) == set().union(*alone), "the last group must skip only the files the first two run"
+    (tmp_path / "sim" / "python").mkdir(parents=True)
+    fake = tmp_path / "python"
+    fake.write_text('#!/bin/sh\ncase "$*" in *--ignore*) group=3 ;; *test_homes*) group=1 ;; *) group=2 ;; esac\n'
+                    'echo $group >> "$RAN"\n[ $group != "$FAILS" ]\n', encoding="utf-8", newline="\n")
+    fake.chmod(0o755)
+    for fails in "0123":
+        ran = tmp_path / f"ran{fails}"
+        script = f'PATH="$PWD:$PATH" && export PATH FAILS={fails} RAN="$PWD/{ran.name}" && {step}'
+        code = subprocess.run(["sh", "-c", script], cwd=tmp_path, timeout=60).returncode
+        assert sorted(ran.read_text().split()) == ["1", "2", "3"], f"every group must run, got {ran.read_text().split()}"
+        assert (code == 0) == (fails == "0"), f"group {fails} failed but the landing went on"
+
+
 def test_the_gate_installs_every_package_it_needs_at_the_pinned_version():
     wf = WORKFLOW.read_text(encoding="utf-8")
     installed = re.search(r"pip install -q ([^&]*?) &&", _gate(wf)).group(1).split()
