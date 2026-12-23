@@ -40,6 +40,7 @@ def newest(obs):
 
 PAIR = {"balloon_diameter_in": 28, "balloon_count": 2}
 PAIR_R = 28 * 0.0254 / 2 / 1.3110
+AIM = np.radians(28)
 
 
 def body_copy(tmp_path, **values):
@@ -115,7 +116,7 @@ def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
             looks.append(newest(env.step(E.IDLE)[0]))
         front, left = np.median(looks, axis=0)[:2] * 4
         assert front == pytest.approx(2 - ahead - PAIR_R, abs=0.01), layout
-        assert left == pytest.approx((2 - ahead) * np.sqrt(2) - PAIR_R, abs=0.01), layout
+        assert left == pytest.approx((2 - ahead) / np.cos(AIM) - PAIR_R, abs=0.01), layout
 
 
 @pytest.mark.parametrize("count, inches", [(1, 36), (2, 28)])
@@ -160,7 +161,7 @@ def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
         looks.append(newest(obs))
     front, left = np.array(looks)[:, 0], np.array(looks)[:, 1]
     assert abs(np.median(front) - (4 - 2 - PAIR_R) / 4) < 0.01
-    assert abs(np.median(left) - (2 * np.sqrt(2) - PAIR_R) / 4) < 0.01
+    assert abs(np.median(left) - (2 / np.cos(AIM) - PAIR_R) / 4) < 0.01
     assert 0.01 < np.mean(front == 1.0) < 0.15
     assert front.std() > 0
     place(env, (0.5, 2.0))
