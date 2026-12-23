@@ -92,6 +92,8 @@ Replay: `--replay=FILE.json` builds a house from a saved Python trip (its walls,
 
 Real parts replay: `& $g --path sim/godot -- --replay=C:/path/to/repo/sim/runs/real_body/parts_trip.json` flies her true-size parts through a furnished home at real speed. Her flaps move with the power she used, and two thin beams show what her two distance sensors read: red under 0.45 m, amber under 0.9 m, no beam when they see nothing. Walls on the camera side are drawn low, but she feels them at full height. Add `--from=520` to start 52 seconds in, or `--every=5` to play 5 times faster. `python trip.py --seed 10200 --out C:/path/new_trip.json` in `sim/runs/real_body` flies a new trip and says in words what she did. Checks: `python -m pytest test_trip.py` there, and `& $g --headless --path sim/godot -s res://tests/test_parts_trip.gd`.
 
+Film: `sim/blender/film.py` turns the same trip file into a Blender film, with the house, the people and Belfy exactly where they were saved. The words on the picture say it's the simulator, which house and brain flew, what help the simulator gave her, and any speed-up. If the trip isn't saved in git just as it is, the picture says that too. The commands are at the top of the file. Check any trip before you film it: `python sim/blender/tests/film_check.py TRIP.json --results RESULTS.txt`.
+
 The Level 2 boxes and the numbers she senses (21 a look, or 31 with the v2 senses) are checked against Python with `sim/godot/fixtures/obs_cases.json`.
 Change the Python room, then run `python make_fixtures.py` in `sim/python` and commit the new file (a Python test fails if it is stale).
 

@@ -1,0 +1,7 @@
+settings: practice seeds 10200-10299 levels (0, 9) drafts (0.06, 0.07, 0.08) home_s 600 pilot pilot wait 0.6 brain real_body_brain.json sha256 2ef3df9e216a18af body draft_runs/body36.json sha256 d6077f8c1ebc281d
+L0 draft 0.06 m/s: 100 houses | home: landed 78%, hard hits 0.080 per trip, mean 298 s | explore: hard hits 0.040 per trip, floor seen 7.55 m2 per trip
+L0 draft 0.07 m/s: 100 houses | home: landed 67%, hard hits 0.090 per trip, mean 332 s | explore: hard hits 0.010 per trip, floor seen 7.41 m2 per trip
+L0 draft 0.08 m/s: 100 houses | home: landed 58%, hard hits 0.140 per trip, mean 374 s | explore: hard hits 0.030 per trip, floor seen 7.38 m2 per trip
+L9 draft 0.06 m/s: 100 houses | home: landed 39%, hard hits 0.300 per trip, mean 498 s | explore: hard hits 0.000 per trip, floor seen 4.43 m2 per trip
+L9 draft 0.07 m/s: 100 houses | home: landed 28%, hard hits 0.230 per trip, mean 511 s | explore: hard hits 0.010 per trip, floor seen 4.56 m2 per trip
+L9 draft 0.08 m/s: 100 houses | home: landed 20%, hard hits 0.320 per trip, mean 536 s | explore: hard hits 0.020 per trip, floor seen 4.37 m2 per trip

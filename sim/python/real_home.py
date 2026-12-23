@@ -53,27 +53,41 @@ CATALOG = {
     "art": "res://models/cc0/hanging_picture_frame_02.glb",
     "toilet": "res://models/furniture/toilet.glb",
     "bathtub": "res://models/furniture/bathtub.glb",
+    "towel_rail": "res://models/furniture/towel_rail.glb",
 }
 YAW = {"bookshelf": -math.pi / 2}
-NO_MODEL = {"floor_lamp": (0.35, 0.35, 1.6)}
+NO_MODEL = {"floor_lamp": (0.35, 0.35, 1.6), "fish_tank": (1.22, 0.46, 1.28), "house_plant": (0.5, 0.5, 1.5), "stove": (0.76, 0.66, 0.91),
+            "range_hood": (0.76, 0.5, 0.6), "wall_cabinet": (1.8, 0.33, 0.76), "fridge": (0.91, 0.74, 1.78), "dining_table": (1.4, 0.8, 0.74),
+            "dining_chair": (0.45, 0.51, 0.95), "hanging_lamp": (0.45, 0.45, 0.3), "washing_machine": (0.69, 0.8, 0.98), "drying_rack": (1.73, 0.57, 1.03),
+            "coat_stand": (0.5, 0.5, 1.75)}
+UNDERSIDE = {"wall_cabinet": 1.37, "range_hood": 1.6, "hanging_lamp": 1.49, "towel_rail": 1.189}
 TOPS = {"side_table": "lamp", "tv_stand": "tv", "bookshelf": "books"}
 LOOSE_DECOR = ("floor_lamp",)
 BEDROOMS = ("BEDROOM", "ROOM")
 _BED = (("bed", "wall"), ("art", "above"), ("side_table", "beside"), ("side_table", "beside"), ("desk", "wall"), ("chair", "tuck"), ("art", "above"),
         ("plant", "corner"), ("plant_small", "corner"))
+DINING = (("dining_table", "middle"), *(("dining_chair", "around"),) * 4, ("hanging_lamp", "hang"))
 RULES = {
     "LIVING_ROOM": (("sofa", "wall"), ("art", "above"), ("coffee_table", "front"), ("side_table", "beside"), ("floor_lamp", "beside"), ("armchair", "seat"),
-                    ("tv_stand", "opposite"), ("bookshelf", "wall"), ("shelf", "wall"), ("plant", "corner"), ("plant", "corner"), ("plant_small", "corner")),
+                    ("tv_stand", "opposite"), ("bookshelf", "wall"), ("shelf", "wall"), *DINING, ("fish_tank", "wall"), ("house_plant", "corner"),
+                    ("plant", "corner"), ("plant", "corner"), ("plant_small", "corner")),
     "BEDROOM": _BED,
     "ROOM": _BED,
-    "KITCHEN": (("plant", "corner"),),
-    "BATHROOM": (("plant_small", "corner"),),
-    "CORRIDOR": (("plant_small", "corner"),),
-    "BALCONY": (("plant", "corner"),),
+    "KITCHEN": (("fridge", "beside"), *DINING, ("washing_machine", "wall"), ("plant", "corner")),
+    "BATHROOM": (("washing_machine", "wall"), ("towel_rail", "wall"), ("plant_small", "corner")),
+    "CORRIDOR": (("coat_stand", "corner"), ("drying_rack", "wall"), ("plant_small", "corner")),
+    "BALCONY": (("drying_rack", "wall"), ("plant", "corner")),
 }
-FACES = {"seat": "coffee_table", "tuck": "desk"}
+FACES = {"seat": "coffee_table", "tuck": "desk", "around": "dining_table"}
+FIRST = ("BATHROOM", "KITCHEN")
+ONCE = ("dining_table", "washing_machine", "drying_rack")
+INSTEAD = {"house_plant": "fish_tank"}
+OFF_WINDOWS = ("fridge", "towel_rail")
+USED = ("toilet", "sink", "bathtub", "kitchen_counter", "stove", "fridge", "washing_machine", "fish_tank", "tv_stand")
+LONG = ("bathtub", "kitchen_counter")
+USE_CLEAR = 0.6
 STORAGE = ("shelf", "bookshelf", "desk")
-HOSTS = {"art": ("sofa", "bed", "desk"), "side_table": ("sofa", "bed"), "floor_lamp": ("sofa",)}
+HOSTS = {"art": ("sofa", "bed", "desk"), "side_table": ("sofa", "bed"), "floor_lamp": ("sofa",), "fridge": ("kitchen_counter",), "hanging_lamp": ("dining_table",)}
 ART_GAP = 0.25
 ART_TOP = CEILING - 0.2
 SEAT_GAP = 0.3
@@ -83,7 +97,7 @@ FIXTURE_MIN_SCALE = 0.8
 FIXTURE_HEIGHT = {"toilet": 0.78, "bathtub": 0.55}
 REACH_SHARE = 0.99
 MODEL_FIXTURES = ("TOILET", "BATHTUB")
-BOX_FIXTURES = ("KITCHEN", "SINK")
+BOX_FIXTURES = {"KITCHEN": "kitchen_counter", "SINK": "sink"}
 PEOPLE = (("LIVING_ROOM", "a", "happy"), (BEDROOMS, "b", "sad"))
 
 
@@ -339,10 +353,60 @@ def door_keepout(doors, shape):
     return keep
 
 
-def _piece(kind, r, side, room, lift=0.0, scale=1.0):
-    h = model_size(kind)[2] * scale
-    return {"type": kind, "model": CATALOG[kind], "rect": _m(r), "cells": r, "wall": side, "height": round(h, 3), "lift": round(lift, 3), "room": room, "scale": round(scale, 4),
-            "yaw": round(YAW.get(kind, 0.0), 4)}
+def _snug(r, side, w, d):
+    """The rect in meters of a w by d piece in its cells r: its back flat on its wall, centred along it."""
+    a, b = (w, d) if side in "SN" else (d, w)
+    x, y = _centre(r)
+    x0 = {"W": r[0] * STEP, "E": r[2] * STEP - a}.get(side, x - a / 2)
+    y0 = {"S": r[1] * STEP, "N": r[3] * STEP - b}.get(side, y - b / 2)
+    return [round(float(v), 4) for v in (x0, y0, x0 + a, y0 + b)]
+
+
+def _piece(kind, r, side, room, lift=None, scale=1.0):
+    w, d, h = (v * scale for v in model_size(kind))
+    return {"type": kind, "model": CATALOG.get(kind, ""), "rect": _snug(r, side, w, d), "cells": r, "wall": side, "height": round(h, 3),
+            "lift": round(UNDERSIDE.get(kind, 0.0) if lift is None else lift, 3), "room": room, "scale": round(scale, 4), "yaw": round(YAW.get(kind, 0.0), 4),
+            **({"mounted": True} if kind in UNDERSIDE else {})}
+
+
+def _deep(r, side, n):
+    """The floor along r's stretch of its wall, n cells out from it."""
+    i0, j0, i1, j1 = r
+    return {"S": [i0, j0, i1, j0 + n], "N": [i0, max(j1 - n, 0), i1, j1], "W": [i0, j0, i0 + n, j1], "E": [max(i1 - n, 0), j0, i1, j1]}[side]
+
+
+def _standing_room(shape, r, side):
+    """The floor USE_CLEAR deep where someone stands to use the piece in r."""
+    return _fill(shape, [_deep(r, side, (r[3] - r[1] if side in "SN" else r[2] - r[0]) + _cells(USE_CLEAR))]) & ~_fill(shape, [r])
+
+
+def _bare(grid):
+    """The walls with no window in them."""
+    return ~grid["walk"] & ~np.any([w["mask"] for w in grid["windows"]] or [np.zeros(grid["shape"], bool)], axis=0)
+
+
+def _fit_kitchen(grid, furniture):
+    """The plan's counter with a stove cut into it and a hood over that, where the most wall cabinets still fit over the rest. Returns every piece and what had no room."""
+    shape, bare = grid["shape"], _bare(grid)
+    left = []
+    for k in {p["room"] for p in furniture if p["type"] == "kitchen_counter"}:
+        counter = _fill(shape, [p["cells"] for p in furniture if p["type"] == "kitchen_counter" and p["room"] == k])
+        floor = grid["rooms"][k]["mask"] & ~_fill(shape, [p["cells"] for p in furniture])
+        fits = []
+        for hood, side in against_wall(counter, counter, bare, "range_hood"):
+            stove = _deep(hood, side, _foot("stove", "S")[1])
+            if (_fill(shape, [stove]) & ~counter & ~floor).any() or (_standing_room(shape, stove, side) & ~floor).any():
+                continue
+            over, cabinets = counter & ~_fill(shape, [hood]), []
+            while spots := against_wall(over, over, bare, "wall_cabinet"):
+                cabinets.append(_piece("wall_cabinet", *spots[0], k))
+                over = over & ~_fill(shape, [spots[0][0]])
+            fits.append((len(cabinets), -np.linalg.norm(_centre(hood) - np.argwhere(counter).mean(0) * STEP), stove, [_piece("stove", stove, side, k), _piece("range_hood", hood, side, k), *cabinets]))
+        n, _, stove, new = max(fits, key=lambda f: f[:2], default=(0, 0, None, []))
+        left += [{"room": k, "type": kind} for kind, ok in (("stove", new), ("range_hood", new), ("wall_cabinet", n)) if not ok]
+        if stove:
+            furniture = [q for p in furniture for q in ([{**p, "rect": _m(r), "cells": r} for r in homes._minus(p["cells"], stove)] if p["type"] == "kitchen_counter" else [p])] + new
+    return furniture, left
 
 
 def _place_fixtures(grid, wall):
@@ -371,7 +435,7 @@ def _place_fixtures(grid, wall):
             c = (r[0] if best == "W" else r[2] - fx if best == "E" else mid[0], r[1] if best == "S" else r[3] - fy if best == "N" else mid[1])
             out.append({**_piece(kind, _cell_rect(*c, fx, fy), best, room, scale=scale), "plan": True})
         elif f["type"] in BOX_FIXTURES:
-            out += [{"type": f["type"].lower(), "model": "", "rect": _m(b), "cells": b, "wall": max(SIDES, key=lambda s: _wall_touch(wall, b, s)),
+            out += [{"type": BOX_FIXTURES[f["type"]], "model": "", "rect": _m(b), "cells": b, "wall": max(SIDES, key=lambda s: _wall_touch(wall, b, s)),
                      "height": f["height"], "lift": f["lift"], "room": room, "mounted": f["lift"] > 0, "plan": True, "scale": 1.0, "yaw": 0.0} for b in _rects(mask)]
     return out
 
@@ -386,16 +450,29 @@ def _wall_touch(wall, r, side):
 
 
 def furnish(grid):
-    """Fixtures from the plan, then each room's pieces by its rules, then the rug, lamps, people, nest and start."""
+    """Fixtures from the plan, then each room's pieces by its rules, then the rug, lamps, people, nest and start. What a rule asks for and has no room goes in left."""
     shape = grid["shape"]
     wall = ~grid["walk"]
     keep = door_keepout(grid["doors"], shape)
-    furniture = _place_fixtures(grid, wall)
+    furniture, left = _fit_kitchen(grid, _place_fixtures(grid, wall))
     taken = _fill(shape, [p["cells"] for p in furniture])
+    for p in furniture:
+        if p["type"] in USED:
+            keep |= max((_standing_room(shape, p["cells"], s) & grid["walk"] & ~taken for s in (SIDES if p["type"] in LONG else p["wall"])), key=np.sum)
     decor = []
-    for k, room in enumerate(grid["rooms"]):
-        made, index = {}, {}
+    for k, room in sorted(enumerate(grid["rooms"]), key=lambda r: (*FIRST, r[1]["type"]).index(r[1]["type"])):
+        made = {p["type"]: (p["cells"], p["wall"]) for p in furniture if p["room"] == k}
+        index = {p["type"]: i for i, p in enumerate(furniture) if p["room"] == k}
         for kind, how in RULES.get(room["type"], ()):
+            if (kind in ONCE and any(p["type"] == kind for p in furniture)) or INSTEAD.get(kind) in made or (how in FACES and FACES[how] not in made):
+                continue
+            if how == "hang":
+                host = _host(kind, made)
+                if host:
+                    r, side = made[host]
+                    fx, fy = _foot(kind, side)
+                    furniture.append({**_piece(kind, _cell_rect((r[0] + r[2] - fx) // 2, (r[1] + r[3] - fy) // 2, fx, fy), side, k), "over": index[host]})
+                continue
             if how == "above":
                 crowned = {p["over"] for p in furniture if "over" in p}
                 host = next((h for h in HOSTS[kind] if h in made and index[h] not in crowned), None)
@@ -404,11 +481,17 @@ def furnish(grid):
                     furniture.append(art)
                 continue
             free = room["mask"] & ~taken & ~keep
-            spots = _spots(kind, how, room["mask"], free, wall, made, grid["doors"], taken & room["mask"]) or _fallback(kind, how, room["mask"], free, wall, made, grid["doors"])
+            back = _bare(grid) if kind in OFF_WINDOWS else wall
+            spots = _spots(kind, how, room["mask"], free, back, made, grid["doors"], taken & room["mask"]) or _fallback(kind, how, room["mask"], free, back, made, grid["doors"])
+            if kind in USED:
+                spots = [s for s in spots if not (_standing_room(shape, *s) & (taken | ~room["mask"])).any()]
             cut = _cut_off(grid, taken)
-            r, side = next((s for s in spots if not (_cut_off(grid, taken | _fill(shape, [s[0]])) & ~cut).any()), (None, None))
+            r, side = next((s for s in spots if not (_cut_off(grid, taken | _fill(shape, [s[0], *(_seats(s[0], free) if kind == "dining_table" else ())])) & ~cut).any()), (None, None))
             if r is None:
+                left.append({"room": k, "type": kind})
                 continue
+            if kind in USED:
+                keep |= _standing_room(shape, r, side)
             taken |= _fill(shape, [r])
             if kind in LOOSE_DECOR:
                 decor.append({"type": kind, "rect": _m(r), "cells": r, "room": k, "height": model_size(kind)[2]})
@@ -426,7 +509,7 @@ def furnish(grid):
         if p["type"] in TOPS and not p.get("plan"):
             top = TOPS[p["type"]]
             decor.append({"type": top, "model": CATALOG[top], "on": i, "wall": p["wall"], "height": round(model_size(top)[2], 3)})
-    return furniture, decor, keep
+    return furniture, decor, keep, left
 
 
 def _reach(free, seeds):
@@ -495,6 +578,17 @@ def _spots(kind, how, room, free, wall, made, doors, inroom):
             if _free(free, c):
                 out.append((c, back))
         return out
+    if how == "middle":
+        clear = _distance(~free, 2.0)
+        out = []
+        for side in "SW":
+            fx, fy = _foot(kind, side)
+            for i, j in np.argwhere(_window_sum(free, fx, fy) == fx * fy):
+                r = _cell_rect(i, j, fx, fy)
+                out.append((len(_seats(r, free)), clear[i + fx // 2, j + fy // 2], r, side))
+        return [(r, side) for seats, _, r, side in sorted(out, key=lambda o: o[:2], reverse=True) if seats >= 2]
+    if how == "around":
+        return [s for s in _around(made["dining_table"][0]) if _free(free, s[0])]
     if how == "opposite":
         if "sofa" not in made:
             return []
@@ -537,6 +631,23 @@ def _spots(kind, how, room, free, wall, made, doors, inroom):
 
 def _free(free, c):
     return min(c) >= 0 and c[2] <= free.shape[0] and c[3] <= free.shape[1] and bool(free[c[0]:c[2], c[1]:c[3]].all())
+
+
+def _around(r):
+    """Where dining chairs go round a table, backs out: two along each long side, then one at each end."""
+    out = []
+    for back in ("SNWE" if r[2] - r[0] > r[3] - r[1] else "WESN"):
+        fx, fy = _foot("dining_chair", back)
+        a = 0 if back in "SN" else 1
+        for part in (1, 3) if len(out) < 4 else (2,):
+            c = r[a] + (r[a + 2] - r[a]) * part // 4 - (fx, fy)[a] // 2
+            out.append((_cell_rect(*{"S": (c, r[1] - fy), "N": (c, r[3]), "W": (r[0] - fx, c), "E": (r[2], c)}[back], fx, fy), back))
+    return out
+
+
+def _seats(r, free):
+    """The floor of the chairs that fit round a table, 4 at most."""
+    return [c for c, _ in _around(r) if _free(free, c)][:4]
 
 
 def _seat(kind, table, free):
@@ -678,7 +789,7 @@ def python_home(grid, furniture, decor, seed):
             "walls": [_m(r) for r in _rects(~grid["walk"])],
             "rooms": [_m(r) for room in grid["rooms"] for r in _rects(room["mask"])],
             "doors": [_m(r) for d in grid["doors"] for r in _rects(d["mask"])],
-            "furniture": [{"type": p["type"], "rect": p["rect"], "wall": p["wall"], "level": 0, "height": round(p["lift"] + p["height"], 3)} for p in furniture]
+            "furniture": [{"type": p["type"], "rect": p["rect"], "wall": p["wall"], "level": 0, "height": round(p["lift"] + p["height"], 3), "underside": p["lift"]} for p in furniture]
             + [{"type": d["type"], "rect": d["rect"], "wall": "S", "level": 0, "height": d["height"]} for d in decor if d["type"] in LOOSE_DECOR],
             "decor": [{"type": d["type"], "on": d["on"], "height": d["height"], "level": 0} for d in decor if "on" in d],
             "start": [0.0, 0.0], "nest": [0.0, 0.0]}
@@ -714,7 +825,7 @@ def build(plan_path):
     """Everything for one plan: the Godot house, the Python home and what changed on the way."""
     plan = load_plan(plan_path)
     grid = raster(plan)
-    furniture, decor, keep = furnish(grid)
+    furniture, decor, keep, left = furnish(grid)
     home = python_home(grid, furniture, decor, int(plan["site"]))
     home["nest"] = pick_nest(grid, home, keep)
     people, dropped = place_people(grid, furniture, decor, home)
@@ -730,7 +841,7 @@ def build(plan_path):
              "walls": walls,
              "furniture": [{k: v for k, v in p.items() if k != "cells"} for p in furniture],
              "decor": [{k: v for k, v in d.items() if k != "cells"} for d in decor],
-             "people": people, "people_left_out": dropped, "nest": home["nest"], "start": home["start"]}
+             "left_out": left, "people": people, "people_left_out": dropped, "nest": home["nest"], "start": home["start"]}
     return house, home, grid
 
 
@@ -741,8 +852,8 @@ def checks(house, home, grid):
     floor_area = sum((x[2] - x[0]) * (x[3] - x[1]) for r in house["rooms"] for x in r["rects"])
     change = abs(floor_area - plan_area) / plan_area
     rows.append(("floor area within 2% of the plan", f"{floor_area:.2f} vs {plan_area:.2f} m2 ({change:.2%}), walls off axis up to {house['off_axis_deg']:.2f} deg" + ("" if house["off_axis_deg"] <= SNAP_DEG else f", over {SNAP_DEG} deg so the 5 cm grid approximates them"), change <= 0.02))
-    solid = [p for p in house["furniture"] if not p.get("mounted")]
-    hits = [(a["type"], b["type"]) for n, a in enumerate(solid) for b in solid[n + 1:] if homes._overlap(a["rect"], b["rect"])]
+    hits = [(a["type"], b["type"]) for n, a in enumerate(house["furniture"]) for b in house["furniture"][n + 1:]
+            if homes._overlap(a["rect"], b["rect"]) and min(a["lift"] + a["height"], b["lift"] + b["height"]) > max(a["lift"], b["lift"])]
     rows.append(("no furniture overlaps", f"{len(hits)} overlapping pairs {hits}", not hits))
     walk = grid["walk"]
     outside = [p["type"] for p in house["furniture"] if not walk[tuple(slice(_cells(p["rect"][k]), _cells(p["rect"][k + 2])) for k in (0, 1))].all()]
@@ -796,6 +907,7 @@ def main():
         house, home, grid = build(plan_path)
         write_godot(house, godot_fixture(plan_path))
         print(f"{house['name']}: turned {house['turn_deg']:.2f} deg, wrote {godot_fixture(plan_path)}")
+        print("  no room for:", ", ".join(f"{p['type']} ({house['rooms'][p['room']]['type'].lower()})" for p in house["left_out"]))
         for name, got, ok in checks(house, home, grid):
             print(f"  {'PASS' if ok else 'FAIL'}  {name}: {got}")
 

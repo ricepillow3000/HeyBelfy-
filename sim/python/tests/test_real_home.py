@@ -5,10 +5,16 @@ import pathlib
 import numpy as np
 import pytest
 
+import lidar
 import real_home as R
 
 PLANS = R.plans()
 GALLERY = "site85_10aa8e7b"
+HOUSEHOLD = {"fridge": (0.91, 0.74, 1.78, 0), "stove": (0.76, 0.66, 0.91, 0), "range_hood": (0.76, 0.5, 0.6, 1.6), "wall_cabinet": (1.8, 0.33, 0.76, 1.37),
+             "dining_table": (1.4, 0.8, 0.74, 0), "dining_chair": (0.45, 0.51, 0.95, 0), "hanging_lamp": (0.45, 0.45, 0.3, 1.49), "fish_tank": (1.22, 0.46, 1.28, 0),
+             "house_plant": (0.5, 0.5, 1.5, 0), "washing_machine": (0.69, 0.8, 0.98, 0), "drying_rack": (1.73, 0.57, 1.03, 0), "coat_stand": (0.5, 0.5, 1.75, 0),
+             "towel_rail": (0.654, 0.076, 0.06, 1.189)}
+FREE_STANDING = ("coffee_table", "armchair", "chair", "dining_table", "dining_chair", "hanging_lamp")
 
 
 @pytest.fixture(scope="module", params=PLANS, ids=[p.stem for p in PLANS])
@@ -39,13 +45,13 @@ def test_placed_pieces_are_real_size_and_back_onto_a_wall(built):
     house, _, grid = built
     wall = ~grid["walk"]
     for p in house["furniture"]:
-        w, d, _ = R.model_size(p["type"]) if p["model"] else (0, 0, 0)
         got = (p["rect"][2] - p["rect"][0], p["rect"][3] - p["rect"][1])
-        if p["model"]:
+        if p["model"] or not p.get("plan"):
+            w, d, _ = R.model_size(p["type"])
             want = (w, d) if p["wall"] in "SN" else (d, w)
-            assert all(-1e-3 <= g - s * p["scale"] < R.STEP + 1e-3 for g, s in zip(got, want)), f"{p['type']} is {got}, its model is {want} at scale {p['scale']}"
+            assert np.allclose(got, np.multiply(want, p["scale"]), atol=1e-3), f"{p['type']} is {got}, really {want} at scale {p['scale']}"
         assert p["scale"] == 1.0 or p.get("plan"), f"only the plan's own fixtures may shrink to fit, not {p['type']}"
-        if p["type"] not in ("coffee_table", "armchair", "chair") and not p.get("plan"):
+        if p["type"] not in FREE_STANDING and not p.get("plan"):
             assert R._strip_wall(wall, [R._cells(v) for v in p["rect"]], p["wall"]), f"{p['type']} has no wall behind it"
 
 
@@ -60,6 +66,70 @@ def test_each_room_gets_its_pieces(built):
     assert any(d["type"] == "lamp" for d in house["decor"]), "a warm lamp sits on a side table"
     beds = [house["rooms"][p["room"]]["type"] for p in house["furniture"] if p["type"] == "bed"]
     assert beds and set(beds) <= set(R.BEDROOMS)
+
+
+def test_the_kitchen_the_dining_corner_the_bathroom_and_the_hall_are_full(built):
+    house = built[0]
+    kinds = [p["type"] for p in house["furniture"]]
+    for want in ("kitchen_counter", "stove", "range_hood", "fridge", "dining_table", "hanging_lamp", "toilet", "bathtub", "towel_rail", "drying_rack"):
+        assert want in kinds, f"no {want} in {house['name']}"
+    assert kinds.count("dining_chair") >= 2 and {"fish_tank", "house_plant"} & set(kinds), kinds
+    placed = {(house["rooms"][p["room"]]["type"], p["type"]) for p in house["furniture"]}
+    skipped = {(house["rooms"][p["room"]]["type"], p["type"]) for p in house["left_out"]}
+    assert ("KITCHEN", "wall_cabinet") in placed | skipped and "washing_machine" in {k for _, k in placed | skipped}, "what does not fit is written down"
+
+
+def test_household_pieces_are_the_size_of_the_real_thing(built):
+    house, home, _ = built
+    for p, b in zip(house["furniture"], home["furniture"]):
+        if p["type"] in HOUSEHOLD:
+            w, d, h, under = HOUSEHOLD[p["type"]]
+            assert np.allclose(sorted((p["rect"][2] - p["rect"][0], p["rect"][3] - p["rect"][1])), sorted((w, d)), atol=0.002), p
+            assert math.isclose(p["height"], h, abs_tol=0.002) and p["lift"] == under == b["underside"] and math.isclose(b["height"], under + h, abs_tol=0.002), (p, b)
+
+
+def test_every_solid_piece_stops_a_distance_ray_and_belfy(built):
+    house, home, _ = built
+    size, boxes = tuple(home["size"]), R.homes.boxes(home)
+    free, axes = R.E.free_grid(boxes, size), R.E._axes(size)
+    seen = set()
+    for p, b in zip(house["furniture"], home["furniture"]):
+        if b["underside"] >= 1.65 or b["height"] <= R.homes.SOLID_TOP:
+            continue
+        x0, y0, x1, y1 = b["rect"]
+        dx, dy = R.OUT_DIR[b["wall"]]
+        spot = np.array([(x0 + x1) / 2 - dx * ((x1 - x0) / 2 + 0.4), (y0 + y1) / 2 - dy * ((y1 - y0) / 2 + 0.4)])
+        heading = math.atan2(dy, dx)
+        assert (np.abs(boxes - b["rect"]).max(1) < 1e-9).any(), f"the {b['type']} is not one of her boxes"
+        assert math.isclose(lidar.lidar(spot, heading, size, [b["rect"]], 1, 6.0)[0] * 6, 0.4, abs_tol=1e-6), f"her distance ray misses the {b['type']}"
+        assert lidar.lidar(spot, heading, size, boxes, 1, 6.0)[0] * 6 <= 0.4 + 1e-6
+        i, j = (int(np.argmin(np.abs(a - c))) for a, c in zip(axes, ((x0 + x1) / 2, (y0 + y1) / 2)))
+        assert not free[i, j], f"Belfy can fly through the {b['type']}"
+        seen.add(p["type"])
+    assert {"stove", "range_hood", "fridge", "dining_chair", "hanging_lamp", "towel_rail", "drying_rack"} <= seen, seen
+
+
+def test_the_stove_sits_in_the_counter_under_its_hood_and_the_lamp_hangs_over_the_table(built):
+    house = built[0]
+    one = {p["type"]: p for p in house["furniture"]}
+    for low, high in (("stove", "range_hood"), ("dining_table", "hanging_lamp")):
+        a, b = one[low], one[high]
+        assert a["rect"][0] - 0.01 <= b["rect"][0] and a["rect"][1] - 0.01 <= b["rect"][1] and b["rect"][2] <= a["rect"][2] + 0.01 and b["rect"][3] <= a["rect"][3] + 0.01
+        assert b["lift"] > a["height"] + 0.5
+    counters = [p["rect"] for p in house["furniture"] if p["type"] == "kitchen_counter"]
+    assert min(R._gaps(one["stove"]["rect"], np.array(counters))) < R.STEP, "the stove stands away from the counter"
+
+
+def test_someone_can_stand_in_front_of_what_they_use(built):
+    house = built[0]
+    floor = [p for p in house["furniture"] if not p.get("mounted")]
+    for p in floor:
+        if p["type"] in ("stove", "fridge", "washing_machine", "toilet"):
+            dx, dy = R.OUT_DIR[p["wall"]]
+            x0, y0, x1, y1 = p["rect"]
+            stand = [min(x0, x0 - dx * 0.55), min(y0, y0 - dy * 0.55), max(x1, x1 - dx * 0.55), max(y1, y1 - dy * 0.55)]
+            hits = [q["type"] for q in floor if q is not p and R.homes._overlap(stand, q["rect"])]
+            assert not hits, f"{hits} in front of the {p['type']}"
 
 
 def test_two_people_in_two_rooms_with_different_looks_and_moods(built):
@@ -112,7 +182,7 @@ def test_pictures_hang_on_the_wall_above_what_they_crown(built):
 def test_chairs_face_what_they_serve(built):
     house = built[0]
     for p in house["furniture"]:
-        if p["type"] in ("chair", "armchair"):
+        if p["type"] in ("chair", "armchair", "dining_chair"):
             host = house["furniture"][p["faces"]]
             dx, dy = R.OUT_DIR[p["wall"]]
             to = R._centre([R._cells(v) for v in host["rect"]]) - R._centre([R._cells(v) for v in p["rect"]])

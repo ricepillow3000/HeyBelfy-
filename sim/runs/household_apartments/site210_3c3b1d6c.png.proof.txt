@@ -1,0 +1,3 @@
+made by: python sim/runs/household_apartments/top_view.py site210_3c3b1d6c
+from: sim/runs/household_apartments/before_site210_3c3b1d6c.json
+from: sim/godot/fixtures/real_site210_3c3b1d6c.json
