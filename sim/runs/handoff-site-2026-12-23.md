@@ -1,5 +1,17 @@
 # Website handoff, December 23, 2026
 
+## Update, December 23, 2:20 PM: it's live
+
+- Live is Worker version `8c52065a`, commit `565d9ae` on `john/calm-desk` (PR 240, draft). PR 238's colors are inside it.
+- Not merged to main yet. John has to say yes. Then run `ship.py 240` and close PR 238.
+- Rollback: `aeb179e9`.
+- Checks: 942 fast and 1,362 in Chrome, all pass.
+- 17 bugs fixed. The random tester is `site/tests/properties.e2e.mjs`. The sign-up one is `site/tests/worker-properties.test.mjs`.
+- Safari isn't checked on this PC. CI checks it once the PR is marked ready.
+- Small things left: a photo you moved creeps a few pixels if the window resizes mid-hop, `/#letter-mj` opens on John's tab, and emails with an apostrophe are turned away.
+
+Everything below was written before this update.
+
 This covers the heybelfy.com waitlist site only. The robot, sim and hardware work has its own handoff: `sim/runs/handoff-2026-12-23.md` on branch `john/handoff-1223` (PR 239).
 
 ## Where things stand

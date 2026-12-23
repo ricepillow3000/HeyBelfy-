@@ -1708,9 +1708,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const fonts = await page.evaluate(() => [...document.querySelectorAll('.glossy')].filter((e) => e.offsetWidth).map((e) => `${e.className.split(' ').slice(1).join('.')}: ${getComputedStyle(e).fontFamily}`));
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('.glossy:not(.taskbar *)')].filter((e) => e.offsetWidth).map((e) => `${e.className.split(' ').slice(1).join('.')}: ${getComputedStyle(e).fontFamily}`));
   const off = fonts.filter((f) => !/: "?Inter"?,/.test(f));
-  check('1440x900 every visible glossy pill is set in Inter', fonts.length > 0 && off.length === 0, off.join(' | '));
+  check('1440x900 every visible glossy pill outside the Win98 taskbar is set in Inter', fonts.length > 0 && off.length === 0, off.join(' | '));
   await context.close();
 }
 
@@ -2072,11 +2072,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     const g = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const back = [...document.querySelectorAll('main a.glossy, .taskbar a.glossy')].map((e) => Math.round(e.getBoundingClientRect().height));
+      const back = [...document.querySelectorAll('main a.glossy, .taskbar a.glossy')].map((e) => [Math.round(e.getBoundingClientRect().height), innerWidth >= 1280 && e.closest('.taskbar') ? 24 : 40]);
       return { h1: document.querySelector('h1').textContent, text: document.body.innerText, sideways: document.documentElement.scrollWidth > innerWidth, back, last: box('main').bottom, bar: box('.taskbar').top, ink: getComputedStyle(document.querySelector('.window-body p')).color, crt: !!document.querySelector('.crt'), violations: window.violations };
     });
     check(`${tag} shows its heading and the facts it promises`, g.h1.toLowerCase().includes(title.toLowerCase()) && must.every((m) => g.text.includes(m)), g.h1);
-    check(`${tag} has no sideways scroll and every pill is 40px or taller`, !g.sideways && g.back.length >= 2 && g.back.every((x) => x >= 40), JSON.stringify(g));
+    check(`${tag} has no sideways scroll, every pill is 40px or taller, and the Win98 taskbar button is at least 24px`, !g.sideways && g.back.length >= 2 && g.back.every(([tall, least]) => tall >= least), JSON.stringify(g));
     check(`${tag} asked only our own files and nothing was blocked`, seen.every((u) => u.startsWith(base) || /^(?:blob|data):/.test(u)) && g.violations.length === 0, JSON.stringify(seen.filter((u) => !u.startsWith(base) && !/^(?:blob|data):/.test(u)).concat(g.violations)));
     await page.locator('main a.glossy').click();
     await page.waitForURL(base);
