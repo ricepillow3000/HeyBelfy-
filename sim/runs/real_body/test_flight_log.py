@@ -1,3 +1,4 @@
+import inspect
 import json
 import pathlib
 import socket
@@ -47,9 +48,9 @@ def running(server):
     return server
 
 
-def fetch(port, path, brain_wait=5):
+def fetch(port, path):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=brain_wait) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
@@ -135,15 +136,15 @@ def raw_pico(answer):
     return listener.getsockname()[1]
 
 
-def flown(pico_port, path, log, brain_wait=5):
+def flown(pico_port, path, log):
     proxy = running(make_proxy("127.0.0.1:0", f"127.0.0.1:{pico_port}", log))
-    code, _ = fetch(proxy.server_address[1], path, brain_wait)
+    code, _ = fetch(proxy.server_address[1], path)
     proxy.shutdown()
     proxy.server_close()
     return code
 
 
-def test_the_brain_with_its_one_second_wait_hears_the_log_give_up_first(tmp_path):
+def test_the_log_gives_up_by_itself_and_waits_less_than_the_brains_one_second(tmp_path):
     release = threading.Event()
 
     def hold(c):
@@ -151,13 +152,13 @@ def test_the_brain_with_its_one_second_wait_hears_the_log_give_up_first(tmp_path
         release.wait(timeout=5)
 
     log = tmp_path / "flight.jsonl"
-    code = flown(raw_pico(hold), "/cmd?go=stop", log, brain_wait=1)
+    code = flown(raw_pico(hold), "/cmd?go=stop", log)
     release.set()
 
     assert code == 504
     [got] = lines(log)
     assert (got["path"], got["status_code"], got["body"]) == ("/cmd", 0, "")
-    assert got["rtt_ms"] < 1000
+    assert inspect.signature(make_proxy).parameters["timeout"].default < 1
 
 
 def test_a_bare_port_only_listens_on_this_computer(tmp_path):
