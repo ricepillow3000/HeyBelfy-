@@ -3,8 +3,9 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--body seal|parts] [--parts FILE.glb]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first to get the wood, cloth and light pictures.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
+The title only says "real saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
-The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
+The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for, and the picture says that's made up. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
@@ -13,7 +14,9 @@ import json
 import math
 import pathlib
 import re
+import subprocess
 import sys
+import textwrap
 
 import bpy
 import numpy as np
@@ -34,6 +37,9 @@ AIM_Z, CAM_AWAY, CAM_TILT, CAM_SMOOTH = 0.6, 6.8, math.radians(45), 3.0
 CAM_TURNS = [math.radians(a) for a in (-12, 12, -8, 8, -4, 4, 0)]
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
+FRONT = ("EyeL", "EyeR", "sensor1")
+SHELVED = ("books", "figures")
+SMALL, LINE, LETTERS = 0.016, 0.0205, 100
 
 
 def args():
@@ -71,6 +77,12 @@ def check_body(trip, body):
         raise SystemExit("this trip has no saved flap power for every step, so I can't show the real parts flapping")
 
 
+def in_git(file):
+    file = pathlib.Path(file).resolve()
+    kept, now = (subprocess.run(["git", "-C", str(file.parent), *ask], check=False, capture_output=True, text=True).stdout for ask in (("rev-parse", f"HEAD:./{file.name}"), ("hash-object", file.name)))
+    return kept == now != ""
+
+
 def flown_by(trip, results):
     if "brain" in trip and "senses" in trip:
         return trip["brain"], trip["senses"]
@@ -83,8 +95,14 @@ def flown_by(trip, results):
     if not re.search(line, levels.get(trip["level"], "")):
         raise SystemExit(f"this trip is not in {results}, so I can't say which brain flew it")
     settings = dict(re.findall(r"(\w+)=(\S*)", said.splitlines()[0]))
-    knows = "a map" if settings["PLANNER"] == "map" else "the whole floor plan"
-    return pathlib.Path(settings["brain"]).stem, f"{settings['LIDAR_RAYS']} distance rays and {knows}, more than prototype 1 has"
+    own_map = settings["PLANNER"] == "map"
+    slows = " and slows her near things" if settings["GOVERN"] else ""
+    told = ["exactly where she is", "how fast she goes", "which way she faces"]
+    told.append(f"where the nest is once it is in view within {float(settings['LIDAR_RANGE']):g} m" if own_map else "the whole floor plan with the nest")
+    if int(settings.get("WALKERS", 0)) > 0:
+        told.append("which rays hit a person")
+    return (f"{pathlib.Path(settings['brain']).stem}. Hand-written code picks her next stop{slows}",
+            f"{settings['LIDAR_RAYS']} distance rays{' and a map drawn from them' * own_map}, more than prototype 1 has. The simulator also tells her {', '.join(told[:-1])}, and {told[-1]}")
 
 
 def material(name, color, rough=0.6, glow=0.0):
@@ -198,16 +216,18 @@ def soften(obj, kind):
 
 
 def put(name, kind, at, turn, stock, size=None):
-    """The model at this spot, stretched to size as [along x, along y, high] in the house when the trip gives one."""
+    """The model at this spot, stretched to size as [along x, along y, high] in the house when the trip gives one, with its bottom at the spot."""
     mesh = furniture_mesh(kind, stock)
     if mesh is None:
         return None
     obj = add(name, mesh)
     obj.location, obj.rotation_euler = at, (0, 0, turn)
     if size:
-        have = np.ptp(np.array([v.co for v in mesh.vertices]), axis=0)
+        points = np.array([v.co for v in mesh.vertices])
+        have = np.ptp(points, axis=0)
         want = [size[1], size[0], size[2]] if abs(math.sin(turn)) > 0.5 else size
         obj.scale = [w / h if w else 1 for w, h in zip(want, have)]
+        obj.location.z -= points[:, 2].min() * obj.scale.z
     soften(obj, kind)
     return obj
 
@@ -234,8 +254,8 @@ def build_house(trip):
     for i, d in enumerate(trip["decor"]):
         name = f"Decor{i}_{d['type']}"
         if "on" in d:
-            host = trip["furniture"][d["on"]]
-            made = put(name, d["type"], (*middle(host["rect"]), 0), FACING[host["wall"]], stock)
+            host, inside = trip["furniture"][d["on"]], d["type"] in SHELVED
+            made = put(name, d["type"], (*middle(host["rect"]), 0 if inside else host["height"]), FACING[host["wall"]], stock, None if inside else [None, None, d["height"]])
             if made and d["type"] == "lamp":
                 lamp(i, made)
         elif "rect" in d:
@@ -377,21 +397,21 @@ def add_camera(trip, belfy, frames):
 def add_caption(cam, trip, who, speed):
     white, dark = material("CaptionWhite", (1, 1, 1), glow=3), material("CaptionPlate", (0.02, 0.02, 0.025))
     dark.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.75
+    title, brain, senses = who
+    said = [title, "", *textwrap.wrap(f"Brain: {brain}.", LETTERS), *textwrap.wrap(f"Senses: {senses}.", LETTERS), f"The simulator is flat and saves no height, so her {HIGH:g} m height is made up for the film."]
+    top = -0.3 + LINE * (len(said) - 1)
     plate = add("CaptionPlate", bpy.data.meshes.new("CaptionPlate"), cam)
-    plate.data.from_pydata([(x, y, -1.001) for x, y in ((-0.55, -0.32), (0.0, -0.32), (0.0, -0.18), (-0.55, -0.18))], [], [(0, 1, 2, 3)])
+    plate.data.from_pydata([(x, y, -1.001) for x, y in ((-0.55, -0.32), (0, -0.32), (0, top + 0.035), (-0.55, top + 0.035))], [], [(0, 1, 2, 3)])
     plate.data.materials.append(dark)
     font = bpy.data.fonts.load(bpy.utils.system_resource("DATAFILES", path="fonts") + "/Inter.woff2")
     lines = []
-    for i, (size, down) in enumerate(((0.027, 0), (0.018, 0.028), (0.018, 0.051), (0.018, 0.074))):
+    for i, text in enumerate(said):
         line = add(f"Caption{i}", bpy.data.curves.new(f"Caption{i}", "FONT"), cam)
-        line.location, line.data.size, line.data.font = (-0.54, -0.21 - down, -1), size, font
+        line.location, line.data.size, line.data.font, line.data.body = (-0.54, top - LINE * i if i else top + 0.006, -1), SMALL if i else 0.027, font, text
         line.data.materials.append(white)
         lines.append(line)
     for obj in (plate, *lines):
         obj.visible_diffuse = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = obj.visible_shadow = False
-    brain, senses = who
-    lines[0].data.body = "Simulator, real saved flight"
-    lines[2].data.body, lines[3].data.body = f"Brain: {brain}", f"Senses: {senses}"
     return lines[1].data
 
 
@@ -460,12 +480,18 @@ def look(belfy, flaps, trip):
         family = [root, *root.children_recursive]
         real = [o for o in family if o.type == "MESH" and not o.name.startswith("Caption")]
         low, high = reach(real) if real else (root.matrix_world.translation,) * 2
-        objects[root.name] = {"at": list(root.matrix_world.translation), "turn": root.matrix_world.to_euler().z, "box": [*map(float, low), *map(float, high)], "light": root.type == "LIGHT"}
+        objects[root.name] = {"at": list(root.matrix_world.translation), "turn": root.matrix_world.to_euler().z, "box": [*map(float, low), *map(float, high)], "light": root.type == "LIGHT",
+                              "hidden": any(o.hide_render or not o.visible_camera for o in real)}
     eye = scene.camera.matrix_world.translation.copy()
     her, nest = sees(eye, belfy, trip)
-    low, high = reach([o for o in belfy.children_recursive if o.name == "Body"], objects["Belfy"]["turn"])
-    objects["Belfy"]["size"] = [float(v) for v in high - low]
-    return {"objects": objects, "camera": list(eye), "sees_her": her, "sees_nest": nest, "caption": [o.data.body for o in scene.objects if o.type == "FONT"],
+    turn = objects["Belfy"]["turn"]
+    (low, high), eyes = (reach([o for o in belfy.children_recursive if o.name.split(".")[0] in part], turn) for part in (("Body",), FRONT))
+    ahead = sum(eyes) - low - high
+    objects["Belfy"] |= {"size": [float(v) for v in high - low], "eyes": turn + math.atan2(ahead[1], ahead[0])}
+    lines = [o for o in scene.objects if o.type == "FONT"]
+    x0, y0, _, x1, y1, _ = [pick(c[i] for c in bpy.data.objects["CaptionPlate"].bound_box) for pick in (min, max) for i in range(3)]
+    spilled = [o.data.body for o in lines if any(not (x0 <= c.x <= x1 and y0 <= c.y <= y1) for c in (o.matrix_local @ Vector(b) for b in o.bound_box))]
+    return {"objects": objects, "camera": list(eye), "sees_her": her, "sees_nest": nest, "caption": [o.data.body for o in lines], "spilled": spilled,
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 
@@ -473,7 +499,8 @@ def main():
     a = args()
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
-    who = flown_by(trip, a.results)
+    kept = all(in_git(file) for file in (a.trip, a.results) if file)
+    who = "Simulator, real saved flight" if kept else "Simulator, not a committed flight", *flown_by(trip, a.results)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
     frames = np.arange(len(trip["path"])) * STEP * FPS / a.speed
