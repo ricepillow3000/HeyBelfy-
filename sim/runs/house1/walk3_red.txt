@@ -1,0 +1,69 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_ test_she_never_plans_to_squeeze_between_a_wall_and_a_person_through_a_gap_narrower_than_her _
+
+    def test_she_never_plans_to_squeeze_between_a_wall_and_a_person_through_a_gap_narrower_than_her():
+        world, pos, nest = np.array([4.0, 4.0]), np.array([0.4, 3.0]), np.array([0.4, 0.6])
+        m = looks(world, np.zeros((0, 4)), np.array([[0.54, 1.5, 0.86, 2.12]]), pos)
+>       assert m.next_stop(pos, nest)[0] > 0.86, "the gap by the wall is narrower than her, so she heads around the person's open side"
+E       AssertionError: the gap by the wall is narrower than her, so she heads around the person's open side
+E       assert np.float64(0.2749999999999999) > 0.86
+
+test_mapper.py:241: AssertionError
+_ test_after_waiting_still_beside_a_person_who_cannot_pass_she_backs_off_to_let_them_by _
+
+    def test_after_waiting_still_beside_a_person_who_cannot_pass_she_backs_off_to_let_them_by():
+        world, pos, nest = np.array([10.0, 3.0]), np.array([3.3, 1.5]), np.array([8.0, 1.5])
+        walls, person = np.array([[0.0, 0.0, 10.0, 1.0], [0.0, 2.0, 10.0, 3.0]]), np.array([[3.9, 1.1, 4.4, 1.9]])
+        m, stops = mapper.FeelerMap(pos), []
+        for k in range(80):
+            seen = lidar(pos, 0.0, world, np.vstack([walls, person]), 36, 6.0) * 6.0
+            m.see(pos, 0.0, seen, 6.0, people=seen < lidar(pos, 0.0, world, walls, 36, 6.0) * 6.0 - 1e-9)
+            m.age = 99
+            stops.append(m.next_stop(pos, nest))
+        assert stops[10][0] > pos[0], "at first she waits for the person, still facing the nest"
+>       assert stops[-1][0] < pos[0] - 0.5, "after waiting still beside them she backs down the hallway so they can get by"
+E       AssertionError: after waiting still beside them she backs down the hallway so they can get by
+E       assert np.float64(8.0) < (np.float64(3.3) - 0.5)
+
+test_mapper.py:254: AssertionError
+_ test_walkers_stay_out_of_her_brains_feelers_even_when_one_crosses_right_in_front_of_her _
+
+    def test_walkers_stay_out_of_her_brains_feelers_even_when_one_crosses_right_in_front_of_her():
+        home, eyes = crossing(), Watcher()
+        log = split.fly(eyes, home)
+        feel = slice(7, 7 + len(E.FEELER_ANGLES))
+        room = np.array(home["size"])
+        crossed = []
+        for k, look in enumerate(eyes.looks):
+            x, y, heading = log["path"][k][:3]
+            empty = split.lidar(np.array([x, y]), heading, room, np.zeros((0, 4)), len(E.FEELER_ANGLES), E.FEELER_RANGE)
+>           assert np.allclose(look[feel], empty, atol=1e-6), f"step {k}: her brain never feels the walker"
+E           AssertionError: step 4: her brain never feels the walker
+E           assert False
+E            +  where False = <function allclose at 0x000001E289D0B6F0>(array([1.       , 1.       , 1.       , 1.       , 1.       , 1.       ,\n       1.       , 0.8807896], dtype=float32), array([1., 1., 1., 1., 1., 1., 1., 1.]), atol=1e-06)
+E            +    where <function allclose at 0x000001E289D0B6F0> = np.allclose
+
+test_split.py:235: AssertionError
+__ test_her_speed_rule_still_slows_her_for_a_walker_her_brain_does_not_feel ___
+
+    def test_her_speed_rule_still_slows_her_for_a_walker_her_brain_does_not_feel():
+        env, alone = place([4.0, 4.0], [[1.6, 1.8, 1.9, 2.2]], [1.0, 2.0], 0.0), place([4.0, 4.0], [], [1.0, 2.0], 0.0)
+        env.walkers = 1
+>       assert np.allclose(env._feelers(), alone._feelers()), "her brain does not feel the walker"
+E       AssertionError: her brain does not feel the walker
+E       assert False
+E        +  where False = <function allclose at 0x000001E289D0B6F0>(array([0.3       , 1.        , 1.        , 0.70710678, 0.5       ,\n       0.70710678, 1.        , 1.        ]), array([1.        , 1.        , 1.        , 0.70710678, 0.5       ,\n       0.70710678, 1.        , 1.        ]))
+E        +    where <function allclose at 0x000001E289D0B6F0> = np.allclose
+E        +    and   array([0.3       , 1.        , 1.        , 0.70710678, 0.5       ,\n       0.70710678, 1.        , 1.        ]) = _feelers()
+E        +      where _feelers = <split.SafeEnv object at 0x000001E2A854E210>._feelers
+E        +    and   array([1.        , 1.        , 1.        , 0.70710678, 0.5       ,\n       0.70710678, 1.        , 1.        ]) = _feelers()
+E        +      where _feelers = <split.SafeEnv object at 0x000001E2A854E5D0>._feelers
+
+test_split.py:245: AssertionError
+=========================== short test summary info ===========================
+FAILED test_mapper.py::test_she_never_plans_to_squeeze_between_a_wall_and_a_person_through_a_gap_narrower_than_her
+FAILED test_mapper.py::test_after_waiting_still_beside_a_person_who_cannot_pass_she_backs_off_to_let_them_by
+FAILED test_split.py::test_walkers_stay_out_of_her_brains_feelers_even_when_one_crosses_right_in_front_of_her
+FAILED test_split.py::test_her_speed_rule_still_slows_her_for_a_walker_her_brain_does_not_feel
+4 failed, 34 deselected in 2.79s
