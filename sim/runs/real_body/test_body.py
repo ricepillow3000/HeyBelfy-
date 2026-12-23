@@ -22,8 +22,8 @@ def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
                 "wifi_delay_ms", "wifi_loss_rate", "draft_m_s", "stop_mm", "slow_mm", "escape_ms", "quiet_ms",
                 "ramp_per_s", "default_power"):
         assert key in values
-    assert values["balloon_diameter_in"] == 28
-    assert values["balloon_count"] == 2 and values["balloon_layout"] == "side_by_side"
+    assert values["balloon_diameter_in"] == 36
+    assert values["balloon_count"] == 1 and values["body_offsets_m"] == [0.0]
 
 
 def test_every_entry_says_how_sure_it_is_and_where_it_came_from():
@@ -45,8 +45,11 @@ def test_each_part_she_has_or_lacks_is_one_measured_entry_from_her_real_bench_te
 
 def test_only_the_firmware_and_her_real_bench_tests_are_measured():
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    measured = {k for k, e in raw.items() if e["status"] == "MEASURED"}
-    assert measured - set(PARTS) and all(raw[k]["source"] == "belfy_pico.ino" for k in measured - set(PARTS))
+    sources = {k: e["source"] for k, e in raw.items() if e["status"] == "MEASURED"}
+    assert "belfy_pico.ino" in sources.values()
+    for key, source in sources.items():
+        note = re.search(r"progress/[\w-]+", source)
+        assert source == "belfy_pico.ino" or note and (PROTOTYPE / note[0] / "README.md").is_file(), key
 
 
 def test_firmware_numbers_match_the_firmware():
@@ -108,7 +111,7 @@ def test_the_layout_says_where_her_balloons_sit(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     spots = {}
     for count, layout in ((1, "side_by_side"), (2, "side_by_side"), (2, "stacked"), (2, "in_a_ring")):
-        raw["balloon_count"]["value"], raw["balloon_layout"]["value"] = count, layout
+        raw["balloon_count"]["value"], raw["balloon_layout"]["value"], raw["balloon_diameter_in"]["value"] = count, layout, 28
         path = tmp_path / f"body_{count}_{layout}.json"
         path.write_text(json.dumps(raw), encoding="utf-8")
         if layout == "in_a_ring":

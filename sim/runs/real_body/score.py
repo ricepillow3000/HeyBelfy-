@@ -3,7 +3,7 @@ Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoin
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
      PEOPLE=4 LEVELS=9,10 python score.py valid judged                                     (people in the houses, see PREREG.md)
 Only "judged" on VALID counts for the bar. The others are printed for John to see.
-The bar (PREREG.md, the 28 inch and two 28 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
+The bar (PREREG.md, the 28 inch, two 28 inch and one 36 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
 brain saw on the same judged VALID houses (valid_judged.txt: 7.59 m2 on level 0, 4.30 m2 on level 9).
 With PEOPLE set, the people line's bar instead: hard hits per trip <= 0.1 and floor >= 1.5 x random's."""
 import os
