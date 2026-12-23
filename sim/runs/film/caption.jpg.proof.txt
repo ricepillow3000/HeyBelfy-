@@ -1,0 +1,5 @@
+made by: blender -b --factory-startup -P sim/blender/film.py -- --trip sim/runs/house1/walk2_pictures/L10_seed2009_replay.json --results sim/runs/house1/walk2_valid_L10.txt --frames 5748 --samples 64, drawn at 960x540 and saved as a jpg
+from: sim/runs/house1/walk2_pictures/L10_seed2009_replay.json
+from: sim/runs/house1/walk2_valid_L10.txt
+from: sim/blender/film.py
+shows: the last moment of house 2009, with every word the film puts on the picture

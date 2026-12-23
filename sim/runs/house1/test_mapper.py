@@ -233,3 +233,22 @@ def test_she_waits_behind_a_person_in_a_hallway_instead_of_turning_away():
     m, pos = hallway(person_seen=True)
     stop = m.next_stop(pos, np.array([8.0, 1.5]))
     assert stop[0] > pos[0] + 0.9 and 1.0 < stop[1] < 2.0, "there is no way around, so she keeps to the hallway toward the nest"
+
+
+def test_she_never_plans_to_squeeze_between_a_wall_and_a_person_through_a_gap_narrower_than_her():
+    world, pos, nest = np.array([4.0, 4.0]), np.array([0.4, 3.0]), np.array([0.4, 0.6])
+    m = looks(world, np.zeros((0, 4)), np.array([[0.54, 1.5, 0.86, 2.12]]), pos)
+    assert m.next_stop(pos, nest)[0] > 0.86, "the gap by the wall is narrower than her, so she heads around the person's open side"
+
+
+def test_after_waiting_still_beside_a_person_who_cannot_pass_she_backs_off_to_let_them_by():
+    world, pos, nest = np.array([10.0, 3.0]), np.array([3.3, 1.5]), np.array([8.0, 1.5])
+    walls, person = np.array([[0.0, 0.0, 10.0, 1.0], [0.0, 2.0, 10.0, 3.0]]), np.array([[3.9, 1.1, 4.4, 1.9]])
+    m, stops = mapper.FeelerMap(pos), []
+    for k in range(80):
+        seen = lidar(pos, 0.0, world, np.vstack([walls, person]), 36, 6.0) * 6.0
+        m.see(pos, 0.0, seen, 6.0, people=seen < lidar(pos, 0.0, world, walls, 36, 6.0) * 6.0 - 1e-9)
+        m.age = 99
+        stops.append(m.next_stop(pos, nest))
+    assert stops[10][0] > pos[0], "at first she waits for the person, still facing the nest"
+    assert stops[-1][0] < pos[0] - 0.5, "after waiting still beside them she backs down the hallway so they can get by"
