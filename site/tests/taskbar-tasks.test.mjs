@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { html, css, blocks, outsideMedia } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
+import { rng, picker } from './random.mjs';
 import { table } from '../sound.js';
 
 const DESK = '@media (min-width:80rem) and (min-height:35rem)';
@@ -50,19 +51,22 @@ test('pressing a task button plays the window button click', () => {
 });
 
 const tasksBoot = () => {
-  const inside = Object.fromEntries(WINDOWS.map((id) => [id, node()]));
-  const wins = Object.fromEntries(WINDOWS.map((id) => [id, node({ id, contains: (el) => el === inside[id] })]));
+  const wins = Object.fromEntries(['welcome', ...WINDOWS].map((id) => [id, node({ id })]));
+  const inside = Object.fromEntries(['welcome', ...WINDOWS].map((id) => [id, { closest: (sel) => (sel === '.tile, .window, .welcome' ? wins[id] : null) }]));
   const bars = Object.fromEntries(WINDOWS.map((id) => [`#${id}`, node({ parentElement: wins[id] })]));
   const tasks = WINDOWS.map((id) => {
     const attrs = {};
     return node({ hash: `#${id}`, attrs, setAttribute(k, v) { attrs[k] = v; } });
   });
-  const env = boot({ pieces: bars, lists: { '.task': tasks } });
+  const notes = Object.assign(wins.notes, { classList: node().classList });
+  notes.classList.add('open');
+  const env = boot({ pieces: { ...bars, '.welcome': wins.welcome, '.win-founder': notes }, lists: { '.task': tasks, '.tile, .window:not(dialog)': WINDOWS.map((id) => wins[id]) } });
   const watcher = env.observers.find((o) => o.watching.has(wins.bedroom));
   const see = (sizes) => watcher.fn(Object.entries(sizes).map(([id, [w, h]]) => ({ target: wins[id], isIntersecting: w * h > 0, intersectionRect: { width: w, height: h } })));
   const pressed = () => tasks.filter((t) => t.attrs['aria-current'] === 'true').map((t) => t.hash);
-  const focus = (target) => env.sandbox.document.fire('focusin', { target });
-  return { env, watcher, wins, inside, tasks, see, pressed, focus };
+  const focus = (target) => { for (const fn of env.windowEvents.focusin) fn({ target }); };
+  const lit = () => Object.keys(wins).filter((id) => !wins[id].classList.contains('inactive'));
+  return { env, watcher, wins, inside, tasks, see, pressed, focus, lit };
 };
 
 test('one observer watches every window, with fine steps, and nothing listens to scroll', () => {
@@ -75,21 +79,23 @@ test('one observer watches every window, with fine steps, and nothing listens to
 
 test('the pressed task follows the window that fills the most of the screen, and moves when you scroll', () => {
   const t = tasksBoot();
-  assert.deepEqual(t.pressed(), [], 'nothing pressed before anything is seen');
-  t.see({ bedroom: [600, 500], notes: [500, 200] });
+  assert.deepEqual(t.pressed(), [], 'the welcome window is in front at the top, and it has no task');
+  t.see({ welcome: [500, 500], bedroom: [600, 500], notes: [500, 200] });
+  assert.deepEqual(t.pressed(), [], 'and it stays in front while it is on screen');
+  t.see({ welcome: [0, 0], bedroom: [600, 500], notes: [500, 200] });
   assert.deepEqual(t.pressed(), ['#bedroom']);
   assert.equal(t.tasks[4].attrs['aria-current'], 'false', 'the others are not current');
   t.see({ bedroom: [600, 100], desk: [300, 400], notes: [500, 300] });
   assert.deepEqual(t.pressed(), ['#notes'], 'the biggest one on screen wins, side columns too');
   t.see({ bedroom: [0, 0], desk: [0, 0], notes: [0, 0] });
-  assert.deepEqual(t.pressed(), [], 'back at the top, no window is current');
+  assert.deepEqual(t.pressed(), [], 'with none of them on screen, no window is current');
 });
 
 test('pressing a task presses that task at once, even with a bigger window beside it, and it stays pressed until it scrolls away, like the Win98 active window', () => {
   const t = tasksBoot();
-  t.see({ bedroom: [600, 100], notes: [500, 600] });
+  t.see({ welcome: [0, 0], bedroom: [600, 100], notes: [500, 600] });
   assert.deepEqual(t.pressed(), ['#notes']);
-  t.focus(node());
+  t.focus({ closest: () => null });
   assert.deepEqual(t.pressed(), ['#notes'], 'focus on the taskbar itself changes nothing');
   t.focus(t.inside.desk);
   assert.deepEqual(t.pressed(), ['#desk'], 'the jump puts focus in the desk window, so desk is the active one');
@@ -97,4 +103,19 @@ test('pressing a task presses that task at once, even with a bigger window besid
   assert.deepEqual(t.pressed(), ['#desk'], 'the tall notes window beside it does not steal it');
   t.see({ desk: [0, 0], notes: [500, 700] });
   assert.deepEqual(t.pressed(), ['#notes'], 'once desk scrolls away, the biggest one on screen takes over again');
+});
+
+test('property: whatever you scroll to or click, one window has the blue bar and the only pressed task is its own', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = rng(seed);
+    const pick = picker(random);
+    const t = tasksBoot();
+    for (let i = 0; i < 12; i++) {
+      if (random() < 0.5) t.see(Object.fromEntries(['welcome', ...WINDOWS].filter(() => random() < 0.6).map((id) => [id, random() < 0.4 ? [0, 0] : [500, Math.ceil(random() * 600)]])));
+      else t.focus(t.inside[pick(['welcome', ...WINDOWS])]);
+      const lit = t.lit();
+      assert.equal(lit.length, 1, `seed ${seed} step ${i}`);
+      assert.deepEqual(t.pressed(), lit[0] === 'welcome' ? [] : [`#${lit[0]}`], `seed ${seed} step ${i}`);
+    }
+  }
 });
