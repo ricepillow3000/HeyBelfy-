@@ -1,5 +1,7 @@
 import math
 import pathlib
+import re
+import subprocess
 import sys
 
 import numpy as np
@@ -69,6 +71,13 @@ def test_each_planted_fault_reaches_the_player(bodies, trouble):
         assert 1 <= (front == 0).sum() < 30
 
 
+def test_the_mixed_round_draws_all_five_faults_from_the_home(bodies):
+    envs = [judge.start(judge.home(seed, 0), "all mixed", bodies["front"]) for seed in range(13_000, 13_008)]
+    for drawn in zip(*((e.physics.thrust, e.trouble.sees_m, min(e.trouble.left_push, e.trouble.right_push), e.air_now[0]) for e in envs)):
+        assert len(set(drawn)) == len(envs)
+    assert {e.trouble.broken for e in envs} == {0.01}
+
+
 def test_a_wall_with_no_echo_reads_as_open_air(bodies):
     env = judge.start(judge.home(13_014, 0), "as she is", bodies["45"])
     env.now[:2], env.now[4], env.obs[:] = env.room - [1.5, 0.6], 0.0, 0
@@ -93,9 +102,48 @@ def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
 @pytest.mark.parametrize("homes", ["2000", "1990-2005", "2199-2300", "1000-3000"])
 def test_sealed_homes_are_refused_before_one_is_built(monkeypatch, homes):
     monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built a sealed home"))
-    for flag in ([], ["--sealed", "a line nobody pushed"], ["--sealed", ""]):
-        with pytest.raises(SystemExit, match="sealed"):
-            judge.main(["--homes", homes, "--jobs", "1", *flag])
+    with pytest.raises(SystemExit, match="sealed"):
+        judge.main(["--homes", homes, "--jobs", "1"])
+
+
+def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_home(monkeypatch, tmp_path, capsys):
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    def opened(*other):
+        args = ["--homes", "15100", "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", f"{pilot}:Still", "still", *other]
+        try:
+            judge.main(args)
+        except SystemExit as no:
+            return re.search("judge.py --homes .*", str(no))[0]
+        return "homes 15100" in capsys.readouterr().out
+
+    plans, pilot, knobs = tmp_path / "PREREG.md", tmp_path / "new_pilot.py", tmp_path / "knobs.json"
+    monkeypatch.setattr(judge.E, "VALIDATION_SEEDS", range(15_100, 15_102))
+    monkeypatch.setattr(judge, "PREREG", plans)
+    knobs.write_text("1", encoding="utf-8")
+    pilot.write_text(f"class Still:\n    def __init__(self): open({str(knobs)!r}).close()\n    def reset(self): pass\n    def observe(self, look): return look\n    def pick(self, _): return 0\n", encoding="utf-8")
+    plans.write_text("an old line\n", encoding="utf-8")
+    git("init", "-q", "--bare", "far")
+    git("init", "-q")
+    git("remote", "add", "origin", "far")
+    git("add", "PREREG.md")
+    git("commit", "-qm", "old")
+    git("push", "-q", "origin", "HEAD:main")
+    line = opened()
+    plans.write_text(f"an old line\nThe race. {line}\n", encoding="utf-8")
+    assert opened() == line
+    git("commit", "-qam", "new")
+    assert opened() == line
+    git("push", "-q", "origin", "HEAD:main")
+    assert opened() is True
+    for other in (["--homes", "15100-15101"], ["--levels", "9"], ["--eyes", "28"], ["--rounds", "all mixed"], ["--seconds", "6"], ["--players", "still"]):
+        assert opened(*other) not in (True, line)
+    for file, was in ((knobs, "1"), (pilot, pilot.read_text(encoding="utf-8"))):
+        file.write_text(was + "\n", encoding="utf-8")
+        assert opened() not in (True, line)
+        file.write_text(was, encoding="utf-8")
+    assert opened() is True
 
 
 def test_a_new_player_joins_by_name(tmp_path):
@@ -103,6 +151,19 @@ def test_a_new_player_joins_by_name(tmp_path):
     assert judge.player(f"{tmp_path / 'new_pilot.py'}:Still").pick(None) == 0
     with pytest.raises(SystemExit, match="nobody"):
         judge.player("nobody")
+
+
+def test_a_saved_brain_flies_from_its_zip_like_it_did_in_training(tmp_path):
+    PPO = pytest.importorskip("stable_baselines3").PPO
+    env = judge.FastEnv(homes=[judge.home(13_000, 0)])
+    model = PPO("MlpPolicy", env, seed=3, device="cpu")
+    model.save(tmp_path / "ours.zip")
+    who, looks = judge.player(str(tmp_path / "ours.zip")), np.random.default_rng(0).uniform(-1, 1, (300, 40)).astype(np.float32)
+    moves = [who.pick(look) for look in looks]
+    assert moves == model.predict(looks, deterministic=True)[0].tolist() and len(set(moves)) > 1
+    PPO("MlpPolicy", env, device="cpu", policy_kwargs={"activation_fn": pytest.importorskip("torch").nn.ReLU}).save(tmp_path / "relu.zip")
+    with pytest.raises(SystemExit, match="Tanh"):
+        judge.player(str(tmp_path / "relu.zip"))
 
 
 def test_the_margins_are_the_usual_95_percent():

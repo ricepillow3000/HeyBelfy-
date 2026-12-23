@@ -3,14 +3,18 @@ real_body.py is the boss: when it changes, change step() here too, and test_fast
 It can also break her on purpose, which real_body.py can't. Set env.trouble (and env.weak) after reset:
   frozen: her front number stops changing from freeze_at_s on, for freeze_for_s out of every freeze_every_s.
   broken: this share of readings comes back 0, like her firmware's broken reading. left_push, right_push: how much of each side's push is left.
-  weak: which of the 4 walls (left, right, bottom, top) and then her boxes send no echo, so they read as open air."""
+  weak: which of the 4 walls (left, right, bottom, top) and then her boxes send no echo, so they read as open air.
+  sees_m: a reading farther than this comes back as nothing there, for her brain and her reflex.
+FastEnv(gaps=GAPS), or any of them, draws these again at every reset. shake can stay on beside them:
+  push: her push, from thrust_range_m_s2. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
+  flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to 0.10 m/s."""
 import math
 from typing import NamedTuple
 
 import belfy_env as E
 import body
 import numpy as np
-from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_COST, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv
+from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_COST, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, shaken
 
 try:
     from numba import njit
@@ -18,6 +22,7 @@ except ImportError:
     def njit(**_):
         return lambda plain: plain
 
+GAPS = ("push", "sun", "bad", "flaps", "air")
 KNOBS = ("default_power", "stop_mm", "escape_ms", "escape_power", "escape_turn", "slow_mm", "slow_share", "slow_turn", "ramp_per_s",
          "sensor_dropout", "sensor_noise_m", "sensor_max_m", "body_radius_m", "sensor2_left_deg", "front_present", "left_present", "sensor_far_mm")
 
@@ -29,22 +34,39 @@ class Trouble(NamedTuple):
     broken: float = 0.0
     left_push: float = 1.0
     right_push: float = 1.0
+    sees_m: float = math.inf
 
 
 class FastEnv(RealBodyEnv):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, gaps=(), **kwargs):
         super().__init__(*args, **kwargs)
+        if set(gaps) - set(GAPS):
+            raise ValueError(f"no gap called {', '.join(set(gaps) - set(GAPS))}, pick from {', '.join(GAPS)}")
+        self.on = gaps
         if len(self.offsets) != 1 or body.spare_g(self.body) < 0:
             raise ValueError("fast.py only flies one balloon that floats: use RealBodyEnv")
         self.knobs = np.array([self.body[k] for k in KNOBS], float)
 
     def reset(self, seed=None, options=None):
         obs, info = super().reset(seed=seed, options=options)
+        rng, on, self.trouble = self.np_random, self.on, Trouble()
+        if "push" in on:
+            self.physics = self.physics._replace(thrust=shaken(rng, self.ranges).thrust)
+        if "sun" in on:
+            self.trouble = self.trouble._replace(sees_m=rng.uniform(0.76, self.body["sensor_max_m"]))
+            self.read, self.looks[:] = np.where(self.read > self.trouble.sees_m, self.body["sensor_far_mm"] / 1000, self.read), 0
+            obs = self._remember(None, None)
+        if "bad" in on:
+            self.trouble = self.trouble._replace(broken=0.01)
+        if "flaps" in on:
+            self.trouble = self.trouble._replace(**{("left_push", "right_push")[rng.integers(2)]: rng.uniform(0.8, 1)})
+        if "air" in on:
+            self.draft = (rng.uniform(0, 0.1), *self.draft[1:])
         speed, start, periods, phases = self.draft
         self.air_now = np.array([speed, start, *periods, *phases], float)
         self.now = np.array([*self.pos, *self.vel, self.heading, self.spin, 0, 0, 0, 0, 0, *self.read], float)
         self.obs = np.array(obs, np.float32)
-        self.trouble, self.weak = Trouble(), np.zeros(4 + len(self.boxes), bool)
+        self.weak = np.zeros(4 + len(self.boxes), bool)
         return self.obs.copy(), info
 
     def step(self, action):
@@ -110,7 +132,7 @@ def fits(px, py, room, boxes, r):
 @njit(cache=True)
 def step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak):
     power, stop, escape_ms, escape_power, escape_turn, slow, slow_share, slow_turn, ramp, dropout, noise, far, r, aim, front_ok, left_ok, nothing = knobs
-    freeze_at, freeze_every, freeze_for, broken, left_push, right_push = trouble
+    freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees = trouble
     thrust, drag, spin_top, spin_up = physics
     px, py, vx, vy, heading, spin, left_flap, right_flap, escape, side, clock, front, left = now
     was_front, was_left, wind, hard, rush, contacts = front, left, spin_top / spin_up, 0, 0.0, 0
@@ -182,7 +204,7 @@ def step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs,
             front, left = 0.0 if rng.random() < broken else front, 0.0 if rng.random() < broken else left
         if clock >= freeze_at and (clock - freeze_at) % freeze_every < freeze_for:
             front = held
-        front, left = front if front_ok else nothing / 1000, left if left_ok else nothing / 1000
+        front, left = front if front_ok and front <= sees else nothing / 1000, left if left_ok and left <= sees else nothing / 1000
     obs[:-10] = obs[10:].copy()
     f, was_f = [(MAX_M if m > far else min(max(m, 0.0), MAX_M)) if front_ok else 0.0 for m in (front, was_front)]
     s, was_s = [(MAX_M if m > far else min(max(m, 0.0), MAX_M)) if left_ok else MAX_M for m in (left, was_left)]
