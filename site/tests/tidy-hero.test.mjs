@@ -53,7 +53,7 @@ test('HB-344: on a laptop half the photo stickers drift down the page instead of
   const tops = [...block.matchAll(/\.gifs \.gif:nth-child\((\d)\)\{[^}]*top:([\d.]+)%/g)].map((m) => Number(m[2]));
   assert.equal(tops.length, 8, 'each of the eight stickers gets its own laptop spot with a top in %');
   assert.equal(tops.filter((t) => t > 100).length, 4, 'four stickers sit below the hero, in the side margins of the later sections');
-  assert.match(block, /\.hero\{[^}]*z-index:1/, 'the hero sits above the next sections so the drifting stickers are not hidden under them');
+  assert.match(block, /\.gifs\{[^}]*z-index:1/, 'John 2026-12-22, replicate nostalgiasoup: the sticker layer sits above the next sections so the drifting stickers are not hidden, and the notes window beside the hero still takes clicks');
 });
 
 test('HB-345: the stickers look random, not two tidy columns: each sits its own distance from the edge, some far in, with uneven gaps going down', () => {
@@ -63,7 +63,8 @@ test('HB-345: the stickers look random, not two tidy columns: each sits its own 
   assert.equal(low.length, 4);
   assert.equal(new Set(spots.map((s) => s.inset)).size, spots.length, 'every sticker sits a different distance from its edge, so they never line up');
   const insets = spots.map((s) => Number(s.inset));
-  assert.ok(Math.max(...insets) - Math.min(...insets) >= 4, 'some stickers sit far in from the edge, not all hugging it');
+  assert.ok(Math.max(...insets) - Math.min(...insets) >= 0.75, 'some stickers sit further in than others, not all hugging the edge');
+  assert.ok(Math.max(...insets) <= 2.5, 'John 2026-12-22, replicate nostalgiasoup: the windows fill the middle, so every sticker fits the 150px margin of a 1280 laptop');
   const gaps = low.slice(1).map((s, i) => s.top - low[i].top);
   assert.equal(new Set(gaps).size, gaps.length, 'the gaps going down the page are uneven, not a steady beat');
 });

@@ -111,6 +111,20 @@ const coverCheck = async (page, tag) => {
 };
 
 const mixCheck = async (page, tag) => {
+  const desk = await page.evaluate(() => {
+    const win = document.querySelector('.welcome');
+    if (getComputedStyle(win).display !== 'block') return null;
+    const box = win.getBoundingClientRect();
+    const inside = (e) => { const r = e.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom; };
+    return {
+      photosInWindow: [...document.querySelectorAll('.hero .gif:not(.drift)')].filter(inside).map((e) => e.getAttribute('aria-label')),
+      toysOnDesk: [...document.querySelectorAll('.hero .toy, .hero .px-seal, .hero .mountain, .hero .nokia')].filter((e) => e.offsetWidth && !inside(e)).map((e) => e.className.baseVal ?? e.className),
+    };
+  });
+  if (desk) {
+    check(`${tag} John 2026-12-22, replicate nostalgiasoup: the toys stay in the welcome window and the seal photos sit on the desk around it`, !desk.photosInWindow.length && !desk.toysOnDesk.length, JSON.stringify(desk));
+    return;
+  }
   const sides = await page.evaluate(() => {
     const pieces = [...document.querySelectorAll('.hero .gif:not(.drift), .hero .toy, .hero .px-seal, .hero .mountain, .hero .nokia')]
       .filter((e) => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')
@@ -672,7 +686,7 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
 }
 
 for (const dpr of [1, 2]) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr, reducedMotion: 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 540 }, deviceScaleFactor: dpr, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
@@ -693,7 +707,7 @@ for (const dpr of [1, 2]) {
     }
     return Math.max(...rows) - Math.min(...rows);
   }, [...shot]);
-  check(`1440 dpr ${dpr} the nav's bottom line is straight from 290 to 860, no step`, step === 0, `${step} device px`);
+  check(`1440x540 dpr ${dpr} the nav's bottom line is straight from 290 to 860, no step (John 2026-12-22, replicate nostalgiasoup: a 1440x900 laptop is the desk and has no bar)`, step === 0, `${step} device px`);
   await context.close();
 }
 
@@ -796,7 +810,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const b = await page.locator('.hero .see-alarm').boundingBox();
   const side = Math.abs(a.y - b.y) < 1;
   const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
-  check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
+  const made = await page.locator('.hero .made-by').boundingBox();
+  if (await page.evaluate(() => getComputedStyle(document.querySelector('.welcome')).display === 'block')) check(`${w} John 2026-12-22, replicate nostalgiasoup: in the welcome window the email box and join pill fill the row, so see the alarm sits under them on the made by line`, b.y > a.y + a.height && Math.abs(b.y + b.height / 2 - (made.y + made.height / 2)) <= 2, JSON.stringify([a.y, b.y, made.y]));
+  else check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
   const move = async (sel) => {
     const el = page.locator(sel);
     await el.scrollIntoViewIfNeeded();
@@ -848,18 +864,22 @@ for (const [w, h, minType, minBelfy] of pcHero) {
       above: box('.taskbar').top - Math.max(box('#note-hero').bottom, box('.capsule-line').bottom, ...parts.map(([, rects]) => Math.max(...rects.map((r) => r.bottom)))),
       edges: [hill.left, innerWidth - phone.right], underNav: box('.hero h1').top - box('.nav').bottom, ledeGap: box('.hero .lede').top - box('.hero h1').bottom,
       sideways: document.documentElement.scrollWidth > innerWidth, page: document.documentElement.scrollHeight,
+      desk: getComputedStyle(document.querySelector('.welcome')).display === 'block', column: (box('.hero .lede').left + box('.hero .lede').right) / 2,
     };
   });
   const tag = `${w}x${h}`;
-  check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
-  check(`${tag} Belfy is ${minBelfy}px or bigger and centred`, g.belfy >= minBelfy && Math.abs(g.mid - w / 2) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
+  const centre = g.desk ? g.column : w / 2;
+  if (g.desk) check(`${tag} John 2026-12-22, replicate nostalgiasoup: the headline fills the welcome window in two lines, 36px or bigger`, g.type >= 36 && g.lines === 2, `${g.type}px, ${g.lines} lines`);
+  else check(`${tag} the headline is ${minType}px or bigger, two lines, centred`, g.type >= minType && g.lines === 2 && Math.abs(g.typeMid - w / 2) <= 2, `${g.type}px, ${g.lines} lines, middle ${Math.round(g.typeMid)}`);
+  check(`${tag} Belfy is ${g.desk ? (h < 740 ? 155 : 170) : minBelfy}px or bigger and centred${g.desk ? ' in the welcome window' : ''}`, g.belfy >= (g.desk ? (h < 740 ? 155 : 170) : minBelfy) && Math.abs(g.mid - centre) <= 2, `${Math.round(g.belfy)}px, middle ${Math.round(g.mid)}`);
   const trim = { '1440x900': 257, '1280x720': 157 }[tag];
   if (trim) check(`${tag} Belfy's bubble is ${trim}px or smaller, a tenth smaller than she used to be`, g.belfy <= trim, `${Math.round(g.belfy * 10) / 10}px`);
   if (w >= 1280) await mixCheck(page, tag);
   check(`${tag} the sprite buttons are the same 80px square and level with her`, g.tiles.every((t) => Math.round(t) === 80) && g.levels.every(Boolean), JSON.stringify(g.tiles.map(Math.round)));
   check(`${tag} both sprites hug Belfy with a gap of 24px to 64px`, [g.gapL, g.gapR].every((d) => d >= 24 && d <= 64), `${Math.round(g.gapL)}px and ${Math.round(g.gapR)}px`);
   check(`${tag} the order is the phone's: headline, lede, tiles and Belfy in one row, email and pills, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]), JSON.stringify(g.order.map(Math.round)));
-  check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - w / 2) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
+  if (g.desk) check(`${tag} John 2026-12-22, replicate nostalgiasoup: the pills keep their natural width, the join pill sits beside the email box, see the alarm starts the made by line under them, and the row is no wider than 576px and centred in the window`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.email[2] && g.pills[3] > g.pills[2] + g.pills[0] && Math.abs(g.pills[7] - g.email[0]) <= 1 && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - centre) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
+  else check(`${tag} the pills keep their natural width, 260px at most, side by side with the email box, and the row is no wider than 576px and centred`, g.pills[4] <= 260 && g.pills[5] <= 260 && g.pills[2] === g.pills[3] && g.pills[6] < g.pills[7] && g.pills[2] === g.email[2] && g.row.width <= 577 && Math.abs((g.row.left + g.row.right) / 2 - centre) <= 2, JSON.stringify({ pills: g.pills.map(Math.round), email: g.email.map(Math.round), row: [g.row.left, g.row.right].map(Math.round) }));
   check(`${tag} the join pill is 40px tall and the see the alarm link is a 44px tap or taller`, g.pills[0] === 40 && g.pills[1] >= 44, JSON.stringify(g.pills.slice(0, 2)));
   check(`${tag} HB-337: no label floats beside the time capsule, and a screen reader still hears what it does`, g.hint[0] === 0 && /time capsule/i.test(g.hint[1]), JSON.stringify(g.hint));
   check(`${tag} the headline has 16px under the nav and the lede 6px under the headline`, g.underNav >= 16 && g.ledeGap >= 6, `${Math.round(g.underNav)}px and ${Math.round(g.ledeGap)}px`);
@@ -949,7 +969,8 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
   await page.goto(base);
   await settled(page);
   const first = await overlaps(page);
-  check(`${tag} gif stickers: four show in the hero`, first.shown === 4, `${first.shown}`);
+  const short = w >= 1280 && h < 740;
+  check(`${tag} gif stickers: ${short ? 'three' : 'four'} show in the hero (John 2026-12-22: harbor steps aside on a short laptop so the taskbar never hides it)`, first.shown === (short ? 3 : 4), `${first.shown}`);
   check(`${tag} gif stickers: none overlaps another sticker, a tile, a label, the text, a control, Belfy or the capsule note, and all sit inside the hero`, first.found.length === 0, first.found.join(', '));
   check(`${tag} gif stickers: no sideways scroll, and the page stays under its height limit`, !first.sideways && first.height <= ({ 1440: 3400, 390: 4500 }[w] ?? Infinity), `${first.height}px`);
   const look = await page.evaluate(() => [...document.querySelectorAll('.hero .gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed'), tall: e.offsetWidth ? Math.min(e.offsetWidth, e.offsetHeight) : 44 })));
@@ -1327,8 +1348,8 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const [wantSeals, wantToys] = [1, w >= 1280 ? 4 : 0];
-  const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || !document.querySelector('.hero .px-seal'), wantSeals, { timeout: 30000 });
+  const [wantSeals, wantToys] = [w >= 1280 && h < 740 ? 0 : 1, w >= 1280 ? 4 : 0];
+  const riveSeals = await page.waitForFunction((n) => document.querySelectorAll('.hero canvas.px-seal:not([hidden])').length === n || ![...document.querySelectorAll('.hero .px-seal')].some((e) => e.offsetWidth || e.matches('canvas')), wantSeals, { timeout: 30000 });
   await riveSeals.dispose();
   const desk = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
@@ -1367,7 +1388,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   for (const sel of ['.hero .px-seal:not([hidden]):not(.rive-on)', '.hero .toy']) {
     const first = await page.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); e?.setAttribute('data-probe', ''); return Boolean(e); }, sel);
     if (!first) {
-      check(`${tag}: ${sel} is on the desk to tap`, wantToys === 0 && sel.includes('toy'));
+      check(`${tag}: ${sel} is on the desk to tap`, (wantToys === 0 && sel.includes('toy')) || (wantSeals === 0 && sel.includes('px-seal')));
       continue;
     }
     await page.evaluate(() => { window.hopped = false; addEventListener('animationstart', (e) => { if (e.target.hasAttribute('data-probe') && e.animationName === 'hop') window.hopped = true; }, { capture: true }); });
