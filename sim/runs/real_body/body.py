@@ -8,6 +8,7 @@ load() gives plain key -> value, plus two worked-out numbers:
 A file without a value for every key in the body.json next to this file fails at load, naming the missing keys, and so
 does a balloon_count that isn't a whole number 1 or more, a balloon_layout that isn't side_by_side or stacked, a
 ..._present that isn't true or false, a part_..._g or a range that isn't [low, high], or anything else that isn't one real number.
+Numbers that can't be true fail too: a size or rate that isn't above 0, a share outside 0 to 1, a stop_mm that isn't under slow_mm.
 parts_g(values) adds up every part_..._g entry, [light, heavy]. Adding a part is adding its one entry.
 spare_g(values) is lift_g minus the middle of that: under 0 she is too heavy to float.
 status(key) says GUESS or MEASURED. A worked-out number is MEASURED only when every entry it comes from is.
@@ -19,6 +20,9 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 DERIVED = {"body_radius_m": ("balloon_diameter_in",), "body_offsets_m": ("balloon_diameter_in", "balloon_count", "balloon_layout")}
 LAYOUTS = ("side_by_side", "stacked")
+SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn")
+CAN_BE_0 = (*SHARES, "battery_v", "sensor_noise_m", "wifi_delay_ms", "draft_m_s", "lift_range_g")
+LOW_HIGH = (("stop_mm", "slow_mm"), ("sensor_min_m", "sensor_max_m"))
 
 
 def offsets(radius, count, layout):
@@ -43,10 +47,17 @@ def _right(key, value):
     return _number(value)
 
 
+def _possible(key, value):
+    if key in ("lift_g", "balloon_layout") or key.startswith("part_") or key.endswith("_present"):
+        return True
+    low, high = value if type(value) is list else (value, value)
+    return (low >= 0 if key in CAN_BE_0 else low > 0) and (key not in SHARES or high <= 1)
+
+
 def load(path=None):
     path = path or HERE / "body.json"
     raw = _raw(path)
-    missing = [key for key in _raw(None) if not isinstance(raw.get(key), dict) or "value" not in raw[key]]
+    missing = [key for key in {**_raw(None), **raw} if not isinstance(raw.get(key), dict) or "value" not in raw[key]]
     if missing:
         raise ValueError(f"{path} has no value for {', '.join(missing)}")
     values = {key: entry["value"] for key, entry in raw.items()}
@@ -58,6 +69,10 @@ def load(path=None):
     if wrong:
         raise ValueError(f"{path} has {', '.join(wrong)} written the wrong way: a part is true or false, a part's weight is "
                          "[light, heavy] grams, a range is [low, high], the rest are plain numbers like battery_v in volts")
+    odd = [key for key, value in values.items() if not _possible(key, value)]
+    odd += [f"{low} {values[low]} not under {high} {values[high]}" for low, high in LOW_HIGH if values[low] >= values[high]]
+    if odd:
+        raise ValueError(f"{path} has {', '.join(odd)}, which can't be: a size or rate is above 0, a share is 0 to 1, stop comes before slow")
     values["body_radius_m"] = values["balloon_diameter_in"] * 0.0254 / 2 / 1.3110
     values["body_offsets_m"] = offsets(values["body_radius_m"], values["balloon_count"], values["balloon_layout"])
     return values
