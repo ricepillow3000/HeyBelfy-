@@ -36,7 +36,7 @@ def belfy(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def soldered(tmp_path_factory):
-    play = build(tmp_path_factory.mktemp("soldered"), HERE / "two_sensors")
+    play = build(tmp_path_factory.mktemp("soldered"), HERE / "pololu_vl53l1x", HERE / "two_sensors")
     return lambda *sensors: play(" ".join(f"{shut_pin} {mm}" for shut_pin, mm in sensors))
 
 

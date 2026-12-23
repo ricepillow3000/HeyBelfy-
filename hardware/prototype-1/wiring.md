@@ -50,6 +50,8 @@ Each board has pins marked GND, 3V3, SDA, SCL, INT and SHUT. Use 5 of them:
 - SHUT to pin 9 (forward sensor) or pin 10 (angled sensor)
 - Leave INT empty
 
+Solder both SHUT wires, on pin 9 and pin 10, before you power up two sensors. In our test with pretend sensors, no SHUT wires means both sensors answer at once, so she can't find the angled one and her front distance comes out wrong. With a SHUT wire on pin 10 only, or with one sensor and no SHUT wire, she loses the front sensor when the Pico restarts with the power still on, and she finds it again after you turn the power off and on.
+
 You can also use the little Qwiic plug and cable instead of soldering SDA/SCL/3V3/GND, but the cable adds weight.
 
 ## Building tips

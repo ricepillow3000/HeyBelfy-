@@ -1,4 +1,5 @@
 site/vendor/** -text
+hardware/prototype-1/firmware/tests/pololu_vl53l1x/** -text
 sim/godot/** text eol=lf
 *.sh text eol=lf
 *.glb binary
