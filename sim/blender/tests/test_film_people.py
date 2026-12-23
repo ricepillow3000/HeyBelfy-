@@ -73,7 +73,7 @@ def test_the_faces_match_every_mood_word_the_sim_has(got):
     godot = re.search(r"const MOODS := (\[.*\])", (ROOT / "sim" / "godot" / "person.gd").read_text()).group(1)
     for who, person in got["looks"].items():
         faces = person["faces"]
-        assert set(faces) == {"neutral", *json.loads(godot)}, who
+        assert set(faces) == {"neutral", "surprised", *json.loads(godot)}, who
         lift = {mood: f["corner_lift"] for mood, f in faces.items()}
         assert lift["happy"] > lift["neutral"] + 0.004 and lift["happy"] > 0.004, (who, lift)
         assert lift["sad"] < lift["neutral"] - 0.004 and lift["sad"] < -0.004, (who, lift)
