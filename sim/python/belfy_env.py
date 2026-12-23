@@ -63,8 +63,10 @@ def legal_points(gx, gy, boxes, room=(ROOM, ROOM)):
     """Which of these points can her center be at without touching a wall or box."""
     free = (gx >= RADIUS) & (gx <= room[0] - RADIUS) & (gy >= RADIUS) & (gy <= room[1] - RADIUS)
     for x0, y0, x1, y1 in boxes:
-        gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
-        free &= gap >= RADIUS - TOUCH
+        near = np.nonzero((gx > x0 - RADIUS) & (gx < x1 + RADIUS) & (gy > y0 - RADIUS) & (gy < y1 + RADIUS))
+        px, py = gx[near], gy[near]
+        gap = np.hypot(np.maximum(np.maximum(x0 - px, px - x1), 0), np.maximum(np.maximum(y0 - py, py - y1), 0))
+        free[near] &= gap >= RADIUS - TOUCH
     return free
 
 
@@ -76,8 +78,13 @@ def _gaps(boxes, p):
 
 def free_grid(boxes, room=(ROOM, ROOM)):
     """Grid points where her center can be without touching a wall or box."""
-    gx, gy = np.meshgrid(*_axes(room), indexing="ij")
-    return legal_points(gx, gy, boxes, room)
+    axes = _axes(room)
+    gx, gy = np.meshgrid(*axes, indexing="ij")
+    free = legal_points(gx, gy, [], room)
+    for box in boxes:
+        near = tuple(slice(*np.searchsorted(axis, (box[k] - RADIUS, box[k + 2] + RADIUS))) for k, axis in enumerate(axes))
+        free[near] &= legal_points(gx[near], gy[near], [box], room)
+    return free
 
 
 def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
@@ -105,6 +112,7 @@ def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
 
 
 _STEP = ROOM / 80
+TILE = 40
 _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
@@ -136,16 +144,20 @@ def _clear(p, q, boxes, room=(ROOM, ROOM)):
 
 
 def _clear_many(p, q, boxes, valid, room=(ROOM, ROOM)):
-    """_clear for many segments, only where valid: ones away from every box only need the wall test."""
-    w, r = RADIUS - TOUCH, RADIUS - TOUCH + 1e-6
+    """_clear for many segments, only where valid: ones away from every box only need the wall test, the rest go tile by tile with just the boxes near that tile."""
+    w, r, reach = RADIUS - TOUCH, RADIUS - TOUCH + 1e-6, 2 * RADIUS + 1e-6
     lo, hi = np.minimum(p, q), np.maximum(p, q)
     away = np.ones(valid.shape, bool)
     for x0, y0, x1, y1 in boxes:
         away &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
     room = np.asarray(room)
     ok = away & valid & ((p >= w) & (p <= room - w) & (q >= w) & (q <= room - w)).all(-1)
-    todo = valid & ~away
-    ok[todo] = _clear(p[todo], q[todo], boxes, room)
+    todo = np.argwhere(valid & ~away)
+    tiles = np.unique(todo // TILE, axis=0, return_inverse=True)[1].ravel()
+    for k in range(tiles.max(initial=-1) + 1):
+        at = tuple(todo[tiles == k].T)
+        near = (boxes[:, :2] <= hi[at].max(0) + reach).all(1) & (boxes[:, 2:] >= lo[at].min(0) - reach).all(1)
+        ok[at] = _clear(p[at], q[at], boxes[near], room)
     return ok
 
 
@@ -383,7 +395,8 @@ class BlankRoomEnv(gym.Env):
         return int(near)
 
     def step(self, action):
-        before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
+        here = self._distance_key()
+        before = self._last[1] if self._last and self._last[0] == here else self._goal_distance()
         gap_before = self._clearance() if self.knobs.zone_k else 0.0
         was = self.vel.copy()
         prev = self.pos.copy()  # she was legal here
@@ -426,8 +439,9 @@ class BlankRoomEnv(gym.Env):
         self.steps += 1
         self._remember_nest()
 
-        distance = self._goal_distance()
-        self._last = self._distance_key(), distance
+        there = self._distance_key()
+        distance = before if there == here else self._goal_distance()
+        self._last = there, distance
         closed_in = nearness = 0.0
         if self.knobs.zone_k:
             gap = max(self._clearance(), 0.0)

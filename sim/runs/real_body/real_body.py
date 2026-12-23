@@ -10,6 +10,8 @@ Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the pro
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
              the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from the
              middle of her front balloon.
+  A sensor body.json says isn't fitted reads 9999 mm like the real board's, so her reflex ignores it, and her brain gets
+  what the laptop makes of it (sensed, HB-391).
 
 Every body number lives in body.json (HB-380), and an env can fly a copy of it instead (body_path). Body, from
 sim/runs/physics/physics_facts.md (PR 186, all estimates) scaled to her balloons by balloon.py (HB-384): push thrust x power
@@ -46,6 +48,7 @@ MAX_M = 4.0
 BODY = body.load()
 MEDIUM_M = BODY["sensor_max_m"]
 BUMP_M = 0.05
+BLIND_POWER = 0.3
 CHANGE_M = 0.1
 SEE_M = 1.0
 DT = E.DT
@@ -104,6 +107,8 @@ class Firmware:
                 fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
             elif fwd > 0 and near < b["slow_mm"] / 1000:
                 fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
+            if not b["front_present"]:
+                fwd = min(fwd, BLIND_POWER)
             turn = np.clip(turn, -1, 1)
             want = np.clip([fwd + turn, fwd - turn], -1, 1)
         self.escape -= DT
@@ -122,6 +127,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
+        self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
@@ -129,7 +135,10 @@ class RealBodyEnv(E.BlankRoomEnv):
         rng = self.np_random
         spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
         spots += [(self.pos + d * np.array([np.cos(a), np.sin(a)]), self.heading) for d in np.arange(1, 8) * 0.05 for a in np.arange(16) * np.pi / 8]
-        self.pos, self.heading = next(((p, h) for p, h in spots if not self._inside(p, h)), (self.pos, self.heading))
+        spot = next(((p, h) for p, h in spots if not self._inside(p, h)), None)
+        if spot is None:
+            raise ValueError(f"she has no free spot to start near {self.pos.round(2)} in this {self.room} m room, reset seed {seed}")
+        self.pos, self.heading = spot
         self._unseen[:] = True
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
@@ -170,10 +179,12 @@ class RealBodyEnv(E.BlankRoomEnv):
 
     def _read(self):
         rng = self.np_random
-        return np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        seen = np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
 
     def _remember(self, move, before):
-        self.looks = np.vstack([self.looks[1:], look(*self.read, move, before, self.body["sensor_max_m"])]).astype(np.float32)
+        seen = None if before is None else sensed(before, self.fitted)
+        self.looks = np.vstack([self.looks[1:], look(*sensed(self.read, self.fitted), move, seen, self.body["sensor_max_m"])]).astype(np.float32)
         return self.looks.ravel()
 
     def _fly(self, power):
@@ -246,14 +257,29 @@ def look(front_m, left_m, move, before=None, far=MEDIUM_M):
     return [m / MAX_M for m in read] + change + did + [float(min(read) < BUMP_M)]
 
 
+def sensed(meters, ok):
+    """What her brain gets from each reading in meters. A front sensor that is not ok counts as a wall, like the firmware's broken
+    reading. A left sensor that is not ok counts as nothing there, like her reflex treats the 9999 a missing one sends."""
+    return [meters[0] if ok[0] else 0.0, meters[1] if ok[1] else MAX_M]
+
+
 def status_meters(status):
-    """Both readings in meters from the body's /status JSON. A sensor that is not ok counts as a wall, like the firmware's broken reading."""
-    return [status[name] / 1000 if ok else 0.0 for name, ok in zip(("forward_mm", "angled_mm"), status["tof_ok"])]
+    """Both readings in meters from the body's /status JSON, through sensed."""
+    return sensed([status[name] / 1000 for name in ("forward_mm", "angled_mm")], status["tof_ok"])
 
 
-def status_look(status, move, before):
-    """The laptop's look: this /status, the last move sent and the /status one look ago (None at the start)."""
-    return look(*status_meters(status), move, None if before is None else status_meters(before))
+def status_look(status, move, before, far=MEDIUM_M):
+    """The laptop's look: this /status, the last move sent and the /status one look ago (None at the start). far is her sensors' reach."""
+    return look(*status_meters(status), move, None if before is None else status_meters(before), far)
+
+
+def check_brain(path):
+    """Refuses a brain file made for another tick, stack, look or slot order than this body's."""
+    brain = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    ours = {"tick_s": TICK, "n_stack": STACK, "look": len(SLOTS), "slots": list(SLOTS)}
+    wrong = [f"{key} {brain.get(key)!r}, not {value!r}" for key, value in ours.items() if brain.get(key) != value]
+    if wrong:
+        raise ValueError(f"{path} was made for another body: {', '.join(wrong)}")
 
 
 def export_brain(model, out):

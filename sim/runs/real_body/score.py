@@ -2,6 +2,7 @@
 Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoint.zip]   (practice houses 10200 to 10239)
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
      PEOPLE=4 LEVELS=9,10 python score.py valid judged                                     (people in the houses, see PREREG.md)
+     BODY=copy_of_body.json python score.py practice judged                                (flies that body instead of body.json)
 Only "judged" on VALID counts for the bar. The others are printed for John to see.
 The bar (PREREG.md, the 28 inch, two 28 inch and one 36 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
 brain saw on the same judged VALID houses (valid_judged.txt: 7.59 m2 on level 0, 4.30 m2 on level 9).
@@ -17,11 +18,12 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] 
 import belfy_env as E
 import numpy as np
 from brain import Brain
-from real_body import RealBodyEnv, pool
+from real_body import RealBodyEnv, check_brain, pool
 
 BRAIN = HERE / "real_body_brain.json"
 LEVELS = tuple(int(v) for v in os.environ.get("LEVELS", "0,9").split(","))
 CROWD = int(os.environ.get("PEOPLE", "0"))
+BODY = os.environ.get("BODY")
 MARGIN = 1.5
 MAX_HITS = 0.1
 FLOOR_BAR = {0: 7.59, 9: 4.30}
@@ -31,7 +33,7 @@ CONDITIONS = {"judged": ("middle body, 0.05 m/s draft", {"air": 0.05}),
 
 
 def trip(home, pick, held_out, room):
-    env, rng = RealBodyEnv(homes=[home], held_out=held_out, **room), np.random.default_rng(home["seed"])
+    env, rng = RealBodyEnv(homes=[home], held_out=held_out, body_path=BODY, **room), np.random.default_rng(home["seed"])
     obs, _ = env.reset(seed=home["seed"])
     hits, flaps, late = 0, 0, False
     while not late:
@@ -41,9 +43,22 @@ def trip(home, pick, held_out, room):
     return env.floor_seen(), hits, flaps / env.ticks
 
 
+def asked(args, levels, crowd):
+    """Is this the judging run, which conditions and which brain files. A word or level it doesn't know stops it before any flying."""
+    paths = [a for a in args[1:] if a.endswith((".zip", ".json"))]
+    wrong = [a for a in args[1:] if a not in CONDITIONS and a not in paths]
+    if not args or args[0] not in ("practice", "valid") or wrong:
+        raise SystemExit(f"{' '.join(wrong or args[:1]) or 'nothing'}? Say practice or valid, then any of {', '.join(CONDITIONS)} and a brain file")
+    no_bar = [] if crowd else [level for level in levels if level not in FLOOR_BAR]
+    if no_bar:
+        raise SystemExit(f"no floor bar for level {', '.join(map(str, no_bar))} without PEOPLE, only for {', '.join(map(str, FLOOR_BAR))}")
+    return args[0] == "valid", [a for a in args[1:] if a in CONDITIONS] or list(CONDITIONS), paths
+
+
 def load(path):
     path = pathlib.Path(path)
     if path.suffix != ".zip":
+        check_brain(path)
         return Brain(path)
     from real_body import export_brain
     from stable_baselines3 import PPO
@@ -53,14 +68,12 @@ def load(path):
 
 
 if __name__ == "__main__":
-    valid = sys.argv[1] == "valid"
+    valid, picked, paths = asked(sys.argv[1:], LEVELS, CROWD)
     seeds = range(2000, 2200) if valid else range(10_200, 10_240)
-    paths = [a for a in sys.argv[2:] if a.endswith((".zip", ".json"))]
-    picked = [a for a in sys.argv[2:] if a in CONDITIONS] or list(CONDITIONS)
     brain = load(BRAIN if valid or not paths else paths[0])
     players = {"brain": lambda obs, rng: brain.pick(obs), "random": lambda obs, rng: int(rng.integers(5)),
                "always_forward": lambda obs, rng: E.FORWARD}
-    print(f"settings: {sys.argv[1]} {' '.join(picked)} PEOPLE={CROWD} LEVELS={','.join(map(str, LEVELS))} brain={BRAIN if valid or not paths else paths[0]}", flush=True)
+    print(f"settings: {sys.argv[1]} {' '.join(picked)} PEOPLE={CROWD} LEVELS={','.join(map(str, LEVELS))} BODY={BODY or 'body.json'} brain={BRAIN if valid or not paths else paths[0]}", flush=True)
     for key in picked:
         label, room = CONDITIONS[key]
         for level in LEVELS:

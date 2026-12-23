@@ -130,8 +130,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_B:
 			brain_on = not brain_on and brain_ok
 			brain_frames = 0
-			brain.reset()
-			nest_seen_at = null
+			_forget_trip()
 			belfy.brain_on = brain_on
 		KEY_H: # say hi
 			var after := BelfyMood.say_hi(state.pout, state.forgive, _days_away())
@@ -181,13 +180,15 @@ func _build_room() -> void:
 	if not replay.is_empty():
 		nest = Vector2(replay.nest[0], replay.nest[1])
 	goal.position = Vector3(nest.x, 0.01, -nest.y)
+	if not Engine.is_editor_hint():
+		_forget_trip()
 	if replay.is_empty() and not _clear_of_boxes(nest):
 		_new_goal()
 	_pick_desk()
 
 
 func _pick_desk() -> void:
-	var spots := [_you_pos() + Vector2(0.7, 0.3), Vector2(room_size - NEST_MARGIN, NEST_MARGIN), Vector2(NEST_MARGIN, NEST_MARGIN)]
+	var spots := [_you_pos() + Vector2(0.7, 0.3), Vector2(room_size - NEST_MARGIN, NEST_MARGIN), Vector2(NEST_MARGIN, NEST_MARGIN), _goal_pos()]
 	for spot in spots:
 		desk = spot
 		if _desk_is_reachable(spot):
@@ -249,9 +250,13 @@ func _goal_pos() -> Vector2:
 	return Vector2(goal.position.x, -goal.position.z)
 
 
-func _new_goal() -> void:
-	brain.reset() # a new nest is a new trip, so her brain forgets the last one
+func _forget_trip() -> void:
+	brain.reset()
 	nest_seen_at = null
+
+
+func _new_goal() -> void:
+	_forget_trip()
 	var far := Vector2(room_size, room_depth) - Vector2(NEST_MARGIN, NEST_MARGIN)
 	for i in MAX_NEST_TRIES:
 		var spot := Vector2(randf_range(NEST_MARGIN, far.x), randf_range(NEST_MARGIN, far.y))

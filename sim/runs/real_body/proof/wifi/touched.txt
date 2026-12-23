@@ -1,0 +1,35 @@
+flights.jsonl
+  ('one sensor', 'none') touched 0/20
+  ('one sensor', 'silent 1 s') touched 3/20
+  ('one sensor', 'silent 3 s') touched 3/20
+  ('one sensor', 'silent 10 s') touched 3/20
+  ('one sensor', 'radio off 3 s') touched 0/20
+  ('one sensor', 'delay 500 ms') touched 0/20
+  ('one sensor', 'jitter 50-500 ms') touched 0/20
+  ('one sensor', 'loss bursts') touched 3/20
+  ('two sensors', 'none') touched 0/20
+  ('two sensors', 'silent 1 s') touched 2/20
+  ('two sensors', 'silent 3 s') touched 2/20
+  ('two sensors', 'silent 10 s') touched 2/20
+  ('two sensors', 'radio off 3 s') touched 0/20
+  ('two sensors', 'delay 500 ms') touched 0/20
+  ('two sensors', 'jitter 50-500 ms') touched 0/20
+  ('two sensors', 'loss bursts') touched 2/20
+round2/flights.jsonl
+  ('one sensor', 'none') touched 0/20
+  ('one sensor', 'silent 1 s') touched 0/20
+  ('one sensor', 'silent 3 s') touched 2/20
+  ('one sensor', 'silent 10 s') touched 3/20
+  ('one sensor', 'radio off 3 s') touched 0/20
+  ('one sensor', 'delay 500 ms') touched 0/20
+  ('one sensor', 'jitter 50-500 ms') touched 0/20
+  ('one sensor', 'loss bursts') touched 0/20
+  ('two sensors', 'none') touched 0/20
+  ('two sensors', 'silent 1 s') touched 0/20
+  ('two sensors', 'silent 3 s') touched 2/20
+  ('two sensors', 'silent 10 s') touched 3/20
+  ('two sensors', 'radio off 3 s') touched 0/20
+  ('two sensors', 'delay 500 ms') touched 0/20
+  ('two sensors', 'jitter 50-500 ms') touched 0/20
+  ('two sensors', 'loss bursts') touched 0/20
+exit: 0

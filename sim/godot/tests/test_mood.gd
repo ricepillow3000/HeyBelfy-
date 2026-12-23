@@ -15,6 +15,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	var M := BelfyMood
 	var S := BelfySave
 	check(M.pout_after(0, 1) == 12 and M.pout_after(0, 365) == 100 and M.pout_after(30, -2) == 30, "pout rises 12 a day and stops at 100")

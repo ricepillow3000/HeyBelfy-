@@ -11,10 +11,10 @@ const PAGES = ['.tile-body', '.letter', '.legal .window-body'];
 const pictures = (value = '') => [...value.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)].map((m) => decodeURIComponent(m[1]));
 const px = (v) => parseFloat(v) * (v.endsWith('rem') ? 16 : 1);
 
-test('John 2026-12-22: every title bar is a Win98 Notepad bar, deep on the left fading to the edge blue, white words on both ends, _ and box touching and the x set apart', () => {
+test('John 2026-12-23: every title bar is a Win98 Notepad bar, navy on the left fading through deep indigo to the edge blue, white words on both ends, _ and box touching and the x set apart', () => {
   const bar = declared('.window-bar');
-  assert.equal(bar.background, 'linear-gradient(90deg,var(--deep),var(--edge))');
-  for (const end of ['var(--deep)', 'var(--edge)']) assert.ok(ratio(resolve('var(--white)'), resolve(end)) >= 4.5, `white on ${end}`);
+  assert.equal(bar.background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))');
+  for (const end of ['var(--ink)', 'var(--deep)', 'var(--edge)']) assert.ok(ratio(resolve('var(--white)'), resolve(end)) >= 4.5, `white on ${end}`);
   assert.equal(bar.gap, '0', 'the _ and box buttons touch');
   assert.equal(declared('.window-bar i:nth-of-type(3)')['margin-left'], '2px', 'the x stands 2px apart');
 });
@@ -62,11 +62,12 @@ test('each notepad page is a sunken white page with a dotted scroll track down t
   assert.equal(look.inset, '0 -18px -18px 0', 'over the page and its gutters');
   assert.equal(look['pointer-events'], 'none', 'taps fall through to the room and the letter');
   assert.equal(look.position, 'absolute');
-  const [grip] = pictures(look.background);
+  const [thumb, grip] = pictures(look.background);
   const [dots] = pictures(look['--dots']);
   assert.ok(grip && dots, 'a drawn grip and one drawn dot pattern');
-  assert.match(look.background, /^url\("[^"]*"\) right 2px bottom 2px\/16px 16px no-repeat,var\(--dots\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--dots\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the dots down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
-  for (const a of [grip, dots]) assert.match(a, /shape-rendering='crispEdges'/);
+  assert.match(thumb, /fill='%23FF9DB8'|fill='#FF9DB8'/, 'John 2026-12-23: a pink scroll thumb at the top of the track');
+  assert.match(look.background, /^url\("[^"]*"\) right 2px top 2px\/16px 32px no-repeat,url\("[^"]*"\) right 2px bottom 2px\/16px 16px no-repeat,var\(--dots\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--dots\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the dots down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
+  for (const a of [thumb, grip, dots]) assert.match(a, /shape-rendering='crispEdges'/);
   assert.match(dots, /<pattern id='d' width='2' height='2'/, 'a one pixel checker like the Win98 scroll track');
   assert.equal(declared('.letter').background, 'var(--white)');
   assert.equal(declared('.tile-body').background, 'var(--white)', 'the room pages are white like a notepad');

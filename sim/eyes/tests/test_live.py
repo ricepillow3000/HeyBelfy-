@@ -1,7 +1,5 @@
 import ast
-import builtins
 import math
-import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -179,23 +177,9 @@ def test_ctrl_c_ends_quietly_and_frees_the_camera(fake_camera, monkeypatch, caps
     assert capsys.readouterr().out == ""
 
 
-def test_live_never_saves_or_touches_the_network(seeing, folder, monkeypatch):
-    def refuse(*args, **kwargs):
-        raise AssertionError("live must never save a frame or touch the network")
-
+def test_live_never_saves_or_touches_the_network(seeing, folder, leaves_no_trace):
     said = []
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (cv2, "imwrite"),
-            (cv2, "FileStorage"),
-            (cv2, "VideoWriter"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         live.run(live.folder_frames(folder, 10), seeing, said.append)
     assert said == ["happy facing 0 0.50", "no_face gone 0 0.00"]
 

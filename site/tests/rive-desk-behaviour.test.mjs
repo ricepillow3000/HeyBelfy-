@@ -15,7 +15,7 @@ const node = (extra = {}) => {
   return {
     heard,
     style: { getPropertyValue: () => '', setProperty() {} },
-    classList: { added: [], add(c) { this.added.push(c); }, remove() {} },
+    classList: { added: [], add(c) { this.added.push(c); }, remove() {}, toggle() {}, contains: () => false },
     addEventListener(type, fn) { (heard[type] ??= []).push(fn); },
     removeEventListener(type, fn) { heard[type] = (heard[type] ?? []).filter((f) => f !== fn); },
     fire(type, e) {
@@ -69,6 +69,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
         const [x, y] = this.open ? [+m[2], +m[1]] : [origin[0] + +m[2], origin[1] + +m[1]];
         return [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6];
       },
+      getClientRects: () => [{}],
       getBoundingClientRect() {
         const [x, y] = this.spot();
         const a = (turn * Math.PI) / 180;
@@ -101,7 +102,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   const sandbox = {
     belfySound: sound,
     URLSearchParams,
-    location: { search: '' },
+    location: { search: '', hash: '' },
     devicePixelRatio: dpr,
     scrollX: 0,
     scrollY: 0,
@@ -175,6 +176,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
         if (tag !== 'canvas') return node();
         const c = node({
           style: { getPropertyValue: () => '', setProperty() {} },
+          getClientRects: () => [{}],
           getBoundingClientRect() {
             const m = /^(-?[\d.]+)px auto auto (-?[\d.]+)px$/.exec(this.style.inset ?? '');
             if (m) return { left: +m[2] - sandbox.scrollX, top: +m[1] - sandbox.scrollY, width: this.offsetWidth, height: this.offsetHeight };

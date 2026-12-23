@@ -1,0 +1,33 @@
+                                    fine      silent10
+requests                             794           794
+bad lines                              0             0
+lost requests                         20           186
+lost share                          2.5%         23.4%
+round trip median ms                50.0          50.0
+round trip worst ms                 50.0          50.0
+front distance mean m               1.34          1.40
+front distance spread m             0.52          0.59
+left distance mean m                   -             -
+left distance spread m                 -             -
+reflex on share                     2.4%         14.1%
+reflex starts                          1             1
+coasting share                      0.0%          0.0%
+walls getting close                    7             2
+slowing after wall s                0.55          3.40
+sent forward                         316           316
+
+twin check
+                                           value             limit  ok
+same commands sent                        100.0%              100%  yes
+same answers to commands                  100.0%              100%  yes
+same status fields                        100.0%              100%  yes
+same mode                                 100.0%       90% or more  yes
+mode changes in both within 0.3 s         100.0%              100%  yes
+round trip median gap ms                     0.0       100 or less  yes
+most lost share                            23.4%        5% or less  NO
+front distance mean gap m                  0.066      0.05 or less  NO
+reflex on share gap                        11.7%  5 points or less  NO
+reflex starts gap                              0                 0  yes
+status pairs compared                        345
+Saved proof/wifi/compare.png
+compare exit: 0

@@ -1,0 +1,21 @@
+trip seed=10000 end=landed steps=1821/1829 hard=0 left=0.25m people=4 touch=0 person_hard=0
+trip seed=10001 end=clock steps=3107/3107 hard=0 left=1.23m people=4 touch=0 person_hard=0
+trip seed=10002 end=landed steps=2750/2875 hard=0 left=0.25m people=4 touch=0 person_hard=0
+trip seed=10003 end=clock steps=2372/2372 hard=0 left=2.54m people=4 touch=0 person_hard=0
+trip seed=10004 end=clock steps=2406/2406 hard=0 left=1.89m people=4 touch=0 person_hard=0
+trip seed=10005 end=landed steps=1874/2587 hard=0 left=0.24m people=4 touch=0 person_hard=0
+trip seed=10006 end=hard hit steps=2325/2325 hard=1 left=4.70m people=4 touch=0 person_hard=0
+trip seed=10007 end=clock steps=2383/2383 hard=0 left=3.06m people=4 touch=0 person_hard=0
+trip seed=10008 end=landed steps=1591/1930 hard=0 left=0.24m people=4 touch=0 person_hard=0
+trip seed=10009 end=landed steps=2398/2418 hard=0 left=0.19m people=4 touch=0 person_hard=0
+trip seed=10010 end=clock steps=2833/2833 hard=0 left=4.42m people=4 touch=0 person_hard=0
+trip seed=10011 end=clock steps=1954/1954 hard=0 left=3.55m people=4 touch=0 person_hard=0
+trip seed=10012 end=landed steps=1810/1907 hard=0 left=0.24m people=4 touch=0 person_hard=0
+trip seed=10013 end=clock steps=2701/2701 hard=0 left=4.45m people=4 touch=0 person_hard=0
+trip seed=10014 end=landed steps=1487/1987 hard=0 left=0.21m people=4 touch=0 person_hard=0
+trip seed=10015 end=landed steps=1200/2021 hard=0 left=0.20m people=4 touch=0 person_hard=0
+trip seed=10016 end=landed steps=1925/2169 hard=0 left=0.23m people=4 touch=0 person_hard=0
+trip seed=10017 end=clock steps=2958/2958 hard=0 left=4.34m people=4 touch=0 person_hard=0
+trip seed=10018 end=landed steps=2051/2384 hard=0 left=0.21m people=4 touch=0 person_hard=0
+trip seed=10019 end=clock steps=2511/2511 hard=0 left=6.43m people=4 touch=0 person_hard=0
+SUM wf_dcf9b77b-f6b-5 [] L10 10000-10019 landed=10/20 stuck=0 clock=9 hardhit=1 wallhard=1 touch=0 person_hard=0 steps=44457 279s
