@@ -20,7 +20,8 @@ from mathutils import Matrix
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOOKS = "ab"
-MOODS = ("neutral", "happy", "sad", "calm")
+MOODS = ("neutral", "happy", "sad", "calm", "surprised")
+SAME_FACE = {"plain": "neutral", "tired": "calm"}
 BALL = (-0.085, 0.0)
 HEEL, TIP = 0.092, -0.158
 SHORT_PAUSE = 0.6
@@ -71,12 +72,15 @@ def remove(rig):
     bpy.data.batch_remove([*rig.children_recursive, rig])
 
 
-def mood(rig, word):
+def mood(rig, word, frame=None):
+    word = SAME_FACE.get(word, word)
     if word not in MOODS:
         raise ValueError(f"no face for {word!r}, only {', '.join(MOODS)}")
     for obj in meshes(rig):
         for key in obj.data.shape_keys.key_blocks[1:] if obj.data.shape_keys else ():
             key.value = key.name == word
+            if frame is not None:
+                key.keyframe_insert("value", frame=frame)
 
 
 def place(rig, x, y, turn, lift=0.0):
