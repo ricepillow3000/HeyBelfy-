@@ -81,14 +81,14 @@ class PretendEyes:
 class RealEyes:
     """Her real reader on a picture Blender draws from where she is."""
 
-    def __init__(self, out):
-        self.out, self.count = pathlib.Path(out).resolve(), 0
+    def __init__(self, out, script):
+        self.out, self.script, self.count = pathlib.Path(out).resolve(), script, 0
 
     def __call__(self, day, who):
         self.count += 1
         part, picture = self.out.with_suffix(".part.json"), self.out.with_name(f"{self.out.stem}_look{self.count}.png")
         part.write_text(json.dumps(day.file()))
-        done = subprocess.run([sys.executable, str(SIM / "blender" / "her_eyes.py"), "--day", str(part), "--step", str(len(day.path) - 1),
+        done = subprocess.run([sys.executable, self.script, "--day", str(part), "--step", str(len(day.path) - 1),
                                "--person", str(who), "--out", str(picture)], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
         part.unlink()
         return {**json.loads(done.stdout.strip().splitlines()[-1]), "picture": picture.name, "from": "sim/eyes on a Blender picture"}
@@ -123,11 +123,11 @@ class Day:
         self.events.append({"step": self.now, "what": what, "why": why, "data": data})
 
     def save(self):
-        self.path.append([*map(float, self.env.pos), float(self.env.heading), float(np.linalg.norm(self.env.vel))])
+        self.path.append([round(float(v), 4) for v in (*self.env.pos, self.env.heading, np.linalg.norm(self.env.vel))])
         self.levels.append(round(self.battery, 6))
         for i, (x, y, turn) in enumerate(self.crowd.where()):
             moving = np.linalg.norm(self.crowd.vel[i]) > 0
-            self.walks[i].append([float(x), float(y), float(turn - math.pi / 2), "walk" if moving else self.home["people"][i]["pose"]])
+            self.walks[i].append([round(float(x), 4), round(float(y), 4), round(float(turn), 4), "walk" if moving else self.home["people"][i]["pose"]])
 
     def view(self, goal):
         env = self.env
@@ -276,7 +276,7 @@ class Day:
         self.hold(SHOWN)
 
     def file(self):
-        return {"house": self.house, "brain": self.brain, "senses": SENSES, "dt": E.DT, "heading": "radians, 0 is along +x, counterclockwise, for her and for people (the way they face)",
+        return {"house": self.house, "brain": self.brain, "senses": SENSES, "dt": E.DT, "heading": "radians, counterclockwise. Hers: 0 looks along +x. People: turn as in people.py, 0 looks along -y",
                 "guesses": GUESSES, "path": self.path, "battery": self.levels, "events": self.events, "nest": self.home["nest"], "touches": self.hits,
                 "people": [{"look": "ab"[i % 2], "mood": m, "path": self.walks[i]} for i, m in enumerate(self.moods)]}
 
@@ -291,11 +291,11 @@ def lies(day):
     for e in day["events"]:
         at, data = day["path"][e["step"]], e["data"]
         if e["what"] in ("look", "nudge"):
-            x, y, heading, _ = day["people"][data["person"]]["path"][e["step"]]
+            x, y, turn, _ = day["people"][data["person"]]["path"][e["step"]]
             far = math.dist(at[:2], (x, y))
             if e["what"] == "look" and (far > LOOK or abs(far - data["distance_m"]) > 0.01 or abs(math.remainder(math.atan2(y - at[1], x - at[0]) - at[2], math.tau)) > 0.45):
                 found.append(f"look at step {e['step']}: the person is {far:.2f} m away or out of her view")
-            if e["what"] == "nudge" and people._to_point(people._box("stand", (x, y), heading + math.pi / 2), at) > E.RADIUS + 1e-3:
+            if e["what"] == "nudge" and people._to_point(people._box("stand", (x, y), turn), at) > E.RADIUS + 1e-3:
                 found.append(f"nudge at step {e['step']}: she is not touching them")
         if e["what"] in ("dock", "charging") and math.dist(at[:2], day["nest"]) >= E.GOAL_RADIUS + 0.05:
             found.append(f"{e['what']} at step {e['step']}: she is {math.dist(at[:2], day['nest']):.2f} m from her nest")
@@ -327,6 +327,7 @@ def score(day):
     what = [e["what"] for e in day["events"]]
     looks, nudges = ([e["data"] for e in day["events"] if e["what"] == k] for k in ("look", "nudge"))
     return {"looked": bool(looks), "nudged softly": any(n["soft"] for n in nudges), "hit a person hard": any(h["hard"] for h in day["touches"]),
+            "brushed a person faster than the gentle speed": any(h["speed"] > E.GENTLE_SPEED and not h["hard"] for h in day["touches"]),
             "reached the dock": "dock" in what, "chirped": "chirp" in what, "read a face wrong": any(not d["right"] for d in looks), "an event that doesn't match the path": bool(lies(day))}
 
 
@@ -343,6 +344,7 @@ def main():
     ap.add_argument("--steps", type=int, default=9000)
     ap.add_argument("--picked", help="how this day was picked and what the practice days did, saved in the file")
     ap.add_argument("--real-eyes", action="store_true")
+    ap.add_argument("--her-eyes", default=str(SIM / "blender" / "her_eyes.py"))
     args = ap.parse_args()
     import torch
     from stable_baselines3 import PPO
@@ -357,7 +359,7 @@ def main():
             print(f"day {seed}: no room to walk, skipped", flush=True)
             continue
         moods = ["happy", "sad"] if plan else np.random.default_rng(seed).choice(["happy", "sad", "plain"], len(home["people"])).tolist()
-        day = Day(pilot, home, RealEyes(args.out) if args.real_eyes else PretendEyes(seed), table, moods, args.battery, args.fish, seed, args.steps, trip,
+        day = Day(pilot, home, RealEyes(args.out, args.her_eyes) if args.real_eyes else PretendEyes(seed), table, moods, args.battery, args.fish, seed, args.steps, trip,
                   f"{pathlib.Path(args.model).name} with {SETTINGS}, visits by {pathlib.Path(args.table).name}").run()
         rows.append(score(day))
         print(f"day {seed}: {len(day['path']) - 1} steps, battery {day['battery'][-1]:.0%}, " + ", ".join(k for k, v in rows[-1].items() if v), *lies(day), flush=True)
