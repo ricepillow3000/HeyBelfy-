@@ -3,7 +3,7 @@
     python film_day.py plan DAY.json                         prints the shots, the words and the --frames for sim/blender/film.py
     python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words and her own chirp on the pictures
 
-FRAMES_FOLDER also holds who.json from sim/blender/film.py: where everyone is in each picture, so the words go where nobody is.
+FRAMES_FOLDER also holds who.json from sim/blender/film.py: where everyone is in each picture, and her dock when she is there, so the words go where nobody is.
 When all_20_days.txt lies next to the day, the end card says the day was picked, and how well she read faces on all of the days.
 """
 import itertools
@@ -213,12 +213,12 @@ def hidden(box, them):
 
 
 def place(word, who, each, wide, tall):
-    """Where the words and the picture of what she saw go: the spot that covers her, a face or a body the least while they are up. The words stay at the bottom unless that is clearly worse."""
+    """Where the words and the picture of what she saw go: the spot that covers her, her dock, a face or a body the least while they are up. The words stay at the bottom unless that is clearly worse."""
     now = [who[str(f)] for f in range(word["from"] * each, word["until"] * each, each) if str(f) in who]
     taken, out = [], {}
 
     def cost(box):
-        crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], *seen["faces"]) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
+        crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], seen.get("dock"), *seen["faces"]) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
         return crowd / max(len(now), 1) + 9 * sum(hidden(box, other) + hidden(other, box) for other in taken)
     if "sees" in word:
         high, edge = tall * 2 // 5, tall // 40

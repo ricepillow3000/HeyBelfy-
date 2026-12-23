@@ -99,6 +99,15 @@ def test_the_dock_and_she_are_in_one_picture_when_she_lands():
         assert not any(in_the_way(s.eye, spot, [([*low[:2], 0], [*low[2:4], 0.9])]) for spot in rim)
 
 
+def test_the_words_are_told_where_the_dock_is_only_when_she_is_there():
+    day = home([[4.5 - 0.05 * min(k, 60), 3.0, math.pi] for k in range(130)], nest=(1.5, 3.0), events=[event(60, "dock", battery=0.2)])
+    spots = film_camera.on_screen(day, np.arange(130) * 3.0, shots(day))
+    assert "dock" not in spots["0"]
+    x0, y0, x1, y1 = spots["240"]["dock"]
+    x, y = film_camera.project(at(day, shots(day), 80)[0], np.array([[1.5, 3.0, 0.05]]))[0]
+    assert x0 < x < x1 and y0 < 1 - y < y1
+
+
 def test_nobody_walks_between_the_camera_and_her():
     path = [[3.5, 3.0, 0.4 * math.sin(k / 30)] for k in range(150)]
     ring = [[3.5 + 1.1 * math.cos(k / 24), 3.0 + 1.1 * math.sin(k / 24), 0.0] for k in range(150)]

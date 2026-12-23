@@ -322,6 +322,13 @@ def test_the_words_and_her_picture_go_where_nobody_is(who):
         assert places["words"][1][1] > 0.7, "with nobody there, the words stay at the bottom"
 
 
+def test_the_words_never_cover_the_dock_she_lands_on():
+    pytest.importorskip("PIL")
+    dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": "She's back at her dock. Battery 18%. We skip the wait, about 84 minutes. That's a guess."}
+    seen = {"her": [0.55, 0.05, 0.75, 0.3], "faces": [], "bodies": [], "dock": dock}
+    assert not covered(film_day.place(word, {str(f): seen for f in range(300, 420, 3)}, 3, 960, 540)["words"][1], dock)
+
+
 def test_pretend_eyes_never_show_a_picture():
     assert all("sees" not in w for w in film_day.plan(make_day(10000))["words"])
 

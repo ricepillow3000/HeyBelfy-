@@ -262,5 +262,7 @@ def on_screen(home, frames, shots):
                     now["faces"].append(box(shot, head - (0.11, 0.11, 0.16), head + (0.11, 0.11, 0.13)))
                     now["bodies"].append(box(shot, body[:3], body[3:]))
             now = {name: [b for b in found if b] for name, found in now.items()}
+            if math.dist((x, y), home["nest"]) < DOCK_NEAR and (dock := box(shot, np.array([*home["nest"], 0]) - (DOCK_WIDE, DOCK_WIDE, 0), np.array([*home["nest"], 0.05]) + (DOCK_WIDE, DOCK_WIDE, 0))):
+                now["dock"] = dock
             out[str(frame)] = {"her": box(shot, (x - 0.3, y - 0.3, HIGH - 0.22), (x + 0.3, y + 0.3, HIGH + 0.22)), **now}
     return out
