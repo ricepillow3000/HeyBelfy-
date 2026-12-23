@@ -166,6 +166,10 @@ def main():
             scene.render.filepath = str(out / f"{i:02d}_{state}.png")
             bpy.ops.render.render(write_still=True)
         put_back()
+    aim("fish_tank", 6.0)
+    scene.camera.location.z += 0.42
+    scene.camera.data.lens, scene.render.filepath = 420, str(out / "tank.png")
+    bpy.ops.render.render(write_still=True)
 
 
 main()

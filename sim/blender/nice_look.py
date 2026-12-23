@@ -19,6 +19,9 @@ KNOB = {"ShaderNodeMix": 0, "ShaderNodeMath": 1, "ShaderNodeBump": "Strength", "
         "CompositorNodeGlare": "Strength"}
 
 
+NARROW = 0.35
+
+
 class Nodes:
     """Adds nodes to one node tree. A socket is named by its words, or by i and its number."""
 
@@ -403,14 +406,15 @@ def sky(scene, sun, sunny):
 
 
 def tone(scene, bloom=1.1, exposure=0.9, haze=0.45):
-    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays."""
+    """Far things get a little hazy, bright things get a glow, then film-like color at the very end. The haze is worked out from how far each point is, so it costs no light rays. How far is random behind glass, so it is cleaned first, or the haze puts white dots there."""
     group = bpy.data.node_groups.new("BelfyLook", "CompositorNodeTree")
     group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     n = Nodes(group)
     scene.view_layers[0].use_pass_mist = True
     scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 4, 26, "LINEAR"
     drawn = n.add("CompositorNodeRLayers")
-    hazy = n.mix(n.math("MULTIPLY", drawn.outputs["Mist"], haze), drawn.outputs["Image"], (0.82, 0.78, 0.74, 1), word=FOG)
+    far = n.add("CompositorNodeDenoise", Image=drawn.outputs["Mist"]).outputs[0]
+    hazy = n.mix(n.math("MULTIPLY", far, haze), drawn.outputs["Image"], (0.82, 0.78, 0.74, 1), word=FOG)
     glare = n.add("CompositorNodeGlare", BLOOM, Type="Bloom", Quality="High", Threshold=2.0, Smoothness=0.2, Strength=bloom, Size=0.62, Image=hazy)
     n.put(glare.outputs["Image"], n.add("NodeGroupOutput").inputs[0])
     scene.compositing_node_group = group
@@ -448,6 +452,8 @@ def dress(trip, belfy, sun):
         here.setdefault(room, set()).update(p["type"] for p in trip["furniture"] if a <= (p["rect"][0] + p["rect"][2]) / 2 <= c and b <= (p["rect"][1] + p["rect"][3]) / 2 <= d)
     for i, (room, (a, b, c, d)) in enumerate(zip(room_of, trip["rooms"], strict=True)):
         scene.objects[f"Floor{i}"].data.materials[0] = floors.under(here[room], room)
+        if min(c - a, d - b) < NARROW:
+            continue
         glow = g.light(f"RoomGlow{i}", "AREA", ((a + c) / 2, (b + d) / 2, 2.45), fill * (c - a) * (d - b), (1.0, 0.85, 0.70), min(c - a, d - b) * 0.6, ((a + c) / 2, (b + d) / 2, 0))
         glow.visible_camera = glow.visible_glossy = False
     for i in range(len(trip["rooms"]), len(trip["rooms"]) + len(trip.get("doors", []))):

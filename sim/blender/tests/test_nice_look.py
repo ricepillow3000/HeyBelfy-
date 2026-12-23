@@ -5,7 +5,7 @@ import subprocess
 import numpy as np
 import pytest
 from film_check import BLENDER, scene
-from PIL import Image
+from PIL import Image, ImageFilter
 from test_film_scene import SMALL, WALKERS, load, write
 
 WORDS = ("procedural noise", "normal mapping", "roughness map", "ambient occlusion", "soft directional shadows", "subsurface scattering",
@@ -30,6 +30,12 @@ def test_the_look_moves_and_resizes_nothing(shots):
 
 def test_the_tank_lamp_hangs_under_the_real_lid_and_over_the_water(shots):
     assert shots[1]["tank"] == {"above": "bulb", "below": "water"}
+
+
+def test_the_haze_puts_no_sparkle_on_the_tank_glass(shots):
+    tank = Image.open(shots[0] / "tank.png").convert("RGB")
+    dots = np.abs(np.asarray(tank, float) - np.asarray(tank.filter(ImageFilter.MedianFilter(3)), float)).max(axis=2) > 10
+    assert dots.mean() < 0.03, f"{dots.mean():.1%} of the tank picture is loose dots"
 
 
 def test_the_look_moves_nothing_in_a_real_saved_flight(tmp_path):
