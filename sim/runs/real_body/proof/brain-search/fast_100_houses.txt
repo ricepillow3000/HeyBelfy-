@@ -1,0 +1,25 @@
+settings: practice judged drafty PEOPLE=0 LEVELS=0,9 brain=real_body_brain.json
+middle body, 0.05 m/s draft L0 brain: 100 trips, floor seen 7.61 m2 per trip, hard hits 0.020 per trip, flapping 51% of moves, rooms visited 1.00
+middle body, 0.05 m/s draft L0 rule: 100 trips, floor seen 10.60 m2 per trip, hard hits 0.040 per trip, flapping 100% of moves, rooms visited 1.00
+middle body, 0.05 m/s draft L0 random: 100 trips, floor seen 6.27 m2 per trip, hard hits 0.000 per trip, flapping 80% of moves, rooms visited 1.00
+middle body, 0.05 m/s draft L0 always_forward: 100 trips, floor seen 9.37 m2 per trip, hard hits 0.280 per trip, flapping 100% of moves, rooms visited 1.00
+middle body, 0.05 m/s draft L0 idle: 100 trips, floor seen 5.33 m2 per trip, hard hits 0.000 per trip, flapping 0% of moves, rooms visited 1.00
+middle body, 0.05 m/s draft L0 bar (not judged): hard hits 0.020 = 0, floor 7.61 >= 36 inch brain's 7.59: FAIL
+middle body, 0.05 m/s draft L9 brain: 100 trips, floor seen 4.57 m2 per trip, hard hits 0.000 per trip, flapping 48% of moves, rooms visited 1.06
+middle body, 0.05 m/s draft L9 rule: 100 trips, floor seen 5.47 m2 per trip, hard hits 0.040 per trip, flapping 100% of moves, rooms visited 1.08
+middle body, 0.05 m/s draft L9 random: 100 trips, floor seen 4.08 m2 per trip, hard hits 0.000 per trip, flapping 80% of moves, rooms visited 1.02
+middle body, 0.05 m/s draft L9 always_forward: 100 trips, floor seen 5.17 m2 per trip, hard hits 0.080 per trip, flapping 100% of moves, rooms visited 1.07
+middle body, 0.05 m/s draft L9 idle: 100 trips, floor seen 3.27 m2 per trip, hard hits 0.000 per trip, flapping 0% of moves, rooms visited 1.07
+middle body, 0.05 m/s draft L9 bar (not judged): hard hits 0.000 = 0, floor 4.57 >= 36 inch brain's 4.30: PASS
+middle body, 0.10 m/s draft L0 brain: 100 trips, floor seen 7.33 m2 per trip, hard hits 0.110 per trip, flapping 56% of moves, rooms visited 1.00
+middle body, 0.10 m/s draft L0 rule: 100 trips, floor seen 9.07 m2 per trip, hard hits 0.230 per trip, flapping 100% of moves, rooms visited 1.00
+middle body, 0.10 m/s draft L0 random: 100 trips, floor seen 6.61 m2 per trip, hard hits 0.170 per trip, flapping 80% of moves, rooms visited 1.00
+middle body, 0.10 m/s draft L0 always_forward: 100 trips, floor seen 8.27 m2 per trip, hard hits 0.490 per trip, flapping 100% of moves, rooms visited 1.00
+middle body, 0.10 m/s draft L0 idle: 100 trips, floor seen 6.28 m2 per trip, hard hits 0.090 per trip, flapping 0% of moves, rooms visited 1.00
+middle body, 0.10 m/s draft L0 bar (not judged): hard hits 0.110 = 0, floor 7.33 >= 36 inch brain's 7.59: FAIL
+middle body, 0.10 m/s draft L9 brain: 100 trips, floor seen 4.48 m2 per trip, hard hits 0.080 per trip, flapping 53% of moves, rooms visited 1.20
+middle body, 0.10 m/s draft L9 rule: 100 trips, floor seen 4.88 m2 per trip, hard hits 0.230 per trip, flapping 100% of moves, rooms visited 1.15
+middle body, 0.10 m/s draft L9 random: 100 trips, floor seen 4.33 m2 per trip, hard hits 0.130 per trip, flapping 80% of moves, rooms visited 1.12
+middle body, 0.10 m/s draft L9 always_forward: 100 trips, floor seen 5.11 m2 per trip, hard hits 0.380 per trip, flapping 100% of moves, rooms visited 1.15
+middle body, 0.10 m/s draft L9 idle: 100 trips, floor seen 4.18 m2 per trip, hard hits 0.070 per trip, flapping 0% of moves, rooms visited 1.19
+middle body, 0.10 m/s draft L9 bar (not judged): hard hits 0.080 = 0, floor 4.48 >= 36 inch brain's 4.30: FAIL
