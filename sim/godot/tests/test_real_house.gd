@@ -31,6 +31,8 @@ func _run() -> void:
 			house.build_real(data)
 			await process_frame
 			_check(house, data, f.get_basename())
+			house._real_piece(999, {"type": "shower", "model": "", "rect": [0.0, 0.0, 1.524, 0.914], "wall": "S", "height": 1.956, "lift": 0.0, "scale": 1.0})
+			check(house.get_node("Piece999_shower").get_node_or_null("Body") == null, "%s: a piece uses the furniture model with its name, a plain box only until there is one" % f.get_basename())
 			house.free()
 	print("ALL PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
