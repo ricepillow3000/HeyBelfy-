@@ -251,7 +251,13 @@ def _rule_start(rng):
         room = _r(rng.uniform(2.0, 8.0, 2))
         corners, sizes = rng.uniform(0.0, room, (int(rng.integers(5)), 2)), rng.uniform(0.2, 1.5, (4, 2))
         boxes = [_r([*c, *np.minimum(c + s, room)]) for c, s in zip(corners, sizes)]
-        pos, speed, way = _r(rng.uniform(E.RADIUS, np.array(room) - E.RADIUS)), rng.uniform(0.0, 0.28), rng.uniform(-np.pi, np.pi)
+        pos, speed, way = rng.uniform(E.RADIUS, np.array(room) - E.RADIUS), rng.uniform(0.0, 0.28), rng.uniform(-np.pi, np.pi)
+        near = boxes[0] if boxes else [-1.0, 0.0, 0.0, room[1]]
+        edge = np.clip(pos, near[:2], near[2:])
+        if rng.random() < 0.7 and (off := pos - edge).any():
+            off /= np.hypot(*off)
+            pos, way = edge + off * (E.RADIUS + rng.uniform(0.001, 0.02)), np.arctan2(-off[1], -off[0])
+        pos = _r(np.clip(pos, E.RADIUS, np.array(room) - E.RADIUS))
         start = {"room": room, "boxes": boxes, "pos": pos, "heading": float(_r(rng.uniform(-7.0, 7.0))), "vel": _r([speed * np.cos(way), speed * np.sin(way)])}
         if not _env(pos, start["heading"], start["vel"], room, boxes, room)._overlaps_a_box():
             return start

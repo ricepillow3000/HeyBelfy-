@@ -52,11 +52,13 @@ class Body:
     def __init__(self, host):
         self.base, self.news, self.missed = f"http://{host}", None, 0
 
-    def _get(self, path):
+    def _get(self, path, still_wanted=lambda: True):
         first, again = WAITS_S
         try:
             return urllib.request.urlopen(self.base + path, timeout=first).read()
         except NO_ANSWER:
+            if not still_wanted():
+                raise
             return urllib.request.urlopen(self.base + path, timeout=again).read()
 
     def poll(self):
@@ -67,9 +69,9 @@ class Body:
             if self.missed > 1:
                 self.news = None
 
-    def tell(self, go):
+    def tell(self, go, still_wanted=lambda: True):
         try:
-            self._get(f"/cmd?go={go}")
+            self._get(f"/cmd?go={go}", still_wanted)
         except NO_ANSWER as err:
             print("send failed:", err)
 
@@ -115,7 +117,7 @@ class Pilot:
     def send(self, move):
         self.move = move = 0 if self.closing.is_set() else move
         if self.flaps:
-            self.body.tell(MOVES[move] if move else "stop")
+            self.body.tell(MOVES[move] if move else "stop", lambda: not (move and self.closing.is_set()))
 
     def fly_until_closed(self, brain, log=LOG):
         try:
