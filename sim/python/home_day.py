@@ -452,7 +452,7 @@ def score(day):
 
 
 def film_rank(day):
-    """How the day for the film is picked. The rule came first and the 20 days after it. The highest rank wins, and None can't be filmed.
+    """How the day for the film is picked. The highest rank wins, and None can't be filmed.
     It needs all six MOMENTS, no lie, no hard hit and no touch over 5 s. Then: most kinds of events (each choice she makes is its own kind),
     most different rooms, fewest touches that weren't nudges, lowest seed."""
     got, events = score(day), day["events"]
