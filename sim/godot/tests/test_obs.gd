@@ -242,8 +242,11 @@ func _check_rooms(rooms: Array) -> void:
 	for room in [Vector2(3, 3), Vector2(3.4, 3.25)] + rooms.map(func(r): return _v(r.size)):
 		main.room_size = room.x
 		main.room_depth = room.y
-		for corner in [Vector3(0, 1.6, -room.y), Vector3(room.x, 1.6, -room.y)]:
-			clear = clear and main.camera.unproject_position(corner).y / main.get_viewport().get_visible_rect().size.y > HUD_BOTTOM
-	check(clear, "in every room the back wall stays below the HUD text")
+		for spot in [Vector2(0.3, 0.3), room - Vector2(0.3, 0.3)]:
+			main.belfy.pos = spot
+			main.belfy.step(0, 0, 0)
+			main._physics_process(5.0)
+			clear = clear and main.camera.unproject_position(main.belfy.position).y / main.get_viewport().get_visible_rect().size.y > HUD_BOTTOM
+	check(clear, "in every room she stays below the HUD text")
 	DirAccess.remove_absolute(BelfySave.path)
 	main.free()

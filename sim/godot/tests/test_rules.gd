@@ -2,10 +2,12 @@ extends SceneTree
 # Rules from bugs we fixed: many random cases each, and the first case that breaks a rule is printed.
 # Run: godot --headless --path sim/godot -s res://tests/test_rules.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
-const EXPECTED_CHECKS := 10
+const EXPECTED_CHECKS := 13
 const SEED := 10000
 const CLOSE := 0.00002
 const RADIUS := 0.30
+const WIDE_ENOUGH := 90.0
+const SMOOTH := 0.01
 const NEEDED := ["Body", "FinL", "FinR"]
 const FACE := ["EyeL", "EyeR", "CheekL", "CheekR"]
 const BRAIN_FILE := "user://rules_brain.json"
@@ -36,7 +38,7 @@ func _initialize() -> void:
 	no_decor.source_code = "extends Node3D\nfunc build(_room, _boxes):\n\tpass"
 	no_decor.reload()
 	var cases = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/rule_cases.json"))
-	for step in [_moves.bind(cases.moves), _brains.bind(cases.brains), _new_nests, _rooms, _random_boxes, _rays, _bodies]:
+	for step in [_moves.bind(cases.moves), _brains.bind(cases.brains), _new_nests, _rooms, _close_view, _random_boxes, _rays, _bodies]:
 		step.call()
 		await process_frame
 	DirAccess.remove_absolute(BelfySave.path)
@@ -142,9 +144,7 @@ func _rooms() -> void:
 	var main := _main()
 	var layouts: Array = JSON.parse_string(FileAccess.get_file_as_string(main.LAYOUT_PATH)).rooms.map(func(r): return _v(r.size))
 	layouts.append(Vector2(4, 4))
-	var screen: Vector2 = main.get_viewport().get_visible_rect().size
 	var broken := []
-	var unseen := []
 	dice.seed = SEED
 	var tried := 150
 	for i in tried:
@@ -157,15 +157,122 @@ func _rooms() -> void:
 		var desk_gap: float = _gap(main.belfy.boxes, main.desk)
 		if gap < main.BOX_CLEARANCE - 0.00001 or desk_gap < RADIUS or not _fits(main.desk, room) or not _fits(nest, room):
 			broken.append("room %s: nest %s is %.2f m and desk %s is %.2f m from a box" % [room, nest, gap, main.desk, desk_gap])
-		var her := Vector2(dice.randf_range(RADIUS, room.x - RADIUS), dice.randf_range(RADIUS, room.y - RADIUS))
-		for spot in [her, nest]:
-			var at := Vector3(spot.x, 0.25, -spot.y)
-			var pixel: Vector2 = main.camera.unproject_position(at)
-			if main.camera.is_position_behind(at) or not Rect2(Vector2.ZERO, screen).has_point(pixel):
-				unseen.append("room %s: spot %s lands on pixel %s of %s" % [room, spot, pixel, screen])
 	main.free()
 	rule("in any room the desk and the nest clear every box and the walls", tried, broken)
-	rule("in any room she and her nest are on the screen", tried * 2, unseen)
+
+
+func _close_view() -> void:
+	var main := _main()
+	var decor: Node3D = preload("res://decor.gd").new()
+	root.add_child(decor)
+	var small := []
+	var hidden := []
+	var lost := []
+	var jumpy := []
+	var ticks := 0
+	dice.seed = SEED
+	var tried := 320
+	for i in tried:
+		var room := Vector2(_half_steps(), _half_steps())
+		main.room_size = room.x
+		main.room_depth = room.y
+		main.vibe = "focused"
+		main.belfy.boxes = _boxes(room, dice.randi_range(1, 5))
+		decor.build(room, main.belfy.boxes)
+		main.goal.position = Vector3(dice.randf_range(0.5, room.x - 0.5), 0.01, -dice.randf_range(0.5, room.y - 0.5))
+		main.belfy.pos = _spot(room, main.belfy.boxes, i % 2 == 0)
+		main.belfy.vel = Vector2.ZERO
+		main.belfy.heading = dice.randf_range(-PI, PI)
+		for _t in 240:
+			main._physics_process(1.0 / 60)
+		var move := Vector2.ZERO
+		for t in 60:
+			if t % 20 == 0:
+				move = BelfyBrain.MOVES[dice.randi_range(0, 4)]
+			main.belfy.step(move.x, move.y, 1.0 / 60)
+			var eye: Vector3 = main.camera.position
+			main._physics_process(1.0 / 60)
+			ticks += 1
+			if main.camera.position.distance_to(eye) > SMOOTH:
+				jumpy.append("room %s: the view jumps %.3f m in one frame" % [room, main.camera.position.distance_to(eye)])
+		var where := "case %d, room %s, spot %s, boxes %s" % [i, room, main.belfy.pos, main.belfy.boxes]
+		var edges := _edges(main)
+		var wide: float = main.camera.unproject_position(edges[1]).x - main.camera.unproject_position(edges[0]).x
+		if wide < WIDE_ENOUGH:
+			small.append("%s: she is %.0f pixels wide" % [where, wide])
+		var cover := _cover(decor, main.camera.position, edges)
+		if cover != "":
+			hidden.append("%s: %s is in front of her" % [where, cover])
+		var why := _lost(main, edges)
+		if why != "":
+			lost.append("%s, nest %s: %s" % [where, main._goal_pos(), why])
+	main.free()
+	decor.free()
+	rule("in any room, at any spot, she is at least %d pixels wide" % WIDE_ENOUGH, tried, small)
+	rule("no wall or furniture hides her", tried, hidden)
+	rule("she is on the screen, and so is a sign to her nest", tried, lost)
+	rule("the view follows her without a jump", ticks, jumpy)
+
+
+func _spot(room: Vector2, boxes: Array, by_a_box: bool) -> Vector2:
+	var spot := room / 2
+	for _n in 300:
+		spot = Vector2(dice.randf_range(RADIUS, room.x - RADIUS), dice.randf_range(RADIUS, room.y - RADIUS))
+		if by_a_box:
+			var b: Array = boxes[dice.randi_range(0, boxes.size() - 1)]
+			var side := spot.clamp(Vector2(b[0], b[1]), Vector2(b[2], b[3]))
+			spot = side + (spot - side).normalized() * RADIUS
+		if _fits(spot, room) and _gap(boxes, spot) > RADIUS - 0.001:
+			return spot
+	return spot
+
+
+func _edges(main: Node3D) -> PackedVector3Array:
+	var found := PackedVector3Array()
+	var pixels := PackedVector2Array()
+	for part in main.belfy.find_children("*", "MeshInstance3D", true, false):
+		for corner in part.mesh.get_faces():
+			var at: Vector3 = part.global_transform * corner
+			var pixel: Vector2 = main.camera.unproject_position(at)
+			if found.is_empty():
+				for _k in 4:
+					found.append(at)
+					pixels.append(pixel)
+			for k in 4:
+				var further := pixel[k / 2] < pixels[k][k / 2] if k % 2 == 0 else pixel[k / 2] > pixels[k][k / 2]
+				if further:
+					found[k] = at
+					pixels[k] = pixel
+	return found
+
+
+func _cover(decor: Node3D, eye: Vector3, edges: PackedVector3Array) -> String:
+	for part in decor.find_children("*", "MeshInstance3D", true, false):
+		if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var back: Transform3D = part.global_transform.affine_inverse()
+		var solid: TriangleMesh = part.mesh.generate_triangle_mesh()
+		for edge in edges:
+			if solid.intersect_segment(back * eye, back * edge):
+				return "%s of %s" % [part.name, part.get_parent().name]
+	return ""
+
+
+func _lost(main: Node3D, edges: PackedVector3Array) -> String:
+	var screen := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
+	for edge in edges:
+		if main.camera.is_position_behind(edge) or not screen.has_point(main.camera.unproject_position(edge)):
+			return "she is off the screen"
+	var sign_: Node2D = main.get_node_or_null("HUD/NestSign")
+	if sign_ == null or not sign_.visible or not screen.has_point(sign_.position):
+		return "no sign to her nest"
+	var nest: Vector3 = main.goal.position
+	if not main.camera.is_position_behind(nest) and screen.has_point(main.camera.unproject_position(nest)):
+		var off: float = sign_.position.distance_to(main.camera.unproject_position(nest))
+		return "" if off < 200.0 else "the nest is on the screen but its sign is %.0f pixels away" % off
+	var way: Vector2 = main._goal_pos() - main.belfy.pos
+	var off_by := absf((sign_.position - screen.get_center()).angle_to(Vector2(way.x, -way.y)))
+	return "" if off_by < PI / 4 else "the sign points %.0f degrees away from the nest" % rad_to_deg(off_by)
 
 
 func _random_boxes() -> void:

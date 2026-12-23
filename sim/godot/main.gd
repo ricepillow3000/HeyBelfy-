@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-# Builds the room from one Room Size slider, puts the camera above it,
+# Builds the room from one Room Size slider, keeps the camera close above Belfy with a sign to her nest,
 # moves the nest when Belfy lands on it gently, and runs her pout meter and moods.
 
 const GOAL_RADIUS := 0.25
@@ -11,6 +11,9 @@ const BOX_HEIGHT := 0.5
 const MAX_NEST_TRIES := 1000
 const BRAIN_DT := 0.1 # seconds between her brain's picks, the same as DT in ../python/belfy_env.py
 const BRAIN_PATH := "res://brain/belfy_brain.json" # written by ../python/export_brain.py
+const EYE := Vector3(0, 1.05, 0.5)
+const CATCH_UP := 3.0
+const SIGN_ROOM := Rect2(100, 120, -200, -170)
 const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make_fixtures.py: the same 3 boxes Python checks against
 
 ## How big the square room is, in meters. Belfy's brain was trained in a 4 m room.
@@ -32,6 +35,7 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 @onready var camera: Camera3D = $Camera
 @onready var you: Node3D = $You
 @onready var mood_label: Label = $HUD/Mood
+@onready var nest_sign: Node2D = $HUD/NestSign
 
 const NUDGE_EVERY := 2.0 # seconds between nudges while you look tired
 const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
@@ -90,9 +94,11 @@ func _ready() -> void:
 		BelfySave.save_state(state) # so time away counts even if the game is stopped from the editor
 
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if Engine.is_editor_hint() or not replay.is_empty():
 		return
+	camera.position = camera.position.lerp(_her_spot() + EYE, 1.0 - exp(-CATCH_UP * dt))
+	_show_nest_sign()
 	if landed() and vibe == "" and _pout() < 50.0:
 		print("Nest reached!")
 		_new_goal()
@@ -157,7 +163,6 @@ func _notification(what: int) -> void:
 
 func _build_room() -> void:
 	var s := Vector2(room_size, room_depth)
-	var big := maxf(maxf(s.x, s.y), BelfyObs.ROOM)
 	var mid := Vector3(s.x / 2, 0, -s.y / 2)
 	$Floor.mesh.size = Vector3(s.x, 0.1, s.y)
 	$Floor.position = mid + Vector3(0, -0.05, 0)
@@ -167,7 +172,6 @@ func _build_room() -> void:
 	$WallNorth.position = Vector3(s.x / 2, 0.15, -s.y - 0.05)
 	$WallWest.position = Vector3(-0.05, 0.15, -s.y / 2)
 	$WallEast.position = Vector3(s.x + 0.05, 0.15, -s.y / 2)
-	camera.look_at_from_position(Vector3(s.x / 2, 0.9 * big, 0.225 * big), mid)
 	_build_boxes()
 	if not (replay.has("shell") or replay.has("real")):
 		$Decor.build(s, belfy.boxes)
@@ -175,6 +179,7 @@ func _build_room() -> void:
 	belfy.pos = s / 2
 	belfy.vel = Vector2.ZERO
 	belfy.step(0, 0, 0) # draw her in the middle
+	camera.look_at_from_position(_her_spot() + EYE, _her_spot())
 	you.position = Vector3(s.x / 2, 0.01, -0.3)
 	var nest := _goal_pos().clamp(Vector2(NEST_MARGIN, NEST_MARGIN), s - Vector2(NEST_MARGIN, NEST_MARGIN))
 	if not replay.is_empty():
@@ -185,6 +190,28 @@ func _build_room() -> void:
 	if replay.is_empty() and not _clear_of_boxes(nest):
 		_new_goal()
 	_pick_desk()
+
+
+func _her_spot() -> Vector3:
+	return Vector3(belfy.pos.x, 0.25, -belfy.pos.y)
+
+
+func _show_nest_sign() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var safe := Rect2(SIGN_ROOM.position, screen + SIGN_ROOM.size)
+	var seen := camera.to_local(goal.position)
+	var way := Vector2(seen.x, -seen.y).normalized()
+	if seen.z < 0.0 and safe.has_point(camera.unproject_position(goal.position)):
+		way = Vector2.UP
+		nest_sign.position = camera.unproject_position(goal.position + Vector3(0, 0, 0.4)).clamp(safe.position, safe.end)
+	else:
+		var reach := safe.size / 2 / way.abs()
+		nest_sign.position = safe.get_center() + way * minf(reach.x, reach.y)
+	nest_sign.visible = true
+	nest_sign.get_node("Arrow").rotation = way.angle()
+	var words: Label = nest_sign.get_node("Words")
+	words.text = "her nest, %.1f m" % belfy.pos.distance_to(_goal_pos())
+	words.position = -way * Vector2(90, 30) - words.size / 2
 
 
 func _pick_desk() -> void:

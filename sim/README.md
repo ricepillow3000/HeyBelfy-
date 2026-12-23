@@ -61,7 +61,7 @@ want the small CPU-only one, install it first with
    - T = pretend a day went by without a hello (her pout goes up 12)
    Her mood is saved in a small file on your computer only.
 4. Change the room size: click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
-   The floor, walls, camera and nest all follow. Her brain learned in a 4 m room, so 4 is the default.
+   The floor, walls and nest all follow. The camera stays close to her, and a blue arrow points to her nest. Her brain learned in a 4 m room, so 4 is the default.
 
 Press **B** to let her trained brain fly her (HUD says brain: on). Hold W / A / S / D and you take over; let go and the brain flies again.
 The brain comes from `python export_brain.py` in `sim/python`: run it after `train.py`, then run `make_fixtures.py` and commit both files in `sim/godot`.
