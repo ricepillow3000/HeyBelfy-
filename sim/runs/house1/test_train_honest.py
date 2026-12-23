@@ -51,3 +51,15 @@ def test_a_house_trip_runs_with_honest_sight():
     for _ in range(5):
         obs = env.step(E.FORWARD)[0]
     assert obs.shape == (31,) and "sight" not in vars(env)
+
+
+def test_household_practice_pays_for_closing_in_on_her_maps_stop():
+    from train_household import FollowEnv
+    env = FollowEnv(n_boxes=0, senses="v2")
+    env.reset(seed=0)
+    env.room, env.boxes = np.array([8.0, 8.0]), np.zeros((0, 4))
+    env.pos, env.heading, env.vel, env.goal = np.array([4.0, 4.0]), 0.0, np.array([0.3, 0.0]), np.array([1.0, 4.0])
+    env.plan = FakePlan([7.0, 4.0])
+    paid = env.step(E.FORWARD)[1]
+    env.plan = FakePlan([1.0, 4.0])
+    assert paid > 0 > env.step(E.FORWARD)[1], "the nest is behind her, but her map says go ahead first"

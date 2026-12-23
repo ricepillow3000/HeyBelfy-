@@ -14,6 +14,7 @@ HIT = int(os.environ.get("MAP_HIT", "3"))
 CAP = int(os.environ.get("MAP_CAP", "6"))
 DETOUR = 2.0
 LOOKS = int(os.environ.get("MAP_LOOKS", "10"))
+PATCH = float(os.environ.get("MAP_PATCH", "2.0"))
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
@@ -72,6 +73,27 @@ def _settle(d, ok, moves, costs):
                 if not ok[i, j]:
                     d[i, j] = np.inf
     return d
+
+
+@njit(cache=True)
+def _patches(unknown):
+    nx, ny = unknown.shape
+    size, line = np.zeros((nx, ny), np.int64), np.empty(nx * ny, np.int64)
+    for i in range(nx):
+        for j in range(ny):
+            if not unknown[i, j] or size[i, j]:
+                continue
+            line[0], size[i, j], head, end = i * ny + j, -1, 0, 1
+            while head < end:
+                a, b = divmod(line[head], ny)
+                head += 1
+                for p, q in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if 0 <= p < nx and 0 <= q < ny and unknown[p, q] and not size[p, q]:
+                        size[p, q], line[end] = -1, p * ny + q
+                        end += 1
+            for k in line[:end]:
+                size[k // ny, k % ny] = end
+    return size
 
 
 class FeelerMap:
@@ -167,6 +189,13 @@ class FeelerMap:
         count = s[i1][:, j1] - s[i0][:, j1] - s[i1][:, j0] + s[i0][:, j0]
         return count / ((2 * WINDOW + 1) ** 2)
 
+    def _beside(self, cells):
+        near = np.zeros(self.n, bool)
+        for di, dj, _ in STEPS:
+            a, b = shift_pairs(self.n, di, dj)
+            near[b] |= cells[a]
+        return near
+
     def _clear(self, p, q, ok):
         steps = max(int(np.linalg.norm(q - p) / (CELL / 2)), 1)
         i, j = np.clip(self._index(p + (q - p) * np.linspace(0, 1, steps + 1)[:, None]), 0, np.array(self.n) - 1).T
@@ -185,16 +214,15 @@ class FeelerMap:
             goal = np.asarray(nest, float)
         else:
             unknown = self.grid == UNKNOWN
-            near_unknown = np.zeros(self.n, bool)
-            for di, dj, _ in STEPS:
-                a, b = shift_pairs(self.n, di, dj)
-                near_unknown[b] |= unknown[a]
-            src = (self.grid == OPEN) & near_unknown & (self._unknown_share(unknown) >= BIG)
+            src = (self.grid == OPEN) & self._beside(unknown) & (self._unknown_share(unknown) >= BIG)
             ci, cj = self.cell(pos)
             ii, jj = np.ogrid[:self.n[0], :self.n[1]]
             close = (ii - ci) ** 2 + (jj - cj) ** 2 <= NEAR ** 2
             self.looks += src & close
             src &= ~close & (self.looks < LOOKS)
+            big = src & self._beside(_patches(unknown) * CELL ** 2 >= PATCH)
+            if np.isfinite(self._field(big, ok)[ci, cj]):
+                src = big
             goal = None
         d = self._field(src, ok)
         here = self.cell(pos)
