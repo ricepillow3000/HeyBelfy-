@@ -1,8 +1,8 @@
-"""One whole day for Belfy at home: she explores, looks at people, picks what to do, nudges softly, chirps for a fish and charges at her dock.
-Every event in the file comes from code that ran. lies(day) checks the events against the path.
+"""One practice day for Belfy at home, a few minutes long: she explores, looks at people, picks what to do, nudges softly, chirps for a fish and charges at her dock.
+Every event in the file comes from code that ran. lies(day) checks the file against itself, and its note says what it can't catch.
 
 Run: python home_day.py --model MODEL.zip --plan site85_10aa8e7b --seed 10003 --out DAY.json [--fish 600] [--battery 0.3] [--real-eyes]
- or: python home_day.py --model MODEL.zip --days 20 [--plan site85_10aa8e7b]   (seeds 10000 and up, pretend eyes, prints the table)
+ or: python home_day.py --model MODEL.zip --days 20 [--plan site85_10aa8e7b] [--out DAY.json]   (seeds 10000 and up, prints the table, saves DAY_10000.json and so on)
 """
 import argparse
 import collections
@@ -44,12 +44,20 @@ LOW, CHARGE_MA = 0.2, 200
 LEG, HOLD, REST, SHOWN = 400, 80, 900, 100
 STAY = 6
 LONG, MOMENTS = 5, ("looked", "read a face right", "nudged softly", "crossed rooms", "reached the dock", "chirped")
-SKIN, LULL, BRUSH, APART, NOSE, ASIDE = 0.005, 10, 15, 0.3, math.radians(30), 100
+SKIN, LULL, BRUSH, APART, NOSE, ASIDE = 0.005, 10, 30, 0.3, math.radians(30), 100
+SLOW, SLOW_NEAR, FULL_SPEED_FROM = 0.1, 0.05, 0.3
+HAIR, TINY = 2e-4, 1e-3
 GUESSES = ("CHARGE_MA 200 mA is a GUESS, no charger is built yet", "every current in power.py is a GUESS, nothing is measured on her body",
            "people stay 6 times longer at each stop than in people.py, a GUESS at home life")
 SENSES = ("36 distance rays to 6 m that the sim tells apart as person or not, and it tells her where a person she can see stands and faces. "
           "Her real body has one front distance sensor today.")
-RULES = "turning to face someone, holding still, backing off after a touch and picking where to go are rules in home_day.py. Her trained pilot flies the rest."
+RULES = ("Turning to face someone, holding still, slowing down next to a person, backing off after a touch and picking where to go are rules in home_day.py. Her trained pilot flies the rest. "
+         "Turning a face into a mood name is a rule written by hand too: sad becomes sad_alone, happy stays happy, neutral becomes own_time and anything else becomes not_sure. "
+         "Nobody checks if a sad person is alone. Then her trained visit table picks what to do. It counts her looks at that person since her last visit, not the time.")
+WHY = {"look": "person {person} is {distance_m:.2f} m away and faces her", "nudge": "she came over because her brain chose it for {label}", "chirp": "a fish came",
+       "fish": "a friend sent a fish. The app is not part of this sim, the step came from the command line", "dock": f"her battery was under {LOW:.0%}"}
+WAIT, FULL = "she is on her dock. The long wait is cut out of this file, so the battery jumps to full", "full"
+PRETEND, REAL = "NOT REAL: pretend eyes", "sim/eyes on a Blender picture"
 LEFT_OUT = "her height and her own expression. The sim has neither, so this file doesn't make one up"
 FLAP = json.loads((SIM / "runs" / "real_body" / "body.json").read_text(encoding="utf-8"))["default_power"]["value"]
 FLAPS = {E.IDLE: (0, 0), E.FORWARD: (FLAP, FLAP), E.BACK: (-FLAP, -FLAP), E.LEFT: (-FLAP, FLAP), E.RIGHT: (FLAP, -FLAP)}
@@ -61,6 +69,23 @@ def face(mood):
     return "neutral" if mood == "plain" else mood
 
 
+def made_up(moods, battery, steps):
+    """What we chose for this day, in plain words."""
+    who = ", ".join(f"person {i} is {mood}" for i, mood in enumerate(moods))
+    return f"We gave each person their mood before the day: {who}. We started the day at {battery:.0%} battery, so she has to charge soon. This day is {steps * E.DT / 60:.1f} minutes long."
+
+
+def thought(look):
+    """The mood name she makes of a look, and why. READS is a rule written by hand."""
+    label, reason = READS.get(look["read"], UNSURE)
+    wrong = "" if look["right"] else f". That is wrong, the face is {face(look['true_mood'])}, and she acts on it anyway"
+    return label, f"her eyes said {look['read']}, and {reason}{wrong}"
+
+
+def charge_minutes(level):
+    return round((1 - level) * power.USABLE_MAH / CHARGE_MA * 60, 1)
+
+
 def chirp():
     text = FIRMWARE.read_text(encoding="utf-8")
     return {unit.lower(): [int(v) for v in re.search(rf"CHIRP_{unit}\[\] = {{(.*?)}}", text)[1].split(",")][:-1] for unit in ("HZ", "MS")}
@@ -70,6 +95,10 @@ def room_at(house, spot):
     """Which room of the house this spot is in, and its name. None in a doorway."""
     rooms = [(r["type"].replace("_", " ").lower(), r["rects"]) for r in house["real"]["rooms"]] if "real" in house else [(f"room {k}", [r]) for k, r in enumerate(house["rooms"])]
     return next(((k, name) for k, (name, rects) in enumerate(rooms) if any(people._to_point(r, spot) == 0 for r in rects)), None)
+
+
+def entered(was, now):
+    return f"she flew from the {was[1]} into the {now[1]}"
 
 
 def clear(at, person):
@@ -88,9 +117,26 @@ def presses(path, walk):
     return runs
 
 
+def moved(rows, k):
+    was = rows[max(k - 1, 0)]
+    return (rows[k][0] - was[0]) / E.DT, (rows[k][1] - was[1]) / E.DT
+
+
 def meeting(path, walk, k):
-    """How fast she and this person came together at step k."""
-    return round(math.hypot(*((path[max(k - 1, 0)][a] - path[max(k - 2, 0)][a] - walk[k][a] + walk[max(k - 1, 0)][a]) / E.DT for a in (0, 1))), 4)
+    """How fast she and this person came together at step k: her move just before, against their move now."""
+    return round(math.dist(moved(path, max(k - 1, 0)), moved(walk, k)), 4)
+
+
+def fastest(path, walk, start, end):
+    """The highest speed between her and this person from the step they met to the step they parted, and the step it happened."""
+    on = [k for k in range(start, end + 1) if clear(path[k], walk[k]) <= SKIN]
+    return max(((max(meeting(path, walk, k), round(math.dist(moved(path, k), moved(walk, k)), 4)), k) for k in on), key=lambda pair: pair[0])
+
+
+def touch(path, walk, run, step):
+    """What the path says about one touch: it began at this step, inside this stretch of her skin on this person."""
+    speed, when = fastest(path, walk, *run)
+    return {"step": step, "speed": meeting(path, walk, step), "from": run[0], "until": run[1], "seconds": round((run[1] + 1 - run[0]) * E.DT, 1), "fastest": speed, "fastest_step": when}
 
 
 def visit_table(path):
@@ -113,7 +159,7 @@ class PretendEyes:
         return str(self.rng.choice(self.said[face(mood)]))
 
     def __call__(self, day, who):
-        return {"feeling": self.word(day.moods[who]), "doing": "facing", "score": None, "from": "NOT REAL: pretend eyes"}
+        return {"feeling": self.word(day.moods[who]), "doing": "facing", "score": None, "from": PRETEND}
 
 
 class RealEyes:
@@ -127,9 +173,25 @@ class RealEyes:
         part, picture = self.out.with_suffix(".part.json"), self.out.with_name(f"{self.out.stem}_look{self.count}.png")
         part.write_text(json.dumps(day.file()))
         done = subprocess.run([sys.executable, self.script, "--day", str(part), "--step", str(len(day.path) - 1),
-                               "--person", str(who), "--out", str(picture)], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+                               "--person", str(who), "--out", str(picture)], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         part.unlink()
-        return {**json.loads(done.stdout.strip().splitlines()[-1]), "picture": picture.name, "from": "sim/eyes on a Blender picture"}
+        if done.returncode:
+            raise SystemExit(f"Her real eyes broke at look {self.count}. {self.script} said:\n{done.stdout}{done.stderr}")
+        return {**json.loads(done.stdout.strip().splitlines()[-1]), "picture": picture.name, "from": REAL}
+
+
+class GentleEnv(split.SafeEnv):
+    """A rule, not her pilot: the closer she is to a person, the slower she may go. The rest of the sim lets her slide along someone at full speed."""
+
+    def __init__(self, crowd):
+        super().__init__(n_boxes=0, held_out=True, senses="v2")
+        self.crowd = crowd
+
+    def _cap(self, vel):
+        vel = super()._cap(vel)
+        near = E._gaps(self.boxes[len(self.boxes) - self.crowd:], self.pos).min(initial=np.inf) - E.RADIUS
+        limit, speed = np.interp(near, [SLOW_NEAR, FULL_SPEED_FROM], [SLOW, E.MAX_SPEED]), np.linalg.norm(vel)
+        return vel * (limit / speed) if speed > limit else vel
 
 
 class Day:
@@ -139,7 +201,7 @@ class Day:
         self.rng = np.random.default_rng(seed)
         self.nest = np.array(home["nest"], float)
         self.crowd = people.Crowd(home["people"], E.DT, make_way=True)
-        self.env = env = split.SafeEnv(n_boxes=0, held_out=True, senses="v2")
+        self.env = env = GentleEnv(len(home["people"]))
         env.reset(seed=seed)
         env.room, env.boxes = np.array(home["size"], float), homes.boxes(home)
         env.pos, env.goal, env.vel, env.max_steps = self.nest.copy(), np.array([-9.0, -9.0]), np.zeros(2), steps + 1
@@ -150,16 +212,16 @@ class Day:
         self.looks = collections.deque([np.zeros(E.LOOK["v2"])] * stack, maxlen=stack)
         self.path, self.levels, self.walks, self.events, self.hits, self.power = [], [], [[] for _ in home["people"]], [], [], []
         self.since, self.rest, self.legs = [visit_q.BUCKETS.index("ready")] * len(moods), [0] * len(moods), 0
-        self.visiting, self.leaving, self.pressed = None, None, [0] * len(moods)
-        self.room = room_at(house, env.pos)
+        self.visiting, self.leaving, self.pressed = None, None, [[-LULL, -LULL - 1]] * len(moods)
         self.save(E.IDLE)
+        self.room = room_at(house, self.path[-1])
 
     @property
     def now(self):
         return len(self.path) - 1
 
-    def say(self, what, why, **data):
-        self.events.append({"step": self.now, "what": what, "why": why, "data": data})
+    def say(self, what, why=None, **data):
+        self.events.append({"step": self.now, "what": what, "why": why or WHY[what].format(**data), "data": data})
 
     @property
     def touching(self):
@@ -169,9 +231,9 @@ class Day:
         self.power.append(FLAPS[action])
         self.path.append([round(float(v), 4) for v in (*self.env.pos, self.env.heading, np.linalg.norm(self.env.vel))])
         self.levels.append(round(self.battery, 6))
-        for i, (x, y, turn) in enumerate(self.crowd.where()):
-            moving = np.linalg.norm(self.crowd.vel[i]) > 0
-            self.walks[i].append([round(float(x), 4), round(float(y), 4), round(float(turn), 4), "walk" if moving else self.home["people"][i]["pose"]])
+        for walk, spot, person in zip(self.walks, self.crowd.where(), self.home["people"]):
+            row = [round(float(v), 4) for v in spot]
+            walk.append([*row, "walk" if walk and walk[-1][:2] != row[:2] else person["pose"]])
 
     def view(self, goal):
         env = self.env
@@ -198,23 +260,28 @@ class Day:
         env.step(int(action))
         self.battery = max(self.battery - power.battery_ma(int(action)) * E.DT / 3600 / power.USABLE_MAH, 0.0)
         self.save(int(action))
-        self.hits += [{"step": self.now, "person": k, "speed": round(env.hit_speed, 4), "hard": bool(env.bump) and env.hit_speed > E.GENTLE_SPEED} for k in self.touching - before]
-        self.pressed = [k + 1 if clear(env.pos, spot) <= SKIN else 0 for k, spot in zip(self.pressed, self.crowd.poses)]
-        self.leaving = next((i for i, k in enumerate(self.pressed) if k >= BRUSH and i != self.visiting), self.leaving)
+        for k in sorted(self.touching - before):
+            speed = meeting(self.path, self.walks[k], self.now)
+            self.hits.append((k, self.now, bool(env.bump) and speed > E.GENTLE_SPEED))
+        self.pressed = [[start if self.now - end <= LULL else self.now, self.now] if clear(env.pos, spot) <= SKIN else [start, end] for (start, end), spot in zip(self.pressed, self.crowd.poses)]
+        self.leaving = next((i for i, (start, end) in enumerate(self.pressed) if end == self.now and end - start >= BRUSH - 1 and i != self.visiting), self.leaving)
         if self.leaving is not None and clear(env.pos, self.crowd.poses[self.leaving]) > APART:
             self.leaving = None
-        room = room_at(self.house, env.pos)
+        room = room_at(self.house, self.path[-1])
         if room and room != self.room:
-            self.say("room", f"she flew from the {self.room[1]} into the {room[1]}", room=room[0], name=room[1])
+            self.say("room", entered(self.room, room), room=room[0], name=room[1])
             self.room = room
         if self.now == self.fish:
-            self.say("fish", "a friend sent a fish. The app is not part of this sim, the step came from the command line")
-            self.say("chirp", "a fish came", **chirp())
+            self.say("fish")
+            self.say("chirp", **chirp())
 
     def back_off(self, who):
-        """Not her trained pilot: point her nose or her tail away from this person, then flap."""
-        away = self.env.pos - self.skin(who)
-        nose = math.remainder(math.atan2(away[1], away[0]) - self.env.heading, math.tau)
+        """Not her trained pilot: point her nose or her tail to where she can get farthest from this person, then flap. Straight away can be a wall."""
+        env, rays = self.env, split.LIDAR_RAYS
+        ways = np.arange(rays) * math.tau / rays
+        room = split.lidar(env.pos, 0.0, env.room, env.boxes, rays, split.LIDAR_RANGE) * split.LIDAR_RANGE - E.RADIUS
+        ends = env.pos + np.stack([np.cos(ways), np.sin(ways)], 1) * np.clip(room, 0, 2 * APART)[:, None]
+        nose = math.remainder(ways[np.argmax([clear(end, self.crowd.poses[who]) for end in ends])] - env.heading, math.tau)
         tail = math.remainder(nose + math.pi, math.tau)
         turn, flap = (nose, E.FORWARD) if abs(nose) < abs(tail) else (tail, E.BACK)
         return flap if abs(turn) < NOSE else E.LEFT if turn > 0 else E.RIGHT
@@ -244,7 +311,8 @@ class Day:
         return float(np.linalg.norm(self.spot(who) - self.env.pos))
 
     def sees(self, who, reach):
-        return E._sees(self.env.pos, self.spot(who), self.env.boxes[:self.still], reach)
+        """A wall, a tall piece of furniture or another person in between hides them."""
+        return E._sees(self.env.pos, self.spot(who), np.delete(self.env.boxes, self.still + who, 0), reach)
 
     def off(self, who):
         """How far she must turn to look at this person, and how far they would have to turn to face her, in radians."""
@@ -305,18 +373,18 @@ class Day:
             return
         self.rest[who] = self.now + REST
         saw = self.eyes(self, who)
-        truth, said = face(self.moods[who]), saw["feeling"]
-        self.say("look", f"person {who} is {self.gap(who):.2f} m away and faces her", person=who, picture=saw.get("picture"), true_mood=self.moods[who], read=said,
-                 distance_m=round(self.gap(who), 3), right=said == truth, eyes=saw)
-        (label, reason), bucket = READS.get(said, UNSURE), visit_q.BUCKETS[self.since[who]]
+        self.say("look", person=who, picture=saw.get("picture"), true_mood=self.moods[who], read=saw["feeling"], distance_m=round(self.gap(who), 3),
+                 right=saw["feeling"] == face(self.moods[who]), eyes=saw)
+        (label, why), bucket = thought(self.events[-1]["data"]), visit_q.BUCKETS[self.since[who]]
         choice = visit_q.choice(self.table, label, bucket, self.rng)
-        self.say("decide", f"her eyes said {said}, and {reason}" + ("" if said == truth else f". That is wrong, the face is {truth}, and she acts on it anyway"),
-                 person=who, label=label, bucket=bucket, choice=choice)
-        self.since[who] = 0 if choice == "come_over" else min(self.since[who] + 1, len(visit_q.BUCKETS) - 1)
+        self.say("decide", why, person=who, label=label, bucket=bucket, choice=choice)
+        self.since[who] = min(self.since[who] + 1, visit_env.GAP)
         if choice == "come_over":
             self.visiting = who
             if self.fly_to(lambda: self.skin(who), lambda: who in self.touching):
-                self.say("nudge", f"she came over because her brain chose it for {label}", person=who, speed=round(self.env.hit_speed, 4), soft=self.env.hit_speed <= E.GENTLE_SPEED)
+                speed = meeting(self.path, self.walks[who], self.now)
+                self.say("nudge", person=who, label=label, speed=speed, soft=speed <= E.GENTLE_SPEED)
+                self.since[who] = 0
                 self.hold(10)
                 self.leaving = who
             self.visiting = None
@@ -334,30 +402,29 @@ class Day:
             if self.over():
                 return
             self.elsewhere(lambda: False, ASIDE, tired=False)
-        self.say("dock", f"her battery was under {LOW:.0%}", battery=round(self.battery, 4), left_m=round(float(np.linalg.norm(self.nest - self.env.pos)), 3))
-        need = (1 - self.battery) * power.USABLE_MAH / CHARGE_MA * 60
-        self.say("charging", "she is on her dock. The long wait is cut out of this file, so the battery jumps to full", minutes=round(need, 1), charge_ma=CHARGE_MA, status="GUESS")
+        self.say("dock", battery=round(self.battery, 4), left_m=round(float(np.linalg.norm(self.nest - self.env.pos)), 3))
+        self.say("charging", WAIT, minutes=charge_minutes(self.levels[-1]), charge_ma=CHARGE_MA, status="GUESS")
         self.hold(SHOWN)
         self.hold(1)
         self.battery = self.levels[-1] = 1.0
-        self.say("charging", "full", battery=1.0)
+        self.say("charging", FULL, battery=1.0)
         self.hold(SHOWN)
 
     def touches(self):
         rows = []
         for who, walk in enumerate(self.walks):
-            runs, hits = presses(self.path, walk), [h for h in self.hits if h["person"] == who]
-            hits += [{"step": a, "person": who, "speed": meeting(self.path, walk, a), "hard": False} for a, b in runs if not any(a <= h["step"] <= b for h in hits)]
-            for h in hits:
-                start, end = next((r for r in runs if r[0] <= h["step"] <= r[1]), (h["step"], h["step"]))
-                rows.append({**h, "from": start, "until": end, "seconds": round((end + 1 - start) * E.DT, 1)})
+            hits = [(step, hard) for person, step, hard in self.hits if person == who]
+            for run in presses(self.path, walk):
+                began = [hit for hit in hits if run[0] <= hit[0] <= run[1]] or [(run[0], False)]
+                rows += [{"person": who, "hard": hard, **touch(self.path, walk, run, step)} for step, hard in began]
         return sorted(rows, key=lambda t: t["step"])
 
     def file(self):
         """What the film (sim/blender/film.py) reads as a trip, and the day on top of it."""
         crowd = [{k: p[k] for k in ("pose", "at", "turn", "lift")} for p in self.home["people"]]
         real = {"real": {**self.house["real"], "people": crowd}} if "real" in self.house else {}
-        return {**self.house, **real, "house": self.house, "brain": self.brain, "senses": SENSES, "rules": RULES, "left_out": LEFT_OUT, "dt": E.DT, "radius": E.RADIUS,
+        return {**self.house, **real, "house": self.house, "brain": self.brain, "senses": SENSES, "rules": f"{RULES} {made_up(self.moods, self.levels[0], self.now)}",
+                "visit_table": {**{name: list(words) for name, words in visit_q.AXES.items()}, "q": self.table.tolist()}, "left_out": LEFT_OUT, "dt": E.DT, "radius": E.RADIUS, "fish_step": self.fish,
                 "heading": "radians, counterclockwise. Hers: 0 looks along +x. People: turn as in people.py, 0 looks along -y", "guesses": GUESSES,
                 "landed": any(e["what"] == "dock" for e in self.events), "boxes": self.house["boxes"] + [p["rect"] for p in self.home["people"]],
                 "path": self.path, "power": self.power, "power_from": POWER_FROM, "battery": self.levels, "events": self.events, "nest": self.home["nest"], "touches": self.touches(),
@@ -370,57 +437,180 @@ class Day:
 
 
 def lies(day):
-    """Everything in the file that can't be true, worked out from the saved file alone."""
-    path, level, crowd, events = day["path"], day["battery"], [p["path"] for p in day["people"]], day["events"]
-    walls, drain, found = np.array(day["house"]["boxes"], float).reshape(-1, 4), power.battery_ma(E.FORWARD) * E.DT / 3600 / power.USABLE_MAH, []
+    """Everything in the file that can't be true, worked out from the saved file alone. It flies the day again on paper: where everyone was, the battery, the touches and every event.
+    It can't catch a made-up day whose numbers all agree. It also can't catch moods or a visit table that were swapped everywhere in the file, a face word that was changed together with her choice,
+    a look that was left out together with its choice, a second row for the same touch that was left out, a picture that isn't from that moment, a flap back saved as a flap forward, or a fast brush that should count as a hard hit."""
+    crowd, found = [p["path"] for p in day["people"]], []
 
     def check(true, k, what):
         if not true:
             found.append(f"step {k}: {what}")
 
-    def docked(k):
-        return math.dist(path[k][:2], day["nest"]) < E.GOAL_RADIUS + 0.05
+    sizes = {len(rows) for rows in (day["path"], day["battery"], day["power"], day["walks"], *crowd)}
+    if len(sizes) > 1:
+        return [f"step {min(sizes)}: the rows end here in one list, and another has {max(sizes)}"]
+    check(day["walks"] == [[row[:3] for row in now] for now in zip(*crowd)], 0, "the walks the film reads aren't where the people went")
+    check(all(day[k] == v for k, v in day["house"].items() if k not in ("real", "path", "landed", "boxes")), 0, "the house the film reads isn't the house she flew in")
+    check(day["rules"] == f"{RULES} {made_up([p['mood'] for p in day['people']], day['battery'][0], len(day['path']) - 1)}", 0, "the rules don't say what we made up for this day")
+    fish = [e["step"] for e in day["events"] if e["what"] == "fish"]
+    check(fish == [day["fish_step"]] * (0 < (day["fish_step"] or 0) < len(day["path"])), day["fish_step"], f"we asked for a fish here, and the file has one at {fish}")
+    check_moves(day, crowd, check)
+    check_touches(day, crowd, check)
+    check_events(day, crowd, check)
+    return found
+
+
+def docked(day, k):
+    return math.dist(day["path"][k][:2], day["nest"]) < E.GOAL_RADIUS + 0.05
+
+
+def overlap(a, b):
+    """Which of these boxes are more than a hair inside each other."""
+    return (np.minimum(a[..., 2:], b[..., 2:]) - np.maximum(a[..., :2], b[..., :2]) > TINY).all(-1)
+
+
+def check_moves(day, crowd, check):
+    house, path, level = day["house"], np.array(day["path"], float), np.array(day["battery"], float)
+    room, steps = np.array(house["room"], float), np.arange(len(path))
+
+    def flag(bad, words):
+        for k in np.flatnonzero(bad)[:1]:
+            check(False, k, words(k))
 
     for who, rows, top in [("she", path, E.MAX_SPEED), *((f"person {i}", walk, people.SPEED[1]) for i, walk in enumerate(crowd))]:
-        leaps = [math.dist(a[:2], b[:2]) for a, b in zip(rows, rows[1:])]
-        check(max(leaps) <= top * E.DT + 1e-3, leaps.index(max(leaps)) + 1, f"{who} jumps {max(leaps):.2f} m")
-    for k, (was, now) in enumerate(zip(level, level[1:]), 1):
-        check(0 <= now <= 1 and was - now <= drain + 2e-6 and (now <= was or docked(k)), k, f"her battery goes {was:.1%} to {now:.1%} and she is {math.dist(path[k][:2], day['nest']):.2f} m from her nest")
+        leaps = np.array([0.0, *(math.dist(a[:2], b[:2]) for a, b in zip(rows, rows[1:]))])
+        flag(leaps > top * E.DT + TINY, lambda k, who=who, leaps=leaps: f"{who} jumps {leaps[k]:.2f} m")
+    walls, at = np.array(house["boxes"], float).reshape(-1, 4), path[:, :2]
+    away = np.maximum(np.maximum(walls[:, :2] - at[:, None], at[:, None] - walls[:, 2:]), 0)
+    wall = np.minimum(np.hypot(away[..., 0], away[..., 1]).min(1, initial=np.inf), np.minimum(at, room - at).min(1)) - E.RADIUS
+    flag(wall < -TINY, lambda k: "she is inside a wall")
+    skin = np.array([[clear(spot, person) for spot, person in zip(path, walk)] for walk in crowd]).min(0)
+    flag(skin < -TINY, lambda k: "she is inside a person")
+
+    moves = [{flap: move for move, flap in FLAPS.items()}.get(tuple(flap)) for flap in day["power"]]
+    turn = np.diff(path[:, 2], prepend=path[0, 2]) - [{E.LEFT: E.TURN_RATE, E.RIGHT: -E.TURN_RATE}.get(move, 0) * E.DT for move in moves]
+    flag((np.abs(turn) > TINY) | [move is None for move in moves], lambda k: f"her fins did {day['power'][k]} and her nose didn't follow")
+    speed = np.hypot(*np.diff(at, axis=0, prepend=at[:1]).T) / E.DT
+    flag((path[:, 3] > speed + 0.003) | ((path[:, 3] < speed - 0.003) & (np.minimum(wall, skin) > SKIN)), lambda k: f"the file says she moves {path[k, 3]} m/s, not {speed[k]:.2f}")
+
+    left = np.maximum(level[:-1] - [power.battery_ma(move or E.IDLE) * E.DT / 3600 / power.USABLE_MAH for move in moves[1:]], 0)
+    full = np.isin(steps, [e["step"] for e in day["events"] if e["what"] == "charging" and e["why"] == FULL])
+    wrong = np.where(full, (level != 1) | [not docked(day, k) for k in steps], np.abs(level - [level[0], *left]) > 3e-6)
+    flag(wrong | (level < 0) | (level > 1), lambda k: f"her battery goes {level[max(k - 1, 0)]:.1%} to {level[k]:.1%} and she is {math.dist(at[k], day['nest']):.2f} m from her nest")
+
+    real = house.get("real", house)
+    solids = np.array([w[:4] for w in real["walls"]] + [f["rect"] for f in real["furniture"]], float).reshape(-1, 4)
     boxes = [np.array([people._box("stand", row[:2], row[2]) for row in walk]) for walk in crowd]
-    for i, a in enumerate(boxes):
+    for i, (a, walk, person) in enumerate(zip(boxes, crowd, day["people"])):
+        out = (a[:, :2] < -TINY).any(1) | (a[:, 2:] > room + TINY).any(1)
+        flag(out | overlap(a[:, None], solids).any(1), lambda k, i=i: f"person {i} is inside a wall or furniture")
+        poses = [person["pose"], *("walk" if was[:2] != now[:2] else person["pose"] for was, now in zip(walk, walk[1:]))]
+        flag([row[3] != pose for row, pose in zip(walk, poses)], lambda k, i=i, walk=walk: f"person {i} is marked {walk[k][3]}")
         for j, b in enumerate(boxes[:i]):
-            inside = np.flatnonzero((np.minimum(a[:, 2:], b[:, 2:]) - np.maximum(a[:, :2], b[:, :2]) > 1e-3).all(axis=1))
-            check(not len(inside), inside[:1], f"person {j} and person {i} are inside each other for {len(inside)} steps")
-        told = {(t["from"], t["until"]): t["seconds"] for t in day["touches"] if t["person"] == i}
-        real = {(start, end): round((end + 1 - start) * E.DT, 1) for start, end in presses(path, crowd[i])}
-        check(told == real, min(real, default=(0,))[0], f"her touches on person {i} are {real}, the file says {told}")
+            both = overlap(a, b)
+            flag(both, lambda k, i=i, j=j, both=both: f"person {j} and person {i} are inside each other for {both.sum()} steps")
+
+
+def check_touches(day, crowd, check):
+    for i, walk in enumerate(crowd):
+        runs, told = presses(day["path"], walk), [t for t in day["touches"] if t["person"] == i]
+        for run in runs:
+            check(any(run[0] <= t["step"] <= run[1] for t in told), run[0], f"her touches leave out one on person {i}")
+        for t in told:
+            real = next((touch(day["path"], walk, run, t["step"]) for run in runs if run[0] <= t["step"] <= run[1]), None)
+            check(real and {**t, **real} == t and (not t["hard"] or t["speed"] > E.GENTLE_SPEED), t["step"], f"her touches say {t}, the path says {real}")
+
+
+def arrival(day, walk, start):
+    """The step she got to this person after her brain picked come over, or None if her time or her battery ran out first."""
+    for k in range(start, min(start + LEG + 1, len(walk))):
+        if clear(day["path"][k], walk[k]) <= HAIR:
+            return k
+        if day["battery"][k] < LOW:
+            return None
+    return None
+
+
+def check_look(day, crowd, k, data, eyes_from, check):
+    at, who, eyes = day["path"][k], data["person"], data["eyes"]
+    (x, y, turn, _), mood = crowd[who][k], day["people"][who]["mood"]
+    far, bearing = math.dist(at[:2], (x, y)), math.atan2(y - at[1], x - at[0])
+    check(far <= LOOK + TINY and abs(far - data["distance_m"]) <= TINY, k, f"look: the person is {far:.2f} m away")
+    check(abs(math.remainder(bearing - at[2], math.tau)) <= AIM + TINY, k, "look: she points away from them")
+    check(abs(math.remainder(bearing + math.pi - turn + math.pi / 2, math.tau)) <= FACES + TINY, k, "look: they face away from her")
+    others = {f"person {i}": people._box("stand", walk[k][:2], walk[k][2]) for i, walk in enumerate(crowd) if i != who}
+    for name, boxes in {"a wall": day["house"]["boxes"], **{name: [box] for name, box in others.items()}}.items():
+        slim = np.array(boxes, float).reshape(-1, 4) + [TINY, TINY, -TINY, -TINY]
+        check(not E._blocked(np.array(at[:2]), np.array([x, y]), slim), k, f"look: {name} is in the way")
+    check(data["true_mood"] == mood, k, f"look: the mood of person {who} is {mood}")
+    check(data["right"] == (data["read"] == face(mood)) and data["read"] == eyes["feeling"], k, "look: right is marked wrong")
+    check(eyes["from"] == eyes_from, k, "look: her eyes changed in the middle of the day")
+    if eyes["from"].startswith("NOT REAL"):
+        check(data["picture"] is None, k, "look: pretend eyes have no picture")
+    else:
+        camera = at[0] + E.RADIUS * math.cos(at[2]), at[1] + E.RADIUS * math.sin(at[2])
+        proof = eyes["from"] == REAL and data["picture"] and eyes["score"] is not None and eyes.get("person") == who and eyes.get("whose") in (who, None) and abs(eyes.get("distance_m", -1) - math.dist(camera, (x, y))) <= TINY
+        check(proof, k, "look: real eyes leave a picture, how sure they were, and whose face it was. This look doesn't, or it was someone else's face")
+
+
+def check_events(day, crowd, check):
+    path, level, events = day["path"], day["battery"], day["events"]
+    since, table, last = [visit_env.GAP] * len(crowd), day["visit_table"], {}
+    eyes_from = next((e["data"]["eyes"]["from"] for e in events if e["what"] == "look"), None)
     for n, e in enumerate(events):
-        what, k, data = e["what"], e["step"], e["data"]
-        at = path[k]
-        check(n == 0 or events[n - 1]["step"] <= k, k, f"{what} comes after a later event")
-        if what in ("look", "nudge"):
-            person = crowd[data["person"]][k]
-            x, y, turn, _ = person
-            far, bearing = math.dist(at[:2], (x, y)), math.atan2(y - at[1], x - at[0])
+        what, k, data, why = e["what"], e["step"], e["data"], e["why"]
+        before, after = (events[j] if 0 <= j < len(events) else {"step": 0, "what": None, "data": {}} for j in (n - 1, n + 1))
+        who = data.get("person")
+        check(before["step"] <= k, k, f"{what} comes after a later event")
+        check(what in (*WHY, "decide", "room", "charging"), k, f"{what}: she can't do that")
+        if what in WHY:
+            check(why == WHY[what].format(**data), k, f"{what}: the sentence says {why}")
         if what == "look":
-            check(far <= LOOK and abs(far - data["distance_m"]) <= 0.01, k, f"look: the person is {far:.2f} m away")
-            check(abs(math.remainder(bearing - at[2], math.tau)) <= AIM + 1e-3, k, "look: she points away from them")
-            check(abs(math.remainder(bearing + math.pi - turn + math.pi / 2, math.tau)) <= FACES + 1e-3, k, "look: they face away from her")
-            check(not E._blocked(np.array(at[:2]), np.array([x, y]), walls), k, "look: a wall is in the way")
-            check(data["right"] == (data["read"] == face(day["people"][data["person"]]["mood"])), k, "look: right is marked wrong")
+            check_look(day, crowd, k, data, eyes_from, check)
+            check((after["what"], after["step"], after["data"].get("person")) == ("decide", k, who), k, "look: no choice comes after it")
+        if what == "decide":
+            check((before["what"], before["step"], before["data"].get("person")) == ("look", k, who), k, "decide: no look at them comes before it")
+            if before["what"] == "look":
+                (label, reason), bucket = thought(before["data"]), visit_q.BUCKETS[since[who]]
+                worth = table["q"][table["labels"].index(label)][table["buckets"].index(bucket)]
+                picks = [choice for choice, q in zip(table["choices"], worth) if q == max(worth)]
+                check((data["label"], data["bucket"]) == (label, bucket) and data["choice"] in picks, k, f"decide: her table says {picks} for {label} and {bucket}, the file says {data}")
+                check(why == reason, k, f"decide: the sentence says {why}")
+            since[who] = min(since[who] + 1, visit_env.GAP)
+            there = arrival(day, crowd[who], k) if data["choice"] == "come_over" else None
+            check(there is None or any(o["what"] == "nudge" and o["data"]["person"] == who and k <= o["step"] <= there + 2 for o in events), there, f"she came over to person {who} and there is no nudge")
         if what == "nudge":
-            chose = [d["data"]["choice"] for d in events[:n] if d["what"] == "decide" and d["data"]["person"] == data["person"]]
-            check(clear(at, person) <= SKIN, k, "nudge: she is not touching them")
-            check(abs(meeting(path, crowd[data["person"]], k) - data["speed"]) <= 0.02, k, f"nudge: she came at {meeting(path, crowd[data['person']], k)} m/s, not {data['speed']}")
+            speed = meeting(path, crowd[who], k)
+            check(clear(path[k], crowd[who][k]) <= SKIN, k, "nudge: she is not touching them")
+            check(speed == data["speed"], k, f"nudge: she came at {speed} m/s, not {data['speed']}")
             check(data["soft"] == (data["speed"] <= E.GENTLE_SPEED), k, "nudge: soft is marked wrong")
-            check(chose[-1:] == ["come_over"], k, "nudge: her brain had not picked come over")
+            check(last.get(who, {}).get("choice") == "come_over" and last[who]["label"] == data["label"], k, "nudge: her brain had not picked come over")
+            since[who] = 0
         if what in ("dock", "charging"):
-            check(docked(k) and abs(data.get("battery", level[k]) - level[k]) <= 1e-3, k, f"{what}: she is {math.dist(at[:2], day['nest']):.2f} m from her nest at {level[k]:.0%}")
+            check(docked(day, k) and abs(data.get("battery", level[k]) - level[k]) <= TINY, k, f"{what}: she is {math.dist(path[k][:2], day['nest']):.2f} m from her nest at {level[k]:.0%}")
+        if what == "dock":
+            check(level[k] < LOW and abs(math.dist(path[k][:2], day["nest"]) - data["left_m"]) <= TINY, k, "dock: her battery wasn't low, or she was not that close")
+        if what == "charging" and "minutes" in data:
+            check(data["minutes"] == charge_minutes(level[k]) and why == WAIT, k, f"charging: it takes {charge_minutes(level[k])} minutes")
+            check(before["what"] == "dock" and before["step"] == k, k, "charging: the dock event is missing")
+        if what == "charging" and "minutes" not in data:
+            check(why == FULL and level[k] == 1, k, "charging: she is not full")
         if what == "fish":
-            check(any(o["what"] == "chirp" and o["step"] == k for o in events), k, "fish: no chirp")
-        if what == "room":
-            check(room_at(day["house"], at) == (data["room"], data["name"]), k, f"room: she is not in the {data['name']}")
-    return found
+            check(after["what"] == "chirp" and after["step"] == k, k, "fish: no chirp")
+        if what == "chirp":
+            check(before["what"] == "fish" and before["step"] == k, k, "chirp: no fish")
+            check(data == chirp(), k, "chirp: these aren't her firmware's notes")
+        if who is not None:
+            last[who] = data
+    check(day["landed"] == any(e["what"] == "dock" for e in events), len(path) - 1, "landed doesn't match the dock event")
+    rooms, was = [], room_at(day["house"], path[0])
+    for k, spot in enumerate(path):
+        now = room_at(day["house"], spot)
+        if now and now != was:
+            rooms.append((k, entered(was, now), {"room": now[0], "name": now[1]}))
+            was = now
+    told = [(e["step"], e["why"], e["data"]) for e in events if e["what"] == "room"]
+    check(told == rooms, next((a[0] for a, b in zip([*rooms, (0,)], [*told, None]) if a != b), 0), f"rooms: she flew into {len(rooms)}, the file says {len(told)}, and they have to match one by one")
 
 
 def stay_longer(home):
@@ -446,7 +636,7 @@ def score(day):
     what = [e["what"] for e in day["events"]]
     looks, nudges = ([e["data"] for e in day["events"] if e["what"] == k] for k in ("look", "nudge"))
     return {"looked": bool(looks), "read a face right": any(d["right"] for d in looks), "nudged softly": any(n["soft"] for n in nudges), "hit a person hard": any(h["hard"] for h in day["touches"]),
-            "brushed a person faster than the gentle speed": any(h["speed"] > E.GENTLE_SPEED and not h["hard"] for h in day["touches"]),
+            "brushed a person faster than the gentle speed": any(h["fastest"] > E.GENTLE_SPEED and not h["hard"] for h in day["touches"]),
             f"a touch over {LONG} s": any(h["seconds"] > LONG for h in day["touches"]), "crossed rooms": "room" in what, "reached the dock": "dock" in what, "chirped": "chirp" in what,
             "read a face wrong": any(not d["right"] for d in looks), "an event that doesn't match the path": bool(lies(day))}
 
@@ -494,16 +684,21 @@ def main():
         if not home.get("people"):
             print(f"day {seed}: no room to walk, skipped", flush=True)
             continue
+        out = args.out and pathlib.Path(args.out)
+        if out and args.days > 1:
+            out = out.with_stem(f"{out.stem}_{seed}")
         moods = ["happy", "sad"] if plan else np.random.default_rng(seed).choice(["happy", "sad", "plain"], len(home["people"])).tolist()
-        day = Day(pilot, home, RealEyes(args.out, args.her_eyes) if args.real_eyes else PretendEyes(seed), table, moods, args.battery, args.fish, seed, args.steps, house=trip,
+        day = Day(pilot, home, RealEyes(out, args.her_eyes) if args.real_eyes else PretendEyes(seed), table, moods, args.battery, args.fish, seed, args.steps, house=trip,
                   brain=f"{pathlib.Path(args.model).name} with {SETTINGS}, visits by {pathlib.Path(args.table).name}").run()
         rows.append(score(day))
         ranks[seed] = film_rank(day)
         touches += [t["seconds"] for t in day["touches"]]
         print(f"day {seed}: {len(day['path']) - 1} steps, battery {day['battery'][-1]:.0%}, " + ", ".join(k for k, v in rows[-1].items() if v), *lies(day), flush=True)
-        if args.out:
+        if out:
             day["picked"] = args.picked
-            pathlib.Path(args.out).write_text(json.dumps(day))
+            out.write_text(json.dumps(day))
+    if not rows:
+        raise SystemExit("No day was flown. None of these homes has room for two people to walk in.")
     for k in rows[0]:
         print(f"{k}: {sum(r[k] for r in rows)} of {len(rows)}", flush=True)
     print(f"{len(touches)} touches, the longest {max(touches, default=0)} s")

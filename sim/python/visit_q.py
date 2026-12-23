@@ -1,9 +1,9 @@
-"""Belfy's visit brain: tabular Q-learning over (what she sees, how long since her last visit) -> choice.
+"""Belfy's visit brain: tabular Q-learning over (what she sees, how many looks since her last visit) -> choice.
 
 numpy only, so a Raspberry Pi can load the saved JSON and keep learning from real reactions with pick and learn.
 The update is Q[s,a] += rate * (r + discount * max Q[s'] - Q[s,a]), with no future added when the step truly ends.
 A time limit is not an end: gymnasium reports it as truncated, and the future still counts there.
-Each bucket is an exact step count up to "ready", so the next bucket depends only on this one and her choice.
+A step is one look at the person. Each bucket is an exact count of looks up to "ready", never a time, so the next bucket depends only on this one and her choice.
 """
 import json
 import os
@@ -14,7 +14,7 @@ import numpy as np
 MOODS = ("sad_alone", "called_her", "happy", "busy", "own_time")
 LABELS = (*MOODS, "not_sure")
 CHOICES = ("wait_and_watch", "give_space", "stay_near", "come_over")
-BUCKETS = ("just_now", "1_step_ago", "2_steps_ago", "ready")
+BUCKETS = ("visited_last_look", "visited_2_looks_ago", "visited_3_looks_ago", "ready")
 AXES = {"labels": LABELS, "buckets": BUCKETS, "choices": CHOICES}
 SHAPE = tuple(len(names) for names in AXES.values())
 NEVER_CURIOUS = {"busy": "come_over", "own_time": "come_over"}

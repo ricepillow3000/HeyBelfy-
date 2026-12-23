@@ -1,3 +1,4 @@
+import copy
 import json
 import math
 
@@ -43,11 +44,12 @@ def home():
 def house_of(home):
     plain = homes.make_home(10_000, 0)
     trip = export_replay.replay({"seed": 10_000, "level": 0, "size": plain["size"], "landed": False, "steps": [[*home["nest"], 0.0, False]]})
-    return {**trip, "nest": home["nest"]}
+    w, h = plain["size"]
+    return {**trip, "nest": home["nest"], "rooms": [[0.0, 0.0, w / 2, h], [w / 2, 0.0, w, h]]}
 
 
 def a_day(home, table, word, pilot=None, **kw):
-    said = {"feeling": word, "doing": "facing", "score": 1.0}
+    said = {"feeling": word, "doing": "facing", "score": None, "from": "NOT REAL: a test answer"}
     return H.Day(pilot or HandPilot(), home, lambda day, who: said, table, ["sad"] * len(home["people"]), house=house_of(home), **kw)
 
 
@@ -124,6 +126,59 @@ def swapped(day):
     first(day, "nudge")["data"].update(person=1)
 
 
+def someone_in_the_way(day):
+    (x, y, *_), (px, py, *_) = spot(day, "look")
+    e = first(day, "look")
+    day["people"][1 - e["data"]["person"]]["path"][e["step"]][:2] = (x + px) / 2, (y + py) / 2
+
+
+def a_wall_on(day, at):
+    day["house"]["boxes"].append([at[0] - 0.02, at[1] - 0.02, at[0] + 0.02, at[1] + 0.02])
+    day["house"]["walls"].append(day["house"]["boxes"][-1])
+
+
+def out_of_the_room(day):
+    for k in range(401):
+        day["path"][k][0] *= 1 - min(k, 400 - k) / 200
+
+
+def walks_one_meter_off(day):
+    for row in day["walks"]:
+        row[0][0] += 1
+
+
+def the_same_nudge_twice(day):
+    again = copy.deepcopy(first(day, "nudge"))
+    day["events"].insert(day["events"].index(first(day, "nudge")) + 1, {**again, "step": again["step"] + 1})
+
+
+def sold_as_real(day):
+    for e in day["events"]:
+        if e["what"] == "look":
+            e["data"]["eyes"]["from"], e["data"]["picture"] = "sim/eyes on a Blender picture", "look1.png"
+
+
+def no_dock(day):
+    day["events"] = [e for e in day["events"] if e["what"] != "dock"]
+
+
+def no_rooms(day):
+    day["events"] = [e for e in day["events"] if e["what"] != "room"]
+
+
+def no_drain(day):
+    for k in range(100, first(day, "dock")["step"] + 1):
+        day["battery"][k] = day["battery"][99]
+
+
+def cut_short(day):
+    day["power"], day["walks"] = day["power"][:50], day["walks"][:50]
+
+
+def always(day, name, value):
+    day[name] = [value] * len(day[name])
+
+
 BREAKS = {
     "the nudge is 20 steps early": ("not touching", lambda d: first(d, "nudge").update(step=first(d, "nudge")["step"] - 20)),
     "the nudge is given to the other person": ("not touching", swapped),
@@ -145,7 +200,42 @@ BREAKS = {
     "two people stand inside each other": ("inside each other", on_top_of_each_other),
     "a touch is missing": ("her touches", lambda d: d["touches"].clear()),
     "a touch says it was shorter": ("her touches", lambda d: d["touches"][-1].update(seconds=0.1)),
-    "she is in another room": ("room: she is not", lambda d: d["events"].insert(0, {"step": 0, "what": "room", "why": "", "data": {"room": 3, "name": "room 3"}})),
+    "someone stands between them": ("person 1 is in the way", someone_in_the_way),
+    "she flies through a wall": ("she is inside a wall", lambda d: a_wall_on(d, d["path"][len(d["path"]) // 2])),
+    "she glides out of the room": ("she is inside a wall", out_of_the_room),
+    "she flies through a person": ("she is inside a person", lambda d: d["path"].__setitem__(30, [*d["people"][0]["path"][30][:2], 0.0, 0.0])),
+    "a person stands in a wall": ("person 0 is inside a wall", lambda d: a_wall_on(d, d["people"][0]["path"][50])),
+    "the film's walks are 1 m off": ("the walks", walks_one_meter_off),
+    "the rows are cut short": ("rows", cut_short),
+    "a choice her table didn't make": ("her table", lambda d: every(d, "decide", choice="wait_and_watch")),
+    "a mood name the face didn't give": ("her table", lambda d: every(d, "decide", label="busy")),
+    "a wrong count since her last visit": ("her table", lambda d: first(d, "decide")["data"].update(bucket="visited_last_look")),
+    "her choice is about someone else": ("decide", lambda d: first(d, "decide")["data"].update(person=1 - first(d, "decide")["data"]["person"])),
+    "a look with no choice": ("look", lambda d: d["events"].remove(first(d, "decide"))),
+    "the nudge is missing": ("no nudge", lambda d: d["events"].remove(first(d, "nudge"))),
+    "the same nudge twice": ("not picked come over", the_same_nudge_twice),
+    "pretend eyes sold as real": ("look: real eyes", sold_as_real),
+    "a pretend look with a picture": ("look: pretend eyes", lambda d: first(d, "look")["data"].update(picture="look1.png")),
+    "another true mood": ("look: the mood", lambda d: first(d, "look")["data"].update(true_mood="happy")),
+    "the look sentence says 3 m": ("the sentence", lambda d: first(d, "look").update(why="person 0 is 3.00 m away and faces her")),
+    "the choice sentence says it was right": ("the sentence", lambda d: first(d, "decide").update(why="her eyes said happy, and she was right")),
+    "the room events are gone": ("rooms", no_rooms),
+    "the dock event is gone": ("dock", no_dock),
+    "the file says she never landed": ("landed", lambda d: d.update(landed=False)),
+    "the charge takes 5 minutes": ("charging: it takes", lambda d: first(d, "charging")["data"].update(minutes=5.0)),
+    "the battery stops draining": ("her battery goes", no_drain),
+    "her nose jumps": ("her fins", lambda d: d["path"][30].__setitem__(2, d["path"][30][2] + 1)),
+    "every flap is forward": ("her fins", lambda d: always(d, "power", [0.6, 0.6])),
+    "her speed is made up": ("the file says she moves", lambda d: d["path"][30].__setitem__(3, 5.0)),
+    "a standing person marked as walking": ("person 0 is marked", lambda d: d["people"][0]["path"][30].__setitem__(3, "walk")),
+    "the fish and the chirp come early": ("we asked for a fish", lambda d: [first(d, what).update(step=40) for what in ("fish", "chirp")]),
+    "a chirp with no fish": ("no fish", lambda d: d["events"].remove(first(d, "fish"))),
+    "the chirp is one long buzz": ("chirp: these", lambda d: first(d, "chirp")["data"].update(hz=[100], ms=[9000])),
+    "a touch hides how fast it got": ("her touches", lambda d: d["touches"][0].update(fastest=0.0)),
+    "a touch says it was hard": ("her touches", lambda d: d["touches"][0].update(speed=0.9, hard=True)),
+    "something the sim can't do": ("she can't do that", lambda d: d["events"].append({"step": len(d["path"]) - 1, "what": "wave", "why": "", "data": {}})),
+    "the rules say she started full": ("the rules", lambda d: d.update(rules=d["rules"].replace("23%", "100%"))),
+    "she is in another room": ("rooms", lambda d: d["events"].insert(0, {"step": 0, "what": "room", "why": "", "data": {"room": 3, "name": "room 3"}})),
 }
 
 
@@ -159,6 +249,21 @@ def test_an_untouched_day_has_no_lies(whole_day):
     day = json.loads(whole_day)
     assert {"look", "decide", "nudge", "fish", "chirp", "dock", "charging"} <= set(whats(day))
     assert H.lies(day) == []
+
+
+def test_a_look_with_her_real_eyes_is_not_a_lie(whole_day):
+    day = json.loads(whole_day)
+    for look in (e for e in day["events"] if e["what"] == "look"):
+        (x, y, heading, _), who = day["path"][look["step"]], look["data"]["person"]
+        camera = x + E.RADIUS * math.cos(heading), y + E.RADIUS * math.sin(heading)
+        look["data"]["picture"] = "day_look1.png"
+        look["data"]["eyes"] = {"feeling": "sad", "doing": "facing", "raw": "sad", "score": 0.83, "whose": who, "person": who, "true_mood": "sad",
+                                "distance_m": round(math.dist(camera, day["people"][who]["path"][look["step"]][:2]), 3), "picture": "day_look1.png", "from": H.REAL}
+    assert H.lies(day) == []
+
+
+def test_lies_says_what_it_cannot_catch():
+    assert "can't catch" in H.lies.__doc__
 
 
 @pytest.mark.parametrize("name", BREAKS)
@@ -184,13 +289,147 @@ def test_she_backs_off_when_she_rests_against_someone(home, table):
     assert 0 < max(t["seconds"] for t in day.touches()) < 5
 
 
+@pytest.mark.parametrize("heading", [-1.5, -0.2, 1.5])
+def test_she_never_freezes_while_backing_off(table, heading):
+    home, trip = H.practice_home(10_016, "site85_10aa8e7b")
+    someone = {**person_at(4.1, 4.6), "turn": 0.0, "rect": people._box("stand", [4.1, 4.6], 0.0)}
+    day = H.Day(HandPilot(), {**home, "people": [someone]}, None, table, ["sad"], house=trip)
+    day.env.pos, day.env.heading = np.array([3.8729, 4.6 - 0.16 - E.RADIUS]), heading
+    day.hold(130)
+    assert max(H.clear(p, w) for p, w in zip(day.path[1:], day.walks[0][1:])) > H.APART
+
+
+def test_tiny_gaps_do_not_make_a_touch_start_over(home, table):
+    x, y = home["people"][0]["at"]
+    day = a_day(home, table, "sad")
+    day.env.pos, day.env.heading = np.array([x - 0.16 - E.RADIUS, y]), 0.0
+    for k in range(200):
+        day.tick(action=E.BACK if k % 10 > 7 else E.FORWARD)
+    assert max(t["seconds"] for t in day.touches()) < H.LONG
+
+
+def test_she_gets_out_from_between_a_wall_and_someone(home, table):
+    day = a_day({**home, "people": [person_at(0.87, 1.8)]}, table, "sad")
+    day.env.pos, day.env.heading = np.array([0.41, 1.8]), 0.0
+    day.hold(120)
+    assert max(H.clear(p, w) for p, w in zip(day.path[1:], day.walks[0][1:])) > H.APART
+    assert 0 < max(t["seconds"] for t in day.touches()) < 5
+
+
+def test_she_gets_home_past_someone_in_a_tight_spot(table):
+    home, trip = H.practice_home(10_005)
+    someone = {**person_at(3.7, 3.9), "turn": math.pi, "rect": people._box("stand", [3.7, 3.9], math.pi)}
+    day = H.Day(HandPilot(), {**home, "people": [someone]}, None, table, ["sad"], 0.19, house=trip, steps=2500)
+    day.env.pos = np.array([3.84, 5.36])
+    day.life()
+    assert "dock" in whats(day.file())
+
+
+def test_a_nudge_felt_a_hair_early_is_not_missing(whole_day):
+    day = json.loads(whole_day)
+    nudge = first(day, "nudge")
+    at, (x, y, *_) = nudge["step"], day["people"][nudge["data"]["person"]]["path"][nudge["step"]]
+    for row in day["path"][at:at + 4]:
+        far = math.dist(row[:2], (x, y))
+        row[:2] = [row[0] + (row[0] - x) * 0.001 / far, row[1] + (row[1] - y) * 0.001 / far]
+    assert not [lie for lie in H.lies(day) if "there is no nudge" in lie]
+
+
 def test_already_touching_counts_as_arrived(home, table):
     day = a_day(home, table, "sad")
     x, y = home["people"][0]["at"]
-    day.env.pos, day.env.heading, day.env.in_contact = np.array([x - 0.16 - E.RADIUS, y]), 0.0, {4 + day.still}
+    day.env.pos, day.env.heading = np.array([x - 0.16 - E.RADIUS, y]), 0.0
+    day.hold(4)
     day.meet(0)
     nudge = first(day.file(), "nudge")
     assert nudge["step"] == first(day.file(), "decide")["step"] and nudge["data"]["soft"]
+
+
+def test_a_touch_with_no_speed_at_all_is_not_a_lie(home, table):
+    day = a_day({**home, "people": [person_at(0.5 + 0.16 + E.RADIUS, 0.5)]}, table, "sad")
+    day.hold(5)
+    assert [t["speed"] for t in day.touches()] == [0.0]
+    assert H.lies(day.file()) == []
+
+
+def test_she_only_looks_at_someone_she_can_see(home, table):
+    x, y = home["people"][0]["at"]
+    hidden, clear = ([person_at(x, y), person_at(x + aside, y - 0.7)] for aside in (0.0, 1.5))
+    for crowd, sees in ((hidden, False), (clear, True)):
+        day = a_day({**home, "people": crowd}, table, "sad")
+        day.env.pos = np.array([x, y - 1.4])
+        assert day.sees(0, H.LOOK) is sees
+
+
+def slide(day, speeds):
+    x, y = day.home["people"][0]["at"]
+    ys = np.cumsum([y - 0.2, *(v * E.DT for v in speeds)])
+    day.path = [[x - 0.16 - E.RADIUS, float(v), math.pi / 2, 0.0] for v in ys]
+    day.walks, day.hits = [[[x, y, -math.pi / 2, "stand"]] * len(ys)], []
+    return day.touches()
+
+
+def test_a_slow_touch_that_turns_into_a_fast_slide_says_so(home, table):
+    (touch,) = slide(a_day(home, table, "sad"), [0.04, 0.04, 0.1, 0.3, 0.2])
+    assert touch["speed"] < 0.05 and touch["step"] == 0
+    assert touch["fastest"] == pytest.approx(0.3, abs=1e-3) and touch["fastest_step"] == 4
+
+
+def test_a_day_with_a_fast_slide_counts_as_a_brush(whole_day):
+    day = json.loads(whole_day)
+    brushed = "brushed a person faster than the gentle speed"
+    assert not H.score(day)[brushed]
+    day["touches"][0]["fastest"] = 0.3
+    assert H.score(day)[brushed]
+
+
+def test_she_never_slides_fast_along_someone(home, table):
+    day = a_day(home, table, "sad")
+    x, y = home["people"][0]["at"]
+    day.env.pos, day.env.heading = np.array([x - 0.16 - E.RADIUS, y - 0.5]), math.pi / 2
+    for _ in range(60):
+        day.tick(action=E.FORWARD)
+    assert 0 < max(H.meeting(day.path, day.walks[0], k + 1) for k in range(1, 60) if H.clear(day.path[k], day.walks[0][k]) <= H.SKIN) <= E.GENTLE_SPEED
+
+
+def test_the_file_says_what_we_made_up(home, table):
+    day = fly(home, table, "sad", battery=0.25)
+    minutes = (len(day["path"]) - 1) * E.DT / 60
+    for words in ("We gave each person their mood", "person 0 is sad", "rule written by hand", "Nobody checks if a sad person is alone", "started the day at 25% battery",
+                  f"{minutes:.1f} minutes long"):
+        assert words in day["rules"]
+
+
+def visits(home, table, there):
+    day = a_day(home, table, "sad")
+    x, y = home["people"][0]["at"]
+    day.env.pos, day.env.heading = np.array([x - 1.2, y]), 0.0
+    if not there:
+        day.fly_to = lambda where, there, *a, **kw: there()
+    for _ in range(2):
+        day.meet(0)
+    return [e["data"]["bucket"] for e in day.events if e["what"] == "decide"]
+
+
+def test_a_visit_is_counted_in_looks_and_never_called_just_now(home, table):
+    assert visits(home, table, there=True) == ["ready", "visited_last_look"]
+
+
+def test_a_visit_that_failed_does_not_count(home, table):
+    assert visits(home, table, there=False) == ["ready", "ready"]
+
+
+@pytest.mark.parametrize("seed", range(10_000, 10_005))
+def test_people_who_make_way_never_stand_inside_each_other_and_still_walk(seed):
+    crowd = people.Crowd(people.walkers(homes.make_home(seed, homes.WING), 4)["people"], E.DT, make_way=True)
+    walked = np.zeros(len(crowd.people))
+    for _ in range(2000):
+        for i in range(len(crowd.rects)):
+            assert (people._gaps(crowd.rects[i], np.delete(crowd.rects, i, 0)) >= 0).all()
+        was = np.array(crowd.where())
+        crowd.step(np.array([-50.0, -50.0]))
+        walked += np.hypot(*(np.array(crowd.where()) - was)[:, :2].T)
+    assert walked.min() > 3
 
 
 def test_two_people_at_home_never_stand_inside_each_other(table):
@@ -232,6 +471,32 @@ def test_real_eyes_says_which_file_is_missing(monkeypatch, capsys, tmp_path):
     assert f"{gone} is not here" in capsys.readouterr().err
 
 
+def test_when_her_real_eyes_break_their_own_error_is_shown(home, table, tmp_path):
+    script = tmp_path / "her_eyes.py"
+    script.write_text("raise SystemExit('Blender made no picture: the lamp is gone')")
+    with pytest.raises(SystemExit, match="the lamp is gone"):
+        H.RealEyes(tmp_path / "day.json", script)(a_day(home, table, "sad"), 0)
+    assert [p.name for p in tmp_path.iterdir()] == ["her_eyes.py"]
+
+
+def run_main(monkeypatch, table, tmp_path, *args):
+    H.visit_q.save(table, tmp_path / "table.json")
+    monkeypatch.setattr("stable_baselines3.PPO.load", lambda *a, **kw: HandPilot())
+    monkeypatch.setattr("sys.argv", ["home_day.py", "--model", "none.zip", "--table", str(tmp_path / "table.json"), *args])
+    H.main()
+
+
+def test_every_day_is_kept(monkeypatch, table, tmp_path):
+    run_main(monkeypatch, table, tmp_path, "--days", "3", "--steps", "20", "--out", str(tmp_path / "day.json"))
+    assert {json.loads(p.read_text())["seed"] for p in tmp_path.glob("day*.json")} == {10_000, 10_001, 10_002}
+
+
+def test_no_day_at_all_ends_in_plain_words(monkeypatch, table, tmp_path):
+    monkeypatch.setattr(H, "practice_home", lambda seed, plan: ({"people": []}, {}))
+    with pytest.raises(SystemExit, match="No day was flown"):
+        run_main(monkeypatch, table, tmp_path, "--days", "2")
+
+
 def test_every_list_has_one_row_per_step(home, table):
     day = fly(home, table, "sad", battery=0.21)
     assert len(day["path"]) == len(day["battery"]) == len(day["people"][0]["path"])
@@ -243,11 +508,13 @@ def test_the_pretend_reader_errs_at_the_measured_rates():
     assert abs(said.count("sad") / 4000 - 44 / 127) < 0.03
 
 
-def test_a_day_for_the_film_needs_all_six_moments_and_more_kinds_win(whole_day):
+def test_a_day_for_the_film_needs_all_six_moments_and_more_kinds_win(whole_day, monkeypatch):
     day = json.loads(whole_day)
-    assert H.film_rank(day) is None
-    day["events"].insert(0, {"step": 0, "what": "room", "why": "", "data": {"room": 0, "name": "room 0"}})
     rank = H.film_rank(day)
+    assert rank is not None
+    a_wall_on(day, day["path"][50])
+    assert H.film_rank(day) is None
+    monkeypatch.setattr(H, "lies", lambda day: [])
     day["events"].append({"step": len(day["path"]) - 1, "what": "wave", "why": "", "data": {}})
     assert H.film_rank(day) > rank
     every(day, "look", read="happy", right=False)

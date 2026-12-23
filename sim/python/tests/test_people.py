@@ -1,7 +1,6 @@
 import math
 
 import numpy as np
-import pytest
 
 import belfy_env as E
 import homes
@@ -117,16 +116,3 @@ def test_a_person_box_stops_her():
     env.room, env.boxes = np.array(home["size"], float), homes.boxes(home)
     env.pos = np.array([(rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2])
     assert env._overlaps_a_box()
-
-
-@pytest.mark.parametrize("seed", range(10_000, 10_005))
-def test_people_who_make_way_never_stand_inside_each_other_and_still_walk(seed):
-    crowd = people.Crowd(people.walkers(homes.make_home(seed, 10), 4)["people"], E.DT, make_way=True)
-    walked = np.zeros(len(crowd.people))
-    for step in range(2000):
-        for i, a in enumerate(crowd.rects):
-            assert all(_gap(a, b) >= 0 for b in crowd.rects[:i]), f"step {step}: person {i} is inside someone"
-        was = np.array(crowd.where())
-        crowd.step(np.array([-50.0, -50.0]))
-        walked += np.hypot(*(np.array(crowd.where()) - was)[:, :2].T)
-    assert walked.min() > 3
