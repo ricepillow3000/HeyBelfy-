@@ -1,7 +1,7 @@
 """Films one real saved flight. Everything in the picture comes from the trip file that Godot replays too (sim/python/export_replay.py).
 
 Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--body seal|parts] [--parts FILE.glb]
-It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first to get the wood, cloth and light pictures.
+It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away.
@@ -46,9 +46,13 @@ def args():
     ap.add_argument("--frames")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--look", choices=("plain", "home"), default="plain")
+    ap.add_argument("--without")
+    ap.add_argument("--save")
+    ap.add_argument("--percent", type=int, default=100)
     ap.add_argument("--check")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    if not a.out and not a.check:
+    if not (a.out or a.check or a.save):
         ap.error("say where the pictures go with --out")
     return a
 
@@ -484,6 +488,12 @@ def main():
     words = add_caption(add_camera(trip, belfy, frames), trip, who, a.speed)
     add_light(trip)
     set_render(a.samples)
+    bpy.context.scene.render.resolution_percentage = a.percent
+    if a.look == "home":
+        import nice_look
+        nice_look.dress(trip, belfy, bpy.data.objects["Sun"])
+        if a.without:
+            nice_look.without(a.without)
 
     def live(scene, _=None):
         say(words, trip, scene.frame_current * a.speed / FPS, a.speed)
@@ -498,6 +508,11 @@ def main():
         drawn_on = sorted({d.type for d in bpy.context.preferences.addons["cycles"].preferences.devices if d.use})
         return print("SCENE " + json.dumps({"frames": shown, "draws_on": drawn_on}))
     scene = bpy.context.scene
+    if a.save:
+        set_frame(int(re.split("[-,]", a.frames)[0]) if a.frames else 0)
+        bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()))
+    if not a.out:
+        return None
     scene.render.filepath = str(pathlib.Path(a.out).resolve() / "####")
     for part in (a.frames or f"0-{math.ceil(frames[-1]) + HOLD * FPS}").split(","):
         first, _, last = part.partition("-")
