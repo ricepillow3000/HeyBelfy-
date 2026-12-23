@@ -48,6 +48,10 @@ def replay(log):
         raise ValueError(f"the log's house is {log['size']} but homes.py now makes {home['size']}, so fly it again")
     if walk and len(walk["walks"]) != len(log["steps"]):
         raise ValueError(f"the log has {len(walk['walks'])} walker spots for {len(log['steps'])} steps, so save it again")
+    if walk and any(len(w) != len(home.get("people", [])) for w in walk["walks"]):
+        raise ValueError(f"the log needs {len(home.get('people', []))} walker spots at every step, one per person, so save it again")
+    if walk and any(p["pose"] != "stand" for p in home["people"]):
+        raise ValueError("only standing people walk, but the log has someone seated in a walking trip")
     return {"seed": log["seed"], "level": log["level"], "landed": log["landed"], "room": home["size"],
             "boxes": homes.boxes(home).tolist(), "walls": home["walls"], "rooms": home["rooms"], "doors": home["doors"],
             "shell": shell(home), "furniture": home["furniture"], "decor": home["decor"], "nest": home["nest"],

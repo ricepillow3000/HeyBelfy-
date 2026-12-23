@@ -187,10 +187,16 @@ func _walking() -> void:
 	var walks: Array = trip.walks
 	for i in 6:
 		await physics_frame
-	_people_at(main, walks, int(player.at - player.every / 2.0), "part way")
+	_people_at(main, walks, int(player.at - player.every / float(player.FRAMES_PER_STEP)), "part way")
 	for i in walks.size():
 		await physics_frame
 	_people_at(main, walks, walks.size() - 1, "at the end")
+	var fresh = JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/replay_walk.json"))
+	var rows: Array = fresh.people.map(func(p): return fresh.boxes.find(p.rect))
+	var last := range(fresh.boxes.size() - rows.size(), fresh.boxes.size())
+	check(rows == last, "the walkers are the last boxes she feels (rows %s, wanted %s)" % [rows, last])
+	var kept := range(fresh.boxes.size()).filter(func(i): return i in rows or main.belfy.boxes[i] == fresh.boxes[i])
+	check(kept.size() == fresh.boxes.size(), "every wall and furniture box stays put while people walk (%d of %d)" % [kept.size(), fresh.boxes.size()])
 	var moved := range(walks[0].size()).filter(func(j): return Vector2(walks[0][j][0], walks[0][j][1]).distance_to(Vector2(walks[-1][j][0], walks[-1][j][1])) > 0.5)
 	check(moved.size() > 0, "someone walked more than half a meter in the trip (%d of %d)" % [moved.size(), walks[0].size()])
 	main.free()
