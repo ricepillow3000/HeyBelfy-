@@ -64,9 +64,9 @@ def wall_stop_m(env):
 
 
 def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
-    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1))
+    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=28))
     big = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=36))
-    pair = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout="side_by_side"))
+    pair = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout="side_by_side", balloon_diameter_in=28))
     assert wall_reading_m(small) == pytest.approx(2 - 0.271, abs=0.01)
     assert wall_reading_m(big) == pytest.approx(2 - 0.349, abs=0.01)
     assert wall_reading_m(pair) == pytest.approx(2 - 2 * 0.271, abs=0.01)
@@ -78,7 +78,7 @@ def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
 @pytest.mark.parametrize("wall", ["room", "box"])
 def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout=layout))
         env.reset(seed=10_043)
         place(env, (2.0, 2.0), heading=np.pi / 2, vel=(0.0, 0.1))
         if wall == "room":
@@ -92,7 +92,7 @@ def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
 
 def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout=layout))
         env.reset(seed=10_045)
         place(env, (2.0, BODY_R + 0.02))
         env.spin = -0.3
@@ -103,7 +103,7 @@ def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
 
 def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
     for layout, ahead in (("side_by_side", BODY_R), ("stacked", 0.0)):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout=layout))
         env.reset(seed=10_044)
         looks = []
         for _ in range(200):
@@ -114,8 +114,10 @@ def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
         assert left == pytest.approx((2 - ahead) * np.sqrt(2) - BODY_R, abs=0.01), layout
 
 
-def test_she_never_starts_inside_a_wall_or_box():
-    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)))
+@pytest.mark.parametrize("count, inches", [(1, 36), (2, 28)])
+def test_she_never_starts_inside_a_wall_or_box(tmp_path, count, inches):
+    path = body_copy(tmp_path, balloon_count=count, balloon_diameter_in=inches)
+    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)), body_path=path)
     for seed in range(10_000, 10_120):
         env.reset(seed=seed)
         start = env.pos.copy()
