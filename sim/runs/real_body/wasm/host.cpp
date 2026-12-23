@@ -56,6 +56,7 @@ int main() {
     std::vector<std::string> f = fields(line);
     if (f[0] == "unplug") { tof[std::atoi(f[1].c_str())].plugged = false; continue; }
     if (f[0] == "battery") { batteryVolts = std::strtof(f[1].c_str(), nullptr); continue; }
+    if (f[0] == "wifi") { WiFi.up = f[1] == "1"; continue; }
     if (f[0] == "range") {
       VL53L1X &eye = tof[std::atoi(f[1].c_str())];
       eye.ranging_data.range_mm = (uint16_t)std::atoi(f[2].c_str());
