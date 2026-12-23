@@ -4,6 +4,8 @@ Partly. She reads happy and neutral faces well. She misses most sad faces and al
 
 In round 2, a mixed reader that adds enet read far more sad and angry faces than her reader on 553 new phone photos, and it passed the bar I wrote down first. It still gets only about 1 in 3 sad or angry faces right, and it is not in Belfy yet. See "Round 2" below.
 
+In round 3 she read the made up people in John's film. She read 7 of the 8 faces well enough. Person b's sad face missed the bar, so the round is a FAIL. See "Round 3" below.
+
 ## What I tested
 
 - Belfy's feeling reader, `sim/eyes/eyes.py`. It finds a face, then picks 1 of 7 feelings.
@@ -132,6 +134,88 @@ If enet's top feeling is sad or angry and its chance is 0.30 or more, the mixed 
 - `python -I sim/runs/faces/mix.py tune FOLDER` gets the TUNE zip, 42 MB, checks its fingerprint and writes `tune/`.
 - `python -I sim/runs/faces/mix.py test FOLDER` gets the 553 TEST photos, about 600 MB, checks each fingerprint and writes `test/`. It stops if the photo list doesn't match `PREREG.md`.
 - `python -I sim/runs/faces/mix.py vexpr FOLDER` writes `vexpr/`, which is not judged.
+
+## Round 3: the film people
+
+FAIL. 7 of the 8 faces are readable. Person b's sad face is not.
+
+These are drawn people, not real ones. The plan and the bar went into `PREREG.md` and got pushed in commit 5ecf5d7 before any test picture was drawn. Then her own reader, `sim/eyes/eyes.py`, read 480 new pictures once. Nothing was changed after that.
+
+| person | true face | she read it right | 95% range | readable? |
+|---|---|---|---|---|
+| a | happy | 47 of 48 | 89.1% to 99.6% | yes |
+| a | sad | 34 of 48 | 56.8% to 81.8% | yes, just |
+| a | plain | 45 of 48 | 83.2% to 97.9% | yes |
+| a | surprised | 48 of 48 | 92.6% to 100.0% | yes |
+| a | tired | she has no word for it | | no |
+| b | happy | 48 of 48 | 92.6% to 100.0% | yes |
+| b | sad | 27 of 48 | 42.3% to 69.3% | no |
+| b | plain | 47 of 48 | 89.1% to 99.6% | yes |
+| b | surprised | 48 of 48 | 92.6% to 100.0% | yes |
+| b | tired | she has no word for it | | no |
+
+Altogether she got 344 of 384 right. Always giving one answer gets 96.
+
+What she says for each true face, both people together:
+
+| true face | happy | sad | neutral | surprised |
+|---|---|---|---|---|
+| happy | 95 | 0 | 0 | 1 |
+| sad | 0 | 61 | 35 | 0 |
+| plain | 0 | 3 | 92 | 1 |
+| surprised | 0 | 0 | 0 | 96 |
+| tired | 0 | 5 | 91 | 0 |
+
+She never said angry, disgust or fearful, and she found a face in every picture.
+
+### THE ANATOMY OF THE FAILURE
+
+- Every missed sad face was read as neutral, 35 of 96.
+- Most misses come from faces turned 35 degrees away. There she read 3 of 24 sad faces right. Turned 5 degrees she read 22 of 24.
+- Distance matters too. Person b's sad face was right 13 of 16 times at 0.9 m, 10 of 16 at 1.4 m and 4 of 16 at 1.85 m.
+- Dim light made no clear difference: 173 of 192 right in dim light, 171 of 192 in bright light.
+- I looked at these splits after the score, so they are clues and not proof.
+
+### THE UNMET CRITERIA
+
+- Person b, sad: the bottom of the range had to be above 50%. It is 42.3%. She needed 31 right and got 27.
+
+### THE EXPLICIT RESOLUTION PATH
+
+1. The film shows the answer from that very picture, right or wrong. If she says neutral to a sad face, the film says neutral.
+2. For a sad moment, let her get close and in front of the person before she looks. That needs its own test on new pictures.
+3. Don't reshape person b's sad face on these 480 pictures. They are seen now, so any new face needs new pictures.
+
+### When she is not sure
+
+Her reader can't say "not sure". It always picks one of 7 feelings when it finds a face.
+
+| her top score | pictures | right |
+|---|---|---|
+| under 0.6 | 17 | 9 |
+| 0.6 to 0.9 | 43 | 28 |
+| 0.9 or more | 324 | 307 |
+
+A low score is a warning, but a high score is no promise. 17 of the 35 missed sad faces scored 0.9 or more.
+
+### What the film can't say
+
+- Her brain gets 1 of 4 words: happy, sad, neutral or no face. Surprised goes in as neutral, all 96 times. So the film can say her reader saw surprised, but not that her brain knew it.
+- Tired. She says neutral 91 of 96 times and sad 5 times.
+- That she reads real people this well. On real photos in round 2, she got 3 of 151 sad faces right.
+
+### Not proven yet
+
+- The 48 pictures of each face are close cousins, 2 drawn people in 1 spot in 1 room. The true ranges are wider than the table says.
+- Closer than 0.9 m, farther than 1.85 m, and turned more than 35 degrees.
+- Faces while someone walks or while a face is changing.
+
+### Run round 3 again
+
+`python sim/blender/tests/face_table.py --out DIR --keep sim/runs/faces/film` takes about 8 minutes on the graphics card. Put the pictures in any DIR.
+`film/report.md` has every table, `film/answers.json` has every picture's answer, and `film/right_and_wrong.png` shows 5 right and 5 wrong per face, evenly spaced through the list.
+`film/sad_read.png` and `film/sad_missed.png` are one sad face she read and one she missed. I picked those two.
+Tests: `python -m pytest -q -c sim/blender/pytest.ini sim/blender/tests/test_face_table.py`.
 
 ## Run it again
 

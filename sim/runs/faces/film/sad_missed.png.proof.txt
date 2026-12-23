@@ -1,0 +1,4 @@
+made by: python sim/blender/tests/face_table.py --out DIR, picture b_stand_sad_0.9m_-35deg_bright.png
+from: sim/godot/models/film/person_b.glb
+from: sim/runs/film/real_homes/site210_3c3b1d6c.json
+shows: she read this sad face as neutral. Picked as an example. Her answers for all 480 are in answers.json.
