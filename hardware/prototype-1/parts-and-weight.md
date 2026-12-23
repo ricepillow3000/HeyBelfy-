@@ -7,17 +7,17 @@ Weigh every part on a 0.1 g scale before it goes on the balloon. Write the real 
 - Pico, buzzer, distance sensor 1 and their wires, all together: **6.8 g**
 - Distance sensor 2 alone: **2.4 g**
 - Two store-filled 28" round foil balloons: about **26 g** of lift each, about **52 g** together
-- Qualatex says its 36" round foil balloon lifts **66 g** ([chart](https://www.balloons.com/docs/Qualatex-Helium-Chart.pdf)). We haven't tested one yet, but that's less than my guess below.
+- Qualatex says its 36" round foil balloon lifts **66 g** ([chart](https://www.balloons.com/docs/Qualatex-Helium-Chart.pdf)). We haven't tested one yet.
 
-With wires going all the way around her body, plan on about **52 g** in all. So the plan is one 36" round balloon. Where each part goes is in [this page](progress/2026-12-22-sensor-and-balloons/README.md).
+With wires going all the way around her body, plan on about **50 to 60 g** before clay. So the plan is one 36" round balloon. Where each part goes is in [this page](progress/2026-12-22-sensor-and-balloons/README.md).
 
 ## Do this first: the lift test (30 minutes, before buying the rest)
 
-This is the biggest risk. A 36" foil balloon may not lift 85 to 95 g.
+This is the biggest risk. A weak balloon can't lift her 50 to 60 g.
 
-- Helium lifts about 1.04 g per liter. A foil balloon's own skin weighs about 30 to 40 g per square meter.
-- A **36" round** foil balloon holds about 100 to 120 liters. After its skin, that is roughly **70 to 95 g** of lift.
-- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than our 40 to 55 g of parts.
+- Pure helium lifts about 1.04 g per liter. A throwaway party tank can be 80 percent helium, and that's [too weak for her](shopping-list.md#walmart-and-a-balloon-store-lift-test-do-this-first). A foil balloon's own skin weighs about 30 to 40 g per square meter.
+- A **36" round** foil balloon holds about 116 liters. After its skin, that is roughly **66 to 73 g** of lift.
+- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than our 50 to 60 g of parts.
 - One real report: a 36" foil balloon carried a 60 g camera, "but only weakly" ([Public Lab](https://publiclab.org/n/14515)).
 
 These are estimates, not facts. So measure it:
@@ -36,22 +36,23 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 | 1 | Raspberry Pi Pico 2 W (no headers) | 1 | 3-4 | 3-4 | 6.8 with the buzzer, 1 sensor and wires |
 | 2 | SparkFun VL53L1X distance sensor | 2 | 1-3 | 2-6 | 2.4 each |
 | 3 | Micro digital servo, 3.7 g class | 4 | 3.7-4.5 (with lead) | 15-18 | |
-| 4 | Mylar flap, about 170 x 100 mm, plus horn tape | 4 | 0.5-1 | 2-4 | |
+| 4 | [Flap](shopping-list.md#the-flaps), 170 x 100 mm film, 2 thin rods and tape | 4 | 0.8-1 | 3-4 | |
 | 5 | 1S 3.7 V 400 mAh LiPo (Adafruit, 8.2 g) | 1 | 8.2 | 8.2 | |
 | 6 | Adafruit MiniBoost 5 V | 1 | 1 | 1 | |
 | 7 | Tiny slide switch | 1 | 0.3-0.5 | 0.5 | |
 | 8 | 220 uF capacitor (servo rail) | 1 | 0.5-1 | 1 | |
-| 9 | Battery check resistors | 2 | 0.1 | 0.2 | |
-| 10 | 30 AWG silicone wire (about 3 m in all) | | | 3-4 | |
+| 9 | Battery check resistors, and the small diode | 3 | 0.1-0.3 | 0.5 | |
+| 10 | 30 AWG silicone wire (6.5 to 8 m in all, 1 to 1.2 g a meter) | | | 6-10 | |
 | 11 | Kapton / packing tape | | | 2-4 | |
-| 12 | Clay trim | | | 1-2 | |
+| 12 | Clay, whatever lift is left over | | | 6-23 | |
 | 13 | Piezo buzzer | 1 | 0.5-1 | 0.5-1 | |
 | 14 | Optional: Pololu LSM6DSO turn sensor (no header pins) | 1 | 0.6 | 0.6 | |
-| | **Total** | | | **about 40 to 55 g** (up to 54 g without the turn sensor) | |
+| 15 | Stiff card under each motor | 4 | 0.5-1 | 2-4 | |
+| | **Total before clay**, with the real grams for rows 1, 2 and 13 | | | **about 50 to 60 g** | |
 
 Compare the total to your measured lift. You want her to hover, or sink very slowly: at most about 0.1 g heavy. Her flaps only push forward, so they can't hold her up. By my estimate, 1 to 2 g heavy puts her on the floor in about 6 to 10 seconds, and 0.1 g heavy takes about 30.
 
-Leave 1 to 2 g of room for clay, then add it in tiny crumbs. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
+With store helium you'll have 6 to 23 g of lift left over. Hold her on a string, fill that with clay, and add the last bit in tiny crumbs. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
 
 ## Parts checklist
 
