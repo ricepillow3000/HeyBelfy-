@@ -21,13 +21,27 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] 
 import belfy_env as E
 import numpy as np
 import score
-from real_body import TICK, RealBodyEnv, pool
+from real_body import DT, TICK, RealBodyEnv, pool
 
 DRAFTS = (0.0, 0.05, 0.1, 0.15, 0.2, 0.25)
 LEVELS = (0, 9)
 HOME_S = 600
 LOOK_M = 0.6
 WAIT = 0.6
+TU = 0.4
+GUST_S = 2.0
+
+
+class Gusty(RealBodyEnv):
+    def reset(self, seed=None, options=None):
+        out = super().reset(seed=seed, options=options)
+        self.gust, self.gust_rng, self.steady = 0.0, np.random.default_rng(seed), self.draft[0]
+        return out
+
+    def _fly(self, power):
+        self.gust += -self.gust * DT / GUST_S + np.sqrt(2 * DT / GUST_S) * self.gust_rng.normal()
+        self.draft = (self.steady * max(1 + TU * self.gust, 0.0), *self.draft[1:])
+        return super()._fly(power)
 
 
 def aim(env):
