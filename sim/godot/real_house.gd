@@ -1,16 +1,18 @@
 extends "res://house.gd"
 
-const LAMP_COLOR := Color(1.0, 0.72, 0.45)
-const LAMP_ENERGY := 1.3
+const LAMP_COLOR := Color(1.0, 0.86, 0.7)
+const LAMP_ENERGY := 0.22
 const LAMP_RANGE := 3.5
 const LAMP_HEAD := 0.12
-const SUN_COLOR := Color(1.0, 0.8, 0.6)
-const SUN_ENERGY := 0.35
-const AMBIENT_COLOR := Color(1.0, 0.86, 0.72)
-const AMBIENT_ENERGY := 0.35
+const SUN_COLOR := Color(1.0, 0.95, 0.88)
+const SUN_ENERGY := 0.22
+const AMBIENT_COLOR := Color(0.96, 0.97, 1.0)
+const AMBIENT_ENERGY := 0.42
 const SKY_TOP := Color(0.1, 0.09, 0.28)
 const SKY_HORIZON := Color(0.95, 0.46, 0.3)
 const SKY_GROUND := Color(0.16, 0.12, 0.13)
+const FLOOR_WOOD := Color(0.8, 0.68, 0.58)
+const WALL_PAINT := Color(0.95, 0.97, 1.0)
 const FLOOR_TILE := 2.0
 const WALL_TILE := 2.0
 const RUG_TILE := 0.8
@@ -41,8 +43,8 @@ const SHADE_WIDE := 0.22
 
 
 func build_real(h: Dictionary) -> void:
-	var laminate := _textured("polyhaven_laminate_floor_02/laminate_floor_02", Color.WHITE, FLOOR_TILE)
-	var beige := _textured("polyhaven_beige_wall_001/beige_wall_001", Color.WHITE, WALL_TILE)
+	var laminate := _textured("polyhaven_laminate_floor_02/laminate_floor_02", FLOOR_WOOD, FLOOR_TILE)
+	var beige := _textured("polyhaven_beige_wall_001/beige_wall_001", WALL_PAINT, WALL_TILE)
 	var n := 0
 	var tile := _plain(TILE)
 	tile.roughness = 0.35
@@ -290,6 +292,7 @@ func _light() -> void:
 	env.ambient_light_color = AMBIENT_COLOR
 	env.ambient_light_energy = AMBIENT_ENERGY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.6
 	env.ssao_enabled = true
 	var world := WorldEnvironment.new()
 	world.name = "Mood"
