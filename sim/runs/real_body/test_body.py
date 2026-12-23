@@ -45,11 +45,30 @@ def test_each_part_she_has_or_lacks_is_one_measured_entry_from_her_real_bench_te
 
 def test_only_the_firmware_and_her_real_bench_tests_are_measured():
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    sources = {k: e["source"] for k, e in raw.items() if e["status"] == "MEASURED"}
-    assert "belfy_pico.ino" in sources.values()
-    for key, source in sources.items():
-        note = re.search(r"progress/[\w-]+", source)
-        assert source == "belfy_pico.ino" or note and (PROTOTYPE / note[0] / "README.md").is_file(), key
+    measured = {k for k, e in raw.items() if e["status"] == "MEASURED"}
+    bench = {k for k in measured if (note := re.search(r"progress/[\w-]+", raw[k]["source"]))
+             and (PROTOTYPE / note[0] / "README.md").is_file()}
+    assert set(PARTS) <= bench
+    assert measured - bench and all(raw[k]["source"] == "belfy_pico.ino" for k in measured - bench)
+
+
+def test_adding_a_part_is_one_entry_and_too_many_grams_mean_she_cannot_float(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    before = body.spare_g(body.load())
+    path = tmp_path / "body.json"
+    spares = []
+    for grams in ([3.0, 5.0], [before + 1, before + 1]):
+        raw["part_camera_g"] = {"value": grams, "unit": "g", "status": "GUESS", "source": "a made-up camera"}
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        spares.append(body.spare_g(body.load(path)))
+    assert spares[0] == pytest.approx(before - 4.0)
+    assert spares[1] == pytest.approx(-1.0)
+
+
+def test_the_fitted_foil_makes_two_28_inch_balloons_lift_what_was_measured():
+    import balloon
+    assert balloon.numbers(28, 2, "side_by_side")["lift_g"] == pytest.approx(52.3, abs=0.5)
+    assert balloon.numbers(36, 1, "side_by_side")["lift_range_g"][0] == pytest.approx(66, abs=0.5)
 
 
 def test_firmware_numbers_match_the_firmware():
@@ -109,9 +128,10 @@ def test_two_balloons_lift_and_weigh_twice_one_and_side_by_side_turns_slowest():
 
 def test_the_layout_says_where_her_balloons_sit(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw["balloon_diameter_in"]["value"] = 28
     spots = {}
     for count, layout in ((1, "side_by_side"), (2, "side_by_side"), (2, "stacked"), (2, "in_a_ring")):
-        raw["balloon_count"]["value"], raw["balloon_layout"]["value"], raw["balloon_diameter_in"]["value"] = count, layout, 28
+        raw["balloon_count"]["value"], raw["balloon_layout"]["value"] = count, layout
         path = tmp_path / f"body_{count}_{layout}.json"
         path.write_text(json.dumps(raw), encoding="utf-8")
         if layout == "in_a_ring":
@@ -156,7 +176,8 @@ def test_the_balloon_math_gives_physics_facts_numbers_for_a_36_inch_balloon():
     assert 70 <= worked["lift_g"] <= 95
 
 
-@pytest.mark.parametrize("key, value", [("flap_motors_present", "false"), ("left_present", 1), ("battery_v", "3.9"), ("battery_v", True)])
+@pytest.mark.parametrize("key, value", [("flap_motors_present", "false"), ("left_present", 1), ("battery_v", "3.9"), ("battery_v", True),
+                                        ("part_battery_g", 8.2), ("part_battery_g", [9.0, 8.0]), ("part_battery_g", ["8", "9"])])
 def test_a_part_written_the_wrong_way_fails_at_load_and_names_it(tmp_path, key, value):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     raw[key]["value"] = value
@@ -164,3 +185,26 @@ def test_a_part_written_the_wrong_way_fails_at_load_and_names_it(tmp_path, key, 
     path.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match=key):
         body.load(path)
+
+
+@pytest.mark.parametrize("key, value", [("lift_g", "70"), ("lift_g", float("nan")), ("part_battery_g", [8.2, float("inf")]), ("balloon_diameter_in", "36"),
+                                        ("thrust_range_m_s2", [0.1]), ("drag_per_m", True)])
+def test_a_number_that_isnt_one_fails_at_load_and_names_it(tmp_path, key, value):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw[key]["value"] = value
+    copy = tmp_path / "body.json"
+    copy.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match=key):
+        body.load(copy)
+
+
+@pytest.mark.parametrize("key, value", [("balloons_present", "false"), ("flap_motors_present", 1), ("battery_v", "3.9"), ("lift_g", "70"),
+                                        ("lift_g", float("nan")), ("part_wire_g", [4.0, 3.0]), ("drag_range_per_m", [0.34, 0.19]), ("draft_m_s", [0.05])])
+def test_a_typo_in_her_own_body_json_fails_at_load_and_names_the_key_and_the_file(tmp_path, monkeypatch, key, value):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    raw[key]["value"] = value
+    (tmp_path / "body.json").write_text(json.dumps(raw), encoding="utf-8")
+    monkeypatch.setattr(body, "HERE", tmp_path)
+    with pytest.raises(ValueError, match=key) as err:
+        body.load()
+    assert "body.json" in str(err.value)
