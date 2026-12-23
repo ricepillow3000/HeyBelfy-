@@ -1,0 +1,66 @@
+# HB-390: how to rerun every number
+
+Brain: `C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip`, not in git.
+sha256 `bb57540a16115233e7f0e20042d2f882eb273d095d5643a27d68967a2af99225` (printed by `sha256sum`).
+Python: `sim/.venv/Scripts/python.exe`, always with `< /dev/null`. Run everything from `sim/runs/house1`.
+Every run uses `PLANNER=map GOVERN=ahead LIDAR_RAYS=36 LIDAR_RANGE=6`. Below, `BRAIN` is the path above.
+
+Code: old code is commit `dadbca2`, the fix is commit `dfcbf7d`.
+
+## Checks (RED, then GREEN)
+
+RED: the new checks from `dfcbf7d` against the old code.
+
+```
+git checkout dadbca2 -- sim/runs/house1/mapper.py sim/runs/house1/split.py
+python -m pytest -q -p no:cacheprovider test_mapper.py test_split.py -k "squeeze or backs_off or walkers_stay_out or speed_rule_still"
+git checkout dfcbf7d -- sim/runs/house1/mapper.py sim/runs/house1/split.py
+```
+
+Output: `walk3_red.txt` (4 failed). The same command on the fix: `walk3_green.txt` (4 passed).
+
+## Practice houses 10000-10059 (every choice was made here, never on VALID)
+
+```
+WALKERS=4 LV=9 N=60 FLY=1 python practice_walk.py BRAIN
+WALKERS=4 LV=10 N=60 FLY=1 python practice_walk.py BRAIN
+```
+
+Run once on `dfcbf7d` and once on `dadbca2`.
+
+- `walk3_practice_L9.txt`, `walk3_practice_L10.txt`: the fix. These came from a scratch loop that calls
+  `split.fly` and `split.trip_line` on houses 10000-10059, which is what `practice_walk.py` does with `FLY=1`.
+  `practice_walk.py` adds walkers, speeds and timing after each trip line, so compare the trip line part.
+- `walk3_practice_old_L10.txt`: old code, same scratch loop.
+- `walk3_practice_old_L9.txt`: old code, printed by `WALKERS=4 LV=9 N=60 python walk_why.py BRAIN` at `dadbca2`.
+  Its trip lines carry extra time split fields after `person_hard=`.
+
+## Walking off changes nothing
+
+```
+PEOPLE=4 LEVELS=9 python split.py BRAIN > walk3_regress_valid_L9.txt
+PEOPLE=4 LEVELS=10 python split.py BRAIN > walk3_regress_valid_L10.txt
+diff <(grep ^trip walk2_regress_valid_L9.txt) <(grep ^trip walk3_regress_valid_L9.txt)
+diff <(grep ^trip walk2_regress_valid_L10.txt) <(grep ^trip walk3_regress_valid_L10.txt)
+```
+
+## The judge, VALID 2000-2199, each scored once
+
+```
+WALKERS=4 LEVELS=9 TRIPS=walk3_trips/L9 python split.py BRAIN > walk3_valid_L9.txt
+WALKERS=4 LEVELS=10 TRIPS=walk3_trips/L10 python split.py BRAIN > walk3_valid_L10.txt
+```
+
+Only the filmed trip files are kept in git. Every other trip file comes back by rerunning the line above.
+
+## Pictures
+
+```
+godot --headless --path sim/godot --import
+python film_people.py walk3_valid_L10.txt walk3_trips/L10/L10_seedNNNN.json walk3_pictures
+```
+
+## Not proven
+
+Numbers from scratch scripts that are not in this branch are diagnosis only: the sense knockout runs, the
+person growth tries other than 0.45 m and the earlier give way tries.
