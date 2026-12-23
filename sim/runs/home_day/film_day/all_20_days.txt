@@ -1,0 +1,24 @@
+day    faces read right  nudges  bumps  rooms  docked  can be filmed
+10000   2 of 4            2       1      3      yes     yes
+10001   3 of 4            2       2      4      yes     yes
+10002   2 of 3            2       1      4      yes     yes
+10003   0 of 3            0       1      5      yes     no: not all six moments
+10004   2 of 4            1       0      3      yes     yes
+10005   3 of 3            2       0      5      yes     yes
+10006   1 of 3            1       1      3      yes     yes
+10007   1 of 1            1       0      2      yes     no: step 1724: look: real eyes leave a picture, how sure they were, and whose face it was. This look doesn't, or it was someone else's face
+10008   3 of 4            2       2      3      yes     yes
+10009   3 of 4            2       3      3      yes     yes
+10010   2 of 3            1       0      3      yes     yes
+10011   3 of 4            2       0      3      yes     yes
+10012   1 of 4            1       0      4      yes     yes
+10013   2 of 3            1       0      3      yes     yes
+10014   1 of 2            1       2      3      yes     no: step 874: she came over to person 1 and there is no nudge
+10015   1 of 4            1       0      3      yes     yes
+10016   2 of 4            1       1      3      yes     yes
+10017   1 of 2            1       0      5      yes     yes
+10018   4 of 4            2       0      4      yes     yes
+10019   2 of 4            1       0      4      yes     yes
+
+All 20 days: 39 faces read right, 28 read wrong, 0 not read, out of 67 looks.
+The rule picked day 10018. Its rank is (10, 4, 0, -10018).
