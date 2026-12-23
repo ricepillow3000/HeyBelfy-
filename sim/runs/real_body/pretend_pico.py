@@ -124,14 +124,15 @@ class Eye:
 
 
 class World:
-    """Her home from real_body.py, flown by the Pico's flap power and seen only through two VL53L1X readings."""
+    """Her home from real_body.py, flown by the Pico's flap power and seen only through two VL53L1X readings.
+    Without balloons, or with parts heavier than her lift (body.spare_g under 0), she sits on the floor."""
 
     def __init__(self, env, mess, rng):
         self.env, self.mess, self.rng = env, mess, rng
         self.ms, self.hits, self.top_speed = 0, 0, 0.0
 
     def fly(self, ms, power):
-        if not self.mess["balloons_present"]:
+        if not self.mess["balloons_present"] or body.spare_g(self.mess) < 0:
             return
         push = np.array(power if self.mess["flap_motors_present"] else (0.0, 0.0), float)
         self.ms += ms
