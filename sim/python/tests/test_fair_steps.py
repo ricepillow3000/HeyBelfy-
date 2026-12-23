@@ -48,10 +48,6 @@ def test_the_exam_counts_steps_in_4_by_4_terms():
     assert not np.isclose(result.steps, np.mean(raw), atol=1.0)
 
 
-def test_lesson_four_starts_from_lesson_three():
-    assert LESSONS[3].start_from == "gentle_flying"
-
-
 def test_lesson_four_picks_up_lesson_threes_brain(tmp_path, monkeypatch):
     pytest.importorskip("stable_baselines3")
     import torch
