@@ -234,8 +234,8 @@ def test_a_slow_touch_that_turns_into_a_fast_slide_is_told_when_it_is_fast():
         assert any("person 2 touched at 30 cm a second, faster than gentle" in w["text"] and w["from"] == nudge + 9 for w in words)
 
 
-def test_the_dock_words_only_say_she_is_back():
-    assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back at her dock. Battery 18%."
+def test_the_dock_words_say_she_is_above_it():
+    assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back above her dock. Battery 18%."
 
 
 def test_a_reader_that_finds_no_face_says_so():
@@ -324,7 +324,7 @@ def test_the_words_and_her_picture_go_where_nobody_is(who):
 
 def test_the_words_never_cover_the_dock_she_lands_on():
     pytest.importorskip("PIL")
-    dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": "She's back at her dock. Battery 18%. We skip the wait, about 84 minutes. That's a guess."}
+    dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": "She's back above her dock. Battery 18%. We skip the wait, about 84 minutes. That's a guess."}
     seen = {"her": [0.55, 0.05, 0.75, 0.3], "faces": [], "bodies": [], "dock": dock}
     assert not covered(film_day.place(word, {str(f): seen for f in range(300, 420, 3)}, 3, 960, 540)["words"][1], dock)
 

@@ -84,7 +84,7 @@ def test_a_walker_trip_has_everything_where_it_was_saved(walk_film):
 
 
 def test_the_picture_has_one_line_and_its_card_says_what_the_simulator_told_her(walk_film):
-    assert walk_film["frames"]["0"]["caption"] == ["Simulator, real saved flight.  The simulator tells her where she is.  Brain house_safe_seed0",
+    assert walk_film["frames"]["0"]["caption"] == ["Simulator, one saved flight.  The simulator tells her where she is.  Brain house_safe_seed0",
                                                    "0:00 of 4:47, real speed."]
     for words in ("The simulator also tells her exactly where she is", "which way she faces", "where the nest is once it is in view within 6 m", "which rays hit a person",
                   "Hand-written code picks her next stop", "saves no height, so her 1.25 m height is made up for the film"):
@@ -97,7 +97,7 @@ def test_a_flight_changed_by_hand_is_not_called_a_real_one(tmp_path):
     who = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
     for ask in (["init", "-q"], ["add", "trip.json"], [*who, "commit", "-qm", "test"]):
         subprocess.run(["git", "-C", tmp_path, *ask], check=True, capture_output=True)
-    assert scene(kept, frames=[0])["frames"]["0"]["caption"][0].startswith("Simulator, real saved flight. ")
+    assert scene(kept, frames=[0])["frames"]["0"]["caption"][0].startswith("Simulator, one saved flight. ")
     trip["nest"] = [3.0, 1.2]
     write(tmp_path, trip)
     assert scene(kept, frames=[0])["frames"]["0"]["caption"][0].startswith("Simulator, not a committed flight. ")
@@ -112,7 +112,7 @@ def test_the_check_catches_a_scene_that_was_broken_on_purpose(tmp_path):
         "Person2 is in the trip but not in the scene",
         "Piece0_bed faces the wrong way",
         "Wall40 is hidden from the camera",
-        "frame 0: 'Simulator, real saved flight.  The simulator tells her where she is.  Brain house_safe_seed0' runs off its plate",
+        "frame 0: 'Simulator, one saved flight.  The simulator tells her where she is.  Brain house_safe_seed0' runs off its plate",
         "frame 0: Belfy's eyes don't point the way she flew",
         "frame 0: Person1 is 0.86 m tall"]
 

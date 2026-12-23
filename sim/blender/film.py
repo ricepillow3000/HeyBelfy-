@@ -3,7 +3,7 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
-The title only says "real saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
+The title only says "one saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away. A saved home day (home_day.py) is a trip too.
 --view inside, the usual one for --look home, films from her own height inside the rooms. film_camera.py picks each spot, lens and cut by points. --save writes who.json next to the home then: where she and everyone else are in the picture. --view above looks down over walls cut low.
@@ -746,7 +746,7 @@ def main():
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
     kept = all(in_git(file) for file in (a.trip, a.results) if file)
-    who = "Simulator, real saved flight" if kept else "Simulator, not a committed flight", *flown_by(trip, a.results)
+    who = "Simulator, one saved flight" if kept else "Simulator, not a committed flight", *flown_by(trip, a.results)
     trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()

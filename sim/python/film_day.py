@@ -51,7 +51,7 @@ def tell(e):
     if what == "chirp":
         return "She chirps."
     if what == "dock":
-        return f"She's back at her dock. Battery {d['battery']:.0%}."
+        return f"She's back above her dock. Battery {d['battery']:.0%}."
     if "minutes" in d:
         return f"We skip the wait, about {d['minutes']:.0f} minutes. That's a guess."
     return "Battery full."

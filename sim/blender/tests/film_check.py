@@ -85,7 +85,7 @@ def in_git(file):
 
 def owed(trip_file, results=None):
     """The words the picture owes whoever watches: is the flight in git, and what the simulator did for her."""
-    words = ["Simulator, real saved flight" if all(map(in_git, filter(None, (trip_file, results)))) else "Simulator, not a committed flight"]
+    words = ["Simulator, one saved flight" if all(map(in_git, filter(None, (trip_file, results)))) else "Simulator, not a committed flight"]
     if results:
         told = dict(re.findall(r"(\w+)=(\S*)", pathlib.Path(results).read_text(encoding="utf-8").splitlines()[0]))
         words += [f"Brain: {pathlib.Path(told['brain']).stem}", "Hand-written code picks her next stop"]
