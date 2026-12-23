@@ -67,3 +67,19 @@ python film_people.py walk3_valid_L9.txt walk3_trips/L9/L9_seed2143.json walk3_p
 
 Numbers from scratch scripts that are not in this branch are diagnosis only: the sense knockout runs, the
 person growth tries other than 0.45 m and the earlier give way tries.
+
+## Giving people room (walk4, commit `fb3b2f3`)
+
+The plan is the last line of `PREREG.md`, pushed before the judge flew. Old code is `dadbca2`, before is `2f119b6`.
+`practice_walk.py` gained `FROM`, so copy it into the older two before running them.
+
+```
+WALKERS=4 LV=9 FROM=10100 N=40 FLY=1 python practice_walk.py BRAIN
+python -m pytest -q -p no:cacheprovider test_split.py -k "never_leans or drift_back or speed_rule or feelers"
+```
+
+- `walk4_judge_fix_L9.txt`, `walk4_judge_before_L9.txt`, `walk4_judge_old_L9.txt`: the judge, houses 10100-10139.
+- `walk4_practice_L9.txt`: the houses it was tuned on, 10000-10059. It came from a scratch copy of the same rule. The commit
+  gives the same trip lines on 10000-10009. `walk4_practice_first_try_L9.txt` is the version I dropped.
+- `walk4_practice_L10_20.txt`: level 10, houses 10000-10019, flown on the commit after the judge. Not judged.
+- `walk4_red.txt`, `walk4_green.txt`: the two new tests failing on `2f119b6`, then passing.
