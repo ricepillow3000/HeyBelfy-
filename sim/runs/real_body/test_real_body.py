@@ -108,7 +108,7 @@ def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
 
 def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
     for layout, ahead in (("side_by_side", PAIR_R), ("stacked", 0.0)):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout, left_present=True))
         env.reset(seed=10_044)
         looks = []
         for _ in range(200):
@@ -150,8 +150,34 @@ def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
         RealBodyEnv(body_path=path)
 
 
+def left_wall_room(env, left_m=0.3):
+    place(env, (2.0, 2.0), room=(4.0, 2.0 + (left_m + BODY_R) / np.sqrt(2)))
+
+
+@pytest.mark.parametrize("left_present", [True, False])
+def test_her_reflex_backs_off_only_from_what_a_fitted_sensor_sees(tmp_path, left_present):
+    env = RealBodyEnv(body_path=body_copy(tmp_path, left_present=left_present, sensor_noise_m=0.0, sensor_dropout=0.0))
+    env.reset(seed=10_046)
+    left_wall_room(env)
+    for _ in range(4):
+        env.step(E.FORWARD)
+    assert (env.pos[0] > 2.0) != left_present
+
+
+@pytest.mark.parametrize("left_present", [True, False])
+def test_the_sim_gives_her_brain_the_look_the_laptop_makes_from_the_board(tmp_path, left_present):
+    env = RealBodyEnv(body_path=body_copy(tmp_path, left_present=left_present, sensor_noise_m=0.0, sensor_dropout=0.0))
+    env.reset(seed=10_047)
+    for _ in range(2):
+        left_wall_room(env)
+        obs, *_ = env.step(E.IDLE)
+    front_mm = round((2.0 - BODY["body_offsets_m"][0] - BODY_R) * 1000)
+    board = {"forward_mm": front_mm, "angled_mm": 300 if left_present else 9999, "tof_ok": [1, int(left_present)]}
+    assert newest(obs) == pytest.approx(status_look(board, E.IDLE, board), abs=1e-3)
+
+
 def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
-    env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="stacked"))
+    env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="stacked", left_present=True))
     env.reset(seed=10_001)
     looks = []
     for _ in range(400):
@@ -277,6 +303,12 @@ def test_the_laptop_turns_the_body_status_into_the_same_look():
     assert status_look(second, E.LEFT, first) == pytest.approx([0.4125, 0.0075, -0.5, -1.0, 0, 0, 0, 1, 0, 1.0])
     broken = {"forward_mm": 500, "angled_mm": 1000, "tof_ok": [0, 1]}
     assert status_look(broken, E.FORWARD, None)[0] == 0.0 and status_look(broken, E.FORWARD, None)[-1] == 1.0
+
+
+@pytest.mark.parametrize("angled_mm", [9999, 300])
+def test_a_left_sensor_that_is_not_ok_reads_as_nothing_there_like_her_reflex_treats_it(angled_mm):
+    one_eye = {"forward_mm": 1700, "angled_mm": angled_mm, "tof_ok": [1, 0]}
+    assert status_look(one_eye, E.FORWARD, one_eye) == [0.425, 1.0, 0.0, 0.0, 0, 1, 0, 0, 0, 0.0]
 
 
 def test_training_can_never_open_a_judging_house():

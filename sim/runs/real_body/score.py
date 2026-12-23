@@ -2,6 +2,7 @@
 Run: python score.py practice [judged|still|shaken ...] [brain.json or checkpoint.zip]   (practice houses 10200 to 10239)
      python score.py valid [judged|still|shaken ...]                                      (VALID 2000 to 2199, see PREREG.md)
      PEOPLE=4 LEVELS=9,10 python score.py valid judged                                     (people in the houses, see PREREG.md)
+     BODY=copy_of_body.json python score.py practice judged                                (flies that body instead of body.json)
 Only "judged" on VALID counts for the bar. The others are printed for John to see.
 The bar (PREREG.md, the 28 inch, two 28 inch and one 36 inch lines): on each level, no hard hits at all, and at least the floor per trip that the 36 inch
 brain saw on the same judged VALID houses (valid_judged.txt: 7.59 m2 on level 0, 4.30 m2 on level 9).
@@ -22,6 +23,7 @@ from real_body import RealBodyEnv, pool
 BRAIN = HERE / "real_body_brain.json"
 LEVELS = tuple(int(v) for v in os.environ.get("LEVELS", "0,9").split(","))
 CROWD = int(os.environ.get("PEOPLE", "0"))
+BODY = os.environ.get("BODY")
 MARGIN = 1.5
 MAX_HITS = 0.1
 FLOOR_BAR = {0: 7.59, 9: 4.30}
@@ -31,7 +33,7 @@ CONDITIONS = {"judged": ("middle body, 0.05 m/s draft", {"air": 0.05}),
 
 
 def trip(home, pick, held_out, room):
-    env, rng = RealBodyEnv(homes=[home], held_out=held_out, **room), np.random.default_rng(home["seed"])
+    env, rng = RealBodyEnv(homes=[home], held_out=held_out, body_path=BODY, **room), np.random.default_rng(home["seed"])
     obs, _ = env.reset(seed=home["seed"])
     hits, flaps, late = 0, 0, False
     while not late:
@@ -60,7 +62,7 @@ if __name__ == "__main__":
     brain = load(BRAIN if valid or not paths else paths[0])
     players = {"brain": lambda obs, rng: brain.pick(obs), "random": lambda obs, rng: int(rng.integers(5)),
                "always_forward": lambda obs, rng: E.FORWARD}
-    print(f"settings: {sys.argv[1]} {' '.join(picked)} PEOPLE={CROWD} LEVELS={','.join(map(str, LEVELS))} brain={BRAIN if valid or not paths else paths[0]}", flush=True)
+    print(f"settings: {sys.argv[1]} {' '.join(picked)} PEOPLE={CROWD} LEVELS={','.join(map(str, LEVELS))} BODY={BODY or 'body.json'} brain={BRAIN if valid or not paths else paths[0]}", flush=True)
     for key in picked:
         label, room = CONDITIONS[key]
         for level in LEVELS:

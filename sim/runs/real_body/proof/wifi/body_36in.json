@@ -50,5 +50,6 @@
   "part_switch_capacitor_resistors_g": {"value": [1.0, 1.7], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md rows 7 to 9: slide switch 0.3 to 0.5 g, 220 uF capacitor 0.5 to 1 g, two resistors 0.2 g"},
   "part_wire_g": {"value": [3.0, 4.0], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 10: about 3 m of 30 AWG wire. Some of it is already in the 6.8 g, so this leans heavy"},
   "part_tape_g": {"value": [2.0, 4.0], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 11: Kapton and packing tape"},
-  "part_turn_sensor_g": {"value": [0.6, 0.6], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 14: the optional Pololu LSM6DSO turn sensor, 0.6 g on the seller's page. Clay (row 12) isn't a part: the grams left over are room for clay"}
+  "part_turn_sensor_g": {"value": [0.6, 0.6], "unit": "g, light to heavy", "status": "GUESS", "source": "hardware/prototype-1/parts-and-weight.md row 14: the optional Pololu LSM6DSO turn sensor, 0.6 g on the seller's page. Clay (row 12) isn't a part: the grams left over are room for clay"},
+  "sensor2_left_deg": {"value": 45, "unit": "degrees to her left of her nose", "status": "GUESS", "source": "The angle this saved flight was really flown with"}
 }
