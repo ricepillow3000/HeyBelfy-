@@ -1,0 +1,4 @@
+cpu mlp 1.38 million moves learned a second (one pass)
+cpu gru 0.06 million moves learned a second (one pass)
+cuda mlp 73.00 million moves learned a second (one pass)
+cuda gru 3.17 million moves learned a second (one pass)
