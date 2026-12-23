@@ -490,7 +490,7 @@ def inside(trip, belfy, frames, asked):
     path, last_way = np.array(trip["path"], float)[:, :3], None
     spots = np.array([(x, y) for x0, y0, x1, y1 in trip["rooms"] + trip["doors"] for x in np.arange(x0 + ELBOW, x1 - ELBOW, GRID) for y in np.arange(y0 + ELBOW, y1 - ELBOW, GRID)])
     for x0, y0, x1, y1 in (p["rect"] for p in trip["furniture"] if span(p)[0] < HIGH < span(p)[1]):
-        spots = spots[(spots[:, 0] < x0) | (spots[:, 0] > x1) | (spots[:, 1] < y0) | (spots[:, 1] > y1)]
+        spots = spots[(spots[:, 0] < x0 - ELBOW) | (spots[:, 0] > x1 + ELBOW) | (spots[:, 1] < y0 - ELBOW) | (spots[:, 1] > y1 + ELBOW)]
     shots = [shot for first, last in sorted(asked) for shot in pairwise(np.linspace(first, last + 1, max(1, round((last + 1 - first) / FPS / SHOT)) + 1).round())]
     cam, eyes, turns, saw = camera(24), [], [], 0
     for first, last in shots:
@@ -658,7 +658,7 @@ def look(belfy, flaps, trip):
     words = {o.data.body: shown(o) for o in scene.objects if o.type == "FONT" and not o.hide_render}
     top, clock_at = shown(bpy.data.objects["CaptionPlate"])[:, 1].max(), max(spot[:, 0].min() for spot in words.values())
     spilled = [said for said, spot in words.items() if spot.min() < 0 or spot[:, 1].max() > top or spot[:, 0].max() > (1 if spot[:, 0].min() == clock_at else clock_at)]
-    return {"objects": objects, "camera": list(eye), "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled,
+    return {"objects": objects, "camera": list(eye), "aim": scene.camera.matrix_world.to_euler().z, "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled,
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 

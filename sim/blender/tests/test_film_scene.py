@@ -259,12 +259,13 @@ def test_the_camera_glides_and_the_caption_says_how_the_trip_ended():
 
 def test_from_inside_she_is_filmed_at_her_own_height_in_still_shots_with_whole_walls_and_a_ceiling():
     trip = load(REAL_HOME)
-    got = scene(REAL_HOME, "--view", "inside", frames=range(0, len(trip["path"]) * 3, 15))
+    got = scene(REAL_HOME, "--view", "inside", frames=range(0, len(trip["path"]) * 3 + 60, 15))
     assert mistakes(got, trip) == []
     eyes = [tuple(round(v, 3) for v in now["camera"]) for now in got["frames"].values()]
     assert {z for *_, z in eyes} == {HIGH}
     assert all(any(x0 < x < x1 and y0 < y < y1 for part in trip["real"]["rooms"] + trip["real"]["doors"] for x0, y0, x1, y1 in part["rects"]) for x, y, _ in eyes)
-    assert all(3 <= len(list(shot)) * 0.5 <= 6 for _, shot in itertools.groupby(eyes))
+    aims = [round(now["aim"], 3) for now in got["frames"].values()]
+    assert all(3 <= len(list(shot)) * 0.5 <= 6 for _, shot in itertools.groupby(zip(eyes, aims, strict=True)))
 
 
 def test_every_window_of_a_real_home_lets_the_day_in():
@@ -303,7 +304,7 @@ def test_the_camera_plans_its_shots_inside_the_asked_frames():
     asked = [range(300, 600, 15), range(1200, 1500, 15)]
     got = scene(REAL_HOME, "--view", "inside", "--frames", "300-599,1200-1499", frames=[f for part in asked for f in part])
     for part in asked:
-        eyes = [got["frames"][str(f)]["camera"] for f in part]
+        eyes = [(got["frames"][str(f)]["camera"], got["frames"][str(f)]["aim"]) for f in part]
         assert [len(list(shot)) for _, shot in itertools.groupby(eyes)] == [10, 10]
         assert sum(got["frames"][str(f)]["sees_her"] for f in part) >= 0.9 * len(part)
 

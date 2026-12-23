@@ -53,7 +53,7 @@ Give its materials these names and the look does the rest. An ending like `.001`
 - Never add furniture, plants or people the simulator doesn't have. Plain light ground and a clear sky outside are the only extras.
 - Never move, stretch or hide a thing to get a nicer picture.
 - Never speed up a film without saying so in the caption.
-- Never hide help she had. The one small line at the bottom names the brain and the senses that flew the trip, and tells the true time of its own picture.
+- Never hide help she had. The one small line at the bottom names the brain and the senses that flew the trip, and tells the true time of its own picture. The rest, like what the simulator told her, goes in the proof card `film.py` writes next to the pictures. Keep that card with any picture you copy.
 - Never call the fish tank lines real water physics.
 
 ## How to check it
