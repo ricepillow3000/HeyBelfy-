@@ -26,9 +26,9 @@ Micro Center stock is for the **Duluth, GA** store, checked on Dec 21, 2026.
 ## Walmart and a balloon store (lift test, do this first)
 
 - 2 36" **round** foil balloons, 1 oval to compare
-- **Helium from a store that fills balloons. Ask what percent helium they use.** You want 95 or more. Call first and ask if they'll fill a balloon you bring in.
+- **Helium from a store that fills balloons. Ask what percent helium they use.** The closer to 100, the better. Under 95 may not lift her. Call first and ask if they'll fill a balloon you bring in.
 - 0.01 g jewelry scale, unless you own the one from the Dec 22 weigh-in
-- 25 to 40 g of modeling clay. She should need 6 to 23 g of it.
+- 25 to 40 g of modeling clay. She should need 5 to 21 g of it.
 - 2 m of light string, to hold her on for the first float
 - Index cards, for the motors to sit on
 
@@ -36,10 +36,11 @@ Micro Center stock is for the **Duluth, GA** store, checked on Dec 21, 2026.
 
 | Helium | One 36" round balloon lifts | Her parts weigh |
 |---|---|---|
-| From a store, close to pure | 66 to 73 g | 50 to 60 g |
-| Throwaway tank, 80 percent | 42 to 49 g | 50 to 60 g |
+| From a store, close to pure | 66 to 73 g | 52 to 61 g |
+| From a store, 95 percent | 60 to 67 g | 52 to 61 g |
+| Throwaway tank, 80 percent | 42 to 49 g | 52 to 61 g |
 
-This is math, not a test. Each percent of air costs her about 1.2 g, so weigh the lift before you tape anything on.
+This is math, not a test. Each percent of air costs her about 1.2 g, and Duluth's height costs about 2 to 3 g more (my guess). At 95 percent there may be nothing to spare, so weigh the lift before you tape anything on.
 
 ## Order online (not sold nearby in a light enough size)
 
