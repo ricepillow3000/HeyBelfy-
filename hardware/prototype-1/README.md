@@ -15,6 +15,7 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 | File | What it is |
 |---|---|
 | [shopping-list.md](shopping-list.md) | What to buy and where |
+| [PARTS-DAY.md](PARTS-DAY.md) | When the parts arrive: every step in order, up to her first flight |
 | [parts-and-weight.md](parts-and-weight.md) | The lift test (do this first) and the weight budget |
 | [wiring.md](wiring.md) | Which wire goes where |
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
