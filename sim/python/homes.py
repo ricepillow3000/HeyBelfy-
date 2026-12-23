@@ -146,7 +146,7 @@ def _spots(rng, how, base, gap, a, d, w, h):
 
 
 def _furnish(rng, w, h, taken, pieces, must=None, notch=0):
-    """Every piece in order, or None if one of the first must (all of them, when must is None) has no spot. Whatever is in taken stays clear. A piece that hangs only has to miss what is as high as it is."""
+    """Every piece in order, or None if one of the first must (all of them, when must is None) has no spot. Whatever is in taken stays clear. A piece that hangs only has to miss what is as high as it is. wall is the side a piece has its back to; a desk chair and a coffee table take the wall of the desk or sofa they face."""
     made, furniture = {}, []
     for n, (name, level, width, depth, height, under, how, host, gap) in enumerate(pieces):
         a, d, base = round(width * 100), round(depth * 100), made.get(host)
