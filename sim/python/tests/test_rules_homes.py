@@ -346,14 +346,13 @@ def test_no_path_trick_loads_a_brain_from_outside_the_models_folder(tmp_path, mo
         observation_space = SimpleNamespace(shape=(E.LOOK["v2"],))
 
         @staticmethod
-        def load(path, device):
+        def load(path, **_):
             loaded.append(Path(path))
             raise Crash
 
     for name in ("matplotlib.pyplot", "matplotlib.collections", "matplotlib.patches", "matplotlib"):
         fake = ModuleType(name)
         fake.use, fake.LineCollection, fake.Circle, fake.Rectangle = lambda kind: None, None, None, None
-        fake.pyplot = sys.modules.get("matplotlib.pyplot")
         monkeypatch.setitem(sys.modules, name, fake)
     monkeypatch.setitem(sys.modules, "stable_baselines3", SimpleNamespace(PPO=FakePPO))
     monkeypatch.delitem(sys.modules, "snapshot", raising=False)
@@ -611,7 +610,7 @@ def test_a_brain_of_any_input_size_flies_with_its_own_senses_or_gets_a_plain_ref
 
     monkeypatch.setattr(E, "BlankRoomEnv", Spy)
     monkeypatch.setattr(E, "MAX_STEPS", 2)
-    for size in range(1, 200):
+    for size in (*range(1, 200), np.lcm(*E.LOOK.values())):
         class Still:
             observation_space = SimpleNamespace(shape=(size,))
 
@@ -621,9 +620,9 @@ def test_a_brain_of_any_input_size_flies_with_its_own_senses_or_gets_a_plain_ref
 
         fits = [name for name, look in E.LOOK.items() if size % look == 0]
         made.clear()
-        if fits:
+        if len(fits) == 1:
             fly(Still(), home)
-            assert made == fits[:1], f"a {size} number brain flew with {made} senses"
+            assert made == fits, f"a {size} number brain flew with {made} senses"
         else:
             with pytest.raises(ValueError, match=f"{size} numbers"):
                 fly(Still(), home)

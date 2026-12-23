@@ -16,10 +16,11 @@ import homes
 
 
 def fly(model, home):
-    inputs = model.observation_space.shape[0]
-    senses = next((name for name, size in gate.LOOK.items() if inputs % size == 0), None)
-    if senses is None:
-        raise ValueError(f"this brain takes {inputs} numbers, and a look here is {gate.LOOK}, so it can't fly in this room")
+    numbers = model.observation_space.shape[0]
+    fits = [name for name, size in gate.LOOK.items() if numbers % size == 0]
+    if len(fits) != 1:
+        raise ValueError(f"this brain takes {numbers} numbers, so I can't tell which senses it learned with: {gate.LOOK}")
+    senses = fits[0]
     env = E.BlankRoomEnv(n_boxes=0, held_out=True, senses=senses)
     env.reset(seed=home["seed"])
     env.room, env.boxes = np.array(home["size"]), homes.boxes(home)
