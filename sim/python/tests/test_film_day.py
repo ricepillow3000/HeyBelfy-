@@ -205,6 +205,26 @@ def test_every_choice_her_brain_can_make_has_words():
     assert set(film_day.PICKS) == set(CHOICES)
 
 
+def test_what_she_saw_is_in_the_corner_only_while_the_film_tells_about_it(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    day = make_day(10000)
+    look = next(e for e in day["events"] if e["what"] == "look")
+    look["data"]["eyes"]["picture"] = "saw.png"
+    Image.new("RGB", (480, 640), (200, 0, 0)).save(tmp_path / "saw.png")
+    film = film_day.plan(day)
+    a, b = next(shot for shot in film["shots"] if shot[0] <= look["step"] < shot[1])
+    film["shots"] = [[a, b]]
+    for frame in range(a * 3, b * 3):
+        Image.new("RGB", (320, 180), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
+    red = [(np.asarray(p)[..., 0].astype(int) - np.asarray(p)[..., 1] > 150).sum() for p in film_day.pictures(film, tmp_path, tmp_path)][: (b - a) * 3]
+    told = [any(film_day.tell(look) in w["text"] and w["from"] * 3 <= f < w["until"] * 3 for w in film["words"]) for f in range(a * 3, b * 3)]
+    assert any(told) and [n > 500 for n in red] == told
+
+
+def test_pretend_eyes_never_show_a_picture():
+    assert all("sees" not in w for w in film_day.plan(make_day(10000))["words"])
+
+
 def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path):
     Image = pytest.importorskip("PIL.Image")
     day = make_day(10000)
@@ -214,11 +234,11 @@ def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path):
     film["words"] = [w for w in film["words"] if w["from"] < a + 60][:1]
     for frame in range(a * 3, (a + 60) * 3):
         Image.new("RGB", (640, 360), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
-    shown = [np.asarray(p).max() > 200 for p in film_day.pictures(film, tmp_path)]
+    shown = [np.asarray(p).max() > 200 for p in film_day.pictures(film, tmp_path, tmp_path)]
     word = film["words"][0]
     assert shown[:180] == [word["from"] * 3 <= f < min(word["until"], a + 60) * 3 for f in range(a * 3, (a + 60) * 3)]
     assert len(shown) == 180 + film_day.CARD * film_day.FPS and all(shown[180:])
-    film_day.make(day, film, tmp_path, tmp_path / "film.mp4")
+    film_day.make(day, film, tmp_path, tmp_path, tmp_path / "film.mp4")
     asked = ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,nb_frames", "-of", "json", str(tmp_path / "film.mp4")]
     streams = {s["codec_type"]: s for s in json.loads(subprocess.run(asked, check=True, capture_output=True, text=True).stdout)["streams"]}
     assert int(streams["video"]["nb_frames"]) == len(shown) and "audio" in streams

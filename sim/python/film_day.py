@@ -89,10 +89,10 @@ def plan(day):
     keys, wider = moments(day), 0
     told = {}
     for e in day["events"]:
-        told.setdefault(e["step"], []).append(tell(e))
+        told.setdefault(e["step"], []).append((tell(e), e["data"].get("eyes", {}).get("picture")))
     for t in day["touches"]:
         if t["hard"] or t["speed"] > GENTLE_SPEED:
-            told.setdefault(t["step"], []).append(felt(t))
+            told.setdefault(t["step"], []).append((felt(t), None))
     read = round(READ / dt)
     while True:
         shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
@@ -114,8 +114,9 @@ def plan(day):
         steps = [k for k in sorted(told) if a <= k < b]
         still = []
         for k, after in zip(steps, [*steps[1:], b]):
-            still = [(born, text) for born, text in still if k - born < READ / dt] + [(k, text) for text in told[k]]
-            words.append({"from": k, "until": min(k + round(SHOW / dt), after, b), "text": " ".join(text for _, text in still)})
+            still = [(born, *line) for born, *line in still if k - born < READ / dt] + [(k, *line) for line in told[k]]
+            sees = [picture for _, _, picture in still if picture]
+            words.append({"from": k, "until": min(k + round(SHOW / dt), after, b), "text": " ".join(text for _, text, _ in still), **({"sees": sees[-1]} if sees else {})})
     return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words}
 
 
@@ -145,22 +146,32 @@ def sound(day, film, out):
     write_wav(out, [*tune, (0, seconds(film) * 1000 - done)])
 
 
-def write_on(picture, lines, size, middle):
+def write_on(picture, lines, size, middle, across=None):
     from PIL import ImageDraw, ImageFont
 
+    across = across or picture.width / 2
     draw, font = ImageDraw.Draw(picture, "RGBA"), ImageFont.truetype(FONT, size)
-    boxes = [draw.textbbox((picture.width / 2, middle + 1.5 * size * k), line, font, anchor="mm") for k, line in enumerate(lines)]
+    boxes = [draw.textbbox((across, middle + 1.5 * size * k), line, font, anchor="mm") for k, line in enumerate(lines)]
     x0, y0, x1, y1 = (edge(box[k] for box in boxes) for k, edge in enumerate((min, min, max, max)))
     draw.rounded_rectangle((x0 - size, y0 - size / 2, x1 + size, y1 + size / 2), size / 2, (10, 12, 16, 170))
     for k, line in enumerate(lines):
-        draw.text((picture.width / 2, middle + 1.5 * size * k), line, (255, 255, 255), font, anchor="mm")
+        draw.text((across, middle + 1.5 * size * k), line, (255, 255, 255), font, anchor="mm")
 
 
 def wrapped(text, width=62):
     return textwrap.wrap(text, width)
 
 
-def pictures(film, folder):
+def corner(picture, file):
+    from PIL import Image, ImageOps
+
+    size, edge = picture.height * 2 // 5, picture.height // 40
+    saw = ImageOps.expand(Image.open(file).convert("RGB").resize((size * 3 // 4, size)), max(2, edge // 5), (255, 255, 255))
+    picture.paste(saw, (picture.width - saw.width - edge, edge))
+    write_on(picture, ["What she saw"], picture.height // 36, edge + saw.height + picture.height // 36, picture.width - saw.width / 2 - edge)
+
+
+def pictures(film, folder, seen):
     from PIL import Image, ImageEnhance
 
     each, folder = round(FPS * film["dt"]), pathlib.Path(folder)
@@ -169,6 +180,8 @@ def pictures(film, folder):
             picture = Image.open(folder / f"{frame:04d}.png").convert("RGB")
             for w in film["words"]:
                 if w["from"] * each <= frame < w["until"] * each:
+                    if "sees" in w:
+                        corner(picture, pathlib.Path(seen) / w["sees"])
                     lines = wrapped(w["text"])
                     write_on(picture, lines, picture.height // 27, picture.height * (0.88 - 0.055 * (len(lines) - 1)))
             yield picture
@@ -178,10 +191,10 @@ def pictures(film, folder):
         yield last
 
 
-def make(day, film, folder, out):
+def make(day, film, folder, seen, out):
     out = pathlib.Path(out)
     sound(day, film, out.with_suffix(".wav"))
-    shown = pictures(film, folder)
+    shown = pictures(film, folder, seen)
     first = next(shown)
     ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{first.width}x{first.height}", "-r", str(FPS), "-i", "-",
                                "-i", str(out.with_suffix(".wav")), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
@@ -205,7 +218,7 @@ def main():
     if job == "plan":
         print(json.dumps({**film, "seconds": round(seconds(film), 1), "frames": frames(film, film["dt"])}, indent=1))
     else:
-        make(day, film, *sys.argv[3:5])
+        make(day, film, sys.argv[3], pathlib.Path(file).parent, sys.argv[4])
 
 
 if __name__ == "__main__":
