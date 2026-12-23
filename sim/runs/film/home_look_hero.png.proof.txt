@@ -1,0 +1,5 @@
+made by: blender -P sim/blender/film.py -- --trip L10_seed2009_replay.json --results walk2_valid_L10.txt --look home --frames 1500 --samples 256
+from: sim/runs/house1/walk2_pictures/L10_seed2009_replay.json
+from: sim/runs/house1/walk2_valid_L10.txt
+from: sim/blender/nice_look.py
+shows: one moment, 0:50, of a flight that was already saved. No new flight was run for it.
