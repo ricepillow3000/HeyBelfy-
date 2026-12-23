@@ -1,0 +1,43 @@
+Homes 11000 to 11599, 23 December 2026. Words on each line: change, sensors, level (L0 empty, L9 furnished), player.
+middle one L0 pilot: 600 trips, floor 7.72 +-0.13, hard hits 0.0000 +-0.0000, soft touches 37.3 +-7.2, flapping 0.696 +-0.008, 0 hard hits in 0 trips. Real body check: 20 of 20 the same. 108s
+middle one L0 brain: 600 trips, floor 6.41 +-0.14, hard hits 0.0000 +-0.0000, soft touches 46.6 +-11.1, flapping 0.389 +-0.006, 0 hard hits in 0 trips. Real body check: 20 of 20 the same. 134s
+middle one L0 random: 600 trips, floor 6.06 +-0.13, hard hits 0.0017 +-0.0033, soft touches 79.0 +-9.7, flapping 0.800 +-0.001, 1 hard hits in 1 trips. Real body check: 20 of 20 the same. 162s
+middle one L0 forward: 600 trips, floor 9.59 +-0.17, hard hits 0.6950 +-0.0579, soft touches 39.3 +-5.5, flapping 1.000 +-0.000, 417 hard hits in 332 trips. Real body check: 20 of 20 the same. 186s
+middle one L0 old: 600 trips, floor 10.94 +-0.15, hard hits 0.0600 +-0.0190, soft touches 71.9 +-8.8, flapping 1.000 +-0.000, 36 hard hits in 36 trips. Real body check: 20 of 20 the same. 213s
+middle one L9 pilot: 600 trips, floor 4.76 +-0.14, hard hits 0.0000 +-0.0000, soft touches 136.9 +-15.6, flapping 0.816 +-0.010, 0 hard hits in 0 trips. Real body check: 20 of 20 the same. 532s
+middle one L9 brain: 600 trips, floor 4.00 +-0.12, hard hits 0.0000 +-0.0000, soft touches 129.5 +-16.7, flapping 0.441 +-0.005, 0 hard hits in 0 trips. Real body check: 20 of 20 the same. 555s
+middle one L9 random: 600 trips, floor 3.91 +-0.12, hard hits 0.0067 +-0.0065, soft touches 180.2 +-18.0, flapping 0.800 +-0.001, 4 hard hits in 4 trips. Real body check: 20 of 20 the same. 577s
+middle one L9 forward: 600 trips, floor 5.56 +-0.16, hard hits 0.4717 +-0.0558, soft touches 101.1 +-14.9, flapping 1.000 +-0.000, 283 hard hits in 220 trips. Real body check: 20 of 20 the same. 597s
+middle one L9 old: 600 trips, floor 6.02 +-0.17, hard hits 0.1150 +-0.0255, soft touches 144.2 +-17.3, flapping 1.000 +-0.000, 69 hard hits in 69 trips. Real body check: 20 of 20 the same. 621s
+guessed one L0 pilot: 600 trips, floor 8.08 +-0.18, hard hits 0.0183 +-0.0117, soft touches 42.9 +-7.5, flapping 0.734 +-0.011, 11 hard hits in 10 trips. Real body check: 10 of 10 the same. 120s
+guessed one L0 brain: 600 trips, floor 6.59 +-0.15, hard hits 0.0100 +-0.0092, soft touches 54.0 +-10.2, flapping 0.380 +-0.006, 6 hard hits in 5 trips. Real body check: 10 of 10 the same. 150s
+guessed one L0 old: 600 trips, floor 10.30 +-0.18, hard hits 0.1383 +-0.0295, soft touches 62.7 +-8.4, flapping 1.000 +-0.000, 83 hard hits in 78 trips. Real body check: 10 of 10 the same. 186s
+guessed one L9 pilot: 600 trips, floor 4.85 +-0.15, hard hits 0.0617 +-0.0209, soft touches 143.4 +-17.6, flapping 0.834 +-0.011, 37 hard hits in 34 trips. Real body check: 10 of 10 the same. 524s
+guessed one L9 brain: 600 trips, floor 4.10 +-0.13, hard hits 0.0233 +-0.0129, soft touches 158.6 +-20.9, flapping 0.436 +-0.006, 14 hard hits in 13 trips. Real body check: 10 of 10 the same. 544s
+guessed one L9 old: 600 trips, floor 5.91 +-0.18, hard hits 0.2283 +-0.0485, soft touches 152.3 +-17.2, flapping 1.000 +-0.000, 137 hard hits in 97 trips. Real body check: 10 of 10 the same. 563s
+bad one L0 pilot: 600 trips, floor 7.34 +-0.13, hard hits 0.0017 +-0.0033, soft touches 31.5 +-6.4, flapping 0.730 +-0.010, 1 hard hits in 1 trips. Real body check: 10 of 10 the same. 65s
+bad one L0 brain: 600 trips, floor 6.44 +-0.14, hard hits 0.0000 +-0.0000, soft touches 30.9 +-7.8, flapping 0.420 +-0.005, 0 hard hits in 0 trips. Real body check: 10 of 10 the same. 80s
+bad one L0 old: 600 trips, floor 8.68 +-0.15, hard hits 0.0233 +-0.0129, soft touches 30.8 +-5.9, flapping 1.000 +-0.000, 14 hard hits in 13 trips. Real body check: 10 of 10 the same. 95s
+bad one L9 pilot: 600 trips, floor 4.43 +-0.13, hard hits 0.0017 +-0.0033, soft touches 151.6 +-16.4, flapping 0.850 +-0.009, 1 hard hits in 1 trips. Real body check: 10 of 10 the same. 382s
+bad one L9 brain: 600 trips, floor 4.08 +-0.12, hard hits 0.0000 +-0.0000, soft touches 129.5 +-16.1, flapping 0.450 +-0.005, 0 hard hits in 0 trips. Real body check: 10 of 10 the same. 399s
+bad one L9 old: 600 trips, floor 5.01 +-0.15, hard hits 0.0233 +-0.0121, soft touches 146.5 +-18.3, flapping 1.000 +-0.000, 14 hard hits in 14 trips. Real body check: 10 of 10 the same. 418s
+both one L0 pilot: 600 trips, floor 7.79 +-0.17, hard hits 0.0167 +-0.0112, soft touches 35.9 +-7.0, flapping 0.760 +-0.011, 10 hard hits in 9 trips. Real body check: 10 of 10 the same. 57s
+both one L0 brain: 600 trips, floor 6.67 +-0.15, hard hits 0.0117 +-0.0098, soft touches 34.9 +-8.0, flapping 0.412 +-0.005, 7 hard hits in 6 trips. Real body check: 10 of 10 the same. 73s
+both one L0 old: 600 trips, floor 8.73 +-0.18, hard hits 0.0800 +-0.0232, soft touches 42.2 +-7.4, flapping 1.000 +-0.000, 48 hard hits in 45 trips. Real body check: 10 of 10 the same. 93s
+both one L9 pilot: 600 trips, floor 4.64 +-0.14, hard hits 0.1083 +-0.0327, soft touches 164.3 +-18.8, flapping 0.863 +-0.009, 65 hard hits in 48 trips. Real body check: 10 of 10 the same. 474s
+both one L9 brain: 600 trips, floor 4.15 +-0.13, hard hits 0.0200 +-0.0112, soft touches 160.3 +-19.6, flapping 0.446 +-0.005, 12 hard hits in 12 trips. Real body check: 10 of 10 the same. 497s
+both one L9 old: 600 trips, floor 5.16 +-0.16, hard hits 0.1500 +-0.0382, soft touches 159.5 +-19.4, flapping 1.000 +-0.000, 90 hard hits in 69 trips. Real body check: 10 of 10 the same. 515s
+middle two L0 pilot: 600 trips, floor 7.69 +-0.13, hard hits 0.0000 +-0.0000, soft touches 31.4 +-6.5, flapping 0.703 +-0.008, 0 hard hits in 0 trips. Real body check: 10 of 10 the same. 63s
+middle two L0 brain: 600 trips, floor 7.15 +-0.16, hard hits 0.0117 +-0.0086, soft touches 137.1 +-18.4, flapping 0.505 +-0.008, 7 hard hits in 7 trips. Real body check: 10 of 10 the same. 84s
+middle two L0 old: 600 trips, floor 10.83 +-0.15, hard hits 0.0300 +-0.0137, soft touches 46.0 +-7.4, flapping 1.000 +-0.000, 18 hard hits in 18 trips. Real body check: 10 of 10 the same. 100s
+middle two L9 pilot: 600 trips, floor 4.37 +-0.13, hard hits 0.0033 +-0.0046, soft touches 148.5 +-17.3, flapping 0.879 +-0.008, 2 hard hits in 2 trips. Real body check: 10 of 10 the same. 458s
+middle two L9 brain: 600 trips, floor 4.55 +-0.14, hard hits 0.0150 +-0.0097, soft touches 219.4 +-20.1, flapping 0.480 +-0.006, 9 hard hits in 9 trips. Real body check: 10 of 10 the same. 473s
+middle two L9 old: 600 trips, floor 5.71 +-0.17, hard hits 0.0367 +-0.0151, soft touches 155.1 +-17.0, flapping 1.000 +-0.000, 22 hard hits in 22 trips. Real body check: 10 of 10 the same. 490s
+
+With the pilot's own dice, homes 18000 to 18599, pilot_race.py:
+middle L0 pilot: 600 trips, floor 7.71 +-0.13, hard hits 0.0017 +-0.0033, soft touches 40.4 +-7.2, flapping 0.694 +-0.008, 1 hard hits in 1 trips
+middle L9 pilot: 600 trips, floor 4.75 +-0.14, hard hits 0.0033 +-0.0046, soft touches 138.4 +-16.8, flapping 0.815 +-0.010, 2 hard hits in 2 trips
+middle L0 brain: 600 trips, floor 6.25 +-0.14, hard hits 0.0000 +-0.0000, soft touches 45.5 +-9.8, flapping 0.385 +-0.006, 0 hard hits in 0 trips
+middle L9 brain: 600 trips, floor 4.09 +-0.12, hard hits 0.0000 +-0.0000, soft touches 138.7 +-16.7, flapping 0.438 +-0.005, 0 hard hits in 0 trips
+middle L0 random: 600 trips, floor 5.94 +-0.13, hard hits 0.0000 +-0.0000, soft touches 75.6 +-9.2, flapping 0.800 +-0.001, 0 hard hits in 0 trips
+middle L9 random: 600 trips, floor 4.00 +-0.12, hard hits 0.0000 +-0.0000, soft touches 185.1 +-18.5, flapping 0.800 +-0.001, 0 hard hits in 0 trips
