@@ -1,0 +1,2 @@
+pretend flight's own command times replayed into her real code: same mode on 195 of 199 polls
+different: [(3.231, 'idle', 'hello'), (9.139, 'idle', 'manual'), (14.618, 'idle', 'manual'), (14.749, 'manual', 'idle')]

@@ -1,0 +1,8 @@
+middle body, 0.05 m/s draft L0 brain: 200 trips, floor seen 8.52 m2 per trip, hard hits 0.010 per trip, flapping 65% of moves
+middle body, 0.05 m/s draft L0 random: 200 trips, floor seen 6.75 m2 per trip, hard hits 0.010 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L0 always_forward: 200 trips, floor seen 10.69 m2 per trip, hard hits 0.570 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L0 bar: hard hits 0.010 = 0, floor 8.52 >= 36 inch brain's 7.59: FAIL
+middle body, 0.05 m/s draft L9 brain: 200 trips, floor seen 4.92 m2 per trip, hard hits 0.010 per trip, flapping 53% of moves
+middle body, 0.05 m/s draft L9 random: 200 trips, floor seen 4.39 m2 per trip, hard hits 0.105 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L9 always_forward: 200 trips, floor seen 5.58 m2 per trip, hard hits 0.295 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L9 bar: hard hits 0.010 = 0, floor 4.92 >= 36 inch brain's 4.30: FAIL

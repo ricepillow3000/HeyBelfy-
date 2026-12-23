@@ -1,0 +1,4 @@
+made by: python -I sim/runs/faces/faces.py sim/runs/faces/photos
+from: sim/runs/faces/results.json
+picked: the first 3 right and first 3 wrong per face, by file name, not by hand
+photos: V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1. Changed: cut down to the face and shrunk.

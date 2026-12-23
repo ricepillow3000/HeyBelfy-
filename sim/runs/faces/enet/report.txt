@@ -1,0 +1,48 @@
+Reader: enet, enet_b2_7.onnx, sha256 7863032d8c0c0bc259aa0dd7b8ebf6b607af454e7a0ea82be2b37767914ecd0f.
+Photos: V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1.
+508 photos of 127 people. Nothing in Belfy was tuned on them.
+
+Raw reading: the feeling reader picks 1 of 7 feelings. A blind guess is right 1 in 7 (14.3%).
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 127 | 127 | 96 | 75.6% | 67.4% to 82.2% |
+| sad | 127 | 127 | 70 | 55.1% | 46.4% to 63.5% |
+| angry | 127 | 127 | 46 | 36.2% | 28.4% to 44.9% |
+| neutral | 127 | 127 | 90 | 70.9% | 62.4% to 78.1% |
+| all | 508 | 508 | 302 | 59.4% | 55.1% to 63.6% |
+
+Always giving the most common right answer scores 25.0% on all.
+
+Rows are the true face, columns are what the reader said:
+
+| true \ raw | angry | disgust | fearful | happy | neutral | sad | surprised | no_face |
+|---|---|---|---|---|---|---|---|---|
+| happy | 0 | 15 | 1 | 96 | 8 | 7 | 0 | 0 |
+| sad | 7 | 4 | 0 | 5 | 41 | 70 | 0 | 0 |
+| angry | 46 | 21 | 20 | 0 | 1 | 27 | 12 | 0 |
+| neutral | 6 | 2 | 0 | 2 | 90 | 27 | 0 | 0 |
+
+Belfy's word is the word her brain would get for a face: happy, sad or neutral. She says no_face when she finds no face.
+Today the sim brain gets zeros in those senses, so this word does not reach her brain yet.
+Her rule turns angry, disgust and fearful into sad, and surprised into neutral.
+A blind guess of the 3 face words is right 1 in 3 (33.3%).
+
+| true face | right word | photos | said it | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | happy | 127 | 96 | 75.6% | 67.4% to 82.2% |
+| sad | sad | 127 | 81 | 63.8% | 55.1% to 71.6% |
+| angry | sad | 127 | 114 | 89.8% | 83.3% to 93.9% |
+| neutral | neutral | 127 | 90 | 70.9% | 62.4% to 78.1% |
+| all | - | 508 | 381 | 75.0% | 71.1% to 78.6% |
+
+Always giving the most common right answer scores 50.0% on all.
+
+Rows are the true face, columns are the word Belfy said:
+
+| true \ word | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| happy | 96 | 23 | 8 | 0 |
+| sad | 5 | 81 | 41 | 0 |
+| angry | 0 | 114 | 13 | 0 |
+| neutral | 2 | 35 | 90 | 0 |

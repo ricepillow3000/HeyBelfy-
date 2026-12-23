@@ -1,0 +1,48 @@
+Reader: ferplus, emotion-ferplus-8.onnx, sha256 a2a2ba6a335a3b29c21acb6272f962bd3d47f84952aaffa03b60986e04efa61c.
+Photos: V_Expression by Hoang-Anh Nguyen The, Ha Nguyen Dang and Chau Ma Thi, CC BY 4.0, https://doi.org/10.17632/9gr9cn3bbn.1.
+508 photos of 127 people. Nothing in Belfy was tuned on them.
+
+Raw reading: the feeling reader picks 1 of 7 feelings. A blind guess is right 1 in 7 (14.3%).
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 127 | 127 | 108 | 85.0% | 77.8% to 90.2% |
+| sad | 127 | 127 | 0 | 0.0% | 0.0% to 2.9% |
+| angry | 127 | 127 | 19 | 15.0% | 9.8% to 22.2% |
+| neutral | 127 | 127 | 127 | 100.0% | 97.1% to 100.0% |
+| all | 508 | 508 | 254 | 50.0% | 45.7% to 54.3% |
+
+Always giving the most common right answer scores 25.0% on all.
+
+Rows are the true face, columns are what the reader said:
+
+| true \ raw | angry | disgust | fearful | happy | neutral | sad | surprised | no_face |
+|---|---|---|---|---|---|---|---|---|
+| happy | 0 | 0 | 0 | 108 | 19 | 0 | 0 | 0 |
+| sad | 0 | 0 | 0 | 2 | 125 | 0 | 0 | 0 |
+| angry | 19 | 1 | 0 | 2 | 78 | 7 | 20 | 0 |
+| neutral | 0 | 0 | 0 | 0 | 127 | 0 | 0 | 0 |
+
+Belfy's word is the word her brain would get for a face: happy, sad or neutral. She says no_face when she finds no face.
+Today the sim brain gets zeros in those senses, so this word does not reach her brain yet.
+Her rule turns angry, disgust and fearful into sad, and surprised into neutral.
+A blind guess of the 3 face words is right 1 in 3 (33.3%).
+
+| true face | right word | photos | said it | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | happy | 127 | 108 | 85.0% | 77.8% to 90.2% |
+| sad | sad | 127 | 0 | 0.0% | 0.0% to 2.9% |
+| angry | sad | 127 | 27 | 21.3% | 15.0% to 29.2% |
+| neutral | neutral | 127 | 127 | 100.0% | 97.1% to 100.0% |
+| all | - | 508 | 262 | 51.6% | 47.2% to 55.9% |
+
+Always giving the most common right answer scores 50.0% on all.
+
+Rows are the true face, columns are the word Belfy said:
+
+| true \ word | happy | sad | neutral | no_face |
+|---|---|---|---|---|
+| happy | 108 | 0 | 19 | 0 |
+| sad | 2 | 0 | 125 | 0 |
+| angry | 2 | 27 | 98 | 0 |
+| neutral | 0 | 0 | 127 | 0 |

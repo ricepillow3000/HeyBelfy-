@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 
@@ -10,6 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] 
 import belfy_env as E
 from brain import Brain
 from real_body import (
+    BODY,
     BODY_R,
     FLAP_COST,
     NOMINAL,
@@ -24,6 +26,7 @@ from real_body import (
 
 LOOK = len(SLOTS)
 DID = slice(4, 9)
+NOSE = BODY["body_offsets_m"][0] + BODY_R
 
 
 def place(env, pos, heading=0.0, vel=(0.0, 0.0), room=(4.0, 4.0)):
@@ -35,8 +38,113 @@ def newest(obs):
     return obs[-LOOK:]
 
 
-def test_she_senses_two_noisy_distances_and_nothing_else():
-    env = RealBodyEnv()
+def body_copy(tmp_path, **values):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    for key, value in values.items():
+        raw[key]["value"] = value
+    path = tmp_path / f"body_{len(list(tmp_path.iterdir()))}.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
+
+
+def wall_reading_m(env):
+    env.reset(seed=10_040)
+    looks = []
+    for _ in range(200):
+        place(env, (2.0, 2.0))
+        looks.append(newest(env.step(E.IDLE)[0])[0])
+    return float(np.median(looks)) * 4
+
+
+def wall_stop_m(env):
+    env.reset(seed=10_042)
+    place(env, (3.95, 2.0), vel=(0.05, 0.0))
+    env.step(E.IDLE)
+    return 4 - env.pos[0]
+
+
+def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
+    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1))
+    big = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=36))
+    pair = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout="side_by_side"))
+    assert wall_reading_m(small) == pytest.approx(2 - 0.271, abs=0.01)
+    assert wall_reading_m(big) == pytest.approx(2 - 0.349, abs=0.01)
+    assert wall_reading_m(pair) == pytest.approx(2 - 2 * 0.271, abs=0.01)
+    assert wall_stop_m(small) == pytest.approx(0.271, abs=0.001)
+    assert wall_stop_m(big) == pytest.approx(0.349, abs=0.001)
+    assert wall_stop_m(pair) == pytest.approx(2 * 0.271, abs=0.001)
+
+
+@pytest.mark.parametrize("wall", ["room", "box"])
+def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
+    def bump(layout):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env.reset(seed=10_043)
+        place(env, (2.0, 2.0), heading=np.pi / 2, vel=(0.0, 0.1))
+        if wall == "room":
+            env.room = np.array([4.0, 2 + BODY_R + 0.05])
+        else:
+            env.boxes = np.array([[1.5, 2 + BODY_R + 0.05, 2.5, 3.0]])
+        return env.step(E.IDLE)[4]["hard"]
+
+    assert bump("side_by_side") and not bump("stacked")
+
+
+def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
+    def bump(layout):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env.reset(seed=10_045)
+        place(env, (2.0, BODY_R + 0.02))
+        env.spin = -0.3
+        return env.step(E.IDLE)[4]["hard"]
+
+    assert bump("side_by_side") and not bump("stacked")
+
+
+def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
+    for layout, ahead in (("side_by_side", BODY_R), ("stacked", 0.0)):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env.reset(seed=10_044)
+        looks = []
+        for _ in range(200):
+            place(env, (2.0, 2.0), heading=np.pi / 2)
+            looks.append(newest(env.step(E.IDLE)[0]))
+        front, left = np.median(looks, axis=0)[:2] * 4
+        assert front == pytest.approx(2 - ahead - BODY_R, abs=0.01), layout
+        assert left == pytest.approx((2 - ahead) * np.sqrt(2) - BODY_R, abs=0.01), layout
+
+
+def test_she_never_starts_inside_a_wall_or_box():
+    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)))
+    for seed in range(10_000, 10_120):
+        env.reset(seed=seed)
+        start = env.pos.copy()
+        env.step(E.IDLE)
+        assert np.array_equal(env.pos, start), seed
+
+
+def test_a_body_copy_with_more_thrust_flies_her_faster(tmp_path):
+    def speed(env):
+        env.reset(seed=10_041)
+        place(env, (2.0, 15.0), room=(30.0, 30.0))
+        for _ in range(30):
+            env.step(E.FORWARD)
+        return np.linalg.norm(env.vel)
+
+    assert speed(RealBodyEnv(body_path=body_copy(tmp_path, thrust_m_s2=4 * NOMINAL.thrust))) > 1.5 * speed(RealBodyEnv())
+
+
+def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
+    raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+    del raw["drag_per_m"]
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="drag_per_m"):
+        RealBodyEnv(body_path=path)
+
+
+def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
+    env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout="stacked"))
     env.reset(seed=10_001)
     looks = []
     for _ in range(400):
@@ -74,11 +182,11 @@ def test_the_change_slots_show_a_wall_coming_closer():
 def test_a_fast_hit_is_hard_and_costs_more_than_a_soft_touch():
     env = RealBodyEnv()
     env.reset(seed=10_004)
-    place(env, (4 - BODY_R - 0.005, 2.0), vel=(0.1, 0.0))
+    place(env, (4 - NOSE - 0.005, 2.0), vel=(0.1, 0.0))
     _, reward, _, _, info = env.step(E.FORWARD)
     assert info["hard"] and reward < -1
     env.reset(seed=10_004)
-    place(env, (4 - BODY_R - 0.005, 2.0), vel=(0.03, 0.0))
+    place(env, (4 - NOSE - 0.005, 2.0), vel=(0.03, 0.0))
     _, reward, _, _, info = env.step(E.IDLE)
     assert not info["hard"] and reward >= 0
 
@@ -86,12 +194,12 @@ def test_a_fast_hit_is_hard_and_costs_more_than_a_soft_touch():
 def test_the_firmware_reflex_backs_her_off_a_near_wall_unless_she_coasts():
     env = RealBodyEnv()
     env.reset(seed=10_005)
-    place(env, (4 - BODY_R - 0.3, 2.0))
+    place(env, (4 - NOSE - 0.3, 2.0))
     for _ in range(4):
         env.step(E.FORWARD)
     assert env.vel[0] < 0
     env.reset(seed=10_005)
-    place(env, (4 - BODY_R - 0.3, 2.0))
+    place(env, (4 - NOSE - 0.3, 2.0))
     for _ in range(4):
         env.step(E.IDLE)
     assert not env.vel.any()
@@ -122,9 +230,13 @@ def test_she_speeds_up_slowly_like_the_real_balloon():
     env = RealBodyEnv()
     env.reset(seed=10_007)
     place(env, (2.0, 15.0), room=(30.0, 30.0))
-    for _ in range(200):
+    top = np.sqrt(env.body["default_power"] * NOMINAL.thrust / NOMINAL.drag)
+    speeds = []
+    for _ in range(400):
         env.step(E.FORWARD)
-    assert 0.08 < np.linalg.norm(env.vel) < 0.11
+        speeds.append(np.linalg.norm(env.vel))
+    assert speeds[9] < top / 3
+    assert speeds[-1] == pytest.approx(top, rel=0.05)
 
 
 def test_a_draft_pushes_her_even_while_she_coasts():
@@ -132,7 +244,7 @@ def test_a_draft_pushes_her_even_while_she_coasts():
         env = RealBodyEnv(air=air)
         env.reset(seed=10_008)
         place(env, (15.0, 15.0), room=(30.0, 30.0))
-        for _ in range(200):
+        for _ in range(400):
             env.step(E.IDLE)
         return np.linalg.norm(env.vel)
 
@@ -178,3 +290,9 @@ def test_the_robot_loader_flies_the_exported_brain_the_same(tmp_path):
         move = brain.pick(stacked)
         assert move == int(model.predict(obs, deterministic=True)[0])
         obs, *_ = env.step(move)
+
+
+def test_people_in_the_house_are_boxes_her_sensors_and_body_meet():
+    plain, crowded = pool([10_000], [10])[0], pool([10_000], [10], crowd=4)[0]
+    assert len(crowded["people"]) == 4 and "people" not in plain
+    assert crowded["boxes"] == plain["boxes"] + [p["rect"] for p in crowded["people"]]

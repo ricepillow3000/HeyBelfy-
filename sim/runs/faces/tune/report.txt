@@ -1,0 +1,69 @@
+Photos: BDFE-6 (Bangladeshi Facial Expression Dataset) by Amir Sohel, Md Mizanur Rahman and Sarbajit Paul Bappy, CC BY 4.0, https://doi.org/10.17632/fd62n6bdxr.1. The raw photos, not the flipped and turned copies.
+926 photos. Each setting below was written down in PREREG.md before this run.
+
+Today's reader:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 276 | 237 | 236 | 85.5% | 80.9% to 89.2% |
+| sad | 221 | 205 | 44 | 19.9% | 15.2% to 25.7% |
+| angry | 152 | 133 | 9 | 5.9% | 3.1% to 10.9% |
+| neutral | 277 | 261 | 132 | 47.7% | 41.8% to 53.5% |
+| all | 926 | 836 | 421 | 45.5% | 42.3% to 48.7% |
+
+Points gained over today's reader, 1 of 7 feelings, a missed face counts as wrong:
+
+| setting | happy | sad | angry | neutral | happy and neutral within 2 points |
+|---|---|---|---|---|---|
+| hand off at 0.95 | +0.0 | +0.0 | +0.0 | +0.0 | yes |
+| hand off at 0.90 | +0.0 | +1.8 | +0.7 | +0.0 | yes |
+| hand off at 0.85 | +0.0 | +3.2 | +5.3 | +0.0 | yes |
+| hand off at 0.80 | +0.0 | +3.6 | +8.6 | +0.0 | yes |
+| hand off at 0.75 | +0.0 | +5.0 | +11.2 | +0.0 | yes |
+| hand off at 0.70 | +0.0 | +5.9 | +16.4 | +0.0 | yes |
+| hand off at 0.65 | +0.0 | +7.2 | +19.1 | -0.4 | yes |
+| hand off at 0.60 | +0.0 | +8.1 | +24.3 | -0.7 | yes |
+| hand off at 0.55 | +0.0 | +9.5 | +28.9 | -1.1 | yes |
+| hand off at 0.50 | +0.0 | +11.8 | +33.6 | -1.1 | yes |
+| hand off at 0.45 | +0.0 | +11.8 | +36.8 | -1.4 | yes |
+| hand off at 0.40 | +0.0 | +14.0 | +42.1 | -1.4 | yes |
+| hand off at 0.35 | +0.0 | +15.4 | +44.1 | -1.8 | yes |
+| hand off at 0.30 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.25 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.20 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.15 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.10 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.05 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| hand off at 0.00 | +0.0 | +15.8 | +44.1 | -1.8 | yes |
+| mix 0.05 | +0.0 | +0.5 | +0.7 | +0.0 | yes |
+| mix 0.10 | +0.0 | +0.5 | +0.7 | +0.7 | yes |
+| mix 0.15 | +0.0 | +0.5 | +0.7 | +0.7 | yes |
+| mix 0.20 | +0.0 | +1.8 | +0.7 | +0.7 | yes |
+| mix 0.25 | +0.0 | +2.7 | +1.3 | +1.1 | yes |
+| mix 0.30 | +0.0 | +3.2 | +2.6 | +1.4 | yes |
+| mix 0.35 | +0.0 | +4.1 | +3.9 | +1.4 | yes |
+| mix 0.40 | +0.0 | +4.5 | +4.6 | +2.5 | yes |
+| mix 0.45 | +0.0 | +5.4 | +8.6 | +2.2 | yes |
+| mix 0.50 | +0.0 | +6.3 | +9.9 | +4.3 | yes |
+| mix 0.55 | +0.0 | +8.1 | +17.8 | +4.7 | yes |
+| mix 0.60 | +0.0 | +10.0 | +22.4 | +5.1 | yes |
+| mix 0.65 | +0.0 | +10.4 | +25.0 | +5.8 | yes |
+| mix 0.70 | +0.0 | +11.3 | +28.3 | +7.6 | yes |
+| mix 0.75 | +0.0 | +12.7 | +36.8 | +10.8 | yes |
+| mix 0.80 | +0.0 | +12.2 | +38.8 | +11.6 | yes |
+| mix 0.85 | +0.0 | +12.7 | +39.5 | +13.0 | yes |
+| mix 0.90 | +0.0 | +13.1 | +42.1 | +14.4 | yes |
+| mix 0.95 | +0.0 | +12.7 | +43.4 | +14.8 | yes |
+| mix 1.00 | +0.0 | +14.5 | +44.1 | +14.4 | yes |
+
+Picked: hand off at 0.30.
+
+The combined reader with hand off at 0.30:
+
+| true face | photos | face found | read right | accuracy | 95% range |
+|---|---|---|---|---|---|
+| happy | 276 | 237 | 236 | 85.5% | 80.9% to 89.2% |
+| sad | 221 | 205 | 79 | 35.7% | 29.7% to 42.3% |
+| angry | 152 | 133 | 76 | 50.0% | 42.1% to 57.9% |
+| neutral | 277 | 261 | 127 | 45.8% | 40.1% to 51.7% |
+| all | 926 | 836 | 518 | 55.9% | 52.7% to 59.1% |
