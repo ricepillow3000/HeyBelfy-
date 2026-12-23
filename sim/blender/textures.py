@@ -13,7 +13,7 @@ def picture(nodes, path, srgb):
     import bpy
 
     node = nodes.new("ShaderNodeTexImage")
-    node.image = bpy.data.images.load(str(path))
+    node.image = bpy.data.images.load(str(path), check_existing=True)
     node.image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
     return node
 

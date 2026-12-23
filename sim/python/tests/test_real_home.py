@@ -1,3 +1,4 @@
+import functools
 import json
 import math
 import pathlib
@@ -17,9 +18,14 @@ HOUSEHOLD = {"fridge": (0.91, 0.74, 1.78, 0), "stove": (0.76, 0.66, 0.91, 0), "r
 FREE_STANDING = ("coffee_table", "armchair", "chair", "dining_table", "dining_chair", "hanging_lamp")
 
 
+@functools.cache
+def _built(plan):
+    return R.build(plan)
+
+
 @pytest.fixture(scope="module", params=PLANS, ids=[p.stem for p in PLANS])
 def built(request):
-    return R.build(request.param)
+    return _built(request.param)
 
 
 def test_there_are_two_real_homes_with_their_credit_line():
@@ -153,7 +159,7 @@ def test_score_starts_are_spread_reachable_and_far_from_the_nest(built):
 
 
 def test_the_gallery_living_room_looks_lived_in():
-    house = R.build(R.PLANS / f"{GALLERY}.json")[0]
+    house = _built(R.PLANS / f"{GALLERY}.json")[0]
     living = next(k for k, r in enumerate(house["rooms"]) if r["type"] == "LIVING_ROOM")
     kinds = [p["type"] for p in house["furniture"] if p["room"] == living]
     tops = [d["type"] for d in house["decor"] if "on" in d and house["furniture"][d["on"]]["room"] == living]

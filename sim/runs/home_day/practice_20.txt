@@ -1,0 +1,116 @@
+Added later the same day, after I brought in the newest main
+  Everything below this part was flown before that. Main has a newer route planner that gives people more room, so the same seeds fly differently now. The 40 days below were not flown again.
+
+  Known problem: she can run flat and never reach her dock. In practice houses 10204 and 10206 she and a person blocked each other until her battery was empty.
+  That was 2 of 24 new homes before the newest main. With it she docked in all 24 (10200 to 10223), those two too. I changed nothing for this, so it can still happen in another home.
+  film_rank never picks a day without her dock, and a test flies a day like that to make sure.
+
+  Bumps are touches with a person outside a nudge, each one counted once. The day file saves how many (bumps) and her own top speed in them (bump_top_speed, m/s).
+  A film can cut them out, so the number has to be told.
+
+                                        12 homes, 10200 to 10211       24 homes, 10200 to 10223
+                                        before main   after main       after main
+  bumps                                          71            7               19
+  her top speed in a bump, m/s                 0.10         0.10             0.10
+  reached the dock                         10 of 12     12 of 12         24 of 24
+
+  Homes 10040 to 10043: 3 bumps, all in 10043, and the day checker found nothing wrong in any of the four.
+  All of these days have pretend eyes.
+
+Belfy's 20 practice days, flown again after the second round of fixes. Pretend eyes, NOT REAL: no picture is read.
+Old is commit 944b9ed. New is the code saved in the same commit as this file. One script counted both from the saved days.
+
+                                                 practice houses      real apartment
+                                                   old       new       old       new
+Days out of 20
+  looked at someone                                 20        20        20        20
+  read a face right                                 18        19        20        19
+  read a face wrong                                  8        11        15        14
+  nudged softly                                     14        15        20        20
+  crossed rooms                                     20        20        20        20
+  reached the dock                                  20        20        20        20
+  chirped                                           20        20        20        20
+  the two people stood inside each other             0         0         0         0
+  hit a person hard                                  0         0         0         0
+  touched someone faster than 0.12 m/s              16         3        16         1
+    and she was the fast one                        16         0        16         0
+Totals over the 20 days
+  looks                                             54        55        72        68
+  looks through another person                       3         0        10         0
+  chose come over                                   20        23        36        33
+  nudges                                            17        20        31        33
+  touches                                           75        82       111       106
+  touches with no nudge in them                     58        62        80        73
+  fast touches                                      36         3        59         1
+  fast touches where she was fast                   36         0        58         0
+  touches over 5 s                                   0         0         0         0
+  longest touch, seconds                           3.4       4.5       4.1       4.4
+  fastest touch, m/s                               1.1      1.36      0.88      0.91
+  part of the day spent touching                  1.9%      3.5%      2.6%      4.3%
+
+What got better: she only looks at people she can really see, and she is never the fast one in a touch anymore.
+The last file said 14 of 40 days had a fast brush, because it only saved how a touch started. Counted from start to end, it was 32 of 40.
+The closer she is to a person, the slower she may go: 0.1 m/s from 5 cm away, up to her normal 0.3 m/s from 30 cm away. It is a rule in home_day.py, not something her pilot learned.
+She picked come over 56 times and got there 53 times. It was 48 of 56 before. A visit she didn't finish doesn't count as a visit anymore.
+
+What got worse, or didn't get better:
+  She spends more of the day touching people, because she passes them slowly now. The back off rule also waits 3 s instead of 1.5 s. With 1.5 s she couldn't get past someone standing in a tight spot.
+  Getting home takes longer once her battery is low. The middle day took 24 s and now takes 31 s. The slowest took 56 s and now takes 256 s: in practice house 10005 a person stood in a tight spot on her way, and she docked with 8.6% battery left.
+  She still bumps into people about as often. Most touches aren't nudges.
+  In 4 days a person walked past her at 0.5 to 1.3 m/s while touching her, it was 2. She moved at 0.1 m/s or less. People in this sim don't slow down next to her.
+  She read a face wrong on 11 house days, it was 8. The pretend eyes didn't change, but she flies a bit differently, so they get asked at other moments.
+
+"just_now" in her visit table is now called "visited_last_look". The table counts her looks at a person and never knew the time. Same numbers in the table, new names, so older table files don't load.
+The fish step comes from the command line, so chirping 20 of 20 only shows the chirp fires. She starts each day on her dock, so she already knows where it is.
+She plans, looks and docks with the sim's perfect distance readings.
+
+People keeping apart, 5 minutes of walking per home, Belfy far away. This is from the last round and wasn't run again, because people.py didn't change:
+  making way for each other: 0 of 380 homes had people inside each other, and nobody got stuck
+  the old way: 158 of 160 homes had it. All 160 walked exactly like the code before that fix, so older scores repeat, and those worlds still have people who pass through each other.
+
+The day for the film: not picked here. These days have pretend eyes, and the film day has to be flown with her real eyes. film_rank in home_day.py is the rule for picking it, and it didn't change.
+By that rule 15 of the 20 house days and 19 of the 20 apartment days could be filmed. In 5 house days she never nudged anyone, and in apartment day 10001 she never read a face right.
+
+20 practice houses: python home_day.py --model house_safe_seed0.zip --days 20 --out day.json
+day 10000: 2720 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10001: 2868 steps, battery 100%, looked, read a face right, crossed rooms, reached the dock, chirped
+day 10002: 2814 steps, battery 100%, looked, read a face right, crossed rooms, reached the dock, chirped, read a face wrong
+day 10003: 2675 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10004: 2868 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10005: 5028 steps, battery 100%, looked, read a face right, nudged softly, brushed a person faster than the gentle speed, crossed rooms, reached the dock, chirped, read a face wrong
+day 10006: 2855 steps, battery 100%, looked, read a face right, nudged softly, brushed a person faster than the gentle speed, crossed rooms, reached the dock, chirped, read a face wrong
+day 10007: 2874 steps, battery 100%, looked, read a face right, crossed rooms, reached the dock, chirped
+day 10008: 2864 steps, battery 100%, looked, crossed rooms, reached the dock, chirped, read a face wrong
+day 10009: 2689 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10010: 2664 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10011: 2563 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10012: 2852 steps, battery 100%, looked, read a face right, nudged softly, brushed a person faster than the gentle speed, crossed rooms, reached the dock, chirped
+day 10013: 2915 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10014: 2848 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10015: 2558 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10016: 2555 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10017: 2564 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10018: 2745 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10019: 2796 steps, battery 100%, looked, read a face right, crossed rooms, reached the dock, chirped
+
+20 days in the real apartment: python home_day.py --model house_safe_seed0.zip --plan site85_10aa8e7b --days 20 --out day.json
+day 10000: 3048 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10001: 2530 steps, battery 100%, looked, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10002: 3084 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10003: 2800 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10004: 2627 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10005: 2723 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10006: 2591 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10007: 2617 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10008: 2998 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10009: 3141 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10010: 2772 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10011: 2646 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10012: 2774 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped
+day 10013: 2818 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10014: 2662 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10015: 2713 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10016: 2865 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10017: 2604 steps, battery 100%, looked, read a face right, nudged softly, brushed a person faster than the gentle speed, crossed rooms, reached the dock, chirped
+day 10018: 2654 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped, read a face wrong
+day 10019: 2927 steps, battery 100%, looked, read a face right, nudged softly, crossed rooms, reached the dock, chirped

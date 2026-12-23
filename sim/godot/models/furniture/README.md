@@ -50,3 +50,37 @@ Sizes (width x depth x height, meters) and where they come from:
 | `bathtub` | 1.524 x 0.768 x 0.368 | Kohler Bellwether K-837 alcove bath (60 in x 30-1/4 in, 14 in apron height = 0.356 m, 14-1/2 in overall), apron on +Z, the higher back edge (tile flange) on -Z: https://techcomm.kohler.com/techcomm/pdf/K-837_spec_US-CA_Kohler_en.pdf |
 | `towel_rail` | 0.654 x 0.076 x 0.060 | Moen P5124 24 in towel bar (2.375 in post), posts on the wall, bar out on +Z. Mount with the bottom edge at 1.189 m (bar center 48 in = 1.219 m, https://www.bobvila.com/articles/towel-bar-height/ and This Old House, "48 inches is the ideal height", https://www.thisoldhouse.com/bathrooms/installing-a-towel-bar), it sticks out 0.076 m: https://assets.moen.com/shared/docs/product-specifications/p5118sp.pdf |
 | `shower` | 1.524 x 0.914 x 1.956 | Sterling Accord 72270100 60x36 alcove shower (60 in, 36 in, 77 in, 3-1/2 in threshold = 0.089 m), walls on -Z, -X and +X, opening and curb on +Z, no glass door: https://techcomm.kohler.com/techcomm/pdf/72270100_spec_US-CA_Sterling_en.pdf |
+| `charging_dock` | 0.60 x 0.60 x 0.045 | our own idea, not a real product: no dock is on the shopping list yet and nothing here was tried on a real balloon. A round wireless pad with a glowing ring. Its shallow dish is flatter than her 0.9 m belly, so her middle rests on the pad's middle |
+
+## The household pieces
+
+These 22 have rounded parts on every edge. Sizes come from John's household list (Dec 23). "Same as" means a helper opened that page on Dec 23 and the size matches. "Close to" means the real thing differs, and by how much.
+
+Material names, for the film tool: `glass`, `water`, `bulb`, `screen` (a TV that is off), `mirror`, `leaf`, `leaf_young`, `gravel`, `stone`, `pebble`, `soil`, `fish`, `fish_gold`, `tank_back`, `black_gloss`, `black_plastic`, `steel_side`, next to the older `Shade`, `metal_brushed`, `fabric`, `wood_oak`, `wood_walnut`, `ceramic_white`, `painted_white` and `stone_marble`.
+
+Four of them hang or stand on something. Their model starts at its own underside, so lift it by the height in its row.
+
+| piece | size | what's in it, and how it compares to a real one |
+|---|---|---|
+| `sofa` | 2.18 x 0.88 x 0.88 | 3 seats, piped cushions, 2 pillows, back cushions on -Z. Same as IKEA EKTORP: https://www.ikea.com/lv/en/p/ektorp-3-seat-sofa-blekinge-white-s79633759/ |
+| `coffee_table` | 0.90 x 0.55 x 0.45 | oak, slatted shelf, books and a bowl on the shelf. Same as IKEA LACK: https://www.ikea.com/ee/en/p/lack-coffee-table-white-90449905/ |
+| `tv_stand` | 1.80 x 0.42 x 0.39 | slatted doors, a player and books in the middle. Same as IKEA BESTA: https://www.ikea.com/lv/en/p/besta-tv-bench-white-lappviken-white-s99622948/ |
+| `tv` | 1.23 x 0.08 x 0.72 | underside at 0.39 m, on the `tv_stand`. Close to a 55 inch Samsung UE55AU7100: 1.23 x 0.06 x 0.71 without feet, 0.25 deep and 0.78 tall with feet, so these feet are smaller than real: https://productsupport.johnlewis.com/customer/device/Samsung/2021UE55AU7100HDR4KUltraHD |
+| `floor_lamp` | 0.35 x 0.35 x 1.60 | round base, cloth shade, bulb, pull chain. Close to IKEA HEKTAR, which is 1.81 tall with a 0.34 base: https://www.ikea.com/sg/en/p/hektar-floor-lamp-dark-grey-00215307/ |
+| `house_plant` | 0.50 x 0.50 x 1.50 | 3 stems and 71 leaves in a pot. How wide a real one spreads is not checked |
+| `fish_tank` | 1.22 x 0.46 x 1.28 | tank on a cabinet, water, gravel, stones, plants, 6 fish, filter, lid. Close to a 75 gallon tank on its stand, 1.29 to 1.30 tall: https://topshelfaquatics.com/pages/aquarium-size-chart |
+| `sideboard` | 1.60 x 0.40 x 0.90 | 4 doors, 4 drawers, metal knobs on +Z. No real one checked |
+| `kitchen_counter` | 1.80 x 0.64 x 0.91 to the worktop | sink, doors, drawers. The tap stands 0.27 m above the worktop, so the whole model is 1.18 m tall. Same as a standard US counter, 0.635 deep and 0.914 high: https://www.bobvila.com/articles/standard-kitchen-cabinet-sizes.md |
+| `wall_cabinet` | 1.80 x 0.33 x 0.76 | underside at 1.37 m. 2 glass doors with dishes, 2 plain doors. Same as US wall cabinets, 0.305 deep plus a door, 54 in up: https://www.kraftmaid.com/kraftmaid/kitchen-cabinet-sizes |
+| `fridge` | 0.91 x 0.74 x 1.78 | 2 doors, 2 drawers, ice and water. Close to GE GFE26J, which is 0.91 deep with its doors and handles on, so a real one sticks out 0.17 m more: https://www.pcrichard.com/ge-36-in-25.6-cu-ft-french-door-refrigerator-with-external-ice-and-water-dispenser-white/GFE26JGMWW.html |
+| `stove` | 0.76 x 0.66 x 0.91 | 5 burners, 5 knobs, oven door. Close to GE JS760, 0.72 deep and 0.95 tall: https://www.geappliances.com/appliance/GE-30-Slide-In-Electric-Convection-Range-JS760DLWW |
+| `range_hood` | 0.76 x 0.50 x 0.60 | underside at 1.60 m, 0.69 above the `stove`. Chimney on -Z, 2 lights and filters below. A hood manual asks for 0.61 above electric and 0.69 above gas: https://www.manualslib.com/manual/949052/Elisa-Eas428ss.html?page=5 |
+| `kitchen_island` | 1.20 x 0.75 x 0.91 | oak top, 3 drawers and 3 doors on +Z, towel bar. Close to IKEA VADHOLMA, 1.26 x 0.79 x 0.90: https://www.ikea.com/no/en/p/vadholma-kitchen-island-black-oak-20359154/ |
+| `bar_stool` | 0.40 x 0.40 x 0.65 | padded round seat, no back, foot ring. No backless one checked |
+| `dining_table` | 1.40 x 0.80 x 0.74 | oak, 4 tapered legs. Close to IKEA SKALSTA, 0.75 tall: https://www.ikea.com/cz/en/p/skalsta-table-and-4-chairs-light-grey-beige-x-shaped-black-grey-plastic-black-profiled-metal-black-grey-s19609192/ |
+| `dining_chair` | 0.45 x 0.51 x 0.95 | 5 back slats and a seat pad. Its backrest is on -Z and it faces +Z, unlike the desk `chair`. IKEA EKEDALEN's size, seen in a search result only |
+| `hanging_lamp` | 0.45 x 0.45 x 0.30 | underside at 1.49 m, 0.75 above the `dining_table`. Dome shade and bulb. Its cord stops at the top of the model: the film has to draw the cord up to the ceiling |
+| `washing_machine` | 0.69 x 0.80 x 0.98 | round glass door, dial, soap drawer on +Z. Close to LG WM3090CW, 0.77 deep and 0.99 tall: https://www.lg.com/ca_en/washing-machines/lg-WM3090CW |
+| `drying_rack` | 1.73 x 0.57 x 1.03 | folding metal rack with towels and socks. Same as IKEA MULIG: https://www.ikea.com/us/en/p/mulig-drying-rack-indoor-outdoor-white-50228755/ |
+| `coat_stand` | 0.50 x 0.50 x 1.75 | wood stand with a coat, a hat and a scarf. Close to IKEA EKRAR, 0.63 across and 1.69 tall: https://www.ikea.com/ca/en/p/ekrar-hat-and-coat-stand-white-10415594 |
+| `standing_mirror` | 0.78 x 0.06 x 1.96 | metal frame, mirror on +Z. Same size and same IKEA HOVET as `floor_mirror`, whose page is above and was not opened again |

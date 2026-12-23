@@ -19,6 +19,7 @@ SENT = range(0, 30_000, 50)
 
 @pytest.fixture(scope="module")
 def wasm(tmp_path_factory):
+    pytest.importorskip("ziglang", reason="CI has no compiler for her real code")
     return build(tmp_path_factory.mktemp("wifi_drop"))
 
 
