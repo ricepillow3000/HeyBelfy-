@@ -20,7 +20,8 @@ test('John 2026-12-22, "not a list that just goes down": on a laptop the windows
   assert.ok(rem(gutter) > 0 && rem(gutter) <= 1.5, `a thin gutter between the columns: ${gutter}`);
   assert.equal(main.background, 'var(--desk)', 'the gutter is the desk, not a gap in it');
   assert.equal(declared('.hero', desk)['grid-column'], '1/-1', 'the hero strip is the whole desk top, so the stickers and icons keep their desk');
-  assert.deepEqual([declared('.meet', desk)['grid-column'], declared('.note', desk)['grid-column']], ['2/5', '4'], 'the rooms start on the left and reach under the notes on the right (John 2026-12-22, "more organized": both columns end together)');
+  assert.equal([declared('.meet', desk).display, declared('.bento', desk).display].join(), 'contents,contents', 'John 2026-12-23: the room windows sit right on the desk grid, so they fill both columns from the top');
+  assert.equal(declared('.note', desk)['grid-area'], '6/2/7/5', 'the notes section is the last row, across both columns, and only its closing words show until the notes window opens');
 });
 
 test('John 2026-12-22, replicate nostalgiasoup: the hero words, Belfy, her toys and the join form live in one "welcome - notepad" window, the first window top left', () => {
@@ -46,12 +47,13 @@ test('John 2026-12-22, replicate nostalgiasoup: phones and tablets keep today\'s
   assert.notEqual(declared('.welcome>.window-bar', desk).display ?? 'none', 'none', 'the title bar shows on a laptop');
 });
 
-test('John 2026-12-22, replicate nostalgiasoup: on a laptop both columns start at the top of the page, welcome and rooms on the left, the notes beside them on the right', () => {
+test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: on a laptop both columns start at the top of the page, welcome on the left, the bedroom beside it on the right, and the notes window opens over the right column', () => {
   assert.equal(declared('.hero', desk)['grid-template-columns'], 'subgrid', 'the hero lines up with the two window columns');
   assert.equal(declared('.welcome', desk)['grid-column'], '2', 'the welcome window is the first window of the left column');
-  assert.equal(declared('.meet', desk)['grid-row'], '2', 'the rooms stack under the welcome window');
-  assert.equal(declared('.note', desk)['grid-row'], '1/span 2', 'the notes start in the top row, beside the welcome window');
-  assert.equal(declared('.win-founder', desk)['margin-top'], '0', 'no empty band above the notes window');
+  assert.equal(declared('.tile-alarm', desk)['grid-area'], '1/4', 'the bedroom starts in the top row, beside the welcome window');
+  assert.equal(declared('.meet>h2', desk)['grid-area'], '2/2', 'the rooms heading stacks under the welcome window');
+  const notes = declared('.note>.win-founder', desk);
+  assert.deepEqual([notes.top, notes.left, notes.width, notes.margin], ['calc(var(--section) / 2)', 'calc(50% + .625rem)', '30rem', '0'], 'an open notes window sits on the right column, its top lined up with the welcome window');
   assert.equal(declared('.hero', desk).padding, 'calc(var(--section) / 2) 0 0', 'the welcome window starts the same half gap down as the notes window');
   assert.equal(declared('.note', desk)['padding-top'], undefined, 'so both window tops line up');
   const nav = declared('.nav', desk);
@@ -63,8 +65,9 @@ test('John 2026-12-22, replicate nostalgiasoup: on a laptop both columns start a
 });
 
 test('John 2026-12-22: in the left column the bedroom is a full width window with its art stacked under the words and the desk and shelf share a row; the hallway is a full column window in the right column', () => {
-  assert.equal(declared('.tile-alarm', desk)['grid-column'], 'span 2', 'the bedroom fills the left column');
-  assert.equal(declared('.tile-checkin', desk)['grid-column'], '3', 'the hallway fills the right column, under the notes');
+  assert.equal(declared('.tile-alarm', desk)['grid-area'], '1/4', 'the bedroom fills the top of the right column');
+  assert.equal(declared('.tile-checkin', desk)['grid-area'], '2/4/5', 'the hallway fills the right column, under the bedroom');
+  assert.deepEqual([declared('.tile-study', desk)['grid-area'] + ' ' + declared('.tile-cheer', desk)['grid-area'], declared('.tile-study', desk)['justify-self'], declared('.tile-cheer', desk)['justify-self']], ['4/2 4/2', 'start', 'end'], 'the desk and shelf share a row in the left column, under the rooms heading');
   assert.equal(declared('.tile-alarm .tile-body', desk).display, 'flex', 'the bedroom stacks, so its art is not squeezed into a side slot');
 });
 

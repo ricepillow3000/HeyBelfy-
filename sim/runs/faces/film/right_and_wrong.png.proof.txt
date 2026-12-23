@@ -1,0 +1,8 @@
+made by: python sim/blender/tests/face_table.py --out DIR --keep sim/runs/faces/film
+from: sim/godot/models/film/person_a.glb
+from: sim/godot/models/film/person_a_sit.glb
+from: sim/godot/models/film/person_b.glb
+from: sim/godot/models/film/person_b_sit.glb
+from: sim/eyes/eyes.py
+from: sim/runs/film/real_homes/site210_3c3b1d6c.json
+shows: for each face, a row she read right in white words, then a row she read wrong in red words. 5 of each, evenly spaced through the list, not picked.

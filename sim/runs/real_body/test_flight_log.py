@@ -44,6 +44,7 @@ class FakePico(BaseHTTPRequestHandler):
 
 
 def running(server):
+    server.daemon_threads = False
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 

@@ -20,6 +20,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _init() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	_run() # a coroutine: the room check waits a frame for the scene to be ready
 
 

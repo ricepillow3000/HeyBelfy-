@@ -512,25 +512,11 @@ def furnish(grid):
     return furniture, decor, keep, left
 
 
-def _reach(free, seeds):
-    reached = seeds & free
-    while True:
-        grown = reached.copy()
-        grown[1:] |= reached[:-1]
-        grown[:-1] |= reached[1:]
-        grown[:, 1:] |= reached[:, :-1]
-        grown[:, :-1] |= reached[:, 1:]
-        grown &= free
-        if (grown == reached).all():
-            return reached
-        reached = grown
-
-
 def _cut_off(grid, taken):
     """The home's open floor, Belfy-wide, that she can't get to from the front door: a new piece or person must not add to it."""
     open_ = grid["walk"] & ~taken
     clear = open_ & ~_grow(~open_, _cells(E.RADIUS))
-    return clear & ~_reach(clear, door_keepout([d for d in grid["doors"] if d["entrance"]] or grid["doors"], grid["shape"]))
+    return clear & ~homes.spread(clear, door_keepout([d for d in grid["doors"] if d["entrance"]] or grid["doors"], grid["shape"]))
 
 
 def _host(kind, made):

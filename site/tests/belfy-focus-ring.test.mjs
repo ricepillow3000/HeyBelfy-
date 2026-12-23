@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
-const FACES = { sea: '#6086F2', peri: '#87A0FF', edge: '#4956D7', pale: 'var(--pale)', icy: '#CFE2FA', white: '#F8F8FF' };
+const FACES = { sea: '#6086F2', peri: '#87A0FF', edge: '#4956D7', pale: 'var(--pale)', icy: '#E9E7F3', white: '#F8F8FF' };
 
 test('Belfy\'s focus ring alternates white, ink, white: an ink line between two white lines, so some part of it holds 3 to 1 on every face it crosses', () => {
   const ring = declared('.win-logo:focus-visible');

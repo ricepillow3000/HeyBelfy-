@@ -28,15 +28,14 @@ test('the join in the bar is a pill like every other button, and the page has ex
   assert.deepEqual([...kinds].sort(), ['button-main', 'join-now', 'nav-join', 'ring-btn', 'song', 'start']);
 });
 
-test('the bar uses the bubble letter wordmark, smaller, with no seal on it, and the page keeps one Belfy', () => {
+test('John 2026-12-23, "make the logo more prominent": the bar uses the bubble letter wordmark as a navy, white and blue sticker with a pink shine, with no seal on it, and the page keeps one Belfy', () => {
   const mark = header.match(/<svg class="bubble-word"[\s\S]*?<\/svg>/)?.[0] ?? '';
-  assert.equal((mark.match(/<g class="letter"/g) || []).length, 8, 'h e y b e l f y');
+  assert.equal((mark.match(/<path class="glyph"/g) || []).length, 8, 'h e y b e l f y');
   assert.match(mark, /aria-hidden="true"/);
   assert.doesNotMatch(mark, /<circle|<ellipse|<image/, 'no seal head on the wordmark');
-  assert.deepEqual([...new Set([...mark.matchAll(/(?:stroke|fill)="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()))].sort(), ['#4956D7', '#6086F2']);
-  assert.doesNotMatch(mark, /class="shine"/, 'each letter is one flat tube, no white gloss');
-  for (const g of mark.match(/<g class="letter"[\s\S]*?<\/g>/g)) assert.equal((g.match(/<path /g) || []).length, 2, 'a deep outline and a blue fill');
-  assert.ok(px(declared('.bubble-word').height) <= 40, 'smaller than the old hero wordmark');
+  assert.deepEqual([...new Set([...mark.matchAll(/(?:stroke|fill)="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()))].sort(), ['#141C33', '#6086F2', '#FF9DB8', '#FFFFFF']);
+  assert.equal((mark.match(/<use href="#letters"/g) || []).length, 3, 'the one set of letters, drawn as navy, white and blue layers');
+  assert.ok(px(declared('.bubble-word', offDesk).height) <= 48, 'big, but it still fits the 44px bar row on a phone');
 });
 
 test('the bar is calm: not sticky, the ice face with a crisp 1px deep line under it, and taps are 44px', () => {
@@ -57,8 +56,8 @@ test('on a phone the links step aside and the wordmark stays, the top join waits
   assert.notEqual(declaredAt('.nav-join', 90).display, 'none');
 });
 
-test('link text meets 4.5 to 1: deep on ice, and the link under the pointer is underlined', () => {
-  assert.equal(declared('a').color, 'var(--deep)', 'links are deep indigo on the ice');
+test('link text meets 4.5 to 1: link blue on the light frame, and the link under the pointer is underlined', () => {
+  assert.equal(declared('a').color, 'var(--link)', 'John 2026-12-23: links are #3A46C4');
   assert.equal(declared('.nav-links a').color, undefined, 'the bar links add nothing of their own to it');
   assert.match(css, /@media \(hover:hover\)\{[^]*\.nav-links a:hover\{[^}]*text-decoration:underline/);
 });
