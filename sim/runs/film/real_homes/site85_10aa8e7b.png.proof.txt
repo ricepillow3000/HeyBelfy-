@@ -1,0 +1,4 @@
+made by: blender -P sim/blender/film.py -- --trip sim/runs/film/real_homes/site85_10aa8e7b.json --look home --samples 64 --percent 50, frames 60, 900, 1750 and 2592
+from: sim/runs/film/real_homes/site85_10aa8e7b.json
+from: sim/data/real_homes/site85_10aa8e7b.json
+shows: 4 moments of one saved practice trip through a real apartment. Pictures on walls that are cut low are hidden. A desk lamp or TV deeper than its table is squeezed to fit, at its true height.
