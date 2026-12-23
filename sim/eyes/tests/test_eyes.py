@@ -1,7 +1,5 @@
 import ast
-import builtins
 import math
-import socket
 from pathlib import Path
 
 import numpy as np
@@ -57,24 +55,10 @@ def test_raw_scores_match_the_official_opencv_zoo_code(seeing, name):
     assert np.allclose(seeing.scores(photo(name)), OFFICIAL_SCORES[name], atol=1e-2)
 
 
-def test_reading_never_saves_or_touches_the_network(seeing, monkeypatch):
+def test_reading_never_saves_or_touches_the_network(seeing, leaves_no_trace):
     image = photo("happy.jpg")
 
-    def refuse(*args, **kwargs):
-        raise AssertionError("eyes must never save a photo or touch the network")
-
-    with monkeypatch.context() as patch:
-        for owner, name in (
-            (socket.socket, "connect"),
-            (builtins, "open"),
-            (cv2, "imwrite"),
-            (cv2, "FileStorage"),
-            (cv2, "VideoWriter"),
-            (np, "save"),
-            (Path, "write_bytes"),
-            (Path, "write_text"),
-        ):
-            patch.setattr(owner, name, refuse)
+    with leaves_no_trace():
         label = seeing.label(image)
         pair = seeing.see(image)
         sensed = seeing.sense(image)
