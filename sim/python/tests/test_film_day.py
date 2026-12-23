@@ -1,5 +1,7 @@
 import json
+import pathlib
 import subprocess
+import sys
 import wave
 from itertools import pairwise
 
@@ -33,8 +35,10 @@ def make_day(seed):
               event(fish, "fish"), event(fish, "chirp", hz=HZ, ms=MS), event(dock, "dock", battery=0.19), event(dock, "charging", minutes=96.0, charge_ma=200, status="GUESS"),
               event(dock + 101, "charging", battery=1.0)]
     steps = dock + 202
-    hard = int(rng.integers(0, steps))
+    hard = int(rng.integers(0, steps - 15))
     touches = [{"step": nudge, "person": 0, "speed": 0.08, "hard": False}, {"step": hard, "person": 1, "speed": 0.4, "hard": True}]
+    near = int(rng.choice([room, look, nudge, fish, dock]))
+    touches += [{"step": min(steps - 15, max(0, near + int(k))), "person": 1, "speed": 0.25, "hard": False} for k in rng.integers(-70, 90, 4)]
     return {"seed": seed, "dt": 0.1, "path": [[0, 0, 0, 0]] * (steps + 1), "events": events, "touches": touches, "people": [{"mood": "sad"}, {"mood": "happy"}]}
 
 
@@ -43,7 +47,7 @@ DAYS = [make_day(seed) for seed in range(10000, 10200)]
 
 def test_every_caption_comes_from_something_saved_at_that_very_moment():
     for day in DAYS:
-        saved = {e["step"] for e in day["events"]} | {t["step"] for t in day["touches"] if t["hard"]}
+        saved = {step for step, _ in told(day)}
         film = film_day.plan(day)
         assert film["words"]
         for line in film["words"]:
@@ -69,13 +73,16 @@ def test_shots_are_in_order_and_never_show_a_step_twice():
 
 def test_captions_never_overlap_and_can_be_read():
     for day in DAYS:
-        words = film_day.plan(day)["words"]
-        assert all(b["from"] >= a["until"] for a, b in pairwise(words))
-        end = len(day["path"]) - 1
-        for e in day["events"]:
-            shown = [w for w in words if film_day.tell(e) in w["text"] and w["from"] >= e["step"]]
-            if shown and shown[0]["from"] == e["step"]:
-                assert sum(w["until"] - w["from"] for w in shown if w["from"] < e["step"] + 15) >= min(15, end - e["step"])
+        film = film_day.plan(day)
+        assert all(b["from"] >= a["until"] for a, b in pairwise(film["words"]))
+        for step, text in told(day):
+            if any(first <= step < last for first, last in film["shots"]):
+                shown = sum(w["until"] - w["from"] for w in film["words"] if text in w["text"] and step <= w["from"] < step + 15)
+                assert shown >= 15, f"day {day['seed']}, step {step}: '{text}' is up for {shown / 10} s"
+
+
+def told(day):
+    return [(e["step"], film_day.tell(e)) for e in day["events"]] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
 
 
 def test_a_wrong_read_is_owned_up_to():
@@ -138,12 +145,58 @@ def test_the_frames_asked_for_match_the_shots():
 def test_no_caption_tells_what_has_not_happened_yet():
     for day in DAYS:
         for w in film_day.plan(day)["words"]:
-            past = [film_day.tell(e) for e in day["events"] if e["step"] <= w["from"]]
-            past += [f"She bumped person {t['person'] + 1} too hard." for t in day["touches"] if t["hard"] and t["step"] <= w["from"]]
+            past = [text for step, text in told(day) if step <= w["from"]]
             left = w["text"]
             for text in past:
                 left = left.replace(text, "")
             assert not left.strip()
+
+
+def test_a_touch_faster_than_gentle_is_never_left_out():
+    seen = 0
+    for day in DAYS:
+        film = film_day.plan(day)
+        for t in day["touches"][2:]:
+            if any(first <= t["step"] < last for first, last in film["shots"]):
+                seen += 1
+                assert any("person 2 touched at 25 cm a second, faster than gentle" in w["text"] and w["from"] == t["step"] for w in film["words"])
+    assert seen > 100
+
+
+def test_the_dock_words_only_say_she_is_back():
+    assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back at her dock. Battery 18%."
+
+
+def test_a_reader_that_finds_no_face_says_so():
+    look = visit(5, read="no_face")[0]
+    assert film_day.tell(look) == "She looks at person 1. Her reader finds no face. Really: sad."
+
+
+def test_a_day_that_is_too_short_is_refused():
+    day = make_day(10000)
+    day["events"] = [{**e, "step": 10 * k} for k, e in enumerate(day["events"])]
+    day["touches"], day["path"] = [], day["path"][:400]
+    asked = [sys.executable, "-c", "import json, sys, film_day; film_day.plan(json.load(sys.stdin))"]
+    done = subprocess.run(asked, input=json.dumps(day), capture_output=True, text=True, timeout=20, cwd=pathlib.Path(film_day.__file__).parent)
+    assert done.returncode and "too short" in done.stderr
+
+
+def test_a_day_that_ends_as_she_docks_is_refused():
+    day = make_day(10000)
+    dock = next(e["step"] for e in day["events"] if e["what"] == "dock")
+    day["events"] = [e for e in day["events"] if e["step"] <= dock]
+    day["touches"], day["path"] = [], day["path"][: dock + 1]
+    with pytest.raises(SystemExit, match="ends too soon"):
+        film_day.plan(day)
+
+
+@pytest.mark.parametrize("text", [None, "{}"])
+def test_a_missing_or_wrong_file_gets_plain_words(tmp_path, monkeypatch, text):
+    if text:
+        (tmp_path / "day.json").write_text(text)
+    monkeypatch.setattr(sys, "argv", ["film_day.py", "plan", str(tmp_path / "day.json")])
+    with pytest.raises(SystemExit, match="can't"):
+        film_day.main()
 
 
 def test_every_choice_her_brain_can_make_has_words():

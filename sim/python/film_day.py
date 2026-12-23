@@ -11,6 +11,7 @@ import sys
 import textwrap
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "runs" / "real_body"))
+from belfy_env import GENTLE_SPEED
 from pretend_pico import write_wav
 
 FONT = "C:/Windows/Fonts/seguisb.ttf"
@@ -27,8 +28,9 @@ def tell(e):
     if what == "room":
         return f"She flies into the {d['name']}."
     if what == "look":
-        eyes = "Pretend eyes say" if "NOT REAL" in d["eyes"]["from"] else "Her reader says"
-        return f"She looks at person {d['person'] + 1}. {eyes} {d['read']}." + ("" if d["right"] else f" Really: {'neutral' if d['true_mood'] == 'plain' else d['true_mood']}.")
+        eyes, says, finds = ("Pretend eyes", "say", "find") if "NOT REAL" in d["eyes"]["from"] else ("Her reader", "says", "finds")
+        answer = f"{finds} no face" if d["read"] == "no_face" else f"{says} {d['read']}"
+        return f"She looks at person {d['person'] + 1}. {eyes} {answer}." + ("" if d["right"] else f" Really: {'neutral' if d['true_mood'] == 'plain' else d['true_mood']}.")
     if what == "decide":
         return PICKS[d["choice"]]
     if what == "nudge":
@@ -38,10 +40,16 @@ def tell(e):
     if what == "chirp":
         return "She chirps."
     if what == "dock":
-        return f"Battery {d['battery']:.0%}, so she goes back to her dock."
+        return f"She's back at her dock. Battery {d['battery']:.0%}."
     if "minutes" in d:
         return f"We skip the wait, about {d['minutes']:.0f} minutes. That's a guess."
     return "Battery full."
+
+
+def felt(t):
+    if t["hard"]:
+        return f"She bumped person {t['person'] + 1} too hard."
+    return f"She and person {t['person'] + 1} touched at {100 * t['speed']:.0f} cm a second, faster than gentle."
 
 
 def moments(day):
@@ -83,13 +91,21 @@ def plan(day):
     for e in day["events"]:
         told.setdefault(e["step"], []).append(tell(e))
     for t in day["touches"]:
-        if t["hard"]:
-            told.setdefault(t["step"], []).append(f"She bumped person {t['person'] + 1} too hard.")
+        if t["hard"] or t["speed"] > GENTLE_SPEED:
+            told.setdefault(t["step"], []).append(felt(t))
+    read = round(READ / dt)
     while True:
         shots = joined([max(0, e["step"] - round((AROUND[e["what"]][0] + wider) / dt)), min(end, e["step"] + round((AROUND[e["what"]][1] + wider) / dt))] for e in keys)
-        shots = joined([[a, max([b, *(min(end, k + round(READ / dt)) for k in told if a <= k < b)])] for a, b in shots])
+        while cut := [(shot, k) for shot in shots for k in told if shot[0] <= k < shot[1] < k + read]:
+            for shot, k in cut:
+                shot[1] = max(shot[1], k + read)
+            shots = joined(shots)
+        if shots[-1][1] > end or not any(a <= keys[-1]["step"] < b for a, b in shots):
+            raise SystemExit("this day ends too soon to read its last words")
         if length(shots, dt) >= SHORTEST:
             break
+        if shots == [[0, end]]:
+            raise SystemExit("this day is too short for a film")
         wider += 0.1
     if length(shots, dt) > LONGEST:
         raise SystemExit(f"these moments take {length(shots, dt):.0f} seconds")
@@ -178,8 +194,14 @@ def make(day, film, folder, out):
 
 
 def main():
-    job, day = sys.argv[1], json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
-    film = plan(day)
+    job, file = sys.argv[1:3]
+    try:
+        day = json.loads(pathlib.Path(file).read_text(encoding="utf-8"))
+        film = plan(day)
+    except OSError as e:
+        raise SystemExit(f"can't open the day: {e}") from e
+    except KeyError as e:
+        raise SystemExit(f"can't use {file}, it has no {e}. Is it a day from home_day.py?") from e
     if job == "plan":
         print(json.dumps({**film, "seconds": round(seconds(film), 1), "frames": frames(film, film["dt"])}, indent=1))
     else:
