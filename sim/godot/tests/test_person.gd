@@ -12,6 +12,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	quit(1)
 	await process_frame
 	var script = load("res://person.gd") if ResourceLoader.exists("res://person.gd") else null

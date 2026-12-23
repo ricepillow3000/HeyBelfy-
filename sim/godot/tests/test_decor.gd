@@ -12,6 +12,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	quit(1)
 	await process_frame
 	BelfySave.path = "user://belfy_test_save.json"
