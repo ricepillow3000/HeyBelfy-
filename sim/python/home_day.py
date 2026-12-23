@@ -47,8 +47,8 @@ LONG, MOMENTS = 5, ("looked", "read a face right", "nudged softly", "crossed roo
 SKIN, LULL, BRUSH, APART, NOSE, ASIDE = 0.005, 10, 30, 0.3, math.radians(30), 100
 SLOW, SLOW_NEAR, FULL_SPEED_FROM = 0.1, 0.05, 0.3
 HAIR, TINY = 2e-4, 1e-3
-GUESSES = ("CHARGE_MA 200 mA is a GUESS, no charger is built yet", "every current in power.py is a GUESS, nothing is measured on her body",
-           "people stay 6 times longer at each stop than in people.py, a GUESS at home life")
+GUESSES = ["CHARGE_MA 200 mA is a GUESS, no charger is built yet", "every current in power.py is a GUESS, nothing is measured on her body",
+           "people stay 6 times longer at each stop than in people.py, a GUESS at home life"]
 SENSES = ("36 distance rays to 6 m that the sim tells apart as person or not, and it tells her where a person she can see stands and faces. "
           "Her real body has one front distance sensor today.")
 RULES = ("Turning to face someone, holding still, slowing down next to a person, backing off after a touch and picking where to go are rules in home_day.py. Her trained pilot flies the rest. "
@@ -62,6 +62,7 @@ LEFT_OUT = "her height and her own expression. The sim has neither, so this file
 FLAP = json.loads((SIM / "runs" / "real_body" / "body.json").read_text(encoding="utf-8"))["default_power"]["value"]
 FLAPS = {E.IDLE: (0, 0), E.FORWARD: (FLAP, FLAP), E.BACK: (-FLAP, -FLAP), E.LEFT: (-FLAP, FLAP), E.RIGHT: (FLAP, -FLAP)}
 POWER_FROM = "The sim picks one of 5 moves a step and has no flap power. power is that move as [left, right] at the default power of her firmware"
+ALWAYS = {"dt": E.DT, "radius": E.RADIUS, "senses": SENSES, "left_out": LEFT_OUT, "power_from": POWER_FROM, "guesses": GUESSES}
 FIRMWARE = SIM.parent / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino"
 
 
@@ -73,6 +74,17 @@ def made_up(moods, battery, steps):
     """What we chose for this day, in plain words."""
     who = ", ".join(f"person {i} is {mood}" for i, mood in enumerate(moods))
     return f"We gave each person their mood before the day: {who}. We started the day at {battery:.0%} battery, so she has to charge soon. This day is {steps * E.DT / 60:.1f} minutes long."
+
+
+def rules(moods, battery, steps, times, top):
+    return (f"{RULES} {made_up(moods, battery, steps)} She also touched a person {times} time{'s' * (times != 1)} outside a nudge, "
+            f"and her top speed in those touches was {top:.2f} m/s.")
+
+
+def drawn(house, crowd):
+    """The house with its people in it, the way the film reads it."""
+    real = {"real": {**house["real"], "people": [{k: p[k] for k in ("pose", "at", "turn", "lift")} for p in crowd]}} if "real" in house else {}
+    return {**house, **real, "boxes": house["boxes"] + [p["rect"] for p in crowd]}
 
 
 def thought(look):
@@ -137,6 +149,14 @@ def touch(path, walk, run, step):
     """What the path says about one touch: it began at this step, inside this stretch of her skin on this person."""
     speed, when = fastest(path, walk, *run)
     return {"step": step, "speed": meeting(path, walk, step), "from": run[0], "until": run[1], "seconds": round((run[1] + 1 - run[0]) * E.DT, 1), "fastest": speed, "fastest_step": when}
+
+
+def bumps(path, walks, events):
+    """How many separate times she touched a person outside a nudge, and her own top speed in those touches. The step before each one counts too, that is how she came in."""
+    nudges = [(e["data"]["person"], e["step"]) for e in events if e["what"] == "nudge"]
+    runs = [(walk, *run) for who, walk in enumerate(walks) for run in presses(path, walk) if not any(who == person and run[0] <= k <= run[1] for person, k in nudges)]
+    speeds = [math.hypot(*moved(path, max(j, 0))) for walk, start, end in runs for k in range(start, end + 1) if clear(path[k], walk[k]) <= SKIN for j in (k - 1, k)]
+    return len(runs), round(max(speeds, default=0.0), 4)
 
 
 def visit_table(path):
@@ -421,14 +441,14 @@ class Day:
 
     def file(self):
         """What the film (sim/blender/film.py) reads as a trip, and the day on top of it."""
-        crowd = [{k: p[k] for k in ("pose", "at", "turn", "lift")} for p in self.home["people"]]
-        real = {"real": {**self.house["real"], "people": crowd}} if "real" in self.house else {}
-        return {**self.house, **real, "house": self.house, "brain": self.brain, "senses": SENSES, "rules": f"{RULES} {made_up(self.moods, self.levels[0], self.now)}",
-                "visit_table": {**{name: list(words) for name, words in visit_q.AXES.items()}, "q": self.table.tolist()}, "left_out": LEFT_OUT, "dt": E.DT, "radius": E.RADIUS, "fish_step": self.fish,
-                "heading": "radians, counterclockwise. Hers: 0 looks along +x. People: turn as in people.py, 0 looks along -y", "guesses": GUESSES,
-                "landed": any(e["what"] == "dock" for e in self.events), "boxes": self.house["boxes"] + [p["rect"] for p in self.home["people"]],
-                "path": self.path, "power": self.power, "power_from": POWER_FROM, "battery": self.levels, "events": self.events, "nest": self.home["nest"], "touches": self.touches(),
-                "people": [{**p, "rect": self.home["people"][i]["rect"], "look": "ab"[i % 2], "mood": self.moods[i], "path": self.walks[i]} for i, p in enumerate(crowd)],
+        crowd = [{k: p[k] for k in ("pose", "at", "turn", "lift", "rect")} for p in self.home["people"]]
+        times, top = bumps(self.path, self.walks, self.events)
+        return {**drawn(self.house, crowd), **ALWAYS, "house": self.house, "brain": self.brain, "rules": rules(self.moods, self.levels[0], self.now, times, top), "bumps": times, "bump_top_speed": top,
+                "visit_table": {**{name: list(words) for name, words in visit_q.AXES.items()}, "q": self.table.tolist()}, "fish_step": self.fish,
+                "heading": "radians, counterclockwise. Hers: 0 looks along +x. People: turn as in people.py, 0 looks along -y",
+                "landed": any(e["what"] == "dock" for e in self.events),
+                "path": self.path, "power": self.power, "battery": self.levels, "events": self.events, "nest": self.home["nest"], "touches": self.touches(),
+                "people": [{**p, "look": "ab"[i % 2], "mood": self.moods[i], "path": self.walks[i]} for i, p in enumerate(crowd)],
                 "walks": [[row[:3] for row in now] for now in zip(*self.walks)]}
 
     def run(self):
@@ -439,7 +459,8 @@ class Day:
 def lies(day):
     """Everything in the file that can't be true, worked out from the saved file alone. It flies the day again on paper: where everyone was, the battery, the touches and every event.
     It can't catch a made-up day whose numbers all agree. It also can't catch moods or a visit table that were swapped everywhere in the file, a face word that was changed together with her choice,
-    a look that was left out together with its choice, a second row for the same touch that was left out, a picture that isn't from that moment, a flap back saved as a flap forward, or a fast brush that should count as a hard hit."""
+    a look that was left out together with its choice, a second row for the same touch that was left out, a picture that isn't from that moment, a flap back saved as a flap forward, a fast brush that should count as a hard hit,
+    a touch row saved twice, heads that turned on the spot, how sure her eyes were, the name of her brain, or the charger's current and its GUESS label."""
     crowd, found = [p["path"] for p in day["people"]], []
 
     def check(true, k, what):
@@ -450,8 +471,12 @@ def lies(day):
     if len(sizes) > 1:
         return [f"step {min(sizes)}: the rows end here in one list, and another has {max(sizes)}"]
     check(day["walks"] == [[row[:3] for row in now] for now in zip(*crowd)], 0, "the walks the film reads aren't where the people went")
-    check(all(day[k] == v for k, v in day["house"].items() if k not in ("real", "path", "landed", "boxes")), 0, "the house the film reads isn't the house she flew in")
-    check(day["rules"] == f"{RULES} {made_up([p['mood'] for p in day['people']], day['battery'][0], len(day['path']) - 1)}", 0, "the rules don't say what we made up for this day")
+    check(all(day.get(k) == v for k, v in drawn(day["house"], day["people"]).items() if k not in ("path", "landed")), 0, "the house the film reads isn't the house she flew in")
+    for name, value in ALWAYS.items():
+        check(day.get(name) == value, 0, f"{name} isn't what this code always saves")
+    times, top = bumps(day["path"], crowd, day["events"])
+    check((day.get("bumps"), day.get("bump_top_speed")) == (times, top), 0, f"her bumps outside a nudge: the path says {times}, up to {top} m/s")
+    check(day["rules"] == rules([p["mood"] for p in day["people"]], day["battery"][0], len(day["path"]) - 1, times, top), 0, "the rules don't say what we made up for this day, or how she bumped into people")
     fish = [e["step"] for e in day["events"] if e["what"] == "fish"]
     check(fish == [day["fish_step"]] * (0 < (day["fish_step"] or 0) < len(day["path"])), day["fish_step"], f"we asked for a fish here, and the file has one at {fish}")
     check_moves(day, crowd, check)
@@ -595,6 +620,7 @@ def check_events(day, crowd, check):
             check(before["what"] == "dock" and before["step"] == k, k, "charging: the dock event is missing")
         if what == "charging" and "minutes" not in data:
             check(why == FULL and level[k] == 1, k, "charging: she is not full")
+            check(any("minutes" in o["data"] for o in events[:n]), k, "charging: nothing says we cut out the long wait")
         if what == "fish":
             check(after["what"] == "chirp" and after["step"] == k, k, "fish: no chirp")
         if what == "chirp":
@@ -664,7 +690,6 @@ def main():
     ap.add_argument("--fish", type=int, default=600)
     ap.add_argument("--battery", type=float, default=0.3)
     ap.add_argument("--steps", type=int, default=9000)
-    ap.add_argument("--picked", help="how this day was picked and what the practice days did, saved in the file")
     ap.add_argument("--real-eyes", action="store_true")
     ap.add_argument("--her-eyes", default=str(SIM / "blender" / "her_eyes.py"))
     args = ap.parse_args()
@@ -678,7 +703,7 @@ def main():
     pilot, table = PPO.load(args.model, device="cpu"), visit_table(args.table)
     print("eyes:", "sim/eyes on Blender pictures" if args.real_eyes else "NOT REAL, pretend answers at the error rates in sim/runs/faces", flush=True)
     plan = args.plan and real_home.build(real_home.PLANS / f"{args.plan}.json")
-    rows, ranks, touches = [], {}, []
+    rows, ranks, touches, bumped = [], {}, [], []
     for seed in range(args.seed, args.seed + args.days):
         home, trip = practice_home(seed, plan)
         if not home.get("people"):
@@ -692,16 +717,17 @@ def main():
                   brain=f"{pathlib.Path(args.model).name} with {SETTINGS}, visits by {pathlib.Path(args.table).name}").run()
         rows.append(score(day))
         ranks[seed] = film_rank(day)
-        touches += [t["seconds"] for t in day["touches"]]
-        print(f"day {seed}: {len(day['path']) - 1} steps, battery {day['battery'][-1]:.0%}, " + ", ".join(k for k, v in rows[-1].items() if v), *lies(day), flush=True)
+        touches += {(t["person"], t["from"]): t["seconds"] for t in day["touches"]}.values()
+        bumped.append((day["bumps"], day["bump_top_speed"]))
+        print(f"day {seed}: {len(day['path']) - 1} steps, battery {day['battery'][-1]:.0%}, " + ", ".join(k for k, v in rows[-1].items() if v), f"({day['bumps']} bumps, up to {day['bump_top_speed']:.2f} m/s)", *lies(day), flush=True)
         if out:
-            day["picked"] = args.picked
             out.write_text(json.dumps(day))
     if not rows:
         raise SystemExit("No day was flown. None of these homes has room for two people to walk in.")
     for k in rows[0]:
         print(f"{k}: {sum(r[k] for r in rows)} of {len(rows)}", flush=True)
     print(f"{len(touches)} touches, the longest {max(touches, default=0)} s")
+    print(f"{sum(n for n, _ in bumped)} bumps into a person outside a nudge, her top speed in one was {max(top for _, top in bumped):.2f} m/s")
     print("day to film:", max((s for s in ranks if ranks[s]), key=ranks.get, default="none, no day has all six moments"))
 
 

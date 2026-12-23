@@ -1,3 +1,22 @@
+Added later the same day, after I brought in the newest main
+  Everything below this part was flown before that. Main has a newer route planner that gives people more room, so the same seeds fly differently now. The 40 days below were not flown again.
+
+  Known problem: she can run flat and never reach her dock. In practice houses 10204 and 10206 she and a person blocked each other until her battery was empty.
+  That was 2 of 24 new homes before the newest main. With it she docked in all 24 (10200 to 10223), those two too. I changed nothing for this, so it can still happen in another home.
+  film_rank never picks a day without her dock, and a test flies a day like that to make sure.
+
+  Bumps are touches with a person outside a nudge, each one counted once. The day file saves how many (bumps) and her own top speed in them (bump_top_speed, m/s).
+  A film can cut them out, so the number has to be told.
+
+                                        12 homes, 10200 to 10211       24 homes, 10200 to 10223
+                                        before main   after main       after main
+  bumps                                          71            7               19
+  her top speed in a bump, m/s                 0.10         0.10             0.10
+  reached the dock                         10 of 12     12 of 12         24 of 24
+
+  Homes 10040 to 10043: 3 bumps, all in 10043, and the day checker found nothing wrong in any of the four.
+  All of these days have pretend eyes.
+
 Belfy's 20 practice days, flown again after the second round of fixes. Pretend eyes, NOT REAL: no picture is read.
 Old is commit 944b9ed. New is the code saved in the same commit as this file. One script counted both from the saved days.
 

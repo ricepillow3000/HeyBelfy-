@@ -175,6 +175,11 @@ def cut_short(day):
     day["power"], day["walks"] = day["power"][:50], day["walks"][:50]
 
 
+def one_meter_off(boxes):
+    for box in boxes:
+        box[0], box[2] = box[0] + 1, box[2] + 1
+
+
 def always(day, name, value):
     day[name] = [value] * len(day[name])
 
@@ -235,14 +240,25 @@ BREAKS = {
     "a touch says it was hard": ("her touches", lambda d: d["touches"][0].update(speed=0.9, hard=True)),
     "something the sim can't do": ("she can't do that", lambda d: d["events"].append({"step": len(d["path"]) - 1, "what": "wave", "why": "", "data": {}})),
     "the rules say she started full": ("the rules", lambda d: d.update(rules=d["rules"].replace("23%", "100%"))),
+    "a bump into someone is left out": ("bumps", lambda d: d.update(bumps=d["bumps"] + 1)),
+    "her fastest bump is slower than it was": ("bumps", lambda d: d.update(bump_top_speed=0.01)),
+    "the rules hide the bumps": ("the rules", lambda d: d.update(rules=d["rules"].replace("outside a nudge", "in a nudge"))),
+    "the film's boxes are 1 m off": ("the house the film reads", lambda d: one_meter_off(d["boxes"])),
+    "the day plays twice as fast": ("dt", lambda d: d.update(dt=0.05)),
+    "the guesses are emptied": ("guesses", lambda d: d.update(guesses=[])),
+    "the cut wait is not told": ("we cut out", lambda d: d["events"].remove(first(d, "charging"))),
     "she is in another room": ("rooms", lambda d: d["events"].insert(0, {"step": 0, "what": "room", "why": "", "data": {"room": 3, "name": "room 3"}})),
 }
 
 
+def busy_day(home, table, battery=0.23):
+    x, y = home["people"][0]["at"]
+    return a_day({**home, "people": [person_at(x, y), person_at(4.5, 3.2)]}, table, "sad", battery=battery, fish=50)
+
+
 @pytest.fixture(scope="module")
 def whole_day(home, table):
-    x, y = home["people"][0]["at"]
-    return json.dumps(fly({**home, "people": [person_at(x, y), person_at(4.5, 3.2)]}, table, "sad", battery=0.23, fish=50))
+    return json.dumps(busy_day(home, table).run())
 
 
 def test_an_untouched_day_has_no_lies(whole_day):
@@ -325,6 +341,16 @@ def test_she_gets_home_past_someone_in_a_tight_spot(table):
     assert "dock" in whats(day.file())
 
 
+def test_moving_the_walls_the_film_draws_is_a_lie(whole_day):
+    day = json.loads(whole_day)
+    rooms = [{"type": f"room_{k}", "rects": [r]} for k, r in enumerate(day["house"]["rooms"])]
+    day["house"]["real"] = {"walls": [[0.0, 0.0, 0.01, 0.01]], "furniture": day["house"]["furniture"], "rooms": rooms, "people": []}
+    day["real"] = copy.deepcopy({**day["house"]["real"], "people": [{k: p[k] for k in ("pose", "at", "turn", "lift")} for p in day["people"]]})
+    assert H.lies(day) == []
+    one_meter_off(day["real"]["walls"])
+    assert any("the house the film reads" in line for line in H.lies(day))
+
+
 def test_a_nudge_felt_a_hair_early_is_not_missing(whole_day):
     day = json.loads(whole_day)
     nudge = first(day, "nudge")
@@ -373,6 +399,26 @@ def test_a_slow_touch_that_turns_into_a_fast_slide_says_so(home, table):
     (touch,) = slide(a_day(home, table, "sad"), [0.04, 0.04, 0.1, 0.3, 0.2])
     assert touch["speed"] < 0.05 and touch["step"] == 0
     assert touch["fastest"] == pytest.approx(0.3, abs=1e-3) and touch["fastest_step"] == 4
+
+
+def test_each_bump_outside_a_nudge_is_counted_once(home, table):
+    day = a_day(home, table, "sad")
+    x, y = home["people"][0]["at"]
+    day.path = [[x - 0.16 - E.RADIUS - (k % 20 > 2), y, 0.0, 0.0] for k in range(60)]
+    day.walks, day.levels, day.power = [[[x, y, -math.pi / 2, "stand"]] * 60], [0.5] * 60, [(0, 0)] * 60
+    day.hits = [(0, k, False) for k in (0, 1, 2, 20, 22, 40)]
+    day.events = [{"step": 21, "what": "nudge", "why": "", "data": {"person": 0}}]
+    file = day.file()
+    assert len(file["touches"]) == 6 and file["bumps"] == 2
+
+
+def test_a_bump_says_how_fast_she_went(home, table):
+    day = a_day(home, table, "sad")
+    slide(day, [0.04, 0.1, 0.3, 0.2])
+    day.levels = [0.5] * len(day.path)
+    file = day.file()
+    assert (file["bumps"], file["bump_top_speed"]) == (1, pytest.approx(0.3, abs=1e-3))
+    assert "touched a person 1 time outside a nudge" in file["rules"] and "0.30 m/s" in file["rules"]
 
 
 def test_a_day_with_a_fast_slide_counts_as_a_brush(whole_day):
@@ -491,6 +537,14 @@ def test_every_day_is_kept(monkeypatch, table, tmp_path):
     assert {json.loads(p.read_text())["seed"] for p in tmp_path.glob("day*.json")} == {10_000, 10_001, 10_002}
 
 
+def test_the_table_counts_each_touch_once_and_says_the_bumps(home, monkeypatch, table, tmp_path, capsys):
+    monkeypatch.setattr(H, "practice_home", lambda seed, plan: (home, {**house_of(home), "seed": seed}))
+    run_main(monkeypatch, table, tmp_path, "--steps", "400", "--out", str(tmp_path / "day.json"))
+    day, said = json.loads((tmp_path / "day.json").read_text()), capsys.readouterr().out
+    assert f"{len({(t['person'], t['from']) for t in day['touches']})} touches," in said
+    assert f"{day['bumps']} bumps into a person outside a nudge, her top speed in one was {day['bump_top_speed']:.2f} m/s" in said
+
+
 def test_no_day_at_all_ends_in_plain_words(monkeypatch, table, tmp_path):
     monkeypatch.setattr(H, "practice_home", lambda seed, plan: ({"people": []}, {}))
     with pytest.raises(SystemExit, match="No day was flown"):
@@ -518,4 +572,12 @@ def test_a_day_for_the_film_needs_all_six_moments_and_more_kinds_win(whole_day, 
     day["events"].append({"step": len(day["path"]) - 1, "what": "wave", "why": "", "data": {}})
     assert H.film_rank(day) > rank
     every(day, "look", read="happy", right=False)
+    assert H.film_rank(day) is None
+
+
+def test_a_day_she_ran_flat_and_never_docked_is_never_the_film(home, table, monkeypatch):
+    monkeypatch.setattr(H.power, "USABLE_MAH", H.power.USABLE_MAH / 30)
+    day = busy_day(home, table, battery=1.0).run()
+    got = H.score(day)
+    assert day["battery"][-1] == 0 and [m for m in H.MOMENTS if not got[m]] == ["reached the dock"] and H.lies(day) == []
     assert H.film_rank(day) is None
