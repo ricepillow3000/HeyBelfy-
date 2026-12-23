@@ -150,8 +150,11 @@ def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
         RealBodyEnv(body_path=path)
 
 
-def left_wall_room(env, left_m=0.3):
-    place(env, (2.0, 2.0), room=(4.0, 2.0 + (left_m + BODY_R) / np.sqrt(2)))
+LEFT_M = (BODY_R / np.sin(AIM) - BODY_R + BODY["stop_mm"] / 1000) / 2
+
+
+def left_wall_room(env):
+    place(env, (2.0, 2.0), room=(4.0, 2.0 + (LEFT_M + BODY_R) * np.sin(AIM)))
 
 
 @pytest.mark.parametrize("left_present", [True, False])
@@ -172,7 +175,7 @@ def test_the_sim_gives_her_brain_the_look_the_laptop_makes_from_the_board(tmp_pa
         left_wall_room(env)
         obs, *_ = env.step(E.IDLE)
     front_mm = round((2.0 - BODY["body_offsets_m"][0] - BODY_R) * 1000)
-    board = {"forward_mm": front_mm, "angled_mm": 300 if left_present else 9999, "tof_ok": [1, int(left_present)]}
+    board = {"forward_mm": front_mm, "angled_mm": round(LEFT_M * 1000) if left_present else 9999, "tof_ok": [1, int(left_present)]}
     assert newest(obs) == pytest.approx(status_look(board, E.IDLE, board), abs=1e-3)
 
 
