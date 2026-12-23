@@ -92,7 +92,7 @@ func _live() -> void:
 	check(main._goal_pos().distance_to(nest) < 0.001, "her nest at home stays put when she lands")
 	main.brain_on = true
 	main._physics_process(TICK)
-	check(main.mood_label.text.contains("small empty room"), "with her brain on, the screen says it only learned in a small empty room")
+	check(main.mood_label.text.contains("small plain room"), "with her brain on, the screen says it only learned in a small plain room")
 	main.brain_on = false
 	_check_words(main, "live")
 	belfy.pos = Vector2(home.near[0], home.near[1])

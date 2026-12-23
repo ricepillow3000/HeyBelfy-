@@ -64,7 +64,7 @@ want the small CPU-only one, install it first with
 4. Change the plain room's size: open `main.tscn`, click **Main** in the Scene panel, then drag **Room Size** in the Inspector.
    The floor, walls and nest all follow. The camera stays close to her, and a blue arrow points to her nest. Her brain learned in a 4 m room, so 4 is the default there.
 
-Press **B** to let her trained brain fly her (HUD says brain: on). It learned in a small plain room, so in the apartment she gets lost, and the screen says so. Hold W / A / S / D and you take over; let go and the brain flies again.
+Press **B** to let her trained brain fly her (HUD says brain: on). It learned in a small plain room, so in the apartment she often gets lost (she landed in 6 of 20 tries), and the screen says so. Hold W / A / S / D and you take over; let go and the brain flies again.
 The brain comes from `python export_brain.py` in `sim/python`: run it after `train.py`, then run `make_fixtures.py` and commit both files in `sim/godot`.
 
 Belfy in Godot uses the same numbers as the Python room, so she glides the same way.

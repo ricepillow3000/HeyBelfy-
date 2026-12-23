@@ -43,7 +43,7 @@ const LAYOUT_PATH := "res://fixtures/obs_cases.json" # written by ../python/make
 
 const BESIDE_YOU := 0.8
 const NUDGE_EVERY := 2.0 # seconds between nudges while you look tired
-const LOST := "\nHer brain only learned in a small empty room, so she gets lost in a real home. Use W A S D to help her."
+const LOST := "\nHer brain only learned in a small plain room, so she often gets lost in a real home. Use W A S D to help her."
 const DONE_JOY := 1.5 # seconds of happy wiggle when you finish
 
 var state := {} # pout, forgive, last_hi (see BelfySave)
