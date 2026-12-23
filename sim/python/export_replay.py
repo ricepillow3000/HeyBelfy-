@@ -41,6 +41,9 @@ def shell(home):
 
 def replay(log):
     home = homes.make_home(log["seed"], log["level"])
+    solid, at = homes.boxes(home), np.array(log["steps"], float)[:, None, :2]
+    if (np.hypot(*np.moveaxis(at - np.clip(at, solid[:, :2], solid[:, 2:]), 2, 0)) < E.RADIUS - 0.01).any():
+        raise ValueError("the log's path goes through a wall or a piece of today's house, so homes.py changed since: fly it again")
     crowd = {"people": log["people"]} if "people" in log else {}
     walk = {"walks": log["walks"]} if log.get("walks") else {}
     home.update(crowd)

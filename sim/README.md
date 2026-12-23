@@ -81,6 +81,9 @@ $g = Get-Content sim/godot/.godot-path
 & $g --headless --path sim/godot -s res://tests/test_obs.gd    # Level 2: feelers and boxes match Python, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_brain.gd  # her brain picks the same moves as Python, prints ALL PASS or FAIL
 & $g --headless --path sim/godot -s res://tests/test_person.gd # the person from make_person.py loads, adult sized, standing and sitting, happy, sad and calm in 2 looks, prints ALL PASS or FAIL
+& $g --headless --path sim/godot -s res://tests/test_rules.gd  # rules from old bugs, each tried on many random rooms, spots and models
+& $g --headless --path sim/godot -s res://tests/test_rules_trips.gd   # every kind of old and new saved trip opens
+& $g --headless --path sim/godot -s res://tests/test_rules_starts.gd  # a test that crashes, or a demo nobody made, always exits 1
 & $g --path sim/godot -- --demo=hug                             # a robot presses keys and saves sim/runs/hug_1.png
 ```
 

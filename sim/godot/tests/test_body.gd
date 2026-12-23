@@ -16,6 +16,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	quit(1) # fails by default, so a script error ends the run instead of hanging it; the last line below flips it
 	await process_frame # the tree is ready after the first frame
 	BelfySave.path = "user://belfy_test_save.json" # main.gd saves on start: keep it off the real save
