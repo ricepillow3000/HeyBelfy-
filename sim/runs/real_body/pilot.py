@@ -1,14 +1,18 @@
-"""rule.py's pilot with its numbers opened up, so practice can tune them, plus a guess of the room air she can't see.
-She still gets only the two distance readings and her own last moves. The guess of the air comes from how her reading changes against how it should have changed.
-think() is plain Python on the laptop and numba in training (evolve.py), so both fly the same.
+"""A pilot for tight household rooms. rule.py stops, turns and stops her spin before it goes on, which takes 3 quarters of a trip in a furnished home.
+This one steers while she floats on, and remembers how far she could see in 16 directions, so it can pick the most open one.
+She gets only the two distance readings and her own last moves. From those it guesses her speed, spin and heading with body.json's numbers.
+think() is plain Python on the laptop and numba in practice (evolve.py), so both fly the same.
 The knobs, all from a json file:
-  near_front, near_left: closer than this (m) she stops going ahead. per_speed: how much sooner for each m/s she thinks she flies ahead.
-  slow: she brakes until she thinks she flies ahead slower than this (m/s), for at most brake_ticks.
-  again: while turning, thinking she flies ahead faster than this (m/s) makes her brake again.
-  clear, turn_ticks: she turns until the front reads this far (m), or for this many ticks. margin: how much farther the left must read to turn left.
-  still, unspin_ticks: she stops her spin down to this (rad/s), for at most this many ticks.
-  trust, trust_left: how much a changing front or left reading fixes her guess of her speed. air, air_left: how much it fixes her guess of the air.
-  drift: sliding sideways faster than this (m/s), she turns to look where she is going, for at most drift_ticks."""
+  near: a way with less open floor than this (m) is blocked. per_speed: how much more she needs for each m/s she flies ahead.
+  slow: at a blocked way she backs up until she thinks she flies ahead slower than this (m/s). cruise: she stops pushing at this speed (m/s).
+  mix: when she wants to push and turn at once, the share of moves that push. cone: she pushes ahead when her way is within this angle (rad).
+  back_cone: she pushes backward when her way is within this angle (rad) of straight behind her.
+  aim, still: close enough to her way (rad) and slow enough a spin (rad/s) to stop steering.
+  turn_cost: how much farther (m) a way straight behind her must be open to be worth the turn. side: how much a blocked way beside it counts.
+  away: how much she likes ways that lead off from where she has been (m). unknown: how open she thinks a way is before she looked (m).
+  forget: how fast an old look fades back to unknown (share a tick). patience: she picks a way again after this many ticks.
+  trust, air: how much a changing front reading fixes her guess of her speed and of the room's air.
+  guard: pushed backward or sideways faster than this (m/s), she pushes back or turns to face it."""
 import json
 import math
 import pathlib
@@ -16,38 +20,41 @@ import pathlib
 import numpy as np
 from real_body import BODY, NOMINAL, SLOTS
 
-KNOBS = ("near_front", "near_left", "per_speed", "slow", "brake_ticks", "again", "clear", "turn_ticks", "margin", "still", "unspin_ticks",
-         "trust", "trust_left", "air", "air_left", "drift", "drift_ticks")
-START = {"near_front": 1.7, "near_left": 1.7, "per_speed": 0.0, "slow": 0.03, "brake_ticks": 100, "again": 9.0, "clear": 3.0, "turn_ticks": 21, "margin": 0.1,
-         "still": 0.015, "unspin_ticks": 40, "trust": 0.15, "trust_left": 0.0, "air": 0.0, "air_left": 0.0, "drift": 9.0, "drift_ticks": 0}
+START = {"near": 1.0, "per_speed": 5.0, "slow": 0.01, "cruise": 0.08, "mix": 0.5, "cone": 1.0, "back_cone": 0.0, "aim": 0.15, "still": 0.03, "turn_cost": 1.0,
+         "side": 0.3, "away": 0.5, "unknown": 1.5, "forget": 0.0, "patience": 40, "trust": 0.15, "air": 0.0, "guard": 0.5}
+KNOBS = tuple(START)
 BODY_NUMBERS = np.array([*(BODY[k] for k in ("default_power", "stop_mm", "escape_ms", "escape_power", "escape_turn", "slow_mm", "slow_share", "slow_turn", "sensor_max_m")), *NOMINAL], float)
-STATE = 13
-GO, BRAKE, TURN, UNSPIN, LOOK = range(5)
+WAYS, FIRST = 16, 17
+STATE = FIRST + WAYS
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 
 
-def think(obs, s, knobs, numbers):
+def think(looks, s, knobs, numbers):
     """One move from what the brain sees. s is her memory from tick to tick, changed in place."""
-    near_front, near_left, per_speed, slow, brake_ticks, again, clear, turn_ticks, margin, still, unspin_ticks, trust, trust_left, air, air_left, drift, drift_ticks = knobs
+    def wrap(angle):
+        return (angle + math.pi) % (2 * math.pi) - math.pi
+
+    near, per_speed, slow, cruise, mix, cone, back_cone, aim, still, turn_cost, side, away, unknown, forget, patience, trust, air, guard = knobs
     power, stop, escape_ms, escape_power, escape_turn, slow_mm, slow_share, slow_turn, far, thrust, drag, spin_top, spin_up = numbers
-    tick, front, left = 0.3, 4.0 * float(obs[-10]), 4.0 * float(obs[-9])
-    was_front, was_left, last = 4.0 * float(obs[-20]), 4.0 * float(obs[-19]), -1
+    tick, front, left, last = 0.3, 4.0 * float(looks[-10]), 4.0 * float(looks[-9]), -1
+    was_front, was_left = 4.0 * float(looks[-20]), 4.0 * float(looks[-19])
     for m in range(5):
-        if obs[-6 + m] > 0:
+        if looks[-6 + m] > 0:
             last = m
     if last < 0:
         s[:] = 0.0
-        s[2] = RIGHT
+        s[FIRST:] = unknown
+        s[1] = patience
         was_front, was_left = front, left
     else:
         ahead, aside, spin, air_ahead, air_aside = s[3], s[4], s[5], s[6], s[7]
-        push, turn, near = power * ((last == FORWARD) - (last == BACK)), power * ((last == RIGHT) - (last == LEFT)), min(was_front, was_left)
+        push, turn, close = power * ((last == FORWARD) - (last == BACK)), power * ((last == RIGHT) - (last == LEFT)), min(was_front, was_left)
         if last != IDLE:
-            if near < stop / 1000 and s[8] <= 0:
+            if close < stop / 1000 and s[8] <= 0:
                 s[8], s[9] = escape_ms / 1000, escape_turn * (was_left < was_front)
             if s[8] > 0:
                 push, turn = -escape_power, s[9]
-            elif push > 0 and near < slow_mm / 1000:
+            elif push > 0 and close < slow_mm / 1000:
                 push, turn = push * slow_share, turn + slow_turn
         s[8] -= tick
         spin += spin_top / spin_up * (turn - spin * abs(spin) / spin_top ** 2) * tick
@@ -57,42 +64,53 @@ def think(obs, s, knobs, numbers):
         through, across = ahead - air_ahead, aside - air_aside
         rub = drag * math.sqrt(through * through + across * across) * tick
         ahead, aside = ahead + thrust * push * tick - rub * through, aside - rub * across
-        if abs(spin) < 0.12:
-            if front < far and was_front < far and abs(obs[-8]) < 1:
-                off = (was_front - front) / tick - ahead
-                ahead, air_ahead = ahead + trust * off, air_ahead + air * off
-            if left < far and was_left < far and abs(obs[-7]) < 1:
-                off = ((was_left - left) / tick - (ahead + aside) * math.sqrt(0.5)) * math.sqrt(0.5)
-                ahead, aside, air_ahead, air_aside = ahead + trust_left * off, aside + trust_left * off, air_ahead + air_left * off, air_aside + air_left * off
-        s[3], s[4], s[5], s[6], s[7] = ahead, aside, spin, air_ahead, air_aside
-    front, left = min(front, was_front), min(left, was_left)
+        if abs(spin) < 0.12 and front < far and was_front < far and abs(looks[-8]) < 1:
+            off = (was_front - front) / tick - ahead
+            ahead, air_ahead = ahead + trust * off, air_ahead + air * off
+        s[3], s[4], s[5], s[6], s[7], s[10] = ahead, aside, spin, air_ahead, air_aside, wrap(s[10] - spin * tick)
+    front, left, ahead, aside, spin, heading = min(front, was_front), min(left, was_left), s[3], s[4], s[5], s[10]
+    east, north = ahead * math.cos(heading) - aside * math.sin(heading), ahead * math.sin(heading) + aside * math.cos(heading)
+    s[0] += 1
     s[1] += 1
-    if s[0] in (GO, TURN) and abs(s[4]) > drift and s[10] <= 0:
-        s[0], s[1], s[2] = LOOK, 0, LEFT if s[4] > 0 else RIGHT
-    s[10] -= 1
-    if s[0] == LOOK:
-        if abs(s[4]) > drift / 2 and s[1] <= drift_ticks:
-            return int(s[2])
-        s[0], s[1], s[10] = UNSPIN, 0, 2 * drift_ticks
-    if s[0] == GO:
-        sooner = per_speed * max(s[3], 0.0)
-        if front >= near_front + sooner and left >= near_left + sooner:
-            return FORWARD
-        s[0], s[1], s[2] = BRAKE, 0, LEFT if left > front + margin else RIGHT
-    if s[0] == TURN and s[3] > again:
-        s[0], s[1] = BRAKE, 0
-    if s[0] == BRAKE:
-        if s[3] > slow and s[1] <= brake_ticks:
-            return BACK
-        s[0], s[1] = TURN, 0
-    if s[0] == TURN:
-        if front <= clear and s[1] <= turn_ticks:
-            return int(s[2])
-        s[0], s[1] = UNSPIN, 0
-    if abs(s[5]) > still and s[1] <= unspin_ticks:
-        return LEFT if s[5] > 0 else RIGHT
-    s[0], s[1] = GO, 0
-    return FORWARD
+    s[11], s[12] = s[11] + east * tick, s[12] + north * tick
+    s[13], s[14] = s[13] + (s[11] - s[13]) / s[0], s[14] + (s[12] - s[14]) / s[0]
+    one = 2 * math.pi / WAYS
+    for k in range(WAYS):
+        s[FIRST + k] = min(max(s[FIRST + k] - (east * math.cos(k * one) + north * math.sin(k * one)) * tick, 0.0), 4.0)
+        s[FIRST + k] += forget * (unknown - s[FIRST + k])
+    here = int(round(heading / one)) % WAYS
+    s[FIRST + here], s[FIRST + (here + WAYS // 8) % WAYS] = front, left
+    need = near + per_speed * max(ahead, 0.0)
+    if s[1] >= patience or s[FIRST + int(s[2])] < need:
+        gone = max(math.hypot(s[11] - s[13], s[12] - s[14]), 0.5)
+        best, s[1] = -1e9, 0
+        for k in range(WAYS):
+            open_, beside = s[FIRST + k], min(s[FIRST + (k + 1) % WAYS], s[FIRST + (k - 1) % WAYS])
+            off = (math.cos(k * one) * (s[11] - s[13]) + math.sin(k * one) * (s[12] - s[14])) / gone
+            good = open_ + side * min(beside - open_, 0.0) - turn_cost * abs(wrap(k * one - heading)) / math.pi + away * off
+            if good > best:
+                best, s[2] = good, k
+    way = wrap(s[2] * one - heading)
+    if abs(aside) > guard:
+        way = math.pi / 2 if aside > 0 else -math.pi / 2
+    slack = way + spin * abs(spin) * spin_up / (2 * power * spin_top)
+    steer = 0 if abs(way) < aim and abs(spin) < still else LEFT if slack > 0 else RIGHT
+    push = IDLE
+    if ahead < -guard:
+        push = FORWARD
+    elif front < need:
+        push = BACK if ahead > slow else IDLE
+    elif abs(way) < cone:
+        push = FORWARD if ahead < cruise else IDLE
+    if push == IDLE and math.pi - abs(way) < back_cone and s[FIRST + (here + WAYS // 2) % WAYS] > near:
+        push = BACK if ahead > -cruise else IDLE
+    if push and steer:
+        s[15] += mix
+        if s[15] < 1:
+            return steer
+        s[15] -= 1
+        return push
+    return push + steer
 
 
 class Pilot:

@@ -26,9 +26,10 @@ TOP_AIR, HIT_PRICE = 0.15, 4.0
 TRAIN, PICK = range(10_100, 10_340), range(10_340, 10_400)
 LEVELS = (11, 0, 11, 5, 11, 9, 11, 10)
 WORKERS, TRIES, KEEP, ROUND_TRIPS = 4, 32, 8, 480
-LOW = np.array([0.8, 0.5, 0.0, -0.03, 20, 0.03, 1.5, 8, -0.5, 0.005, 5, 0.0, 0.0, 0.0, 0.0, 0.02, 0])
-HIGH = np.array([2.9, 2.9, 15.0, 0.06, 200, 0.2, 3.2, 60, 1.0, 0.08, 60, 0.6, 0.6, 0.3, 0.3, 0.3, 40])
-WHOLE = [KNOBS.index(k) for k in ("brake_ticks", "turn_ticks", "unspin_ticks", "drift_ticks")]
+REACH = {"near": (0.3, 2.5), "per_speed": (0, 20), "slow": (-0.05, 0.08), "cruise": (0.02, 0.2), "mix": (0.1, 0.95), "cone": (0.1, 3.2), "back_cone": (0, 2),
+         "aim": (0.02, 0.6), "still": (0.005, 0.2), "turn_cost": (0, 6), "side": (0, 1), "away": (-1, 4), "unknown": (0, 4), "forget": (0, 0.05), "patience": (5, 200),
+         "trust": (0, 0.6), "air": (0, 0.3), "guard": (0.02, 0.5)}
+LOW, HIGH = np.array([REACH[k] for k in KNOBS], float).T
 quick = njit(think)
 
 
@@ -67,13 +68,14 @@ def pay(knobs, trips):
     return np.array(out)
 
 
-def worker(jobs, answers, seeds, starts):
-    trips = [make_trips((seeds, starts, 1)), make_trips((PICK, 6, 2))]
-    answers.put(None)
-    while (job := jobs.get()) is not None:
-        n, which, knobs, at = job
-        chosen = trips[which] if at is None else [trips[which][i] for i in at]
-        answers.put((n, pay(knobs, chosen)))
+def hold(*made):
+    global TRIPS
+    TRIPS = made
+
+
+def fly_all(job):
+    which, knobs, at = job
+    return pay(knobs, [TRIPS[which][i] for i in at])
 
 
 def worth(flown):
@@ -81,46 +83,28 @@ def worth(flown):
 
 
 def main(minutes, out, start=None):
-    begin, rng = time.time(), np.random.default_rng(int(time.time()))
-    first = Pilot(start).knobs.clip(LOW, HIGH)
-    jobs, answers = multiprocessing.Queue(), multiprocessing.Queue()
-    crew = [multiprocessing.Process(target=worker, args=(jobs, answers, TRAIN, 4), daemon=True) for _ in range(WORKERS)]
-    for w in crew:
-        w.start()
-    for _ in crew:
-        answers.get()
-    print(f"{len(TRAIN) * 4} practice trips and {len(PICK) * 6} picking trips ready after {time.time() - begin:.0f} s", flush=True)
-
-    def ask(which, sets, at=None):
-        for n, knobs in enumerate(sets):
-            jobs.put((n, which, knobs, at))
-        back = dict(answers.get() for _ in sets)
-        return [back[n] for n in range(len(sets))]
-
-    simple = np.array([START[k] for k in KNOBS], float)
-    middle, spread, best, round_no = first, 0.15 * (HIGH - LOW), [], 0
-    while time.time() - begin < 60 * float(minutes):
-        at = rng.choice(len(TRAIN) * 4, ROUND_TRIPS, replace=False)
-        tries = np.clip(middle + rng.normal(size=(TRIES, len(KNOBS))) * spread, LOW, HIGH)
-        tries[0] = middle
-        tries[:, WHOLE] = tries[:, WHOLE].round()
-        flown = ask(0, [simple, *tries], at)
-        scores = np.array([worth(f) for f in flown[1:]])
-        top = tries[np.argsort(-scores)[:KEEP]]
-        middle, spread = 0.4 * middle + 0.6 * top.mean(0), np.maximum(0.4 * spread + 0.6 * top.std(0), 0.02 * (HIGH - LOW))
-        round_no += 1
-        print(f"round {round_no} at {time.time() - begin:.0f} s: simple pilot {worth(flown[0]):.2f}, middle {scores[0]:.2f}, best {scores.max():.2f}, average {scores.mean():.2f}", flush=True)
-        if round_no % 5 == 0:
-            now = middle.copy()
-            now[WHOLE] = now[WHOLE].round()
-            base, new = ask(1, [simple, now])
-            best.append((worth(new), now))
-            print(f"  picking houses: simple pilot {worth(base):.2f} ({base[:, 2].mean():.2f} m2, {base[:, 3].mean():.3f} hits), now {worth(new):.2f} ({new[:, 2].mean():.2f} m2, {new[:, 3].mean():.3f} hits)", flush=True)
-            knobs = max(best, key=lambda b: b[0])[1]
-            whole = {k: int(v) if n in WHOLE else round(float(v), 4) for n, (k, v) in enumerate(zip(KNOBS, knobs))}
-            pathlib.Path(out).write_text(json.dumps({"knobs": whole}, indent=1) + "\n", encoding="utf-8", newline="\n")
-    for _ in crew:
-        jobs.put(None)
+    begin, rng = time.time(), np.random.default_rng(0)
+    with multiprocessing.Pool(WORKERS) as crew:
+        practice, picking = (sum(crew.map(make_trips, [([seed], starts, salt) for seed in seeds], 5), []) for seeds, starts, salt in ((TRAIN, 6, 1), (PICK, 12, 2)))
+    print(f"{len(practice)} practice trips and {len(picking)} picking trips ready after {time.time() - begin:.0f} s", flush=True)
+    untrained, middle, spread, best, round_no = Pilot().knobs, Pilot(start).knobs, 0.15 * (HIGH - LOW), [], 0
+    with multiprocessing.Pool(WORKERS, hold, (practice, picking)) as crew:
+        while time.time() - begin < 60 * float(minutes):
+            at = rng.choice(len(practice), ROUND_TRIPS, replace=False)
+            tries = np.clip(middle + rng.normal(size=(TRIES, len(KNOBS))) * spread, LOW, HIGH)
+            tries[0] = middle
+            old, *flown = crew.map(fly_all, [(0, knobs, at) for knobs in (untrained, *tries)], 1)
+            scores = np.array([worth(f) for f in flown])
+            top = tries[np.argsort(-scores)[:KEEP]]
+            middle, spread = 0.4 * middle + 0.6 * top.mean(0), np.maximum(0.4 * spread + 0.6 * top.std(0), 0.02 * (HIGH - LOW))
+            round_no += 1
+            print(f"round {round_no} at {time.time() - begin:.0f} s: untrained pilot {worth(old):.2f}, middle {scores[0]:.2f}, best {scores.max():.2f}, average {scores.mean():.2f}", flush=True)
+            if round_no % 5 == 0:
+                old, new = crew.map(fly_all, [(1, knobs, range(len(picking))) for knobs in (untrained, middle)], 1)
+                best.append((worth(new), middle))
+                print(f"  picking houses: untrained pilot {worth(old):.2f} ({old[:, 2].mean():.2f} m2, {old[:, 3].mean():.3f} hits), now {worth(new):.2f} ({new[:, 2].mean():.2f} m2, {new[:, 3].mean():.3f} hits)", flush=True)
+                knobs = max(best, key=lambda b: b[0])[1]
+                pathlib.Path(out).write_text(json.dumps({"knobs": {k: round(float(v), 4) for k, v in zip(KNOBS, knobs)}}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print("kept", pathlib.Path(out).read_text(encoding="utf-8"))
 
 
