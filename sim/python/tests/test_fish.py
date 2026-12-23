@@ -1,4 +1,5 @@
 import http.client
+import ipaddress
 import json
 import pathlib
 import re
@@ -132,7 +133,8 @@ def test_a_sneaky_name_stays_one_log_line_and_plain_words(belfy, pond, tmp_path)
 
 
 def test_only_this_computer_can_open_it_unless_wifi_is_asked_for():
-    assert (fish.settings([]).listen, fish.settings(["--wifi"]).listen) == ("127.0.0.1", "0.0.0.0")
+    alone, wifi = (ipaddress.ip_address(fish.settings(asked).listen) for asked in ([], ["--wifi"]))
+    assert alone.is_loopback and wifi.is_unspecified
 
 
 def test_the_film_sound_is_her_real_chirp(tmp_path):
