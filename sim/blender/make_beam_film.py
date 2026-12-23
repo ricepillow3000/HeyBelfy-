@@ -107,9 +107,13 @@ def notes(flight, table, speed, stretches):
     home = flight.home
     hard = json.loads(pathlib.Path(table).read_text(encoding="utf-8")).get("hard_is_over_m_s", 0.06)
     near = closest(flight, stretches)
+    shown = zip([at for moment in story.pictures(stretches, speed) for at in moment], story.held(stretches, speed), strict=True)
+    late = [k / story.FPS for k, moments in enumerate(shown) if [story.hit(flight.sensors[0], story.step_of(at)) is None for at in moments] == [True, False]]
     return [f"This is a simulator. {story.NOT_YET}",
-            f"Her seal look is a drawing. The real one is a plain balloon today. She is drawn {200 * flight.radius:.1f} cm across, the size of the body that flew.",
+            f"Her seal look is a drawing. The real Belfy is parts on a bench today, with no balloon yet. She is drawn {200 * flight.radius:.1f} cm across, the size of the body that flew.",
             "The beam follows every saved step, and it shows what she heard, noise and lost readings too. The numbers and the words change together 5 times a second, so people can read them, and each time they all come from one saved step. The words never say why she did something, because the flight can't tell.",
+            f"When a reading is lost, or nothing is within {flight.sensors[0].reach_m:g} m, the beam turns pale gray right away. The card can take up to 0.2 seconds to catch up, and the same goes when the reading comes back."
+            + (f" Because of that, the number is still the last one shown in {len(late)} pictures here, the first at {late[0]:.2f} and the last at {late[-1]:.2f} seconds." if late else ""),
             "\"Clear ahead\" only talks about where her sensor looks. She can drift backward or sideways at the same time.",
             f"The film runs {speed:g} times as fast as the flight, and the camera stands still in every shot, so all the moving is hers. The speed number is her true one in the simulator, and her size, push and drag there are still our best guesses.",
             "She touches or slides along something in these moments." if near < 0.01 else f"The closest her skin comes to anything in these moments is {100 * near:.0f} cm, worked out from her path and the walls and furniture of the flight.",
@@ -119,7 +123,7 @@ def notes(flight, table, speed, stretches):
             f"The simulator is flat and knows no height, so low furniture stops her sensor like a wall. We picked {beam_camera.HIGH:g} m for the drawing, because every beam that hit something in these moments then ends on a drawn wall, person or piece of furniture. The checker looks at that on every picture.",
             "The evening light and the colors of the beams are only for the film. The real sensor's light can't be seen.",
             *(f"Her {sensor.name} sensor is not on the real Belfy yet." for sensor in flight.sensors if not sensor.works),
-            *([home["real"]["credits"] + " We changed the plan and the furniture is ours."] if "real" in home else [])]
+            *([home["real"]["credits"] + " We changed the plan and picked and placed the furniture ourselves."] if "real" in home else [])]
 
 
 def main():

@@ -125,6 +125,17 @@ def test_the_note_owns_up_to_touches_the_cuts_skip(tmp_path):
     assert make_beam_film.skipped(flight, [(0, 60)], 0.06) == make_beam_film.skipped(flight, [(40, 60)], 0.06) == []
 
 
+def test_the_notes_are_true_today_and_own_up_to_lost_readings(tmp_path):
+    table = tmp_path / "table.json"
+    table.write_text("{}")
+    flight = story.load(made_up(tmp_path, steps=60, boxes=[[5, 5, 6, 6]], heard=[["lost" if k in (8, 9, 12) else "empty" if k == 20 else 1.0, 1.0] for k in range(60)]))
+    said = " ".join(make_beam_film.notes(flight, table, 3, [(0, 60)]))
+    assert "The real Belfy is parts on a bench today, with no balloon yet." in said and "plain balloon" not in said
+    assert "the number is still the last one shown in 3 pictures here, the first at 0.27 and the last at 0.67 seconds" in said
+    calm = story.load(made_up(tmp_path, boxes=[[5, 5, 6, 6]], heard=[[1.0, 1.0]] * 60))
+    assert "still the last one shown" not in " ".join(make_beam_film.notes(calm, table, 3, [(0, 60)]))
+
+
 def test_an_ending_without_its_floor_plan_credit_is_caught(film):
     told = copy.deepcopy(film)
     assert "Somebody" in told["ending"]["credit"] and "http" not in told["ending"]["credit"]
