@@ -115,8 +115,8 @@ def test_with_her_reflex_off_nothing_turns_her_round(bodies):
 
 def test_the_table_says_how_much_more_floor_each_player_saw_than_the_first_one_in_the_same_homes():
     floors = {"t1.zip": (1.0, 5.0, 9.0), "pilot": (1.5, 5.6, 9.4)}
-    said = judge.table([judge.Trip("front", 0, "as she is", name, saw[k], 0, 3, 1.0, "") for k in range(3) for name, saw in floors.items()])
-    assert "over t1" in said and "soft in 100 trips" in said and " 300 +-0 " in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
+    said = judge.table([judge.Trip("front", 0, "as she is", name, k, saw[k], 0, 3, 1.0, "") for k in range(3) for name, saw in floors.items()])
+    assert "over t1" in said and "new rooms" in said and " 1.00 +-1.13 " in said and "soft in 100 trips" in said and " 300 +-0 " in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
 
 
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
@@ -160,8 +160,66 @@ def test_a_home_flown_twice_or_a_brain_that_changes_in_the_middle_gives_no_table
         try:
             judge.main([*run, "--levels", "0", "--rounds", "as she is", "--players", f"{pilot}:Still"])
             assert not changes and "front sensor only" in capsys.readouterr().out
-        except SystemExit as no:
+        except RuntimeError as no:
             assert changes and "shifty.py:Still changed" in str(no) and "front sensor only" not in capsys.readouterr().out
+
+
+def test_a_brain_swapped_and_then_put_back_gives_no_table(tmp_path, capsys):
+    brain, other, sneak = tmp_path / "mine.json", judge.BRAIN.read_text(encoding="utf-8").replace("0.1", "0.2"), tmp_path / "sneak.py"
+    ours = judge.BRAIN.read_text(encoding="utf-8")
+    brain.write_text(ours, encoding="utf-8")
+    sneak.write_text(f"""import pathlib
+class Swapper:
+    homes = 0
+    def reset(self): self.looks = 0
+    def observe(self, look): return look
+    def pick(self, _):
+        self.looks += 1
+        if self.looks == 10:
+            Swapper.homes += 1
+            pathlib.Path({str(brain)!r}).write_text(({ours!r}, {other!r})[SWAPS and Swapper.homes == 1], encoding="utf-8")
+        return 0
+""", encoding="utf-8")
+    code = sneak.read_text(encoding="utf-8")
+    for swaps in (False, True):
+        sneak.write_text(f"SWAPS = {swaps}\n{code}", encoding="utf-8")
+        run = ["--homes", "13000-13001", "--levels", "0", "--seconds", "3", "--jobs", "1", "--eyes", "front", "--rounds", "as she is", "--players", f"{sneak}:Swapper", str(brain)]
+        if swaps:
+            with pytest.raises(RuntimeError, match="mine.json changed"):
+                judge.main(run)
+            assert brain.read_text(encoding="utf-8") == other and "front sensor only" not in capsys.readouterr().out
+        else:
+            judge.main(run)
+            assert "front sensor only" in capsys.readouterr().out
+
+
+def test_one_brain_spelled_two_ways_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built a home"))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "in").mkdir()
+    shutil.copy(judge.BRAIN, tmp_path / "mine.json")
+    (tmp_path / "two.py").write_text("class A:\n    def reset(self): pass\nclass B(A): pass\n", encoding="utf-8")
+    run = ["--homes", "13000", "--jobs", "1"]
+    for one, two in (("mine.json", str(tmp_path / "mine.json")), ("mine.json", "in/../mine.json"), ("two.py:A", f"{tmp_path / 'two.py'}:A"), ("brain", str(judge.BRAIN))):
+        with pytest.raises(SystemExit, match="twice"):
+            judge.main([*run, "--players", one, "still", two])
+    with pytest.raises(SystemExit, match="twice"):
+        judge.main([*run, "--eyes", "28", "28.0"])
+    with pytest.raises(pytest.fail.Exception, match="built a home"):
+        judge.main([*run, "--players", "two.py:A", "two.py:B", "still", "random", "forward"])
+
+
+def test_in_the_still_air_round_a_belfy_who_never_moves_finds_exactly_0_new_rooms(bodies):
+    trips = [judge.fly(judge.player(name), judge.home(seed, 9), "still air", bodies["front"], 600) for name in ("still", "forward") for seed in range(13_000, 13_020)]
+    never, forward = trips[:20], trips[20:]
+    assert {(t.rooms, t.hard, t.soft) for t in never} == {(0, 0, 0)} and sum(t.rooms for t in forward) >= 4
+
+
+def test_a_new_room_counts_once_with_her_whole_body_in_it_and_a_hallway_in_two_parts_is_one_room():
+    rooms = [[0, 0, 4, 4], [4.1, 0, 5.3, 6], [4.1, 6, 5.3, 9], [5.4, 0, 9, 4]]
+    walk = [(2, 2), (3.9, 2), (4.7, 2), (4.7, 6), (4.7, 8), (4.7, 2), (2, 2), (4.7, 2), (5.6, 2)]
+    assert [judge.new_rooms(np.array(walk[:k], float), rooms, 0.35) for k in (1, 2, 3, 5, 8, 9)] == [0, 0, 1, 1, 1, 1]
+    assert judge.new_rooms(np.array([*walk, (7, 2)], float), rooms, 0.35) == 2
 
 
 def test_the_wrong_body_round_flies_every_drawn_body_in_its_own_moving_air():

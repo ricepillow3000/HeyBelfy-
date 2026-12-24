@@ -50,24 +50,29 @@ Sounds good, doesn't fit:
 
 ## 4. Race rule 2 (a draft)
 
-Written 23 December 2026, before any race run. Only test runs of the trainer had flown.
+Written 23 December 2026, before any race run. Only test runs of the trainer had flown. The rounds were added on 24 December 2026, still before any race brain flew them.
 
 Rule 1 paid almost nothing for doors. Half its homes were one empty room, and a pilot only flew about 3.9 m in 3 minutes. Perfect routes that long see 7.1 m2 with doors and 6.9 without. Another helper worked that out.
 
 - **Homes.** Furnished ones with doors, nothing else.
 - **Trips.** 10 minutes.
 - **Main score.** New rooms entered in a trip, with her whole body. The room she starts in doesn't count, and neither does going back.
+- **The round that decides: `still air`.** The air doesn't move, so every new room is her own work. A Belfy who never moves gets exactly 0 there, and if she doesn't, the round is broken and nobody wins.
+- **The rounds she must also pass**, because real homes have moving air:
+  - `as she is`, the middle body in moving air: she may not find fewer rooms than random. We count the gap home by home, and she fails if its whole 95% range is below zero. She also has to pass the safety line.
+  - `wrong body`, drawn bodies in moving air: the safety line.
+  - The other rounds in `judge.py` are flown and printed, but nobody fails on them.
 - **Second score.** Floor seen.
-- **To win.** More rooms than random, than always forward and than t1, in the same homes. Each gap, home by home, needs its whole 95% range above zero.
+- **To win.** In still air, more rooms than random, than always forward and than t1, in the same homes. Each gap, home by home, needs its whole 95% range above zero.
 - **Safety.** A hit is hard above 6 cm/s. There are two lines, and every table prints the plain number of hard hits, and of soft touches in 100 trips.
-  - Middle body: at most 20 hard hits in 1,200 trips. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
+  - Middle body: at most 20 hard hits in 1,200 trips, in `still air` and again in `as she is`. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
   - Drawn bodies in moving air (`judge.py`'s "wrong body" round): no more hard hits than the safer of random and t1, in the same homes with the same sensors. We count the gap home by home, and she fails if its whole 95% range is above zero. With 1,200 trips, a brain that hits up to about 40 to 50 times more than that in 1,200 trips can still pass. Today the safer one is random with only her nose, and t1 with both sensors.
-- **Picking each run's best save**, the same for every method, on 400 homes. Of the saves with at most 6 hard hits (the same rate), keep the one that enters the most rooms. If none has 6 or fewer, keep the fewest hits, then the most rooms. Fewest hits first was a bad rule: it kept a slow pilot with 0 hits and 5.30 m2 over one with 1 hit and 6.90.
+- **Picking each run's best save**, the same for every method, on 400 homes, in `still air` and in `as she is`. Of the saves with at most 6 hard hits in each (the same rate), keep the one that enters the most rooms in still air. If none has 6 or fewer, keep the fewest hits, then the most rooms. Fewest hits first was a bad rule: it kept a slow pilot with 0 hits and 5.30 m2 over one with 1 hit and 6.90.
 - **Ties.** A gap between two methods that's smaller than twice the run-to-run spread is a tie. 5 runs catch a gap of one spread only 27% of the time ([Colas and others](https://ar5iv.labs.arxiv.org/html/1904.06979)).
 - **Sealed homes 2000 to 2199 stay closed.** Zero hard hits there is still John's rule.
 - **Floor numbers to beat.** None yet. We set them once a brain can learn doors at all, and another helper tests that first. `judge.py` changes after that test too.
 
-What today's players do (`saved/rule2.txt`): 600 furnished homes, 40000 to 40599, 10 minutes each, flown 24 December 2026 with one-way flaps that drag.
+What today's players do in moving air (`saved/rule2.txt`): 600 furnished homes, 40000 to 40599, 10 minutes each, flown 24 December 2026 with one-way flaps that drag. This air is one straight wind that blows through walls. The new air that goes around walls comes next, and then this table flies again.
 
 | | New rooms, middle body | New rooms, drawn bodies in moving air | Hard hits in 1,200 trips, middle body | Hard hits in 1,200 trips, drawn bodies |
 |---|---|---|---|---|
@@ -83,7 +88,15 @@ Nobody gets near 20 hits on drawn bodies. The air alone doesn't do it: a Belfy w
 
 Every room number is good to about 0.05. So t1 finds no more rooms than random, and always forward with only her nose is the one to beat.
 
-Most of these rooms are the wind's work. A Belfy who never moves drifts into 0.19 rooms a trip, and random gets 0.23. So `Never moves` stays in the table, and a room score only means something next to it.
+Wind helps random and hurts always forward. Another helper flew 400 homes both ways, 10 minutes each:
+
+| New rooms a trip | Still air | Straight wind, 5 cm/s |
+|---|---|---|
+| Random | 0.10 | 0.29 |
+| Always forward | 0.54 | 0.35 |
+| Always forward minus random | 0.44 +-0.08 | 0.07 +-0.07, so not proven |
+
+So wind hides skill, and that's why still air decides. In the table above, a Belfy who never moves drifts into 0.19 rooms a trip. She stays in every table with moving air, and a room score there only means something next to hers.
 
 How many trips? For rare things like new rooms, the spread of a gap squared is about the two averages added up. That fits: 0.69 to 0.76 worked out, 0.50 to 0.71 counted.
 
