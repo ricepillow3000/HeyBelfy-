@@ -57,6 +57,14 @@ def averages(about):
     return made
 
 
+def tied(about, a, b):
+    """Is the gap between these 2 pilots, home by home, too small to tell?"""
+    last = round(about["minutes"] * 60 / about["tick_s"])
+    got = {(r["home"], r["pilot"]): len(new_rooms(r, last)) for r in about["rows"]}
+    gap = np.array([got[home, a] - got[home, b] for home, pilot in got if pilot == a], float)
+    return bool(abs(gap.mean()) <= 1.96 * gap.std(ddof=1) / math.sqrt(len(gap)))
+
+
 def shown_home(about):
     last = round(about["minutes"] * 60 / about["tick_s"])
     return next(str(r["home"]) for r in about["rows"] if new_rooms(r, last))
@@ -176,6 +184,9 @@ def picture(about, logs, out):
         say(x, under + 115, f"({m['low']:.2f} to {m['high']:.2f})", 27, fill=SOFT)
         say(x, under + 148, f"left her room in {m['some']} of 100", 27, fill=SOFT)
     legend(img, View(img, home, 744 * k, 742 * k, scale * k), k, sum(r["hard"] for r in rows.values()), 28 * k, 52 * k, 270 * k)
+    if tied(about, "wall", "forward"):
+        for i, line in enumerate(("Over 100 homes,", "fixed wall and always", "forward are too", "close to call.")):
+            say(744, 1100 + 38 * i, line, 28, True)
     say(40, 1290, "Only her nose sensor. Made-up homes, still air. In brackets: 95% range of the average.", 25, fill=SOFT)
     img.resize((1080, 1350), Image.LANCZOS).save(out)
 
@@ -247,9 +258,11 @@ class Film:
                 d.line((60 + 640 * m["low"] / top, y + 80, 60 + 640 * m["high"] / top, y + 80), fill=INK, width=5)
             say(1020, y + 66, f"{m['low']:.2f} to {m['high']:.2f}", 36, fill=SOFT, anchor="ra")
             say(60, y + 100, f"left her room in {m['some']} of 100 homes", 36, fill=SOFT)
-        say(60, 1510, "Black line: 95% range of the average", 36, fill=SOFT)
-        say(60, 1620, "The real Belfy hasn't flown yet.", 60, True)
-        say(60, 1712, "Made-up homes, still air, only her nose sensor.", 38, fill=SOFT)
+        if tied(self.about, "wall", "forward"):
+            say(60, 1500, "The last 2 are too close to call.", 44, True)
+        say(60, 1560, "Black line: 95% range of the average", 36, fill=SOFT)
+        say(60, 1660, "The real Belfy hasn't flown yet.", 60, True)
+        say(60, 1752, "Made-up homes, still air, only her nose sensor.", 38, fill=SOFT)
         return img
 
 

@@ -46,3 +46,11 @@ def test_the_average_and_its_range():
     about = {"minutes": 10, "tick_s": 0.3, "pilots": ["wall"], "rows": [{"home": h, "pilot": "wall", "hard": 1, "path": ROW["path"] if h < 3 else [[0, 0, "~"]]} for h in range(12)]}
     got = draw.averages(about)["wall"]
     assert (got["mean"], got["some"], got["hard"], round(got["low"], 3), round(got["high"], 3)) == (0.25, 3, 12, 0.0, 0.506)
+
+
+def test_a_tie_is_called_only_when_the_range_holds_zero():
+    def flown(wins, losses):
+        path = {True: ROW["path"], False: [[0, 0, "~"]]}
+        return {"minutes": 10, "tick_s": 0.3, "rows": [{"home": h, "pilot": p, "path": path[h < wins if p == "wall" else h >= 100 - losses]} for h in range(100) for p in ("wall", "forward")]}
+
+    assert draw.tied(flown(12, 10), "wall", "forward") and not draw.tied(flown(40, 5), "wall", "forward")

@@ -1,0 +1,501 @@
+home,level,pilot,new_rooms,hard_hits,path
+44700,7,still,0,0,0s~0
+44700,7,random,0,0,0s~0
+44700,7,wall as it was,0,0,0s~0
+44700,7,wall,1,0,0s~0 264s>1 330s>0
+44700,7,forward,0,0,0s~0
+44701,8,still,0,0,0s~0
+44701,8,random,0,0,0s~0
+44701,8,wall as it was,2,0,0s~0 252s>1 373s>2
+44701,8,wall,0,0,0s~0
+44701,8,forward,0,0,0s~0
+44702,9,still,0,0,0s~2
+44702,9,random,1,0,0s~2 577s>1
+44702,9,wall as it was,0,0,0s~2
+44702,9,wall,0,0,0s~2
+44702,9,forward,2,0,0s~2 180s>1 227s>0 498s>1 531s>2
+44703,7,still,0,0,0s~0
+44703,7,random,0,0,0s~0
+44703,7,wall as it was,0,0,0s~0
+44703,7,wall,0,0,0s~0
+44703,7,forward,0,0,0s~0
+44704,8,still,0,0,0s~2
+44704,8,random,0,0,0s~2
+44704,8,wall as it was,0,0,0s~2
+44704,8,wall,0,0,0s~2
+44704,8,forward,0,0,0s~2
+44705,9,still,0,0,0s~3
+44705,9,random,0,0,0s~3
+44705,9,wall as it was,0,0,0s~3
+44705,9,wall,0,0,0s~3
+44705,9,forward,0,0,0s~3
+44706,7,still,0,0,0s~0
+44706,7,random,0,0,0s~0
+44706,7,wall as it was,1,0,0s~0 95s>1 456s>0
+44706,7,wall,1,0,0s~0 230s>1 486s>0
+44706,7,forward,1,0,0s~0 109s>1 160s>0
+44707,8,still,0,0,0s~2
+44707,8,random,0,0,0s~2
+44707,8,wall as it was,0,0,0s~2
+44707,8,wall,0,0,0s~2
+44707,8,forward,0,0,0s~2
+44708,9,still,0,0,0s~2
+44708,9,random,0,0,0s~2
+44708,9,wall as it was,0,0,0s~2
+44708,9,wall,0,0,0s~2
+44708,9,forward,0,0,0s~2
+44709,7,still,0,0,0s~1
+44709,7,random,0,0,0s~1
+44709,7,wall as it was,1,0,0s~1 47s>0
+44709,7,wall,1,0,0s~1 53s>0
+44709,7,forward,1,0,0s~1 46s>0
+44710,8,still,0,0,0s~0
+44710,8,random,0,0,0s~0
+44710,8,wall as it was,0,0,0s~0
+44710,8,wall,2,0,0s~0 436s>1 466s>2
+44710,8,forward,2,0,0s~0 246s>1 275s>2
+44711,9,still,0,0,0s~3
+44711,9,random,0,0,0s~3
+44711,9,wall as it was,0,0,0s~3
+44711,9,wall,0,0,0s~3
+44711,9,forward,2,0,0s~3 207s>1 448s>2
+44712,7,still,0,0,0s~0
+44712,7,random,0,0,0s~0
+44712,7,wall as it was,0,0,0s~0
+44712,7,wall,0,0,0s~0
+44712,7,forward,0,0,0s~0
+44713,8,still,0,0,0s~0
+44713,8,random,0,0,0s~0
+44713,8,wall as it was,0,0,0s~0
+44713,8,wall,0,0,0s~0
+44713,8,forward,0,0,0s~0
+44714,9,still,0,0,0s~0
+44714,9,random,0,0,0s~0
+44714,9,wall as it was,0,0,0s~0
+44714,9,wall,2,0,0s~0 362s>1 413s>2
+44714,9,forward,0,0,0s~0
+44715,7,still,0,0,0s~0
+44715,7,random,0,0,0s~0
+44715,7,wall as it was,0,0,0s~0
+44715,7,wall,0,0,0s~0
+44715,7,forward,0,0,0s~0
+44716,8,still,0,0,0s~1
+44716,8,random,1,0,0s~1 134s>0
+44716,8,wall as it was,1,0,0s~1 105s>2
+44716,8,wall,1,0,0s~1 125s>2
+44716,8,forward,1,0,0s~1 91s>2 300s>1 391s>2
+44717,9,still,0,0,0s~3
+44717,9,random,0,0,0s~3
+44717,9,wall as it was,0,0,0s~3
+44717,9,wall,0,0,0s~3
+44717,9,forward,0,0,0s~3
+44718,7,still,0,0,0s~1
+44718,7,random,1,0,0s~1 176s>0
+44718,7,wall as it was,0,0,0s~1
+44718,7,wall,1,0,0s~1 229s>0
+44718,7,forward,1,0,0s~1 143s>0
+44719,8,still,0,0,0s~2
+44719,8,random,0,0,0s~2
+44719,8,wall as it was,0,0,0s~2
+44719,8,wall,0,0,0s~2
+44719,8,forward,0,0,0s~2
+44720,9,still,0,0,0s~3
+44720,9,random,0,0,0s~3
+44720,9,wall as it was,0,0,0s~3
+44720,9,wall,0,0,0s~3
+44720,9,forward,0,0,0s~3
+44721,7,still,0,0,0s~0
+44721,7,random,0,0,0s~0
+44721,7,wall as it was,0,0,0s~0
+44721,7,wall,0,0,0s~0
+44721,7,forward,0,0,0s~0
+44722,8,still,0,0,0s~2
+44722,8,random,0,0,0s~2
+44722,8,wall as it was,0,0,0s~2
+44722,8,wall,0,0,0s~2
+44722,8,forward,0,0,0s~2
+44723,9,still,0,0,0s~0
+44723,9,random,0,0,0s~0
+44723,9,wall as it was,0,0,0s~0
+44723,9,wall,0,0,0s~0
+44723,9,forward,1,0,0s~0 589s>1
+44724,7,still,0,0,0s~0
+44724,7,random,0,0,0s~0
+44724,7,wall as it was,0,0,0s~0
+44724,7,wall,0,0,0s~0
+44724,7,forward,1,0,0s~0 401s>1 470s>0
+44725,8,still,0,0,0s~2
+44725,8,random,0,0,0s~2
+44725,8,wall as it was,2,0,0s~2 301s>1 359s>0
+44725,8,wall,2,0,0s~2 193s>1 269s>0
+44725,8,forward,2,0,0s~2 164s>1 193s>0 452s>1 482s>2
+44726,9,still,0,0,0s~3
+44726,9,random,0,0,0s~3
+44726,9,wall as it was,0,0,0s~3
+44726,9,wall,0,0,0s~3
+44726,9,forward,1,0,0s~3 347s>1 464s>3
+44727,7,still,0,0,0s~0
+44727,7,random,0,0,0s~0
+44727,7,wall as it was,0,0,0s~0
+44727,7,wall,0,0,0s~0
+44727,7,forward,0,0,0s~0
+44728,8,still,0,0,0s~0
+44728,8,random,0,0,0s~0
+44728,8,wall as it was,0,0,0s~0
+44728,8,wall,0,0,0s~0
+44728,8,forward,0,0,0s~0
+44729,9,still,0,0,0s~3
+44729,9,random,0,0,0s~3
+44729,9,wall as it was,0,0,0s~3
+44729,9,wall,0,0,0s~3
+44729,9,forward,0,0,0s~3
+44730,7,still,0,0,0s~0
+44730,7,random,0,0,0s~0
+44730,7,wall as it was,0,0,0s~0
+44730,7,wall,1,0,0s~0 434s>1 508s>0
+44730,7,forward,1,0,0s~0 465s>1 526s>0
+44731,8,still,0,0,0s~0
+44731,8,random,0,0,0s~0
+44731,8,wall as it was,0,0,0s~0
+44731,8,wall,0,0,0s~0
+44731,8,forward,0,0,0s~0
+44732,9,still,0,0,0s~0
+44732,9,random,0,0,0s~0
+44732,9,wall as it was,0,0,0s~0
+44732,9,wall,0,0,0s~0
+44732,9,forward,0,0,0s~0
+44733,7,still,0,0,0s~0
+44733,7,random,0,0,0s~0
+44733,7,wall as it was,0,0,0s~0
+44733,7,wall,1,0,0s~0 521s>1
+44733,7,forward,0,0,0s~0
+44734,8,still,0,0,0s~0
+44734,8,random,0,0,0s~0
+44734,8,wall as it was,0,0,0s~0
+44734,8,wall,0,0,0s~0
+44734,8,forward,0,0,0s~0
+44735,9,still,0,0,0s~3
+44735,9,random,0,0,0s~3
+44735,9,wall as it was,0,0,0s~3
+44735,9,wall,0,0,0s~3
+44735,9,forward,0,0,0s~3
+44736,7,still,0,0,0s~0
+44736,7,random,0,0,0s~0
+44736,7,wall as it was,0,0,0s~0
+44736,7,wall,0,0,0s~0
+44736,7,forward,0,0,0s~0
+44737,8,still,0,0,0s~1
+44737,8,random,1,0,0s~1 265s>0
+44737,8,wall as it was,1,0,0s~1 239s>2 510s>1
+44737,8,wall,2,0,0s~1 148s>2 221s>1 303s>0
+44737,8,forward,2,0,0s~1 89s>2 164s>1 205s>0 545s>1
+44738,9,still,0,0,0s~2
+44738,9,random,0,0,0s~2
+44738,9,wall as it was,1,0,0s~2 279s>1
+44738,9,wall,0,0,0s~2
+44738,9,forward,0,0,0s~2
+44739,7,still,0,0,0s~0
+44739,7,random,0,0,0s~0
+44739,7,wall as it was,0,0,0s~0
+44739,7,wall,0,0,0s~0
+44739,7,forward,0,0,0s~0
+44740,8,still,0,0,0s~0
+44740,8,random,0,0,0s~0
+44740,8,wall as it was,0,0,0s~0
+44740,8,wall,2,0,0s~0 300s>1 332s>2
+44740,8,forward,0,0,0s~0
+44741,9,still,0,0,0s~1
+44741,9,random,1,0,0s~1 338s>0
+44741,9,wall as it was,1,0,0s~1 98s>2
+44741,9,wall,2,0,0s~1 139s>0 251s>1 311s>2
+44741,9,forward,1,0,0s~1 72s>2
+44742,7,still,0,0,0s~0
+44742,7,random,1,0,0s~0 502s>1
+44742,7,wall as it was,0,0,0s~0
+44742,7,wall,0,0,0s~0
+44742,7,forward,0,0,0s~0
+44743,8,still,0,0,0s~0
+44743,8,random,0,0,0s~0
+44743,8,wall as it was,0,0,0s~0
+44743,8,wall,0,0,0s~0
+44743,8,forward,0,0,0s~0
+44744,9,still,0,0,0s~0
+44744,9,random,0,0,0s~0
+44744,9,wall as it was,0,0,0s~0
+44744,9,wall,0,0,0s~0
+44744,9,forward,0,0,0s~0
+44745,7,still,0,0,0s~0
+44745,7,random,0,0,0s~0
+44745,7,wall as it was,0,0,0s~0
+44745,7,wall,0,0,0s~0
+44745,7,forward,1,0,0s~0 400s>1 484s>0
+44746,8,still,0,0,0s~2
+44746,8,random,0,0,0s~2
+44746,8,wall as it was,0,0,0s~2
+44746,8,wall,0,0,0s~2
+44746,8,forward,0,0,0s~2
+44747,9,still,0,0,0s~2
+44747,9,random,0,0,0s~2
+44747,9,wall as it was,0,0,0s~2
+44747,9,wall,0,0,0s~2
+44747,9,forward,1,0,0s~2 454s>1 536s>2
+44748,7,still,0,0,0s~0
+44748,7,random,0,0,0s~0
+44748,7,wall as it was,0,0,0s~0
+44748,7,wall,0,0,0s~0
+44748,7,forward,0,0,0s~0
+44749,8,still,0,0,0s~2
+44749,8,random,0,0,0s~2
+44749,8,wall as it was,0,0,0s~2
+44749,8,wall,0,0,0s~2
+44749,8,forward,0,0,0s~2
+44750,9,still,0,0,0s~3
+44750,9,random,0,0,0s~3
+44750,9,wall as it was,0,0,0s~3
+44750,9,wall,0,0,0s~3
+44750,9,forward,0,0,0s~3
+44751,7,still,0,0,0s~0
+44751,7,random,0,0,0s~0
+44751,7,wall as it was,1,0,0s~0 362s>1
+44751,7,wall,1,0,0s~0 190s>1 429s>0
+44751,7,forward,1,0,0s~0 159s>1 215s>0
+44752,8,still,0,0,0s~0
+44752,8,random,0,0,0s~0
+44752,8,wall as it was,0,0,0s~0
+44752,8,wall,0,0,0s~0
+44752,8,forward,0,0,0s~0
+44753,9,still,0,0,0s~2
+44753,9,random,0,0,0s~2
+44753,9,wall as it was,0,0,0s~2
+44753,9,wall,0,0,0s~2
+44753,9,forward,0,0,0s~2
+44754,7,still,0,0,0s~0
+44754,7,random,0,0,0s~0
+44754,7,wall as it was,0,0,0s~0
+44754,7,wall,0,0,0s~0
+44754,7,forward,0,0,0s~0
+44755,8,still,0,0,0s~2
+44755,8,random,0,0,0s~2
+44755,8,wall as it was,0,0,0s~2
+44755,8,wall,0,0,0s~2
+44755,8,forward,0,0,0s~2
+44756,9,still,0,0,0s~0
+44756,9,random,0,0,0s~0
+44756,9,wall as it was,0,0,0s~0
+44756,9,wall,0,0,0s~0
+44756,9,forward,0,0,0s~0
+44757,7,still,0,0,0s~0
+44757,7,random,0,0,0s~0
+44757,7,wall as it was,1,0,0s~0 378s>1 557s>0
+44757,7,wall,0,0,0s~0
+44757,7,forward,0,0,0s~0
+44758,8,still,0,0,0s~2
+44758,8,random,0,0,0s~2
+44758,8,wall as it was,1,0,0s~2 159s>1 455s>2
+44758,8,wall,2,0,0s~2 118s>1 162s>0
+44758,8,forward,1,0,0s~2 117s>1 193s>2
+44759,9,still,0,0,0s~2
+44759,9,random,0,0,0s~2
+44759,9,wall as it was,1,0,0s~2 560s>1
+44759,9,wall,0,0,0s~2
+44759,9,forward,0,0,0s~2
+44760,7,still,0,0,0s~0
+44760,7,random,0,0,0s~0
+44760,7,wall as it was,0,0,0s~0
+44760,7,wall,0,0,0s~0
+44760,7,forward,0,0,0s~0
+44761,8,still,0,0,0s~0
+44761,8,random,0,0,0s~0
+44761,8,wall as it was,0,0,0s~0
+44761,8,wall,0,0,0s~0
+44761,8,forward,0,0,0s~0
+44762,9,still,0,0,0s~0
+44762,9,random,0,0,0s~0
+44762,9,wall as it was,0,0,0s~0
+44762,9,wall,0,0,0s~0
+44762,9,forward,0,0,0s~0
+44763,7,still,0,0,0s~0
+44763,7,random,0,0,0s~0
+44763,7,wall as it was,0,0,0s~0
+44763,7,wall,0,0,0s~0
+44763,7,forward,0,0,0s~0
+44764,8,still,0,0,0s~0
+44764,8,random,0,0,0s~0
+44764,8,wall as it was,0,0,0s~0
+44764,8,wall,2,0,0s~0 384s>1 454s>2
+44764,8,forward,1,0,0s~0 347s>1 436s>0
+44765,9,still,0,0,0s~3
+44765,9,random,0,0,0s~3
+44765,9,wall as it was,0,0,0s~3
+44765,9,wall,1,0,0s~3 447s>1
+44765,9,forward,1,0,0s~3 372s>1
+44766,7,still,0,0,0s~0
+44766,7,random,0,0,0s~0
+44766,7,wall as it was,0,0,0s~0
+44766,7,wall,0,0,0s~0
+44766,7,forward,0,0,0s~0
+44767,8,still,0,0,0s~2
+44767,8,random,0,0,0s~2
+44767,8,wall as it was,1,0,0s~2 511s>1
+44767,8,wall,1,0,0s~2 413s>1 537s>2
+44767,8,forward,0,0,0s~2
+44768,9,still,0,0,0s~3
+44768,9,random,0,0,0s~3
+44768,9,wall as it was,0,0,0s~3
+44768,9,wall,0,0,0s~3
+44768,9,forward,0,0,0s~3
+44769,7,still,0,0,0s~0
+44769,7,random,0,0,0s~0
+44769,7,wall as it was,1,0,0s~0 466s>1
+44769,7,wall,1,0,0s~0 325s>1 408s>0
+44769,7,forward,0,0,0s~0
+44770,8,still,0,0,0s~0
+44770,8,random,0,0,0s~0
+44770,8,wall as it was,0,0,0s~0
+44770,8,wall,0,0,0s~0
+44770,8,forward,0,0,0s~0
+44771,9,still,0,0,0s~3
+44771,9,random,0,0,0s~3
+44771,9,wall as it was,0,0,0s~3
+44771,9,wall,0,0,0s~3
+44771,9,forward,0,0,0s~3
+44772,7,still,0,0,0s~0
+44772,7,random,0,0,0s~0
+44772,7,wall as it was,0,0,0s~0
+44772,7,wall,0,0,0s~0
+44772,7,forward,0,0,0s~0
+44773,8,still,0,0,0s~2
+44773,8,random,0,0,0s~2
+44773,8,wall as it was,0,0,0s~2
+44773,8,wall,0,0,0s~2
+44773,8,forward,0,0,0s~2
+44774,9,still,0,0,0s~0
+44774,9,random,0,0,0s~0
+44774,9,wall as it was,1,0,0s~0 555s>1
+44774,9,wall,2,0,0s~0 246s>1 489s>3
+44774,9,forward,2,0,0s~0 182s>1 349s>3
+44775,7,still,0,0,0s~0
+44775,7,random,0,0,0s~0
+44775,7,wall as it was,0,0,0s~0
+44775,7,wall,0,0,0s~0
+44775,7,forward,0,0,0s~0
+44776,8,still,0,0,0s~2
+44776,8,random,0,0,0s~2
+44776,8,wall as it was,0,0,0s~2
+44776,8,wall,0,0,0s~2
+44776,8,forward,0,0,0s~2
+44777,9,still,0,0,0s~0
+44777,9,random,0,0,0s~0
+44777,9,wall as it was,1,0,0s~0 539s>1
+44777,9,wall,0,0,0s~0
+44777,9,forward,0,0,0s~0
+44778,7,still,0,0,0s~1
+44778,7,random,0,0,0s~1
+44778,7,wall as it was,1,0,0s~1 45s>0
+44778,7,wall,1,0,0s~1 45s>0
+44778,7,forward,1,0,0s~1 45s>0
+44779,8,still,0,0,0s~2
+44779,8,random,0,0,0s~2
+44779,8,wall as it was,0,0,0s~2
+44779,8,wall,0,0,0s~2
+44779,8,forward,0,0,0s~2
+44780,9,still,0,0,0s~3
+44780,9,random,0,0,0s~3
+44780,9,wall as it was,1,0,0s~3 183s>1
+44780,9,wall,0,0,0s~3
+44780,9,forward,0,0,0s~3
+44781,7,still,0,0,0s~0
+44781,7,random,0,0,0s~0
+44781,7,wall as it was,1,0,0s~0 171s>1
+44781,7,wall,0,0,0s~0
+44781,7,forward,1,0,0s~0 347s>1 424s>0
+44782,8,still,0,0,0s~0
+44782,8,random,0,0,0s~0
+44782,8,wall as it was,1,0,0s~0 162s>1 443s>0
+44782,8,wall,2,0,0s~0 213s>1 323s>2
+44782,8,forward,1,0,0s~0 138s>1 230s>0
+44783,9,still,0,0,0s~1
+44783,9,random,0,0,0s~1
+44783,9,wall as it was,1,0,0s~1 164s>0
+44783,9,wall,1,0,0s~1 206s>0
+44783,9,forward,1,0,0s~1 174s>0
+44784,7,still,0,0,0s~0
+44784,7,random,0,0,0s~0
+44784,7,wall as it was,0,0,0s~0
+44784,7,wall,0,0,0s~0
+44784,7,forward,0,0,0s~0
+44785,8,still,0,0,0s~2
+44785,8,random,0,0,0s~2
+44785,8,wall as it was,0,0,0s~2
+44785,8,wall,0,0,0s~2
+44785,8,forward,0,0,0s~2
+44786,9,still,0,0,0s~1
+44786,9,random,1,0,0s~1 137s>0
+44786,9,wall as it was,0,0,0s~1
+44786,9,wall,1,0,0s~1 230s>3
+44786,9,forward,1,0,0s~1 261s>3
+44787,7,still,0,0,0s~0
+44787,7,random,0,0,0s~0
+44787,7,wall as it was,0,0,0s~0
+44787,7,wall,0,0,0s~0
+44787,7,forward,0,0,0s~0
+44788,8,still,0,0,0s~0
+44788,8,random,1,0,0s~0 140s>1
+44788,8,wall as it was,0,0,0s~0
+44788,8,wall,0,0,0s~0
+44788,8,forward,0,0,0s~0
+44789,9,still,0,0,0s~2
+44789,9,random,0,0,0s~2
+44789,9,wall as it was,0,0,0s~2
+44789,9,wall,0,0,0s~2
+44789,9,forward,0,0,0s~2
+44790,7,still,0,0,0s~0
+44790,7,random,0,0,0s~0
+44790,7,wall as it was,0,0,0s~0
+44790,7,wall,0,0,0s~0
+44790,7,forward,0,0,0s~0
+44791,8,still,0,0,0s~2
+44791,8,random,0,0,0s~2
+44791,8,wall as it was,0,0,0s~2
+44791,8,wall,0,0,0s~2
+44791,8,forward,0,0,0s~2
+44792,9,still,0,0,0s~0
+44792,9,random,0,0,0s~0
+44792,9,wall as it was,0,0,0s~0
+44792,9,wall,0,0,0s~0
+44792,9,forward,0,0,0s~0
+44793,7,still,0,0,0s~0
+44793,7,random,0,0,0s~0
+44793,7,wall as it was,0,0,0s~0
+44793,7,wall,1,0,0s~0 210s>1 271s>0
+44793,7,forward,1,0,0s~0 93s>1 179s>0
+44794,8,still,0,0,0s~2
+44794,8,random,0,0,0s~2
+44794,8,wall as it was,0,0,0s~2
+44794,8,wall,0,0,0s~2
+44794,8,forward,0,0,0s~2
+44795,9,still,0,0,0s~0
+44795,9,random,0,0,0s~0
+44795,9,wall as it was,0,0,0s~0
+44795,9,wall,2,0,0s~0 517s>1 552s>2
+44795,9,forward,0,0,0s~0
+44796,7,still,0,0,0s~0
+44796,7,random,0,0,0s~0
+44796,7,wall as it was,0,0,0s~0
+44796,7,wall,0,0,0s~0
+44796,7,forward,0,0,0s~0
+44797,8,still,0,0,0s~1
+44797,8,random,1,0,0s~1 60s>2
+44797,8,wall as it was,1,0,0s~1 135s>0
+44797,8,wall,1,0,0s~1 56s>2
+44797,8,forward,1,0,0s~1 62s>2
+44798,9,still,0,0,0s~2
+44798,9,random,1,0,0s~2 182s>1
+44798,9,wall as it was,0,0,0s~2
+44798,9,wall,0,0,0s~2
+44798,9,forward,2,0,0s~2 253s>1 352s>0
+44799,7,still,0,0,0s~0
+44799,7,random,0,0,0s~0
+44799,7,wall as it was,0,0,0s~0
+44799,7,wall,0,0,0s~0
+44799,7,forward,0,0,0s~0

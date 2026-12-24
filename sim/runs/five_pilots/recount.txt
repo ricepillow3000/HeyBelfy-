@@ -1,0 +1,11 @@
+trips 500 homes 100 looks {2001} minutes {10.000000000000002}
+same start for all 5 in every home: True
+wide openings: 0 | her middle's closest to anything: 0.349 m, her balloon is 0.3487414187643021 m
+first home with a new room: 44700
+trips where this count and the saved one differ: []
+still: here 0 new, 0 hard, got in at [] s | 100 homes 0.00 (0.00 to 0.00), some in 0, hard 0
+random: here 0 new, 0 hard, got in at [] s | 100 homes 0.10 (0.04 to 0.16), some in 10, hard 0
+wall as it was: here 0 new, 0 hard, got in at [] s | 100 homes 0.24 (0.15 to 0.33), some in 22, hard 0
+wall: here 1 new, 0 hard, got in at [264] s | 100 homes 0.38 (0.25 to 0.51), some in 27, hard 0
+forward: here 0 new, 0 hard, got in at [] s | 100 homes 0.36 (0.24 to 0.48), some in 29, hard 0
+always forward minus fixed wall, home by home: -0.02 (-0.14 to +0.10)
