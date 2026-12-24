@@ -20,7 +20,7 @@ import homes
 import judge
 import numpy as np
 from numba import njit
-from real_body import BODY_R, MAX_M, NOMINAL, TICK, chip, shaken
+from real_body import BODY_R, NOMINAL, TICK, chip, shaken
 
 PRACTICE, SCORES, LEVELS = range(46_500, 48_000), range(48_000, 50_000), (7, 8, 9)
 HOLD, LOOKS, TOLD, HIT = 4, 40, 48, 1.0
@@ -247,7 +247,17 @@ def tell(t, h, k, now, drawn, power, draft, looks, left, out):
 
 
 @njit(cache=True)
-def enter(rng, t, h, near, facing, now, drawn, draft, looks, fov, left_on):
+def first_look(rng, t, h, now, drawn, draft, looks, knobs):
+    """What she reads before her first move. fast.step() takes it with a copy of her, so it follows every rule the later looks do, and she stays where she is."""
+    n, copy = t.n_boxes[h], now.copy()
+    looks[:] = 0
+    fast.step(rng, 0, copy, t.size[h], t.boxes[h, :n], np.zeros((0, 2)), np.zeros(0, np.bool_), drawn, draft, looks, knobs, np.zeros(4 + n, np.bool_), True)
+    looks[-8:-1] = 0
+    now[14:18] = copy[14:18]
+
+
+@njit(cache=True)
+def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs):
     """Puts her in a home, whole and still: within near m of the next room, facing the way there give or take facing."""
     for tries in range(4000):
         x, y = rng.uniform(BODY_R, t.size[h, 0] - BODY_R), rng.uniform(BODY_R, t.size[h, 1] - BODY_R)
@@ -264,12 +274,7 @@ def enter(rng, t, h, near, facing, now, drawn, draft, looks, fov, left_on):
     told = np.zeros(TOLD)
     tell(t, h, k, now, drawn, 1.0, draft, looks, 1.0, told)
     now[4] = math.atan2(told[18], told[17]) + rng.uniform(-facing, facing)
-    weak, n = np.zeros(4 + t.n_boxes[h], np.bool_), t.n_boxes[h]
-    now[16] = fast.sight(x, y, now[4], drawn[16], BODY_R, t.size[h], t.boxes[h, :n], weak)
-    now[17] = fast.sight(x, y, now[4] + fov, drawn[17], BODY_R, t.size[h], t.boxes[h, :n], weak) if left_on else 9.999
-    now[14], now[15] = now[16], now[17]
-    looks[:] = 0
-    looks[-10], looks[-9] = min(now[16], MAX_M) / MAX_M, min(now[17], MAX_M) / MAX_M
+    first_look(rng, t, h, now, drawn, draft, looks, knobs)
     return 1 << here
 
 
@@ -319,8 +324,7 @@ class Flock:
         for e, h in zip(who, home):
             self.knobs[e, 0], self.drawn[e], self.draft[e] = self.body_of(self.rng)
             self.home[e], self.ticks[e], self.whole[e] = h, 0, round(seconds / TICK)
-            self.been[e] = enter(self.rng, self.town, h, near, facing, self.now[e], self.drawn[e], self.draft[e], self.looks[e],
-                                 np.radians(self.body["sensor2_left_deg"]), self.body["left_present"])
+            self.been[e] = enter(self.rng, self.town, h, near, facing, self.now[e], self.drawn[e], self.draft[e], self.looks[e], self.knobs[e])
 
     def step(self, moves):
         """One move each, held for HOLD looks, or HOLD moves each."""

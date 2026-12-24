@@ -160,13 +160,37 @@ def test_never_moving_in_still_air_goes_nowhere(place):
     assert done.rooms.sum() == 0 and done.hits.sum() == 0
 
 
-def test_her_first_look_sees_what_the_next_one_does(place):
-    crew = F.Flock(place, 90, 0, "28")
-    crew.begin(range(90), [k % 9 for k in range(90)])
-    first = crew.now[:, 16:18].copy()
-    crew.step(np.zeros(90, int))
-    assert (np.median(np.abs(crew.now[:, 16:18] - first), 0) < 0.03).all()
-    assert (np.abs(crew.now[:, 16:18] - first) > 0.1).mean() < 0.1
+def quiet(crew):
+    """No noise and no missed readings, so two looks from one spot have to be the same."""
+    crew.knobs[:, [F.fast.KNOBS.index("sensor_noise_m"), F.fast.KNOBS.index("sensor_dropout")]] = 0
+    return crew
+
+
+@pytest.mark.parametrize(("heading", "eye"), [(0.53, 0), (0.53 - math.radians(28), 1)])
+@pytest.mark.parametrize(("sees", "wall", "says"), [(math.inf, 5.0, 4.0), (2.0, 4.0, 4.0), (math.inf, 4.0, None)])
+def test_her_first_look_stops_where_the_next_one_does(heading, eye, sees, wall, says):
+    home = toy(size=(wall + 2.1, 3), rooms=((0, 0, wall, 3), (wall + 0.1, 0, wall + 2.1, 3)), doors=((wall, 0.1, wall + 0.1, 1.1),), walls=((wall, 0, wall + 0.1, 0.1), (wall, 1.1, wall + 0.1, 3)))
+    crew = quiet(F.Flock(F.pack([home]), 1, 0, "28", middle=True))
+    crew.begin([0], [0])
+    put(crew, 1.42, 0.56, heading)
+    crew.drawn[0, 10] = sees
+    F.first_look(crew.rng, crew.town, 0, crew.now[0], crew.drawn[0], crew.draft[0], crew.looks[0], crew.knobs[0])
+    first = 4 * crew.looks[0, -10 + eye]
+    crew.step(np.array([0]))
+    assert first == 4 * crew.looks[0, eye]
+    assert first == says if says else 2 < first < 3
+
+
+@pytest.mark.parametrize("sees", [math.inf, 1.0])
+def test_every_first_look_is_the_look_the_simulator_gives_from_there(place, monkeypatch, sees):
+    crew, real = quiet(F.Flock(place, 900, 0, "28")), F.Flock.body_of
+    monkeypatch.setattr(F.Flock, "body_of", lambda self, rng: [(power, (*drawn[:10], sees, *drawn[11:]), draft) for power, drawn, draft in [real(self, rng)]][0])
+    crew.begin(range(900), [k % 9 for k in range(900)])
+    first, read = crew.looks[:, -10:].copy(), crew.now[:, 14:18].copy()
+    crew.step(np.zeros(900, int))
+    assert not first[:, 2:9].any() and (first[:, :2] == 1).any() and (first[:, :2] < 0.25).any()
+    assert first[:, [0, 1, 9]].tolist() == crew.looks[:, [0, 1, 9]].tolist()
+    assert np.allclose(read, crew.now[:, 14:18])
 
 
 def test_a_lesson_near_a_door_starts_near_it_and_facing_it(place):
@@ -303,11 +327,11 @@ def test_what_a_memory_knows_is_scored_one_thing_at_a_time(place):
 def test_knowing_homes_by_heart_isnt_knowing():
     class ByHeart(Counter):
         def pick(self, seen):
-            self.said = np.eye(len(seen)) * 9
+            self.said = np.eye(len(seen)) * 0.01
             return np.ones(len(seen), int)
 
     share = S.knows(F.town(range(46_500, 46_520)), ByHeart(), "nose", 0.6, S.LESSONS[-1]._replace(seconds=60))
-    assert np.nanmax(share) < 0.05, dict(zip(S.THINGS, share.round(2)))
+    assert np.nanmax(np.abs(share)) < 0.01, dict(zip(S.THINGS, share.round(2)))
 
 
 def test_a_hard_hit_costs_as_much_as_a_new_room_pays():

@@ -160,6 +160,12 @@ The map of the way to each room is made of 5 cm squares. It shut some squares at
 
 When I made a doorway narrower, one of its two posts was a line with no thickness. So half of the posts were too thin, and she had more room on one side of a 71 cm or 80 cm door than on the other. That's fixed. Scores with 90 cm doors stand, because the homes are built with 90 cm doors, so nothing was narrowed. The step 2 scores with 71 cm and 80 cm doors were flown with thin posts, so don't use them until they're flown again. Every brain saved before this fix practised with thin posts.
 
+### A bug in her first look, found on 24 December
+
+Her nose sensor stops at 3 m, but the first look of a trip could say 3 to 4 m. Another helper counted that in 128 of 5,000 starts in homes 46500 to 46529. Now the simulator takes the first look with the same rules as every later one, for both sensors.
+
+Every brain saved before this fix practised with it, the 2 old nose brains too, and their scores were flown with it.
+
 ### Which kind wins, with guessing or without
 
 Written before any of the 10 fresh runs started. `night.py score` prints this for each power, from 5 brains of each kind on the score homes 48200 to 48599, whole house trips, 1,200 trips a brain.
