@@ -21,6 +21,8 @@ circle of one balloon's radius sitting where body.py's body_offsets_m puts it al
 long and her back balloon swings when she turns (flaps left out). Training draws each trip's body from the body's ranges.
 Judging uses its middle numbers.
 Room air (PR 189's idea): a draft of up to draft_m_s whose direction wanders slowly, and drag works on her speed through the air.
+Home air (real_air=True): home_air.py's air instead, which goes round walls and carries her. AIR.md has the rule. It's looked up once a TICK, for
+where she'll be SOON, the middle of its steps. Looked up at the start, the air she feels is 0.1 s old on average, and she spirals out of every swirl.
 
 Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no reflex). Under 0.45 m she reverses at
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
@@ -54,6 +56,11 @@ asked for, so every saved flight still flies the same.
   A move lands 22 ms plus wifi_delay_ms late, a GUESS drawn from 0 to twice that whenever her body is. The laptop asks twice, so a move is
   only missed when wifi_loss_rate strikes twice, in her answer or in the move. A second try landing 0.15 s later isn't in here.
   Backing off counts whole steps: 12, not 13.
+True nose (true_nose=True): her sensors read like ../sim_to_real/sensor.py. The real chip gives the average of all the light in its view, not
+the nearest thing. It's off unless asked for, and it takes the place of the cone, sensor_noise_m and sensor_dropout. new_nose() draws the chip and the
+room's light (eye), and how shiny the walls and things are (shine), again each trip from sensor.py's ranges, which are mostly guesses. nose_fixed sets
+any of them to one value and leaves the others as drawn, like nose_fixed={"light": 5.0, "paint": 0.7, "things": 0.3}. Both sensors share one drawn chip,
+which only matters once the second one is wired.
 Two bugs are only fixed like the chip too, because the fixes change old flights:
   A wall made of two pieces flies like one wall. Without like_chip she can stop dead at the seam.
   Her trip rolls its own dice. Without like_chip a home's seed rolls the same numbers for the house and for the trip in it.
@@ -65,16 +72,21 @@ minus SPEED_COST for each m/s she flies over GENTLE, every tick, so she learns t
 import json
 import math
 import pathlib
+import sys
 import zlib
 from typing import NamedTuple
 
 import belfy_env as E
 import body
+import home_air
 import homes
 import people
 import numpy as np
 from gymnasium import spaces
 from lidar import lidar
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parents[1] / "sim_to_real"))
+import sensor
 
 MOVES = ("idle", "forward", "back", "left", "right")
 SLOTS = ("front", "left", "front_change", "left_change", *(f"did_{m}" for m in MOVES), "bump")
@@ -89,6 +101,7 @@ SEE_M = 1.0
 DT = E.DT
 SUBSTEPS = 3
 TICK = SUBSTEPS * DT
+SOON = (SUBSTEPS - 1) / 2 * DT
 TRIP_S = 180
 HIT_COST = 10.0
 FLAP_COST = 0.002
@@ -186,16 +199,32 @@ class Firmware:
         return self.power
 
 
+def new_nose(dice, n_walls, n_boxes, paint=None, things=None, **chip):
+    """One trip's eye (a sensor.Chip) and shine (the 4 outside walls, then her boxes, whose first n_walls are inside walls), drawn from sensor.py's ranges.
+    What you name is set to that value. The rest is the same draw as without it, so two trips can differ in one thing only."""
+    eye, shine = sensor.draw(dice), sensor.shines(dice, n_walls, n_boxes - n_walls)
+    if paint is not None:
+        shine[:4 + n_walls] = paint
+    if things is not None:
+        shine[4 + n_walls:] = things
+    return eye._replace(**chip), shine
+
+
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False):
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False, real_air=False, true_nose=False, nose_fixed=()):
         """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
-        body_path flies a copy of body.json instead of the one next to this file. like_chip is at the top of this file."""
+        body_path flies a copy of body.json instead of the one next to this file. like_chip, real_air and true_nose are at the top of this file."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
-        self.like_chip, self.chip, self.quiet_s = like_chip, Chip(), self.body["quiet_ms"] / 1000
+        if nose_fixed and not true_nose:
+            raise ValueError("nose_fixed is for the true nose, so it needs true_nose=True")
+        if wrong := set(nose_fixed) - {*sensor.Chip._fields, "paint", "things"}:
+            raise ValueError(f"nose_fixed can't set {', '.join(sorted(wrong))}, pick from {', '.join(sensor.Chip._fields)}, paint, things")
+        self.nose_fixed = dict(nose_fixed)
+        self.true_nose, self.real_air, self.like_chip, self.chip, self.quiet_s = true_nose, real_air, like_chip, Chip(), self.body["quiet_ms"] / 1000
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
@@ -216,10 +245,15 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
+        self.waves = home_air.draw(rng.spawn(1)[0]) if self.real_air else None
         self.chip = chip(self.body, rng if self.shake else None, self.physics.thrust) if self.like_chip else Chip()
         self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
         self.flat_at, self.quiet, self.on, self.heard = np.inf, 0, E.IDLE, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
+        self.eye, self.shine = (), np.zeros(0)
+        if self.true_nose:
+            walls = next((len(h.get("walls", ())) for h in self.homes or () if h.get("map") is self._dmap), 0)
+            self.eye, self.shine = new_nose(rng.spawn(1)[0], walls, len(self.boxes), **self.nose_fixed)
         self.read = self._read()
         return self._remember(None, None), {}
 
@@ -227,6 +261,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
         go, late, wait = move, self.chip.late_s, self.chip.late_s % DT
         lands = np.inf if self.like_chip and self.np_random.random() < self.chip.missed else late - 1e-9
+        if self.real_air:
+            self.around = np.mean([home_air.carry(*spot, self.radius, self.clock + SOON, self.draft[0], self.waves, self.room, self.boxes) for spot in self._balloons(self.pos + self.vel * SOON, self.heading)], axis=0)
         for k in range(SUBSTEPS):
             if self.like_chip and (self.quiet * DT > self.quiet_s - 1e-9 or self.clock >= self.flat_at):
                 go = self.on = E.IDLE
@@ -279,6 +315,11 @@ class RealBodyEnv(E.BlankRoomEnv):
         return looks[-1]
 
     def _look(self):
+        if self.true_nose:
+            nose = self._balloons(self.pos, self.heading)[0]
+            saw = [sensor.look(*nose, self.heading + aim, self.radius, self.room, self.boxes, self.shine, self.eye) for aim in self.aims]
+            seen = [sensor.passed_on(status, max(m + wobble * self.np_random.normal(), 0.0)) for status, m, wobble in saw]
+            return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
         rng, true = self.np_random, self.gaps()
         seen = np.where((rng.random(2) < self.body["sensor_dropout"]) | (true > MAX_M - 1e-9), MAX_M, true + rng.normal(0.0, self.body["sensor_noise_m"], 2))
         return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
@@ -294,7 +335,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         p, prev, facing = self.physics, self.pos.copy(), self.heading
         speed, start, periods, phases = self.draft
         angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
-        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
+        blow, carried = np.split(self.around, 2) if self.real_air else (speed * np.array([np.cos(angle), np.sin(angle)]), 0.0)
+        through_air = self.vel - blow
         if self.like_chip:
             wind, swing = through_air @ [np.cos(facing), np.sin(facing)], self.spin * FLAP_ARM
             power = np.array([row(power[0], wind + swing, self.chip.fold), row(power[1], wind - swing, self.chip.fold)])
@@ -303,7 +345,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.spin += (wind * turn - wind / p.spin_top ** 2 * self.spin * abs(self.spin)) * DT
         self.heading -= self.spin * DT
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
-        self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air) * DT
+        self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air + carried) * DT
         self.clock += DT
         self.pos = self.pos + self.vel * DT
         return self._collide(prev, facing)
@@ -311,7 +353,8 @@ class RealBodyEnv(E.BlankRoomEnv):
     def _collide(self, prev, facing):
         """Push her out of walls and boxes, stop her into them, and give the fastest speed any balloon hit anything with.
         A balloon away from her middle also moves with her spin, and a swing into something stops the spin.
-        If she can't be pushed clear, she goes back to where and how she was, and stops."""
+        If she can't be pushed clear, she goes back to where she was and stops, but she keeps her turn if she fits there turned.
+        So a round balloon can always turn on the spot. That's a choice of this round model and a guess about the real one: her flaps stick out past the balloon and could catch."""
         hit, r = 0.0, self.radius
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
         for d in self.offsets:
@@ -344,7 +387,9 @@ class RealBodyEnv(E.BlankRoomEnv):
                     if swing @ normal < 0:
                         self.spin = 0.0
         if self._inside(self.pos, self.heading):
-            self.pos, self.heading, self.vel, self.spin = prev, facing, np.zeros(2), 0.0
+            self.pos, self.vel = prev, np.zeros(2)
+            if self._inside(prev, self.heading):
+                self.heading, self.spin = facing, 0.0
         return hit
 
 
