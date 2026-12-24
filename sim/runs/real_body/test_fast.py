@@ -14,7 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 import belfy_env as E
 from fast import GAPS, FastEnv, Trouble
 from lidar import lidar
-from real_body import Firmware, RealBodyEnv, pool
+from real_body import BODY, Firmware, RealBodyEnv, chip, pool
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -146,10 +146,24 @@ def test_she_sees_the_nearest_thing_in_her_cone_and_no_fan_of_rays_finds_a_neare
         for aim, seen in zip(env.aims, env.gaps()):
             way = env.heading + aim
             eye = env.pos + (env.radius - 0.001) * np.array([math.cos(way), math.sin(way)])
-            fans = [min(lidar(eye, a, env.room, env.boxes, 1, 4.0)[0] * 4 for a in way + np.radians(np.linspace(-13.5, 13.5, n))) - 0.001 for n in (2, 9, 501)]
+            fans = [min(lidar(eye, a, env.room, env.boxes, 1, 4.0)[0] * 4 for a in way + env.chip.half_cone * np.linspace(-1, 1, n)) - 0.001 for n in (2, 9, 501)]
             eyes.append([fan - seen for fan in fans])
     two, nine, many = np.array(eyes).T
     assert min(two.min(), nine.min(), many.min()) > -1e-9 and many.max() < 0.002 < nine.max() < two.max()
+
+
+def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_turned_on_her_nose():
+    env, turned = chip_env(), math.radians(27 / 2)
+    for k, aim in enumerate(env.aims):
+        for off, seen_level, seen_turned in ((-12, False, True), (12, False, True), (-9, True, True), (9, True, True), (14, False, False)):
+            way = aim + math.radians(off)
+            spot = env.pos + (env.radius - 0.001) * np.array([math.cos(aim), math.sin(aim)]) + [math.cos(way), math.sin(way)]
+            env.boxes = np.array([[*spot - 0.002, *spot + 0.002]])
+            level, env.chip = env.gaps()[k], env.chip._replace(half_cone=turned, left_half_cone=turned)
+            assert ((level < 1.01), (env.gaps()[k] < 1.01)) == (seen_level, seen_turned), (k, off)
+            env.chip = chip(env.body)
+    drawn = np.degrees([chip(BODY, np.random.default_rng(seed))[-2:] for seed in range(300)]) * 2
+    assert 19.2 < drawn.min() < 19.6 and 26.7 < drawn.max() <= 27 and abs(np.corrcoef(drawn.T)[0, 1]) < 0.2
 
 
 @pytest.mark.parametrize("what", ["silent sensor", "lost moves", "flat battery"])

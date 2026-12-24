@@ -5,7 +5,8 @@ Each look is SLOTS: front and left reading (meters from her skin / MAX_M), how m
 The brain sees the last STACK looks, oldest first, and picks a move every TICK seconds.
 
 Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the prototype 1 firmware (PR 185):
-  confirmed: medium mode reads up to about 3 m in the dark, minimum range 4 cm, 27 degree field of view;
+  confirmed: medium mode reads up to about 3 m in the dark, minimum range 4 cm, a view 27 degrees corner to corner,
+             from the maker's sheet (ST DS12385 rev 8). How it's turned on her nose is a guess;
              the firmware sends 9999 mm when nothing is in range and 0 for a broken reading.
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
              the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from the
@@ -30,7 +31,9 @@ asked for, so every saved flight still flies the same.
   Push grows with her flap power to the power of curve. That's a GUESS, nobody has measured it: from 1, straight, to 2, squared, because a
   flap at 60% power swings 60% as fast. The middle body uses 2. It's drawn whenever her body is.
   Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
-  Each sensor sees the nearest thing in a cone sensor_fov_deg wide, starting at her skin, not a thin line.
+  Each sensor sees the nearest thing in a cone, not a thin line, starting at her skin. sensor_fov_deg is corner to corner, so the cone is
+  19.3 degrees side to side if the sensor is taped on level, and up to 27 if it's turned. Nobody knows how, so that's a GUESS too: the middle body is
+  level, and each sensor's cone is drawn from 19.3 to 27 whenever her body is.
   Her flaps stop when her front sensor has said nothing, or only 0, for quiet_ms (her brain then reads 0, like sensed says), when no move
   has landed for quiet_ms, or for good at flat_at, the second her battery gets too low.
   A move lands 22 ms plus wifi_delay_ms late, a GUESS drawn from 0 to twice that whenever her body is. The laptop asks twice, so a move is
@@ -102,16 +105,18 @@ class Chip(NamedTuple):
     late_s: float = 0.0
     missed: float = 0.0
     half_cone: float = 0.0
+    left_half_cone: float = 0.0
 
 
 def chip(values, rng=None):
     """The middle body's Chip, or one drawn with rng."""
-    curve, wifi = 2.0, values["wifi_delay_ms"] / 1000
+    curve, wifi, corner = 2.0, values["wifi_delay_ms"] / 1000, np.radians(values["sensor_fov_deg"] / 2)
+    cones = [float(np.arctan(np.tan(corner) / np.sqrt(2)))] * 2
     if rng is not None:
-        curve, wifi = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi)
+        curve, wifi, cones = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner)
     if wifi + 0.022 >= TICK:
         raise ValueError(f"wifi_delay_ms {values['wifi_delay_ms']} can land a move after the next look, which like_chip can't fly")
-    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, float(np.radians(values["sensor_fov_deg"] / 2)))
+    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, *cones)
 
 
 def pool(seeds, levels, crowd=0):
@@ -227,9 +232,10 @@ class RealBodyEnv(E.BlankRoomEnv):
     def gaps(self, wobble=0.0):
         """True meters from her skin to whatever sensor 1 (her nose) and sensor 2 (sensor2_left_deg to her left) point at, wobble radians off."""
         reach, nose = MAX_M + self.radius, self._balloons(self.pos, self.heading)[0]
-        if half := self.chip.half_cone:
+        if self.chip.half_cone:
             seen = []
-            for way in self.heading + wobble + np.array(self.aims):
+            for aim, half in zip(self.aims, self.chip[-2:]):
+                way = self.heading + wobble + aim
                 eye = nose + (self.radius - 0.001) * np.array([np.cos(way), np.sin(way)])
                 walls = [[0, eye[1]], [self.room[0], eye[1]], [eye[0], 0], [eye[0], self.room[1]]]
                 spots = np.vstack([walls, np.clip(eye, self.boxes[:, :2], self.boxes[:, 2:])]) - eye
