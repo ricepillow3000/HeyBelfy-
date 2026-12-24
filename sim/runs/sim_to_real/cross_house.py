@@ -25,7 +25,6 @@ import functools
 import json
 import math
 import pathlib
-import pickle
 import sys
 import tempfile
 from typing import NamedTuple
@@ -133,11 +132,8 @@ def practice(seed, level):
 
 @functools.cache
 def real(stem):
-    kept = pathlib.Path(tempfile.gettempdir()) / f"cross_house_{stem}.pkl"
-    if not kept.exists():
-        house, h, _ = real_home.build(real_home.PLANS / f"{stem}.json")
-        kept.write_bytes(pickle.dumps(Plan(stem.partition("_")[0], {**h, "boxes": homes.boxes(h).tolist()}, [r["rects"] for r in house["rooms"]], h["doors"])))
-    return pickle.loads(kept.read_bytes())
+    house, h, _ = real_home.build(real_home.PLANS / f"{stem}.json")
+    return Plan(stem.partition("_")[0], {**h, "boxes": homes.boxes(h).tolist()}, [r["rects"] for r in house["rooms"]], h["doors"])
 
 
 def gap(at, rect):

@@ -88,6 +88,12 @@ def test_a_long_trip_begins_with_the_short_one(tmp_path):
         assert X.by(a._asdict(), 10) == X.by(b._asdict(), 10) and a.why == b.why
 
 
+def test_she_can_start_in_both_real_apartments(tmp_path):
+    stems = [plan.stem for plan in X.real_home.plans()]
+    trips = [X.one_home((43_900, stem, ("random",), ("today",), 1, str(tmp_path)))[0] for stem in stems]
+    assert len(stems) == 2 == len({t.home for t in trips}) and min(t.metres for t in trips) > 0
+
+
 def test_sealed_and_race_homes_are_refused():
     for seed in (2000, 2199, 50_000, 59_999):
         with pytest.raises(SystemExit, match="not yours"):
