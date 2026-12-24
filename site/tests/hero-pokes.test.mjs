@@ -37,3 +37,8 @@ test('when you tap her she gives a quick squish, every time, with motion allowed
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.poked'))?.decls.animation, 'poke .5s var(--spring)');
   assert.match(js, /bubble\.addEventListener\('click', \(\) => \{\n\s*if \(grip\.dragged\) \{\n\s*grip\.dragged = false;\n\s*return;\n\s*\}\n\s*pulse\(bubble, 'poked', 'poke'\);\n\}\);/, 'every tap pulses again, a drag does not');
 });
+
+test('the bin and the old computer answer a tap at once, with no slow start', () => {
+  assert.match(css, /\.toy-pc\.flicker \.screen\{animation:screen-blink \.4s steps\(1,start\) 2\}/);
+  assert.match(css, /\.toy-bin\.wobble\{animation:wobble \.6s steps\(2,start\)\}/);
+});

@@ -301,11 +301,16 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     await settled(page);
     const act = () => px.evaluate((el) => el.getAnimations().filter((a) => ['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)).map((a) => [a.animationName, a.playState, a.currentTime]).flat());
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].getAnimations().every((a) => a.currentTime > 2500), i);
+    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) { a.currentTime = 3000; a.play(); } });
     const before = await act();
     const flat = await squashes(page, i, async () => page.mouse.click(...(await centre(page, '.belfy-px', i))));
     const after = await act();
+    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) a.finish(); });
+    await frames(page, 2);
+    await page.mouse.click(...(await centre(page, '.belfy-px', i)));
+    const again = await act();
     check(`${tag} John 2026-12-23, the pixel Belfy is back in all six rooms: "${label}" squashes flat when you tap her`, flat);
-    if (before.length) check(`${tag} and that tap starts her ${before[0]} again`, after[1] === 'running' && after[2] < before[2], JSON.stringify([before, after]));
+    if (before.length) check(`${tag} John 2026-12-24, no jumping: that tap never rewinds her ${before[0]}, and a tap once she is done ${before[0] === 'near' ? 'leaves her close' : 'starts it again'}`, after[2] >= before[2] && (before[0] === 'near' ? again[1] === 'finished' : again[1] === 'running'), JSON.stringify([before, after, again]));
     const size = await px.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
     check(`${tag} "${label}" is a 44px tap or bigger`, size.every((n) => n >= 44), size.join());
   }
@@ -1341,8 +1346,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   for (let i = 0; i < 6; i++) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
+    await page.addInitScript(() => { const slow = new CSSStyleSheet(); slow.replaceSync('.js-reveal .reveal.in::after{animation-duration:600s!important}'); document.adoptedStyleSheets = [slow]; });
     await page.goto(base);
-    await page.addStyleTag({ content: '.js-reveal .reveal.in::after{animation-duration:600s!important}' });
     await page.locator('.belfy-px').nth(i).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
     await frames(page, 2);

@@ -22,7 +22,7 @@ test('HB-95: on a phone the join buttons are 44px tall, the taskbar buttons have
 });
 
 test('HB-95: tapping outside a photo window closes it, and the backdrop is a soft tint', () => {
-  assert.match(js, /photo\.addEventListener\('click', \(e\) => \{ if \(e\.target === photo\) photo\.close\(\); \}\)/);
+  assert.match(js, /photo\.addEventListener\('click', \(e\) => \{ if \(e\.target === photo && e\.detail < 2\) photo\.close\(\); \}\)/);
   assert.match(css, /\.photo::backdrop\{background:rgba\([^)]*\)\}/);
 });
 

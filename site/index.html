@@ -59,7 +59,7 @@
     <div class="stage">
       <button class="win-logo" type="button" aria-label="Belfy the seal in her bubble: hover, press and hold, or press Enter to poke her">
         <span class="logo-body">
-          <svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 200 200" role="img" aria-label="Belfy the seal peeking out and waving"><style>.peek{animation:peek 4s cubic-bezier(.3,1.3,.5,1) infinite}
+          <svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 200 200" role="img" aria-label="Belfy the seal peeking out and waving"><style>.peek{animation:peek 4s cubic-bezier(.3,1.3,.5,1) both}
 @keyframes peek{0%,10%{transform:translate(-70px,70px)}28%{transform:translate(6px,-6px)}36%{transform:translate(-14px,14px)}48%,100%{transform:translate(0,0)}}
 .fin{transform-box:fill-box;transform-origin:10% 60%;animation:wave .5s ease-in-out infinite alternate}
 @keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
@@ -288,19 +288,19 @@
 </footer>
 <dialog class="window photo" id="photo-lab" aria-labelledby="photo-lab-name">
   <div class="window-bar"><span class="window-name" id="photo-lab-name">lab day.jpg</span><button class="bevel" type="button" aria-label="Close lab day.jpg">×</button></div>
-  <div class="window-body"><img src="img/lab-day.webp" width="360" height="458" alt="john at the lab" decoding="async" loading="lazy"></div>
+  <div class="window-body"><img src="img/lab-day.webp" width="360" height="458" style="--w:360;--h:458" alt="john at the lab" decoding="async" loading="lazy"></div>
 </dialog>
 <dialog class="window photo" id="photo-nap" aria-labelledby="photo-nap-name">
   <div class="window-bar"><span class="window-name" id="photo-nap-name">nap time.jpg</span><button class="bevel" type="button" aria-label="Close nap time.jpg">×</button></div>
-  <div class="window-body"><img src="img/nap-time.webp" width="314" height="480" alt="my teammate napping" decoding="async" loading="lazy"></div>
+  <div class="window-body"><img src="img/nap-time.webp" width="314" height="480" style="--w:314;--h:480" alt="my teammate napping" decoding="async" loading="lazy"></div>
 </dialog>
 <dialog class="window photo" id="photo-mirror" aria-labelledby="photo-mirror-name">
   <div class="window-bar"><span class="window-name" id="photo-mirror-name">mirror check.jpg</span><button class="bevel" type="button" aria-label="Close mirror check.jpg">×</button></div>
-  <div class="window-body"><img src="img/mirror-check.webp" width="480" height="405" alt="john's mirror selfie" decoding="async" loading="lazy"></div>
+  <div class="window-body"><img src="img/mirror-check.webp" width="480" height="405" style="--w:480;--h:405" alt="john's mirror selfie" decoding="async" loading="lazy"></div>
 </dialog>
 <dialog class="window photo" id="photo-meetup" aria-labelledby="photo-meetup-name">
   <div class="window-bar"><span class="window-name" id="photo-meetup-name">mj.jpg</span><button class="bevel" type="button" aria-label="Close mj.jpg">×</button></div>
-  <div class="window-body"><img src="img/mj-mirror.webp" width="407" height="480" alt="mj taking a mirror selfie" decoding="async" loading="lazy"></div>
+  <div class="window-body"><img src="img/mj-mirror.webp" width="407" height="480" style="--w:407;--h:480" alt="mj taking a mirror selfie" decoding="async" loading="lazy"></div>
 </dialog>
 <nav class="taskbar" aria-label="Taskbar">
   <button class="glossy start" type="button" aria-expanded="false" aria-controls="start-menu"><i class="pill-shine" aria-hidden="true"></i><span>start</span></button>

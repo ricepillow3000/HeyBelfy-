@@ -191,7 +191,7 @@ const drag = (win, clear) => {
 };
 
 const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
-const ACTS = ['nudge', 'hello', 'lookout', 'cheer', 'near'];
+const ACTS = ['nudge', 'hello', 'lookout', 'cheer'];
 const OWNED = { ringing: ['wake', 'dawn', 'flash', 'shake', 'beep'] };
 const started = new WeakMap();
 const pulse = (el, name, keyframes = OWNED[name]) => {
@@ -210,7 +210,7 @@ addEventListener('click', (e) => {
   const px = e.target.closest('.belfy-px');
   if (px) {
     pulse(px, 'squish', 'squish');
-    for (const act of px.getAnimations()) if (ACTS.includes(act.animationName)) act.currentTime = 0;
+    for (const act of px.getAnimations()) if (act.playState === 'finished' && ACTS.includes(act.animationName)) act.currentTime = 0;
   }
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
@@ -230,7 +230,7 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
     photo.showModal();
   });
   photo.querySelector('.bevel').addEventListener('click', () => photo.close());
-  photo.addEventListener('click', (e) => { if (e.target === photo) photo.close(); });
+  photo.addEventListener('click', (e) => { if (e.target === photo && e.detail < 2) photo.close(); });
   photo.addEventListener('close', () => folder.focus());
 });
 
@@ -712,7 +712,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         const stick = clip.parentElement;
         const name = clip.getAttribute('src').slice(9, -4).replace(/(^|-)./g, (m) => m.slice(-1).toUpperCase());
         const canvas = document.createElement('canvas');
-        play(clip, canvas, { buffer, artboard: name, stateMachine: 'Clipping' }, (piece) => {
+        play(clip, canvas, { buffer, artboard: name, stateMachine: 'Clipping', drawingOptions: 'alwaysDraw' }, (piece) => {
           const { maxX: w, maxY: h } = piece.bounds;
           Object.assign(canvas.style, {
             width: `${(w / 332) * 100}%`,
@@ -828,6 +828,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
 addEventListener('load', arrive);
 
 const SONG_NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
+const SONG_LOADING = 'Loading the song...';
 const SONG_FAILED = "Spotify didn't load. Tap to try again.";
 const tunes = [...document.querySelectorAll('.song')].map((song) => {
   const byline = song.closest('.byline');
@@ -841,6 +842,7 @@ const makeSongPlayer = (tune) => {
   songApi.createController(tune.bar.firstElementChild, { uri: tune.song.dataset.uri, width: '100%', height: 80 }, (controller) => {
     tune.player = controller;
     controller.addListener('ready', () => {
+      tune.note.textContent = '';
       tune.song.removeAttribute('aria-busy');
       if (tune.bar.getClientRects().length) controller.play();
     });
@@ -880,7 +882,7 @@ for (const tune of tunes) tune.song.addEventListener('click', () => {
   }
   if (tune.asked) return;
   tune.asked = true;
-  tune.note.textContent = '';
+  tune.note.textContent = SONG_LOADING;
   tune.song.setAttribute('aria-busy', 'true');
   if (songApi) makeSongPlayer(tune);
   else if (!songScript) loadSongApi(tune.song.dataset.api);

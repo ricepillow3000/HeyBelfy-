@@ -113,7 +113,7 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .photo .window-bar{height:auto;padding:.125rem .125rem .125rem .5rem}
 .photo .bevel{--px:0;width:2.75rem;font-size:1.25rem}
 .photo .window-body{padding:var(--s2)}
-.photo img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100svh - 9rem)}
+.photo img{display:block;width:min(var(--w) * 1px,100vw - 4rem,(100svh - 9rem) * var(--w) / var(--h));height:auto;max-width:100%;max-height:calc(100svh - 9rem)}
 
 .stage{position:relative;display:grid;justify-items:center;gap:var(--s3);width:100%;max-width:30rem;order:4;margin-bottom:var(--s3)}
 .status{margin:0;font-family:var(--mono);font-size:.875rem;font-weight:400;line-height:round(1.4em,1px);color:var(--ink)}
@@ -331,7 +331,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .glossy:active{transform:scale(.97)}
   .bevel{transition:transform .12s ease,scale .12s ease,background .2s}
   .bevel:active{scale:.97}
-  .tile{transition:transform .12s ease}
   .start-menu:not([hidden]){animation:enter .18s ease}
   .foot a{transition:color .15s ease}
   .form-note[data-state=ok]{animation:confirm .4s ease-out}
@@ -346,8 +345,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .win-logo.pulling{transition:none}
   .win-logo.poked{animation:poke .5s var(--spring)}
   .hop{animation:hop .45s steps(4,start)}
-  .toy-bin.wobble{animation:wobble .6s ease-in-out}
-  .toy-pc.flicker .screen{animation:screen-blink .4s steps(1) 2}
+  .toy-bin.wobble{animation:wobble .6s steps(2,start)}
+  .toy-pc.flicker .screen{animation:screen-blink .4s steps(1,start) 2}
   .eye{animation:blink 6s var(--blink,0s) infinite}
   @media (hover:hover){.clip:hover{animation:wiggle .5s cubic-bezier(.34,1.56,.64,1)}}
   .mountain{transition:transform .12s ease-out}
@@ -363,13 +362,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .planted .flag{animation:wave-flag 2.4s ease-in-out 3}
   .ringing .clock{animation:flash .6s steps(1),shake .6s steps(1)}
   .ringing .waves{animation:beep .3s steps(1) 2}
-  @media (hover:hover){
-    .tile:hover{transform:translateY(-3px)}
-  }
   .js-reveal .reveal{opacity:0;position:relative}
   .js-reveal .reveal.in{opacity:1}
-  .js-reveal .reveal.in::after{content:"";position:absolute;z-index:2;inset:-1rem -1rem -1.5rem;background:var(--desk);pointer-events:none;animation:wipe .15s steps(1,end) forwards}
-  .js-reveal .reveal.in::before{content:"";position:absolute;z-index:3;inset:-2px;border:2px solid var(--ink);pointer-events:none;visibility:hidden;animation:zoom .15s steps(4)}
+  .js-reveal .reveal.in::after{content:"";position:absolute;z-index:4;inset:-1rem -1rem -1.5rem;background:var(--desk);pointer-events:none;animation:wipe .15s steps(1,end) forwards}
+  .js-reveal .reveal.in::before{content:"";position:absolute;z-index:5;inset:-2px;border:2px solid var(--ink);pointer-events:none;visibility:hidden;animation:zoom .15s steps(4)}
   .js-reveal .reveal:focus-within,.js-reveal .reveal:target{opacity:1}
   .js-reveal .reveal:focus-within::after,.js-reveal .reveal:target::after,.js-reveal .reveal.opened::after,.js-reveal .reveal:focus-within::before,.js-reveal .reveal:target::before,.js-reveal .reveal.opened::before{display:none}
 }
@@ -570,6 +566,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .win-founder{--w:7rem}
   .note>.win-founder{z-index:6;position:absolute;top:1.25rem;left:calc(50% + .625rem);width:30rem;margin:0}
   [data-phone] .win-founder:not(.open){display:none}
+  [data-phone]:has(.win-founder:not(.open)) .scrap{display:none}
   .bar-btn{display:grid;padding:0;border:0;background:none}
   .bar-btn~i:nth-of-type(odd){display:none}
   .bar-btn:last-child{margin-left:2px}

@@ -7,14 +7,17 @@ const PROTECT_SELECTORS = appSource.match(/const PROTECT = '([^']+)'/)[1];
 
 const anim = (name) => ({ animationName: name, currentTime: 9, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}) });
 
-test('John 2026-12-23: tapping a little Belfy squishes her and starts her act over, but never restarts her alarm flight', () => {
+test('John 2026-12-23: tapping a little Belfy squishes her, starts her act over only once it is done (2026-12-24, no jumping mid-move), and never restarts her alarm flight', () => {
   const [flight, squish, act] = ['wake', 'squish', 'nudge'].map(anim);
   const px = node({ getAnimations: () => [flight, squish, act] });
   const env = boot({});
   const click = { target: { closest: (sel) => (sel === '.belfy-px' ? px : null) }, detail: 1 };
   for (const fn of env.windowEvents.click ?? []) fn(click);
   assert.equal(squish.currentTime, 0, 'the squish starts over');
-  assert.equal(act.currentTime, 0, 'and so does her act');
+  assert.equal(act.currentTime, 9, 'she is still moving, so she keeps going');
+  act.playState = 'finished';
+  for (const fn of env.windowEvents.click ?? []) fn(click);
+  assert.equal(act.currentTime, 0, 'she was done, so she does it again');
   assert.equal(flight.currentTime, 9, 'the flight keeps going');
 });
 

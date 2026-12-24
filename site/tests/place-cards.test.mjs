@@ -207,18 +207,18 @@ test('John 2026-12-23: every small Belfy is at least 44 by 44px to tap at 320, 3
   assert.deepEqual(small, []);
 });
 
-test('John 2026-12-23: each act plays 3 times once its window is on screen, the bad day only once, and a tap plays it again from the start', () => {
+test('John 2026-12-23: each act plays 3 times once its window is on screen, the bad day only once, and a tap plays a finished one again, but never the bad day one, which would jump back', () => {
   assert.equal(declared('.in .belfy-px', motion).animation, 'var(--act,none) var(--pace,5s) ease-in-out .8s 3 both');
   assert.equal(declared('.in .belfy-px[aria-label*="bad day"]', motion)['animation-iteration-count'], '1');
   assert.equal(declared('.ringing .belfy-px', motion).animation, 'wake 3.6s ease-in-out');
   const effect = { getComputedTiming: () => ({ iterations: 3 }) };
   for (const { act } of places.filter((p) => p.act)) {
-    const playing = { animationName: act, effect, currentTime: 9000, finished: new Promise(() => {}) };
+    const playing = { animationName: act, effect, currentTime: 9000, playState: 'finished', finished: new Promise(() => {}) };
     const bob = { animationName: 'bob', effect: { getComputedTiming: () => ({ iterations: Infinity }) }, currentTime: 9000 };
     const px = node({ getAnimations: () => [playing, bob] });
     const { windowEvents } = boot();
     for (const heard of windowEvents.click) heard({ target: { closest: (sel) => (sel === '.belfy-px' ? px : null) } });
-    assert.deepEqual([playing.currentTime, bob.currentTime], [0, 9000], `${act} starts over, her gentle bob is left alone`);
+    assert.deepEqual([playing.currentTime, bob.currentTime], [act === 'near' ? 9000 : 0, 9000], `${act} starts over unless it is the bad day, her gentle bob is left alone`);
   }
 });
 
