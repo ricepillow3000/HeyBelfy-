@@ -277,7 +277,7 @@ class BlankRoomEnv(gym.Env):
         held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see.
         homes is a list of layouts {"seed", "size", "boxes", "nest"}: each reset picks one and starts her on a random
         cell at least APART meters of walking from the nest. A layout keeps its path map under "map", built once, and may
-        say which boxes are soft under "soft". feel_soft=True adds one last number a look: her last touch was soft (1), hard (-1) or none yet (0)."""
+        say which boxes are soft under "soft", or under "wider" how many meters more than RADIUS she needs on each side to start there. feel_soft=True adds one last number a look: her last touch was soft (1), hard (-1) or none yet (0)."""
         super().__init__()
         self.held_out = held_out
         self.homes = homes
@@ -339,7 +339,7 @@ class BlankRoomEnv(gym.Env):
         room, goal = np.array(home["size"], dtype=float), np.array(home["nest"], dtype=float)
         boxes = np.asarray(home["boxes"], dtype=float).reshape(-1, 4)
         if "map" not in home:
-            home["map"] = path_distance_map(goal, boxes, room)
+            home["map"] = path_distance_map(goal, boxes + home.get("wider", 0.0) * np.array([-1, -1, 1, 1]), room)
         d, rep = home["map"]
         cells = np.argwhere(np.isfinite(d) & (d >= APART))
         if not len(cells):
