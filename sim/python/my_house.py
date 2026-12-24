@@ -1,14 +1,17 @@
 """Turn one short text file about a house into a home Belfy can fly and Godot can show. docs/my-house.md says how to write the file.
 
-Run: python my_house.py ../my_house/home.txt --copies 200   (writes home.json for Godot and home_homes.json, the homes she flies, into sim/my_house, which git ignores)
+Run: python my_house.py ../my_house/home.txt --copies 200   (writes home.json for Godot, home_homes.json, the homes she flies, and home.svg, a floor plan to check, into sim/my_house, which git ignores)
 """
 import argparse
 import contextlib
 import difflib
+import html
 import itertools
+import json
 import math
 import pathlib
 import re
+import subprocess
 
 import belfy_env as E
 import homes
@@ -26,6 +29,9 @@ SETTINGS = {"walls": (0.11, 0.05, 0.6), "ceiling": (R.CEILING, 1.8, 6.0)}
 DOOR = {"wide": (None, 0.4, 6.0), "high": (2.0, 1.5, 6.0), "thick": (None, 0.0, 1.0)}
 NUMBER = re.compile(r"(.*?)\s*(\d+(?:\.\d+)?)(?:\s*x\s*(\d+(?:\.\d+)?))?", re.IGNORECASE)
 LIKE = "Write it like 'wide 90' or '82 x 181'."
+COLORS = {"window": "#6db6e8", "glass": "#6db6e8", "mirror": "#b39ddb", "heater": "#e57373", "vent": "#9e9e9e", "block": "#333"}
+WIDE = 0.7
+LONGEST, BIGGEST = 12.0, 20.0
 SLACK = 0.03
 LOOSE = 0.1
 MARGIN = R.SHELL * 2 + R.STEP
@@ -100,8 +106,8 @@ class Reader:
         return True
 
 
-def read(text):
-    """The house as plain data in meters, seen as on the sketch, so y grows downward. Raises Mistakes with every line that can't be right."""
+def read(text, longest=LONGEST):
+    """The house as plain data in meters, seen as on the sketch, so y grows downward. Raises Mistakes with every line that can't be right, like a room side over longest."""
     f = Reader(text)
     house = {"rooms": {}, "doors": [], "things": [], "chargers": [], "file": f, **{k: v[0] for k, v in SETTINGS.items()}}
     split = [(n, head.strip().lower(), colon, rest.strip()) for n, line in f.lines for head, colon, rest in [line.partition(":")]]
@@ -125,8 +131,10 @@ def read(text):
             if name in house["rooms"]:
                 f.no(n, f"There are two rooms called {name}. Give one of them another name.")
             sizes += size or ()
-            if size and all([f.sane(n, f"The {name} is {f.say(v)} {way}", v, 0.5, 20.0) for v, way in zip(size, ("from left to right", "from top to bottom"))]):
+            if size and all([f.sane(n, f"The {name} is {f.say(v)} {way}", v, 0.5, BIGGEST) for v, way in zip(size, ("from left to right", "from top to bottom"))]):
                 house["rooms"][name] = {"n": n, "size": size}
+                if max(size) > longest:
+                    f.no(n, f"One side of the {name} is {f.say(max(size))}. That's very long. Is a digit missing or extra? If it's right, run it again with --big-rooms.")
         elif head == "door":
             got = f.numbers(n, rest, [*DOOR, *SIDES], rooms=True)
             house["doors"].append({"n": n, "ends": [(*k.rsplit(" ", 1), v) if " " in k else ("", k, v) for k, v in got.items() if k not in DOOR], **{k: got.get(k, v[0]) for k, v in DOOR.items()}})
@@ -224,7 +232,7 @@ def _check(house):
                     mouth = _strip([0, 0, *rooms[room]["size"]], side, along, d["wide"], 0.0, 0.1)
                     shut = min(t["rect"][k + 2], mouth[k + 2]) - max(t["rect"][k], mouth[k])
                     near = min(t["rect"][3 - k], mouth[3 - k]) - max(t["rect"][1 - k], mouth[1 - k]) > 0
-                    if near and t["up"] < 1.5 and shut > SLACK and (t["kind"] == "block" or (t["high"] > homes.SOLID_TOP and d["wide"] - shut < 2 * E.RADIUS <= d["wide"])):
+                    if near and t["up"] < 1.5 and shut > SLACK and (t["kind"] == "block" or (t["high"] > homes.SOLID_TOP and d["wide"] - shut < WIDE <= d["wide"])):
                         f.no(t["n"], f"The {t['kind']} covers {f.say(shut)} of the door on line {d['n']}, which is {f.say(d['wide'])} wide.")
     if len(house["chargers"]) != 1:
         f.no(house["chargers"][1]["n"] if house["chargers"] else 0, "Write one charger line, like 'charger in living room: left 60, bottom 80'.")
@@ -234,12 +242,12 @@ def _check(house):
             size = rooms[c["room"]]["size"]
             x, y = c["at"] = _place(c, sides, (0.0, 0.0), size)[:2]
             room = min((x, "left wall"), (size[0] - x, "right wall"), (y, "top wall"), (size[1] - y, "bottom wall"))
-            if room[0] < E.RADIUS - 1e-9:
-                f.no(c["n"], f"The charger is {f.say(room[0])} from the {room[1]} of the {c['room']}. She needs {f.say(E.RADIUS)}." if room[0] >= 0 else f"The charger is {f.say(-room[0])} outside the {room[1]} of the {c['room']}.")
+            if room[0] < WIDE / 2 - 1e-9:
+                f.no(c["n"], f"The charger is {f.say(room[0])} from the {room[1]} of the {c['room']}. She needs {f.say(WIDE / 2)}." if room[0] >= 0 else f"The charger is {f.say(-room[0])} outside the {room[1]} of the {c['room']}.")
             for t in solid:
                 gap = _gap([x, y, x, y], t["rect"])
-                if t["room"] == c["room"] and t["up"] < 1.5 and gap < (E.RADIUS - 1e-9 if t["high"] > homes.SOLID_TOP else 0):
-                    f.no(c["n"], f"The charger is {'inside' if gap <= 0 else f.say(gap) + ' from'} the {t['kind']} on line {t['n']}. Put it where she has {f.say(E.RADIUS)} free all around.")
+                if t["room"] == c["room"] and t["up"] < 1.5 and gap < (WIDE / 2 - 1e-9 if t["high"] > homes.SOLID_TOP else 0):
+                    f.no(c["n"], f"The charger is {'inside' if gap <= 0 else f.say(gap) + ' from'} the {t['kind']} on line {t['n']}. Put it where she has {f.say(WIDE / 2)} free all around.")
 
 
 def _spot(f, t, sides):
@@ -421,10 +429,64 @@ def shut_in(home, house):
     return [k for k in range(len(house["rooms"])) if k not in seen]
 
 
+def picture(house):
+    """The floor plan as he sketched it, with every room's name and size, as a picture any browser opens."""
+    f, at, out = house["file"], lay_out(house), []
+    cm = lambda v: f"{v * 100:.5g}"
+    box = lambda r, color: out.append(f'<rect x="{cm(r[0])}" y="{cm(r[1])}" width="{cm(r[2] - r[0])}" height="{cm(r[3] - r[1])}" fill="{color}" stroke="#333" stroke-width="2"/>')
+    word = lambda r, text, size, down=0.0: out.append(f'<text x="{cm((r[0] + r[2]) / 2)}" y="{cm((r[1] + r[3]) / 2 + down)}" font-size="{size}">{html.escape(text)}</text>')
+    for r in at.values():
+        box(r, "#f6f0e4")
+    for t in house["things"]:
+        kind, room = t["kind"], at[t["room"]]
+        r = _strip(room, t["side"], t["along"], t["wide"], 0.05, 0.05) if kind in ON_WALL else [v + room[k % 2] for k, v in enumerate(t["rect"])]
+        box(r, COLORS.get(kind, "#dcc9a3"))
+        if kind not in COLORS:
+            word(r, kind, 11)
+    for d in house["doors"]:
+        room, side, along = d["ends"][0]
+        box(_strip(at[room], side, along, d["wide"], d["thick"], 0.05), "#7bc47f")
+    x, y = (a + b for a, b in zip(house["chargers"][0]["at"], at[house["chargers"][0]["room"]]))
+    out.append(f'<circle cx="{cm(x)}" cy="{cm(y)}" r="12" fill="#f5b400" stroke="#333"/>')
+    for name, r in at.items():
+        word(r, name, 24)
+        word(r, f"{f.say(r[2] - r[0]).split()[0]} x {f.say(r[3] - r[1])}", 20, 0.25)
+    x0, y0, x1, y1 = (pick(r[k] for r in at.values()) for k, pick in enumerate((min, min, max, max)))
+    word([x0, y1, x1, y1], "Green is a door, blue a window, red a heater, purple a mirror, black solid wall, and the yellow dot is her charger.", 16, 0.6)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{cm(x0 - 0.4)} {cm(y0 - 0.4)} {cm(x1 - x0 + 0.8)} {cm(y1 - y0 + 1.2)}" font-family="sans-serif" text-anchor="middle">'
+            f'<style>text{{paint-order:stroke;stroke:#fff;stroke-width:4}}</style>{"".join(out)}</svg>')
+
+
+def lock():
+    """Hides the private folder from git on every branch of this PC. Stops when git could still push something in it."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=PRIVATE, capture_output=True, text=True).stdout.splitlines()
+    try:
+        folder, exclude = git("rev-parse", "--show-prefix", "--git-path", "info/exclude")
+    except (OSError, ValueError):
+        raise SystemExit("I can't ask git to keep sim/my_house private, so I saved nothing.") from None
+    exclude = PRIVATE / exclude
+    exclude.parent.mkdir(exist_ok=True)
+    with exclude.open("a+", encoding="utf-8") as f:
+        f.seek(0)
+        if folder not in f.read().splitlines():
+            f.write(f"\n{folder}\n")
+    if held := [name for name in git("ls-files") if name != ".gitignore"]:
+        raise SystemExit(f"Git already holds {held[0]}, so I saved nothing. Take it out first: git rm --cached {folder}{held[0]}")
+    if not git("check-ignore", "--no-index", "home.json"):
+        raise SystemExit(f"Git can still see {folder}, so I saved nothing. A .gitignore file has a line with ! that lets it in.")
+
+
+def save(name, text):
+    """Writes beside the old file, then swaps, so a save that dies halfway leaves the old one whole."""
+    (PRIVATE / "half_done").write_text(text, encoding="utf-8", newline="\n")
+    (PRIVATE / "half_done").replace(PRIVATE / name)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("house")
     ap.add_argument("--copies", type=int, default=0)
+    ap.add_argument("--big-rooms", action="store_true")
     args = ap.parse_args(argv)
     path = pathlib.Path(args.house).resolve()
     if path.suffix != ".txt":
@@ -433,8 +495,9 @@ def main(argv=None):
         raise SystemExit("Put that file in sim/my_house first. Git ignores that folder, so your house can't be pushed by accident.")
     if not path.is_file():
         raise SystemExit(f"There is no file {path}")
+    lock()
     try:
-        house = read(path.read_text(encoding="utf-8-sig", errors="replace"))
+        house = read(path.read_text(encoding="utf-8-sig", errors="replace"), BIGGEST if args.big_rooms else LONGEST)
         view, home, _ = build(house, path.stem)
     except Mistakes as wrong:
         raise SystemExit(f"{wrong}\nFix that in {path.name} and run it again.") from None
@@ -443,12 +506,17 @@ def main(argv=None):
         if len(copies) < args.copies:
             with contextlib.suppress(Mistakes):
                 copies.append(build(house, path.stem, n)[1])
-    for what, end in ((view, ".json"), ([home, *copies], "_homes.json")):
-        R.write_godot(what, PRIVATE / "half_done")
-        (PRIVATE / "half_done").replace(PRIVATE / f"{path.stem}{end}")
-    print(f"Your house has {len(house['rooms'])} rooms and {sum(r['size'][0] * r['size'][1] for r in house['rooms'].values()):.0f} square meters. I made it and {len(copies)} copies in {PRIVATE}")
+    save(f"{path.stem}.json", json.dumps(view))
+    save(f"{path.stem}_homes.json", json.dumps([home, *copies]))
+    save(f"{path.stem}.svg", picture(house))
+    for d in house["doors"]:
+        if d["wide"] < WIDE - 1e-9:
+            print(f"Heads up: the door on line {d['n']} is {house['file'].say(d['wide'])} wide. Belfy is {house['file'].say(WIDE)} wide, so she can't fit through.")
     for k in shut_in(home, view):
-        print(f"Heads up: she can't get into the {list(house['rooms'])[k]}. Its door is under {house['file'].say(2 * E.RADIUS)} wide or something stands in the way.")
+        print(f"Heads up: she can't get into the {list(house['rooms'])[k]}. Its door is too narrow or something stands in the way.")
+    print(f"I made your house and {len(copies)} copies. It has {len(house['rooms'])} rooms and {sum(r['size'][0] * r['size'][1] for r in house['rooms'].values()):.0f} square meters.")
+    print(f"Look at this picture, is it your home?  {(PRIVATE / path.stem).as_posix()}.svg")
+    print(f'See it in 3D:  godot --path "{R.GODOT.as_posix()}" -s res://gallery.gd -- "--house={(PRIVATE / path.stem).as_posix()}.json" --view=overview')
 
 
 if __name__ == "__main__":

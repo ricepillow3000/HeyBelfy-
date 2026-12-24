@@ -131,13 +131,16 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
-        super().reset(seed=seed, options=options)
-        rng = self.np_random
-        spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
-        spots += [(self.pos + d * np.array([np.cos(a), np.sin(a)]), self.heading) for d in np.arange(1, 8) * 0.05 for a in np.arange(16) * np.pi / 8]
-        spot = next(((p, h) for p, h in spots if not self._inside(p, h)), None)
-        if spot is None:
+        for again in range(50):
+            super().reset(seed=None if again else seed, options=options)
+            spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
+            spots += [(self.pos + d * np.array([np.cos(a), np.sin(a)]), self.heading) for d in np.arange(1, 8) * 0.05 for a in np.arange(16) * np.pi / 8]
+            spot = next(((p, h) for p, h in spots if not self._inside(p, h)), None)
+            if spot is not None:
+                break
+        else:
             raise ValueError(f"she has no free spot to start near {self.pos.round(2)} in this {self.room} m room, reset seed {seed}")
+        rng = self.np_random
         self.pos, self.heading = spot
         self._unseen[:] = True
         self._new_floor()

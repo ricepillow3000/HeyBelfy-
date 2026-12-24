@@ -1,5 +1,8 @@
 import functools
 import json
+import os
+import pathlib
+import re
 import subprocess
 
 import belfy_env as E
@@ -41,6 +44,9 @@ SLIPS = [
     ("room living room: 416 x 339", "room living room: 416,5 x 339", ["Line 8", "'416,5'", "dot"]),
     ("block in bathroom: 168 x 16, right 0, top 0", "block in bathroom: 237 x 160, right 0, top 0", ["Line 15", "fills the whole bathroom"]),
     ("heater in living room: right wall 140, wide 100", "heater in living room: 100 x 20, right 0, top 140", ["Line 71", "takes no size", "wide 90"]),
+    ("left 374, top 242", "right 20, top 242", ["Line 73", "20 cm from the right wall of the living room", "35 cm"]),
+    ("wide 73\n", "wide 73\ndoor: living room right wall 45, bedroom 1 left wall 84, wide 80, thick 18\n", ["Line 26", "bedroom 1 40 cm away"]),
+    ("room balcony: 237 x 514", "room balcony: 237 x 1514", ["Line 13", "1514 cm", "--big-rooms"]),
 ]
 
 
@@ -132,29 +138,87 @@ def test_every_wall_of_a_copy_is_3_to_5_cm_off():
         assert (off >= 0.03 - 1e-9).all() and (off <= 0.05 + 1e-9).all(), off
 
 
+def test_a_second_door_between_two_rooms_is_fine_when_it_fits():
+    M.lay_out(M.read(TEXT.replace("wide 73\n", "wide 73\ndoor: living room right wall 45, bedroom 1 left wall 44, wide 80, thick 18\n")))
+
+
+def test_a_very_long_room_is_fine_when_john_says_so():
+    assert M.read(TEXT.replace("237 x 514", "237 x 1514"), longest=20.0)["rooms"]["balcony"]["size"][1] == pytest.approx(15.14)
+
+
+def test_the_windows_are_as_high_as_he_wrote():
+    assert [(w["sill"], w["top"]) for w in _mine()[0]["windows"]] == [(0.5, 2.4)] * 5
+
+
+def test_the_picture_shows_every_room_with_its_name_and_size():
+    drawn = M.picture(M.read(TEXT.replace("bedroom 2", "tom & mia")))
+    boxes = re.findall(r'width="(\S+)" height="(\S+)"', drawn)
+    for name, size in (("kitchen", "416 x 308"), ("tom &amp; mia", "407 x 363"), ("balcony", "237 x 514")):
+        assert f">{name}</text>" in drawn and f">{size} cm</text>" in drawn and tuple(size.split(" x ")) in boxes, name
+
+
 @pytest.fixture
-def mine():
-    yield M.PRIVATE / "only_a_test.txt"
-    for p in M.PRIVATE.glob("only_a_test*"):
-        p.unlink()
+def mine(tmp_path, monkeypatch):
+    """A fresh repo with no .gitignore, like an older branch, and his house in its private folder."""
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
+    folder = tmp_path.resolve() / "sim" / "my_house"
+    folder.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)
+    monkeypatch.setattr(M, "PRIVATE", folder)
+    (folder / "home.txt").write_text(TEXT, encoding="utf-8")
+    return folder / "home.txt"
 
 
-def test_a_home_never_leaves_the_private_folder(mine):
-    git = lambda *a: subprocess.run(["git", *a], cwd=M.PRIVATE, capture_output=True, text=True, check=True).stdout
-    before = git("status", "--porcelain", "--untracked-files=all", ":/")
-    mine.write_text(TEXT, encoding="utf-8")
+def _git(mine, *args):
+    return subprocess.run(["git", *args], cwd=mine.parents[2], capture_output=True, text=True, check=True).stdout
+
+
+def test_git_cant_see_his_house_even_on_a_branch_without_the_ignore_file(mine):
+    assert "home.txt" in _git(mine, "add", "-A", "-n")
     M.main([str(mine), "--copies", "2"])
-    made = sorted(p.name for p in M.PRIVATE.glob("*") if p.name.startswith(("only_a_test", "half")))
-    assert made == ["only_a_test.json", "only_a_test.txt", "only_a_test_homes.json"]
-    flying = json.loads((M.PRIVATE / made[2]).read_text(encoding="utf-8"))
+    M.main([str(mine), "--copies", "2"])
+    assert sorted(p.name for p in mine.parent.iterdir()) == ["home.json", "home.svg", "home.txt", "home_homes.json"]
+    assert _git(mine, "add", "-A", "-n") == "", "git can see John's house"
+    assert (mine.parents[2] / ".git/info/exclude").read_text(encoding="utf-8").splitlines().count("sim/my_house/") == 1
+    flying = json.loads(mine.with_name("home_homes.json").read_text(encoding="utf-8"))
     assert len(flying) == 3 and all({"seed", "size", "boxes", "nest"} <= set(h) for h in flying)
-    assert git("status", "--porcelain", "--untracked-files=all", ":/") == before, "git can see John's house"
 
 
-def test_it_names_the_room_she_cant_get_into(mine, capsys):
+def test_it_saves_nothing_when_git_already_holds_his_house(mine):
+    _git(mine, "add", "-f", "sim/my_house/home.txt")
+    with pytest.raises(SystemExit, match="git rm --cached"):
+        M.main([str(mine)])
+    assert [p.name for p in mine.parent.iterdir()] == ["home.txt"]
+
+
+def test_it_saves_nothing_when_another_ignore_file_lets_his_house_in(mine):
+    (mine.parents[2] / ".gitignore").write_text("!sim/my_house/\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="still see"):
+        M.main([str(mine)])
+    assert [p.name for p in mine.parent.iterdir()] == ["home.txt"]
+
+
+def test_a_save_that_dies_halfway_leaves_the_last_house_whole(mine, monkeypatch):
+    M.main([str(mine)])
+    names = ("home.json", "home_homes.json", "home.svg")
+    before = [mine.with_name(n).read_bytes() for n in names]
+
+    def dies(path, text, **_):
+        path.write_bytes(text[:50].encode())
+        raise OSError("the disk is full")
+
+    monkeypatch.setattr(pathlib.Path, "write_text", dies)
+    with pytest.raises(OSError, match="full"):
+        M.main([str(mine)])
+    assert [mine.with_name(n).read_bytes() for n in names] == before
+
+
+def test_it_warns_about_a_door_she_cant_fit_through(mine, capsys):
     mine.write_text(TEXT.replace("bathroom right wall 76, wide 73", "bathroom right wall 76, wide 45"), encoding="utf-8")
     M.main([str(mine)])
-    assert "can't get into the bathroom" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "door on line 25 is 45 cm wide" in said and "70 cm" in said and "can't get into the bathroom" in said and "home.svg" in said
 
 
 def test_it_never_writes_over_the_file_john_wrote(mine):
