@@ -6,6 +6,7 @@ The same command carries on after a crash. The run's folder ends up with brain.j
   leash: a small memory network copies the simple pilot first, then practises, and pays for each move the pilot wouldn't make.
   memory: the same network from zero, with no pilot.
 Every move she flies counts for the budget, in practice, in a search and when picking. She practises with her body, air and sight drawn fresh each trip. ROOMS below is the one place that says which body she flies in.
+Rules below is the one place for the budget and for what a new race may change: how long a trip is, which kinds of home she flies in and what she gets paid for.
 judge.py flies a finished brain by this name: trainer.py:runs/leash-0-front"""
 import argparse
 import hashlib
@@ -38,21 +39,30 @@ from simple_pilot import Pilot as Simple
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 
-PRACTICE, PICKING, LEVELS = range(10_000, 10_200), range(60_000, 60_400), (0, 9)
+PRACTICE, PICKING = range(10_000, 10_200), range(60_000, 60_400)
 SENSORS = {"front": "front", "both": "28"}
-LOOK, SAID, TRIP = len(SLOTS), 5, round(TRIP_S / TICK)
+LOOK, SAID = len(SLOTS), 5
 ROOMS = {"practice": {"like_chip": True, "shake": True, "gaps": fast.GAPS}, "picking": {"like_chip": True, "air": 0.05}}
 NEEDED = {"push", "sun", "bad"}
 clock = time.monotonic
 
 
 class Rules(NamedTuple):
+    """trip_s is a trip's length in seconds. levels are the kinds of home, 0 empty and 9 furnished. pay is what each thing in step()'s info is worth."""
+
     moves: int = 10_000_000
     minutes: float = 60.0
     saves: int = 5
     trips: int = 160
     practice: range = PRACTICE
     picking: range = PICKING
+    trip_s: float = TRIP_S
+    levels: tuple = (0, 9)
+    pay: dict = {"new_floor": 1.0, "hard": -HIT_COST}
+
+    @property
+    def trip(self):
+        return round(self.trip_s / TICK)
 
 
 TRIAL = Rules(saves=1, practice=PRACTICE[:20], picking=PICKING[:20])
@@ -74,11 +84,11 @@ class Meter:
 
 
 class Practice(fast.FastEnv):
-    """One practice trip after another, for new floor minus 10 a hard hit. With a pilot, each look also ends with the move it would make."""
+    """One practice trip after another, by the rules' length and pay. With a pilot, each look also ends with the move it would make."""
 
-    def __init__(self, meter, pilot=False, **room):
+    def __init__(self, meter, rules, pilot=False, **room):
         super().__init__(**room)
-        self.meter, self.pilot = meter, Simple() if pilot else None
+        self.meter, self.rules, self.pilot = meter, rules, Simple() if pilot else None
         self.observation_space = spaces.Box(-1.0, 1.0, (STACK * LOOK + SAID,), np.float32)
 
     def _told(self, obs):
@@ -95,18 +105,18 @@ class Practice(fast.FastEnv):
 
     def step(self, action):
         self.meter.tick()
-        obs, _, done, late, info = super().step(action)
-        return self._told(obs), info["new_floor"] - HIT_COST * info["hard"], done, late, info
+        obs, _, done, _, info = super().step(action)
+        return self._told(obs), sum(worth * info[thing] for thing, worth in self.rules.pay.items()), done, self.ticks >= self.rules.trip, info
 
 
 def fly(who, env, seed):
-    """One whole trip: her pay, the floor she saw and her hard hits."""
+    """One whole trip: her pay and her hard hits."""
     (obs, _), paid, hits, late = env.reset(seed=seed), 0.0, 0, False
     who.reset()
     while not late:
         obs, pay, _, late, info = env.step(who.pick(who.observe(obs[-SAID - LOOK:-SAID])))
         paid, hits = paid + pay, hits + info["hard"]
-    return paid, env.floor_seen(), hits
+    return paid, hits
 
 
 class LastLook(BaseFeaturesExtractor):
@@ -168,19 +178,19 @@ def player(brain):
 
 
 class Search:
-    def __init__(self, seed, room, **how):
-        self.seed, self.how, self.env = seed, how, Practice(**room)
+    def __init__(self, seed, rules, room, **how):
+        self.seed, self.trips, self.how, self.env = seed, rules.trips, how, Practice(rules=rules, **room)
         self.middle = {"simple": np.array([START[k] for k in KNOBS]), "careful": np.array(Knobs())}
         self.step = {kind: np.where(knobs == 0, how["from_zero"], how["step"] * abs(knobs)) for kind, knobs in self.middle.items()}
         self.spread = dict(self.step)
 
-    def lesson(self, number, share, trips):
+    def lesson(self, number, share):
         kind, dice = ("simple", "careful")[number % 2], np.random.default_rng([self.seed, number])
         middle, tries = self.middle[kind], self.how["tries"]
         knobs = middle + dice.normal(size=(tries, len(middle))) * self.spread[kind]
         knobs[0] = middle
         knobs = np.where(middle < 0, np.minimum(knobs, 0), np.maximum(knobs, 0))
-        same_trips = dice.integers(10_000, 1 << 31, trips // tries).tolist()
+        same_trips = dice.integers(10_000, 1 << 31, self.trips // tries).tolist()
         paid = np.array([np.mean([fly(player({"kind": kind, "knobs": k}), self.env, seed)[0] for seed in same_trips]) for k in knobs])
         top = knobs[np.argsort(-paid)[:self.how["keep"]]]
         self.middle[kind] = 0.4 * middle + 0.6 * top.mean(0)
@@ -199,18 +209,20 @@ class Search:
 
 
 class Net:
-    def __init__(self, seed, room, leash, copy, envs, lr, copy_lr, copy_leash, ent_coef, **ppo):
+    def __init__(self, seed, rules, room, leash, copy, envs, parts, lr, copy_lr, copy_leash, ent_coef, **ppo):
         torch.set_num_threads(1)
-        self.seed, self.copy, self.lr, self.price = seed, copy, (copy_lr, lr), (copy_leash, ent_coef)
-        env = make_vec_env(Practice, n_envs=envs, env_kwargs={"pilot": leash, **room})
+        if rules.trip % parts or rules.trips % envs:
+            raise SystemExit(f"she can't split a trip of {rules.trip} looks in {parts}, or {rules.trips} trips over {envs} at once")
+        self.seed, self.moves, self.copy, self.lr, self.price = seed, rules.trips * rules.trip, copy, (copy_lr, lr), (copy_leash, ent_coef)
+        env = make_vec_env(Practice, n_envs=envs, env_kwargs={"rules": rules, "pilot": leash, **room})
         look = {"features_extractor_class": LastLook, "net_arch": [], "lstm_hidden_size": ppo.pop("memory")}
-        self.model = RecurrentPPO(Leashed if leash else Remembering, env, seed=seed, device="cpu", policy_kwargs=look, **ppo)
+        self.model = RecurrentPPO(Leashed if leash else Remembering, env, n_steps=rules.trip // parts, seed=seed, device="cpu", policy_kwargs=look, **ppo)
 
-    def lesson(self, number, share, trips):
+    def lesson(self, number, share):
         late = share >= self.copy
         self.model.ent_coef, self.model.lr_schedule = self.price[late], lambda _: self.lr[late]
         self.model.set_random_seed(int(np.random.default_rng([self.seed, number]).integers(10_000, 1 << 31)))
-        self.model.learn(trips * TRIP)
+        self.model.learn(self.moves)
         return float(np.mean([trip["r"] for trip in self.model.ep_info_buffer]))
 
     def state(self):
@@ -224,19 +236,19 @@ class Net:
         return {"kind": "memory", "layers": [p.tolist() for part in (policy.lstm_actor, policy.action_net) for p in part.parameters()]}
 
 
-NET = {"envs": 32, "stats_window_size": 160, "n_steps": 150, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "lr": 3e-4, "copy_lr": 1e-3, "copy_leash": 10.0}
+NET = {"envs": 32, "stats_window_size": 160, "parts": 4, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "lr": 3e-4, "copy_lr": 1e-3, "copy_leash": 10.0}
 METHODS = {"pilot": (Search, {"tries": 16, "keep": 4, "step": 0.25, "from_zero": 0.03}),
            "leash": (Net, {**NET, "leash": True, "copy": 0.05, "ent_coef": 0.1}),
            "memory": (Net, {**NET, "leash": False, "copy": 0.0, "ent_coef": 0.01})}
 
 
 def houses(rules):
-    """The practice homes and the picking homes, each empty and furnished. Any other home is refused before one is built."""
+    """The practice homes and the picking homes, each in every kind the rules ask for. Any other home is refused before one is built."""
     for seeds, allowed in ((rules.practice, PRACTICE), (rules.picking, PICKING)):
         wrong = [seed for seed in seeds if seed not in allowed]
         if wrong:
             raise SystemExit(f"home {wrong[0]} is not for this: practise on {PRACTICE[0]} to {PRACTICE[-1]}, pick on {PICKING[0]} to {PICKING[-1]}")
-    homes = pool(rules.practice, LEVELS), pool(rules.picking, LEVELS)
+    homes = pool(rules.practice, rules.levels), pool(rules.picking, rules.levels)
     for home in homes[0] + homes[1]:
         fast.FastEnv(homes=[home]).reset(seed=home["seed"])
     return homes
@@ -247,7 +259,7 @@ def version():
 
 
 def rank(save):
-    return save["hits"], -save["floor"]
+    return save["hits"], -save["earned"]
 
 
 def put(path, data):
@@ -277,10 +289,10 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
             raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
     practice, picking = houses(rules)
     meter = Meter()
-    learner = kind(seed, {"meter": meter, "homes": practice, "body_path": body, **ROOMS["practice"]}, **how)
+    learner = kind(seed, rules, {"meter": meter, "homes": practice, "body_path": body, **ROOMS["practice"]}, **how)
     if "learner" in state:
         learner.load(state["learner"])
-    saves, limit, lesson, exam = state["saves"], 60 * rules.minutes, rules.trips * TRIP, len(picking) * TRIP
+    saves, limit, lesson, exam = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(picking) * rules.trip
     began = clock() - state["seconds"]
     meter.moves, meter.bell = state["moves"], began + limit
     while not state["over"]:
@@ -290,15 +302,14 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
             if last or meter.moves + lesson + exam > (len(saves) + 1) * rules.moves / rules.saves:
                 text = json.dumps({**learner.brain(len(saves)), "settings": settings})
                 who = player(json.loads(text))
-                _, floors, hits = zip(*(fly(who, Practice(meter, homes=[home], body_path=body, **ROOMS["picking"]), home["seed"]) for home in picking))
-                saves.append({"moves": meter.moves, "hits": sum(hits), "floor": float(np.mean(floors)),
-                              "empty_m2": float(np.mean(floors[::2])), "furnished_m2": float(np.mean(floors[1::2]))})
+                paid, hits = zip(*(fly(who, Practice(meter, rules, homes=[home], body_path=body, **ROOMS["picking"]), home["seed"]) for home in picking))
+                saves.append({"moves": meter.moves, "hits": sum(hits), "earned": float(np.mean(paid)) - rules.pay.get("hard", 0) * sum(hits) / len(hits)})
                 if min(saves, key=rank) is saves[-1]:
                     state["best"] = text
                 state["over"] = last or len(saves) == rules.saves
                 print(f"save {len(saves)}: {saves[-1]}", flush=True)
             else:
-                pay = learner.lesson(state["lessons"], meter.moves / rules.moves, rules.trips)
+                pay = learner.lesson(state["lessons"], meter.moves / rules.moves)
                 state["lessons"] += 1
                 print(f"{meter.moves} moves, {(clock() - began) / 60:.1f} min, pay a trip {pay:.2f}", flush=True)
         except TimeUp:

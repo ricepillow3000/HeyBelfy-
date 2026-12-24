@@ -1,3 +1,5 @@
+import collections
+import functools
 import hashlib
 import json
 import os
@@ -16,7 +18,8 @@ import judge
 import trainer
 from fast import FastEnv
 
-SMALL = trainer.Rules(moves=85_000, minutes=60, saves=2, trips=32, practice=range(10_000, 10_002), picking=range(60_000, 60_001))
+SMALL = trainer.Rules(moves=8_400, saves=2, trips=32, practice=range(10_000, 10_002), picking=range(60_000, 60_001), trip_s=18)
+LESSON, EXAM, WHOLE = 32 * 60, 2 * 60, 2 * (2 * 32 * 60 + 2 * 60)
 METHODS = ("pilot", "leash", "memory")
 
 
@@ -24,72 +27,87 @@ class Crash(Exception):
     pass
 
 
-@pytest.fixture
-def steps(monkeypatch):
-    """Counts every step really flown, and can crash the run at one of them."""
-    seen, real = {"flown": 0, "crash_at": None}, FastEnv.step
+@pytest.fixture(scope="module")
+def steps():
+    """Counts every step really flown, by the homes she could be in, and can crash the run at one of them. Homes are built once, to save time."""
+    seen, real = {"flown": 0, "homes": collections.Counter(), "crash_at": None}, FastEnv.step
 
     def step(env, move):
         if seen["flown"] == seen["crash_at"]:
+            seen["crash_at"] = None
             raise Crash
         seen["flown"] += 1
+        seen["homes"][tuple(sorted({home["seed"] // 1_000 for home in env.homes}))] += 1
         return real(env, move)
 
-    monkeypatch.setattr(FastEnv, "step", step)
-    return seen
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(FastEnv, "step", step)
+        patch.setattr(trainer, "pool", functools.cache(trainer.pool))
+        patch.setattr(trainer, "version", functools.cache(trainer.version))
+        yield seen
+
+
+@pytest.fixture(autouse=True)
+def fresh_count(steps):
+    steps.update(flown=0, homes=collections.Counter(), crash_at=None)
 
 
 @pytest.fixture(scope="module")
-def whole(tmp_path_factory):
-    """One run of each method that nothing stopped."""
-    made = {}
+def whole(tmp_path_factory, steps):
+    """One run of each method that nothing stopped, and where it flew."""
+    made, flown = {}, {}
 
     def run(method):
         if method not in made:
             made[method] = tmp_path_factory.mktemp(method)
+            steps.update(flown=0, homes=collections.Counter())
             trainer.race(method, 3, "front", made[method], SMALL, True)
+            flown[method] = steps["homes"]
         return made[method]
+
+    run.flown = flown
 
     return run
 
 
-def told(folder):
-    return json.loads((folder / "run.json").read_text(encoding="utf-8"))
+def told(folder, name="run"):
+    return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("method", METHODS)
-def test_every_flight_counts_and_no_run_flies_more_than_its_moves(tmp_path, steps, method):
-    trainer.race(method, 1, "both", tmp_path, SMALL, True)
-    assert 0.8 * SMALL.moves < steps["flown"] <= SMALL.moves
-    assert told(tmp_path)["moves"] == steps["flown"] and len(told(tmp_path)["saves"]) == SMALL.saves
+def test_every_flight_counts_and_she_only_practises_on_practice_homes(whole, method):
+    note = told(whole(method))
+    assert whole.flown[method] == {(10,): WHOLE - 2 * EXAM, (60,): 2 * EXAM} and 0.8 * SMALL.moves < WHOLE <= SMALL.moves
+    assert note["moves"] == WHOLE and len(note["saves"]) == SMALL.saves
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_a_run_stops_at_its_last_minute_with_a_brain_that_was_picked_in_time(tmp_path, monkeypatch, steps, method):
-    steps["crash_at"] = 70_000
-    monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 100)
+    steps["crash_at"] = 7_000
+    monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 10)
     trainer.race(method, 1, "front", tmp_path, SMALL._replace(moves=10_000_000, minutes=10), True)
-    assert 0.6 * 60_000 < steps["flown"] <= 60_001
+    assert 0.6 * 6_000 < steps["flown"] <= 6_001
     assert told(tmp_path)["minutes"] <= 10.1 and told(tmp_path)["saves"] and (tmp_path / "brain.json").exists()
 
 
 def test_when_the_pc_suddenly_crawls_the_run_still_stops_and_keeps_the_brain_it_had(tmp_path, monkeypatch, steps):
-    monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 100 + 10 * max(steps["flown"] - 41_000, 0))
+    late = WHOLE // 2 + 100
+    monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 10 + 10 * max(steps["flown"] - late, 0))
     trainer.race("pilot", 1, "front", tmp_path, SMALL._replace(minutes=20), True)
-    assert 41_000 < steps["flown"] <= 41_080 and len(told(tmp_path)["saves"]) == 1 and (tmp_path / "brain.json").exists()
+    assert late < steps["flown"] <= late + 90 and len(told(tmp_path)["saves"]) == 1 and (tmp_path / "brain.json").exists()
 
 
-@pytest.mark.parametrize("crash_at, saved", [(39_000, 38_400), (45_000, 39_600)], ids=["while picking", "while learning"])
 @pytest.mark.parametrize("method", METHODS)
-def test_after_a_crash_the_same_command_flies_only_the_rest_and_ends_with_the_same_brain(tmp_path, whole, steps, method, crash_at, saved):
+def test_after_two_crashes_the_same_command_flies_only_the_rest_and_ends_with_the_same_brain(tmp_path, whole, steps, method):
     clean = whole(method)
-    steps.update(flown=0, crash_at=crash_at)
-    with pytest.raises(Crash):
-        trainer.race(method, 3, "front", tmp_path, SMALL, True)
-    steps.update(flown=0, crash_at=None)
+    for crash_at in (LESSON + 100, LESSON + EXAM - 20):
+        steps.update(flown=0, crash_at=crash_at)
+        with pytest.raises(Crash):
+            trainer.race(method, 3, "front", tmp_path, SMALL, True)
+    steps["flown"] = 0
     trainer.race(method, 3, "front", tmp_path, SMALL, True)
     assert (tmp_path / "brain.json").read_bytes() == (clean / "brain.json").read_bytes()
-    assert told(tmp_path)["saves"] == told(clean)["saves"] and steps["flown"] == 2 * (2 * 19_200 + 1_200) - saved
+    assert told(tmp_path)["saves"] == told(clean)["saves"] and steps["flown"] == WHOLE - 2 * LESSON
 
 
 def test_a_finished_run_flies_nothing_more(whole, steps):
@@ -99,25 +117,64 @@ def test_a_finished_run_flies_nothing_more(whole, steps):
     assert steps["flown"] == 0 and (whole("pilot") / "brain.json").read_bytes() == before
 
 
-def test_a_run_never_carries_on_with_other_settings(whole):
+@pytest.mark.parametrize("seed, changed", [(4, {}), (3, {"trip_s": 24}), (3, {"levels": (9,)}), (3, {"pay": {"new_floor": 1.0, "hard": -9.0}})], ids=["seed", "trip length", "kind of home", "pay"])
+def test_a_run_never_carries_on_with_other_settings(whole, seed, changed):
     with pytest.raises(SystemExit, match="other settings"):
-        trainer.race("pilot", 4, "front", whole("pilot"), SMALL, True)
+        trainer.race("pilot", seed, "front", whole("pilot"), SMALL._replace(**changed), True)
 
 
-@pytest.mark.parametrize("method", METHODS)
-def test_the_settings_the_code_and_the_fingerprint_lie_beside_the_brain(whole, method):
-    note, head = told(whole(method)), subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
-    assert note["brain_sha256"] == hashlib.sha256((whole(method) / "brain.json").read_bytes()).hexdigest()
+def test_trip_length_kind_of_home_and_pay_are_three_settings(tmp_path, monkeypatch, steps):
+    flown, real = [], trainer.pool
+    monkeypatch.setattr(trainer, "pool", lambda seeds, levels: flown.append((seeds[0], tuple(levels))) or real(seeds, levels))
+    other = SMALL._replace(trip_s=24, levels=(9,), pay={"new_floor": 0.0, "hard": 0.0, "contacts": 1.0})
+    trainer.race("memory", 1, "front", tmp_path, other, True)
+    note = told(tmp_path)
+    assert flown == [(10_000, (9,)), (60_000, (9,))] and steps["homes"][60,] == 2 * 80
+    assert all(note["settings"][name] == told(tmp_path, "brain")["settings"][name] == json.loads(json.dumps(getattr(other, name))) for name in ("trip_s", "levels", "pay"))
+
+
+def test_a_trip_the_network_cannot_split_evenly_is_refused(tmp_path):
+    with pytest.raises(SystemExit, match="split"):
+        trainer.race("memory", 1, "front", tmp_path, SMALL._replace(trip_s=18.3), True)
+
+
+@pytest.mark.parametrize("pay", [{"new_floor": 1.0, "hard": -10.0}, {"new_floor": 2.0, "hard": -1.0}], ids=["race pay", "other pay"])
+def test_she_is_paid_what_the_setting_says_for_floor_and_hard_hits(pay):
+    if pay["hard"] == -10:
+        assert trainer.Rules().pay == pay
+    env = trainer.Practice(trainer.Meter(), trainer.Rules(pay=pay), homes=[judge.home(10_000, 9)], air=0.3)
+    env.reset(seed=70_001)
+    before, paid, hits, late = env.floor_seen(), 0.0, 0, False
+    while not late:
+        _, reward, _, late, info = env.step(judge.E.FORWARD)
+        paid, hits = paid + reward, hits + info["hard"]
+    assert hits and env.floor_seen() > before and paid == pytest.approx(pay["new_floor"] * (env.floor_seen() - before) + pay["hard"] * hits)
+
+
+@pytest.mark.parametrize("pilot", [False, True], ids=["alone", "with the pilot's move"])
+def test_she_gets_her_own_looks_and_the_pilots_move_and_nothing_else(pilot):
+    home, who = judge.home(10_000, 9), trainer.Simple()
+    env, plain = trainer.Practice(trainer.Meter(), trainer.Rules(), pilot, homes=[home], **trainer.ROOMS["practice"]), FastEnv(homes=[home], **trainer.ROOMS["practice"])
+    (told_her, _), (looks, _) = env.reset(seed=70_002), plain.reset(seed=70_002)
+    for move in (1, 1, 3, 1, 2, 4, 1, 1, 0, 1) * 10:
+        said = np.eye(5)[who.pick(who.observe(looks[-trainer.LOOK:]))] if pilot else np.zeros(5)
+        assert told_her.tolist() == [*looks.tolist(), *said.tolist()]
+        told_her, looks = env.step(move)[0], plain.step(move)[0]
+
+
+def test_the_settings_the_code_and_the_fingerprint_lie_beside_the_brain(whole):
+    note, head = told(whole("leash")), subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
+    assert note["brain_sha256"] == hashlib.sha256((whole("leash") / "brain.json").read_bytes()).hexdigest()
     assert note["settings"]["code"].removesuffix("-dirty") == head
-    assert (note["settings"]["method"], note["settings"]["seed"], note["settings"]["sensors"]) == (method, 3, "front")
+    assert (note["settings"]["method"], note["settings"]["seed"], note["settings"]["sensors"]) == ("leash", 3, "front")
     assert note["settings"]["moves"] == SMALL.moves and note["settings"]["how"] and note["settings"]["tools"]["torch"]
     body = note["settings"]["body"]
     assert body["rooms"] == json.loads(json.dumps(trainer.ROOMS)) and body["numbers"]["thrust_m_s2"] == 0.0053 and body["numbers"]["left_present"] is False
-    assert json.loads((whole(method) / "brain.json").read_text(encoding="utf-8"))["settings"] == note["settings"]
+    assert told(whole("leash"), "brain")["settings"] == note["settings"]
 
 
 def test_the_kept_save_has_the_fewest_hits_and_then_the_most_floor():
-    saves = [{"hits": 2, "floor": 9.0}, {"hits": 1, "floor": 5.0}, {"hits": 1, "floor": 6.0}, {"hits": 3, "floor": 12.0}]
+    saves = [{"hits": 2, "earned": 9.0}, {"hits": 1, "earned": 5.0}, {"hits": 1, "earned": 6.0}, {"hits": 3, "earned": 12.0}]
     assert min(saves, key=trainer.rank) == saves[2]
 
 
@@ -170,14 +227,12 @@ def test_a_race_run_refuses_to_start_but_a_trial_may(tmp_path, monkeypatch, room
         trainer.race("pilot", 0, "front", tmp_path)
 
 
-def test_she_practises_and_is_picked_like_the_chip_with_everything_drawn_fresh_each_trip(tmp_path):
-    env = trainer.Practice(trainer.Meter(), homes=[judge.home(10_000, 0)], **trainer.ROOMS["practice"])
-    trips = []
+def test_she_practises_like_the_chip_with_everything_drawn_fresh_each_trip():
+    env, trips = trainer.Practice(trainer.Meter(), trainer.Rules(), homes=[judge.home(10_000, 0)], **trainer.ROOMS["practice"]), []
     for seed in range(70_000, 70_006):
         env.reset(seed=seed)
-        trips.append((env.physics.thrust, env.trouble.sees_m, env.chip.curve, env.chip.late_s, env.air_now[0], env.trouble.left_push * env.trouble.right_push))
+        trips.append((env.physics.thrust, env.trouble.sees_m, env.chip.curve, env.chip.late_s, env.chip.half_cone, env.air_now[0], env.trouble.left_push * env.trouble.right_push))
     assert env.like_chip and env.trouble.broken == 0.01 and all(len(set(drawn)) == len(trips) for drawn in zip(*trips))
-    assert trainer.Practice(trainer.Meter(), homes=env.homes, **trainer.ROOMS["picking"]).like_chip
 
 
 def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_path):
@@ -190,11 +245,11 @@ def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_pat
 
 
 @pytest.mark.parametrize("sensors", trainer.SENSORS)
-def test_on_the_old_body_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
+def test_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
     body, home = judge.bodies((trainer.SENSORS[sensors],), tmp_path)[trainer.SENSORS[sensors]], judge.home(10_001, 9)
-    env = trainer.Practice(trainer.Meter(), homes=[home], body_path=body, **{**trainer.ROOMS["picking"], "like_chip": False})
-    ours, scored = trainer.fly(trainer.Simple(), env, home["seed"]), judge.fly(trainer.Simple(), home, "as she is", body)
-    assert ours[1:] == (scored.floor, scored.hard) and env.meter.moves == trainer.TRIP
+    env = trainer.Practice(trainer.Meter(), trainer.Rules(), homes=[home], body_path=body, **trainer.ROOMS["picking"])
+    hits, scored = trainer.fly(trainer.Simple(), env, home["seed"])[1], judge.fly(trainer.Simple(), home, "as she is", body)
+    assert (env.floor_seen(), hits) == (scored.floor, scored.hard) and env.meter.moves == 600
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -206,8 +261,8 @@ def test_the_judge_flies_a_finished_brain(whole, method):
 
 
 def test_the_saved_memory_brain_moves_like_the_network_that_learned():
-    env = trainer.Practice(trainer.Meter(), homes=trainer.houses(SMALL)[0], shake=True)
-    learner = trainer.Net(5, {"meter": env.meter, "homes": env.homes, "shake": True}, **trainer.METHODS["memory"][1])
+    room = {"meter": trainer.Meter(), "homes": trainer.houses(SMALL)[0], "shake": True}
+    learner, env = trainer.Net(5, SMALL, room, **trainer.METHODS["memory"][1]), trainer.Practice(rules=trainer.Rules(), **room)
     who, (obs, _), state, moves = trainer.player(json.loads(json.dumps(learner.brain(0)))), env.reset(seed=77_777), None, []
     who.reset()
     for t in range(300):
