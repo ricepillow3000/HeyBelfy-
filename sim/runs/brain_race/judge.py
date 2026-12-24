@@ -14,17 +14,19 @@ Change a brain or our code while it flies and there's no table, even if you put 
 A brain's files are checked when a home loads it, after every reset and at the end. Our code and body.json are checked in every home and at the end, and there saving a file again counts as a change, even with nothing new in it.
 These still get past, so don't touch any of it while a race flies:
   a brain's file that's swapped and back again within one load or one reset, or that's read in the middle of a trip and back before the next reset
-  a file a player first opens in the middle of a trip, outside the sealed homes
+  a file a player first opens in the middle of a trip, outside the sealed and race homes
   a file that's opened by C code, torch.jit or another program, in any home
   our code, if it's moved away and moved back while a worker starts, or with --jobs 1 if it's saved in the seconds before the first line prints
+A player that remembers things between homes in a helper file scores differently with --jobs 1 and 2, because each job has its own copy.
 "over X" is how many more rooms or m2 a player got than X, the first player you name, home by home. All of its range above 0 means it really got more.
 Homes 50000 to 59999 judge the race, so t1 must be named first there. In the sealed homes it's brain, the repo's old one.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
-In them a player that opens a file its fingerprint doesn't hold gets no table, so load everything in __init__ or reset().
+In them and in the race homes a player that opens a file its fingerprint doesn't hold gets no table, so load everything in __init__ or reset().
 A player that fails, or a trip that's missing or there twice, stops the run with no table. One that calls os._exit while loading, or with --jobs 1, ends it without a word.
 Every run compiles the simulator again in a new, empty folder, because numba's saved code can hold old numbers. That takes about 6 s.
-Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
+Every trip flies like_chip and the true nose, both at the top of real_body.py. Each home has its own chip, light and paint, the same for every player and every round,
+but "all mixed" is always sunny. A table whose first line doesn't name the truer nose flew the old one, so don't compare it with new ones."""
 import argparse
 import concurrent.futures
 import functools
@@ -56,11 +58,12 @@ import numpy as np
 from brain import Brain
 from fast import GAPS, KNOBS, MIDDLE_AIR, TOP_AIR, FastEnv
 from simple_pilot import Pilot
-from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, shaken
+from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, sensor, shaken
 
 BRAIN = REAL_BODY / "real_body_brain.json"
 PREREG = REAL_BODY / "PREREG.md"
 QUIET = 4
+SUNNY = 13.6, sensor.RANGES["light"][1]
 RACE, T1 = range(50_000, 60_000), "41749211869ed5b6"
 READ = []
 sys.addaudithook(lambda event, args: READ.append((str(args[0]), os.path.isfile(args[0]))) if event == "open" and not isinstance(args[0], int) and not str(args[0]).startswith(COMPILED) else None)
@@ -75,6 +78,7 @@ class Round(NamedTuple):
     uneven: float = 0.0
     wrong_body: bool = False
     gaps: tuple = ()
+    sunny: bool = False
 
 
 ROUNDS = {
@@ -82,20 +86,22 @@ ROUNDS = {
     "as she is": Round(f"the middle body in {MIDDLE_AIR:.2f} m/s air, like score.py's judged"),
     "frozen 5 s a minute": Round("her front sensor goes quiet for 5 s, once a minute, so her flaps stop", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
     "frozen for good": Round("it goes quiet 10 to 59 s into the trip and never comes back", {"freeze_every_s": math.inf}),
-    "lost readings": Round("1 reading in 5 comes back empty, not 1 in 20", knobs={"sensor_dropout": 0.2}),
     "1 wrong in 100": Round("1 reading in 100 says 0, her firmware's broken reading", {"broken": 0.01}),
-    "weak echoes": Round("1 wall or box in 5 is black cloth or glass and reads as open air", weak=0.2),
+    "weak echoes": Round("1 wall or box in 5 is black cloth and sends no light back", weak=0.2),
     "room air": Round(f"{TOP_AIR:.2f} m/s air", air=TOP_AIR),
     "uneven flaps": Round("one side pushes 20% less", uneven=0.2),
-    "wrong body": Round(f"push, drag, turning, how push grows with flap speed (a guess), how much her flaps fold, how wide she sees and Wi-Fi delay (a guess) drawn from their guess ranges, in 0 to {TOP_AIR:.2f} m/s air", wrong_body=True, gaps=("air",)),
+    "wrong body": Round(f"push, drag, turning, how push grows with flap speed (a guess), how much her flaps fold and Wi-Fi delay (a guess) drawn from their guess ranges, in 0 to {TOP_AIR:.2f} m/s air", wrong_body=True, gaps=("air",)),
     "reflex off": Round("her firmware never backs her away or slows her down", knobs={"stop_mm": -math.inf, "slow_mm": -math.inf}),
-    "all mixed": Round(f"push from body.json's guess range, how it grows with flap speed (a guess), how much her flaps fold, how wide she sees, Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to {TOP_AIR:.2f} m/s air", gaps=GAPS),
+    "all mixed": Round(f"push from body.json's guess range, how it grows with flap speed (a guess), how much her flaps fold, Wi-Fi delay (a guess), a sunny room (light {SUNNY[0]} to {SUNNY[1]:.0f}, an office is 5), 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to {TOP_AIR:.2f} m/s air", gaps=GAPS, sunny=True),
 }
 
 
 class Random:
+    """Its dice start from the home's paint, so it flies its own way even in a home where she hears nothing."""
+    start = 0
+
     def reset(self):
-        self.seen = 0
+        self.seen = Random.start
 
     def observe(self, look):
         self.seen = zlib.crc32(look.tobytes(), self.seen)
@@ -209,8 +215,10 @@ def freeze_at(seed):
 def start(house, trouble, body_path, sealed=False):
     """Her at the start of a trip. Everything here comes from the home's own seed, so no player can change it."""
     seed, broken = house["seed"], ROUNDS[trouble]
-    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps, like_chip=True)
+    sun = {"light": float(np.exp(np.random.default_rng([seed, 2]).uniform(*np.log(SUNNY))))} if broken.sunny else {}
+    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps, like_chip=True, true_nose=True, nose_fixed=sun)
     env.reset(seed=seed)
+    Random.start = zlib.crc32(env.shine.tobytes())
     for key, value in broken.knobs.items():
         env.knobs[KNOBS.index(key)] = value
     dice = np.random.default_rng([seed, 1])
@@ -226,7 +234,7 @@ def start(house, trouble, body_path, sealed=False):
 
 
 def fingerprint(env):
-    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.chip, env.knobs, env.trouble, env.weak)
+    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.chip, env.knobs, env.trouble, env.weak, env.eye, env.shine)
     return hashlib.sha256(b"".join(np.asarray(p, float).tobytes() for p in parts)).hexdigest()[:16]
 
 
@@ -276,7 +284,7 @@ def held(file, locked):
 
 
 def one_home(job):
-    """Every player through every round in one home. sealed is every file the pushed line holds, or nothing in an open home."""
+    """Every player through every round in one home. sealed is every file the fingerprints hold, or nothing in an open home."""
     seed, level, files, prints, rounds, paths, seconds, sealed, ours, built = job
     house, trips, locked = home(seed, level), [], {pathlib.Path(file).resolve() for file in (*sealed, *paths.values())}
     READ.clear()
@@ -357,10 +365,11 @@ def opened(players):
 
 
 def refuse_sealed(homes, said, files, prints, ours):
-    """Every file the pushed line holds when the sealed homes may be opened, nothing when none was asked for. Stops the run otherwise.
+    """Every file the fingerprints hold when sealed or race homes may be opened, nothing for other homes. Stops the run otherwise.
     A player's fingerprint is every file opened() lists. The simulator's is every file simulator() lists."""
+    holds = [*ours, *(file for file in itertools.chain(*files.values()) if file and not installed(pathlib.Path(file)))]
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
-        return ()
+        return holds if any(seed in RACE for seed in homes) else ()
     if said.players[0] != "brain":
         raise SystemExit("this opens sealed homes, so name brain first: the repo's old brain, which the winner has to beat")
     team = [f"{pathlib.Path(name).name}={mark}" for name, mark in prints.items()]
@@ -368,7 +377,7 @@ def refuse_sealed(homes, said, files, prints, ours):
             f"--players {' '.join(team)} simulator={sha(ours)}")
     if line not in PREREG.read_text(encoding="utf-8") or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=PREREG.parent, capture_output=True, text=True, check=True).stdout:
         raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Put this line in PREREG.md and push it first:\n{line}")
-    return [*ours, *(file for file in itertools.chain(*files.values()) if file and not installed(pathlib.Path(file)))]
+    return holds
 
 
 def main(argv):
@@ -391,9 +400,10 @@ def main(argv):
         if len(set(asked)) < len(asked):
             raise SystemExit(f"{[str(name) for name in asked]} names one twice, which would count its homes twice or print two players as one")
     prints, ours = {name: sha(files[name]) for name in files}, simulator()
+    unzip.cache_clear()
     built = saved(ours)
     sealed = refuse_sealed(homes, said, files, prints, ours)
-    print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips, second sensor and levels as each block says")
+    print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips with the truer nose, second sensor and levels as each block says")
     for name in said.rounds:
         print(f"  {name}: {ROUNDS[name].what}")
     with tempfile.TemporaryDirectory() as folder:
