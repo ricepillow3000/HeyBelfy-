@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Every kind of saved trip opens: random trips with and without each thing we added to the file later.
 # Run: godot --headless --path sim/godot -s res://tests/test_rules_trips.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -10,21 +10,8 @@ const COLORS: Array = preload("res://replay.gd").LEVEL_COLORS
 const HOUSES := ["replay_home", "replay_people", "replay_walk"]
 const ADDED_LATER := ["levels", "people", "walks"]
 
-var fails := 0
-var checks := 0
 var dice := RandomNumberGenerator.new()
 var no_decor := GDScript.new()
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
-
-
-func rule(what: String, tried: int, broken: Array) -> void:
-	check(tried > 0 and broken.is_empty(), "%s (%d cases%s)" % [what, tried, "" if broken.is_empty() else ", %d broke it, first: %s" % [broken.size(), broken[0]]])
 
 
 func _initialize() -> void:
@@ -54,11 +41,7 @@ func _initialize() -> void:
 			if why != "":
 				broken.append("%s with %s: %s" % [name, trip.keys(), why])
 	rule("any old or new house trip opens too", HOUSES.size() << ADDED_LATER.size(), broken)
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _trip(steps: int) -> Dictionary:

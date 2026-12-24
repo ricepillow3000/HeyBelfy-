@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Brain check: Godot's forward pass must pick the same move as Python on every fixture case (../../python/make_fixtures.py).
 # Run: godot --headless --path sim/godot -s res://tests/test_brain.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -9,15 +9,6 @@ const STACK_BRAIN := "user://stack_brain.json"
 const TOLERANCE := 0.00001
 
 const EXPECTED_CHECKS := 19 # a check that never ran, after a script error, must fail the run too
-var fails := 0
-var checks := 0
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _init() -> void:
@@ -71,11 +62,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(OLD_BRAIN)
 	check(not BelfyBrain.new().load("res://brain/missing.json"), "a missing file is refused")
 
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _check_stack(fixture: Dictionary) -> void: # the last 4 looks, oldest first, zeros at the start of a trip, like SB3's VecFrameStack

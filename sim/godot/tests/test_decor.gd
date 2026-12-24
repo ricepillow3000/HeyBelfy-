@@ -1,14 +1,6 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 
 const PARTS := ["WoodFloor", "Rug", "Window", "CurtainL", "CurtainR", "Lamp", "LampLight", "Daylight"]
-
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _initialize() -> void:
@@ -38,8 +30,7 @@ func _initialize() -> void:
 	for part in PARTS:
 		check(decor.find_child(part, true, false) != null, "the bedroom has its " + part)
 	check(_bodies(main) == 0, "nothing in the scene is a physics body or collision shape")
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _world_aabb(node: Node) -> AABB:
