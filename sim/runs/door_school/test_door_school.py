@@ -224,6 +224,17 @@ def test_practice_stops_after_so_many_tries_not_minutes(tmp_path, place):
     assert early["layers"] != saved["layers"] and early["log"][-1][1] == 32
 
 
+def test_guessing_where_things_are_teaches_her_memory_and_never_flies(tmp_path):
+    how, off = {**S.HOW, "flock": 32, "decisions": 16, "passes": 2, "parts": 1, "lr": 3e-3}, {}
+    for guess in (0.0, 1.0):
+        out = tmp_path / f"{guess}.json"
+        S.learn("nose", 0, 32 * 16 * 30, range(46_500, 46_501), (0.9,), {**how, "guess": guess}, out)
+        saved = json.loads(out.read_text())
+        off[guess] = saved["log"][-2][6]
+        assert not [name for name in saved["layers"] if "guess" in name]
+    assert off[1.0] < 0.7 * off[0.0]
+
+
 def test_only_the_wall_pilot_always_moves_like_the_wall_pilot(place):
     alike = {name: S.trips(place, S.PLAYERS[name](), "nose", 0.6, S.LESSONS[-1]._replace(seconds=120)).alike for name in ("wall", "forward", "still")}
     assert alike["wall"] == 1 and 0 < alike["forward"] < 0.9 and alike["still"] < 0.9

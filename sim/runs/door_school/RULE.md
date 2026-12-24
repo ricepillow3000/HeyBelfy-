@@ -90,3 +90,11 @@ Written again on 24 December, before any step 3 brain was scored. New: the paddl
     python school.py learn nose 0 --copy 0.3
     python school.py score scores/nose.csv still random "random held" forward wall saved/paddles/nose_*.json --homes 48200-48599
     python school.py table scores/nose.csv
+
+### A small try: make her memory guess where things are
+
+Written before it was flown. The weak number is new rooms with only her nose. On practice homes 47100 to 47199, always forward got 0.39 rooms a trip at 60% power and 0.60 at full power, and the wall pilot got 0.23 and 0.34. So always forward is the one to beat.
+
+- **The idea.** In practice only, her memory also has to guess everything the told brain knows: how fast she's going, the way to the next room, the next doorway and the walls around her. The guesses never fly. In [this paper](https://arxiv.org/abs/2107.06011) a brain with no map went from 16.7% to 43.0% success when its memory had to guess where its target was and if it had seen it.
+- **The try.** One run from nothing with guessing (`--guess 0.25`, seed 0, 30 million tries) beside the same run without it. Whole house trips on practice homes 47200 to 47399, which no brain practised in, with never moves and always forward beside them.
+- **Keep it** if the whole range of its gap over the run without guessing is above zero at 60% power or at full power, and it isn't below zero at the other. Then it gets 2 more runs and goes into the score table as its own kind. If not, I take it out and write that down.

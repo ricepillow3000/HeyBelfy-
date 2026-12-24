@@ -10,6 +10,7 @@ Whatever she knows, the part that only judges her in practice is told everything
 Every brain is also saved early, after 30% of its tries. That's when a copying one has just let go of the pilot.
 With --copy it first copies the hand made wall pilot, looking at its own flights, then lets go and learns from its own pay.
 Every brain gets the same number of tries, not minutes, so a busy PC doesn't make a worse brain.
+With --guess her memory also has to guess, in practice only, everything the told brain knows, like where the next door is.
 A brain picks a move once every 4 looks, 1.2 s, from those 4 looks and its memory."""
 import argparse
 import csv
@@ -40,7 +41,7 @@ torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES, EARLY = 128, 5, 0.3
 STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
-HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0}
+HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0}
 
 
 class Lesson(NamedTuple):
@@ -58,6 +59,7 @@ class Net(nn.Module):
         super().__init__()
         self.eye, self.cell, self.will = nn.Linear(sees, SIZE), nn.LSTMCell(SIZE, SIZE), nn.Linear(2 * SIZE, MOVES)
         self.worth = nn.Sequential(nn.Linear(flock.TOLD + SIZE, SIZE), nn.Tanh(), nn.Linear(SIZE, SIZE), nn.Tanh(), nn.Linear(SIZE, 1))
+        self.guess = nn.Linear(SIZE, flock.TOLD)
         nn.init.orthogonal_(self.will.weight, 0.01)
 
     def forward(self, seen, told, memory):
@@ -66,7 +68,7 @@ class Net(nn.Module):
         return self.will(torch.cat([eye, memory[0]], 1)), self.worth(torch.cat([told, memory[0].detach()], 1))[:, 0], memory
 
     def layers(self):
-        return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith("worth")}
+        return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith(("worth", "guess"))}
 
 
 class Brain:
@@ -148,12 +150,13 @@ def learn(senses, seed, tries, seeds, doors, how, out):
         aim = better + worth
         for _ in range(how["passes"]):
             for part in torch.randperm(n, device=device).chunk(how["parts"]):
-                m, wills, worths = [s[part] for s in start], [], []
+                m, wills, worths, kept = [s[part] for s in start], [], [], []
                 for t in range(length):
                     m = [x * (1 - begun[t, part])[:, None] for x in m]
                     a, b, m = net(seen[t, part], told[t, part], m)
                     wills.append(a)
                     worths.append(b)
+                    kept.append(m[0])
                 will, b = torch.distributions.Categorical(logits=torch.stack(wills)), better[:, part]
                 ratio = (will.log_prob(moves[:, part]) - said[:, part]).exp()
                 b = (b - b.mean()) / (b.std() + 1e-8)
@@ -161,6 +164,8 @@ def learn(senses, seed, tries, seeds, doors, how, out):
                 loss = loss + 0.5 * (torch.stack(worths) - aim[:, part]).square().mean() - how["curious"] * will.entropy().mean()
                 if pull():
                     loss = loss - pull() * will.log_prob(taught[:, part]).mean()
+                off = (net.guess(torch.stack(kept)) - told[:, part]).square().mean()
+                loss = loss + how["guess"] * off
                 teacher.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
@@ -168,8 +173,8 @@ def learn(senses, seed, tries, seeds, doors, how, out):
         passed, spent, decisions = passed[-how["window"]:], time.monotonic() - began, decisions + n * length
         if spent - told_when > 60 or not log or decisions >= tries:
             told_when = spent
-            log.append([round(spent / 60, 1), decisions, stage, round(float(np.mean(passed or [0])), 3), len(passed), round(will.entropy().mean().item(), 2)])
-            print("min {}, decisions {}, lesson {}, passed {} of {}, entropy {}".format(*log[-1]), flush=True)
+            log.append([round(spent / 60, 1), decisions, stage, round(float(np.mean(passed or [0])), 3), len(passed), round(will.entropy().mean().item(), 2), round(off.item(), 3)])
+            print("min {}, decisions {}, lesson {}, passed {} of {}, entropy {}, guesses off by {}".format(*log[-1]), flush=True)
         good = len(passed) == how["window"] and np.mean(passed) > how["pass_mark"]
         if stage < len(LESSONS) - 1 and (good or decisions - since > tries / 7):
             stage, since, passed, counted[:] = stage + 1, decisions, [], False
@@ -377,6 +382,7 @@ def main(argv=None):
     study.add_argument("--homes", default="46500-46799")
     study.add_argument("--doors", type=float, nargs="+", default=list(flock.DOORS))
     study.add_argument("--copy", type=float, default=0.0, help="copy the wall pilot at first, and let go of it bit by bit over this share of the tries")
+    study.add_argument("--guess", type=float, default=0.0, help="how much her memory also has to guess everything the told brain knows. The guesses never fly")
     study.add_argument("--out", type=pathlib.Path)
     exam.add_argument("out", type=pathlib.Path)
     exam.add_argument("players", nargs="+")
@@ -397,7 +403,7 @@ def main(argv=None):
     if said.do == "score":
         score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn)
     else:
-        learn(said.senses, said.seed, int(said.tries * 1e6), seeds, said.doors, {**HOW, "copy": said.copy}, said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}_{said.seed}.json")
+        learn(said.senses, said.seed, int(said.tries * 1e6), seeds, said.doors, {**HOW, "copy": said.copy, "guess": said.guess}, said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json")
 
 
 if __name__ == "__main__":
