@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -24,7 +25,7 @@ def pretend():
 
     def clock():
         return int((time.monotonic() - start) * 1000)
-    pico = pretend_pico.Pico(clock, Room(clock), np.random.default_rng(1), mess)
+    pico = pretend_pico.Pico(clock, Room(lambda: 0), np.random.default_rng(1), mess)
     asked, answer = [], pico.answer
 
     def listening(path, args):
@@ -36,6 +37,16 @@ def pretend():
     yield f"127.0.0.1:{server.server_port}", asked, pico
     server.off.set()
     server.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def a_clock_only_the_recorder_moves(monkeypatch):
+    now = [0.0]
+
+    def sleep(seconds):
+        now[0] += seconds
+    monkeypatch.setattr(record_nose, "time", SimpleNamespace(perf_counter=lambda: now[0], sleep=sleep, strftime=time.strftime))
+    monkeypatch.setattr(record_nose, "TIMEOUT_S", 60)
 
 
 def typed(monkeypatch, *answers):
@@ -65,21 +76,21 @@ def obeying(words):
     return re.search(r"about (\d+)|$", words)[1] or ""
 
 
-def test_a_nose_that_goes_quiet_means_doing_the_spot_again(pretend, tmp_path, monkeypatch, capsys):
-    real_ask, calls = record_nose.ask_pico, []
+def test_a_long_silence_means_doing_the_spot_again_and_a_short_one_is_kept(pretend, tmp_path, monkeypatch, capsys):
+    calls = []
 
     def ask(url, timeout):
         calls.append(url)
-        frozen = 200, "application/json", b'{"forward_mm":812,"tof_ok":[0,0]}'
-        return frozen if 6 <= len(calls) < 20 else (0, "text/plain", b"") if 20 <= len(calls) < 30 else real_ask(url, timeout)
+        lost, nose = 60 <= len(calls) < 120, int(not 6 <= len(calls) < 60)
+        return (0, "text/plain", b"") if lost else (200, "application/json", b'{"forward_mm":812,"tof_ok":[%d,0]}' % nose)
     monkeypatch.setattr(record_nose, "ask_pico", ask)
-    monkeypatch.setattr(record_nose, "QUIET_S", 0.2)
     monkeypatch.setattr("builtins.input", obeying)
-    record_nose.main(["--to", pretend[0], "--out", str(tmp_path), "--seconds", "0.5"])
-    assert "do this spot again" in capsys.readouterr().out
+    record_nose.main(["--to", pretend[0], "--out", str(tmp_path), "--seconds", "6"])
+    assert capsys.readouterr().out.count("do this spot again") == 2
     loaded = [record_nose.load(f) for f in sorted(tmp_path.iterdir())]
-    assert len(loaded) == 10 and all(len(lines) == 5 for _, lines in loaded)
-    assert all(json.loads(r["body"])["tof_ok"][0] for _, lines in loaded for r in lines)
+    assert len(loaded) == 10 and all(len(lines) == 60 for _, lines in loaded)
+    assert [sum(r["status_code"] == 0 for r in lines) for _, lines in loaded] == [11] + [0] * 9
+    assert all(record_nose.awake(r) for _, lines in loaded for r in lines if r["status_code"])
 
 
 def test_an_address_pasted_with_a_command_still_only_reads(pretend, tmp_path, monkeypatch):

@@ -61,7 +61,7 @@ def place(spot, beam_deg):
     env.boxes = np.array([[ahead, aside, ahead + 0.3, aside + 0.3]] if spot["box"] else np.zeros((0, 4)))
     half = math.radians(beam_deg / 2)
     nearest = np.min([env.gaps(a) for a in np.linspace(-half, half, 13)], axis=0)
-    env.gaps = lambda wobble: nearest
+    env.gaps = lambda _: nearest
     return env
 
 
