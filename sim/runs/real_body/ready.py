@@ -22,6 +22,7 @@ INO = body.HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pi
 LOW_BATT_V = float(re.search(r"LOW_BATT_V = ([\d.]+)f;", INO.read_text(encoding="utf-8"))[1])
 USB_V = 4.35
 LOOKS = 5
+WAIT_S = 1
 
 
 def before_flight(key):
@@ -78,7 +79,7 @@ def sensor2_clear(values):
 
 def look(ip):
     try:
-        with urllib.request.urlopen(f"http://{ip.removeprefix('http://').rstrip('/')}/status", timeout=1) as answer:
+        with urllib.request.urlopen(f"http://{ip.removeprefix('http://').rstrip('/')}/status", timeout=WAIT_S) as answer:
             said = json.loads(answer.read())
         return said["tof_ok"], (said["forward_mm"], said["angled_mm"]), said["battery_v"]
     except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
