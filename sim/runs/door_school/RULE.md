@@ -114,3 +114,21 @@ Written before it was flown. The weak number is new rooms with only her nose. On
 
 - **Does she use her memory for long?** I wipe a finished brain's memory every 64 moves (77 s, one piece of practice) and fly the same trips again, on practice homes 47200 to 47399. If her new rooms don't drop, she isn't using long memory. Then longer pieces of practice are the next thing to try.
 - **What does her memory know?** `school.py knows` checks each of the 48 things on its own against always guessing the average, on practice homes 47400 to 47499. It fits straight line guesses to her memory in half of those homes and tests them in the other half, so it works on brains that never practised guessing too.
+
+### What the look says so far (24 December, half done)
+
+The run with guessing is still practising. This is **1 run from nothing**, on the practice homes 47200 to 47399, 600 trips a row, still air, middle body, 0.90 m doors, all in the simulator. The score homes 48200 to 48599 are still unused.
+
+| new rooms a trip | 60% power | hard hits | full power | hard hits |
+|---|---|---|---|---|
+| never moves | 0.00 | 0 | 0.00 | 0 |
+| random | 0.03 +-0.01 | 0 | 0.07 +-0.02 | 0 |
+| random held | 0.03 +-0.02 | 0 | 0.09 +-0.02 | 0 |
+| wall pilot | 0.23 +-0.04 | 0 | 0.33 +-0.05 | 0 |
+| always forward | 0.40 +-0.05 | 0 | 0.57 +-0.06 | 26 |
+| from nothing, run 0 | 0.41 +-0.05 | 0 | 0.59 +-0.06 | 26 |
+| the same brain, memory wiped every 77 s | 0.39 +-0.06 | 0 | 0.59 +-0.07 | 27 |
+
+- **It beats random and the wall pilot, but not always forward.** Its gap over always forward is +0.02 +-0.06 at 60% power and +0.01 +-0.07 at full power. So this run doesn't pass the bar, and nobody has shown yet that she finds doors on purpose with only her nose.
+- **She doesn't use long memory.** Wiping it changed her rooms by -0.02 +-0.04 and 0.00 +-0.06.
+- **Copying did copy.** After 30% of the tries the copied brain made the pilot's move 51 to 52% of the time, and the one from nothing 4 to 7% (300 trips each, homes 47100 to 47199). But the copied one found 0.05 and 0.07 rooms a trip, and the one from nothing 0.35 and 0.54. They also paid a different price for a hard hit, 0.05 and 1.
