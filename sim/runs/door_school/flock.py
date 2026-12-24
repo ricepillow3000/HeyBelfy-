@@ -2,8 +2,7 @@
 
 A room counts once her whole body is in it: her middle is in the room and every doorway is a body radius away. The two hallway pieces of a level 9 home are one room.
 She decides once every HOLD looks and keeps that move in between, so one decision lasts 1.2 s and sees all 4 looks since the last one.
-Her body: speed is how fast she would end up flying straight ahead in still air (m/s). Her flaps push less when she is slower, so her turning slows down with it.
-A drawn body also draws her drag, how push grows with flap speed, her Wi-Fi delay, how wide her sensor sees and the room's air from body.json's guess ranges.
+Her body: the middle one from body.json, or one drawn for each trip from its guess ranges like the race does. power is how hard she flaps, 0.6 like her chip or up to 1, all of it.
 The air blows the same everywhere, even through walls, and sways like the simulator's. Here it also turns all the way around once in 1 to 5 minutes, a guess, so nobody rides one wind all trip.
 way is how far she has to fly (m), around furniture and through doors, to have her whole body in a room. Squeezing along a wall counts as longer."""
 import math
@@ -21,14 +20,13 @@ import homes
 import judge
 import numpy as np
 from numba import njit
-from real_body import BODY_R, MAX_M, NOMINAL, TICK, chip
+from real_body import BODY_R, MAX_M, NOMINAL, TICK, chip, shaken
 
 PRACTICE, SCORES, LEVELS = range(46_500, 48_000), range(48_000, 50_000), (7, 8, 9)
-HOLD, LOOKS, TOLD = 4, 40, 46
+HOLD, LOOKS, TOLD = 4, 40, 48
 CELL, FAR, SPOTS = 0.05, 1e6, (6, 16, 32)
 DOORS = (0.71, 0.80, 0.90)
 AS_BUILT = NOMINAL.thrust
-SLOWEST, FASTEST = 0.03, 0.14
 AROUND_S = (60, 300)
 
 
@@ -177,7 +175,7 @@ def nearest(t, h, been, x, y):
 
 
 @njit(cache=True)
-def tell(t, h, k, now, drawn, draft, looks, left, out):
+def tell(t, h, k, now, drawn, power, draft, looks, left, out):
     """Everything: how she flies, what pushes her, the way to the next room, the next doorway and the walls around her, all as seen from her nose."""
     x, y, heading = now[0], now[1], now[4]
     c, s = math.cos(heading), math.sin(heading)
@@ -188,7 +186,7 @@ def tell(t, h, k, now, drawn, draft, looks, left, out):
     angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5]) - heading
     out[6], out[7] = draft[0] * math.cos(angle) / 0.05, draft[0] * math.sin(angle) / 0.05
     out[8], out[9], out[10], out[11] = math.log(drawn[0] / AS_BUILT), (drawn[1] - 0.29) * 10, math.log(drawn[2] / 0.48), drawn[3] / 20
-    out[12], out[13] = drawn[12] - 1.5, drawn[13] * 5
+    out[12], out[13], out[46], out[47] = drawn[12] - 1.5, drawn[13] * 5, (power - 0.8) * 5, drawn[15]
     if k >= 0:
         ny, base = t.grid[h, 1], t.first[h, k]
         i, j, spot, gate = min(int(x / CELL), t.grid[h, 0] - 1), min(int(y / CELL), ny - 1), 0, -1
@@ -243,11 +241,11 @@ def enter(rng, t, h, near, facing, now, drawn, draft, looks, fov, left_on):
     now[:] = 0
     now[0], now[1], now[4] = x, y, 0.0
     told = np.zeros(TOLD)
-    tell(t, h, k, now, drawn, draft, looks, 1.0, told)
+    tell(t, h, k, now, drawn, 1.0, draft, looks, 1.0, told)
     now[4] = math.atan2(told[18], told[17]) + rng.uniform(-facing, facing)
     weak, n = np.zeros(4 + t.n_boxes[h], np.bool_), t.n_boxes[h]
-    now[16] = fast.sight(x, y, now[4], drawn[15], BODY_R, t.size[h], t.boxes[h, :n], weak)
-    now[17] = fast.sight(x, y, now[4] + fov, drawn[16], BODY_R, t.size[h], t.boxes[h, :n], weak) if left_on else 9.999
+    now[16] = fast.sight(x, y, now[4], drawn[16], BODY_R, t.size[h], t.boxes[h, :n], weak)
+    now[17] = fast.sight(x, y, now[4] + fov, drawn[17], BODY_R, t.size[h], t.boxes[h, :n], weak) if left_on else 9.999
     now[14], now[15] = now[16], now[17]
     looks[:] = 0
     looks[-10], looks[-9] = min(now[16], MAX_M) / MAX_M, min(now[17], MAX_M) / MAX_M
@@ -264,7 +262,7 @@ def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs
         k, before = nearest(t, h, been[e], now[e, 0], now[e, 1])
         news[e], hits[e] = 0, 0
         for look in range(HOLD):
-            _, hard, _, _ = fast.step(rng, moves[e, look], now[e], t.size[h], t.boxes[h, :n], none, nobody, drawn[e], draft[e], looks[e], knobs, weak, True)
+            _, hard, _, _ = fast.step(rng, moves[e, look], now[e], t.size[h], t.boxes[h, :n], none, nobody, drawn[e], draft[e], looks[e], knobs[e], weak, True)
             draft[e, 1] += draft[e, 6] * TICK
             hits[e] += hard
             ticks[e] += 1
@@ -278,31 +276,27 @@ def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs
 
 
 class Flock:
-    def __init__(self, place, n, seed, eyes="front", speed=None, air=None):
-        """speed None draws a body for every trip, from SLOWEST to FASTEST. A number flies the middle body at that top speed. None for air is the middle body's 0.05 m/s."""
-        self.town, self.rng, self.speed = place, np.random.default_rng(seed), speed
+    def __init__(self, place, n, seed, eyes="front", power=None, middle=None, air=0.0):
+        """None for power draws it from her chip's 0.6 up to 1. None for middle flies the middle body on half of the trips and a drawn one on the rest. The draws are the same whatever I pick."""
+        self.town, self.rng, self.power, self.middle, self.air = place, np.random.default_rng(seed), power, middle, air
         with tempfile.TemporaryDirectory() as folder:
             self.body = body.load(judge.bodies([eyes], folder)[eyes])
-        self.air = 0.05 if air is None else air
-        self.knobs = np.array([self.body[k] for k in fast.KNOBS], float)
+        self.knobs = np.tile(np.array([self.body[k] for k in fast.KNOBS], float), (n, 1))
         self.home, self.been, self.ticks, self.whole = (np.zeros(n, np.int64) for _ in range(4))
-        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, 17)), np.zeros((n, 7)), np.zeros((n, LOOKS), np.float32)
+        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, 18)), np.zeros((n, 7)), np.zeros((n, LOOKS), np.float32)
         self.pay, self.over, self.news, self.hits = np.zeros(n), np.zeros(n, bool), np.zeros(n, np.int64), np.zeros(n, np.int64)
 
     def body_of(self, rng):
-        draws = self.speed is None
-        c = chip(self.body, rng if draws else None)
-        speed = float(np.exp(rng.uniform(np.log(SLOWEST), np.log(FASTEST)))) if draws else self.speed
-        drag = rng.uniform(*self.body["drag_range_per_m"]) if draws else NOMINAL.drag
-        thrust = speed ** 2 * drag / self.body["default_power"] ** c.curve
-        flaps = math.sqrt(thrust / AS_BUILT) * (float(np.exp(rng.uniform(-0.3, 0.3))) if draws else 1.0)
-        air = rng.uniform(0, self.body["draft_m_s"]) if draws else self.air
-        return ((thrust, drag, NOMINAL.spin_top * flaps, NOMINAL.spin_up / flaps, *fast.Trouble(), *c),
-                (air, rng.uniform(-np.pi, np.pi), *rng.uniform(30, 120, 2), *rng.uniform(-np.pi, np.pi, 2), rng.choice((-1, 1)) * 2 * np.pi / np.exp(rng.uniform(*np.log(AROUND_S)))))
+        power, middle, physics = rng.uniform(self.body["default_power"], 1), rng.random() < 0.5, shaken(rng)
+        drawn = (*physics, *fast.Trouble(), *chip(self.body, rng, physics.thrust))
+        if middle if self.middle is None else self.middle:
+            drawn = (*NOMINAL, *fast.Trouble(), *chip(self.body))
+        return (power if self.power is None else self.power, drawn,
+                (self.air, rng.uniform(-np.pi, np.pi), *rng.uniform(30, 120, 2), *rng.uniform(-np.pi, np.pi, 2), rng.choice((-1, 1)) * 2 * np.pi / np.exp(rng.uniform(*np.log(AROUND_S)))))
 
     def begin(self, who, home, near=np.inf, facing=np.pi, seconds=600):
         for e, h in zip(who, home):
-            self.drawn[e], self.draft[e] = self.body_of(self.rng)
+            self.knobs[e, 0], self.drawn[e], self.draft[e] = self.body_of(self.rng)
             self.home[e], self.ticks[e], self.whole[e] = h, 0, round(seconds / TICK)
             self.been[e] = enter(self.rng, self.town, h, near, facing, self.now[e], self.drawn[e], self.draft[e], self.looks[e],
                                  np.radians(self.body["sensor2_left_deg"]), self.body["left_present"])
@@ -314,14 +308,14 @@ class Flock:
 
     def told(self):
         out = np.zeros((len(self.home), TOLD), np.float32)
-        tell_all(self.town, self.home, self.been, self.now, self.drawn, self.draft, self.looks, self.ticks, self.whole, out)
+        tell_all(self.town, self.home, self.been, self.now, self.drawn, self.knobs, self.draft, self.looks, self.ticks, self.whole, out)
         return out
 
 
 @njit(cache=True)
-def tell_all(t, home, been, now, drawn, draft, looks, ticks, whole, out):
+def tell_all(t, home, been, now, drawn, knobs, draft, looks, ticks, whole, out):
     row = np.zeros(TOLD)
     for e in range(len(home)):
         k, _ = nearest(t, home[e], been[e], now[e, 0], now[e, 1])
-        tell(t, home[e], k, now[e], drawn[e], draft[e], looks[e], 1 - ticks[e] / whole[e], row)
+        tell(t, home[e], k, now[e], drawn[e], knobs[e, 0], draft[e], looks[e], 1 - ticks[e] / whole[e], row)
         out[e] = row

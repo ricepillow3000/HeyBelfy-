@@ -6,7 +6,7 @@
 
 ## What everybody flies
 
-- **Body.** The chip-like body from commit 3ac3a73. I pick how fast she ends up flying straight ahead in still air. Slower means weaker flaps, so she also turns slower. The other numbers are the middle guesses in `body.json`, with 0.05 m/s of room air.
+- **Body in step 2.** The chip-like body from commit 3ac3a73. I pick how fast she ends up flying straight ahead in still air. Slower means weaker flaps, so she also turns slower. The other numbers are the middle guesses in `body.json`, with 0.05 m/s of room air.
 - **Homes.** Levels 7, 8 and 9: a room and a hallway, plus 1 or 2 more rooms. Practice on 46500 to 47999, scores on 48000 to 49999. No brain ever practises in a score home.
 - **A new room** counts when her whole body is in it. Each room counts once. The room she starts in doesn't count.
 - **Whole house trips** last 10 minutes and start anywhere, facing any way. **At a door trips** last 5 minutes and start close to a doorway, facing it, give or take 29 degrees.
@@ -67,16 +67,25 @@ Written before it was flown. The same 3 saved brains and no new practice, so it'
 | 5 cm/s | 5.0 (4.6, 5.4, 5.3) | 3.7 (3.5, 3.8, 3.8) |
 | 10 cm/s | 9.4 (8.8, 10.0, 9.9) | 6.2 (6.0, 6.3, 6.4) |
 
-Air that turns is easier than one steady wind, because she can wait for it to come around. Trips that started upwind now do as well as downwind ones. The two columns flew in different homes. These brains know everything, so a real Belfy needs more speed than this, not less. 10 cm/s of air was new to them.
+Air that turns is easier than one steady wind. My guess is that she waits for it to come around, nobody checked. Trips that started upwind now do as well as downwind ones. The two columns flew in different homes. These brains know everything, so I expect a real Belfy to need more speed than this. 10 cm/s of air was new to them.
 
-## Step 3: her real senses
+## Step 3: her real senses, in still air
 
-Rewritten after step 2's practice and before any step 3 brain was scored. New since the first version: the copying start, the wall pilot as a second bar, longer runs and more homes.
+Written again on 24 December, before any step 3 brain was scored. New: the paddle body, still air, always forward as a rival, and tries instead of minutes.
 
-- The nose sensor alone first. Same net, same lessons, same doors and speeds as step 2. It gets the same 40 numbers her brain gets today and its own memory.
-- **Two ways to start.** From nothing, or by copying the hand made wall pilot from `sim_to_real/cross_house.py` and letting go of it over the first 30% of the run.
-- 40 minutes a run on 600 seeds (46500 to 47099), 3 runs each (seeds 0, 1 and 2). Then 3 runs of the better way with the second sensor, 28 degrees to her left.
-- Scores on homes 48200 to 48599, which step 2 never used: 1,200 trips for each mix. Speeds drawn from 3 to 14 cm/s, and at 3.5, 6 and 8 cm/s.
-- **The bar.** On whole house trips with 0.90 m doors and drawn speeds, the whole range of its gap over both kinds of random is above zero, for the average of the 3 runs and for each run alone.
-- **The higher bar.** The same, over the wall pilot on her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
+- **Body.** The one from john/race-ground at 04bb912: her flaps row like paddles, so the push fades as she speeds up. It hasn't passed its review yet. If it changes, all of this gets flown again. I worked out 3.9 cm/s for the middle body at her chip's 60% power and 6.5 at full power.
+- **Still air.** Nothing can carry her, so every new room is her own work. Never moving must score exactly 0. I check that first.
+- **What she knows.** Only her nose sensor: the 40 numbers her brain gets today, and its own memory.
+- **Two ways to start**, always shown apart. **From nothing**, or **copied**: it copies the hand made wall pilot from `sim_to_real/cross_house.py` and lets go of it over the first 30% of the tries.
+- **Practice.** 30 million tries a run, 3 runs each (seeds 0, 1 and 2), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
+- **Scores.** Homes 48200 to 48599, 1,200 trips for each mix, 0.90 m doors, the middle body at 60% power and at full power. Whole house trips decide. At a door trips are only shown.
+- **On the same trips:** never moves, random, random held for 1.2 s, always forward, and the wall pilot with her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
+- **The bar**, for each power: on whole house trips, the whole range of its gap over both kinds of random and over always forward is above zero, for the average of the 3 runs and for each run alone.
+- **The higher bar.** The same, over the wall pilot too.
+- Then the brain that knows everything practises on this body in the same way, to show what's possible. After that, the better way to start gets the second sensor, 28 degrees to her left.
 - If I change the setup after I see a score, it needs new score homes.
+
+    python school.py learn nose 0
+    python school.py learn nose 0 --copy 0.3
+    python school.py score scores/nose.csv still random "random held" forward wall saved/paddles/nose_*.json --homes 48200-48599
+    python school.py table scores/nose.csv

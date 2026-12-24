@@ -42,7 +42,7 @@ def test_a_flock_flies_like_the_simulator_everyone_uses():
     home = F.homes.make_home(46_500, 8)
     env = F.fast.FastEnv(homes=[{**home, "boxes": F.homes.boxes(home).tolist()}], shake=True, like_chip=True)
     env.reset(seed=46_500)
-    crew = F.Flock(F.pack([home]), 1, 0)
+    crew = F.Flock(F.pack([home]), 1, 0, power=0.6)
     crew.begin([0], [0])
     crew.now[0], crew.looks[0], crew.draft[0] = env.now, env.obs, [*env.air_now, 0]
     crew.drawn[0] = *env.physics, *env.trouble, *env.chip
@@ -58,7 +58,7 @@ def test_a_flock_flies_like_the_simulator_everyone_uses():
 
 def test_a_room_counts_once_and_only_with_her_whole_body_in_it():
     t = F.pack([toy()])
-    crew = F.Flock(t, 1, 0, speed=0.08, air=0.0)
+    crew = F.Flock(t, 1, 0, power=0.6)
     crew.begin([0], [0])
     crew.been[0], got = 1, []
     for x in (1.0, 2.05, 2.1 + BODY_R - 0.02, 2.05, 1.0, 2.1 + BODY_R + 0.02, 1.0, 3.0):
@@ -81,7 +81,7 @@ def test_the_way_goes_through_the_door_and_not_through_the_wall():
 
 
 def test_told_everything_she_knows_the_door_is_ahead_or_behind():
-    crew = F.Flock(F.pack([toy()]), 1, 0, speed=0.08, air=0.0)
+    crew = F.Flock(F.pack([toy()]), 1, 0, power=0.6)
     crew.begin([0], [0])
     crew.been[0] = 1
     for heading, side in ((0.0, 1), (math.pi, -1)):
@@ -102,15 +102,46 @@ def test_a_narrow_door_is_as_narrow_as_i_ask_and_she_still_fits():
         assert F.togo(t, 0, 1, 1.0, 1.0) < 4
 
 
-@pytest.mark.parametrize("speed", [0.035, 0.08, 0.14])
-def test_she_tops_out_at_the_speed_i_ask_for(speed):
-    t = F.pack([toy(size=(24.1, 6.0), rooms=((0, 0, 22, 6), (22.1, 0, 24.1, 6)), doors=((22, 0.5, 22.1, 1.5),), walls=((22, 0, 22.1, 0.5), (22, 1.5, 22.1, 6)))])
-    crew = F.Flock(t, 1, 0, speed=speed, air=0.0)
-    crew.begin([0], [0])
-    put(crew, 1, 4, 0.0)
-    for _ in range(round(14 / speed / TICK / F.HOLD)):
-        crew.step(np.array([1]))
-    assert np.hypot(*crew.now[0, 2:4]) == pytest.approx(speed, rel=0.03)
+def test_she_flaps_as_hard_as_i_ask_on_the_same_body():
+    crews = [F.Flock(F.pack([toy()] * 40), 40, 0, power=power, middle=False) for power in (0.6, 1.0, None)]
+    for crew in crews:
+        crew.begin(range(40), range(40))
+        for _ in range(3):
+            crew.step(np.zeros(40, int))
+        crew.now[:, [0, 1, 4]] = 1.0, 1.0, 0.0
+        for _ in range(3):
+            crew.step(np.ones(40, int))
+    assert (crews[0].drawn == crews[1].drawn).all() and (crews[0].drawn == crews[2].drawn).all()
+    assert (crews[0].knobs[:, 0] == 0.6).all() and (crews[1].knobs[:, 0] == 1).all()
+    assert all(np.allclose(crew.now[:, 6], crew.knobs[:, 0]) for crew in crews)
+    assert 0.6 < crews[2].knobs[:, 0].min() < 0.7 and 0.9 < crews[2].knobs[:, 0].max() < 1
+    assert np.allclose(crews[2].told()[:, 46], (crews[2].knobs[:, 0] - 0.8) * 5)
+
+
+def test_half_of_practice_flies_the_middle_body_and_scores_can_pick():
+    t = F.pack([toy()] * 200)
+    middle = [*F.NOMINAL, *F.fast.Trouble(), *F.chip(F.body.load())]
+    share = []
+    for pick in (True, False, None):
+        crew = F.Flock(t, 200, 0, middle=pick)
+        crew.begin(range(200), range(200))
+        share.append((crew.drawn == middle).all(1).mean())
+        assert pick or (np.ptp(crew.drawn[:, [0, 1, 2, 3, 12, 13, 15, 16, 17]], 0) > 0).all()
+    assert share[:2] == [1, 0] and 0.4 < share[2] < 0.6
+
+
+def test_never_moving_in_still_air_goes_nowhere(place):
+    done = S.trips(place, S.Still(), "nose", 0.6, S.TRIPS["whole house"])
+    assert done.rooms.sum() == 0 and done.hits.sum() == 0
+
+
+def test_her_first_look_sees_what_the_next_one_does(place):
+    crew = F.Flock(place, 90, 0, "28")
+    crew.begin(range(90), [k % 9 for k in range(90)])
+    first = crew.now[:, 16:18].copy()
+    crew.step(np.zeros(90, int))
+    assert (np.median(np.abs(crew.now[:, 16:18] - first), 0) < 0.03).all()
+    assert (np.abs(crew.now[:, 16:18] - first) > 0.1).mean() < 0.1
 
 
 def test_a_lesson_near_a_door_starts_near_it_and_facing_it(place):
@@ -138,7 +169,7 @@ def test_a_saved_brain_picks_the_same_moves_as_the_one_that_learned():
 
 
 def test_every_player_gets_the_same_trip_and_a_trip_repeats(place):
-    trips = [S.trips(place, S.PLAYERS[name](), "nose", speed=0.08, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
+    trips = [S.trips(place, S.PLAYERS[name](), "nose", power=0.6, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
     assert (trips[0].met == trips[1].met).all()
     assert trips[0].rooms.tolist() == trips[2].rooms.tolist()
     assert trips[0].ended.tolist() == trips[2].ended.tolist() != trips[1].ended.tolist()
@@ -164,7 +195,7 @@ def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path):
 
 
 def test_the_air_turns_slowly_all_the_way_around():
-    crew = F.Flock(F.pack([toy()] * 200), 200, 0, speed=0.08)
+    crew = F.Flock(F.pack([toy()] * 200), 200, 0)
     crew.begin(range(200), range(200))
     began, turn = crew.draft[:, 1].copy(), crew.draft[:, 6]
     around = 2 * np.pi / np.abs(turn)
@@ -175,7 +206,7 @@ def test_the_air_turns_slowly_all_the_way_around():
 
 
 def test_downwind_means_the_air_blows_the_way_she_has_to_go():
-    crew = F.Flock(F.pack([toy()] * 3), 3, 0, speed=0.08)
+    crew = F.Flock(F.pack([toy()] * 3), 3, 0)
     crew.begin(range(3), range(3))
     crew.been[:] = 1
     crew.now[:, [0, 1, 4]] = [[1, 1, 0], [1, 1, 2], [1, 1, -1]]
@@ -188,7 +219,7 @@ def test_practice_stops_after_so_many_tries_not_minutes(tmp_path, place):
     S.learn("nose", 0, 96, range(46_500, 46_501), (0.9,), how, out)
     saved = json.loads(out.read_text())
     assert saved["log"][-1][1] == 96 and saved["settings"]["tries"] == 96
-    S.trips(place, S.Brain(saved["layers"]), "nose", 0.08, S.LESSONS[0]._replace(seconds=5))
+    S.trips(place, S.Brain(saved["layers"]), "nose", 0.6, S.LESSONS[0]._replace(seconds=5))
 
 
 def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
