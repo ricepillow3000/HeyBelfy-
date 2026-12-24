@@ -107,3 +107,19 @@ def test_the_share_of_hits_left_and_the_verdict():
     assert ceiling.table(got).endswith("BUILD THE GUESSER")
     got[0, 0, 0, 1, 0, 1, 3, 1] += 1
     assert ceiling.table(got).endswith("DROP IT")
+
+
+@pytest.mark.parametrize("told, untold, stops", ((4, 20, True), (5, 20, False), (3, 19, False), (20, 20, True), (19, 19, False), (12, 20, False)))
+def test_it_stops_half_way_only_when_it_is_clear_cut(told, untold, stops):
+    got = np.zeros((1, 1, 2, 2, 2, 2, 4, 2))
+    got[0, 0, 0, :, 0, :, 3, 1], got[0, 0, 0, :, 0, :, 0, 1] = told, untold
+    assert ceiling.clear_cut(got) == stops
+    got[0, 0, 0, 1, 0, 1, 3, 1] = 0.5 * untold
+    assert ceiling.clear_cut(got) == (stops and told >= untold)
+
+
+def test_the_run_stops_half_way_or_flies_on(monkeypatch, capsys):
+    for stop, homes in ((True, 1), (False, 2)):
+        monkeypatch.setattr(ceiling, "clear_cut", lambda _, stop=stop: stop)
+        ceiling.main(["29003", "29004", "1"])
+        assert f"{homes} homes flown" in capsys.readouterr().out

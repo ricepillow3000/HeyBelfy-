@@ -1,6 +1,6 @@
 """Would a memory network that guesses her speed and the walls she can't see be worth building? Tell two pilots the truth instead, and count hard hits.
 
-Run: python ceiling.py FIRST LAST TRIPS [RAW.npz] [NAME=VALUE ...]     (homes 20000 to 39999 only, one process, RAW keeps every trip)
+Run: python ceiling.py FIRST LAST TRIPS [RAW.npz] [NAME=VALUE ...]     (homes 20000 to 39999 only, RAW keeps every trip)
 NAME=VALUE changes a value of body.json for this run, so the same command can fly another body.
 The careful pilot with the middle body almost never hits, so it flies TRIPS trips in each home. Everybody else flies the first of those trips.
 
@@ -10,11 +10,13 @@ Both pilots think with the very code on main. What they are told, and nothing el
   walls: how far her whole width can really fly ahead, as her front reading, and which side has more room 45 degrees off her nose when she picks a side to turn to.
          Her left reading stays her own.
   both: speed and walls.
-The bodies are the middle of body.json, and one drawn from its guess ranges for every trip. The air is 0.05 m/s. ceiling_rule.txt says what counts as a win."""
+The bodies are the middle of body.json, and one drawn from its guess ranges for every trip. The air is 0.05 m/s.
+ceiling_rule.txt says what counts as a win, and when the run may stop half way."""
 import copy
 import itertools
 import json
 import math
+import multiprocessing
 import pathlib
 import sys
 import tempfile
@@ -32,6 +34,7 @@ SIDE = math.radians(45)
 EYES, BODIES, LEVELS = ("front", "28"), ("as she is", "wrong body"), (0, 9)
 PILOTS, TOLD = ("simple", "careful"), ("nothing", "speed", "walls", "both")
 NEW_TRIP = 1_000_000
+CREW, ENOUGH = 2, 20
 LOOKS = 2 * len(SLOTS)
 GO, BRAKE, TURN = range(3)
 simple_think, careful_think = njit()(simple_pilot.think), njit()(pilot.think)
@@ -134,6 +137,21 @@ def fly_home(seed, trips, paths):
     return np.array(got, np.float32).reshape(trips, len(LEVELS), len(BODIES), len(EYES), len(PILOTS), len(TOLD), 2)
 
 
+def try_home(job):
+    """The home's trips, or why it can't be flown."""
+    try:
+        return fly_home(*job)
+    except (RuntimeError, ValueError) as why:
+        return f"{job[0]} ({why})"
+
+
+def clear_cut(got):
+    """True when half the homes already settle it: with enough hits untold, told both hits at most a fifth in all four sums, or in one of them no less than untold."""
+    told, untold = (np.nansum(got[:, :, :, :, 0, :, t, 1], (0, 1, 2)) for t in (3, 0))
+    enough = untold >= ENOUGH
+    return bool((enough & (told <= untold / 5)).all() or (enough & (told >= untold)).any())
+
+
 def fall(told, untold):
     """Hits told as a share of hits untold, with its 95% range from drawing the homes again 4,000 times."""
     dice = np.random.default_rng(0)
@@ -175,19 +193,20 @@ def main(argv):
     settings, out = dict(a.split("=", 1) for a in argv[3:] if "=" in a), [a for a in argv[3:] if "=" not in a]
     if first not in HOMES or last not in HOMES:
         raise SystemExit("practice homes 20000 to 39999 only")
-    done, skipped = [], []
     with tempfile.TemporaryDirectory() as folder:
         paths = judge.bodies(EYES, folder)
         for path in paths.values():
             change(path, settings)
-        for seed in range(first, last + 1):
-            try:
-                done.append(fly_home(seed, trips, paths))
-            except (RuntimeError, ValueError) as why:
-                skipped.append(f"{seed} ({why})")
+        jobs = [(seed, trips, paths) for seed in range(first, last + 1)]
+        half = len(jobs) // 2
+        with multiprocessing.Pool(CREW) as crew:
+            flown = list(crew.imap(try_home, jobs[:half]))
+            stopped = half > 0 and clear_cut(np.array([home for home in flown if not isinstance(home, str)]))
+            flown += [] if stopped else crew.imap(try_home, jobs[half:])
+    done, skipped = [home for home in flown if not isinstance(home, str)], [why for why in flown if isinstance(why, str)]
     if out:
         np.savez_compressed(out[0], got=np.array(done))
-    print(f"homes {first} to {last}, {trips} trips each, body.json {settings or 'as it is'}, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}")
+    print(f"homes {first} to {last}, {trips} trips each, body.json {settings or 'as it is'}, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}. {'Stopped half way, it was clear cut' if stopped else 'Flown to the end'}")
     print(table(np.array(done)))
 
 

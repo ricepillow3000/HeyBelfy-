@@ -30,3 +30,17 @@ What I looked at before writing this
 
 The run, once
   python ceiling.py 20000 22699 6 RAW.npz
+
+Added later on 23 December 2026. The rule above stays word for word.
+  Stopped at 7:12 PM, 6 minutes in and before any result was read, because the body didn't match her chip. The program only writes its scores at the end, so there was nothing to read.
+
+A look half way, written before the new body flies
+  The next run is on homes 30000 to 32699 with her new body. After the first half of the homes, 30000 to 31349, the program looks once.
+  It looks at the same four sums as the rule. It stops only if one of these is true:
+    all four sums have at least 20 hits told nothing, and told both has at most a fifth of them. That is BUILD.
+    one of the four sums has at least 20 hits told nothing, and told both has as many or more. That is DROP IT.
+  Otherwise it flies to the end. The rule stays the same, only this bar is stricter: a fifth, not a half.
+  The sums: I drew 400,000 pretend runs for each of 66 mixes of hit rates, with hits that come in bunches. The worst mix stopped with the wrong answer in 0.4% of runs for BUILD and 0.1% for DROP IT.
+  With four sums that is at most 1.5% and 0.3%. Wrong means a full run would have said the other thing.
+  If the careful pilot has under 20 hits half way, it can't stop with BUILD.
+  A run that stops early has half the trips, so its ranges are about 1.4 times as wide.
