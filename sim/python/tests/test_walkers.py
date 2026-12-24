@@ -190,8 +190,8 @@ def nose_to_a_box_moving(box_vel):
 def test_a_hit_on_a_moving_person_counts_with_her_speed_relative_to_them():
     still, coming, going = (nose_to_a_box_moving(v) for v in ([0.0, 0.0], [-0.5, 0.0], [0.5, 0.0]))
     assert still.bump and coming.bump
-    assert still.hit_speed == pytest.approx(0.08) and still.hit_speed <= E.GENTLE_SPEED
-    assert coming.hit_speed == pytest.approx(0.58) and coming.hit_speed > E.GENTLE_SPEED, "a person walking into her makes the same touch a hard hit"
+    assert still.hit_speed == pytest.approx(0.072) and still.hit_speed <= E.GENTLE_SPEED
+    assert coming.hit_speed == pytest.approx(0.572) and coming.hit_speed > E.GENTLE_SPEED, "a person walking into her makes the same touch a hard hit"
     assert not going.bump, "a person walking away from her is not bumped"
 
 
@@ -203,4 +203,4 @@ def test_a_still_box_hit_reads_her_own_speed_exactly():
     plain.pos, plain.heading, plain.vel = np.array([2.0 - E.RADIUS - 0.005, 2.0]), 0.0, np.array([0.08, 0.0])
     plain.goal = np.array([3.5, 3.5])
     plain.step(E.IDLE)
-    assert plain.hit_speed == env.hit_speed == 0.08 and plain.bump == env.bump
+    assert plain.hit_speed == env.hit_speed == pytest.approx(0.072) and plain.bump == env.bump

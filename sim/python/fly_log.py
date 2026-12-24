@@ -22,11 +22,7 @@ def fly(model, home):
         raise ValueError(f"this brain takes {numbers} numbers, so I can't tell which senses it learned with: {gate.LOOK}")
     senses = fits[0]
     env = E.BlankRoomEnv(n_boxes=0, held_out=True, senses=senses)
-    env.reset(seed=home["seed"])
-    env.room, env.boxes = np.array(home["size"]), homes.boxes(home)
-    env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
-    env.vel, env.steps = np.zeros(2), 0
-    obs = env._obs()
+    obs, _ = env.reset(seed=home["seed"], options={**home, "boxes": homes.boxes(home)})
     stack = gate.stack_of(model, senses)
     looks = deque([np.zeros_like(obs)] * (stack - 1) + [obs], maxlen=stack)
     steps, levels, landed = [[*map(float, env.pos), float(env.heading), False]], [0], False

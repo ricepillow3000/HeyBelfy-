@@ -5,7 +5,7 @@ import belfy_env as E
 import homes
 from fly_log import fly
 
-SEED, LEVEL = 2000, 5
+SEED, LEVEL = 10_000, 5
 HOME = homes.make_home(SEED, LEVEL)
 
 
@@ -36,10 +36,7 @@ class Stacked(Recorder):
 
 def by_hand(home):
     env = E.BlankRoomEnv(n_boxes=0, held_out=True)
-    env.reset(seed=home["seed"])
-    env.room, env.boxes = np.array(home["size"]), homes.boxes(home)
-    env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
-    env.vel, env.steps = np.zeros(2), 0
+    env.reset(seed=home["seed"], options={**home, "boxes": homes.boxes(home)})
     return env
 
 
