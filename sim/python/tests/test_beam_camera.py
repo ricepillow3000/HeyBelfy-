@@ -32,15 +32,10 @@ def test_something_between_hides_her():
     assert camera.clear(np.array([0.0, 0, 1]), np.array([0.9, 0, 1]), wall)
 
 
-def test_every_picture_has_a_camera(shots):
-    _, at, planned = shots
-    assert len(planned) == len(at)
-
-
 def test_she_and_the_start_of_her_beam_stay_in_the_free_part_of_the_picture(shots, flight):
     aspect, at, planned = shots
     left, top, right, bottom = camera.FREE[aspect > 1]
-    for k, view in zip(at, planned):
+    for k, view in zip(at, planned, strict=True):
         her, end = camera.her_and_end(flight, k)
         across, down, _ = camera.project(view, her, aspect)
         assert left < across < right and top < down < bottom

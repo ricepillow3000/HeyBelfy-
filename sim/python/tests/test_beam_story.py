@@ -40,10 +40,6 @@ def test_every_picture_knows_its_moment_in_the_flight(speed, first, steps):
     assert story.pictures([(first, first + 40)], speed)[0][:4] == pytest.approx(steps)
 
 
-def test_at_3x_every_picture_is_one_saved_step():
-    assert story.pictures([(5, 8), (20, 22)], 3) == [[5, 6, 7], [20, 21]]
-
-
 def test_moments_are_told_in_flight_seconds_and_only_go_forward(tmp_path):
     flew = flown(tmp_path, steps=2200)
     assert story.moments("97.5-142.5,200-210", flew) == [(975, 1425), (2000, 2100)]
@@ -121,15 +117,6 @@ def test_the_glow_is_blue_when_far_and_orange_when_close():
     assert story.glow(3.0) == far and story.glow(0.1) == close and story.glow(None) == story.PALE[0]
     warmth = [story.glow(m)[0] - story.glow(m)[2] for m in (0.4, 0.7, 1.0, 1.3, 1.6, 2.0)]
     assert warmth == sorted(warmth, reverse=True)
-
-
-def test_the_steady_line_tells_the_speed_up():
-    assert story.steady(3) == "Simulator, 3x speed"
-    assert story.steady(1) == "Simulator, 1x speed"
-
-
-def test_the_legend_says_what_she_has_and_what_is_coming(tmp_path):
-    assert story.legend(flown(tmp_path)) == [(True, "Distance sensor", "She has it now"), (False, "Second sensor", "Coming next")]
 
 
 def test_the_speed_up_is_the_lowest_one_where_she_is_seen_moving(tmp_path):

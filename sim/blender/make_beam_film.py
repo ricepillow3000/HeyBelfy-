@@ -4,7 +4,7 @@
 
 FLIGHT is a flight from sim/runs/real_body/trip.py, TABLE the count of every flight flown (beam_film/table.json there). Both have to be saved in git. --moments are the flight seconds to show. Each --note goes at the end of the proof.
 --speed is how much faster than the flight it runs. Without it, it takes the lowest speed-up where anyone sees her move within 2 seconds.
-FOLDER has to be new or empty. Everything gets made and checked (check_beams.py) in another folder beside it, which takes the name FOLDER as the very last step. If anything goes wrong, FOLDER stays as it was and nothing is kept.
+FOLDER has to be new or empty. Everything gets made and checked (check_beams.py) in another folder beside it, which takes the name FOLDER as the very last step. If anything goes wrong, FOLDER stays as it was and nothing is kept. A video is called .unchecked until it passes, so no player opens one that a power cut left behind.
 """
 import argparse
 import json
@@ -37,15 +37,16 @@ def run(what, command, pictures=()):
 def make(folder, shape, size, a):
     """Draws one video, writes its note and its proof, and checks it."""
     said = check_beams.note(a.flight, a.table, a.moments, a.speed, size)
-    video, told, flight = folder / f"{shape}.mp4", folder / f"{shape}.json", story.load(a.flight)
+    video, told, flight = folder / f"{shape}.unchecked", folder / f"{shape}.json", story.load(a.flight)
     (folder / f"{shape}_pictures").mkdir()
     run("Blender", [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(pathlib.Path(__file__).resolve().parent / "beam_scene.py"), "--", "--flight", str(a.flight), "--out", str(folder / f"{shape}_pictures"),
                     "--moments", a.moments, "--size", f"{size[0]}x{size[1]}", "--speed", str(a.speed), "--samples", str(a.samples)])
-    run("ffmpeg", ["ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(story.FPS), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(video)],
+    run("ffmpeg", ["ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(story.FPS), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", str(video)],
         (done for _, done in beam_words.film(check_beams.drawn(told, size), flight, a.table, story.moments(a.moments, flight), a.speed)))
     told.write_text(json.dumps(said | check_beams.fingerprint(video)), encoding="utf-8")
-    pathlib.Path(f"{video}.proof.txt").write_text(check_beams.proof(said) + "".join(f"{line}\n" for line in a.note), encoding="utf-8")
-    print(f"{shape}: all {check_beams.check(told)} pictures match the flight", flush=True)
+    (folder / f"{shape}.mp4.proof.txt").write_text(check_beams.proof(said) + "".join(f"{line}\n" for line in a.note), encoding="utf-8")
+    print(f"{shape}: all {check_beams.check(told, '.unchecked')} pictures match the flight", flush=True)
+    video.rename(folder / f"{shape}.mp4")
 
 
 def main():

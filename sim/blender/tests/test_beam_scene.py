@@ -85,8 +85,7 @@ def test_real_words_stay_off_her_part_and_one_wrong_word_shows(tmp_path, size):
         said = beam_words.write(raw, flight, k, k, 3)
         rows, columns = np.nonzero((said != raw).any(axis=2))
         assert not ((rows > top * tall) & (rows < bottom * tall)).any()
-        left, high, right, low = check_beams.SAFE_ON_PHONES
-        assert wide > tall or (columns.min() > left * wide and columns.max() < right * wide and rows.min() > high * tall and rows.max() < low * tall)
+        assert wide > tall or (columns.min() > 0.07 * wide and columns.max() < 0.93 * wide and rows.min() > 0.12 * tall and rows.max() < 0.78 * tall)
         for wrong, speed in ((flight, 2), (flight._replace(speed=[0.101] * 600), 3)):
             assert check_beams.far_off(said, beam_words.write(raw, wrong, k, k, speed)) > 2 * check_beams.SAME
 

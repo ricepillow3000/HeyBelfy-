@@ -140,22 +140,6 @@ class Beam:
         return things.nearest(end) if self.knobs["hit"].outputs[0].default_value else 0
 
 
-def aim_camera(cam, view, aspect):
-    cam.location, cam.rotation_euler, cam.data.lens = view.eye, Vector(view.aim).to_track_quat("-Z", "Y").to_euler(), view.lens
-    cam.data.shift_y = beam_camera.shift(aspect)
-
-
-def args():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--flight", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--moments", required=True)
-    ap.add_argument("--size", required=True)
-    ap.add_argument("--speed", type=float, required=True)
-    ap.add_argument("--samples", type=int, required=True)
-    return ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-
-
 def build(flight, home):
     film.HIGH = story.HIGH
     bpy.ops.object.select_all(action="SELECT")
@@ -174,7 +158,10 @@ def look(samples):
 
 
 def main():
-    a = args()
+    ap = argparse.ArgumentParser()
+    for name, kind in {"flight": str, "out": str, "moments": str, "size": str, "speed": float, "samples": int}.items():
+        ap.add_argument(f"--{name}", type=kind, required=True)
+    a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     flight = story.load(a.flight)
     home, out = as_home(flight.home, "inside"), pathlib.Path(a.out).resolve()
     moments = story.pictures(story.moments(a.moments, flight), a.speed)
@@ -188,14 +175,14 @@ def main():
     things = Things(hers)
     beams, scene, cam = [Beam(sensor) for sensor in flight.sensors if sensor.on], bpy.context.scene, film.camera(24)
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = wide, tall, 100
-    scene.render.use_motion_blur, cam.data.sensor_fit = False, "HORIZONTAL"
+    scene.render.use_motion_blur, cam.data.sensor_fit, cam.data.shift_y = False, "HORIZONTAL", beam_camera.shift(wide / tall)
     film.drop_unused_pictures()
     every = [at for moment in moments for at in moment]
     for picture, (at, view) in enumerate(zip(every, beam_camera.plan(home, flight, moments, wide / tall), strict=True)):
         scene.frame_set(int(at), subframe=at % 1)
         for beam in beams:
             beam.show(flight, at)
-        aim_camera(cam, view, wide / tall)
+        cam.location, cam.rotation_euler, cam.data.lens = view.eye, Vector(view.aim).to_track_quat("-Z", "Y").to_euler(), view.lens
         bpy.context.view_layer.update()
         middle = belfy.matrix_world
         if wrong := story.misdrawn(flight, at, middle.translation, middle.to_euler().z, max(o.dimensions.x for o in hers if o.name == "Body"), things.nearest(middle.translation), [beam.gap(things) for beam in beams]):

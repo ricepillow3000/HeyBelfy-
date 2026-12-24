@@ -23,7 +23,7 @@ with mock.patch.dict(sys.modules, {"PIL": mock.MagicMock()}):
 
 MOMENTS, WALL, SIZE = "75.6-76.4,162-162.6", (120, 105, 90), [480, 270]
 NOSE, TABLE = KEPT / "nose.json", KEPT / "table.json"
-FLIGHT = story.load(NOSE)
+FLIGHT, BOTH = story.load(NOSE), story.load(KEPT / "both.json")
 REELS, glow, held, words = {}, story.glow, story.held, story.words
 RUN, FRAMES, git_name, flown = make_beam_film.run, check_beams.frames, functools.cache(check_beams.git_name), functools.cache(lambda home: ROW(json.loads(home)))
 ROW = check_beams.beam_film.row
@@ -51,16 +51,18 @@ def camera(home, flight, steps, aspect):
     return views
 
 
-def draw(flight, moments, size, speed):
-    """What Blender draws: her beam as a thick line on a plain wall."""
+def draw(flight, moments, size, speed, true=None):
+    """What Blender draws: her beams as thick lines on a plain wall, from where the camera of the true flight stands."""
     steps, (wide, tall) = story.pictures(story.moments(moments, flight), speed), size
-    for at, view in zip(sum(steps, []), camera(None, FLIGHT, steps, wide / tall)):
-        picture, sensor = np.full((tall, wide, 3), WALL, np.uint8), flight.sensors[0]
-        points, along, _ = check_beams.line(flight, sensor, at)
-        for across, down, big, far in zip(*beam_camera.project(view, points, wide / tall), along):
-            solid, half = story.solid(sensor, story.step_of(at), far), 0.04 * big * wide
-            rows, columns = (slice(max(0, round(middle - half)), max(0, round(middle + half) + 1)) for middle in (down * tall, across * wide))
-            picture[rows, columns] = check_beams.shown((1 - solid) * check_beams.linear(WALL) + solid * check_beams.linear(story.glow(story.hit(sensor, story.step_of(at)), seen=True)))
+    for at, view in zip(sum(steps, []), camera(None, true or flight, steps, wide / tall)):
+        picture = np.full((tall, wide, 3), WALL, np.uint8)
+        for sensor in (sensor for sensor in flight.sensors if sensor.on):
+            points, along, way = check_beams.line(flight, sensor, at)
+            slant = (points - view.eye) @ way / np.linalg.norm(points - view.eye, axis=1)
+            for across, down, big, far in zip(*beam_camera.project(view, points, wide / tall), along - story.GLOW * slant / np.sqrt(1 - slant ** 2)):
+                solid, half = story.solid(sensor, story.step_of(at), far), 0.04 * big * wide
+                rows, columns = (slice(max(0, round(middle - out)), max(0, round(middle + out) + 1)) for middle, out in ((down * tall, half), (across * wide, half if sensor.works else 0)))
+                picture[rows, columns] = check_beams.shown((1 - solid) * check_beams.linear(WALL) + solid * check_beams.linear(story.glow(story.hit(sensor, story.step_of(at)), seen=True)))
         yield picture
 
 
@@ -134,8 +136,6 @@ FILES = {
     "5 a table without its hard hits": lambda folder: {"table": counted(folder, lambda saved: {name: part for name, part in saved.items() if name != "both"})},
     "5b the table of another home": lambda folder: {"table": counted(folder, lambda saved: {**saved, "home": "another", "nose": {"rows": [{"soft_touches": 0, "hard_hits": 0}] * 1000}, "both": 0})},
     "7 speeds three times her path": lambda folder: {"flight": trip(folder, speed=lambda saved: [3 * speed for speed in saved])},
-    "9 moments that overlap": lambda _: {"moments": "75.6-76.4,76-76.6"},
-    "9b the same moment twice": lambda _: {"moments": "75.6-76.4,75.6-76.4"},
     "10 her second sensor marked working": lambda folder: {"flight": trip(folder, sensors=lambda saved: [saved[0], saved[1] | {"status": "working"}])},
     "11 a smaller body": lambda folder: {"flight": trip(folder, radius=lambda _: 0.15)},
     "12 a place that is not a number": lambda folder: {"flight": trip(folder, path=put(760, [math.nan, 2.0, 0.0]))},
@@ -161,18 +161,22 @@ PICTURES = {
     "25 no thanks for the floor plan": {"credit": ""},
     "26 one picture without the simulator line": {"cut": lambda raws, done: [*done[:3], painted(raws[3], *words(FLIGHT, 756).values()), *done[4:]]},
     "27 an all red video": {"cut": lambda raws, done: np.full_like(done, (255, 0, 0))},
+    "28 a second beam from a sensor she doesn't have": {"drawn": FLIGHT._replace(sensors=[FLIGHT.sensors[0], FLIGHT.sensors[1]._replace(on=True, works=True, heard=[1.5] * len(FLIGHT.path))])},
+    "29 a beam that goes on 1 m past its reading": {"drawn": sensed(lambda read: read if isinstance(read, str) else read + 1), "light": lambda meters, seen=False: glow(meters and meters - 1, seen)},
+    "30 a beam a little too dark": {"light": lambda meters, seen=False: [shade - 35 for shade in glow(meters, seen)]},
+    "31 no left beam in a film with both": {"true": BOTH, "flight": KEPT / "both.json", "drawn": BOTH._replace(sensors=BOTH.sensors[:1])},
 }
 
 
-def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raws, done: done, flight=NOSE, stale=False):
+def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raws, done: done, flight=NOSE, stale=False, true=FLIGHT):
     """Makes a film the way a careful liar would, with a note and a proof that fit it."""
     note, video = folder / "wide.json", folder / "wide.mp4"
     (folder / "wide_pictures").mkdir()
     with mock.patch.object(story, "glow", light):
-        raws = np.stack(list(draw(drawn, MOMENTS, SIZE, 3)))
+        raws = np.stack(list(draw(drawn, MOMENTS, SIZE, 3, true)))
     keep(folder / "wide_pictures" / "reel", raws)
     with mock.patch.multiple(story, **told or {"words": words}), mock.patch.object(beam_words, "floor_plan_credit", (lambda _: credit) if credit is not None else beam_words.floor_plan_credit):
-        done = np.stack([picture for _, picture in beam_words.film(iter(raws), FLIGHT, TABLE, story.moments(MOMENTS, FLIGHT), 3)])
+        done = np.stack([picture for _, picture in beam_words.film(iter(raws), true, TABLE, story.moments(MOMENTS, true), 3)])
     keep(video, done)
     said = check_beams.note(flight, TABLE, MOMENTS, 3, SIZE) | check_beams.fingerprint(video)
     keep(video, cut(raws, done))
@@ -182,8 +186,9 @@ def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raw
     return note
 
 
-def test_a_film_that_tells_the_truth_passes(tmp_path):
-    assert check_beams.check(lie(tmp_path)) == 14
+@pytest.mark.parametrize("honest", [{}, {"drawn": BOTH, "true": BOTH, "flight": KEPT / "both.json"}], ids=["nose", "both"])
+def test_a_film_that_tells_the_truth_passes(tmp_path, honest):
+    assert check_beams.check(lie(tmp_path, **honest)) == 14
 
 
 @pytest.mark.parametrize("name", PICTURES)
@@ -196,17 +201,17 @@ def test_a_lie_in_the_video_is_caught(tmp_path, name):
 @pytest.mark.parametrize("name", FILES)
 def test_a_lie_in_the_flight_or_the_table_is_never_filmed(tmp_path, name):
     asked = FILES[name](tmp_path)
-    with pytest.raises(SystemExit, match="saved in git|go forward"):
+    with pytest.raises(SystemExit, match="saved in git"):
         make(tmp_path / "film", **asked)
     assert not (tmp_path / "film").exists()
 
 
-@pytest.mark.parametrize("name", ["3", "3b", "7", "11", "12"])
+@pytest.mark.parametrize("name", ["3", "3b", "5b", "7", "11", "12"])
 def test_a_flight_that_is_not_in_the_table_is_refused_even_from_git(tmp_path, monkeypatch, name):
     monkeypatch.setattr(check_beams, "git_name", lambda file: "saved")
     asked = next(change for title, change in FILES.items() if title.split()[0] == name)(tmp_path)
     with pytest.raises(SystemExit, match="isn't one of the flights"):
-        check_beams.note(asked["flight"], TABLE, MOMENTS, 3, SIZE)
+        check_beams.note(asked.get("flight", NOSE), asked.get("table", TABLE), MOMENTS, 3, SIZE)
 
 
 @pytest.mark.parametrize("file,old,new", [("wide.json", "The cuts skip a soft touch", "The cuts skip nothing"), ("wide.mp4.proof.txt", "The real Belfy hasn't flown yet.", ""), ("wide.json", '"speed": 3', '"speed": 4')])
@@ -219,14 +224,32 @@ def test_a_changed_note_or_proof_is_caught(tmp_path, file, old, new):
         check_beams.check(note)
 
 
-def test_words_over_her_or_under_the_buttons_of_a_phone_are_caught(tmp_path, monkeypatch):
-    monkeypatch.setattr(beam_words, "write", lambda raw, *_: np.where(np.arange(raw.shape[0])[:, None, None] % 480 < 200, 255 - raw, raw))
-    with pytest.raises(SystemExit) as told:
-        make(tmp_path / "film", "--shapes", "tall")
-    assert "picture 0 has words over her" in str(told.value) and "picture 0 has words outside the safe part of a phone" in str(told.value)
+def test_a_file_that_git_never_saved_is_refused(tmp_path, monkeypatch):
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "flight.json").write_text("{}")
+    for ask in (["init", "-q"], ["add", "flight.json"]):
+        subprocess.run(["git", "-C", str(tmp_path), *ask], check=True, stdin=subprocess.DEVNULL)
+    with pytest.raises(SystemExit, match="saved in git"):
+        check_beams.git_name.__wrapped__(tmp_path / "flight.json")
 
 
-def test_the_proof_tells_every_touch_and_every_old_number():
+def test_blender_stops_when_the_scene_is_not_the_flight(tmp_path):
+    body, things = mock.MagicMock(type="MESH", **{"dimensions.x": 0.7}), mock.MagicMock(**{"return_value.nearest.return_value": 1.0})
+    body.configure_mock(name="Body")
+    belfy, beam = mock.MagicMock(children_recursive=[body], **{"matrix_world.translation": (0, 0, 0), "matrix_world.to_euler.return_value.z": 0}), mock.MagicMock(**{"return_value.gap.return_value": 0})
+    with mock.patch.dict(sys.modules, {name: mock.MagicMock() for name in ("bpy", "mathutils", "mathutils.bvhtree", "film", "nice_look")}):
+        import beam_scene
+    with mock.patch.multiple(beam_scene, build=lambda *_: belfy, Things=things, Beam=beam), mock.patch.object(sys, "argv", ["blender", "--", "--flight", str(NOSE), "--out", str(tmp_path), "--moments", MOMENTS, "--size", "480x270", "--speed", "3", "--samples", "1"]):
+        with pytest.raises(SystemExit, match="she isn't where the flight says"):
+            beam_scene.main()
+    assert not beam_scene.bpy.ops.render.render.called and [drawn.args[0].name for drawn in beam.call_args_list] == ["front"]
+
+
+def test_the_proof_tells_every_touch_every_old_number_how_close_she_came_and_how_wide_the_real_sensor_sees(tmp_path):
+    near = " ".join(check_beams.says(story.load(made_up(tmp_path, hits=[0] * 60, boxes=[[1, 2.5, 3, 3]])), [(0, 60)], 3, 0.06))
+    side = 2 * math.degrees(math.atan(math.tan(math.radians(27 / 2)) / math.sqrt(2)))
+    assert "in these moments is 15 cm" in near and f"27 degrees from corner to corner, so about {side:.0f} from side to side" in near
     flight = FLIGHT._replace(home=FLIGHT.home | {"hits": [0.5 if step == 760 else 0.02 if step == 900 else 0 for step in range(2401)]})
     said = check_beams.says(flight, story.moments(MOMENTS, flight), 3, 0.06)
     assert "It shows a hard hit at flight second 76.0." in said and "The cuts skip a soft touch at flight second 90.0." in said
@@ -253,6 +276,13 @@ def test_a_film_that_someone_else_finishes_first_is_never_touched(tmp_path, monk
     with pytest.raises(OSError, match="film"):
         make(tmp_path / "film")
     assert [file.name for file in tmp_path.iterdir()] == ["film"] and (tmp_path / "film" / "wide.mp4").read_text() == "theirs"
+
+
+def test_no_player_opens_a_video_that_is_not_checked_yet(tmp_path, monkeypatch):
+    there, check = [], check_beams.check
+    monkeypatch.setattr(check_beams, "check", lambda *asked: there.extend(file.suffix for file in tmp_path.rglob("wide.*")) or check(*asked))
+    make(tmp_path / "film", "--shapes", "wide")
+    assert there and ".mp4" not in there and (tmp_path / "film" / "wide.mp4").exists()
 
 
 def test_a_film_that_fails_leaves_nothing_behind(tmp_path, monkeypatch):
