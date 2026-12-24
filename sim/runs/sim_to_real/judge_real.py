@@ -16,7 +16,6 @@ CAN_TELL and name the right clue.
 """
 import argparse
 import glob
-import json
 import math
 import pathlib
 import sys
@@ -92,7 +91,7 @@ def pretend(spot, seed, **changes):
 def clues(notes, lines):
     """One row per clip, one column per clue. A clue that can't be worked out is nan."""
     n = len(lines) // CLIP
-    got = [(s["forward_mm"] * s["tof_ok"][0], r["rtt_ms"]) if (s := r["status_code"] == 200 and json.loads(r["body"])) else (np.nan, np.nan) for r in lines[:n * CLIP]]
+    got = [(heard[0], r["rtt_ms"]) if (heard := record_nose.nose(r)) else (np.nan, np.nan) for r in lines[:n * CLIP]]
     mm, rtt = np.array(got, float).reshape(n, CLIP, 2).transpose(2, 0, 1)
     seen = np.where((mm > 0) & (mm < 9999), mm, np.nan)
     step, none = np.diff(seen), np.where(np.isnan(mm), np.nan, mm == 9999)
@@ -206,6 +205,8 @@ def prove(sets):
 
 def report(files):
     files = [f for name in files for f in sorted(glob.glob(str(pathlib.Path(name).expanduser()))) or [name]]
+    if missing := [f for f in files if not pathlib.Path(f).exists()]:
+        raise SystemExit(f"There are no recordings at {', '.join(missing)}")
     real = [record_nose.load(f) for f in files]
     if short := [str(f) for f, (_, lines) in zip(files, real) if len(lines) < CLIP]:
         raise SystemExit(f"Too short to judge, under {CLIP} readings: {', '.join(short)}")

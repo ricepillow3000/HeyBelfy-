@@ -11,20 +11,22 @@ There's no real recording yet, so there's no real score yet. Everything below is
 
 ## John's card: 10 minutes, today
 
-You need a tape measure, a box and a chair. Do it when no helpers are running. A busy laptop makes her answers look late, and the judge would blame the simulator.
+You need a tape measure, a chair and a tall box. On the chair, the box's top has to be at least 10 cm above her nose. She looks right over a lower one, and then that spot is just a bare wall again. A stack of boxes is fine.
+
+Do it when no helpers are running. A busy laptop makes her answers look late, and the judge would blame the simulator.
 
 1. Plug Belfy in with her USB cable and wait for 3 chirps and a steady green light.
 2. Open PowerShell on the laptop, paste this line and press Enter:
    `C:\Users\john4\Claude\Projects\HeyBelfy\sim\.venv\Scripts\python.exe C:\Users\john4\Claude\Projects\HeyBelfy-sim-or-real\sim\runs\sim_to_real\record_nose.py`
 3. Put her at the very edge of a table, her nose straight at a bare wall, as far away as the window says.
 4. Measure from her nose to the wall, type the cm and press Enter.
-5. Hands off until it beeps, then do what the window says next, until it says "All done".
+5. Hands off until it beeps. With no box, her number should be close to your tape number. Then do what the window says next, until it says "All done".
 6. Tell me "the nose recordings are ready".
 
 It does 5 distances, each once with a bare wall and once with a box beside the line. It only reads, so she never moves. The files land in `Belfy-recordings` in your home folder.
 
 Then this gives the score:
-`python judge_real.py ~/Belfy-recordings/real_*.jsonl`
+`C:\Users\john4\Claude\Projects\HeyBelfy\sim\.venv\Scripts\python.exe C:\Users\john4\Claude\Projects\HeyBelfy-sim-or-real\sim\runs\sim_to_real\judge_real.py C:\Users\john4\Belfy-recordings\real_*.jsonl`
 
 ## Does the judge work?
 

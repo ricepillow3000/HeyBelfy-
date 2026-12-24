@@ -1,3 +1,4 @@
+import functools
 import json
 import pathlib
 import sys
@@ -19,6 +20,12 @@ def side(first_seed, spots, **changes):
 @pytest.fixture(scope="module")
 def simulator():
     return side(1000, J.SPOTS)
+
+
+@pytest.fixture(scope="module")
+def luck():
+    dice = np.random.default_rng(6)
+    return [J.judge(*map(list, dice.normal(size=(2, 10, 10, len(J.CLUES)))), flips=39) for _ in range(60)]
 
 
 def judged(real, sim):
@@ -85,11 +92,15 @@ def test_a_mark_only_one_recording_has_does_not_help():
     assert np.mean(scores) < 0.55
 
 
-def test_luck_rarely_fools_it_and_the_range_is_wide_enough():
-    dice = np.random.default_rng(6)
-    found = [J.judge(*map(list, dice.normal(size=(2, 10, 10, len(J.CLUES)))), flips=39) for _ in range(60)]
-    assert sum(f["verdict"] == J.CAN_TELL for f in found) <= 8
-    assert sum(f["range"][0] <= 0.5 <= f["range"][1] for f in found) >= 52
+def test_luck_rarely_fools_it_and_the_range_is_wide_enough(luck):
+    assert sum(f["verdict"] == J.CAN_TELL for f in luck) <= 8
+    assert sum(f["range"][0] <= 0.5 <= f["range"][1] for f in luck) >= 52
+
+
+def test_it_says_cant_tell_only_when_the_top_of_the_range_is_60_or_lower(luck):
+    tops = {verdict: [f["range"][1] for f in luck if f["verdict"] == verdict] for verdict in (J.CANT_TELL, J.NOT_ENOUGH)}
+    assert max(tops[J.CANT_TELL]) <= 0.60 < min(tops[J.NOT_ENOUGH])
+    assert max(tops[J.CANT_TELL]) > 0.58 and min(tops[J.NOT_ENOUGH]) < 0.62
 
 
 def test_too_few_recordings_is_not_enough_data(simulator):
@@ -103,6 +114,35 @@ def test_pretend_files_are_called_practice(simulator, tmp_path, capsys):
     J.main([str(tmp_path / "pretend_*.jsonl")])
     said = capsys.readouterr().out
     assert "PRACTICE" in said and "10 recordings, 100 clips" in said and "50% means it can't tell" in said
+
+
+@pytest.mark.parametrize("kinds", [("real", "pretend"), ("pretend", "real"), ("real", "real")])
+def test_one_pretend_file_is_enough_to_call_it_practice(simulator, tmp_path, capsys, kinds):
+    for k, kind in enumerate(kinds):
+        notes, lines = simulator[k]
+        record_nose.save(tmp_path / f"{k}.jsonl", {**notes, "kind": kind}, lines)
+    J.main([str(tmp_path / "*.jsonl")])
+    assert ("PRACTICE" in capsys.readouterr().out) == ("pretend" in kinds)
+
+
+def test_the_simulator_copies_have_the_same_wall_and_box(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(J, "pretend", functools.partial(J.pretend, beam_deg=27.0))
+    for k, (notes, lines) in enumerate(side(2000, J.SPOTS)):
+        record_nose.save(tmp_path / f"pretend_{k}.jsonl", notes, lines)
+    J.main([str(tmp_path / "pretend_*.jsonl")])
+    said = capsys.readouterr().out
+    assert "10 recordings, 100 clips" in said and "Gave it away" not in said
+
+
+@pytest.mark.parametrize("odd", ["null", "[]", "{}", "hello", '{"forward_mm":812,"tof_ok":null}', '{"forward_mm":null,"tof_ok":[1,0]}'])
+def test_an_odd_answer_counts_as_a_lost_one(simulator, odd):
+    strange, lost = (edited(simulator[0], lambda k, line, change=change: change if k % 10 == 0 else {}) for change in ({"body": odd}, {"status_code": 0, "body": ""}))
+    np.testing.assert_array_equal(J.clues(*strange), J.clues(*lost))
+
+
+def test_no_recordings_yet_is_said_in_plain_words(tmp_path):
+    with pytest.raises(SystemExit, match="no recordings"):
+        J.main([str(tmp_path / "real_*.jsonl")])
 
 
 def test_a_recording_too_short_for_one_clip_is_refused(simulator, tmp_path):
