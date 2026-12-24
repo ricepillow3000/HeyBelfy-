@@ -89,7 +89,7 @@ With 5 questions, about 1 time in 8 one of them looks good by luck. So a yes als
 
 ## Part 4's answer
 
-**Half done.** The middle body is still flying. The drawn bodies are the ones that decide, and they're done.
+**Partly done.** The drawn bodies decide the race, and they're done. I stopped the middle body at 03:07 because the PC was too busy. The script only saves at the end, so there are no middle body rows at all. The second command under "Fly it again" does the whole run.
 
 **On drawn bodies the new wall pilot beat always forward by the rule, but only over a whole battery.**
 
@@ -153,7 +153,7 @@ The ± is the 95% range.
 
 Rooms through openings over 1.2 m aren't in these numbers. In site210 they add 0.60 for new wall and 0.58 for always forward. In site85 they add 0.22 and 0.24.
 
-**What it doesn't show.** Nothing here has flown on the real Belfy. The simulator is flat, the air is still, and her body's numbers are guesses. It counts her 70 cm balloon, but another helper worked out that she's 90 to 96 cm wide while she flaps, and every practice door is 90 cm. 2 apartments say nothing about homes in general. No other helper has flown this race again yet.
+**What it doesn't show.** Nothing here has flown on the real Belfy. The simulator is flat, the air is still, and her body's numbers are guesses. It counts her 70 cm balloon, but another helper worked out that she's 90 to 96 cm wide while she flaps, and every practice door is 90 cm. 2 apartments say nothing about homes in general. Another helper is flying the race again on their own homes, and that answer isn't in yet.
 
 **Fly it again**, from the top of the repo:
 
