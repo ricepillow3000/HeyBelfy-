@@ -3,20 +3,27 @@
     python film_day.py plan DAY.json                         prints the shots, the words and the --frames for sim/blender/film.py
     python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words, the bottom line, the end card and her own chirp on the pictures, and writes FILM.mp4.proof.txt
 
-FRAMES_FOLDER comes from sim/blender/draw_film.py. Its pictures have no words, so new words never need new pictures. Its who.json says which day they show, if git held that day, and where everyone is in each picture, so the words go where nobody is.
-When all_20_days.txt lies next to the day, the end card says the day was picked, and how well she read faces on all of the days.
+FRAMES_FOLDER comes from sim/blender/draw_film.py. Its pictures have no words, so new words never need new pictures. Its who.json says if git held the day, and where everyone is in each picture, so the words go where nobody is.
+all_20_days.txt lies next to the day, so the end card can say the day was picked, and how well she read faces on all of the days.
+
+make never writes over a file. It stops when home_day.py finds a lie in the day, when git doesn't hold the day, its table and what she saw just as they are here, or when recipe.json and drawn.txt don't say these are the pictures drawn from this day, with these shots, by drawing code git knows.
+It can't catch someone who draws a false picture and writes it into drawn.txt too, or saves a false picture of what she saw in git.
 """
 import hashlib
+import io
 import itertools
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 import textwrap
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "runs" / "real_body"))
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "blender"))
+DRAWING = pathlib.Path(__file__).resolve().parents[1] / "blender"
+sys.path.insert(0, str(DRAWING))
 import film_words
 from belfy_env import GENTLE_SPEED
 from plan_house import floor_plan_credit
@@ -36,6 +43,7 @@ SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62
 TOPS = tuple(("high", across, 30) for across in (0.5, 0.4, 0.6, 0.3, 0.7, 0.24, 0.76))
 LETTER, LINE, STAY_PUT, BIG, FOOTER = 1 / 27, 1.5, 0.05, 2.25, 0.9
 TABLE = "all_20_days.txt"
+FLAT, LIST = 40, "drawn.txt"
 
 
 def tell(e):
@@ -95,11 +103,12 @@ def card(day, table):
         if not (row and whole) or [int(n) for n in row.groups()] != [sum(right), len(right)] or f"The rule picked day {day['seed']}." not in table:
             raise SystemExit(f"the table of all days doesn't match day {day['seed']}")
         days, good, looks = whole.groups()
+        rows = re.findall(r"^\d+ +(\d+) of (\d+) ", table, re.MULTILINE)
+        if [len(rows), *(sum(map(int, counts)) for counts in zip(*rows))] != [int(days), int(good), int(looks)]:
+            raise SystemExit("the days in the table don't add up to its total")
         lines = [f"This is one saved simulator day, picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days."]
-    if "bumps" in day:
-        times, fast = day["bumps"], f", at up to {100 * day['bump_top_speed']:.0f} cm a second"
-        lines.append(f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.")
-    return [*lines, "Her simulator senses and speed are better than the real Belfy's today.", "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
+    times, fast = day["bumps"], f", at up to {100 * day['bump_top_speed']:.0f} cm a second"
+    return [*lines, f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.", "Her simulator senses and speed are better than the real Belfy's today.", "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
 
 
 def arrival(day, decide):
@@ -183,6 +192,11 @@ def when(film, step, dt):
 def frames(film, dt):
     each = round(FPS * dt)
     return ",".join(f"{a * each}-{b * each - 1}" for a, b in film["shots"])
+
+
+def numbers(film):
+    each = round(FPS * film["dt"])
+    return [frame for a, b in film["shots"] for frame in range(a * each, b * each)]
 
 
 def sound(day, film, out):
@@ -288,6 +302,8 @@ def pictures(day, film, folder, seen):
     for a, b in film["shots"]:
         for frame in range(a * each, b * each):
             bare = Image.open(folder / f"{frame:04d}.png").convert("RGB")
+            if max(high - low for low, high in bare.getextrema()) < FLAT:
+                raise SystemExit(f"picture {frame} in {folder} is one flat color")
             picture = bare.copy()
             bottom_line(picture, left, film_words.told(day, frame / FPS))
             for w in (*film["later"], *film["words"]):
@@ -314,38 +330,86 @@ def note(day, film, folder, file, out):
     return f"made by: python {pathlib.Path(__file__).resolve().as_posix()} make {file} {folder} {out}\nfrom: {file}\nshows: {' '.join(said)}\n"
 
 
-def make(day, film, folder, file, out):
-    out, file = pathlib.Path(out), pathlib.Path(file)
-    if json.loads(pathlib.Path(folder, "who.json").read_text(encoding="utf-8")).get("day") != hashlib.sha256(file.read_bytes()).hexdigest():
-        raise SystemExit(f"the pictures in {folder} show a different day than {file}")
-    sound(day, film, out.with_suffix(".wav"))
-    shown = pictures(day, film, folder, file.parent)
-    first = next(shown)
-    ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{first.width}x{first.height}", "-r", str(FPS), "-i", "-",
-                               "-i", str(out.with_suffix(".wav")), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
-    for picture in itertools.chain([first], shown):
-        ffmpeg.stdin.write(picture.tobytes())
-    ffmpeg.stdin.close()
-    if ffmpeg.wait():
-        raise SystemExit("ffmpeg could not make the film")
-    out.with_suffix(".wav").unlink()
-    pathlib.Path(f"{out}.proof.txt").write_text(note(day, film, folder, file, out), encoding="utf-8")
+def stamp(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest() if file.exists() else None
+
+
+def listed(folder):
+    return {line[1]: line[0] for line in map(str.split, (folder / LIST).read_text(encoding="utf-8").splitlines()) if len(line) == 2}
+
+
+def code_in_git(commit):
+    done = subprocess.run(["git", "-C", str(DRAWING), "archive", commit, "."], check=False, capture_output=True)
+    if done.returncode:
+        return []
+    with tarfile.open(fileobj=io.BytesIO(done.stdout)) as saved:
+        return [saved.extractfile(name).read() for name in sorted(saved.getnames()) if re.fullmatch(r"(?!draw_film\.)\w+\.py", name)]
+
+
+def made_from(file, code):
+    """One number for the day and the code that draws it, the same on every computer."""
+    return hashlib.sha256(b"".join(text.replace(b"\r\n", b"\n") for text in (file.read_bytes(), *code))).hexdigest()
+
+
+def check_pictures(file, film, folder):
+    try:
+        recipe, drawn = json.loads((folder / "recipe.json").read_text(encoding="utf-8")), listed(folder)
+    except OSError as e:
+        raise SystemExit(f"{folder} has no list of the pictures draw_film.py drew. For an older folder, run draw_film.py with --prove") from e
+    if recipe["frames"] != frames(film, film["dt"]) or recipe["made_from"] != made_from(file, code_in_git(recipe["commit"])):
+        raise SystemExit(f"the pictures in {folder} show a different day or other shots than {file}, or the code that drew them isn't in git")
+    wanted = ["who.json", "film.proof.txt", *(f"{frame:04d}.png" for frame in numbers(film))]
+    if wrong := [name for name in wanted if name not in drawn or stamp(folder / name) != drawn[name]]:
+        raise SystemExit(f"{len(wrong)} files in {folder} are missing or aren't the ones that were drawn: {', '.join(wrong[:9])}")
+
+
+def make(file, folder, out):
+    import home_day
+
+    file, folder, out = (pathlib.Path(p).resolve() for p in (file, folder, out))
+    proof = pathlib.Path(f"{out}.proof.txt")
+    if out.exists() or proof.exists():
+        raise SystemExit(f"{out} or its proof note is already there. Pick a new name")
+    day, film = load(file)
+    if lies := home_day.lies(day):
+        raise SystemExit("\n".join([f"{file} says things that can't be true:", *lies]))
+    if loose := [f.name for f in (file, file.with_name(TABLE), *(file.with_name(w["sees"]) for w in film["words"] if "sees" in w)) if not film_words.in_git(f)]:
+        raise SystemExit(f"git doesn't hold {', '.join(loose)} just as it is here")
+    check_pictures(file, film, folder)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix="unfinished_", ignore_cleanup_errors=True) as unfinished:
+        new, tune, said = (pathlib.Path(unfinished, name) for name in ("film", "tune", "note"))
+        sound(day, film, tune)
+        shown = pictures(day, film, folder, file.parent)
+        first = next(shown)
+        with subprocess.Popen(["ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{first.width}x{first.height}", "-r", str(FPS), "-i", "-",
+                               "-i", str(tune), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", str(new)], stdin=subprocess.PIPE) as ffmpeg:
+            for picture in itertools.chain([first], shown):
+                ffmpeg.stdin.write(picture.tobytes())
+        if ffmpeg.returncode:
+            raise SystemExit("ffmpeg could not make the film")
+        said.write_text(f"{note(day, film, folder, file, out)}sha256: {stamp(new)}\n", encoding="utf-8")
+        said.rename(proof)
+        new.rename(out)
+
+
+def load(file):
+    file = pathlib.Path(file)
+    try:
+        day = json.loads(file.read_text(encoding="utf-8"))
+        return day, plan(day, file.with_name(TABLE).read_text(encoding="utf-8"))
+    except OSError as e:
+        raise SystemExit(f"can't open the day or its table: {e}") from e
+    except KeyError as e:
+        raise SystemExit(f"can't use {file}, it has no {e}. Is it a day from home_day.py?") from e
 
 
 def main():
     job, file = sys.argv[1:3]
-    try:
-        day = json.loads(pathlib.Path(file).read_text(encoding="utf-8"))
-        table = pathlib.Path(file).with_name(TABLE)
-        film = plan(day, table.read_text(encoding="utf-8") if table.exists() else "")
-    except OSError as e:
-        raise SystemExit(f"can't open the day: {e}") from e
-    except KeyError as e:
-        raise SystemExit(f"can't use {file}, it has no {e}. Is it a day from home_day.py?") from e
     if job == "plan":
+        film = load(file)[1]
         print(json.dumps({**film, "seconds": round(seconds(film), 1), "frames": frames(film, film["dt"])}, indent=1))
     else:
-        make(day, film, sys.argv[3], file, sys.argv[4])
+        make(file, *sys.argv[3:5])
 
 
 if __name__ == "__main__":

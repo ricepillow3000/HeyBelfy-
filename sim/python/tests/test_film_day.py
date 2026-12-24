@@ -1,8 +1,8 @@
-import hashlib
 import json
 import pathlib
 import subprocess
 import sys
+import types
 import wave
 from itertools import pairwise
 
@@ -23,6 +23,13 @@ def visit(step, who=0, read="sad", mood="sad", choice="come_over"):
             event(step, "decide", person=who, choice=choice)]
 
 
+def wall(size):
+    """An empty green wall with one dark dot, because a picture of one flat color is refused."""
+    picture = pytest.importorskip("PIL.Image").new("RGB", size, (90, 120, 90))
+    picture.putpixel((0, 0), (0, 0, 0))
+    return picture
+
+
 def make_day(seed):
     rng = np.random.default_rng(seed)
     gap = lambda: int(rng.integers(30, 900))
@@ -40,7 +47,7 @@ def make_day(seed):
     touches = [{"step": nudge, "person": 0, "speed": 0.08, "hard": False}, {"step": hard, "person": 1, "speed": 0.4, "hard": True}]
     near = int(rng.choice([room, look, nudge, fish, dock]))
     touches += [{"step": min(steps - 15, max(0, near + int(k))), "person": 1, "speed": 0.25, "hard": False} for k in rng.integers(-70, 90, 4)]
-    return {"seed": seed, "dt": 0.1, "path": [[0, 0, 0, 0]] * (steps + 1), "events": events, "touches": touches, "people": [{"mood": "sad"}, {"mood": "happy"}]}
+    return {"seed": seed, "dt": 0.1, "path": [[0, 0, 0, 0]] * (steps + 1), "events": events, "touches": touches, "people": [{"mood": "sad"}, {"mood": "happy"}], "bumps": 0, "bump_top_speed": 0.0}
 
 
 DAYS = [make_day(seed) for seed in range(10000, 10200)]
@@ -105,7 +112,7 @@ def test_a_day_nobody_picked_does_not_say_it_was_picked():
     assert "picked" not in said and "over all" not in said and "has not flown yet" in said
 
 
-@pytest.mark.parametrize(("old", "new"), [("10018   4 of 4", "10018   3 of 4"), ("The rule picked day 10018", "The rule picked day 10011")])
+@pytest.mark.parametrize(("old", "new"), [("10018   4 of 4", "10018   3 of 4"), ("The rule picked day 10018", "The rule picked day 10011"), ("39 faces read right, 28", "59 faces read right, 8"), ("10000   2 of 4", "10000   4 of 4"), ("All 20 days", "All 90 days")])
 def test_a_table_that_disagrees_with_the_day_stops_the_film(old, new):
     assert old in TABLE
     with pytest.raises(SystemExit, match="table"):
@@ -115,6 +122,13 @@ def test_a_table_that_disagrees_with_the_day_stops_the_film(old, new):
 @pytest.mark.parametrize(("bumps", "top", "words"), [(0, 0.0, "bumped into people 0 times."), (1, 0.12, "bumped into people 1 time, at up to 12 cm a second."), (3, 0.258, "bumped into people 3 times, at up to 26 cm a second.")])
 def test_the_end_card_counts_her_bumps(bumps, top, words):
     assert any(line.endswith(words) for line in film_day.plan({**the_day(), "bumps": bumps, "bump_top_speed": top}, TABLE)["card"])
+
+
+def test_the_end_card_counts_a_face_she_read_wrong():
+    day = the_day()
+    day["events"][0]["data"]["right"] = False
+    table = TABLE.replace("10018   4 of 4", "10018   3 of 4").replace("39 faces read right, 28", "38 faces read right, 29")
+    assert "She read 3 of 4 faces right that day, and 38 of 67 over all 20 days." in film_day.card(day, table)
 
 
 def test_the_end_card_says_the_simulator_flatters_her_and_that_is_still_true():
@@ -278,7 +292,7 @@ def test_how_much_later_is_said_in_plain_words(gap, words):
 
 
 def test_the_real_day_says_three_minutes_later_big_and_away_from_her(tmp_path):
-    Image = pytest.importorskip("PIL.Image")
+    pytest.importorskip("PIL.Image")
     film = film_day.plan(the_day(), TABLE)
     (_, _), (start, _) = film["shots"]
     assert film["later"] == [{"from": start, "until": start + 15, "text": "3 minutes later", "big": True}]
@@ -286,7 +300,7 @@ def test_the_real_day_says_three_minutes_later_big_and_away_from_her(tmp_path):
     here = {str(f): {"her": [0.22 + k / 600, 0.08, 0.36 + k / 600, 0.28], "faces": [], "bodies": [], "keep": [dock, lamp]} for k, f in enumerate(range(start * 3, start * 3 + 60))}
     (tmp_path / "who.json").write_text(json.dumps({"kept": True, **here}))
     for frame in range(start * 3, start * 3 + 60):
-        Image.new("RGB", (960, 540), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
+        wall((960, 540)).save(tmp_path / f"{frame:04d}.png")
     white = [np.asarray(p)[:480].min(axis=2) > 200 for p in film_day.pictures(the_day(), film, tmp_path, tmp_path)][:60]
     assert [bool(w.any()) for w in white] == [True] * 45 + [False] * 15
     rows = np.flatnonzero(white[0].any(axis=1))
@@ -360,10 +374,10 @@ def test_every_choice_her_brain_can_make_has_words():
 
 
 def bare(folder, frames, size, kept=True):
-    Image = pytest.importorskip("PIL.Image")
+    pytest.importorskip("PIL.Image")
     (folder / "who.json").write_text(json.dumps({"kept": kept}))
     for frame in frames:
-        Image.new("RGB", size, (90, 120, 90)).save(folder / f"{frame:04d}.png")
+        wall(size).save(folder / f"{frame:04d}.png")
 
 
 @pytest.mark.parametrize("size", [(960, 540), (1920, 1080)])
@@ -418,7 +432,7 @@ def test_what_she_saw_is_in_the_corner_only_while_the_film_tells_about_it(tmp_pa
     film["shots"] = [[a, b]]
     (tmp_path / "who.json").write_text('{"kept": true}')
     for frame in range(a * 3, b * 3):
-        Image.new("RGB", (320, 180), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
+        wall((320, 180)).save(tmp_path / f"{frame:04d}.png")
     red = [(np.asarray(p)[..., 0].astype(int) - np.asarray(p)[..., 1] > 150).sum() for p in film_day.pictures(day, film, tmp_path, tmp_path)][: (b - a) * 3]
     told = [any(film_day.tell(look) in w["text"] and w["from"] * 3 <= f < w["until"] * 3 for w in film["words"]) for f in range(a * 3, b * 3)]
     assert any(told) and [n > 500 for n in red] == told
@@ -470,27 +484,26 @@ def test_pretend_eyes_never_show_a_picture():
     assert all("sees" not in w for w in film_day.plan(make_day(10000))["words"])
 
 
-def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path):
-    Image = pytest.importorskip("PIL.Image")
+def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path, monkeypatch):
+    pytest.importorskip("PIL.Image")
     day = make_day(10000)
     film = film_day.plan(day)
     a, _ = film["shots"][0]
     film["shots"] = [[a, a + 60]]
     film["words"] = [w for w in film["words"] if w["from"] < a + 60][:1]
-    (tmp_path / "day.json").write_text(json.dumps(day))
-    (tmp_path / "who.json").write_text(json.dumps({"kept": True, "day": hashlib.sha256((tmp_path / "day.json").read_bytes()).hexdigest()}))
+    (tmp_path / "who.json").write_text(json.dumps({"kept": True}))
     (tmp_path / "film.proof.txt").write_text("shows: Simulator.")
     for frame in range(a * 3, (a + 60) * 3):
-        Image.new("RGB", (640, 360), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
+        wall((640, 360)).save(tmp_path / f"{frame:04d}.png")
     shown = [np.asarray(p)[:320].max() > 200 for p in film_day.pictures(day, film, tmp_path, tmp_path)]
     word = film["words"][0]
     assert shown[:180] == [word["from"] * 3 <= f < min(word["until"], a + 60) * 3 for f in range(a * 3, (a + 60) * 3)]
     assert len(shown) == 180 + film_day.CARD * film_day.FPS and all(shown[180:])
-    film_day.make(day, film, tmp_path, tmp_path / "day.json", tmp_path / "film.mp4")
+    for thing, name, stand_in in ((film_day, "load", (day, film)), (film_day, "check_pictures", None), (film_day.film_words, "in_git", True)):
+        monkeypatch.setattr(thing, name, lambda *_, said=stand_in: said)
+    monkeypatch.setitem(sys.modules, "home_day", types.SimpleNamespace(lies=lambda _: []))
+    film_day.make(tmp_path / "day.json", tmp_path, tmp_path / "film.mp4")
     assert (tmp_path / "film.mp4.proof.txt").read_text(encoding="utf-8").startswith("made by: ")
     asked = ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,nb_frames", "-of", "json", str(tmp_path / "film.mp4")]
     streams = {s["codec_type"]: s for s in json.loads(subprocess.run(asked, check=True, capture_output=True, text=True).stdout)["streams"]}
     assert int(streams["video"]["nb_frames"]) == len(shown) and "audio" in streams
-    (tmp_path / "day.json").write_text(json.dumps({**day, "seed": 1}))
-    with pytest.raises(SystemExit, match="different day"):
-        film_day.make(day, film, tmp_path, tmp_path / "day.json", tmp_path / "film.mp4")

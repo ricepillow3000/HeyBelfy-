@@ -18,7 +18,6 @@ import json
 import math
 import pathlib
 import re
-import subprocess
 import sys
 
 import bpy
@@ -96,12 +95,6 @@ def check_body(trip, body):
         raise SystemExit(f"--body {body} is {200 * RADII[body]:.1f} cm across, but this trip flew a body {200 * flew:.1f} cm across")
     if body == "parts" and len(trip.get("power", [])) != len(trip["path"]):
         raise SystemExit("this trip has no saved flap power for every step, so I can't show the real parts flapping")
-
-
-def in_git(file):
-    file = pathlib.Path(file).resolve()
-    kept, now = (subprocess.run(["git", "-C", str(file.parent), *ask], check=False, capture_output=True, text=True).stdout for ask in (("rev-parse", f"HEAD:./{file.name}"), ("hash-object", file.name)))
-    return kept == now != ""
 
 
 def flown_by(trip, results):
@@ -728,7 +721,7 @@ def main():
     a = args()
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
-    kept = all(in_git(file) for file in (a.trip, a.results) if file)
+    kept = all(film_words.in_git(file) for file in (a.trip, a.results) if file)
     who = film_words.title(trip, kept), *flown_by(trip, a.results)
     trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")

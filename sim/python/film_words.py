@@ -2,7 +2,16 @@
 
 sim/blender/film.py draws it into a single picture. film_day.py puts it on a whole film afterwards, so new words never need new pictures.
 """
+import pathlib
+import subprocess
+
 STEP = 0.1
+
+
+def in_git(file):
+    file = pathlib.Path(file).resolve()
+    kept, now = (subprocess.run(["git", "-C", str(file.parent), *ask], check=False, capture_output=True, text=True).stdout for ask in (("rev-parse", f"HEAD:./{file.name}"), ("hash-object", file.name)))
+    return kept == now != ""
 
 
 def title(trip, kept):
