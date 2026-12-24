@@ -1,4 +1,3 @@
-
 import numpy as np
 import pytest
 
@@ -85,7 +84,7 @@ def make_london(root):
     return photos
 
 
-def test_main_prints_medians_scale_and_both_rows(tmp_path, capsys):
+def test_main_prints_medians_scale_and_both_rows_for_the_held_out_people_only(tmp_path, capsys):
     cmu_root = make_cmu(tmp_path / "faces")
     london = make_london(tmp_path / "london")
     fake = FakeEyes()
@@ -97,17 +96,8 @@ def test_main_prints_medians_scale_and_both_rows(tmp_path, capsys):
     assert "| photos | happy read as happy | neutral read as neutral | face found |" in out
     assert "| full-size | 2/2 (100.0%) | 0/2 (0.0%) | 4/4 (100.0%) |" in out
     assert "| CMU-like | 2/2 (100.0%) | 0/2 (0.0%) | 4/4 (100.0%) |" in out
-    small = [image for image in fake.seen if image.shape == (40, 32, 3)]
-    assert len(small) == 4
+    assert [image.shape for image in fake.seen] == [(100, 80, 3)] * 4 + [(40, 32, 3)] * 4
 
-
-def test_main_uses_only_the_held_out_upper_half_of_people(tmp_path, capsys):
-    cmu_root = make_cmu(tmp_path / "faces")
-    london = make_london(tmp_path / "london")
-    fake = FakeEyes()
-    control.main([str(cmu_root)], fake, london)
-    assert len(fake.seen) == 8
-    assert all(image.shape in ((100, 80, 3), (40, 32, 3)) for image in fake.seen)
 
 
 def test_main_saves_nothing_and_never_touches_the_network(tmp_path, capsys, leaves_no_trace):

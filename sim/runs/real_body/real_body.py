@@ -36,13 +36,18 @@ asked for, so every saved flight still flies the same.
   A move lands 22 ms plus wifi_delay_ms late, a GUESS drawn from 0 to twice that whenever her body is. The laptop asks twice, so a move is
   only missed when wifi_loss_rate strikes twice, in her answer or in the move. A second try landing 0.15 s later isn't in here.
   Backing off counts whole steps: 12, not 13.
+Two bugs are only fixed like the chip too, because the fixes change old flights:
+  A wall made of two pieces flies like one wall. Without like_chip she can stop dead at the seam.
+  Her trip rolls its own dice. Without like_chip a home's seed rolls the same numbers for the house and for the trip in it.
 
 Her job: float for TRIP_S seconds, see as much new floor as she can (within SEE_M, not behind a box), never hit hard
 (faster than GENTLE m/s into a wall or box). Reward: new floor m2, minus HIT_COST a hard hit, minus FLAP_COST a flapping tick,
 minus SPEED_COST for each m/s she flies over GENTLE, every tick, so she learns to keep slow enough that any bump is soft.
 """
 import json
+import math
 import pathlib
+import zlib
 from typing import NamedTuple
 
 import belfy_env as E
@@ -129,7 +134,7 @@ class Firmware:
         b, close = self.body, (front, left) if close is None else close
         flown = [(go, seconds) for go, seconds in ((was, wait), (move, DT - wait)) if seconds and DIRECTIONS[go] is not None]
         if flown and min(close) < b["stop_mm"] / 1000 and self.escape <= 0:
-            self.escape = round(b["escape_ms"] / 1000 / DT) if self.like_chip else b["escape_ms"] / 1000
+            self.escape = math.ceil(b["escape_ms"] / 1000 / DT - 1e-9) if self.like_chip else b["escape_ms"] / 1000
             self.escape_turn = 1.0 if close[1] < close[0] else float(rng.choice((-1.0, 1.0)))
         for go, seconds in ((was, wait), (move, DT - wait)):
             want = np.zeros(2)
@@ -164,6 +169,9 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
+        if self.like_chip and seed is not None:
+            self._refuse_held_out(seed)
+            seed = zlib.crc32(b"trip %d" % seed)
         super().reset(seed=seed, options=options)
         rng = self.np_random
         spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
@@ -227,7 +235,7 @@ class RealBodyEnv(E.BlankRoomEnv):
                 spots = np.vstack([walls, np.clip(eye, self.boxes[:, :2], self.boxes[:, 2:])]) - eye
                 far = np.hypot(*spots.T)
                 inside = far[spots @ [np.cos(way), np.sin(way)] > far * np.cos(half)]
-                seen.append(min(MAX_M, *inside, *(lidar(eye, edge, self.room, self.boxes, 1, MAX_M)[0] * MAX_M for edge in (way - half, way + half))) - 0.001)
+                seen.append(min(MAX_M, min(*inside, *(lidar(eye, edge, self.room, self.boxes, 1, reach)[0] * reach for edge in (way - half, way + half))) - 0.001))
             return np.array(seen)
         return np.array([lidar(nose, self.heading + wobble + aim, self.room, self.boxes, 1, reach)[0] for aim in self.aims]) * reach - self.radius
 
@@ -238,8 +246,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         return looks[-1]
 
     def _look(self):
-        rng = self.np_random
-        seen = np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        rng, true = self.np_random, self.gaps()
+        seen = np.where((rng.random(2) < self.body["sensor_dropout"]) | (true > MAX_M - 1e-9), MAX_M, true + rng.normal(0.0, self.body["sensor_noise_m"], 2))
         return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
 
     def _remember(self, move, before):
@@ -283,11 +291,13 @@ class RealBodyEnv(E.BlankRoomEnv):
                             self.spin = 0.0
             if len(self.boxes):
                 middle = self.pos + d * ahead
-                for k in np.flatnonzero(E._gaps(self.boxes, middle) < r):
+                gaps = E._gaps(self.boxes, middle)
+                near = np.flatnonzero(gaps < r)
+                for k in sorted(near, key=gaps.item) if self.like_chip else near:
                     lo, hi = self.boxes[k, :2], self.boxes[k, 2:]
                     away = middle - np.clip(middle, lo, hi)
                     gap = np.linalg.norm(away)
-                    if gap == 0:
+                    if gap == 0 or self.like_chip and gap >= r:
                         continue
                     normal = away / gap
                     self.pos, middle = self.pos + normal * (r - gap), middle + normal * (r - gap)
