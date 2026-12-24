@@ -11,6 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import flock as F
 from lidar import lidar
+from numba import njit
 
 R, KNOB, EYE, AWAY = F.BODY_R, {name: k for k, name in enumerate(F.fast.KNOBS)}, F.BODY_R - 0.001, F.MAX_M
 BODY = F.body.load()
@@ -56,14 +57,19 @@ def a_start(rng):
                 return size, boxes, now
 
 
+@njit
+def look_by_look(rng, moves, now, size, boxes, drawn, knobs, path):
+    none, nobody, still, looks, weak = np.zeros((0, 2)), np.zeros(0, np.bool_), np.array([0, 0, 60, 60, 0, 0.0]), np.zeros(40, np.float32), np.zeros(4 + len(boxes), np.bool_)
+    for k in range(len(moves)):
+        _, path[k, 18], _, path[k, 19] = F.fast.step(rng, moves[k], now, size, boxes, none, nobody, drawn, still, looks, knobs, weak, True)
+        path[k, :18] = now
+
+
 def fly(size, boxes, now, moves, drawn, seed=0, **knobs):
     """Flies a copy of her with fast.py's own step, and gives her state after every look, her hard hits and her touches."""
-    now, rng, looks, set_to = now.copy(), np.random.default_rng(seed), np.zeros(40, np.float32), np.array([{**BODY, **knobs}[k] for k in F.fast.KNOBS], float)
-    none, path = (np.zeros((0, 2)), np.zeros(0, bool)), []
-    for move in moves:
-        _, hard, _, touches = F.fast.step(rng, int(move), now, size, boxes, *none, drawn, np.array([0, 0, 60, 60, 0, 0.0]), looks, set_to, np.zeros(4 + len(boxes), bool), True)
-        path.append([*now, hard, touches])
-    return np.array(path)
+    path, set_to = np.zeros((len(moves), 20)), np.array([{**BODY, **knobs}[k] for k in F.fast.KNOBS], float)
+    look_by_look(np.random.default_rng(seed), np.array(moves, np.int64), now.copy(), size, boxes, drawn, set_to, path)
+    return path
 
 
 def cases(seed):
@@ -105,6 +111,24 @@ def test_with_no_push_she_never_speeds_up_and_a_touch_never_adds_speed():
         assert (np.diff(speed) <= 1e-12).all() and not path[:, 5].any(), (k, speed)
         touches += path[:, 19].sum()
     assert touches > CASES / 4
+
+
+def test_a_touch_only_takes_the_speed_that_goes_into_the_thing():
+    slid = 0
+    for k, rng, size, boxes, now, drawn in cases(5):
+        if not len(boxes):
+            continue
+        box, side = boxes[rng.integers(len(boxes))], rng.integers(2)
+        along, across = np.eye(2)[side], np.eye(2)[1 - side] * rng.choice((-1, 1))
+        spot = (box[:2] + box[2:] + across * (box[2:] - box[:2])) / 2 + across * R
+        spot[side] = rng.uniform(box[side], box[side + 2])
+        start = spot + across * 0.001
+        if spot[side] + 0.03 > box[side + 2] or not all(F.fast.fits(*(start + s * along), size, boxes, R) for s in (0, 0.03)):
+            continue
+        now[:6], slid = [*start, *(0.08 * along - 0.02 * across), 0, 0], slid + 1
+        end = fly(size, boxes, now, [0], drawn)[-1]
+        assert end[2:4] @ along > 0.07 and abs(end[2:4] @ across) < 1e-9 and abs((end[:2] - spot) @ across) < 1e-9, (k, end[:4])
+    assert slid > CASES / 10
 
 
 def test_a_turned_or_mirrored_home_gives_the_turned_or_mirrored_trip():
@@ -172,16 +196,19 @@ def test_a_room_counts_once_when_all_of_her_is_in_and_circles_never_earn(village
 
 
 def test_her_trip_never_depends_on_who_flies_beside_her(village):
-    one, two, rng = crowd(village, 300, **NO_DICE), crowd(village, 300, **NO_DICE), np.random.default_rng(8)
-    others = np.arange(300) % 2 == 1
-    two.drawn[others], two.home[others], two.been[others] = two.drawn[0], two.home[0], two.been[0]
-    two.now[others] = two.now[0]
+    """The same Belfys sit in turned around seats, and every second one becomes a stranger with another body and other moves."""
+    one, two, rng, seat = crowd(village, 300, **NO_DICE), crowd(village, 300, **NO_DICE), np.random.default_rng(8), np.arange(300)[::-1]
+    others, stranger = seat % 2 == 1, (one.drawn != one.drawn[0]).any(1).argmax()
+    for name in ("home", "been", "now", "drawn", "draft", "looks", "knobs"):
+        mine = getattr(one, name)[seat]
+        mine[others] = getattr(one, name)[stranger]
+        getattr(two, name)[:] = mine
     for _ in range(40):
         moves = rng.integers(0, 5, 300)
         one.step(moves)
-        two.step(np.where(others, rng.integers(0, 5, 300), moves))
-        for mine, theirs in ((one.now, two.now), (one.looks, two.looks), (one.pay, two.pay), (one.been, two.been)):
-            assert (mine[~others] == theirs[~others]).all()
+        two.step(np.where(others, rng.integers(0, 5, 300), moves[seat]))
+        for name in ("now", "looks", "pay", "been"):
+            assert (getattr(one, name)[seat][~others] == getattr(two, name)[~others]).all(), name
 
 
 def test_a_trip_cut_in_two_goes_on_like_one_trip(village):
@@ -197,3 +224,72 @@ def test_a_trip_cut_in_two_goes_on_like_one_trip(village):
         whole.step(turn)
         later.step(turn)
         assert (whole.now == later.now).all() and (whole.pay == later.pay).all() and (whole.looks == later.looks).all()
+
+
+def against_a_post(village, crew, rng):
+    """Pushes everybody against the corner of a door post, and gives a second spot up to 5 cm along that she can slide to."""
+    along = np.zeros((len(crew.home), 2))
+    for e, h in enumerate(crew.home):
+        doors, boxes = village.doors[h][village.doors[h][:, 2] > 0], village.boxes[h, :village.n_boxes[h]]
+        while not along[e].any():
+            (x0, y0, x1, y1), (i, j), turn = doors[rng.integers(len(doors))], rng.integers(0, 2, 2), rng.uniform(0, math.pi / 2)
+            out = np.array([(-1, 1)[i] * math.cos(turn), (1, -1)[j] * math.sin(turn)])
+            spot = np.array([(x0, x1)[i], (y0, y1)[j]]) + out * R * (1 + 1e-12)
+            slide = rng.uniform(-0.05, 0.05) * np.array([-out[1], out[0]])
+            if all(F.fast.fits(*(spot + slide * s), village.size[h], boxes, R) for s in np.linspace(0, 1, 9)):
+                crew.now[e, :2], along[e] = spot, slide
+    return along
+
+
+def test_a_hair_more_never_makes_a_giant_jump(village):
+    """Flies 300 Belfys from 17 spots a few mm apart, then halves the gap where the next 1.2 s differ the most until it's a hair."""
+    crew, rng, who = crowd(village, CASES, **NO_DICE), np.random.default_rng(10), np.arange(CASES)
+    moves, been, slide = rng.integers(0, 5, CASES), crew.been.copy(), against_a_post(village, crew, rng)
+    crew.now[:, 2:4], crew.now[:, 4] = rng.uniform(-0.03, 0.03, (CASES, 2)), rng.uniform(-4, 4, CASES)
+    one, two = crew.now.copy(), crew.now.copy()
+    two[:, :2] += slide
+
+    def after(now):
+        crew.now[:], crew.been[:] = now, been
+        crew.step(moves)
+        return np.column_stack([crew.now[:, [0, 1, 4]], crew.pay - crew.news + F.HIT * crew.hits])
+
+    spots = np.array([one + (two - one) * s for s in np.linspace(0, 1, 17)])
+    ends = np.array([after(now) for now in spots])
+    at = abs(np.diff(ends, axis=0)).sum(2).argmax(0)
+    one, two, a, b = spots[at, who], spots[at + 1, who], ends[at, who], ends[at + 1, who]
+    for _ in range(30):
+        half = (one + two) / 2
+        c = after(half)
+        first = abs(c - a).sum(1) > abs(b - c).sum(1)
+        two[first], b[first], one[~first], a[~first] = half[first], c[first], half[~first], c[~first]
+    assert abs(two - one).max() < 1e-10
+    assert (abs(b - a) < [0.04, 0.04, 0.1, 0.1]).all(), abs(b - a).max(0)
+
+
+def test_no_corner_of_a_room_or_a_door_holds_her_for_good(village):
+    """With stiff flaps, because when they fold about half way, "back" pushes her ahead and she can't leave a wall she's facing."""
+    crew, rng, still = crowd(village, CASES, default_power=1.0), np.random.default_rng(11), np.zeros(CASES, int)
+    crew.drawn[:, 15] = 1
+    against_a_post(village, crew, rng)
+    for e in range(0, CASES, 2):
+        x0, y0, x1, y1 = village.rects[crew.home[e], rng.integers(village.n_rooms[crew.home[e]])]
+        crew.now[e, :2] = rng.choice((x0 + R, x1 - R)), rng.choice((y0 + R, y1 - R))
+    crew.now[:, 4], start, far = rng.uniform(-4, 4, CASES), crew.now[:, :2].copy(), np.zeros(CASES)
+    for _ in range(100):
+        old = crew.now[:, [0, 1, 4]].copy()
+        crew.step(rng.integers(1, 5, CASES))
+        still = np.where((crew.now[:, [0, 1, 4]] == old).all(1), still + 1, 0)
+        far = np.maximum(far, np.hypot(*(crew.now[:, :2] - start).T))
+        assert still.max() < 25, crew.now[still.argmax(), [0, 1, 4]]
+    assert far.min() > 0.05
+
+
+def test_a_look_says_up_to_3_m_or_that_nothing_is_there():
+    """Her very first look isn't in here. The door school's own tests look after that one."""
+    hall = {"seed": 46_500, "level": 1, "size": [6.1, 3.0], "rooms": [[0, 0, 5, 3], [5.1, 0, 6.1, 3]], "doors": [[5, 1, 5.1, 1.9]], "walls": [[5, 0, 5.1, 1], [5, 1.9, 5.1, 3]], "furniture": [], "decor": []}
+    crew = crowd(F.pack([hall]), CASES, **NO_DICE)
+    crew.step(np.zeros(CASES, int))
+    says, true = crew.looks[:, 0::10] * AWAY, crew.now[:, 16:17]
+    assert says == pytest.approx(np.where(true > 3, AWAY, true).repeat(4, 1), abs=1e-6)
+    assert (true < 3).sum() > 20 and ((true > 3.1) & (true < 3.9)).sum() > 5
