@@ -23,6 +23,18 @@
 - **Almost never** means under 10% of at a door trips get through. **Mostly** means over 50%.
 - If it can't learn doors at any speed with 0.90 m doors, I stop.
 
+**Fly step 2 again** with the saved brains, from `sim/runs/door_school`. The numbers should come out exactly the same:
+
+    python school.py score mine.csv random "random held" still saved/told_0.json saved/told_1.json saved/told_2.json --speeds 0.035 0.06 0.08 0.14 --doors 0.9 0.8 0.71
+    python school.py table mine.csv
+
+The saved flights are in `scores/told.csv`. `scores/told_runs_0_1.csv` is the first look, before the 3rd run was done.
+
+**Speed against air**, for the flap design. No new practice, and no bar, it's only a map. Whole house trips with 0.90 m doors on homes 48000 to 48099: 300 trips for each run, speed and air. The brains practised with 0 to 5 cm/s of air and speeds of 3 cm/s and up, so 10 cm/s of air and 2 cm/s of speed are new to them.
+
+    python school.py score mine.csv saved/told_0.json saved/told_1.json saved/told_2.json --trips "whole house" --speeds 0.02 0.03 0.04 0.05 0.06 0.08 0.1 0.12 0.14 --air 0 0.025 0.05 0.1 --homes 48000-48099
+    python school.py half mine.csv
+
 ## Step 3: her real senses
 
 Rewritten after step 2's practice and before any step 3 brain was scored. New since the first version: the copying start, the wall pilot as a second bar, longer runs and more homes.

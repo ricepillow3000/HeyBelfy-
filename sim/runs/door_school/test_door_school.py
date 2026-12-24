@@ -138,7 +138,7 @@ def test_a_saved_brain_picks_the_same_moves_as_the_one_that_learned():
 
 
 def test_every_player_gets_the_same_trip_and_a_trip_repeats(place):
-    trips = [S.trips(place, S.PLAYERS[name](), "front", speed=0.08, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
+    trips = [S.trips(place, S.PLAYERS[name](), "nose", speed=0.08, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
     assert (trips[0].met == trips[1].met).all()
     assert trips[0].rooms.tolist() == trips[2].rooms.tolist()
     assert trips[0].ended.tolist() == trips[2].ended.tolist() != trips[1].ended.tolist()
@@ -161,3 +161,20 @@ def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path):
         obs, *_ = env.step(int(wall.pick(only_now)[0]))
         mine.append((*env.pos, env.heading))
     assert np.array(mine).tolist() == theirs[1:, :3].tolist()
+
+
+def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
+    rows = ["door,speed,air,kind,player,homes,hits,rooms", "0.9,0.04,0.05,whole house,told_0,1-2,0,000000", "0.9,0.06,0.05,whole house,told_0,1-2,0,111122", "0.9,0.04,0.05,whole house,told_1,1-2,0,000000", "0.9,0.06,0.05,whole house,told_1,1-2,0,110000",
+            "0.9,0.04,0.1,whole house,told_0,1-2,0,000000", "0.9,0.04,0.1,whole house,random,1-2,0,222222"]
+    saved = tmp_path / "a.csv"
+    saved.write_text("\n".join(rows))
+    assert S.half([saved]).splitlines()[2:] == ["| told | 5 | 5.5 | 5.0, over 6 | 4: 0%, 6: 67% |", "| told | 10 | over 4 | over 4 | 4: 0% |"]
+
+
+def test_the_table_compares_trip_by_trip_and_averages_the_runs(tmp_path):
+    rows = ["door,speed,air,kind,player,homes,hits,rooms", "0.9,0.04,0.05,whole house,random,1-2,0,000111", "0.9,0.04,0.05,whole house,told_0,1-2,0,111222", "0.9,0.04,0.05,whole house,told_1,1-2,0,111000"]
+    saved = tmp_path / "a.csv"
+    saved.write_text("\n".join(rows))
+    told = S.table([saved]).splitlines()[-1]
+    assert "| told | 2 | 75% +-49% | 1.00 +-0.00 | +0.50 +-0.98 |" in told
+    assert "+1.00 +-0.00, +0.00 +-1.96" in told
