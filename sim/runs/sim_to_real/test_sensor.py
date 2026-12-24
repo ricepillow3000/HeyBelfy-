@@ -36,6 +36,11 @@ def two(near, share, far, chip=None, near_shine=0.5, far_shine=0.8):
     return sensor.mix(np.array([near, far]), np.ones(2), np.array([near_shine, far_shine]), np.array([share, 1 - share]), chip or typical())
 
 
+def nose(at=(2.5, 2.0), way=math.pi, r=0.0, room=(5.0, 4.0), boxes=(), shine=0.8, chip=None):
+    boxes = np.array(boxes, float).reshape(-1, 4)
+    return sensor.look(*at, way, r, np.array(room), boxes, np.broadcast_to(np.asarray(shine, float), 4 + len(boxes)).copy(), chip or typical())
+
+
 def reach(shine, chip):
     return max((m for m in np.arange(0.05, 6, 0.01) if wall(m, shine, chip)[0] in (0, 4)), default=0.0)
 
@@ -123,6 +128,16 @@ def test_darker_farther_and_sunnier_never_help():
     assert wall(1.4, 0.23, square=0.3)[0] == STATUS["SignalFail"]
 
 
+def test_sunlight_makes_her_readings_shakier():
+    wobbles = [wall(1.0, 0.8, typical(light=light))[2] for light in (0.0, 5.0, 20.0, 50.0)]
+    assert wobbles == sorted(wobbles) and wobbles[-1] > 1.5 * wobbles[0]
+
+
+def test_something_against_her_nose_still_gives_a_number():
+    status, metres, wobble = wall(0.0, chip=typical(offset=0.01))
+    assert status == 0 and metres == pytest.approx(0.01) and 0 < wobble < 0.01
+
+
 def test_nothing_in_view_is_open_air_and_dirt_on_the_glass_pulls_her_short():
     assert wall(sensor.NOTHING_M)[0] == STATUS["SignalFail"]
     assert sensor.passed_on(*wall(sensor.NOTHING_M)[:2]) == 9.999
@@ -169,6 +184,38 @@ def test_a_weak_rim_hides_an_arm_at_the_edge_better():
     assert even + 0.05 < fading < 2.5
 
 
+def test_she_measures_from_her_skin_not_from_her_middle():
+    for way in (math.pi, 0.7, -2.0):
+        skin = 2.5 + 0.35 * math.cos(way), 2.0 + 0.35 * math.sin(way)
+        assert nose(way=way, r=0.351)[1] == pytest.approx(nose(at=skin, way=way, r=0.001)[1])
+    assert nose(r=0.35)[1] == pytest.approx(nose()[1] - 0.35, abs=0.02)
+
+
+@pytest.mark.parametrize("way", [math.pi, math.pi - 0.7, math.pi + 1.0])
+def test_a_box_reads_like_a_wall_in_the_same_place_from_any_angle(way):
+    at_wall, at_box = nose(at=(1.0, 2.0), way=way), nose(at=(2.0, 2.0), way=way, room=(6.0, 4.0), boxes=[(0, 0, 1, 4)])
+    np.testing.assert_allclose(at_box, at_wall)
+    quarter = way - math.pi / 2
+    np.testing.assert_allclose(nose(at=(2.0, 4.0), way=quarter + math.pi, room=(4.0, 5.0)), nose(at=(2.0, 4.0), way=quarter + math.pi, room=(4.0, 6.0), boxes=[(0, 5, 4, 6)]))
+
+
+def test_each_wall_and_each_box_has_its_own_shine():
+    for way, facing in ((math.pi, 0), (0.0, 1), (-math.pi / 2, 2), (math.pi / 2, 3)):
+        middle = {"at": (1.0, 1.0), "way": way, "room": (2.0, 2.0)}
+        np.testing.assert_allclose(nose(**middle, shine=np.where(np.arange(4) == facing, 0.9, 0.2)), nose(**middle, shine=0.9))
+    near_left_far_right = [(0.0, 0.0, 1.5, 2.0), (0.0, 2.0, 0.5, 4.0)]
+    even, near_dark, far_dark = (nose(boxes=near_left_far_right, shine=[0.8] * 4 + pair)[1] for pair in ([0.8, 0.8], [0.2, 0.8], [0.8, 0.2]))
+    assert far_dark + 0.05 < even < near_dark - 0.05
+
+
+def test_a_near_thing_hides_what_is_behind_it_and_nothing_behind_her_counts():
+    shelf, sofa, behind = (1.4, 0, 1.5, 4), (0.5, 0, 0.8, 4), (3.0, 0, 3.2, 4)
+    alone = nose(boxes=[shelf])
+    assert alone[1] == pytest.approx(1.0, abs=0.03)
+    for boxes in ([shelf, sofa], [sofa, shelf], [shelf, behind], [behind, shelf]):
+        np.testing.assert_allclose(nose(boxes=boxes), alone)
+
+
 def test_the_walls_are_one_paint_and_everything_else_has_its_own():
     shine = sensor.shines(np.random.default_rng(2), 3, 200)
     assert len(shine) == 4 + 3 + 200 and len(set(shine[:7])) == 1 and len(set(shine[7:])) == 200
@@ -196,6 +243,7 @@ def test_each_trip_draws_a_new_chip_inside_its_ranges():
     for name, (low, high) in sensor.RANGES.items():
         got = [getattr(c, name) for c in chips]
         assert low <= min(got) < low + 0.2 * (high - low) and high - 0.2 * (high - low) < max(got) <= high, name
+    assert np.median([c.light for c in chips]) == pytest.approx(math.sqrt(math.prod(sensor.RANGES["light"])), rel=0.3)
     assert sensor.draw(np.random.default_rng(3)) == sensor.draw(np.random.default_rng(3))
 
 

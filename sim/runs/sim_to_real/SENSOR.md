@@ -106,13 +106,18 @@ Nothing moved past chance, so there's no step for John. The practice homes are f
 
 ### Today's sensor against this one
 
-| 200 trips each | Today's | This one | Change |
-|---|---|---|---|
-| Floor | 6.97 m2 | 7.20 m2 | +0.23 m2, +-0.19 |
-| Hard hits | 0 | 4 | +0.020 a trip, +-0.019 |
-| False stops | 173 | 15 | -0.79 a trip, +-0.23 |
+A second helper flew it again on 600 new trips each, homes 34000 to 34299.
 
-By my rule all three moved. The hard hits only just did, and 4 against 0 is thin. Over the full 1,000 level trips she had 20, about 1 in 50.
+| | Today's | This one | Change |
+|---|---|---|---|
+| False stops, first 200 trips | 173 | 15 | -0.79 a trip, +-0.23 |
+| False stops, 600 new trips | 537 | 46 | -0.82 a trip, +-0.15 |
+| Floor, first 200 trips | 6.97 m2 | 7.20 m2 | +0.23 m2, +-0.19 |
+| Floor, 600 new trips | 7.25 m2 | 7.30 m2 | +0.05 m2, +-0.13 |
+| Hard hits, first 200 trips | 0 | 4 | +0.020 a trip, +-0.019 |
+| Hard hits, 600 new trips | 1 | 7 | +0.010 a trip, +-0.009 |
+
+What held up: she stops for nothing far less. I first said she sees more floor too. She doesn't: on new homes that's a tie. Hard hits went up a little both times, but the counts are tiny. Over the 1,000 level trips above she had 20, about 1 in 50.
 
 | 1,000 looks, 10 in each of the 100 furnished homes | Today's | This one |
 |---|---|---|
