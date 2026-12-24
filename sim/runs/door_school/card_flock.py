@@ -21,7 +21,7 @@ import judge
 import real_body as R
 
 SOURCE = (pathlib.Path(__file__).resolve().parent / "card_flock.cu").read_text()
-BLOCK, SLOTS, BODY_NUMBERS = 64, len(R.SLOTS), [0, 1, 2, 3, *range(12, 18)]
+BLOCK, SPARE, SLOTS, BODY_NUMBERS = 8, 0.001, len(R.SLOTS), [0, 1, 2, 3, *range(12, 18)]
 
 
 def numbers(place, values):
@@ -31,7 +31,7 @@ def numbers(place, values):
     known = {"N_BOXES": place.boxes.shape[1], "N_RECTS": place.rects.shape[1], "N_DOORS": place.doors.shape[1], "N_ROOMS": place.first.shape[1],
              "IDLE": E.IDLE, "FORWARD": E.FORWARD, "BACK": E.BACK, "LEFT": E.LEFT, "RIGHT": E.RIGHT, "SUBSTEPS": R.SUBSTEPS, "HOLD": flock.HOLD, "LOOKS": flock.LOOKS, "SLOTS": SLOTS, "TOLD": flock.TOLD,
              "DT": R.DT, "TICK": R.TICK, "BODY_R": R.BODY_R, "MAX_M": R.MAX_M, "BUMP_M": R.BUMP_M, "CHANGE_M": R.CHANGE_M, "GENTLE": R.GENTLE, "FLAP_SWING": R.FLAP_SWING, "FLAP_ARM": R.FLAP_ARM, "PI": math.pi,
-             "CELL": flock.CELL, "HIT": flock.HIT, "AS_BUILT": flock.AS_BUILT, "STOP_M": values["stop_mm"] / 1000, "SLOW_M": values["slow_mm"] / 1000, "SLOW_SHARE": values["slow_share"], "SLOW_TURN": values["slow_turn"],
+             "SPARE": f"{SPARE}f", "CELL": flock.CELL, "HIT": flock.HIT, "AS_BUILT": flock.AS_BUILT, "STOP_M": values["stop_mm"] / 1000, "SLOW_M": values["slow_mm"] / 1000, "SLOW_SHARE": values["slow_share"], "SLOW_TURN": values["slow_turn"],
              "ESCAPE_STEPS": math.ceil(values["escape_ms"] / 1000 / R.DT - 1e-9), "ESCAPE_POWER": values["escape_power"], "ESCAPE_TURN": values["escape_turn"], "RAMP": values["ramp_per_s"], "DROPOUT": values["sensor_dropout"],
              "NOISE_M": values["sensor_noise_m"], "SENSOR_MAX_M": values["sensor_max_m"], "NOTHING_M": values["sensor_far_mm"] / 1000, "QUIET_S": values["quiet_ms"] / 1000 - 1e-9, "LEFT_PRESENT": int(values["left_present"]),
              "LEFT_AIM": math.radians(values["sensor2_left_deg"]), "DEFAULT_POWER": values["default_power"], "WIFI_S": wifi, "MISSED": plain.missed, "TOP_THRUST": values["thrust_range_m_s2"][1],
@@ -40,7 +40,7 @@ def numbers(place, values):
               "ZIG_W": zig.wi_double, "ZIG_F": zig.fi_double, "ZIG_K": zig.ki_double}
 
     def said(x):
-        return ", ".join(map(said, x)) if np.ndim(x) else f"{int(x)}ULL" if isinstance(x, np.unsignedinteger) else repr(x.item() if isinstance(x, np.generic) else x)
+        return x if isinstance(x, str) else ", ".join(map(said, x)) if np.ndim(x) else f"{int(x)}ULL" if isinstance(x, np.unsignedinteger) else repr(x.item() if isinstance(x, np.generic) else x)
     kinds = {name: "unsigned long long" if name == "ZIG_K" else "int" if name == "SPOTS" else "double" for name in tables}
     return "\n".join([f"#define {name} {said(x)}" for name, x in known.items()] + ["#define DICE_LOW 0x4385DF649FCCF645ULL\n#define DICE_HIGH 0x2360ED051FC65DA4ULL"]
                      + [f"__constant__ {kinds[name]} {name}[] = {{{said(x)}}};" for name, x in tables.items()]) + "\n"
@@ -61,7 +61,8 @@ class Flock:
             values = body.load(judge.bodies([eyes], folder)[eyes])
         torch.utils.cpp_extension.CUDA_HOME = torch.utils.cpp_extension.CUDA_HOME or str(pathlib.Path(torch.__file__).parent)
         self.does = {name: torch.cuda._compile_kernel(numbers(place, values) + source, name, nvcc_options=["--fmad=false"]) for name in ("begin", "fly", "tell")}
-        self.town = [torch.as_tensor(x, device="cuda") for x in place]
+        rough = np.concatenate([place.boxes[..., :2] + place.boxes[..., 2:], place.boxes[..., 2:] - place.boxes[..., :2]], 2).astype(np.float32) / 2
+        self.town = [torch.as_tensor(x, device="cuda") for x in (*place[:2], rough, *place[2:])]
         self.dice = torch.as_tensor(np.array([dice(np.random.default_rng(s)) for s in np.random.SeedSequence(seed).spawn(n)]).astype(np.int64), device="cuda")
         self.home, self.been, self.ticks, self.whole, self.news, self.hits = (torch.zeros(n, dtype=torch.int64, device="cuda") for _ in range(6))
         self.powers, self.pay = (torch.zeros(n, dtype=torch.float64, device="cuda") for _ in range(2))
