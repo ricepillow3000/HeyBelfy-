@@ -36,7 +36,7 @@ def bodies(tmp_path_factory):
 
 def flown(bodies, trouble):
     """What a straight flier saw in one home: front, left and touching, a row a look."""
-    judge.fly(Spy(), judge.home(13_014, 0), trouble, bodies["front"])
+    judge.fly(Spy(), judge.home(13_011, 0), trouble, bodies["front"])
     return np.array(Spy.looks)[:, [0, 1, 9]] * [4, 4, 1]
 
 
@@ -61,7 +61,7 @@ def test_every_player_meets_the_same_home_and_the_same_air(bodies):
 def test_each_planted_fault_reaches_the_player(bodies, trouble):
     clean, looks = flown(bodies, "as she is"), flown(bodies, trouble)
     assert np.array_equal(clean, looks) == (trouble == "as she is")
-    front, start = looks[:, 0], round(judge.freeze_at(13_014) / 0.3) + 1
+    front, start = looks[:, 0], round(judge.freeze_at(13_011) / 0.3) + 1
     if trouble == "frozen for good":
         assert (front[start + 2:] == 0).all() and front[:start].min() > 0
     if trouble == "frozen 5 s a minute":
@@ -98,7 +98,7 @@ def test_random_flies_its_own_way_in_every_home(bodies):
 
 
 def test_a_wall_with_no_echo_reads_as_open_air(bodies):
-    env = judge.start(judge.home(13_014, 0), "as she is", bodies["45"])
+    env = judge.start(judge.home(13_011, 0), "as she is", bodies["45"])
     env.now[:2], env.now[4], env.obs[:] = env.room - [1.5, 0.6], 0.0, 0
     env.weak[:] = [False, True, False, False]
     looks = np.array([env.step(0)[0][-10:] for _ in range(20)])
@@ -107,7 +107,7 @@ def test_a_wall_with_no_echo_reads_as_open_air(bodies):
 
 def test_with_her_reflex_off_nothing_turns_her_round(bodies):
     def flap_power(trouble):
-        env = judge.start(judge.home(13_014, 0), trouble, bodies["front"])
+        env = judge.start(judge.home(13_011, 0), trouble, bodies["front"])
         return min(env.step(1) and env.now[6:8].min() for _ in range(300))
 
     assert flap_power("as she is") < 0 <= flap_power("reflex off")

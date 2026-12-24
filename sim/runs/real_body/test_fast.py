@@ -152,6 +152,29 @@ def test_she_sees_the_nearest_thing_in_her_cone_and_no_fan_of_rays_finds_a_neare
     assert min(two.min(), nine.min(), many.min()) > -1e-9 and many.max() < 0.002 < nine.max() < two.max()
 
 
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_her_flaps_row_so_her_push_fades_as_she_speeds_up_and_stopped_flaps_drag(Env):
+    def after(move, seconds, fold, vel=(0.0, 0.0), power=1.0, **physics):
+        env = chip_env(Env, default_power=power, wifi_delay_ms=0)
+        env.chip, env.physics = env.chip._replace(fold=fold), env.physics._replace(**physics)
+        env.vel = np.array(vel)
+        if Env is FastEnv:
+            env.now[:6] = [*env.pos, *env.vel, env.heading, env.spin]
+        for _ in range(round(seconds / 0.3)):
+            env.step(move)
+        return env
+    middle = after(E.IDLE, 0, 1.0).physics
+    assert after(E.FORWARD, 170, 1.0, drag=0.0).vel[0] == pytest.approx(0.083, abs=0.001)
+    worked_out_by_someone_else = {1.0: (0.061, 0.035), 0.75: (0.085, 0.050), 0.5: (0.114, 0.067), 0.25: (0.148, 0.088)}
+    for fold, speeds in worked_out_by_someone_else.items():
+        assert [after(E.FORWARD, 130, fold, power=power).vel[0] for power in (1.0, 0.6)] == pytest.approx(speeds, rel=0.12)
+    assert after(E.RIGHT, 170, 1.0, spin_top=1e6, spin_up=1e6 * middle.spin_up / middle.spin_top).spin == pytest.approx(0.153, abs=0.003)
+    slowing = [(1 / after(E.IDLE, 30, fold, vel=(0.1, 0.0)).vel[0] - 10) / 30 for fold in (1.0, 0.0)]
+    assert slowing[0] == pytest.approx(middle.drag + 0.15 * middle.thrust / 0.1 ** 2, rel=0.03) and middle.drag < slowing[1] < slowing[0]
+    folds = [chip(BODY, np.random.default_rng(seed)).fold for seed in range(300)]
+    assert chip(BODY).fold == 1 and 0 <= min(folds) < 0.02 and 0.98 < max(folds) <= 1
+
+
 def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_turned_on_her_nose():
     env, turned = chip_env(), math.radians(27 / 2)
     for k, aim in enumerate(env.aims):
