@@ -4,7 +4,8 @@ A room counts once her whole body is in it: her middle is in the room and every 
 She decides once every HOLD looks and keeps that move in between, so one decision lasts 1.2 s and sees all 4 looks since the last one.
 Her body: the middle one from body.json, or one drawn for each trip from its guess ranges like the race does. power is how hard she flaps, 0.6 like her chip or up to 1, all of it.
 The air blows the same everywhere, even through walls, and sways like the simulator's. Here it also turns all the way around once in 1 to 5 minutes, a guess, so nobody rides one wind all trip.
-way is how far she has to fly (m), around furniture and through doors, to have her whole body in a room. Squeezing along a wall counts as longer."""
+way is how far she has to fly (m), around furniture and through doors, to have her whole body in a room. Squeezing along a wall counts as longer.
+Nothing here is cached: numba keeps the old fast.py inside a cached function when fast.py changes."""
 import math
 import pathlib
 import sys
@@ -50,7 +51,7 @@ def legal(seeds):
             raise SystemExit(f"home {seed} isn't mine: I practise on {PRACTICE[0]} to {PRACTICE[-1]} and score on {SCORES[0]} to {SCORES[-1]}")
 
 
-@njit(cache=True)
+@njit()
 def space(x, y, size, boxes):
     near = min(x, y, size[0] - x, size[1] - y)
     for box in boxes:
@@ -58,7 +59,7 @@ def space(x, y, size, boxes):
     return near
 
 
-@njit(cache=True)
+@njit()
 def fits_in(x, y, size, boxes):
     """Whether her body fits anywhere in the square around x, y. No spot is further than half a diagonal from its middle. If that can't settle it, the square is cut into smaller ones, down to 3 mm, and what's still open then counts as a yes."""
     for parts in (1, 2, 4, 8, 16):
@@ -73,7 +74,7 @@ def fits_in(x, y, size, boxes):
     return True
 
 
-@njit(cache=True)
+@njit()
 def clearance(nx, ny, size, boxes):
     """How much space every square's middle has, and minus infinity where she fits nowhere in it."""
     room = np.empty((nx, ny))
@@ -84,7 +85,7 @@ def clearance(nx, ny, size, boxes):
     return room
 
 
-@njit(cache=True)
+@njit()
 def ways(room, goal):
     """How far every spot is from the goal, by sweeping the floor in all four directions until nothing gets shorter."""
     nx, ny = room.shape
@@ -113,7 +114,7 @@ def rooms_of(home):
     return np.array(home["rooms"], float), np.array(names)
 
 
-@njit(cache=True)
+@njit()
 def whole_in(x, y, rects, rect_room, doors, r):
     """The room her whole body is in, or -1 while any of it is in a doorway."""
     for door in doors:
@@ -125,7 +126,7 @@ def whole_in(x, y, rects, rect_room, doors, r):
     return -1
 
 
-@njit(cache=True)
+@njit()
 def goal_of(room, k, rects, rect_room, doors):
     goal = np.zeros(room.shape, np.bool_)
     for i in range(room.shape[0]):
@@ -177,13 +178,13 @@ def pack(built):
     return Town(size, padded(boxes), np.array(list(map(len, boxes))), padded(rects), padded(list(names), -1), padded(doors), n_rooms, grid, np.concatenate(maps), first)
 
 
-@njit(cache=True)
+@njit()
 def togo(t, h, k, x, y):
     i, j = min(max(int(x / CELL), 0), t.grid[h, 0] - 1), min(max(int(y / CELL), 0), t.grid[h, 1] - 1)
     return t.way[t.first[h, k] + i * t.grid[h, 1] + j] / 1000
 
 
-@njit(cache=True)
+@njit()
 def nearest(t, h, been, x, y):
     """The closest room she hasn't been in, and how far it is. -1 when she has seen them all."""
     best, pick = np.inf, -1
@@ -195,7 +196,7 @@ def nearest(t, h, been, x, y):
     return pick, best
 
 
-@njit(cache=True)
+@njit()
 def tell(t, h, k, now, drawn, power, draft, looks, left, out):
     """Everything: how she flies, what pushes her, the way to the next room, the next doorway and the walls around her, all as seen from her nose."""
     x, y, heading = now[0], now[1], now[4]
@@ -246,7 +247,7 @@ def tell(t, h, k, now, drawn, power, draft, looks, left, out):
     out[39], out[40] = left, k >= 0
 
 
-@njit(cache=True)
+@njit()
 def first_look(rng, t, h, now, drawn, draft, looks, knobs):
     """What she reads before her first move. fast.step() takes it with a copy of her, so it follows every rule the later looks do, and she stays where she is."""
     n, copy = t.n_boxes[h], now.copy()
@@ -256,7 +257,7 @@ def first_look(rng, t, h, now, drawn, draft, looks, knobs):
     now[14:18] = copy[14:18]
 
 
-@njit(cache=True)
+@njit()
 def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs):
     """Puts her in a home, whole and still: within near m of the next room, facing the way there give or take facing."""
     for tries in range(4000):
@@ -278,7 +279,7 @@ def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs):
     return 1 << here
 
 
-@njit(cache=True)
+@njit()
 def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs, pay, over, news, hits):
     """One decision for everybody. pay: 1 for a new room, 0.2 for each metre closer to the next one, minus HIT for each hard hit."""
     none, nobody = np.zeros((0, 2)), np.zeros(0, np.bool_)
@@ -337,7 +338,7 @@ class Flock:
         return out
 
 
-@njit(cache=True)
+@njit()
 def tell_all(t, home, been, now, drawn, knobs, draft, looks, ticks, whole, out):
     row = np.zeros(TOLD)
     for e in range(len(home)):

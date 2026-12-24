@@ -166,6 +166,20 @@ Her nose sensor stops at 3 m, but the first look of a trip could say 3 to 4 m. A
 
 Every brain saved before this fix practised with it, the 2 old nose brains too, and their scores were flown with it.
 
+### A truer nose, before any of the 10 fresh runs
+
+Written on 24 December, before any of the 10 fresh runs started. The practice nose gave the nearest thing in its view. The real chip averages all the light that comes back, so it misses thin and dark things. Another helper took 1,000 looks in office light in each kind of home and counted when the practice nose hears something and the truer one hears nothing: 163 in furnished homes, 199 in plain ones. In dim rooms it was 126 to 134, in sunny ones 408 to 480. That's worked out in the simulator. Nobody has measured John's own sensor.
+
+- **The nose.** All 10 brains practise and are scored with the truer nose, from `sim_to_real/sensor.py`. Everybody else in the table flies with the same nose.
+- **Light, paint and chip.** Every practice trip draws a new chip, a new light and new paint from the ranges in `sensor.py`, because nobody has measured John's rooms. Most of those ranges are guesses.
+- **On the score homes** they're drawn too, from their own fixed dice, so every player gets the same ones on the same trip. The winner is decided on that mix.
+- **Dim, office and sunny.** The table also shows the new rooms for each kind of light. It's only shown and never picks a winner. The light goes from 1 to 50 (office is 5). Dim is under 3.7, office is 3.7 to 13.6 and sunny is above that, so each kind gets about a third of the trips. Those two lines are my pick.
+- **No sun twice.** The old "sun" trouble, which made her reach shorter, stays off.
+- **The notch fix.** She used to get stuck in a gap too small for her: if she couldn't be pushed clear, her turn was taken back too. Now she keeps her turn, so she can turn her nose out. All 10 brains and everybody else in the table fly with that.
+- **Still air stays.** Nothing about who wins changes.
+- **Older numbers in this file** were flown with the old nose, so don't compare them with the new table.
+- **The wall pilot** keeps the settings it was tuned with on the old nose.
+
 ### Which kind wins, with guessing or without
 
 Written before any of the 10 fresh runs started. `night.py score` prints this for each power, from 5 brains of each kind on the score homes 48200 to 48599, whole house trips, 1,200 trips a brain.
@@ -185,7 +199,7 @@ From `sim/runs/door_school`:
     $PY night.py practise
     $PY night.py score
 
-- `practise` runs 2 at a time at idle priority. It skips a brain that's already saved, so the same command goes on after a stop. It doesn't start a run if the code or her body changed since the first one began.
+- `practise` runs 2 at a time at idle priority. It skips a brain that's already saved, so the same command goes on after a stop. It doesn't start a run if the code, her body, her nose or their settings changed since the first one began, or if there's code that was never committed.
 - Every run has its own log in `saved/logs`. The last line says "finished", or "DIED" with the exit code and the time.
 - The two brains with the pay bug are in `saved/with_the_bug`. They have no fingerprint, so they only fly at commit 0e5675d.
 - A saved brain that's cut short, has a broken number, has a layer of the wrong size or was changed after it was saved won't load. It stops with a sentence that says why.

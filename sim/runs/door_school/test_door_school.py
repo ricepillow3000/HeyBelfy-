@@ -450,19 +450,39 @@ def test_a_run_that_dies_says_so_and_the_next_pair_still_goes(tmp_path, monkeypa
 
 def test_a_run_notices_that_the_code_changed(tmp_path, monkeypatch):
     monkeypatch.setattr(night, "HERE", tmp_path)
-    code, body = tmp_path / "a.py", tmp_path / "sim" / "runs" / "real_body" / "body.json"
-    body.parent.mkdir(parents=True)
-    code.write_text("1")
-    body.write_text("1")
+    runs = tmp_path / "sim" / "runs"
+    code, body, nose, numbers = tmp_path / "a.py", runs / "real_body" / "body.json", runs / "sim_to_real" / "sensor.py", runs / "sim_to_real" / "knobs.json"
+    for file in (code, body, nose, numbers):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("1")
     night.git("init")
     night.git("add", ".")
     start = night.git("write-tree").stdout.strip()
     assert start and not night.changed(start)
-    for file in (code, body):
+    for file in (code, body, nose, numbers):
         file.write_text("22")
-        assert night.changed(start)
+        assert night.changed(start), file.name
         file.write_text("1")
         assert not night.changed(start)
+
+
+def test_a_run_notices_code_that_was_never_committed(tmp_path, monkeypatch):
+    """git ignores sim/runs, so a new sensor.py there is easy to forget."""
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    (tmp_path / ".gitignore").write_text("sim/runs/")
+    night.git("init")
+    night.git("add", ".")
+    start = night.git("write-tree").stdout.strip()
+    assert start and not night.changed(start)
+    loose = tmp_path / "sim" / "runs" / "sim_to_real" / "sensor.py"
+    loose.parent.mkdir(parents=True)
+    loose.write_text("1")
+    assert night.changed(start)
+
+
+def test_no_saved_machine_code_can_keep_an_old_nose():
+    """numba doesn't notice when a function in another file changes, so a saved copy here would go on flying the old fast.py."""
+    assert [name for name, made in vars(F).items() if hasattr(made, "stats") and made.stats.cache_path] == []
 
 
 def test_going_on_after_a_stop_needs_the_code_the_first_brain_practised_with(tmp_path, monkeypatch):

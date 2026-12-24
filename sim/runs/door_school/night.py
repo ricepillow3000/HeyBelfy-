@@ -22,8 +22,9 @@ def git(*order):
 
 
 def changed(start):
-    """Whether any code or her body is different from when the first run began."""
-    return git("diff", "--quiet", start, "--", ":(top)*.py", ":(top)sim/runs/real_body").returncode != 0
+    """Whether any code, her body or her nose is different from when the first run began. Code git was never told about counts too."""
+    loose = git("ls-files", "--others", "--", ":(top)*.py").stdout
+    return bool(loose) or git("diff", "--quiet", start, "--", ":(top)*.py", ":(top)sim/runs/real_body", ":(top)sim/runs/sim_to_real").returncode != 0
 
 
 def practise(pairs, command, logs, saved):
