@@ -176,6 +176,44 @@ def test_a_move_lands_72_ms_late():
     assert powers == pytest.approx([1.5 * 0.028, 1.5 * 0.128, 1.5 * 0.228])
 
 
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_a_sensor_that_reaches_4_m_sees_nothing_in_a_huge_room(tmp_path, Env, like_chip):
+    env, seen = Env(body_path=body_file(tmp_path, sensor_max_m=4.0), like_chip=like_chip), 0
+    env.reset(seed=10_030)
+    env.pos[:], env.room, env.boxes = 200.0, np.array([400.0, 400.0]), np.empty((0, 4))
+    if Env is FastEnv:
+        env.now[:2] = 200.0
+    for _ in range(200):
+        seen += (env.step(E.IDLE)[0][-10:-8] < 1).any()
+    assert seen == 0
+
+
+def test_the_fast_sim_slides_along_a_wall_made_of_two_pieces_like_along_one():
+    ends = []
+    for pieces in ([[0, 0, 4, 1]], [[0, 0, 2, 1], [2, 0, 4, 1]]):
+        env = FastEnv(like_chip=True)
+        env.reset(seed=10_030)
+        env.room, env.boxes, env.weak, env.trouble = np.array([4.0, 4.0]), np.array(pieces, float), np.zeros(6, bool), env.trouble._replace(broken=0.0)
+        env.now[:6] = [1.99, 1 + env.radius, 0.1, -0.01, 0.0, 0.0]
+        env.step(E.IDLE)
+        ends.append([*env.pos, *env.vel])
+    assert ends[0] == pytest.approx(ends[1]) and ends[0][0] > 2.01
+
+
+def test_like_the_chip_her_trip_has_other_dice_than_her_house():
+    for seed in range(13_000, 13_020):
+        env = RealBodyEnv(homes=pool([seed], [9]), like_chip=True)
+        env.reset(seed=seed)
+        assert np.abs(np.random.default_rng(seed).random(100) - (env.draft[1] + np.pi) / (2 * np.pi)).min() > 1e-9, seed
+
+
+def test_like_the_chip_a_sealed_seed_is_still_refused(monkeypatch):
+    monkeypatch.setattr(E, "VALIDATION_SEEDS", range(15_100, 15_102))
+    with pytest.raises(ValueError, match="held out"):
+        RealBodyEnv(like_chip=True).reset(seed=15_100)
+
+
 def test_she_backs_off_for_12_steps_not_13():
     for like_chip, steps in ((False, 13), (True, 12)):
         firmware, backing = Firmware(like_chip=like_chip), 1

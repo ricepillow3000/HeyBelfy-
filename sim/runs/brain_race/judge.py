@@ -8,8 +8,10 @@ A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It 
 --eyes front is her nose sensor only. A number adds the second sensor, that many degrees to her left.
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
+"over X" is how much more floor a player saw than X, the first player you name, home by home. All of its range above 0 means it really saw more.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
-They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line."""
+They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
+Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
 import argparse
 import functools
 import hashlib
@@ -34,7 +36,7 @@ import numpy as np
 from brain import Brain
 from fast import GAPS, KNOBS, FastEnv
 from simple_pilot import Pilot
-from real_body import SLOTS, TICK, TRIP_S, check_brain, pool, shaken
+from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, shaken
 
 BRAIN = REAL_BODY / "real_body_brain.json"
 PREREG = REAL_BODY / "PREREG.md"
@@ -54,29 +56,29 @@ class Round(NamedTuple):
 
 ROUNDS = {
     "as she is": Round("the middle body in 0.05 m/s air, like score.py's judged"),
-    "frozen 5 s a minute": Round("her front number stops changing for 5 s, once a minute", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
-    "frozen for good": Round("it stops changing 10 to 59 s into the trip and never moves again", {"freeze_every_s": math.inf}),
+    "frozen 5 s a minute": Round("her front sensor goes quiet for 5 s, once a minute, so her flaps stop", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
+    "frozen for good": Round("it goes quiet 10 to 59 s into the trip and never comes back", {"freeze_every_s": math.inf}),
     "lost readings": Round("1 reading in 5 comes back empty, not 1 in 20", knobs={"sensor_dropout": 0.2}),
     "1 wrong in 100": Round("1 reading in 100 says 0, her firmware's broken reading", {"broken": 0.01}),
     "weak echoes": Round("1 wall or box in 5 is black cloth or glass and reads as open air", weak=0.2),
     "room air": Round("0.10 m/s air", air=0.10),
     "uneven flaps": Round("one side pushes 20% less", uneven=0.2),
-    "wrong body": Round("push, drag and turning drawn from body.json's guess ranges", wrong_body=True),
+    "wrong body": Round("push, drag, turning, how push grows with flap speed (a guess) and Wi-Fi delay (a guess) drawn from their guess ranges", wrong_body=True),
     "reflex off": Round("her firmware never backs her away or slows her down", knobs={"stop_mm": -math.inf, "slow_mm": -math.inf}),
-    "all mixed": Round("push from body.json's guess range, sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to 0.10 m/s air", gaps=GAPS),
+    "all mixed": Round("push from body.json's guess range, how it grows with flap speed (a guess), Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to 0.10 m/s air", gaps=GAPS),
 }
 
 
 class Random:
     def reset(self):
-        self.dice = None
+        self.seen = 0
 
     def observe(self, look):
-        self.dice = self.dice or np.random.default_rng(zlib.crc32(look.tobytes()))
+        self.seen = zlib.crc32(look.tobytes(), self.seen)
         return look
 
     def pick(self, _):
-        return int(self.dice.integers(5))
+        return self.seen % 5
 
 
 class Always:
@@ -163,7 +165,7 @@ def freeze_at(seed):
 def start(house, trouble, body_path, sealed=False):
     """Her at the start of a trip. Everything here comes from the home's own seed, so no player can change it."""
     seed, broken = house["seed"], ROUNDS[trouble]
-    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps)
+    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps, like_chip=True)
     env.reset(seed=seed)
     for key, value in broken.knobs.items():
         env.knobs[KNOBS.index(key)] = value
@@ -174,12 +176,12 @@ def start(house, trouble, body_path, sealed=False):
     if "freeze_every_s" in broken.trouble:
         env.trouble = env.trouble._replace(freeze_at_s=freeze_at(seed))
     if broken.wrong_body:
-        env.physics = shaken(dice, env.ranges)
+        env.physics, env.chip = shaken(dice, env.ranges), chip(env.body, dice)
     return env
 
 
 def fingerprint(env):
-    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.knobs, env.trouble, env.weak)
+    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.chip, env.knobs, env.trouble, env.weak)
     return hashlib.sha256(b"".join(np.asarray(p, float).tobytes() for p in parts)).hexdigest()[:16]
 
 
@@ -220,6 +222,10 @@ def margin(values):
     return 1.96 * values.std(ddof=1) / math.sqrt(len(values)) if len(values) > 1 else math.nan
 
 
+def short(name):
+    return pathlib.Path(name.rpartition(":")[2]).stem
+
+
 def table(trips):
     blocks = {}
     for t in trips:
@@ -227,12 +233,14 @@ def table(trips):
     lines = []
     for (eyes, level), rows in blocks.items():
         sight = "front sensor only" if eyes == "front" else f"second sensor {eyes} degrees left"
+        first = next(iter(rows))[1]
         lines += ["", f"{sight}, level {level} ({'empty room' if level == 0 else 'furnished home'}), {len(next(iter(rows.values())))} homes",
-                  f"{'round':<20} {'player':<12} {'floor m2':<14} {'hard hits a trip (all)':<24} {'soft touches':<14} flapping"]
+                  f"{'round':<20} {'player':<12} {'floor m2':<14} {f'over {short(first)}':<15} {'hard hits a trip (all)':<24} {'soft touches':<14} flapping"]
         for (trouble, name), got in rows.items():
             floor, hard, soft, flap = np.array(got, float).T
+            more = floor - np.array(rows[trouble, first])[:, 0]
             hits = f"{hard.mean():.3f} +-{margin(hard):.3f} ({hard.sum():.0f})"
-            lines.append(f"{trouble:<20} {pathlib.Path(name.rpartition(":")[2]).stem:<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {hits:<24} {soft.mean():5.2f} +-{margin(soft):<6.2f} {flap.mean():.0%} +-{margin(flap):.0%}")
+            lines.append(f"{trouble:<20} {short(name):<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {more.mean():+5.2f} +-{margin(more):<7.2f} {hits:<24} {soft.mean():5.2f} +-{margin(soft):<6.2f} {flap.mean():.0%} +-{margin(flap):.0%}")
     return "\n".join(lines)
 
 
