@@ -950,3 +950,11 @@ def test_her_moves_are_counted_until_her_trip_is_over(place):
     assert seen_all.any() and not seen_all.all()
     assert (flown[~seen_all] == 150).all() and (flown[seen_all] < 150).all()
     assert (done.picks[~seen_all] == [0, 120, 0, 30, 0]).all()
+
+
+def test_the_ten_saved_brains_are_the_ones_in_their_logs_and_the_tables_are_the_ones_i_scored():
+    assert not [why for pair in night.PAIRS for job in pair if (why := night.odd(*job, night.LOGS, night.SAVED))]
+    said = (night.HERE / "scores" / "ten_scores.log").read_text(encoding="utf-8")
+    for name in ("nose.csv", "look.csv"):
+        file = night.HERE / "scores" / name
+        assert S.table([file]) in said and S.versus([file]) in said

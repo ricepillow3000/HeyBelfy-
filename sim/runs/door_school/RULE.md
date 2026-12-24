@@ -206,3 +206,100 @@ From `sim/runs/door_school`:
 - Every run has its own log in `saved/logs`. The last line says "finished", or "DIED" with the exit code and the time.
 - The two brains with the pay bug are in `saved/with_the_bug`. They have no fingerprint, so they only fly at commit 0e5675d.
 - A saved brain that's cut short, has a broken number, has a layer of the wrong size or was changed after it was saved won't load. It stops with a sentence that says why.
+
+## The 10 brains, 24 December 2026
+
+All of this is the simulator. She has never flown.
+
+**What flew.** 5 brains that practised with guessing and 5 without, from nothing, 30,015,488 moves each, all with the code at commit 05baee8. Scored on homes 48200 to 48599: whole house trips of 10 minutes, still air, the middle body, 0.90 m doors, 1,200 trips a row. The brains know only what her nose sensor tells them. The ranges are 95%.
+
+At 60% power, how hard her chip flaps today:
+
+| who flies | new rooms a trip | reached a new room | hard hits |
+|---|---|---|---|
+| never moves | 0.00 +-0.00 | 0% | 0 |
+| random | 0.04 +-0.01 | 3% | 0 |
+| random held | 0.03 +-0.01 | 3% | 0 |
+| wall pilot | 0.23 +-0.03 | 18% | 0 |
+| always forward | 0.42 +-0.04 | 32% | 0 |
+| nose_0 | 0.73 +-0.05 | 45% | 0 |
+| nose_1 | 0.68 +-0.05 | 43% | 0 |
+| nose_2 | 0.65 +-0.05 | 42% | 0 |
+| nose_3 | 0.80 +-0.05 | 50% | 0 |
+| nose_4 | 0.67 +-0.05 | 44% | 0 |
+| all 5 without guessing | 0.70 +-0.03 | 45% | 0 in 1,200 trips |
+| nose_guess_0 | 0.81 +-0.05 | 49% | 0 |
+| nose_guess_1 | 0.69 +-0.05 | 44% | 0 |
+| nose_guess_2 | 0.63 +-0.05 | 38% | 0 |
+| nose_guess_3 | 0.72 +-0.05 | 46% | 0 |
+| nose_guess_4 | 0.76 +-0.05 | 49% | 0 |
+| all 5 with guessing | 0.72 +-0.03 | 45% | 0 in 1,200 trips |
+
+At full power:
+
+| who flies | new rooms a trip | reached a new room | hard hits |
+|---|---|---|---|
+| never moves | 0.00 +-0.00 | 0% | 0 |
+| random | 0.07 +-0.02 | 6% | 0 |
+| random held | 0.09 +-0.02 | 8% | 0 |
+| wall pilot | 0.37 +-0.04 | 26% | 2 |
+| always forward | 0.68 +-0.05 | 47% | 71 |
+| nose_0 | 1.09 +-0.05 | 64% | 125 |
+| nose_1 | 1.03 +-0.04 | 62% | 60 |
+| nose_2 | 1.02 +-0.05 | 62% | 96 |
+| nose_3 | 1.09 +-0.04 | 66% | 104 |
+| nose_4 | 1.03 +-0.05 | 63% | 63 |
+| all 5 without guessing | 1.05 +-0.03 | 64% | 90 in 1,200 trips |
+| nose_guess_0 | 1.14 +-0.05 | 69% | 98 |
+| nose_guess_1 | 0.79 +-0.05 | 49% | 20 |
+| nose_guess_2 | 0.82 +-0.05 | 48% | 82 |
+| nose_guess_3 | 0.91 +-0.05 | 57% | 100 |
+| nose_guess_4 | 1.17 +-0.04 | 72% | 95 |
+| all 5 with guessing | 0.97 +-0.03 | 59% | 79 in 1,200 trips |
+
+**What the rule says**, in the order it was written above:
+
+- **At 60% power, guessing is "not proven".** With guessing they found +0.02 +-0.04 more rooms a trip home by home, and +0.02 +-0.09 run by run. Both ranges cross zero.
+- **At full power it's "nobody, both hit too much".** That's 79 hard hits in 1,200 trips with guessing and 90 without. The line is 20. The gap in new rooms was -0.08 +-0.04 home by home and -0.08 +-0.19 run by run.
+- **So the kind without guessing stays.** The rule's own words: "If nobody wins there either, I keep the kind without guessing, because it's simpler, and I say that guessing isn't proven."
+- **The one brain is nose_3.** On the pick homes 47700 to 47899 it found the most new rooms of the 5 without guessing, 0.85 a trip with 0 hard hits in 600 trips at 60% power. Its score that counts is the one above, 0.80 +-0.05.
+- **The bar passes at 60% power and not at full power.** At both powers all 10 brains beat both kinds of random and always forward, each on its own. But at full power 9 of the 10 hit hard more than 20 times, and the other one exactly 20. The higher bar, over the wall pilot too, comes out the same way.
+
+**What the second helper found.** These numbers come from the helper's own logs, which aren't in this folder:
+
+- **The scores repeat.** nose_3 and always forward flew all their score trips again, at both powers. Every trip came out the same. The other 9 brains weren't flown again, but the rooms, gaps and hits of all 10 were counted again from the saved trips.
+- **No hole found.** The helper wrote a second copy of the brain and a second count of rooms and walls, and flew 600 trips on practice homes 47100 to 47299. She was never inside a wall, and she never moved more than 0.3 mm farther than her speed explains. The two room counts agreed in all 600 trips for nose_3 at both powers. For always forward at full power they agreed in 599 of 600.
+- **She really uses her nose.** On those homes nose_3 found far fewer rooms without it. With her nose hidden it scored exactly like always forward. With the moves it picked on another trip it did even worse:
+
+| new rooms a trip, nose_3 | 60% power | full power |
+|---|---|---|
+| as it is | 0.81 | 1.15 |
+| with her nose hidden | 0.46 | 0.71 |
+| with its moves from another trip | 0.27 | 0.33 |
+| always forward, for comparison | 0.46 | 0.71 |
+
+**Weak spots.** These count as much as the good news:
+
+- **0 hard hits at 60% power proves nothing.** A hard hit needs 6 cm/s. On practice homes 47100 to 47499 the middle body never went faster than 4.9 cm/s at that power, whoever flew it: nose_3, always forward or the wall pilot. So 0 is what anybody would get.
+- **Other bodies hit hard, also at 60% power.** Her real body isn't measured, so nose_3 also flew 1,200 trips in those homes with a drawn body each time. It hit hard 298 times, in 165 of the trips. Its lead over always forward went from +0.41 to +0.26 rooms a trip. Always forward hit 603 times there.
+- **About half of the trips reach no new room.** At 60% power nose_3 got to one in 50% of its trips, and the 5 without guessing in 45%.
+- **It's far from a whole home.** In the biggest homes there are 3 new rooms to find, and nose_3 found 1.02 a trip at 60% power.
+- **The doors were 0.90 m wide.** Many real doors are narrower. The brains practised with 0.71 and 0.80 m doors too, but nobody scored them there.
+- **The air stood still.** Nothing here says how she does in moving air.
+
+**Too big to say**, from these flights:
+
+- "Belfy can find doors." Only in the simulator.
+- "She doesn't crash." See the first two weak spots.
+- "Guessing helps", or "guessing doesn't help". Neither is proven.
+- "nose_3 is the best brain." It won by the rule, from the 5 without guessing. nose_guess_0 scored 0.81 and nose_3 0.80, too close to call.
+- "She explores the whole house." At 60% power, half of the trips never reach a second room.
+- "It will work on the real Belfy." Nobody knows how her real body flies.
+
+**Check it yourself.** The 10 brains are in `saved/paddles`, their logs in `saved/logs`, and `nose.csv` (the score homes), `look.csv` (the pick homes) and `ten_scores.log` in `scores`. A test in `test_door_school.py` checks that each brain is the one its log says it saved, and that the two csv files still give the tables in the log. It can't tell if a brain really flew its row. For that, fly one again, from `sim/runs/door_school`, with the code that flew:
+
+    git checkout 05baee8
+    git checkout john/door-school -- saved scores
+    python school.py score mine.csv forward saved/paddles/nose_3.json --homes 48200-48599 --trips "whole house"
+
+Each line in `mine.csv` should also be in `scores/nose.csv`, to the last digit.

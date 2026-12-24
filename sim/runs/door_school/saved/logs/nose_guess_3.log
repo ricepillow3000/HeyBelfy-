@@ -1,0 +1,27 @@
+nose_guess_3 starts from 05baee8 at 24 Dec 17:08:24
+min 0.1, decisions 65536, lesson 0, passed 1.0 of 11, entropy 1.6, guesses off by 0.224
+min 1.2, decisions 1572864, lesson 1, passed 0.583 of 2000, entropy 1.26, guesses off by 0.139
+min 2.2, decisions 3080192, lesson 2, passed 0.464 of 562, entropy 1.09, guesses off by 0.183
+min 3.2, decisions 4587520, lesson 2, passed 0.297 of 2000, entropy 1.28, guesses off by 0.189
+min 4.2, decisions 6225920, lesson 2, passed 0.338 of 2000, entropy 1.2, guesses off by 0.183
+min 5.2, decisions 7798784, lesson 3, passed 0.276 of 1060, entropy 1.29, guesses off by 0.226
+saved C:\Users\john4\Claude\Projects\HeyBelfy-ten-brains\sim\runs\door_school\saved\paddles\early\nose_guess_3.json, fingerprint 8eaf2a619a14d718
+min 6.2, decisions 9371648, lesson 3, passed 0.24 of 2000, entropy 1.27, guesses off by 0.213
+min 7.3, decisions 11010048, lesson 3, passed 0.283 of 2000, entropy 1.22, guesses off by 0.216
+min 8.3, decisions 12517376, lesson 4, passed 0.342 of 1303, entropy 1.25, guesses off by 0.243
+min 9.3, decisions 13893632, lesson 4, passed 0.296 of 2000, entropy 1.22, guesses off by 0.241
+min 10.4, decisions 15204352, lesson 4, passed 0.345 of 2000, entropy 1.27, guesses off by 0.234
+min 11.4, decisions 16580608, lesson 4, passed 0.362 of 2000, entropy 1.23, guesses off by 0.241
+min 12.4, decisions 17825792, lesson 4, passed 0.386 of 2000, entropy 1.18, guesses off by 0.229
+min 13.4, decisions 19070976, lesson 4, passed 0.396 of 2000, entropy 1.09, guesses off by 0.22
+min 14.4, decisions 20316160, lesson 4, passed 0.4 of 2000, entropy 1.16, guesses off by 0.233
+min 15.5, decisions 21692416, lesson 4, passed 0.414 of 2000, entropy 1.14, guesses off by 0.239
+min 16.5, decisions 23134208, lesson 4, passed 0.414 of 2000, entropy 1.21, guesses off by 0.223
+min 17.5, decisions 24510464, lesson 4, passed 0.449 of 2000, entropy 1.16, guesses off by 0.22
+min 18.5, decisions 25821184, lesson 4, passed 0.412 of 2000, entropy 1.2, guesses off by 0.236
+min 19.5, decisions 27197440, lesson 4, passed 0.447 of 2000, entropy 1.2, guesses off by 0.215
+min 20.6, decisions 28573696, lesson 4, passed 0.474 of 2000, entropy 1.15, guesses off by 0.227
+min 21.6, decisions 29949952, lesson 4, passed 0.43 of 2000, entropy 1.14, guesses off by 0.226
+min 21.6, decisions 30015488, lesson 4, passed 0.436 of 2000, entropy 1.19, guesses off by 0.226
+saved C:\Users\john4\Claude\Projects\HeyBelfy-ten-brains\sim\runs\door_school\saved\paddles\nose_guess_3.json, fingerprint 0834d28bccc9e2d1
+nose_guess_3 finished at 24 Dec 17:30:59
