@@ -138,22 +138,15 @@ def side_of(points, way, eye):
 
 
 def stray_lies(picture, words, flight, at, view):
-    """Looks for a line of light that isn't one of her beams, in every direction from her skin and past the end of every reading. Only the first meter counts, because a table edge far away can shine like a beam. Measuring how far every spot is from her own beams is slow, so only the bright lines get that."""
+    """Looks for a line of light that isn't one of her beams, in every direction from her skin and past the end of every reading. Only the first meter counts, because a table edge far away can shine like a beam."""
     (x, y, turn), on = story.spot_of(flight, at), [sensor for sensor in flight.sensors if sensor.on]
     left, begin = np.array([(degrees, 0) for degrees in range(360)] + [(sensor.left_deg, read) for sensor in on if (read := story.hit(sensor, story.step_of(at))) is not None]).T
     her, ways = np.array([x, y, story.HIGH]), np.stack([np.cos(turn + np.radians(left)), np.sin(turn + np.radians(left)), 0 * left], axis=-1)[:, None]
     points = her + (flight.radius + begin[:, None] + np.arange(0.01, 1, 0.02))[..., None] * ways
     spots = np.stack([points, *(points + SIDES[..., None] * side_of(points, ways, np.array(view.eye))[1])])
-    hers = [(her[None], 1.1 * flight.radius), *((line(flight, sensor, at)[0][::4], 1.5 * story.GLOW) for sensor in on)]
-
-    def shine(rays, hide):
-        light, fine = colors(picture, words, view, spots[:, rays], hide)
-        return np.where(fine.all(axis=0), (light[0] - light[1:].max(0)).min(-1), 0)
-
-    def bright(shining):
-        return np.lib.stride_tricks.sliding_window_view(shining, 25, axis=1).mean(-1).max(1) > STRAY
-    maybe = np.flatnonzero(bright(np.maximum(shine(slice(None), []), 0)))
-    for k in maybe[bright(shine(maybe, hers))]:
+    light, fine = colors(picture, words, view, spots, [(her[None], 1.1 * flight.radius), *((line(flight, sensor, at)[0][::4], 1.5 * story.GLOW) for sensor in on)])
+    shine = np.where(fine.all(axis=0), (light[0] - light[1:].max(0)).min(-1), 0)
+    for k in np.flatnonzero(np.lib.stride_tricks.sliding_window_view(shine, 25, axis=1).mean(-1).max(1) > STRAY):
         yield f"there is a beam {left[k]:g} degrees to her left, {begin[k]:.2f} m from her skin, that she doesn't have"
 
 
