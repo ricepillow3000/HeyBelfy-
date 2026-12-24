@@ -478,8 +478,21 @@ def lock():
         raise SystemExit(f"Git can still see {folder}, so I saved nothing. A .gitignore file has a line with ! that lets it in.")
 
 
+def typed(path):
+    return path.read_text(encoding="utf-8-sig", errors="replace")
+
+
+@contextlib.contextmanager
+def plainly():
+    """Says it in one plain sentence when the disk is full or another program holds a file."""
+    try:
+        yield
+    except OSError as wrong:
+        raise SystemExit(f"I can't open or save {wrong.filename or 'a file'}: {wrong.strerror}. Close any program that has it open, make sure the disk isn't full, and run this again.") from None
+
+
 def save(name, files):
-    """Writes everything beside the old files, takes all the old ones away and only then puts the new ones in, so her 3D home and her practice homes never come from two different runs."""
+    """Writes everything beside the old files, takes all the old ones away and only then puts the new ones in, so a save that gets cut off never mixes two houses. Two saves at the very same moment still can."""
     for end, text in files.items():
         (PRIVATE / f"{name}{end}.new").write_text(text, encoding="utf-8", newline="\n")
     for end in (*files, "_flights.svg"):
@@ -488,6 +501,7 @@ def save(name, files):
         (PRIVATE / f"{name}{end}.new").rename(PRIVATE / f"{name}{end}")
 
 
+@plainly()
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("house")
@@ -503,7 +517,7 @@ def main(argv=None):
         raise SystemExit(f"There is no file {path}")
     lock()
     try:
-        house = read(path.read_text(encoding="utf-8-sig", errors="replace"), BIGGEST if args.big_rooms else LONGEST)
+        house = read(text := typed(path), BIGGEST if args.big_rooms else LONGEST)
         view, home, _ = build(house, path.stem)
     except Mistakes as wrong:
         raise SystemExit(f"{wrong}\nFix that in {path.name} and run it again.") from None
@@ -512,7 +526,7 @@ def main(argv=None):
         if len(copies) < args.copies:
             with contextlib.suppress(Mistakes):
                 copies.append(build(house, path.stem, n)[1])
-    save(path.stem, {".json": json.dumps(view), "_homes.json": json.dumps([home, *copies]), ".svg": picture(house)})
+    save(path.stem, {".json": json.dumps(view), "_homes.json": json.dumps([home | {"typed": text}, *copies]), ".svg": picture(house)})
     say, doors = house["file"].say, [d for d in house["doors"] if len(d["ends"]) == 2 and d["wide"] < FLAPPING - 1e-9]
     for d in doors:
         if d["wide"] < WIDE - 1e-9:

@@ -44,6 +44,6 @@ Left, right, top and bottom are the sides of your drawing. It doesn't matter whe
 
 Three files land in `sim/my_house/`. `home.svg` is the floor plan. `home.json` is the house for the 3D view. `home_homes.json` is a list of homes she can fly: yours first, then the copies. In each copy the walls are 3 to 5 cm off, some doors are half open and the chairs have moved, so she learns the house and not the drawing. The simulator rounds walls to 5 cm, so some end up where they were. A half open door can shut her out of a room, just like at home.
 
-All three always come from the same run. If a save gets cut off, you keep the last house or a file is missing, and then you run it again.
+Do one save at a time. Two at the very same moment can mix up the files. If a save gets cut off, you keep the last house or a file is missing, and then you run it again.
 
 The simulator doesn't know yet that her distance sensor can miss glass and mirrors, or that a heater moves the air. To her they are plain walls for now, and there are no people or pets in the house. One wind also blows through all the rooms, right through the walls. It does much of the work, so compare every pilot with the one that never moves.

@@ -106,6 +106,7 @@ def picture(plan, home, paths):
             f'<text x="{x + wide / 2}" y="{y + high - 20}" font-size="18">Where she flew: {key}<tspan>from the black dot</tspan></text></svg>')
 
 
+@M.plainly()
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("house")
@@ -117,7 +118,13 @@ def main(argv=None):
     if not (flown.is_file() and plan.is_file()):
         raise SystemExit(f"There is no {flown.name} to fly yet. Run my_house.py with {args.house} first.")
     M.lock()
-    homes = json.loads(flown.read_text(encoding="utf-8"))[:args.homes]
+    plan = plan.read_text(encoding="utf-8")
+    try:
+        homes = json.loads(flown.read_text(encoding="utf-8"))[:args.homes]
+    except ValueError:
+        raise SystemExit(f"{flown.name} is cut off. Run my_house.py with {args.house} again.") from None
+    if homes[0].get("typed") != M.typed(pathlib.Path(args.house)):
+        raise SystemExit(f"{args.house} changed since you last saved it. Run my_house.py with it again, then fly.")
     print(f"Each pilot flies one {args.minutes:g} minute trip in your house and one in each of {len(homes) - 1} copies.\n{'':<18}{'new rooms a trip':<20}{'hard hits a trip':<20}floor seen a trip")
     paths = {}
     for pilot in PILOTS:
@@ -125,7 +132,7 @@ def main(argv=None):
         paths[pilot] = trips[0][0]
         hits, floor, rooms = (np.array([t[k] for t in trips], float) for k in (1, 2, 3))
         print(f"{pilot:<18}{f'{rooms.mean():.2f}' + f' +-{judge.margin(rooms):.2f}' * (len(homes) > 1):<20}{hits.mean():<20.2f}{floor.mean():.1f} square meters", flush=True)
-    (M.PRIVATE / f"{name}_flights.svg").write_text(picture(plan.read_text(encoding="utf-8"), homes[0], paths), encoding="utf-8", newline="\n")
+    (M.PRIVATE / f"{name}_flights.svg").write_text(picture(plan, homes[0], paths), encoding="utf-8", newline="\n")
     print("In the simulator one wind blows through every room and carries her along, so compare each line with 'never moves'. The air in your house is different.")
     print(f"See where she flew in your house:  {(M.PRIVATE / name).as_posix()}_flights.svg")
 

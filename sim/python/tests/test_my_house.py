@@ -261,7 +261,7 @@ def test_a_save_that_dies_never_leaves_two_houses_mixed(mine, monkeypatch):
         left[0] = step
         try:
             saved(moved)
-        except OSError:
+        except SystemExit:
             there = {n: mine.with_name(n).read_bytes() for n in old if mine.with_name(n).exists()}
             assert there.items() <= old.items() or there.items() <= new.items(), f"mixed after {step - 1} changes"
             assert step > 3 or there == old, "the last house must stay whole while the new one is being written"
@@ -329,6 +329,65 @@ def test_one_command_flies_his_house_and_draws_it(mine, capsys):
     assert "0 copies" in (alone := capsys.readouterr().out) and "+-" not in alone, "one house has no spread"
     M.main([str(mine)])
     assert not mine.with_name("home_flights.svg").exists(), "old flights must not stay beside a new house"
+
+
+def _fly(mine):
+    F.main([str(mine), "--homes", "1", "--minutes", "0.1"])
+
+
+def test_a_house_saved_during_a_flight_never_gets_the_old_path(mine, monkeypatch):
+    mine.write_text(TINY, encoding="utf-8")
+    M.main([str(mine)])
+    real = F.fly
+
+    def fly_while_he_saves(*args):
+        mine.write_text(TINY.replace("left wall 60", "left wall 80"), encoding="utf-8")
+        M.main([str(mine)])
+        return real(*args)
+
+    monkeypatch.setattr(F, "fly", fly_while_he_saves)
+    before = mine.with_name("home.svg").read_text(encoding="utf-8")
+    _fly(mine)
+    assert mine.with_name("home_flights.svg").read_text(encoding="utf-8").startswith(before.removesuffix("</svg>"))
+    assert mine.with_name("home.svg").read_text(encoding="utf-8") != before
+
+
+def test_it_wont_fly_the_old_house_after_he_changes_his_file(mine):
+    mine.write_text(TINY, encoding="utf-8")
+    M.main([str(mine)])
+    _fly(mine)
+    mine.write_text(TINY.replace("left wall 60", "left wall 80"), encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"home\.txt.*changed.*my_house\.py"):
+        _fly(mine)
+
+
+@pytest.mark.parametrize("change, wrong", [("write_text", OSError(28, "No space left on device")), ("unlink", PermissionError(13, "Permission denied", "home.svg"))], ids=["full disk", "locked file"])
+@pytest.mark.parametrize("run", [lambda mine: M.main([str(mine)]), _fly], ids=["save", "fly"])
+def test_trouble_with_a_file_is_one_plain_sentence(mine, monkeypatch, run, change, wrong):
+    mine.write_text(TINY, encoding="utf-8")
+    M.main([str(mine)])
+
+    def fails(*_, **__):
+        raise wrong
+
+    monkeypatch.setattr(pathlib.Path, "write_text" if run is _fly else change, fails)
+    with pytest.raises(SystemExit) as said:
+        run(mine)
+    assert wrong.strerror in str(said.value) and "run this again" in str(said.value) and len(str(said.value).splitlines()) == 1
+
+
+def test_a_half_written_file_says_to_save_the_house_again(mine):
+    mine.write_text(TINY, encoding="utf-8")
+    M.main([str(mine)])
+    flown = mine.with_name("home_homes.json")
+    flown.write_text(flown.read_text(encoding="utf-8")[:300], encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"home_homes\.json is cut off.*my_house\.py"):
+        _fly(mine)
+
+
+def test_the_guide_says_to_save_one_at_a_time():
+    guide = (M.R.ROOT.parent / "docs" / "my-house.md").read_text(encoding="utf-8")
+    assert "one save at a time" in guide and "always come from the same run" not in guide
 
 
 def test_her_path_lands_on_the_right_spot_of_the_picture():
