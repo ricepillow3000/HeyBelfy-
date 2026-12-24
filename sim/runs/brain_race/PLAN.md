@@ -59,18 +59,36 @@ Rule 1 paid almost nothing for doors. Half its homes were one empty room, and a 
 - **Main score.** New rooms entered in a trip, with her whole body. The room she starts in doesn't count, and neither does going back.
 - **Second score.** Floor seen.
 - **To win.** More rooms than random, than always forward and than t1, in the same homes. Each gap, home by home, needs its whole 95% range above zero.
-- **Safety.** At most 20 hard hits in 1,200 trips. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
+- **Safety.** A hit is hard above 6 cm/s. There are two lines, and every table prints the plain number of hard hits, and of soft touches in 100 trips.
+  - Middle body: at most 20 hard hits in 1,200 trips. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
+  - Drawn bodies in moving air (`judge.py`'s "wrong body" round): no more hard hits than the safer of random and t1, in the same homes with the same sensors. We count the gap home by home, and she fails if its whole 95% range is above zero. With 1,200 trips, a brain that hits up to about 40 to 50 times more than that in 1,200 trips can still pass. Today the safer one is random with only her nose, and t1 with both sensors.
 - **Picking each run's best save**, the same for every method, on 400 homes. Of the saves with at most 6 hard hits (the same rate), keep the one that enters the most rooms. If none has 6 or fewer, keep the fewest hits, then the most rooms. Fewest hits first was a bad rule: it kept a slow pilot with 0 hits and 5.30 m2 over one with 1 hit and 6.90.
 - **Ties.** A gap between two methods that's smaller than twice the run-to-run spread is a tie. 5 runs catch a gap of one spread only 27% of the time ([Colas and others](https://ar5iv.labs.arxiv.org/html/1904.06979)).
 - **Sealed homes 2000 to 2199 stay closed.** Zero hard hits there is still John's rule.
 - **Floor numbers to beat.** None yet. We set them once a brain can learn doors at all, and another helper tests that first. `judge.py` changes after that test too.
 
-How many trips? Random got through 0.17 doors a trip (33 doors in 200 trips of 10 minutes). For rare things like that, the spread of a gap squared is about the two averages added up. That fits those 200 trips: 0.60 worked out, 0.54 to 0.61 counted.
+What today's players do (`saved/rule2.txt`): 600 furnished homes, 40000 to 40599, 10 minutes each, flown 24 December 2026 with one-way flaps that drag.
 
-- To see twice as many doors as random 4 times in 5: (1.96 + 0.84)^2 x (0.17 + 0.34) / 0.17^2 = 138 trips.
-- 1,200 trips see a gap of 0.05 doors, so a brain 30% better than random.
+| | New rooms, middle body | New rooms, drawn bodies in moving air | Hard hits in 1,200 trips, middle body | Hard hits in 1,200 trips, drawn bodies |
+|---|---|---|---|---|
+| Never moves | 0.19 | 0.15 | 0 | 2 |
+| Random, front only | 0.23 | 0.28 | 0 | 308 |
+| Always forward, front only | 0.35 | 0.39 | 40 | 1,196 |
+| t1, front only | 0.25 | 0.26 | 4 | 372 |
+| Random, both sensors | 0.24 | 0.24 | 6 | 292 |
+| Always forward, both sensors | 0.23 | 0.34 | 12 | 840 |
+| t1, both sensors | 0.20 | 0.21 | 0 | 160 |
 
-Fly random again before this is final. Those 200 trips used the body from before her flaps dragged, and she's about half as fast now. If random's doors halve too, 1,200 trips only see a brain about 45% better.
+Nobody gets near 20 hits on drawn bodies. The air alone doesn't do it: a Belfy who never moved hit hard once in 600 trips. It's flapping while the wind pushes her too. Random hits hard about 1 time a trip in 8 to 10 cm/s air, and 1 time in 15 trips under 6 cm/s. The air range is a guess, and it's still being checked. It's in one place, at the top of `fast.py`.
+
+Every room number is good to about 0.05. So t1 finds no more rooms than random, and always forward with only her nose is the one to beat.
+
+Most of these rooms are the wind's work. A Belfy who never moves drifts into 0.19 rooms a trip, and random gets 0.23. So `Never moves` stays in the table, and a room score only means something next to it.
+
+How many trips? For rare things like new rooms, the spread of a gap squared is about the two averages added up. That fits: 0.69 to 0.76 worked out, 0.50 to 0.71 counted.
+
+- To see twice as many rooms as random's 0.228, 4 times in 5: (1.96 + 0.84)^2 x (0.228 + 0.456) / 0.228^2 = 103 trips.
+- 1,200 trips see a gap of 0.06 rooms, so a brain about 25% better than random.
 
 ## 4b. Race rule 1 (replaced before any training)
 
@@ -117,3 +135,5 @@ Then add gaps 3, 4 and 6 to the fast simulator, push the PREREG line and start.
 
 1. Your sealed bar is zero hard hits. A brain that hits once in 200 trips would fail it 86% of the time. I'd allow 3 in the 400 sealed trips. It stays zero unless you say so.
 2. I left the optional turn sensor out of the full parts list. Her code can't read it yet.
+3. When her first real flap is on, let her float, say "back" and see if she goes back. If she goes ahead, the film folds one way, and backing off can't save her from a wall. A stiffer flap fixes that.
+4. Do you want her flaps to stop 0.9 m from a wall, not back her off at 0.45 m? Always forward in 400 furnished homes hit hard 11 times in 100 trips, not 22, with flaps that fold halfway, and 22 times, not 113, with flaps that fold flat. But she saw 13 to 30% less floor, and her real board's program would have to change. With stiff flaps it's 5 times, not 7, so she hardly needs it.

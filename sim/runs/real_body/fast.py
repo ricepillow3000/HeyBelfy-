@@ -8,7 +8,7 @@ It can also break her on purpose, which real_body.py can't. Set env.trouble (and
   too low from then on and her flaps stop. Like the chip, a frozen front sensor is a silent one: her flaps stop and her brain reads 0.
 FastEnv(gaps=GAPS), or any of them, draws these again at every reset. shake can stay on beside them:
   push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay, how wide each sensor sees and how much her flaps fold. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
-  flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to 0.10 m/s."""
+  flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to TOP_AIR m/s. The scoreboard's air is MIDDLE_AIR and TOP_AIR too, so change them only here."""
 import math
 from typing import NamedTuple
 
@@ -24,6 +24,7 @@ except ImportError:
         return lambda plain: plain
 
 GAPS = ("push", "sun", "bad", "flaps", "air")
+MIDDLE_AIR, TOP_AIR = 0.05, 0.10
 KNOBS = ("default_power", "stop_mm", "escape_ms", "escape_power", "escape_turn", "slow_mm", "slow_share", "slow_turn", "ramp_per_s",
          "sensor_dropout", "sensor_noise_m", "sensor_max_m", "body_radius_m", "sensor2_left_deg", "front_present", "left_present", "sensor_far_mm", "quiet_ms")
 
@@ -65,7 +66,7 @@ class FastEnv(RealBodyEnv):
         if "flaps" in on:
             self.trouble = self.trouble._replace(**{("left_push", "right_push")[rng.integers(2)]: rng.uniform(0.8, 1)})
         if "air" in on:
-            self.draft = (rng.uniform(0, 0.1), *self.draft[1:])
+            self.draft = (rng.uniform(0, TOP_AIR), *self.draft[1:])
         speed, start, periods, phases = self.draft
         self.air_now = np.array([speed, start, *periods, *phases], float)
         self.now = np.array([*self.pos, *self.vel, self.heading, self.spin, 0, 0, 0, 0, 0, E.IDLE, 0, self.quiet, *self.close, *self.read], float)

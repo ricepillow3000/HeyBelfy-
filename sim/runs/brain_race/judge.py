@@ -36,7 +36,7 @@ sys.path[:0] = [str(REAL_BODY), str(HERE.parents[1] / "python"), str(HERE.parent
 import belfy_env as E
 import numpy as np
 from brain import Brain
-from fast import GAPS, KNOBS, FastEnv
+from fast import GAPS, KNOBS, MIDDLE_AIR, TOP_AIR, FastEnv
 from simple_pilot import Pilot
 from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, shaken
 
@@ -50,7 +50,7 @@ class Round(NamedTuple):
     what: str
     trouble: dict = {}
     knobs: dict = {}
-    air: float = 0.05
+    air: float = MIDDLE_AIR
     weak: float = 0.0
     uneven: float = 0.0
     wrong_body: bool = False
@@ -58,17 +58,17 @@ class Round(NamedTuple):
 
 
 ROUNDS = {
-    "as she is": Round("the middle body in 0.05 m/s air, like score.py's judged"),
+    "as she is": Round(f"the middle body in {MIDDLE_AIR:.2f} m/s air, like score.py's judged"),
     "frozen 5 s a minute": Round("her front sensor goes quiet for 5 s, once a minute, so her flaps stop", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
     "frozen for good": Round("it goes quiet 10 to 59 s into the trip and never comes back", {"freeze_every_s": math.inf}),
     "lost readings": Round("1 reading in 5 comes back empty, not 1 in 20", knobs={"sensor_dropout": 0.2}),
     "1 wrong in 100": Round("1 reading in 100 says 0, her firmware's broken reading", {"broken": 0.01}),
     "weak echoes": Round("1 wall or box in 5 is black cloth or glass and reads as open air", weak=0.2),
-    "room air": Round("0.10 m/s air", air=0.10),
+    "room air": Round(f"{TOP_AIR:.2f} m/s air", air=TOP_AIR),
     "uneven flaps": Round("one side pushes 20% less", uneven=0.2),
-    "wrong body": Round("push, drag, turning, how push grows with flap speed (a guess), how much her flaps fold, how wide she sees and Wi-Fi delay (a guess) drawn from their guess ranges, in 0 to 0.10 m/s air", wrong_body=True, gaps=("air",)),
+    "wrong body": Round(f"push, drag, turning, how push grows with flap speed (a guess), how much her flaps fold, how wide she sees and Wi-Fi delay (a guess) drawn from their guess ranges, in 0 to {TOP_AIR:.2f} m/s air", wrong_body=True, gaps=("air",)),
     "reflex off": Round("her firmware never backs her away or slows her down", knobs={"stop_mm": -math.inf, "slow_mm": -math.inf}),
-    "all mixed": Round("push from body.json's guess range, how it grows with flap speed (a guess), how much her flaps fold, how wide she sees, Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to 0.10 m/s air", gaps=GAPS),
+    "all mixed": Round(f"push from body.json's guess range, how it grows with flap speed (a guess), how much her flaps fold, how wide she sees, Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to {TOP_AIR:.2f} m/s air", gaps=GAPS),
 }
 
 
