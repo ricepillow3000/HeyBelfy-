@@ -58,6 +58,17 @@ Written before it was flown. The same 3 saved brains and no new practice, so it'
     python school.py score scores/turning.csv random saved/told_0.json saved/told_1.json saved/told_2.json --trips "whole house" --speeds 0.02 0.03 0.04 0.05 0.06 0.08 0.1 0.12 0.14 --air 0 0.025 0.05 0.1 --homes 48700-48799
     python school.py half scores/turning.csv
 
+**What came out.** The speed where half of the trips reach a new room, for the average of the 3 brains and each alone. How the air turns is a guess.
+
+| the room's air | steady wind | turning air |
+|---|---|---|
+| 0 cm/s | 2.2 (under 2, 2.2, 2.3) | 2.3 (2.1, 2.3, 2.4) |
+| 2.5 cm/s | 3.0 (2.7, 3.2, 3.2) | 2.5 (2.4, 2.6, 2.7) |
+| 5 cm/s | 5.0 (4.6, 5.4, 5.3) | 3.7 (3.5, 3.8, 3.8) |
+| 10 cm/s | 9.4 (8.8, 10.0, 9.9) | 6.2 (6.0, 6.3, 6.4) |
+
+Air that turns is easier than one steady wind, because she can wait for it to come around. Trips that started upwind now do as well as downwind ones. The two columns flew in different homes. These brains know everything, so a real Belfy needs more speed than this, not less. 10 cm/s of air was new to them.
+
 ## Step 3: her real senses
 
 Rewritten after step 2's practice and before any step 3 brain was scored. New since the first version: the copying start, the wall pilot as a second bar, longer runs and more homes.
