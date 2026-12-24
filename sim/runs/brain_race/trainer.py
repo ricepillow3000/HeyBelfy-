@@ -2,7 +2,7 @@
 Run: python trainer.py METHOD SEED SENSORS      (METHOD: pilot, leash or memory. SENSORS: front or both)
      python trainer.py memory 0 front --trial 2 (two minutes on a few homes, never a race result)
 The same command carries on after a crash. The run's folder ends up with brain.json and with run.json, which says how that brain was made.
-  pilot: tunes the simple and the careful pilot by turns. It tries many sets of knobs, keeps the best few and tries again near them.
+  pilot: tunes the simple pilot's knobs. It works for any pay, and the untuned pilot is where it starts.
   leash: a small memory network copies the simple pilot first, then practises, and pays for each move the pilot wouldn't make.
   memory: the same network from zero, with no pilot.
 Every move she flies counts for the budget, in practice, in a search and when picking. She practises with her body, air and sight drawn fresh each trip. ROOMS below is the one place that says which body she flies in.
@@ -29,8 +29,6 @@ import judge
 import numpy as np
 import torch
 from gymnasium import spaces
-from pilot import Knobs
-from pilot import Pilot as Careful
 from real_body import HIT_COST, SLOTS, STACK, TICK, TRIP_S, pool
 from sb3_contrib import RecurrentPPO
 from sb3_contrib.common.recurrent.policies import RecurrentActorCriticPolicy
@@ -170,42 +168,41 @@ class Memory:
 def player(brain):
     if brain["kind"] == "memory":
         return Memory(brain["layers"])
-    if brain["kind"] == "careful":
-        return Careful(Knobs(*brain["knobs"]))
     who = Simple()
     who.knobs = np.array(brain["knobs"])
     return who
 
 
 class Search:
-    def __init__(self, seed, rules, room, **how):
-        self.seed, self.trips, self.how, self.env = seed, rules.trips, how, Practice(rules=rules, **room)
-        self.middle = {"simple": np.array([START[k] for k in KNOBS]), "careful": np.array(Knobs())}
-        self.step = {kind: np.where(knobs == 0, how["from_zero"], how["step"] * abs(knobs)) for kind, knobs in self.middle.items()}
-        self.spread = dict(self.step)
+    """Pushes all the pilot's knobs a little at random, flies the same trip with the push and with its opposite, and goes the way that paid more.
+    pull adds up what each knob seems worth and luck how big pull would be by chance. The step shrinks to nothing when pull is no bigger than luck."""
+
+    def __init__(self, seed, rules, room, push, from_zero, step, fade):
+        self.seed, self.pairs, self.step, self.fade, self.env = seed, rules.trips // 2, step, fade, Practice(rules=rules, **room)
+        self.middle = np.array([START[k] for k in KNOBS])
+        self.size = np.where(self.middle == 0, from_zero, push * self.middle)
+        self.pull, self.luck = np.zeros(len(KNOBS)), 0.0
 
     def lesson(self, number, share):
-        kind, dice = ("simple", "careful")[number % 2], np.random.default_rng([self.seed, number])
-        middle, tries = self.middle[kind], self.how["tries"]
-        knobs = middle + dice.normal(size=(tries, len(middle))) * self.spread[kind]
-        knobs[0] = middle
-        knobs = np.where(middle < 0, np.minimum(knobs, 0), np.maximum(knobs, 0))
-        same_trips = dice.integers(10_000, 1 << 31, self.trips // tries).tolist()
-        paid = np.array([np.mean([fly(player({"kind": kind, "knobs": k}), self.env, seed)[0] for seed in same_trips]) for k in knobs])
-        top = knobs[np.argsort(-paid)[:self.how["keep"]]]
-        self.middle[kind] = 0.4 * middle + 0.6 * top.mean(0)
-        self.spread[kind] = np.maximum(0.4 * self.spread[kind] + 0.6 * top.std(0), 0.2 * self.step[kind])
-        return float(paid[0])
+        dice = np.random.default_rng([self.seed, number])
+        pushes, trips = dice.normal(size=(self.pairs, len(KNOBS))), dice.integers(10_000, 1 << 31, self.pairs).tolist()
+        paid = np.array([[fly(player(self.brain(way * push)), self.env, trip)[0] for way in (1, -1)] for push, trip in zip(pushes, trips)])
+        worth = (paid[:, :1] - paid[:, 1:]) * pushes
+        self.pull = self.fade * self.pull + worth.mean(0)
+        self.luck = self.fade ** 2 * self.luck + float(worth.var(0).sum()) / self.pairs
+        strength = self.pull @ self.pull
+        if strength > self.luck:
+            self.middle = np.maximum(self.middle + self.step * (1 - self.luck / strength) * self.pull / math.sqrt(strength) * self.size, 0)
+        return float(paid.mean())
 
     def state(self):
-        return {name: {kind: knobs.tolist() for kind, knobs in getattr(self, name).items()} for name in ("middle", "spread")}
+        return {"middle": self.middle.tolist(), "pull": self.pull.tolist(), "luck": self.luck}
 
     def load(self, state):
-        self.middle, self.spread = ({kind: np.array(knobs) for kind, knobs in state[name].items()} for name in ("middle", "spread"))
+        self.middle, self.pull, self.luck = np.array(state["middle"]), np.array(state["pull"]), state["luck"]
 
-    def brain(self, save):
-        kind = ("simple", "careful")[save % 2]
-        return {"kind": kind, "knobs": self.middle[kind].tolist()}
+    def brain(self, push=0.0):
+        return {"kind": "simple", "knobs": np.maximum(self.middle + push * self.size, 0).tolist()}
 
 
 class Net:
@@ -231,13 +228,13 @@ class Net:
     def load(self, state):
         self.model.set_parameters(state, device="cpu")
 
-    def brain(self, save):
+    def brain(self):
         policy = self.model.policy
         return {"kind": "memory", "layers": [p.tolist() for part in (policy.lstm_actor, policy.action_net) for p in part.parameters()]}
 
 
 NET = {"envs": 32, "stats_window_size": 160, "parts": 4, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "lr": 3e-4, "copy_lr": 1e-3, "copy_leash": 10.0}
-METHODS = {"pilot": (Search, {"tries": 16, "keep": 4, "step": 0.25, "from_zero": 0.03}),
+METHODS = {"pilot": (Search, {"push": 0.25, "from_zero": 0.03, "step": 0.15, "fade": 0.9}),
            "leash": (Net, {**NET, "leash": True, "copy": 0.05, "ent_coef": 0.1}),
            "memory": (Net, {**NET, "leash": False, "copy": 0.0, "ent_coef": 0.01})}
 
@@ -300,7 +297,7 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
         last = meter.moves > 0 and spent + spent / meter.moves * (lesson + 1.5 * exam) > limit
         try:
             if last or meter.moves + lesson + exam > (len(saves) + 1) * rules.moves / rules.saves:
-                text = json.dumps({**learner.brain(len(saves)), "settings": settings})
+                text = json.dumps({**learner.brain(), "settings": settings})
                 who = player(json.loads(text))
                 paid, hits = zip(*(fly(who, Practice(meter, rules, homes=[home], body_path=body, **ROOMS["picking"]), home["seed"]) for home in picking))
                 saves.append({"moves": meter.moves, "hits": sum(hits), "earned": float(np.mean(paid)) - rules.pay.get("hard", 0) * sum(hits) / len(hits)})

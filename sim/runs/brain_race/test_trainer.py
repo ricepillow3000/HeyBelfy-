@@ -252,6 +252,40 @@ def test_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
     assert (env.floor_seen(), hits) == (scored.floor, scored.hard) and env.meter.moves == 600
 
 
+START = np.array([trainer.START[knob] for knob in trainer.KNOBS])
+
+
+def made_up_search(gain, seed):
+    """A whole race run's search on a made up score. The best answer is 3 sizes of push away and pays gain more than her start. Each trip's luck is as big as the real one's."""
+    class Paper:
+        def __init__(self, **_):
+            pass
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(trainer, "Practice", Paper)
+        search = trainer.Search(seed, trainer.Rules(), {}, **trainer.METHODS["pilot"][1])
+        dice, size = np.random.default_rng([seed, 1]), np.where(START == 0, 0.03, 0.25 * START)
+        away = abs(dice.normal(size=len(START))) * np.where(START == 0, 1, dice.choice((-1, 1), len(START)))
+        best = START + 3 * size * away / np.linalg.norm(away)
+
+        def worth(knobs):
+            return gain * (1 - (((np.asarray(knobs) - best) / size) ** 2).sum() / 9)
+
+        patch.setattr(trainer, "fly", lambda who, _, trip: (worth(who.knobs) + 3.3 * np.random.default_rng(trip).normal() + 3.3 * dice.normal(), 0))
+        for number in range(79):
+            search.lesson(number, 0)
+    return worth(search.brain()["knobs"]), np.linalg.norm((search.brain()["knobs"] - START) / size)
+
+
+@pytest.mark.parametrize("gain, share", [(0.5, 0.5), (5.0, 0.7)], ids=["hard to see", "easy to see"])
+def test_the_search_finds_most_of_a_known_best_answer_through_the_luck(gain, share):
+    assert min(made_up_search(gain, seed)[0] for seed in (1, 2)) > share * gain
+
+
+def test_the_search_stays_near_her_start_when_no_knob_matters():
+    assert max(made_up_search(0.0, seed)[1] for seed in (1, 2)) < 1.5
+
+
 @pytest.mark.parametrize("method", METHODS)
 def test_the_judge_flies_a_finished_brain(whole, method):
     who = judge.player(f"{HERE / 'trainer.py'}:{os.path.relpath(whole(method), HERE)}")
@@ -263,7 +297,7 @@ def test_the_judge_flies_a_finished_brain(whole, method):
 def test_the_saved_memory_brain_moves_like_the_network_that_learned():
     room = {"meter": trainer.Meter(), "homes": trainer.houses(SMALL)[0], "shake": True}
     learner, env = trainer.Net(5, SMALL, room, **trainer.METHODS["memory"][1]), trainer.Practice(rules=trainer.Rules(), **room)
-    who, (obs, _), state, moves = trainer.player(json.loads(json.dumps(learner.brain(0)))), env.reset(seed=77_777), None, []
+    who, (obs, _), state, moves = trainer.player(json.loads(json.dumps(learner.brain()))), env.reset(seed=77_777), None, []
     who.reset()
     for t in range(300):
         want, state = learner.model.predict(obs, state=state, episode_start=np.array([t == 0]), deterministic=True)
