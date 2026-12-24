@@ -38,9 +38,8 @@ def record(split, model, home):
 
 
 def summary(split, where, log):
-    hard = sum(h > split.E.GENTLE_SPEED for h in log["hits"])
     return (f"trip {where}: {'landed' if log['landed'] else 'not landed (' + split.why(log) + ')'}, steps {log['steps']}/{log['clock']}, "
-            f"bumps {log['bumps']}, hard hits {hard}, fastest hit {max(log['hits'], default=0):.3f} m/s, left {log['left']:.2f} m")
+            f"bumps {log['bumps']}, hard hits {log['hard']}, slides {log['slid']}, fastest hit {max(log['hits'], default=0):.3f} m/s, left {log['left']:.2f} m")
 
 
 def main():

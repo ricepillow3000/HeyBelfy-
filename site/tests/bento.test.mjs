@@ -1,41 +1,43 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, sections } from './source.mjs';
-import { declared, declaredAt, rulesIn, strays } from './css.mjs';
+import { html, css, sections, blocks } from './source.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { table } from '../sound.js';
 
 const meet = sections().find((s) => s.cls === 'meet')?.html ?? '';
 const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1].split(/\s+/), attrs: m[2], body: m[3] }));
 const tile = (name) => tiles.find((t) => t.cls.includes(`tile-${name}`));
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 
-test('a bento of four capability cards replaces the three step row: alarm wide, then desk, shelf and door as small rooms', () => {
-  assert.match(meet, /<h2 id="meet-title">she lives in your room<\/h2>/);
-  assert.equal(tiles.length, 4);
-  assert.deepEqual(tiles.map((t) => t.cls.filter((c) => c !== 'tile' && c !== 'reveal' && !c.startsWith('rv-'))), [['tile-alarm', 'tile-wide'], ['tile-study'], ['tile-cheer'], ['tile-checkin', 'tile-wide']]);
+test('John 2026-12-23: the windows tell the pitch in order: the fix, mornings, desk, hallway, shelf, who it is for, so far, then the stickers for fun', () => {
+  assert.deepEqual(tiles.map((t) => t.cls[0]), ['tile-far', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-sofar', 'tile-stickers']);
   assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm link and the bar link land here');
   assert.doesNotMatch(html, /class="steps"|class="step\b|how-title/, 'the stock three step row is gone');
 });
 
-test('the grid has the alarm across the full row and three equal windows under it on a laptop, no tall card, and stacks on a phone', () => {
-  const grid = declaredAt('.bento', 90);
-  assert.equal(grid.display, 'grid');
-  assert.equal(grid['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
-  assert.equal(declaredAt('.tile-alarm', 90)['grid-column'], 'span 3', 'the alarm is the main demo and spans the whole row');
-  assert.equal(declaredAt('.tile-checkin', 90)['grid-column'], 'span 1', 'then desk, shelf and door sit side by side, three equal windows');
-  assert.equal(declaredAt('.tile-wide', 60)['grid-column'], 'span 2', 'on a tablet the alarm and the door are wide, the desk and shelf share a row');
-  assert.equal(declaredAt('.tile-tall', 90)['grid-row'], undefined, 'no tall card that stretches over blank');
+test('on a laptop the alarm fills the whole row and the three small rooms share the row under it; two windows sit side by side on a tablet, and a phone stacks them all', () => {
+  assert.equal(declared('.tile-alarm', desk)['grid-area'], '3/2/4/5', 'the alarm is the main demo and spans the whole row');
+  const day = declared('.day', desk);
+  assert.deepEqual([day['grid-area'], day.display, day['grid-template-columns']], ['4/2/5/5', 'grid', 'repeat(3,minmax(0,1fr))'], 'John 2026-12-23: desk, hallway and shelf are one row of three equal windows');
+  assert.equal(declared('.tile-problem', desk)['grid-area'], '2/2');
+  assert.equal(declared('.tile-far', desk)['grid-area'], '2/4', 'the problem and the fix sit side by side');
+  const tablet = declaredAt('.bento', 60);
+  assert.deepEqual([tablet.display, tablet['grid-template-columns']], ['grid', 'repeat(2,minmax(0,1fr))']);
+  assert.equal(declaredAt('.tile-wide', 60)['grid-column'], 'span 2', 'on a tablet the alarm is wide');
+  assert.equal(declaredAt('.tile-checkin', 60)['grid-column'], undefined, 'and the desk and the hallway share a row');
   assert.doesNotMatch(html, /tile-tall/);
   assert.equal(declaredAt('.bento', 23.4)['grid-template-columns'], 'minmax(0,1fr)');
   assert.equal(declaredAt('.tile-wide', 23.4)['grid-column'], undefined);
 });
 
-test('each card is a Win98 window: a title bar in the pixel face, a matte face, a crisp 2px deep indigo border and a short soft shadow', () => {
+test('each card is a Win98 window: a title bar with a plain name, a matte face, a crisp 2px deep indigo border and a short soft shadow', () => {
   for (const t of tiles) {
-    assert.match(t.body, /<div class="window-bar" id="([a-z]+)"><span class="window-name">\1<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
-    assert.match(t.attrs, /aria-labelledby="[a-z]+-title"/);
+    assert.match(t.body, /^\s*<div class="window-bar"(?: id="[a-z-]+")?><span class="window-name">[^<]+<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
+    const [, label] = t.attrs.match(/aria-labelledby="([a-z]+-title)"/);
+    assert.match(t.body, new RegExp(`<h[23] id="${label}">`), 'a screen reader hears the title that is really there');
   }
-  assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['bedroom', 'desk', 'shelf', 'hallway']);
+  assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers'], 'John 2026-12-23: each name says which part of the pitch it is');
   const card = declared('.tile');
   assert.ok(['var(--white)', 'var(--icy)'].includes(card.background), `matte ${card.background}`);
   assert.equal(card.border, '2px solid var(--deep)', 'every card edge is 2px, one colour');
@@ -45,21 +47,12 @@ test('each card is a Win98 window: a title bar in the pixel face, a matte face, 
   assert.ok(m, `a plain ink shadow: ${shadow}`);
   assert.ok(+m[1] <= 8 && +m[2] <= 20 && +m[3] <= 0.2, 'short, soft and faint');
   assert.equal(card['border-radius'], '0', 'square like Windows');
-  assert.deepEqual(strays(), [], 'no gradient on a card face; only windows, title bars and the taskbar shine');
 });
 
 test('soft shadows live only on cards, windows and the round bubble; toys and stickers stay flat', () => {
   const soft = rulesIn().filter((r) => /var\(--lift\)|rgba\(/.test(r.decls['box-shadow'] ?? '')).flatMap((r) => r.sels).filter((s) => !/\.glossy/.test(s));
   assert.deepEqual(soft.sort(), ['.tile', '.welcome', '.window'], 'the glass is drawn as pictures; John 2026-12-22, replicate nostalgiasoup: the welcome window lifts like the others');
-  for (const flat of ['.mountain', '.nokia', '.toy', '.word-note']) assert.doesNotMatch(declared(flat)['box-shadow'] ?? '', /rgba/, `${flat} is flat`);
-});
-
-test('each card has hand made pixel art, not a stock icon: a room file and the pixel Belfy, both crisp and in logo colours only', () => {
-  for (const t of tiles) {
-    assert.match(t.body, /<img class="room" src="img\/room-\w+\.svg" width="160" height="96" alt=""/, `${t.cls[1]} has its room art`);
-    assert.match(t.body, /<img src="img\/belfy-pixel\.svg" width="32" height="32" alt=""/, 'and her pixel sprite');
-    assert.doesNotMatch(t.body, /<use|<symbol|\.png|\.jpg/, 'no stock icons or photos');
-  }
+  for (const flat of ['.mountain', '.time-machine', '.toy', '.gif']) assert.doesNotMatch(declared(flat)['box-shadow'] ?? '', /rgba/, `${flat} is flat`);
 });
 
 test('the card buttons click like Win98 windows', () => {

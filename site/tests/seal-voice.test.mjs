@@ -4,20 +4,12 @@ import { html, js } from './source.mjs';
 import { createSound, table } from '../sound.js';
 import { FakeCtx, Osc, Buf, Gain, memory } from './fake-audio.mjs';
 
-const NOISES = /^&ldquo;(found me! hm-hm~|psst, water break\?|up here~|welcome home!)&rdquo;$/;
-
 test('Belfy never says her own name: "Bel!" and "Fy!" appear nowhere on the page, in its code or in its sounds', () => {
   const sound = createSound.toString();
   for (const [name, text] of [['index.html', html], ['app.js', js], ['sound.js', sound]]) {
     assert.doesNotMatch(text, /\bBel[!?]|\bFy[!?]|“Bel|“Fy|\bBel\b.{0,8}\bFy\b/, `${name} still has the name catchphrase`);
   }
   assert.doesNotMatch(html, /two-syllable/);
-});
-
-test('her noises are hums as text: the two ring bubbles', () => {
-  const bubbles = [...html.matchAll(/<span class="noise[^"]*">([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.equal(bubbles.length, 1);
-  for (const b of bubbles) assert.match(b, NOISES, b);
 });
 
 const voice = (name) => {

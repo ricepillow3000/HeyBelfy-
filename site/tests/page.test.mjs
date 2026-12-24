@@ -16,8 +16,10 @@ test('says clearly Belfy is a concept in the footer, and "we are building her in
   assert.match(text, /not (built|real) yet|still being built|doesn(’|')t exist yet/i);
 });
 
-test('no price, no dollar sign, no ship date, no fake counts or reviews', () => {
-  assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text), 'no price talk');
+test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says joining is free and there is no price yet, once, so nobody feels tricked', () => {
+  const honest = /joining is free\. belfy is still a concept, so she has no price yet, and you&#39;ll see it before anyone pays\./g;
+  assert.equal((text.match(honest) ?? []).length, 1, 'the one honest line about price');
+  assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text.replace(honest, '')), 'no other price talk');
   assert.ok(!/\b(ships?|shipping|available|launch(es|ing)?)\s+(in|on|by)\b/i.test(text), 'no ship date');
   assert.ok(!/\b\d[\d,]*\s*\+?\s*(people|others|students|signups|sign-ups|users|on the (wait)?list)/i.test(text), 'no fake counts');
   assert.ok(!/testimonial|“[^”]{20,}”\s*[—-]/i.test(text), 'no testimonials');
@@ -49,7 +51,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 });
 
 test('has both slogans and the three-tap alarm story', () => {
-  assert.match(html, /she hides and hums till you find her/);
+  assert.match(html, /she\'d hide and hum till you find her/);
   assert.match(html, /cheers you on/);
 });
 

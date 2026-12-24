@@ -5,8 +5,9 @@ import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
+const sheet = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
-const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const stickers = [...sheet.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
   const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
@@ -20,29 +21,31 @@ test('HB-99: every toy is a real button with a name, the ball too', () => {
   assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 
-test('HB-99: the toys, the Nokia, the pixel seals and the matterhorn all use the one drag helper', () => {
-  assert.match(js, /const PIECES = '\.hero \.gif:not\(\.drift\), \.hero \.toy, \.hero \.nokia, \.hero \.px-seal';/, 'HB-337: only the hero pieces are dragged, the scattered toys just answer a tap');
+test('John 2026-12-23: the stickers sit in their own window now, so they stay put, and the photo folders, the time machine, the pixel seal and the matterhorn share the one drag helper', () => {
+  assert.match(js, /const PIECES = '\.hero \.toy, \.hero \.time-machine, \.px-seal';/, 'the stickers and the toys under them just answer a tap');
   assert.match(js, /querySelectorAll\(PIECES\)\.forEach\(wander\)/);
   assert.match(js, /movable\(mountain\)/);
   assert.match(js, /wander\(canvas\)/, 'the Rive seal that replaces a pixel seal stays draggable');
   assert.equal((js.match(/const drag = /g) ?? []).length, 1, 'one drag helper, not a copy');
 });
 
-test('HB-99: a drag never fires the folder or the Nokia action', () => {
+test('HB-99, John 2026-12-23: a drag never fires the folder or the time machine that took the place of the phone', () => {
   assert.match(js, /folder\.addEventListener\('click', \(e\) => \{\s*if \(folder\.moved && e\.detail\) return;/);
-  assert.match(js, /nokia\.addEventListener\('click', \(e\) => \{\s*if \(nokia\.moved && e\.detail\) return;/);
+  assert.match(js, /timeMachine\.addEventListener\('click', \(e\) => \{\s*if \(timeMachine\.moved && e\.detail\) return;/);
 });
 
-test('HB-99: a finger swipe that starts on a piece still scrolls the page when it goes up or down', () => {
-  for (const sel of ['.nokia', '.px-seal', '.toy', '.gifs .gif']) {
+test('HB-99, John 2026-12-23: a finger swipe that starts on a piece still scrolls the page when it goes up or down, on the new time machine and the stickers too', () => {
+  for (const sel of ['.time-machine', '.px-seal', '.toy']) {
     const rule = rulesIn().filter((r) => r.sels.some((s) => s === sel || s.endsWith(` ${sel}`) || s.split(',').includes(sel))).find((r) => r.decls['touch-action']);
     assert.equal(rule?.decls['touch-action'], 'pan-y', `${sel} keeps vertical scroll`);
     assert.equal(rule?.decls.cursor ?? declared(sel).cursor, 'grab', `${sel} shows a grab hand`);
   }
+  for (const still of ['.gif', '.gif img,.gif video']) assert.equal(declared(still)['touch-action'], undefined, `${still} stays put, so a swipe on it is a plain page scroll`);
+  assert.notEqual(declared('.time-machine canvas')['touch-action'], 'none', 'the moving picture covers the button, so a finger lands on it, and it has to let the page scroll too');
   assert.equal(declared('.mountain')['touch-action'], 'none', 'the matterhorn keeps its own touch rule, its sounds depend on it');
 });
 
-test('HB-99: the stickers play on their own, as muted looping videos that start after the page has loaded', () => {
+test('HB-99: the stickers play on their own, as muted looping videos that start once their window is on screen', () => {
   assert.equal(stickers.length, 8);
   for (const button of stickers) {
     const name = button.match(/data-video="gif\/(\w+)"/)?.[1];
@@ -55,15 +58,16 @@ test('HB-99: the stickers play on their own, as muted looping videos that start 
   assert.deepEqual(readdirSync(new URL('../gif/', import.meta.url)).sort(), NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort(), 'no heavy .gif files are left');
   assert.match(js, /createElement\('video'\)/);
   for (const flag of ['muted: true', 'loop: true', 'playsInline: true', 'autoplay: true']) assert.ok(js.includes(flag), flag);
-  assert.match(js, /const startRive = \(\) => \{\s*roll\(\);/, 'the videos start with the rest of the extras, after the load event');
+  assert.match(js, /!gifsSeen\) return/, 'a video waits until its window is on screen, so a phone never loads eight of them at the start');
   assert.match(js, /if \(still\.matches\)/, 'reduced motion keeps the stills');
   assert.doesNotMatch(js, /aria-pressed.{0,40}gif|dataset\.gif|toggle\(\)/, 'no tap to play left');
   assert.doesNotMatch(html, /aria-pressed="false" aria-label="[^"]*" data-/);
 });
 
-test('HB-99: the stickers sit last in the hero, so the email is a few Tabs away, not a dozen', () => {
-  assert.match(hero.trimEnd(), /<\/div>\s*<\/section>$/);
-  assert.ok(hero.lastIndexOf('<div class="gifs">') > hero.lastIndexOf('<div class="capsule">'), 'the sticker row comes after every other piece');
-  assert.ok(hero.indexOf('<div class="gifs">') > hero.indexOf('id="email"'));
+test('John 2026-12-23: the stickers moved to their own window down the page, so the email comes first and is a few Tabs away, not a dozen', () => {
+  assert.doesNotMatch(hero, /class="gif/, 'no sticker is left in the hero');
+  assert.ok(html.indexOf('id="email"') < html.indexOf('class="gif"'));
+  const before = html.slice(html.indexOf('<body>'), html.indexOf('id="email"')).match(/<(?:a|button|input|summary)\b/g).length - 1;
+  assert.ok(before <= 4, `${before} stops before the email box`);
 });
 

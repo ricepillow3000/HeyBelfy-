@@ -7,10 +7,13 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
 
-test('the note is one centred window in its own section, right before the footer, with a plain name and no big heading above it', () => {
+test('John 2026-12-23: the notes are one centred window with a plain name and no big heading, and the ask comes right after them, last before the footer', () => {
   assert.match(note, /^<section class="note" id="founder" aria-label="a note from john">/);
   assert.match(note, /<span class="window-name">notes<\/span>/, 'a small plain label in the title bar, nothing else');
-  assert.doesNotMatch(note, /<h[1-6]/, 'no heading above or inside it: the window is the note');
+  const ask = note.indexOf('<div class="tile tile-ask');
+  assert.ok(ask > note.indexOf('class="window win-founder'), 'the ask follows the notes');
+  assert.doesNotMatch(note.slice(0, ask), /<h[1-6]/, 'no heading above or inside it: the window is the note');
+  assert.match(html, /<\/section>\s*<\/main>\s*<footer/, 'and nothing comes between the ask and the footer');
   assert.ok(html.indexOf('id="alarm"') < html.indexOf('id="founder"') && html.indexOf('id="founder"') < html.indexOf('<footer'));
   assert.equal((note.match(/class="window win-founder/g) || []).length, 1);
 });

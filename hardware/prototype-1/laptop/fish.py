@@ -19,13 +19,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PAGES = {"/": ("text/html; charset=utf-8", HERE / "fish.html"),
          "/belfy.svg": ("image/svg+xml", HERE.parents[2] / "site/img/belfy-pixel.svg")}
-NAME_LETTERS, WAIT_S = 20, 2
+NAME_LETTERS, WAIT_S, ANSWER_S = 20, 2, 2
 clock = time.monotonic
 
 
 def chirp(host):
     try:
-        with urllib.request.urlopen(f"http://{host}/cmd?go=chirp", timeout=WAIT_S) as answer:
+        with urllib.request.urlopen(f"http://{host}/cmd?go=chirp", timeout=ANSWER_S) as answer:
             return answer.read(3) == b"ok"
     except (OSError, http.client.HTTPException):
         return False

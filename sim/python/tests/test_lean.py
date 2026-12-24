@@ -12,7 +12,7 @@ BLENDER_READS = ("camera compute_device_type default_value denoiser device engin
                  "focus_object fps frame_end frame_start image keep_sharp motion_blur_shutter parent resolution_percentage rotation_mode scale size "
                  "target track_axis up_axis use_adaptive_sampling use_animated_seed use_dof use_motion_blur action_slot align_x caustics_reflective "
                  "caustics_refractive clip_start compositor_device data_type denoising_use_gpu diffuse_bounces falloff harden_normals interpolation "
-                 "layer_name limit_method max_bounces ratio receiver_collection resolution_u sample_clamp_indirect sensor_fit shadow_soft_size "
+                 "layer_name limit_method max_bounces ratio receiver_collection resolution_u sample_clamp_indirect sensor_fit shadow_soft_size shift_y transparent_max_bounces "
                  "spot_blend spot_size tail use_offset use_pass_mist use_persistent_data visible_diffuse visible_glossy visible_shadow "
                  "visible_transmission visible_volume_scatter filepath_raw width narrowness time_offset vertex_group").split()
 OUTSIDE_API = {
@@ -30,6 +30,7 @@ OUTSIDE_API = {
     "a_clean_commit_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "a_starting_brain_in_a_temp_folder": "pytest runs autouse fixtures by itself",
     "nothing_touches_the_real_log": "pytest runs autouse fixtures by itself",
+    "stand_ins": "pytest runs autouse fixtures by itself",
     "do_GET": "http.server calls a test server's handler by the request's method name",
     "do_HEAD": "http.server calls a test server's handler by the request's method name",
     "log_message": "http.server calls it to log, the test servers keep quiet",

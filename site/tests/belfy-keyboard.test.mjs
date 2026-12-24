@@ -21,6 +21,7 @@ const live = ({ rotation = 0, box = { left: 0, top: 0, width: 100, height: 100, 
     pause() { this.paused = true; }
     play() { this.paused = false; }
     resizeToCanvas() {}
+    drawFrame() {}
     cleanup() {}
     on(type, fn) { (this.heard[type] ??= []).push(fn); }
   }
