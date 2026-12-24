@@ -58,10 +58,10 @@ Sounds good, doesn't fit:
   1. At most 6 hard hits in 1,200 trips.
   2. The same with her body drawn from our guess ranges.
   3. With gaps 3, 4 and 6 on, air up to 0.10 m/s and flaps up to 20% uneven: at most 6 more hits than floating still.
-  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 9.1 and 5.1 m2, about what always forward sees.
+  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 8.0 and 4.7 m2, about what always forward sees. Until 23 December 2026 this said 9.1 and 5.1 m2, from the old body. The new numbers are the same test on the same homes, with the body that flies like her chip (`saved/passline.txt`). No race training had started.
 - **Winner.** Of the methods with a brain that passes, the one whose 5 brains see the most floor on average.
 - **Stop rule.** No extra time and no tuning once judging starts. Only a crash gets a restart. If nobody passes, nobody wins, and the next race needs new judging homes. If only line 2 fails, wait for her real push and score again.
-- **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and at least 6.43 and 3.83 m2 with the front sensor only, or 7.59 and 4.30 with both.
+- **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and more floor than the repo's old brain (`real_body_brain.json`), which flies in the same sealed run: same homes, same body with `like_chip` on, same sensors. The whole 95% range of the gap, home by home, must be above zero, in empty and in furnished homes. 6.43 and 3.83 m2 with the front sensor only, 7.59 and 4.30 with both: old body, no longer the bar. I changed this on 23 December 2026, before any race training, and nobody opened a sealed home to make the rule.
 
 The sums (`sums.txt`):
 

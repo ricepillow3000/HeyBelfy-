@@ -63,9 +63,9 @@ def test_each_planted_fault_reaches_the_player(bodies, trouble):
     assert np.array_equal(clean, looks) == (trouble == "as she is")
     front, start = looks[:, 0], round(judge.freeze_at(13_014) / 0.3) + 1
     if trouble == "frozen for good":
-        assert np.ptp(front[start:]) == 0 and np.ptp(front[:start]) > 0
+        assert (front[start + 2:] == 0).all() and front[:start].min() > 0
     if trouble == "frozen 5 s a minute":
-        assert np.ptp(front[start:start + 15]) == 0 and np.ptp(front[start + 18:start + 40]) > 0
+        assert (front[start + 2:start + 15] == 0).all() and front[start + 18:start + 40].min() > 0
     if trouble == "lost readings":
         assert (front == 4).mean() > (clean[:, 0] == 4).mean() + 0.05
     if trouble == "1 wrong in 100":
@@ -77,6 +77,24 @@ def test_the_mixed_round_draws_all_five_faults_from_the_home(bodies):
     for drawn in zip(*((e.physics.thrust, e.trouble.sees_m, min(e.trouble.left_push, e.trouble.right_push), e.air_now[0]) for e in envs)):
         assert len(set(drawn)) == len(envs)
     assert {e.trouble.broken for e in envs} == {0.01}
+
+
+def test_every_round_flies_like_the_chip_and_draws_her_guessed_push_with_her_body(bodies):
+    for trouble in judge.ROUNDS:
+        envs = [judge.start(judge.home(seed, 0), trouble, bodies["front"]) for seed in range(13_000, 13_008)]
+        assert all(env.like_chip and env.chip.half_cone > 0 for env in envs)
+        assert len({env.chip.curve for env in envs}) == (8 if trouble in ("wrong body", "all mixed") else 1)
+        assert len({judge.fingerprint(env) for env in envs}) == 8
+
+
+def test_random_flies_its_own_way_in_every_home(bodies):
+    flown = set()
+    for seed in range(13_000, 13_040):
+        who, moves = judge.player("random"), []
+        pick, who.pick = who.pick, lambda look: moves.append(pick(look)) or moves[-1]
+        judge.fly(who, judge.home(seed, 0), "as she is", bodies["front"])
+        flown.add(tuple(moves))
+    assert len(flown) == 40
 
 
 def test_a_wall_with_no_echo_reads_as_open_air(bodies):
@@ -93,6 +111,12 @@ def test_with_her_reflex_off_nothing_turns_her_round(bodies):
         return min(env.step(1) and env.now[6:8].min() for _ in range(300))
 
     assert flap_power("as she is") < 0 <= flap_power("reflex off")
+
+
+def test_the_table_says_how_much_more_floor_each_player_saw_than_the_first_one_in_the_same_homes():
+    floors = {"t1.zip": (1.0, 5.0, 9.0), "pilot": (1.5, 5.6, 9.4)}
+    said = judge.table([judge.Trip("front", 0, "as she is", name, saw[k], 0, 0, 1.0, "") for k in range(3) for name, saw in floors.items()])
+    assert "over t1" in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
 
 
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():

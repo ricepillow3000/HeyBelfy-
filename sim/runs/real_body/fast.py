@@ -7,7 +7,7 @@ It can also break her on purpose, which real_body.py can't. Set env.trouble (and
   sees_m: a reading farther than this comes back as nothing there, for her brain and her reflex. flat_at_s: like the chip, her battery is
   too low from then on and her flaps stop. Like the chip, a frozen front sensor is a silent one: her flaps stop and her brain reads 0.
 FastEnv(gaps=GAPS), or any of them, draws these again at every reset. shake can stay on beside them:
-  push: her push, from thrust_range_m_s2, and like the chip its curve and the Wi-Fi delay. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
+  push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay and how wide each sensor sees. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
   flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to 0.10 m/s."""
 import math
 from typing import NamedTuple
@@ -75,7 +75,7 @@ class FastEnv(RealBodyEnv):
 
     def step(self, action):
         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
-                                 np.array(self.physics, float), self.air_now, self.obs, self.knobs, np.array(self.trouble, float), self.weak, self.like_chip, np.array(self.chip, float))
+                                 np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip)
         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]
         self.ticks += 1
         new = cells * E.FLOOR_CELL ** 2
@@ -103,8 +103,11 @@ def ray(px, py, angle, room, boxes, reach, weak):
 
 
 @njit(cache=True)
-def cone(px, py, way, half, room, boxes, reach, weak):
-    best, ahead, aside, narrow = reach, math.cos(way), math.sin(way), math.cos(half)
+def sight(px, py, way, half, r, room, boxes, weak):
+    if not half:
+        return ray(px, py, way, room, boxes, MAX_M + r, weak) - r
+    best, ahead, aside, narrow = MAX_M + 0.001, math.cos(way), math.sin(way), math.cos(half)
+    px, py, reach = px + (r - 0.001) * ahead, py + (r - 0.001) * aside, best
     for k in range(4 + len(boxes)):
         if k < 4:
             dx, dy = ((-px, 0.0), (room[0] - px, 0.0), (0.0, -py), (0.0, room[1] - py))[k]
@@ -115,7 +118,7 @@ def cone(px, py, way, half, room, boxes, reach, weak):
             far = math.hypot(dx, dy)
             if dx * ahead + dy * aside > far * narrow:
                 best = min(best, far)
-    return min(best, ray(px, py, way - half, room, boxes, reach, weak), ray(px, py, way + half, room, boxes, reach, weak))
+    return min(best, ray(px, py, way - half, room, boxes, reach, weak), ray(px, py, way + half, room, boxes, reach, weak)) - 0.001
 
 
 @njit(cache=True)
@@ -150,11 +153,9 @@ def fits(px, py, room, boxes, r):
 
 
 @njit(cache=True)
-def step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak, like_chip, chip):
+def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip):
     power, stop, escape_ms, escape_power, escape_turn, slow, slow_share, slow_turn, ramp, dropout, noise, far, r, aim, front_ok, left_ok, nothing, quiet_ms = knobs
-    freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees, flat_at = trouble
-    curve, late, missed, half = chip
-    thrust, drag, spin_top, spin_up = physics
+    thrust, drag, spin_top, spin_up, freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees, flat_at, curve, late, missed, half, left_half = drawn
     px, py, vx, vy, heading, spin, left_flap, right_flap, escape, side, clock, on, heard, quiet, close_front, close_left, front, left = now
     was_front, was_left, wind, hard, rush, contacts = front, left, spin_top / spin_up, 0, 0.0, 0
     go, wait, quiet_s = float(move), late % DT, quiet_ms / 1000 - 1e-9
@@ -165,7 +166,7 @@ def step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs,
         was = go if k * DT >= lands else on if heard + k * DT < quiet_s else E.IDLE
         new = go if k * DT + wait >= lands else on if heard + k * DT + wait < quiet_s else E.IDLE
         if (new != E.IDLE or wait and was != E.IDLE) and min(close_front, close_left) < stop / 1000 and escape <= 0:
-            escape = round(escape_ms / 1000 / DT) if like_chip else escape_ms / 1000
+            escape = math.ceil(escape_ms / 1000 / DT - 1e-9) if like_chip else escape_ms / 1000
             side = 1.0 if close_left < close_front else (-1.0, 1.0)[rng.integers(0, 2)]
         for held, spell in ((was, wait), (new, DT - wait)):
             want_l = want_r = 0.0
@@ -205,33 +206,31 @@ def step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs,
             hit, py, vy = max(hit, -vy), r, max(vy, 0.0)
         if py > room[1] - r:
             hit, py, vy = max(hit, vy), room[1] - r, min(vy, 0.0)
-        mx, my = px, py
-        for box in boxes:
-            if gap(mx, my, box) < r:
-                gx, gy = px - min(max(px, box[0]), box[2]), py - min(max(py, box[1]), box[3])
-                away = math.sqrt(gx * gx + gy * gy)
-                if away == 0:
-                    continue
-                nx, ny = gx / away, gy / away
-                px, py = px + nx * (r - away), py + ny * (r - away)
-                into = -(vx * nx + vy * ny)
-                hit = max(hit, into)
-                if into > 0:
-                    vx, vy = vx + into * nx, vy + into * ny
+        near = [(gap(px, py, boxes[at]), at) for at in range(len(boxes)) if gap(px, py, boxes[at]) < r]
+        for _, at in sorted(near) if like_chip else near:
+            box = boxes[at]
+            gx, gy = px - min(max(px, box[0]), box[2]), py - min(max(py, box[1]), box[3])
+            away = math.sqrt(gx * gx + gy * gy)
+            if away == 0 or like_chip and away >= r:
+                continue
+            nx, ny = gx / away, gy / away
+            px, py = px + nx * (r - away), py + ny * (r - away)
+            into = -(vx * nx + vy * ny)
+            hit = max(hit, into)
+            if into > 0:
+                vx, vy = vx + into * nx, vy + into * ny
         if not fits(px, py, room, boxes, r - 1e-9):
             (px, py), heading, vx, vy, spin = old, facing, 0.0, 0.0, 0.0
         hard += hit > GENTLE
         contacts += hit > 0
         rush += max(math.sqrt(vx * vx + vy * vy) - GENTLE, 0.0) / SUBSTEPS
-        was_read, ways, close_front, close_left, answered = front, (heading, heading + math.radians(aim)), math.inf, math.inf, False
-        if half:
-            true_front, true_left = [cone(px + (r - 0.001) * math.cos(way), py + (r - 0.001) * math.sin(way), way, half, room, boxes, MAX_M, weak) - 0.001 for way in ways]
-        else:
-            true_front, true_left = [ray(px, py, way, room, boxes, MAX_M + r, weak) - r for way in ways]
+        was_read, close_front, close_left, answered = front, math.inf, math.inf, False
+        true_front = sight(px, py, heading, half, r, room, boxes, weak) if front_ok else MAX_M
+        true_left = sight(px, py, heading + math.radians(aim), left_half, r, room, boxes, weak) if left_ok else MAX_M
         for _ in range(3 - round(clock / DT) % 2 if like_chip else 1):
             lost_front, lost_left = rng.random() < dropout, rng.random() < dropout
             front, left = true_front + rng.normal(0.0, noise), true_left + rng.normal(0.0, noise)
-            front, left = MAX_M if lost_front else front, MAX_M if lost_left else left
+            front, left = MAX_M if lost_front or true_front > MAX_M - 1e-9 else front, MAX_M if lost_left or true_left > MAX_M - 1e-9 else left
             if broken:
                 front, left = 0.0 if rng.random() < broken else front, 0.0 if rng.random() < broken else left
             front, left = front if front_ok and front <= sees else nothing / 1000, left if left_ok and left <= sees else nothing / 1000

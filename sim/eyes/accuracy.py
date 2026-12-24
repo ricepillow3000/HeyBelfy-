@@ -69,18 +69,13 @@ def unpack(files, name):
     return [folder / n for n in jpgs]
 
 
-def figshare_files():
-    return {f["name"]: f for f in get_json(FIGSHARE)["files"]}
+def zip_photos(zips):
+    files = {f["name"]: f for f in get_json(FIGSHARE)["files"]}
+    return [(path, kind) for name, kind in zips.items() for path in unpack(files, name)]
 
 
 def london_photos():
-    files = figshare_files()
-    return [(path, true, None) for name, true in LONDON_ZIPS.items() for path in unpack(files, name)]
-
-
-def doing_photos():
-    files = figshare_files()
-    return [(path, kind) for name, kind in DOING_ZIPS.items() for path in unpack(files, name)]
+    return [(path, true, None) for path, true in zip_photos(LONDON_ZIPS)]
 
 
 def no_face_photos():
@@ -123,33 +118,29 @@ def read_all(seeing, photos):
     return results
 
 
+def count_table(corner, words, rows):
+    """A markdown table that counts how often each word was said in each (name, said) row."""
+    print(f"| {corner} | " + " | ".join(words) + " |\n|---|" + "---|" * len(words))
+    for name, said in rows:
+        print(f"| {name} | " + " | ".join(str(said.count(word)) for word in words) + " |")
+
+
 def four_label_table(title, rows):
     print(f"\n### {title}\n")
     print("| true label | photos | correct | accuracy |\n|---|---|---|---|")
-    total = right = 0
-    for label in LABELS:
-        mine = [given for true, given in rows if true == label]
-        if mine:
-            correct = mine.count(label)
-            print(f"| {label} | {len(mine)} | {correct} | {100 * correct / len(mine):.1f}% |")
-            total += len(mine)
-            right += correct
-    print(f"| overall | {total} | {right} | {100 * right / total:.1f}% |")
+    given = [(label, mine) for label in LABELS if (mine := [g for true, g in rows if true == label])]
+    for label, mine in given:
+        print(f"| {label} | {len(mine)} | {mine.count(label)} | {100 * mine.count(label) / len(mine):.1f}% |")
+    right = sum(mine.count(label) for label, mine in given)
+    print(f"| overall | {len(rows)} | {right} | {100 * right / len(rows):.1f}% |")
     print("\nConfusion (rows true, columns given):\n")
-    print("| true \\ given | " + " | ".join(LABELS) + " |\n|---|" + "---|" * len(LABELS))
-    for label in LABELS:
-        counts = [sum(1 for true, given in rows if true == label and given == g) for g in LABELS]
-        if sum(counts):
-            print(f"| {label} | " + " | ".join(map(str, counts)) + " |")
+    count_table("true \\ given", LABELS, given)
 
 
 def vexpr_tables(results):
     four_label_table("V_Expression, 4 labels, neutral/happy/sad only", [(t, g) for t, g, f, _, _ in results if f in ("neutral", "happy", "sad")])
     print("\n### V_Expression, what the other posed feelings turn into\n")
-    print("| true feeling | " + " | ".join(LABELS) + " |\n|---|" + "---|" * len(LABELS))
-    for feeling in ("fearful", "angry", "surprised", "disgust"):
-        given = [g for _, g, f, _, _ in results if f == feeling]
-        print(f"| {feeling} | " + " | ".join(str(given.count(g)) for g in LABELS) + " |")
+    count_table("true feeling", LABELS, [(feeling, [g for _, g, f, _, _ in results if f == feeling]) for feeling in ("fearful", "angry", "surprised", "disgust")])
     right = sum(1 for _, _, truth, seen, _ in results if seen == truth)
     print(f"\nRaw 7-way accuracy on all {len(results)} V_Expression photos: {right}/{len(results)} = {100 * right / len(results):.1f}%")
 
@@ -196,15 +187,10 @@ def best_scores(paths):
     return scores
 
 
-def feel_photos():
-    return [(path, kind, "happy" if path.parent.name.startswith("smiling") else "neutral") for path, kind in doing_photos()]
-
-
-def feel_report(seeing):
-    photos = feel_photos()
-    people, calibration = split_people([(path, kind) for path, kind, _ in photos])
-    rows = [(seeing.turn(image), seeing.label(image) == truth, truth) for path, _, truth in photos if path.stem[:3] in calibration and (image := cv2.imread(str(path))) is not None]
-    rows = [row for row in rows if row[0] is not None]
+def feel_report(seeing, photos, people, calibration):
+    photos = [(path, kind, "happy" if path.parent.name.startswith("smiling") else "neutral") for path, kind in photos]
+    rows = [(turn, seeing.label(image) == truth, truth) for path, _, truth in photos
+            if path.stem[:3] in calibration and (turn := seeing.turn(image := cv2.imread(str(path)))) is not None]
     picked = pick_feel_limit(*zip(*rows))
     print(f"\n### Feeling by head turn, held-out people only ({len(people) - len(calibration)} of {len(people)})\n")
     print(f"FEEL_LIMIT picked on {len(rows)} photos of the other {len(calibration)} people: {picked:.1f}. eyes.py uses: {eyes.FEEL_LIMIT}\n")
@@ -213,31 +199,26 @@ def feel_report(seeing):
         total = right = 0
         for truth in ("happy", "neutral"):
             said = [seeing.see(cv2.imread(str(path)))[0] for path, kind, true in photos if kind == angle and true == truth and path.stem[:3] not in calibration]
-            counts = [said.count(word) for word in ("happy", "sad", "neutral", "no_face")]
+            counts = [said.count(word) for word in eyes.SLOT_FEELINGS]
             total += len(said)
             right += said.count(truth)
             print(f"| {angle} | {truth} | {len(said)} | " + " | ".join(map(str, counts)) + f" | {100 * said.count(truth) / len(said):.1f}% |")
         print(f"| {angle} | both | {total} | | | | | {100 * right / total:.1f}% |")
 
 
-def face_report():
-    photos = doing_photos()
-    _, calibration = split_people(photos)
+def face_report(photos, rooms, calibration):
     scores = best_scores([path for path, kind in photos if kind in ("side", "three_quarter") and path.stem[:3] in calibration])
-    rooms = best_scores([path for path, _, _ in no_face_photos()])
+    rooms = best_scores(rooms)
     print(f"\n### How sure the face finder is, on the {len(calibration)} calibration people\n")
     print(f"Best face score on {len(scores)} side and three quarter photos: lowest {min(scores):.3f}")
     print(f"FACE_CUTOFF picked on the other {len(calibration)} people: {pick_face_cutoff(scores):.2f}. eyes.py uses: {eyes.FACE_CUTOFF}")
     print(f"Highest score on any of the {len(rooms)} empty rooms (a test only, never used to pick): {max(rooms):.3f}")
 
 
-def doing_report(seeing):
-    photos = doing_photos()
-    people, calibration = split_people(photos)
+def doing_report(seeing, photos, rooms, people, calibration):
     turns = {kind: [seeing.turn(cv2.imread(str(path))) for path, k in photos if k == kind and path.stem[:3] in calibration] for kind in set(DOING_ZIPS.values())}
     picked = pick_turn_limit(turns["facing"], turns["three_quarter"] + turns["side"])
-    rooms = [(path, "gone") for path, _, _ in no_face_photos()]
-    held_out = [(path, kind) for path, kind in photos if path.stem[:3] not in calibration] + rooms
+    held_out = [(path, kind) for path, kind in photos if path.stem[:3] not in calibration] + [(path, "gone") for path in rooms]
     given = [(kind, seeing.see(cv2.imread(str(path)))[1]) for path, kind in held_out]
     print(f"\n### What you are doing, held-out people only ({len(people) - len(calibration)} of {len(people)}), {len(rooms)} rooms\n")
     print(f"TURN_LIMIT picked on the other {len(calibration)} people: {picked:.4f}. eyes.py uses: {eyes.TURN_LIMIT}\n")
@@ -247,19 +228,14 @@ def doing_report(seeing):
         right = mine.count(DOING_OF[row])
         print(f"| {row} | {len(mine)} | {right} | {100 * right / len(mine):.1f}% |")
     print("\nConfusion (rows true, columns given):\n")
-    print("| true \\ given | " + " | ".join(SHOWN_DOINGS) + " |\n|---|" + "---|" * len(SHOWN_DOINGS))
-    for row in SHOWN_DOINGS:
-        mine = [doing for kind, doing in given if DOING_OF[kind] == row]
-        print(f"| {row} | " + " | ".join(str(mine.count(g)) for g in SHOWN_DOINGS) + " |")
+    count_table("true \\ given", SHOWN_DOINGS, [(row, [doing for kind, doing in given if DOING_OF[kind] == row]) for row in SHOWN_DOINGS])
     side = [doing for kind, doing in given if kind == "side"]
     print(f"\nSide photos with no face found: {side.count('gone')} of {len(side)}")
 
 
-def where_report(seeing):
-    photos = doing_photos()
-    people, calibration = split_people(photos)
-    ratios = [gap_ratio_of(seeing, path) for path, kind in photos if kind == "facing" and path.stem[:3] in calibration]
-    picked = statistics.median(r for r in ratios if r is not None)
+def where_report(seeing, photos, people, calibration):
+    found = [seeing.find(cv2.imread(str(path)))[1] for path, kind in photos if kind == "facing" and path.stem[:3] in calibration]
+    picked = statistics.median(eyes.gap_ratio(face) for face in found if face is not None)
     held_out = [person for person in people if person not in calibration]
     front, quarter = {}, {}
     for path, kind in photos:
@@ -276,29 +252,27 @@ def where_report(seeing):
     print("absolute distance and bearing error: UNCONFIRMED (no photo set with known distances or angles)")
 
 
-def gap_ratio_of(seeing, path):
-    face = seeing.find(cv2.imread(str(path)))[1]
-    return None if face is None else eyes.gap_ratio(face)
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--vexpr", help="folder of V_Expression JPGs downloaded by hand")
     args = parser.parse_args()
-    photos = london_photos() + no_face_photos()
+    rooms = no_face_photos()
+    photos = london_photos() + rooms
     vexpr = vexpr_photos(args.vexpr) if args.vexpr else []
-    results = read_all(Eyes(), photos + vexpr)
-    main_results = results[: len(photos)]
+    seeing = Eyes()
+    results = read_all(seeing, photos + vexpr)
     print("# Eyes accuracy report")
-    four_label_table("Main table: London Set (neutral, happy) and Poly Haven (no face)", [(t, g) for t, g, _, _, _ in main_results])
+    four_label_table("Main table: London Set (neutral, happy) and Poly Haven (no face)", [(t, g) for t, g, _, _, _ in results[: len(photos)]])
     if args.vexpr:
         vexpr_tables(results[len(photos):])
     else:
         print("\nsad: not measured (no freely licensed photo set we can download by script; pass --vexpr DIR)")
-    face_report()
-    doing_report(Eyes())
-    feel_report(Eyes())
-    where_report(Eyes())
+    doings, rooms = zip_photos(DOING_ZIPS), [path for path, _, _ in rooms]
+    people, calibration = split_people(doings)
+    face_report(doings, rooms, calibration)
+    doing_report(seeing, doings, rooms, people, calibration)
+    feel_report(seeing, doings, people, calibration)
+    where_report(seeing, doings, people, calibration)
     print(f"\nMean time per photo: {sum(r[4] for r in results) / len(results):.1f} ms over {len(results)} photos")
 
 

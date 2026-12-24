@@ -14,7 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 import belfy_env as E
 from fast import GAPS, FastEnv, Trouble
 from lidar import lidar
-from real_body import Firmware, RealBodyEnv, pool
+from real_body import BODY, Firmware, RealBodyEnv, chip, pool
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -146,10 +146,24 @@ def test_she_sees_the_nearest_thing_in_her_cone_and_no_fan_of_rays_finds_a_neare
         for aim, seen in zip(env.aims, env.gaps()):
             way = env.heading + aim
             eye = env.pos + (env.radius - 0.001) * np.array([math.cos(way), math.sin(way)])
-            fans = [min(lidar(eye, a, env.room, env.boxes, 1, 4.0)[0] * 4 for a in way + np.radians(np.linspace(-13.5, 13.5, n))) - 0.001 for n in (2, 9, 501)]
+            fans = [min(lidar(eye, a, env.room, env.boxes, 1, 4.0)[0] * 4 for a in way + env.chip.half_cone * np.linspace(-1, 1, n)) - 0.001 for n in (2, 9, 501)]
             eyes.append([fan - seen for fan in fans])
     two, nine, many = np.array(eyes).T
     assert min(two.min(), nine.min(), many.min()) > -1e-9 and many.max() < 0.002 < nine.max() < two.max()
+
+
+def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_turned_on_her_nose():
+    env, turned = chip_env(), math.radians(27 / 2)
+    for k, aim in enumerate(env.aims):
+        for off, seen_level, seen_turned in ((-12, False, True), (12, False, True), (-9, True, True), (9, True, True), (14, False, False)):
+            way = aim + math.radians(off)
+            spot = env.pos + (env.radius - 0.001) * np.array([math.cos(aim), math.sin(aim)]) + [math.cos(way), math.sin(way)]
+            env.boxes = np.array([[*spot - 0.002, *spot + 0.002]])
+            level, env.chip = env.gaps()[k], env.chip._replace(half_cone=turned, left_half_cone=turned)
+            assert ((level < 1.01), (env.gaps()[k] < 1.01)) == (seen_level, seen_turned), (k, off)
+            env.chip = chip(env.body)
+    drawn = np.degrees([chip(BODY, np.random.default_rng(seed))[-2:] for seed in range(300)]) * 2
+    assert 19.2 < drawn.min() < 19.6 and 26.7 < drawn.max() <= 27 and abs(np.corrcoef(drawn.T)[0, 1]) < 0.2
 
 
 @pytest.mark.parametrize("what", ["silent sensor", "lost moves", "flat battery"])
@@ -174,6 +188,44 @@ def test_a_move_lands_72_ms_late():
     env._fly = lambda _: powers.append(env.firmware.power[0]) or 0.0
     env.step(E.FORWARD)
     assert powers == pytest.approx([1.5 * 0.028, 1.5 * 0.128, 1.5 * 0.228])
+
+
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_a_sensor_that_reaches_4_m_sees_nothing_in_a_huge_room(tmp_path, Env, like_chip):
+    env, seen = Env(body_path=body_file(tmp_path, sensor_max_m=4.0), like_chip=like_chip), 0
+    env.reset(seed=10_030)
+    env.pos[:], env.room, env.boxes = 200.0, np.array([400.0, 400.0]), np.empty((0, 4))
+    if Env is FastEnv:
+        env.now[:2] = 200.0
+    for _ in range(200):
+        seen += (env.step(E.IDLE)[0][-10:-8] < 1).any()
+    assert seen == 0
+
+
+def test_the_fast_sim_slides_along_a_wall_made_of_two_pieces_like_along_one():
+    ends = []
+    for pieces in ([[0, 0, 4, 1]], [[0, 0, 2, 1], [2, 0, 4, 1]]):
+        env = FastEnv(like_chip=True)
+        env.reset(seed=10_030)
+        env.room, env.boxes, env.weak, env.trouble = np.array([4.0, 4.0]), np.array(pieces, float), np.zeros(6, bool), env.trouble._replace(broken=0.0)
+        env.now[:6] = [1.99, 1 + env.radius, 0.1, -0.01, 0.0, 0.0]
+        env.step(E.IDLE)
+        ends.append([*env.pos, *env.vel])
+    assert ends[0] == pytest.approx(ends[1]) and ends[0][0] > 2.01
+
+
+def test_like_the_chip_her_trip_has_other_dice_than_her_house():
+    for seed in range(13_000, 13_020):
+        env = RealBodyEnv(homes=pool([seed], [9]), like_chip=True)
+        env.reset(seed=seed)
+        assert np.abs(np.random.default_rng(seed).random(100) - (env.draft[1] + np.pi) / (2 * np.pi)).min() > 1e-9, seed
+
+
+def test_like_the_chip_a_sealed_seed_is_still_refused(monkeypatch):
+    monkeypatch.setattr(E, "VALIDATION_SEEDS", range(15_100, 15_102))
+    with pytest.raises(ValueError, match="held out"):
+        RealBodyEnv(like_chip=True).reset(seed=15_100)
 
 
 def test_she_backs_off_for_12_steps_not_13():
