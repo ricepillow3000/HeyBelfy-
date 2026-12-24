@@ -52,37 +52,59 @@ What the chart can't tell us:
 | 0.10 | 0.90 m | 0.380 +-0.112 | 0.305 +-0.092 | 20.0% | 21.0% |
 | 0.10 | 0.71 m | 0.270 +-0.091 | 0.185 +-0.075 | 16.5% | 12.5% |
 
+This table is from the first version, 5fc0882. The next part has the final one.
+
 Always forward, 0.90 m doors: 0.420 to 0.460 at 0.05 m/s, and 0.445 to 0.585 at 0.10. At 0.10 m/s even the Belfy who never moves gets 571 hard hits in the 200 trips, against 21 in the straight wind. Some of those may not be real, see "Not proven".
 
-### How much the turning guess moves the scores (partly done)
+### How much the turning guess moves the scores
 
-The turning time is a guess. A dozen papers didn't time it in a home. 200 other new homes, 46300 to 46499, 10 minutes, 0.05 m/s, 0.90 m doors:
+The turning time is a guess. I looked through a dozen papers and none of them timed it in a home. 200 other new homes, 46300 to 46499, 10 minutes, 0.90 m doors.
+
+At 0.05 m/s:
 
 | One turn takes | Never moves: new rooms | Never moves: left her room | Always forward: new rooms | Always forward: hard hits |
 |---|---|---|---|---|
 | 0.5 to 1 minute | 0.005 +-0.010 | 0.5% | 0.510 +-0.125 | 6 |
 | 1 to 2 minutes | 0.065 +-0.037 | 6.0% | 0.550 +-0.121 | 44 |
-| 1 to 5 minutes | 0.130 +-0.056 | 10.5% | not flown | not flown |
+| 1 to 5 minutes | 0.130 +-0.056 | 10.5% | 0.460 +-0.116 | 78 |
 | 2 to 10 minutes, what `home_air.py` uses | 0.155 +-0.061 | 12.5% | 0.530 +-0.128 | 72 |
-| Never | not flown | not flown | not flown | not flown |
+| Never | 0.170 +-0.065 | 13.0% | 0.455 +-0.123 | 115 |
 | Old straight wind | 0.250 +-0.083 | 16.5% | 0.470 +-0.114 | 4 |
 
-So far: the faster the air turns, the less it carries a still Belfy into new rooms, and the fewer hard hits. Always forward finds about as many rooms every time. The slow end, air that never turns, hasn't been flown on the final code.
+At 0.10 m/s:
 
-To finish, copy a worktree of `john/race-ground` at 04bb912 to COPY, put `home_air.py` in its `sim/runs/real_body`, then run these from `home_air_check` (about 5 minutes of computer time on a quiet PC):
+| One turn takes | Never moves: new rooms | Never moves: left her room | Never moves: hard hits | Always forward: new rooms | Always forward: hard hits |
+|---|---|---|---|---|---|
+| 0.5 to 1 minute | 0.140 +-0.056 | 12.0% | 187 | 0.565 +-0.134 | 378 |
+| 1 to 2 minutes | 0.295 +-0.088 | 21.0% | 379 | 0.470 +-0.122 | 699 |
+| 2 to 10 minutes | 0.380 +-0.104 | 24.0% | 600 | 0.525 +-0.124 | 848 |
+| Never | 0.255 +-0.083 | 17.0% | 525 | 0.410 +-0.116 | 823 |
+| Old straight wind | 0.390 +-0.114 | 20.5% | 22 | 0.520 +-0.132 | 250 |
+
+What this says:
+
+- The fast end matters. If real air turns in a minute or less, a Belfy who never moves almost stays put at 0.05 m/s.
+- The slow end hardly matters at 0.05 m/s. Air that never turns scores about the same as 2 to 10 minutes. At 0.10 m/s it may carry her less, but the ranges overlap.
+- Always forward finds about as many rooms in every row. The ranges overlap.
+- At 0.10 m/s the new air carries a still Belfy about as far as the old wind did, and she hits hard far more. That can come from the air itself or from how it pushes her, so don't trust it until the next part is settled.
+
+To fly it again, copy a worktree of `john/race-ground` at 04bb912 to COPY, put `home_air.py` in its `sim/runs/real_body`, then run these from `home_air_check`. Every row is in `home_air_check/flights.txt`.
 
 ```
 python plug_air.py COPY
 python still_air.py COPY 46300 200 600
 ```
 
-Every row flown so far is in `home_air_check/flights.txt`.
-
 ### Planted mistakes
 
-I planted 17 mistakes in `home_air.py` at 5fc0882, one at a time. The tests caught 16. The one that slipped through, "waves all go one way", only set off the wall test, which was too close to its limit and went off for things that have nothing to do with walls. That mistake turned out to change nothing real, so I deleted the code behind it. The wall test now reads 0.2 mm from the wall.
+I planted 16 mistakes in the final `home_air.py`, one at a time, and the 15 tests caught all 16.
 
-**Not proven yet:** the 16 haven't been run again on the final code. It matters most for "blows through the outside walls" and "blows through one outside wall", because only the wall test catches those, and that's the test I changed. To finish, in a throwaway copy of this branch: `python plant_mistakes.py COPY`.
+It took two rounds. The first round, at 5fc0882, had a wall test that sat too close to its limit. It went off for things that have nothing to do with walls, so it hid two problems:
+
+- "Waves all go one way" changed nothing real. I deleted the code behind it. That was the 17th mistake.
+- "Waves mix up x and y" slipped through once I fixed the wall test. It makes the wind blow along one diagonal only. `test_the_wind_can_blow_any_way` is new and catches it.
+
+To run them again, in a throwaway copy of this branch: `python plant_mistakes.py COPY`. It skips the slow still-balloon test, so nobody has checked which mistakes that one catches.
 
 ### How to plug it in
 
