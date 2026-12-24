@@ -1,8 +1,13 @@
+"""Writes copies of school.py that differ only in the lines below, and never touches school.py. old is school.py as it is, quick learns faster, card flies on the card, card_quick does both."""
 import pathlib
+
 HERE = pathlib.Path(__file__).resolve().parent
 old = (HERE.parent / "school.py").read_text(encoding="utf-8")
-(HERE / "school_old.py").write_text(old, encoding="utf-8")
-SWITCH = [
+QUICK = [
+("import flock\nimport numpy", "import card_practice\nimport flock\nimport numpy"),
+("net.look_back(seen[:, part]", "card_practice.look_back(net, seen[:, part]"),
+]
+CARD = [
 ("import flock\nimport numpy", "import card_flock\nimport flock\nimport numpy"),
 ("else crew.looks.copy()), told", "else crew.looks), told"),
 ('''    crew, net = flock.Flock(place, n, seed, SENSES[senses][0]), Net''', '''    crew, net = card_flock.Flock(place, n, seed, SENSES[senses][0]), Net'''),
@@ -48,8 +53,9 @@ SWITCH = [
         passed += (ended[ended == ended] > 0).tolist()
 '''),
 ]
-new = old
-for a, b in SWITCH:
-    assert new.count(a) == 1, a
-    new = new.replace(a, b)
-(HERE / "school_card.py").write_text(new, encoding="utf-8")
+for name, switch in {"old": [], "quick": QUICK, "card": CARD, "card_quick": [*CARD, *QUICK]}.items():
+    new = old
+    for a, b in switch:
+        assert new.count(a) == 1, a
+        new = new.replace(a, b)
+    (HERE / f"school_{name}.py").write_text(new, encoding="utf-8")
