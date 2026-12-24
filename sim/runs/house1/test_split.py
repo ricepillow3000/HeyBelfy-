@@ -138,7 +138,7 @@ def test_a_trip_counts_every_hard_hit_and_every_slide(monkeypatch):
 
     monkeypatch.setattr(split, "SafeEnv", Watched)
     log = split.fly(Weaver(), split.homes.make_home(10_000, 7))
-    assert [log["hard"], log["slid"]] == np.sum(seen, axis=0).tolist() and log["hard"] and log["slid"]
+    assert [log["hard"], log["slid"]] == np.sum(seen, axis=0).tolist() and min(log["hard"], log["slid"]) > 1
 
 
 def test_a_miss_says_why():

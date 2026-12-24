@@ -77,3 +77,18 @@ def test_a_touch_is_hard_by_the_speed_it_takes_from_her_and_a_fast_one_that_is_n
             assert bool(env.slid) == slide, f"seed {seed}: she came at {np.linalg.norm(air.vel):.3f} m/s, the touch took {taken:.3f} m/s from her and slid says {env.slid}. {start}"
             hard, slides = hard + (taken > E.GENTLE_SPEED), slides + slide
     assert hard > 200 and slides > 30
+
+
+def test_flying_into_a_room_corner_is_hard_when_either_wall_takes_too_much():
+    env, hard = E.BlankRoomEnv(), []
+    for seed, rng in rngs(200):
+        env.reset(seed=seed)
+        side = rng.integers(2, size=2)
+        env.pos, env.goal = np.where(side, env.room - E.RADIUS - 0.005, E.RADIUS + 0.005), env.room / 2
+        env.vel = np.where(side, 1, -1) * rng.uniform(0.09, 0.18, 2)
+        into = np.abs(env.vel) * (1 - E.DRAG * E.DT)
+        reason = env.step(E.IDLE)[4]["reason"]
+        assert len(env.in_contact) == 2
+        hard.append(into.max() > E.GENTLE_SPEED)
+        assert (reason == "hard_hit") == hard[-1], f"seed {seed}: the two walls took {into.round(3).tolist()} m/s from her and it was called {reason}"
+    assert 20 < sum(hard) < 180
