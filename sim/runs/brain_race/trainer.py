@@ -5,7 +5,7 @@ The same command carries on after a crash. Runs live in belfy-brains in your hom
 A run's folder ends up with brain.json and with run.json, which says how that brain was made, and how never moving, random, always forward (the one to beat) and t1 did on the same picking trips.
 memory, the only method so far, is a small network with a memory that learns from zero. Nobody shows her how: no simple pilot was worth copying (saved/copying.txt).
 Rules below is the one place for the budget and for what a new race may change: how long a trip is, which kinds of home she flies in and what she gets paid for.
-ROOM below is the one place for what she practises in: a new body, new air and every fault drawn for each trip. Turn a real home's air (home_air.py) on there, and in judge.py's "wrong body" round, where she is picked.
+ROOM below is the one place for what she practises in: a new body, new air and every fault drawn for each trip. Turn a real home's air (home_air.py) on there, and in judge.py's "as she is" round, where she is picked too.
 Practice moves count for the budget of moves. Picking only counts for the minutes, because fair picking takes more moves than the whole budget.
 The homes and the other players' flights are worked out once and kept in belfy-brains/ready. You can delete that folder any time.
 judge.py flies a finished brain by this name: trainer.py:memory-0-front"""
@@ -45,11 +45,12 @@ SENSORS = {"front": "front", "both": "28"}
 LOOK = len(SLOTS)
 ROOM = {"like_chip": True, "shake": True, "gaps": fast.GAPS}
 SAME_ROOM = (0, 1, 2, 1, 3)
+PICKED_IN, SAFE = ("still air", "as she is"), 6 / 400
 clock = time.monotonic
 
 
 class Rules(NamedTuple):
-    """trips are the practice trips in a lesson, picks the trips in each picking home. trip_s is a trip's length in seconds.
+    """trips are the practice trips in a lesson, picks the trips in each picking home, in each round she's picked in. trip_s is a trip's length in seconds.
     levels are the kinds of home, 0 empty and 9 furnished. pay is what each thing in step()'s info is worth: 10 for a new room is a guess."""
 
     moves: int = 10_000_000
@@ -120,33 +121,30 @@ class Practice(fast.FastEnv):
         return obs[-LOOK:], sum(worth * info[thing] for thing, worth in self.rules.pay.items()), done, self.ticks >= self.rules.trip, info
 
 
-def fly(who, home, body, rules, bell):
-    """One picking trip, in the scoreboard's own "wrong body" round: new rooms and hard hits."""
-    env, new, hits = judge.start(home, "wrong body", body), 0, 0
-    obs, visited = env.obs, Rooms(env)
+def fly(who, home, trouble, body, rules, bell):
+    """One picking trip in one of the scoreboard's own rounds: the new rooms it would count, and hard hits."""
+    env, hits = judge.start(home, trouble, body), 0
+    obs, trace = env.obs, [env.pos]
     who.reset()
     for _ in range(rules.trip):
         bell()
         obs, _, _, _, info = env.step(int(who.pick(who.observe(obs[-LOOK:]))))
-        new, hits = new + visited.news(env.pos), hits + info["hard"]
-    return new, hits
+        trace.append(env.pos)
+        hits += info["hard"]
+    return judge.new_rooms(trace, home["rooms"], env.radius), hits
 
 
 def exam(who, homes, body, rules, bell=lambda: None):
-    """New rooms and hard hits a trip in every picking home. Each trip has its own dice, and a home's trips are averaged first, because luck counts by home."""
-    return np.array([[fly(who, {**home, "seed": home["seed"] + 1000 * k}, body, rules, bell) for k in range(rules.picks)] for home in homes], float).mean(1)
-
-
-def graded(got, others):
-    """How a save did beside the safer of random and t1. bumps is how many more hard hits a trip she had, or 0 when it can't be told from luck: the 95% range, home by home, has zero in it."""
-    safer = min((others[name] for name in ("random", "t1") if name in others), key=lambda other: other[:, 1].sum())
-    more = got[:, 1] - safer[:, 1]
-    return {"rooms": float(got[:, 0].mean()), "hits": float(got[:, 1].mean()), "bumps": float(more.mean()) if more.mean() > judge.margin(more) else 0.0}
+    """New rooms and hard hits a trip, in each round she's picked in. Each trip has its own dice."""
+    trips = [{**home, "seed": home["seed"] + 1000 * k} for home in homes for k in range(rules.picks)]
+    got = {trouble: np.mean([fly(who, trip, trouble, body, rules, bell) for trip in trips], axis=0) for trouble in PICKED_IN}
+    return {trouble: {"rooms": float(rooms), "hits": float(hits)} for trouble, (rooms, hits) in got.items()}
 
 
 def rank(save):
-    """The smallest is kept. First the ones that don't hit hard more often than the safer of random and t1, then the most new rooms. If they all do, the fewest more."""
-    return save["bumps"], -save["rooms"]
+    """The smallest is kept, by race rule 2. First the ones with at most 6 hard hits in 400 trips in each round, then the most new rooms in still air. If there are none, the fewest hits in both rounds, then the most rooms."""
+    hits = [save[trouble]["hits"] for trouble in PICKED_IN]
+    return round(sum(hits), 9) if max(hits) > SAFE else 0, -save["still air"]["rooms"]
 
 
 class Remembering(RecurrentActorCriticPolicy):
@@ -232,6 +230,11 @@ def kept(path):
     return pickle.loads(zlib.decompress(data[32:])) if hashlib.sha256(data[32:]).digest() == data[:32] else None
 
 
+def signed(note):
+    """The text of run.json: the note, and a checksum of all of it."""
+    return json.dumps({**note, "sha256": hashlib.sha256(json.dumps(note).encode()).hexdigest()}, indent=1).encode()
+
+
 def once(make, *needs):
     """What make() gives. It's kept for every later run with the same code and the same needs."""
     path = RUNS / "ready" / f"{make.__name__}-{hashlib.sha256(repr((simulator(), *needs)).encode()).hexdigest()[:16]}.save"
@@ -278,16 +281,18 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
 
 
 def run(method, seed, sensors, out, rules, trial):
-    """Every save is a new file, so nobody who has an old one open can stop the run. If a crash cuts one off, the one before it counts. Only the very first has none before it."""
+    """Every save is a new file, so nobody who has an old one open can stop the run. The last 2 stay: if a crash cuts one off or a bit goes bad, the one before it counts. Only the very first has none before it.
+    Time flown after the last save and before a crash isn't counted, so run.json says how often the run was started again."""
     body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
     settings = {"method": method, "seed": seed, "sensors": sensors, "trial": trial, "how": METHODS[method], **{name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()},
                 "body": {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}, "room": ROOM,
                 "code": version(), "simulator": simulator(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
-    state = {"settings": settings, "saved": 0, "lessons": 0, "seconds": 0.0, "over": False, "saves": [], "best": None}
+    state = {"settings": settings, "saved": 0, "lessons": 0, "seconds": 0.0, "over": False, "saves": [], "best": None, "restarts": 0}
     saved = sorted(out.glob("state-*.save"), reverse=True)
     state = next(filter(None, map(kept, saved)), state)
-    if saved and not state["saved"] and saved[0].name != "state-00001.save":
-        raise SystemExit(f"every save in {out} is damaged. Use another folder with --out")
+    finished = any((out / name).exists() for name in ("brain.json", "run.json"))
+    if finished and not state["over"] or saved and not state["saved"] and saved[0].name != "state-00001.save":
+        raise SystemExit(f"{out} already holds a run, but its saves are missing or damaged. Use another folder with --out")
     if state["settings"] != settings:
         raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
     practice, picking = houses(rules)
@@ -300,7 +305,11 @@ def run(method, seed, sensors, out, rules, trial):
     learner = Net(seed, rules, practice, bell, body, **METHODS[method])
     if "learner" in state:
         learner.model.set_parameters(state["learner"], device="cpu")
-    saves, limit, lesson, picks = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(picking) * rules.picks * rules.trip
+    saves, limit, lesson, picks = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(PICKED_IN) * len(picking) * rules.picks * rules.trip
+    if not state["over"]:
+        with open(out / "starts", "ab") as starts:
+            starts.write(b".")
+            state["restarts"] = starts.tell() - 1
     began = clock() - state["seconds"]
     bell.end = began + limit
     while not state["over"]:
@@ -309,7 +318,7 @@ def run(method, seed, sensors, out, rules, trial):
         try:
             if last or moves + lesson > (len(saves) + 1) * rules.moves / rules.saves:
                 text = json.dumps({**learner.brain(), "settings": settings})
-                saves.append({"moves": moves, **graded(exam(Memory(json.loads(text)["layers"]), picking, body, rules, bell), others)})
+                saves.append({"moves": moves, **exam(Memory(json.loads(text)["layers"]), picking, body, rules, bell)})
                 if min(saves, key=rank) is saves[-1]:
                     state["best"] = text
                 state["over"] = last or len(saves) == rules.saves
@@ -321,8 +330,8 @@ def run(method, seed, sensors, out, rules, trial):
         except TimeoutError:
             state["over"] = True
         state.update(saved=state["saved"] + 1, seconds=clock() - began, learner=learner.model.get_parameters())
-        keep(new := out / f"state-{state['saved']:05}.save", state)
-        for old in set(out.glob("state-*.save")) - {new}:
+        keep(out / f"state-{state['saved']:05}.save", state)
+        for old in sorted(out.glob("state-*.save"))[:-2]:
             with contextlib.suppress(PermissionError):
                 old.unlink()
     if not state["best"]:
@@ -330,12 +339,11 @@ def run(method, seed, sensors, out, rules, trial):
     brain = state["best"].encode()
     put(out / "brain.json", brain)
     best = min(saves, key=rank)
-    note = {"trial": trial, "moves": state["lessons"] * lesson, "minutes": state["seconds"] / 60, "saves": saves, "kept": saves.index(best) + 1,
-            "beside": {name: {"rooms": float(got[:, 0].mean()), "hits": float(got[:, 1].mean())} for name, got in others.items()},
-            "brain_sha256": hashlib.sha256(brain).hexdigest(), "settings": settings}
-    put(out / "run.json", json.dumps(note, indent=1).encode())
-    for name, got in {**note["beside"], f"she, save {note['kept']}": best}.items():
-        print(f"{name:<14} {got['rooms']:.3f} new rooms and {got['hits']:.3f} hard hits a trip")
+    note = {"trial": trial, "moves": state["lessons"] * lesson, "minutes": state["seconds"] / 60, "restarts": state["restarts"], "saves": saves, "kept": saves.index(best) + 1,
+            "beside": others, "brain_sha256": hashlib.sha256(brain).hexdigest(), "settings": settings}
+    put(out / "run.json", signed(note))
+    for name, got in {**others, f"she, save {note['kept']}": best}.items():
+        print(f"{name:<14}", ", ".join(f"{trouble}: {got[trouble]['rooms']:.3f} new rooms and {got[trouble]['hits']:.3f} hard hits a trip" for trouble in PICKED_IN))
     print(f"wrote {out / 'brain.json'}", flush=True)
 
 
@@ -344,9 +352,11 @@ def __getattr__(name):
     out = (RUNS / name).resolve()
     if not (out / "run.json").is_file():
         raise AttributeError(name)
-    brain, note = (out / "brain.json").read_bytes(), json.loads((out / "run.json").read_bytes())
-    if hashlib.sha256(brain).hexdigest() != note["brain_sha256"]:
-        raise SystemExit(f"the brain in {out} changed after its run wrote it")
+    brain, text, note = (out / "brain.json").read_bytes(), (out / "run.json").read_bytes(), {}
+    with contextlib.suppress(ValueError):
+        note = json.loads(text)
+    if signed({name: note[name] for name in note if name != "sha256"}) != text or hashlib.sha256(brain).hexdigest() != note["brain_sha256"]:
+        raise SystemExit(f"the brain or the note in {out} changed after its run wrote it")
     return lambda: Memory(json.loads(brain)["layers"])
 
 

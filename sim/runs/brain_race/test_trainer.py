@@ -19,10 +19,10 @@ sys.path.insert(0, str(HERE))
 
 import judge
 import trainer
-from fast import FastEnv
+from fast import TOP_AIR, FastEnv
 
 SMALL = trainer.Rules(moves=8_000, saves=2, trips=32, practice=range(10_000, 10_002), picking=range(60_000, 60_001), picks=2, trip_s=18)
-LESSON, EXAM, WHOLE = 32 * 60, 2 * 60, 4 * 32 * 60
+LESSON, EXAM, WHOLE = 32 * 60, 2 * 2 * 60, 4 * 32 * 60
 HOME = trainer.RUNS
 
 
@@ -94,8 +94,9 @@ def test_time_used_before_a_crash_still_counts(tmp_path, monkeypatch, steps, who
     assert steps["flown"] <= 3_000 + 6_000 - LESSON + 1
 
 
-def test_when_the_pc_suddenly_crawls_the_run_still_stops_and_keeps_the_brain_it_had(tmp_path, monkeypatch, steps, whole):
-    steps["flown"], late = 0, 2 * LESSON + EXAM + 100
+@pytest.mark.parametrize("late", [2 * LESSON + EXAM + 100, WHOLE + EXAM + 30], ids=["in a lesson", "while picking"])
+def test_when_the_pc_suddenly_crawls_the_run_still_stops_and_keeps_the_brain_it_had(tmp_path, monkeypatch, steps, whole, late):
+    steps["flown"] = 0
     monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 10 + 10 * max(steps["flown"] - late, 0))
     trainer.race("memory", 1, "front", tmp_path, SMALL._replace(minutes=20), True)
     assert late < steps["flown"] <= late + 90 and len(told(tmp_path)["saves"]) == 1 and (tmp_path / "brain.json").exists()
@@ -106,9 +107,39 @@ def test_after_two_crashes_the_same_command_flies_only_the_rest_and_ends_with_th
         steps.update(flown=0, crash_at=crash_at)
         with pytest.raises(Crash):
             trainer.race("memory", 3, "front", tmp_path, SMALL, True)
+    steps["flown"] = 0
     trainer.race("memory", 3, "front", tmp_path, SMALL, True)
-    assert (tmp_path / "brain.json").read_bytes() == (whole / "brain.json").read_bytes()
-    assert {**told(tmp_path), "minutes": 0} == {**told(whole), "minutes": 0}
+    assert steps["flown"] == WHOLE + 2 * EXAM - 2 * LESSON and (tmp_path / "brain.json").read_bytes() == (whole / "brain.json").read_bytes()
+    same = {"minutes": 0, "restarts": 0, "sha256": 0}
+    assert {**told(tmp_path), **same} == {**told(whole), **same}
+
+
+def test_the_note_says_how_often_the_run_was_started_again(tmp_path, whole, steps):
+    for crash_at in (10, 20, LESSON + 10):
+        steps.update(flown=0, crash_at=crash_at)
+        with pytest.raises(Crash):
+            trainer.race("memory", 3, "front", tmp_path, SMALL, True)
+    for _ in range(2):
+        trainer.race("memory", 3, "front", tmp_path, SMALL, True)
+        assert (told(tmp_path)["restarts"], told(whole)["restarts"]) == (3, 0)
+
+
+def test_a_crash_in_the_middle_of_a_save_costs_only_what_came_after_the_one_before(tmp_path, monkeypatch, whole, steps):
+    third, real = tmp_path / "state-00003.save", os.fsync
+
+    def fsync(file):
+        real(file)
+        if third.exists():
+            os.ftruncate(file, 1_000)
+            raise Crash
+
+    with monkeypatch.context() as patch, pytest.raises(Crash):
+        patch.setattr(os, "fsync", fsync)
+        trainer.race("memory", 3, "front", tmp_path, SMALL, True)
+    assert [bool(trainer.kept(tmp_path / f"state-0000{number}.save")) for number in (1, 2, 3)] == [True, True, False]
+    steps["flown"] = 0
+    trainer.race("memory", 3, "front", tmp_path, SMALL, True)
+    assert steps["flown"] == WHOLE + 2 * EXAM - 2 * LESSON and (tmp_path / "brain.json").read_bytes() == (whole / "brain.json").read_bytes()
 
 
 def test_a_second_run_in_the_same_folder_is_refused_while_the_first_one_flies(tmp_path, monkeypatch, whole):
@@ -147,35 +178,49 @@ def flipped(data, at):
 
 @pytest.mark.parametrize("harm", [lambda data: data[:-100], lambda data: b"", *(lambda data, part=part: flipped(data, len(data) * part // 4) for part in range(4))], ids=["cut off", "empty", *(f"one bit wrong at {part} quarters" for part in range(4))])
 def test_a_save_cut_off_or_damaged_is_skipped_for_the_one_before(tmp_path, steps, whole, harm):
-    steps.update(flown=0, crash_at=LESSON + 100)
+    steps.update(flown=0, crash_at=2 * LESSON + 100)
     with pytest.raises(Crash):
         trainer.race("memory", 3, "front", tmp_path, SMALL, True)
-    [good] = tmp_path.glob("state*")
-    good.with_name("state-00002.save").write_bytes(harm(good.read_bytes()))
+    newest = max(tmp_path.glob("state*"))
+    newest.write_bytes(harm(newest.read_bytes()))
     steps["flown"] = 0
     trainer.race("memory", 3, "front", tmp_path, SMALL, True)
-    assert good.name == "state-00001.save" and len(list(tmp_path.glob("state*"))) == 1
+    assert newest.name == "state-00002.save" and len(list(tmp_path.glob("state*"))) == 2
     assert steps["flown"] == WHOLE + 2 * EXAM - LESSON and (tmp_path / "brain.json").read_bytes() == (whole / "brain.json").read_bytes()
 
 
-def test_a_run_with_nothing_but_a_damaged_save_stops_and_says_so(tmp_path, steps, whole):
-    [good] = whole.glob("state*")
-    (tmp_path / good.name).write_bytes(flipped(good.read_bytes(), good.stat().st_size // 2))
+def test_a_run_with_nothing_but_damaged_saves_stops_and_says_so(tmp_path, steps, whole):
+    for good in whole.glob("state*"):
+        (tmp_path / good.name).write_bytes(flipped(good.read_bytes(), good.stat().st_size // 2))
     steps["flown"] = 0
     with pytest.raises(SystemExit, match="damaged"):
         trainer.race("memory", 3, "front", tmp_path, SMALL, True)
     assert steps["flown"] == 0
 
 
-def test_a_brain_that_changed_after_its_run_wrote_it_is_never_flown(tmp_path, monkeypatch, whole):
+@pytest.mark.parametrize("left, seed, save", [("brain.json", 4, "none"), ("run.json", 4, "none"), ("brain.json", 4, "damaged"), ("brain.json", 3, "older")])
+def test_a_finished_folder_without_its_last_save_is_refused_and_the_brain_stays(tmp_path, steps, whole, left, seed, save):
+    before, older = (whole / left).read_bytes(), min(whole.glob("state*"))
+    (tmp_path / left).write_bytes(before)
+    if save != "none":
+        (tmp_path / "state-00001.save").write_bytes(older.read_bytes() if save == "older" else b"damaged")
+    steps["flown"] = 0
+    with pytest.raises(SystemExit, match="missing or damaged"):
+        trainer.race("memory", seed, "front", tmp_path, SMALL, True)
+    assert steps["flown"] == 0 and (tmp_path / left).read_bytes() == before
+
+
+def test_a_brain_or_a_score_that_changed_after_its_run_wrote_it_is_never_flown(tmp_path, monkeypatch, whole):
     files = {file: (whole / file).read_bytes() for file in ("brain.json", "run.json")}
+    score = files["run.json"].index(b'"rooms": ') + len('"rooms": ')
     monkeypatch.setattr(trainer, "RUNS", tmp_path)
-    for file, data in files.items():
-        (tmp_path / file).write_bytes(data)
-    assert trainer.__getattr__(".")()
-    (tmp_path / "brain.json").write_bytes(flipped(files["brain.json"], 40))
-    with pytest.raises(SystemExit, match="changed"):
-        trainer.__getattr__(".")
+    for file, at in [("brain.json", 40), ("run.json", score), *(("run.json", len(files["run.json"]) * part // 9) for part in range(9)), ("run.json", -2)]:
+        for name, data in files.items():
+            (tmp_path / name).write_bytes(data)
+        assert trainer.__getattr__(".")()
+        (tmp_path / file).write_bytes(flipped(files[file], at % len(files[file])))
+        with pytest.raises(SystemExit, match="changed"):
+            trainer.__getattr__(".")
 
 
 def test_a_finished_run_flies_nothing_more(whole, steps):
@@ -229,7 +274,7 @@ def test_trip_length_kind_of_home_and_pay_are_three_settings(tmp_path, monkeypat
     other = SMALL._replace(trip_s=24, levels=(0,), pay={"new_floor": 0.0, "hard": 0.0, "contacts": 1.0})
     trainer.race("memory", 1, "front", tmp_path, other, True)
     note = told(tmp_path)
-    assert flown == [(10_000, (0,)), (60_000, (0,))] and steps["homes"][60] == (3 + len(note["saves"])) * 2 * 80
+    assert flown == [(10_000, (0,)), (60_000, (0,))] and steps["homes"][60] == (3 + len(note["saves"])) * 2 * 2 * 80
     assert all(note["settings"][name] == told(tmp_path, "brain")["settings"][name] == json.loads(json.dumps(getattr(other, name))) for name in ("trip_s", "levels", "pay"))
 
 
@@ -291,21 +336,20 @@ def test_never_moving_random_and_always_forward_stand_beside_her_score(whole, ca
     assert list(beside) == ["never moves", "random", "always forward"] and all(name in said for name in beside)
 
 
-def flights(rooms, hits):
-    return np.column_stack([np.broadcast_to(rooms, 400), np.broadcast_to(hits, 400)]).astype(float)
-
-
-BUSY = np.arange(400) % 10
-STILL, RANDOM, T1 = flights(0.1, 0), flights(0.2, BUSY), flights(0.2, BUSY / 2)
+def scored(still_rooms, still_hits, windy_rooms, windy_hits):
+    """What a picking says, from the hard hits in all 1,200 trips of a round."""
+    return {"still air": {"rooms": still_rooms, "hits": still_hits / 1_200}, "as she is": {"rooms": windy_rooms, "hits": windy_hits / 1_200}}
 
 
 @pytest.mark.parametrize("saves, kept", [
-    ([(0.9, BUSY + 1), (0.4, BUSY / 2), (0.3, 0)], 2),
-    ([(0.4, BUSY / 2), (0.5, BUSY / 2 + (BUSY == 3)), (0.45, 0)], 3),
-    ([(0.4, BUSY / 2), (0.5, BUSY / 2 + (np.arange(400) == 3)), (0.45, 0)], 2),
-    ([(0.9, BUSY + 3), (0.4, BUSY + 1), (0.5, BUSY + 1), (0.8, BUSY + 2)], 3),
-], ids=["a bumpy one loses to the most rooms of the rest", "one more hit in every 10th home is too bumpy", "one more hit in 400 homes could be luck", "all too bumpy: the fewest hits, then the most rooms"])
-def test_a_run_keeps_the_save_with_the_most_rooms_that_hits_no_more_than_the_safer_of_random_and_t1(tmp_path, monkeypatch, whole, saves, kept):
+    ([(0.30, 4, 0.3, 4), (0.50, 305, 0.5, 305)], 1),
+    ([(0.3, 0, 0.3, 0), (0.5, 19, 0.5, 0)], 1),
+    ([(0.3, 0, 0.3, 0), (0.5, 0, 0.5, 19)], 1),
+    ([(0.3, 0, 0.3, 0), (0.5, 18, 0.5, 18), (0.4, 0, 0.4, 0)], 2),
+    ([(0.3, 0, 0.9, 0), (0.4, 0, 0.1, 0)], 2),
+    ([(0.9, 40, 0.9, 40), (0.4, 23, 0.9, 1), (0.5, 2, 0.5, 22), (0.8, 0, 0.8, 31)], 3),
+], ids=["a bumpy one loses to a safe one", "too many hits in still air", "too many hits in moving air", "6 in 400 trips is still safe", "rooms count in still air", "none is safe: the fewest hits, then the most rooms"])
+def test_a_run_keeps_the_save_race_rule_2_would_keep(tmp_path, monkeypatch, whole, saves, kept):
     class Learner:
         def __init__(self, *_, **__):
             self.lessons, self.model = 0, types.SimpleNamespace(get_parameters=lambda: None)
@@ -318,12 +362,11 @@ def test_a_run_keeps_the_save_with_the_most_rooms_that_hits_no_more_than_the_saf
             return {"layers": [[self.lessons]] * 6}
 
     def exam(who, *_):
-        return flights(*saves[int(who.layers[0][0]) - 1]) if isinstance(who, trainer.Memory) else next(others)
+        return scored(*saves[int(who.layers[0][0]) - 1]) if isinstance(who, trainer.Memory) else next(others)
 
-    others = iter([STILL, RANDOM, flights(0.5, BUSY / 4), T1])
+    others, asked = iter(scored(number, 0, number, 0) for number in range(4)), []
     monkeypatch.setattr(trainer, "Net", Learner)
     monkeypatch.setattr(trainer, "exam", exam)
-    asked = []
     monkeypatch.setattr(judge, "player", asked.append)
     monkeypatch.setattr(trainer, "simulator", lambda: str(tmp_path))
     monkeypatch.setattr(trainer, "houses", lambda _: ([], [None]))
@@ -331,18 +374,8 @@ def test_a_run_keeps_the_save_with_the_most_rooms_that_hits_no_more_than_the_saf
     trainer.race("memory", 0, "front", tmp_path, SMALL._replace(moves=len(saves) * LESSON, saves=len(saves)), True)
     note = told(tmp_path)
     assert note["kept"] == kept and told(tmp_path, "brain")["layers"][0] == [kept]
-    assert [save["rooms"] for save in note["saves"]] == [pytest.approx(rooms) for rooms, _ in saves]
-    assert dict(zip(note["beside"], asked)) == {"never moves": "still", "random": "random", "always forward": "forward", "t1": str(trainer.T1)} and note["beside"]["t1"]["hits"] == pytest.approx(2.25)
-
-
-def test_a_brain_that_hits_hard_twice_as_often_hardly_ever_slips_through_and_an_equal_one_seldom_falls():
-    dice, rules, slipped, fair = np.random.default_rng(1), trainer.Rules(), 0, 0
-    for _ in range(200):
-        homes = dice.gamma(1, 1, len(rules.picking))
-        safer, hers, same = (flights(0, dice.negative_binomial(0.35, 0.35 / (0.35 + np.outer(times * 0.133 * homes, np.ones(rules.picks)))).mean(1)) for times in (1, 2, 1))
-        slipped += trainer.graded(hers, {"random": safer})["bumps"] == 0
-        fair += trainer.graded(same, {"random": safer})["bumps"] == 0
-    assert slipped < 0.01 * 200 and fair > 0.9 * 200
+    assert note["saves"] == [{"moves": (number + 1) * LESSON, **scored(*save)} for number, save in enumerate(saves)]
+    assert asked == ["still", "random", "forward", str(trainer.T1)] and note["beside"] == {name: scored(number, 0, number, 0) for number, name in enumerate(("never moves", "random", "always forward", "t1"))}
 
 
 @pytest.mark.parametrize("where, seed", [*itertools.product(("practice", "picking"), (2_000, 2_199, 9_999, 10_200, 13_000, 50_000, 59_999, 60_400)), ("practice", 60_000), ("picking", 10_000)])
@@ -369,19 +402,18 @@ def test_a_race_run_refuses_to_start_but_a_trial_may(tmp_path, monkeypatch, code
 
 
 def test_every_practice_trip_in_a_run_has_its_own_body_air_and_faults_and_never_the_middle_body(tmp_path, monkeypatch, whole):
-    trips, real = [], FastEnv.reset
+    trips, real = [], trainer.Practice.reset
 
     def reset(env, **how):
         obs = real(env, **how)
-        if env.homes[0]["seed"] == 10_000:
-            trips.append({**env.physics._asdict(), **env.chip._asdict(), "sees": env.trouble.sees_m, "weaker side": env.trouble.left_push * env.trouble.right_push, "air": env.air_now[0]})
-            assert env.like_chip and env.trouble.broken == 0.01 and trips[-1].pop("missed") == 2 * env.body["wifi_loss_rate"] ** 2 > 0
+        trips.append({**env.physics._asdict(), **env.chip._asdict(), "sees": env.trouble.sees_m, "weaker side": env.trouble.left_push * env.trouble.right_push, "air": env.air_now[0]})
+        assert env.like_chip and env.trouble.broken == 0.01 and trips[-1].pop("missed") == 2 * env.body["wifi_loss_rate"] ** 2 > 0
         return obs
 
-    monkeypatch.setattr(FastEnv, "reset", reset)
+    monkeypatch.setattr(trainer.Practice, "reset", reset)
     trainer.race("memory", 3, "front", tmp_path, SMALL._replace(moves=2 * LESSON, saves=1), True)
     middle = {**FastEnv(homes=[judge.home(10_000, 9)]).nominal._asdict(), "sees": math.inf, "weaker side": 1}
-    assert len(trips) >= 2 * SMALL.trips
+    assert len(trips) >= 2 * SMALL.trips and 0.9 * TOP_AIR < max(trip["air"] for trip in trips) <= TOP_AIR
     for name, drawn in {name: [trip[name] for trip in trips] for name in trips[0]}.items():
         assert len(set(drawn)) > (0.6 if name == "fold" else 0.99) * len(trips) and middle.get(name) not in drawn, name
 
@@ -399,10 +431,31 @@ def test_the_command_starts_the_race_rules_or_a_short_trial_and_saves_outside_th
 
 @pytest.mark.parametrize("sensors", trainer.SENSORS)
 def test_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
-    body, home = judge.bodies((trainer.SENSORS[sensors],), tmp_path)[trainer.SENSORS[sensors]], judge.home(10_001, 9)
-    trips = [{**home, "seed": seed} for seed in range(10_001, 10_005)]
-    hits = [trainer.fly(judge.Always(1), trip, body, trainer.Rules(), lambda: None)[1] for trip in trips]
-    assert any(hits) and hits == [judge.fly(judge.Always(1), trip, "wrong body", body, 600).hard for trip in trips]
+    body = judge.bodies((trainer.SENSORS[sensors],), tmp_path)[trainer.SENSORS[sensors]]
+    trips = [(judge.home(seed, 9), trouble) for trouble in ("still air", "as she is") for seed in (10_001, 10_002, 10_003, 10_008, 10_020)]
+    got = [trainer.fly(judge.Always(1), *trip, body, trainer.Rules(), lambda: None) for trip in trips]
+    want = [judge.fly(judge.Always(1), *trip, body, 600) for trip in trips]
+    assert any(rooms for rooms, _ in got) and got == [(trip.rooms, trip.hard) for trip in want]
+
+
+def test_every_picking_trip_has_its_own_dice_and_starts_with_an_empty_memory(tmp_path, monkeypatch):
+    met, empty, real, dice = [], [], judge.start, np.random.default_rng(1)
+
+    def start(home, trouble, body):
+        env = real(home, trouble, body)
+        met.append((trouble, judge.fingerprint(env)))
+        return env
+
+    class Watched(trainer.Memory):
+        def pick(self, look):
+            empty.append(not self.said.any() and not self.kept.any())
+            return super().pick(look)
+
+    monkeypatch.setattr(judge, "start", start)
+    who = Watched([dice.normal(size=size) for size in ((32, trainer.LOOK), (32, 8), 32, 32, (5, 8), 5)])
+    trainer.exam(who, [judge.home(10_000, 9)], judge.bodies(("front",), tmp_path)["front"], SMALL._replace(picks=3))
+    assert [trouble for trouble, _ in met] == ["still air"] * 3 + ["as she is"] * 3 and len(set(met)) == 6
+    assert np.flatnonzero(empty).tolist() == list(range(0, 6 * 60, 60))
 
 
 def test_the_judge_flies_a_finished_brain(whole):
