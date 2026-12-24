@@ -71,6 +71,15 @@ class Net(nn.Module):
         memory = self.cell(eye, memory)
         return self.will(torch.cat([eye, memory[0]], 1)), self.worth(torch.cat([told, memory[0].detach()], 1))[:, 0], memory
 
+    def look_back(self, seen, told, memory, fresh):
+        """A whole piece of practice at once, much faster than move by move. fresh says where a trip began, so her memory starts empty there."""
+        eye, kept = torch.tanh(self.eye(seen)), []
+        for see, stay in zip(eye.unbind(), (1 - fresh)[:, :, None].unbind()):
+            memory = self.cell(see, (memory[0] * stay, memory[1] * stay))
+            kept.append(memory[0])
+        kept = torch.stack(kept)
+        return self.will(torch.cat([eye, kept], 2)), self.worth(torch.cat([told, kept.detach()], 2))[:, :, 0], kept
+
     def layers(self):
         return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith(("worth", "guess"))}
 
@@ -154,21 +163,15 @@ def learn(senses, seed, tries, seeds, doors, how, out):
         aim = better + worth
         for _ in range(how["passes"]):
             for part in torch.randperm(n, device=device).chunk(how["parts"]):
-                m, wills, worths, kept = [s[part] for s in start], [], [], []
-                for t in range(length):
-                    m = [x * (1 - begun[t, part])[:, None] for x in m]
-                    a, b, m = net(seen[t, part], told[t, part], m)
-                    wills.append(a)
-                    worths.append(b)
-                    kept.append(m[0])
-                will, b = torch.distributions.Categorical(logits=torch.stack(wills)), better[:, part]
+                will, value, kept = net.look_back(seen[:, part], told[:, part], [x[part] for x in start], begun[:, part])
+                will, b = torch.distributions.Categorical(logits=will), better[:, part]
                 ratio = (will.log_prob(moves[:, part]) - said[:, part]).exp()
                 b = (b - b.mean()) / (b.std() + 1e-8)
                 loss = -torch.min(b * ratio, b * ratio.clamp(1 - how["clip"], 1 + how["clip"])).mean()
-                loss = loss + 0.5 * (torch.stack(worths) - aim[:, part]).square().mean() - how["curious"] * will.entropy().mean()
+                loss = loss + 0.5 * (value - aim[:, part]).square().mean() - how["curious"] * will.entropy().mean()
                 if pull():
                     loss = loss - pull() * will.log_prob(taught[:, part]).mean()
-                off = (net.guess(torch.stack(kept)) - told[:, part]).square().mean()
+                off = (net.guess(kept) - told[:, part]).square().mean()
                 loss = loss + how["guess"] * off
                 teacher.zero_grad()
                 loss.backward()

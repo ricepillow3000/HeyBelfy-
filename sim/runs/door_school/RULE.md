@@ -79,7 +79,16 @@ Written again on 24 December, before any step 3 brain was scored. New: the paddl
 - **Two ways to start**, always shown apart. **From nothing**, or **copied**: it copies the hand made wall pilot from `sim_to_real/cross_house.py` and lets go of it over the first 30% of the tries.
 - **Did the copying work?** Another helper's copying looked fine and did nothing. So every brain is also saved after 30% of its tries, when a copied one has just let go. On practice homes 47100 to 47199, which no brain practised in, I count how often it makes the pilot's move. If the copied one isn't at least 10 points above the one from nothing, I stop, fix the copying and start again.
 - **A fairer price for a hard hit.** It used to cost 0.05, the same as 25 cm of progress, so one new room paid for 20 hits. The race allows about 20 hits in 1,200 trips. From the first run from nothing on, a hard hit costs 1, as much as a new room pays. The one copied run was already going, so it paid 0.05.
-- **Only one copied run for now.** Always forward beats the wall pilot in still air, so copying it teaches the wrong thing. The other copied runs wait until john/cross-a-house has a pilot that beats always forward in still air.
+- **Only one copied run for now.** Always forward beats the wall pilot in still air, so copying it teaches the wrong thing. The other copied runs wait until john/cross-a-house has a pilot that beats always forward in still air. I stopped the one copied run after its early save. It made the pilot's move 51 to 52% of the time in homes it hadn't seen, against 20% for random, and found no more rooms than random: 0.05 and 0.07 a trip against 0.06 and 0.09 (300 trips each, 60% and full power).
+- **Every counted run learns on the graphics card** (RTX 5080), so nobody compares a card run with a core run. The flying stays on one core. I timed 3 rounds of 65,536 tries each, on a busy PC with 1 core:
+
+| | whole round | flying | learning | tries a second |
+|---|---|---|---|---|
+| card, old code | 2.4, 2.5, 2.6 s | 1.1, 1.1, 1.2 s | 1.1, 1.2, 1.2 s | 25,000 to 28,000 |
+| card, a whole piece at once | 2.2, 2.4, 1.5 s | 1.4, 1.6, 1.0 s | 0.6, 0.4, 0.3 s | 28,000 to 45,000 |
+| cores, a whole piece at once | 4.3, 4.4, 4.3 s | 0.8, 0.8, 0.8 s | 3.0, 3.0, 3.0 s | 15,000 |
+
+- **Order.** 1 run from nothing, 1 with guessing, then the look below, then the rest. If the first run is still at random's level after all its tries, I don't start the other 4 until I know why.
 - **Practice.** 30 million tries a run, 5 runs from nothing (seeds 0 to 4), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
 - **Scores.** Homes 48200 to 48599, 1,200 trips for each mix, 0.90 m doors, the middle body at 60% power and at full power. Whole house trips decide. At a door trips are only shown.
 - **On the same trips:** never moves, random, random held for 1.2 s, always forward, and the wall pilot with her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.

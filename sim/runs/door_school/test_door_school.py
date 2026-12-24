@@ -168,6 +168,18 @@ def test_a_saved_brain_picks_the_same_moves_as_the_one_that_learned():
     assert len(set(moves)) == 5
 
 
+def test_looking_back_over_a_whole_piece_says_the_same_as_move_by_move():
+    torch.manual_seed(4)
+    net, seen, told, fresh = S.Net(F.LOOKS), torch.rand(9, 5, F.LOOKS), torch.rand(9, 5, F.TOLD), (torch.rand(9, 5) < 0.3).float()
+    start = [torch.rand(5, S.SIZE) for _ in range(2)]
+    memory, one = start, []
+    for t in range(9):
+        will, worth, memory = net(seen[t], told[t], [m * (1 - fresh[t])[:, None] for m in memory])
+        one.append((will, worth, memory[0]))
+    for a, b in zip(net.look_back(seen, told, start, fresh), map(torch.stack, zip(*one))):
+        assert torch.allclose(a, b, atol=1e-6)
+
+
 def test_every_player_gets_the_same_trip_and_a_trip_repeats(place):
     trips = [S.trips(place, S.PLAYERS[name](), "nose", power=0.6, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
     assert (trips[0].met == trips[1].met).all()
