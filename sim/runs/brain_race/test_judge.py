@@ -49,7 +49,8 @@ def test_the_same_run_prints_the_same_table(capsys):
 
 
 def test_every_player_meets_the_same_home_and_the_same_air(bodies):
-    trips = judge.one_home((13_002, 0, ("brain", "random", "forward", "pilot"), tuple(judge.ROUNDS), bodies, 60, False))
+    files = judge.opened(("brain", "random", "forward", "pilot"))
+    trips = judge.one_home((13_002, 0, files, {name: judge.sha(files[name]) for name in files}, tuple(judge.ROUNDS), bodies, 60, False))
     for trouble in judge.ROUNDS:
         for eyes in bodies:
             met = [t.met for t in trips if (t.trouble, t.eyes) == (trouble, eyes)]
