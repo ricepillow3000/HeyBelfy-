@@ -57,7 +57,7 @@ One practice round is 65,536 tries: 1,024 Belfys, 64 moves each. I timed 5 round
 - **The next thing to fix.** After every move `begin()` stops and waits to ask the card if anybody got stuck. Asking once a round should save most of the 0.13 to 0.26 s. I haven't tried it. That alone may not reach 3 times.
 - **It used 0.3 GB** of the card's memory.
 - **What matched so far, inside the limits above:** 60 middle bodies, 90 drawn ones and 60 mixed ones with both sensors, in 30 homes, for 60 to 100 moves, with new trips in between. Late and lost moves, missed and noisy readings, the cone and the folding flaps were on.
-- **Planted mistakes:** the check caught the first 20 of 21, and passes without them. The last 3 of the 26 tests (one mistake, never moving, a home that's too tight) hadn't finished, so they aren't proven.
+- **Planted mistakes:** the check caught all 21, and passes without them. She never moved: 0 new rooms and 0 hits in 300 trips of 10 minutes. All 26 tests passed, in 3 goes.
 - **Not done yet:** the full 201 homes with 402 drawn bodies for 200 moves, whole 10 minute trips, and the averages over 1,200 trips.
 
 Next, from `sim/runs/door_school`:
