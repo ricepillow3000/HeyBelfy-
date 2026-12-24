@@ -296,10 +296,9 @@ At full power:
 - "She explores the whole house." At 60% power, half of the trips never reach a second room.
 - "It will work on the real Belfy." Nobody knows how her real body flies.
 
-**Check it yourself.** The 10 brains are in `saved/paddles`, their logs in `saved/logs`, and `nose.csv` (the score homes), `look.csv` (the pick homes) and `ten_scores.log` in `scores`. A test in `test_door_school.py` checks that each brain is the one its log says it saved, and that the two csv files still give the tables in the log. It can't tell if a brain really flew its row. For that, fly one again, from `sim/runs/door_school`, with the code that flew:
+**Check it yourself.** The 10 brains are in `saved/paddles`, their logs in `saved/logs`, and `nose.csv` (the score homes), `look.csv` (the pick homes) and `ten_scores.log` in `scores`. A test in `test_door_school.py` checks that each brain is the one its log says it saved, and that the two csv files still give the tables in the log. It can't tell if a brain really flew its row. For that, fly one again, from `sim/runs/door_school`, at commit 60aed34. It has the brains, and she flies there with the same code as in 05baee8:
 
-    git checkout 05baee8
-    git checkout john/door-school -- saved scores
+    git checkout 60aed34
     python school.py score mine.csv forward saved/paddles/nose_3.json --homes 48200-48599 --trips "whole house"
 
 Each line in `mine.csv` should also be in `scores/nose.csv`, to the last digit.
