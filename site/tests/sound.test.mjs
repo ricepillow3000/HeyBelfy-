@@ -361,7 +361,7 @@ test('wire: Belfy pops once when her Rive window turns on', () => {
   assert.ok(w.cut, 'it stops watching after the first pop');
 });
 
-test('the speaker toggle is a real labelled button in the tray, reachable by keyboard', () => {
+test('John 2026-12-23: the speaker toggle is a real labelled button in the tray, reachable by keyboard, drawn in the cozy colours', () => {
   const tray = html.match(/<span class="tray">[\s\S]*?<\/span>\s*<\/nav>/)?.[0] ?? '';
   const btn = tray.match(/<button[^>]*class="bevel speaker"[^>]*>/)?.[0] ?? tray.match(/<button[^>]*>/)?.[0];
   assert.ok(btn, 'add <button class="speaker"> inside .tray');
@@ -374,7 +374,7 @@ test('the speaker toggle is a real labelled button in the tray, reachable by key
   assert.match(tray, /class="tray-clock"/, 'the clock stays next to it');
   assert.ok(tray.indexOf('class="speaker"') < tray.indexOf('class="tray-clock"'));
   const art = tray.match(/<button[\s\S]*?<\/button>/)[0];
-  assert.deepEqual([...new Set(art.match(/#[0-9A-Fa-f]{6}/g))].filter((h) => !['#141C33', '#25335C', '#6086F2', '#9FABCF', '#FF9DB8', '#FFFFFF'].includes(h.toUpperCase())), [], 'pixel icon uses only the palette');
+  assert.deepEqual([...new Set(art.match(/#[0-9A-Fa-f]{6}/g))].sort(), ['#141C33', '#5F6DAE', '#DE98A4'], 'a navy speaker, sea blue waves and a dusty pink cross');
   assert.match(art, /<svg[^>]*aria-hidden="true"/);
 });
 
@@ -557,10 +557,10 @@ test('every noise source starts inside its buffer', () => {
   }
 });
 
-test('the Nokia keys hum on a mouse click and on a tap, and never answer with the plain tap sound', () => {
+test('John 2026-12-23: the time machine took over from the toy phone, and it hums on a mouse click and on a tap, and never answer with the plain tap sound', () => {
   for (const pointerType of ['mouse', 'touch']) {
     const h = house();
-    h.fire('click', hitEvent('.nokia', { pointerType }));
+    h.fire('click', hitEvent('.time-machine', { pointerType }));
     assert.equal(h.calls.filter((c) => c[0] === 'hum').length, 1, `${pointerType} click hums once`);
     assert.equal(h.calls.filter((c) => c[0] === 'tap').length, 0, `${pointerType} click is not a plain tap`);
   }

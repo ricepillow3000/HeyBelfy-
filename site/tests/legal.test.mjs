@@ -20,6 +20,8 @@ const BRANDS = {
   'github.com': 'GitHub',
   'commons.wikimedia.org': 'Wikimedia Commons',
   'creativecommons.org': 'Creative Commons',
+  'pmc.ncbi.nlm.nih.gov': 'PubMed Central',
+  'www.census.gov': 'US Census',
 };
 
 test('the privacy and terms pages exist, are plain static pages, and need no script', () => {
@@ -110,7 +112,7 @@ test('every browser storage key the scripts use is listed on the privacy page, a
   assert.match(js, /age <= 30 \* 86_400_000[^\n]*\n[^\n]*removeItem\(JOINED\)/, 'the 30 days is checked on a visit, not by a timer');
 });
 
-test('every outside company the page can reach is listed on the privacy page by name', () => {
+test('John 2026-12-23, the pitch links to a study and to the US Census: every outside place the page can reach is listed on the privacy page by name', () => {
   const csp = headers.match(/Content-Security-Policy: (.*)/)[1];
   const hosts = new Set([...csp.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]));
   for (const m of html.matchAll(/href="https:\/\/([\w.-]+)/g)) hosts.add(m[1]);

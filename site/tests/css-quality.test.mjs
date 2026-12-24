@@ -14,16 +14,35 @@ test('hopping seals and icons: one 450 ms stepped hop that nudges 0.6rem up, mot
   assert.ok(!rulesIn(still.replace(motion, '')).some((r) => r.sels.some((s) => /\.hop\b/.test(s))), 'nothing moves without motion');
 });
 
-test('ringing the alarm: the clock flashes pink once for 600 ms, the two bubbles pop once, 150 ms apart', () => {
+test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms, beeps the waves twice, lights the bedroom photo like dawn and brings Belfy out from behind the door, all once, then back to how it was', () => {
   const clock = anim('.ringing .clock');
   assert.deepEqual([clock.name, clock.ms, clock.steps, clock.infinite], ['flash', 600, 'steps(1)', false]);
-  const bubble = anim('.ringing .noise');
-  assert.deepEqual([bubble.name, bubble.ms, bubble.steps, bubble.infinite, bubble.fill], ['bubble-pop', 450, 'steps(4)', false, 'backwards']);
-  assert.equal(anim('.ringing .n2').delay, 150);
   const flash = keyframes('flash').find((f) => f.at.includes(0) && f.at.includes(60));
   assert.deepEqual([flash.decls.color, flash.decls.background], ['var(--ink)', 'var(--pink)']);
-  assert.ok(keyframes('bubble-pop').some((f) => f.at.includes(0) && /scale/.test(Object.keys(f.decls).join())));
-  assert.ok(!keyframes('flash').concat(keyframes('bubble-pop')).some((f) => f.decls.animation));
+  const waves = anim('.ringing .waves');
+  assert.deepEqual([waves.name, waves.ms, waves.infinite], ['beep', 300, false]);
+  assert.match(declared('.ringing .waves', motion).animation, / 2$/);
+  const room = anim('.ringing .room');
+  assert.deepEqual([room.name, room.ms, room.infinite], ['dawn', 3600, false]);
+  const belfy = anim('.ringing .belfy-px');
+  assert.deepEqual([belfy.name, belfy.ms, belfy.infinite, belfy.fill], ['wake', 3600, false, undefined]);
+  assert.match(declared('.tile-alarm .belfy-px:not(:focus-visible)')['clip-path'], /^inset/, 'she hides behind the door frame');
+  assert.equal(keyframes('wake').find((f) => f.at.includes(22)).decls['clip-path'], 'inset(-200%)', 'and shows whole while it rings');
+  const dawn = keyframes('dawn');
+  assert.equal(dawn.find((f) => f.at.includes(0) && f.at.includes(100)).decls.filter, 'none');
+  assert.ok(num(dawn.find((f) => f.at.includes(30)).decls.filter) > 1, 'brighter in the middle');
+  assert.ok(!keyframes('flash').concat(dawn).some((f) => f.decls.animation));
+});
+
+test('John 2026-12-23: with reduced motion the bedroom photo stays bright and Belfy is simply out from behind the door, nothing moves', () => {
+  const calm = blocks(css, '@media (prefers-reduced-motion:reduce)').join('\n');
+  const woke = declared('.woke .room', calm);
+  assert.ok(num(woke.filter) > 1, 'brighter than the plain photo');
+  const out = declared('.tile-alarm .woke .belfy-px', calm);
+  assert.equal(out['clip-path'], 'none');
+  assert.match(out['--dx-act'], /--px/);
+  assert.match(out['--lift'], /--py/);
+  assert.deepEqual([woke.animation, out.animation], [undefined, undefined]);
 });
 
 test('a media query never repeats what the plain rule already says', () => {

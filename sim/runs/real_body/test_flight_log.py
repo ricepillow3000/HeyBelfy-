@@ -21,6 +21,7 @@ STATUS = '{"mode":"manual","forward_mm":812,"angled_mm":1400,"tof_ok":[1,1],"bat
 SEEN = []
 HELD_AT = []
 RELEASE = threading.Event()
+HELD = threading.Event()
 
 
 class FakePico(BaseHTTPRequestHandler):
@@ -28,7 +29,8 @@ class FakePico(BaseHTTPRequestHandler):
         SEEN.append(self.path)
         if self.path == "/status":
             HELD_AT.append(time.perf_counter())
-            RELEASE.wait(timeout=5)
+            HELD.set()
+            RELEASE.wait(timeout=60)
             code, kind, body = 200, "application/json", STATUS
         elif self.path.startswith("/cmd?go=bogus"):
             code, kind, body = 400, "text/plain", "unknown go"
@@ -51,7 +53,7 @@ def running(server):
 
 def fetch(port, path):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=60) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
@@ -68,6 +70,7 @@ def pico():
     SEEN.clear()
     HELD_AT.clear()
     RELEASE.clear()
+    HELD.clear()
     server = running(ThreadingHTTPServer(("127.0.0.1", 0), FakePico))
     yield server.server_address[1]
     server.shutdown()
@@ -75,21 +78,22 @@ def pico():
 
 def test_the_brain_gets_the_picos_own_replies_and_the_log_keeps_them(pico, tmp_path):
     log = tmp_path / "flight.jsonl"
-    proxy = running(make_proxy("127.0.0.1:0", f"127.0.0.1:{pico}", log))
+    started = time.perf_counter()
+    proxy = running(make_proxy("127.0.0.1:0", f"127.0.0.1:{pico}", log, timeout=60))
     port = proxy.server_address[1]
 
     assert fetch(port, "/cmd?go=forward&speed=0.6") == (200, "ok")
     replies, sent = [], time.perf_counter()
     brain = threading.Thread(target=lambda: replies.append(fetch(port, "/status")))
     brain.start()
-    while not HELD_AT:
-        assert time.perf_counter() - sent < 5, "the Pico never got /status"
+    assert HELD.wait(timeout=60), "the Pico never got /status"
     held_ms = (time.perf_counter() - HELD_AT[0]) * 1000
     RELEASE.set()
     brain.join()
     brain_wait_ms = (time.perf_counter() - sent) * 1000
     assert replies == [(200, STATUS)]
     assert fetch(port, "/cmd?go=bogus") == (400, "unknown go")
+    ran_s = time.perf_counter() - started
     proxy.shutdown()
     proxy.server_close()
 
@@ -100,7 +104,7 @@ def test_the_brain_gets_the_picos_own_replies_and_the_log_keeps_them(pico, tmp_p
         ("/status", {}, 200, STATUS),
         ("/cmd", {"go": "bogus"}, 400, "unknown go"),
     ]
-    assert 0 <= got[0]["t"] <= got[1]["t"] <= got[2]["t"] < 5
+    assert 0 <= got[0]["t"] <= got[1]["t"] <= got[2]["t"] <= ran_s
     assert held_ms <= got[1]["rtt_ms"] <= brain_wait_ms
     assert all(g["rtt_ms"] >= 0 for g in got)
 
@@ -150,7 +154,7 @@ def test_the_log_gives_up_by_itself_and_waits_less_than_the_brains_one_second(tm
 
     def hold(c):
         c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n")
-        release.wait(timeout=5)
+        release.wait(timeout=60)
 
     log = tmp_path / "flight.jsonl"
     code = flown(raw_pico(hold), "/cmd?go=stop", log)

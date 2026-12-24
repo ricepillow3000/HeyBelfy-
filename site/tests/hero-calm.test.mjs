@@ -10,11 +10,12 @@ test('the hero shows no progress bar and no download line', () => {
   assert.doesNotMatch(hero, /pixel-note/);
 });
 
-test('the matterhorn and the Nokia are small sprites: 64 to 72px on a tablet or laptop, 46 to 54px on a phone, drawn on whole pixel steps', () => {
-  assert.equal(declaredAt('.mountain svg', 90).width, '4rem', 'four screen pixels to each art pixel');
-  assert.equal(declaredAt('.nokia svg', 90).height, '4.3125rem');
-  assert.equal(declaredAt('.mountain svg', 23.4).width, '3rem', 'three to each on a phone');
-  assert.equal(declaredAt('.nokia svg', 23.4).height, '2.875rem');
+test('John 2026-12-23: the matterhorn is a sticker now, still a small sprite of 46 to 72px drawn on whole pixel steps, so its pixels are all the same size', () => {
+  for (const rem of [23.4, 60, 90]) {
+    const wide = parseFloat(declaredAt('.mountain svg', rem).width) * 16;
+    assert.ok(wide >= 46 && wide <= 72, `${rem}rem: ${wide}px`);
+    assert.equal(wide % 16, 0, `${rem}rem: 16 art pixels in ${wide}px is ${wide / 16} screen pixels each`);
+  }
 });
 
 test('Belfy is the star but not a hog: up to 23.5rem on a laptop, shrinking with the height so the fine print stays above the taskbar and with the width so both tiles stay on the screen, and 16rem on a tablet', () => {

@@ -118,7 +118,9 @@ def test_a_made_up_wall_she_looks_straight_through_goes_away_and_real_ones_stay(
     assert made_up > 100
 
 
-def test_with_her_look_ahead_rule_she_meets_every_flat_wall_gently_from_any_angle():
+def test_with_her_look_ahead_rule_she_meets_every_flat_wall_gently_from_any_angle(monkeypatch):
+    monkeypatch.setattr(split, "LIDAR_RAYS", RAYS)
+    monkeypatch.setattr(split, "LIDAR_RANGE", REACH)
     bumps = 0
     for seed, rng in rngs(120):
         room, boxes = random_flat(rng, 8)

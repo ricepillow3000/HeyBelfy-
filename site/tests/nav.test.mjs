@@ -7,12 +7,12 @@ import { table } from '../sound.js';
 const header = html.match(/<header class="nav"[\s\S]*?<\/header>/)?.[0] ?? '';
 const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 
-test('a minimal top bar sits above the page: the wordmark at the left, two plain links, then one join button', () => {
+test('John 2026-12-23: a minimal top bar sits above the page: the wordmark at the left, two plain links, then one join button, and "what she does" goes to her mornings because the page opens with the problem now', () => {
   assert.ok(header, 'a <header class="nav">');
   assert.ok(html.indexOf('<header class="nav"') < html.indexOf('<main'), 'the bar comes before the main part');
   const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
   assert.deepEqual(links.map((l) => l.text), ['', 'what she does', "john's note", 'join']);
-  assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#meet', '#founder', '#email']);
+  assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#alarm', '#founder', '#email']);
   assert.match(links[0].attrs, /class="wordmark"/);
   assert.match(links[0].attrs, /aria-label="heybelfy, back to the top"/, 'the picture-only link has a name');
   assert.match(header, /<nav class="nav-links" aria-label="Sections">/);
@@ -57,7 +57,7 @@ test('on a phone the links step aside and the wordmark stays, the top join waits
 });
 
 test('link text meets 4.5 to 1: link blue on the light frame, and the link under the pointer is underlined', () => {
-  assert.equal(declared('a').color, 'var(--link)', 'John 2026-12-23: links are #3A46C4');
+  assert.equal(declared('a').color, 'var(--link)', 'links take the link blue');
   assert.equal(declared('.nav-links a').color, undefined, 'the bar links add nothing of their own to it');
   assert.match(css, /@media \(hover:hover\)\{[^]*\.nav-links a:hover\{[^}]*text-decoration:underline/);
 });

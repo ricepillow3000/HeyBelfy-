@@ -24,12 +24,12 @@ test('the page, its script, its styles and the Rive files keep revalidating, and
   assert.ok(rules['/*']['content-security-policy'], 'the safety headers still cover every path');
 });
 
-test('Geist Mono and Pixelify Sans are small woff2 subsets, the big ttf files are gone', () => {
-  for (const [name, family] of [['GeistMono', 'Geist Mono'], ['PixelifySans', 'Pixelify Sans']]) {
+test('John 2026-12-23: Pixelify Sans is gone, so Geist Mono and Inter are the small woff2 subsets, with no big ttf files', () => {
+  for (const [name, family] of [['GeistMono', '"Geist Mono"'], ['Inter-500', 'Inter']]) {
     const file = at(`fonts/${name}.woff2`);
     assert.equal(readFileSync(file).subarray(0, 4).toString('latin1'), 'wOF2', `${name} is a real woff2`);
     assert.ok(statSync(file).size < 30_000, `${name} is ${statSync(file).size} bytes`);
     assert.equal(existsSync(at(`fonts/${name}.ttf`)), false);
-    assert.ok(css.includes(`font-family:${family.includes(' ') ? `"${family}"` : family};src:url(fonts/${name}.woff2) format("woff2")`), `${name} face`);
+    assert.ok(css.includes(`font-family:${family};src:url(fonts/${name}.woff2) format("woff2")`), `${name} face`);
   }
 });

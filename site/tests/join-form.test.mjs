@@ -5,7 +5,7 @@ import { html, js } from './source.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 

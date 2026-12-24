@@ -7,14 +7,17 @@ const PROTECT_SELECTORS = appSource.match(/const PROTECT = '([^']+)'/)[1];
 
 const anim = (name) => ({ animationName: name, currentTime: 9, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}) });
 
-test('tapping the pixel Belfy mid-flight squishes her but never restarts the flight: only the animation named for the class is restarted', () => {
-  const flight = anim('wake');
-  const squish = anim('squish');
-  const px = node({ getAnimations: () => [flight, squish] });
-  const env = boot({ lists: { '.belfy-px': [px] } });
+test('John 2026-12-23: tapping a little Belfy squishes her, starts her act over only once it is done (2026-12-24, no jumping mid-move), and never restarts her alarm flight', () => {
+  const [flight, squish, act] = ['wake', 'squish', 'nudge'].map(anim);
+  const px = node({ getAnimations: () => [flight, squish, act] });
+  const env = boot({});
   const click = { target: { closest: (sel) => (sel === '.belfy-px' ? px : null) }, detail: 1 };
   for (const fn of env.windowEvents.click ?? []) fn(click);
   assert.equal(squish.currentTime, 0, 'the squish starts over');
+  assert.equal(act.currentTime, 9, 'she is still moving, so she keeps going');
+  act.playState = 'finished';
+  for (const fn of env.windowEvents.click ?? []) fn(click);
+  assert.equal(act.currentTime, 0, 'she was done, so she does it again');
   assert.equal(flight.currentTime, 9, 'the flight keeps going');
 });
 
@@ -30,7 +33,7 @@ test('a press that was a drag does not stop the next press from hopping: the mov
   assert.equal(prop.classList.contains('hop'), true, 'the next press hops');
 });
 
-test('with reduced motion pressing ring the alarm sits Belfy at the pillow at once and a second press sends her back; with motion on she flies and the class is left to the animation', () => {
+test('John 2026-12-23: with reduced motion pressing ring the alarm brings Belfy out into a bright bedroom at once and a second press puts it back; with motion on the animation does it instead', () => {
   for (const [motion, expected] of [[false, [true, false]], [true, [false, false]]]) {
     const scene = node({ getAnimations: () => [] });
     const button = node();
@@ -43,10 +46,10 @@ test('with reduced motion pressing ring the alarm sits Belfy at the pillow at on
   }
 });
 
-test('a clipping dropped on the words is moved to the nearest free spot, and the words it keeps clear are the letter, the byline, headings, inputs, pills, the see the alarm link and the made by strip', async () => {
+test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, pills, the see the alarm link and the made by strip', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
-  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.join-row a', '.made-by', '.nav-join', '.nokia', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
+  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.join-row a', '.made-by', '.nav-join', '.time-machine', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
   const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
   const stick = node({
     style: { inset: '', getPropertyValue: () => '', setProperty() {} }, offsetWidth: 100, offsetHeight: 80, popover: null, showPopover() {}, setPointerCapture() {}, querySelector: () => null, getAnimations: () => [],
@@ -147,7 +150,7 @@ test('Enter and Space on the matterhorn act like a press, and the arrow keys sti
   const toy = node({
     click() { clicks++; }, style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; } },
     getBoundingClientRect: () => ({ left: 100, right: 144, top: 700, bottom: 744, width: 44, height: 44 }),
-    closest: () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 800 }) }), getAnimations: () => [],
+    closest: () => ({ getBoundingClientRect: () => ({ left: 0, right: 1440, top: 0, bottom: 800 }) }), getAnimations: () => [],
   });
   boot({ pieces: { '.mountain': toy } });
   let stopped = 0;
@@ -278,9 +281,9 @@ test('a hidden protected element has no box, so it never pushes a clipping dropp
   assert.equal(stick.style.inset, '0px auto auto 0px', 'it stayed in the corner it was dropped in');
 });
 
-test('the protected list names every kind of thing a clipping must not cover, written out here and not read back from the app', () => {
+test('John 2026-12-23: the list of things a clipping must not cover names the time machine now, not the phone, and is written out here and not read back from the app', () => {
   assert.doesNotMatch(PROTECT_SELECTORS, /(^|, )[.]glossy/, 'the fixed taskbar pills are never a no-drop zone on the page');
-  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .nokia, .mountain');
+  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .time-machine, .mountain');
 });
 
 test('a small protected piece, narrower than 100px, still pushes a clipping away', () => {

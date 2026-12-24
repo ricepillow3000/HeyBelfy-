@@ -7,14 +7,15 @@ import eyes
 
 POSES = ("straight", "left", "right", "up")
 EXPRESSIONS = ("happy", "sad", "neutral", "angry")
-COLUMNS = ("happy", "sad", "neutral", "no_face")
-SMALL_COPIES = ("_2.pgm", "_4.pgm")
+COLUMNS = eyes.SLOT_FEELINGS
 
 
-def parse(path):
-    """The (person, pose, expression, eyes) from a CMU file name."""
-    person, pose, expression, looks = Path(path).stem.split("_")
-    return person, pose, expression, looks
+def photos(folder):
+    """Yields (pose, expression, image) for every full size CMU photo, named person_pose_expression_eyes."""
+    for path in sorted(Path(folder).rglob("*.pgm")):
+        if not path.name.endswith(("_2.pgm", "_4.pgm")):
+            _, pose, expression, _ = path.stem.split("_")
+            yield pose, expression, cv2.imread(str(path))
 
 
 def tally(rows):
@@ -53,12 +54,7 @@ def main(argv, finder=None):
     """Read every full size CMU photo in a folder, print the report and write nothing."""
     finder = finder or eyes.Eyes()
     rows = []
-    for path in sorted(Path(argv[0]).rglob("*.pgm")):
-        if path.name.endswith(SMALL_COPIES):
-            continue
-        _, pose, expression, _ = parse(path)
-        grey = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
-        image = cv2.cvtColor(grey, cv2.COLOR_GRAY2BGR)
+    for pose, expression, image in photos(argv[0]):
         turn = finder.turn(image)
         rows.append((pose, expression, finder.sense(image)[0], finder.label(image), 0.0 if turn is None else turn))
     print(report(tally(rows)))

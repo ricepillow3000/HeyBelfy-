@@ -9,23 +9,22 @@ const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join
 const rem = (v) => parseFloat(v);
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('John 2026-12-23, "mix pink, white and navy to make it pop": the desk is Belfy blue, windows are white, frames and the laptop taskbar are a cool light lilac', () => {
-  assert.deepEqual(resolve('var(--desk)'), [73, 86, 215], 'the desk is #4956D7');
-  for (const sel of ['.letter', '.tile-body']) assert.equal(declared(sel).background, 'var(--white)', `${sel} is white`);
-  assert.equal(declared('.welcome', desk).background, 'var(--white)', 'the welcome window is white');
-  assert.deepEqual(resolve('var(--white)'), [248, 248, 255], 'still the Ghost White John picked, the cream came from the wash');
-  assert.deepEqual(resolve('var(--icy)'), [233, 231, 243], 'frames, menus and buttons are #E9E7F3');
-  assert.deepEqual(resolve(declared('.taskbar', desk).background), [233, 231, 243], 'the laptop taskbar is #E9E7F3');
-  assert.doesNotMatch(declared('.film').background, /warm\.svg/, 'no cream wash over the white windows');
+test('John 2026-12-23, cozy, not bright pink: the desk is a dusky blue, window pages are warm white, frames and the taskbar are a soft icy cream', () => {
+  assert.deepEqual(resolve('var(--desk)'), [61, 70, 119], 'the desk is #3D4677');
+  for (const sel of ['.tile-body', '.letter', '.legal .window-body', '.welcome-page']) assert.equal(declared(sel).background, 'var(--white)', `${sel} is white`);
+  assert.equal(declared('.welcome', desk).background, 'var(--icy)', 'the welcome window has the same frame as the others');
+  assert.equal(declared('.welcome-page', desk).background, undefined, 'and keeps its white page on the laptop');
+  assert.deepEqual(resolve('var(--white)'), [255, 250, 241], 'the warm white is #FFFAF1');
+  assert.deepEqual(resolve('var(--icy)'), [236, 230, 230], 'frames, menus and buttons are #ECE6E6');
+  assert.equal(declared('.taskbar').background, 'var(--icy)');
+  assert.equal(declared('.taskbar', desk).background, undefined, 'the laptop taskbar stays the same cream');
+  assert.doesNotMatch(css + html, /class="film"|\.film\b|(?:warm|glow|grain|vignette)\.svg/, 'no wash or film lies over the windows');
 });
 
-test('title bars run from navy to Belfy blue with white words, and a window you are not in is a soft lilac with dim navy words', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))');
-  const idle = declared('.inactive>.window-bar').background;
-  assert.deepEqual(resolve(idle.match(/var\(--[\w-]+\)/)[0]), [195, 200, 228], 'the idle bar starts at #C3C8E4');
-  assert.ok(ratio(resolve(declared('.inactive>.window-bar .window-name').color), resolve('var(--icy)')) >= 4.5);
-  assert.ok(ratio(resolve(declared('.inactive>.window-bar .window-name').color), [195, 200, 228]) >= 4.5);
-  assert.deepEqual(resolve(declared('a').color), [58, 70, 196], 'links are #3A46C4');
+test('John 2026-12-23: title bars run from deep blue to the edge blue with white words that read at both ends, and links read on the white page and on the frame', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
+  for (const end of ['var(--deep)', 'var(--edge)']) assert.ok(ratio(resolve(declared('.window-name').color), resolve(end)) >= 4.5, `the window name on ${end}`);
+  for (const under of ['var(--white)', 'var(--icy)']) assert.ok(ratio(resolve(declared('a').color), resolve(under)) >= 4.5, `a link on ${under}`);
 });
 
 test('pink is the small accent: the laptop start button, a picked desk icon, the drawn close box under the mouse, the scroll thumb and picked text', () => {
@@ -50,14 +49,14 @@ test('John 2026-12-23, "make the logo more prominent": a bigger sticker wordmark
   assert.ok(rem(declared('.desk-icons', desk).top) * 16 >= 12 + 48 + 3 + 8, 'the desk icons start below the logo and its shadow');
 });
 
-test('every word that sits right on the blue desk holds 4.5 to 1', () => {
+test('John 2026-12-23: every word that sits right on the dusky desk, or on the dimmed room photo behind the ask, holds 4.5 to 1', () => {
   const on = (sel, text = offDesk) => declared(sel, text).color;
   const deskBlue = resolve('var(--desk)');
   const words = {
     'the phone headline, line and legal words': on('.hero'),
-    'the rooms heading and line': on('.meet'),
-    'the notes footer line': on('.note'),
-    'the sticker names': on('.gif::after', css),
+    'the pitch section': on('.meet'),
+    'the notes section': on('.note'),
+    'the desk icon names': on('.desk-icon span', css),
   };
   for (const [what, colour] of Object.entries(words)) {
     assert.ok(colour, `${what} has a colour`);
@@ -66,9 +65,10 @@ test('every word that sits right on the blue desk holds 4.5 to 1', () => {
   }
   for (const sel of ['.hero-copy', 'h2', '.cue', '.capsule-line']) assert.equal(declared(sel, offDesk).color, undefined, `${sel} takes the colour of the part it sits on`);
   for (const sel of ['.see-alarm', '.privacy a']) assert.equal(declared(sel, offDesk).color, 'inherit', `${sel} is a link that takes the colour of the part it sits on`);
-  const glow = [...read('img/glow.svg').matchAll(/stop-opacity="([\d.]+)"/g)].map((m) => Number(m[1]));
-  const lift = (o) => deskBlue.map((c) => c + o * (255 - c));
-  assert.ok(ratio(resolve('var(--white)'), lift(Math.max(...glow))) >= 4.5, `white words under the brightest spot of the overhead light, ${ratio(resolve('var(--white)'), lift(Math.max(...glow))).toFixed(2)}`);
+  const ask = declared('.tile-ask .tile-body');
+  const [r, g, b, veil] = ask.background.match(/^linear-gradient\(rgb\((\d+) (\d+) (\d+)\/(\.\d+)\) 0 0\)/).slice(1).map(Number);
+  const brightest = [r, g, b].map((c) => c * veil + 255 * (1 - veil));
+  assert.ok(ratio(resolve(ask.color), brightest) >= 4.5, 'the ask reads even over a pure white spot in the photo');
   assert.equal(declared('.welcome', desk).color, 'var(--ink)', 'inside the laptop welcome window the words are navy again');
   assert.equal(declared('.tile').color, 'var(--ink)', 'and inside every room card');
 });

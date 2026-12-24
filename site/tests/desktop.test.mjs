@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { html, css, js, blocks, outsideMedia } from './source.mjs';
 import { readFileSync } from 'node:fs';
 const sound = readFileSync(new URL('../sound.js', import.meta.url), 'utf8');
-import { declared } from './css.mjs';
+import { declared, rulesIn } from './css.mjs';
 
 const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
 const DESK = '@media (min-width:80rem) and (min-height:35rem)';
 const desk = blocks(css, DESK).join('\n');
 const elsewhere = blocks(css, '@media').filter((b) => !desk.includes(b)).join('\n');
-const ICONS = [['#meet', 'my room'], ['#founder', "john's note"], ['#email', 'join']];
+const ICONS = [['#alarm', 'my room'], ['#founder', "john's note"], ['#email', 'join']];
 
-test('three desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it', () => {
+test('John 2026-12-23: three desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it, and "my room" opens her bedroom because the pitch comes first now', () => {
   const nav = hero.match(/<nav class="desk-icons" aria-label="Desktop">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'the icons live in one named nav on the hero');
   const icons = [...nav[1].matchAll(/<a class="desk-icon" href="([^"]+)"><svg ([^>]*)>([\s\S]*?)<\/svg><span>([^<]+)<\/span><\/a>/g)];
@@ -22,12 +22,11 @@ test('three desktop icons sit on the hero desk, each a real link to a part of th
     assert.match(attrs, /shape-rendering="crispEdges"/);
     assert.equal(art.replace(/<rect [^>]*\/>/g, ''), '', 'hand-made rect pixels only');
   }
-  assert.ok(hero.indexOf('class="desk-icons"') < hero.indexOf('<div class="gifs">'), 'the sticker row stays last');
 });
 
 
 
-test('the icons only show on a big desktop screen, where the stickers are', () => {
+test('the icons only show on a big desktop screen', () => {
   for (const sel of ['.desk-icons']) {
     assert.equal(declared(sel, outsideMedia).display, 'none', `${sel} hides on phones and tablets`);
     assert.equal(declared(sel, elsewhere).display, undefined, `${sel} is not shown by any other screen size`);
@@ -49,9 +48,12 @@ test('John 2026-12-22, "remove the explorer tab": no Explorer pop-up anywhere, i
   for (const [name, text] of [['page', html], ['styles', css], ['script', js], ['sounds', sound]]) assert.doesNotMatch(text, /explorer/i, `the ${name} still has the Explorer box`);
 });
 
-test('John 2026-12-23: on a short laptop no sticker has to step aside, the harbor seal drifts down the margin with the others', () => {
-  const block = css.match(/@media \(min-width:80rem\) and \(min-height:35rem\) and \(max-height:46\.24rem\)\{([\s\S]*?)\n\}/);
-  assert.ok(block, 'the short laptop block is there');
-  assert.doesNotMatch(block[1], /\.gif/);
-  assert.match(html, /<button class="gif drift" type="button" aria-label="harbor seal GIF"/);
+test('John 2026-12-23: the stickers live together in one stickers window under the pitch, not loose on the desk, so every screen shows all of them', () => {
+  const from = html.indexOf('<article class="tile tile-stickers');
+  const sheet = html.slice(from, html.indexOf('</article>', from));
+  const names = ['baby seal', 'harbor seal', 'ribbon seal pup', 'fur seal pup', 'seal on sand', 'hooded seal pup', 'spotted seal pup', 'alarm clock'];
+  assert.deepEqual([...sheet.matchAll(/<button class="gif" type="button" aria-label="([^"]+) GIF"/g)].map((m) => m[1]), names);
+  assert.equal([...html.matchAll(/class="gif\b/g)].length, names.length, 'no sticker is left anywhere else');
+  const hidden = rulesIn().filter((r) => /none|hidden/.test([r.decls.display, r.decls.visibility].join(' ')) && r.sels.some((s) => /\.(gif|sheet|tile-stickers)(?![\w-])/.test(s)));
+  assert.deepEqual(hidden, [], 'no screen size hides one');
 });

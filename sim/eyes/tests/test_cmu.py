@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import numpy as np
 import pytest
 
@@ -10,10 +8,6 @@ import eyes
 
 LIMIT = eyes.FEEL_LIMIT
 
-
-def test_parse_reads_the_four_parts_of_the_file_name():
-    assert cmu.parse("faces/an2i/an2i_left_sad_sunglasses.pgm") == ("an2i", "left", "sad", "sunglasses")
-    assert cmu.parse(Path("x/at33_straight_neutral_open.pgm")) == ("at33", "straight", "neutral", "open")
 
 
 def test_tally_fills_one_table_per_true_expression():

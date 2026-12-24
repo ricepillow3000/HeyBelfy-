@@ -2,19 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, offDesk } from './source.mjs';
 import { declared, gradientRules, gradients, strays, GLASS, SCAN, PILL, looseGradients } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { resolve, ratio, lum } from './colour.mjs';
 
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'pale', 'idle']);
+const WASHES = ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'];
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)/g)].map((m) => m[0]);
 
-test('soft gradients are allowed only on windows, title bars, the taskbar and the pills, and banned on every other rule', () => {
+test('John 2026-12-23: soft gradients are allowed only on windows, title bars and the pills, plus four that put Belfy in a real room: the light on her glass, her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo', () => {
   assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
-  assert.deepEqual(strays(), [], 'a gradient anywhere else is a stray');
+  assert.deepEqual(strays(), WASHES, 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.taskbar', '.window', '.window-bar', '.inactive>.window-bar'].sort(), 'the three shiny places and the pill rules; the tape layer is pictures');
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.window', '.window-bar', '.inactive>.window-bar', '.gloss::before', '.gloss::after', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after'].sort(), 'the windows, the pill rules and the four washes');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
-  assert.deepEqual(SCAN, [], 'the tape grain, vignette and band are pictures, not CSS gradients');
-  for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
+  assert.deepEqual(SCAN, [], 'the tape effect is gone');
+  for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.taskbar', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
@@ -22,7 +23,7 @@ test('soft gradients are allowed only on windows, title bars, the taskbar and th
 });
 
 test('every gradient is linear or radial, two or three stops, in logo palette colours only, and so gentle that neighbours stay under 2.5 to 1', () => {
-  for (const g of gradientRules().filter((r) => !r.sels.some((s) => SCAN.includes(s) || PILL.includes(s)))) {
+  for (const g of gradientRules().filter((r) => !r.sels.some((s) => SCAN.includes(s) || PILL.includes(s)) && !WASHES.includes(`${r.sels.join()} ${r.prop}`))) {
     assert.match(g.value, /^(linear|radial)-gradient\(/, `${g.sels}`);
     assert.equal(g.prop, 'background');
     const list = stops(g.value);
@@ -38,19 +39,31 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
   assert.doesNotMatch(css, /repeating-linear-gradient/, 'no straight-repeat scanlines');
 });
 
-test('the glossy shine is there on the taskbar, a glassy lighter top half over a deeper base, title bars fade like Win98 (John 2026-12-22), windows tilt from white to ice', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))');
-  assert.equal(declared('.taskbar', offDesk).background, 'linear-gradient(var(--edge) 50%,var(--indigo) 50%)', 'John 2026-12-22, "mimic the menu bar bottom left": the laptop desk gets a flat icy Win98 bar instead');
+test('John 2026-12-23: the four washes are each one colour that only fades, so they look like light and shade, and the ask stays easy to read over the photo', () => {
+  const fades = (sel) => [...declared(sel).background.matchAll(/rgb\((\d+) (\d+) (\d+)\/([\d.]+)\)/g)].map(([, r, g, b, a]) => ({ colour: [+r, +g, +b], strength: +a }));
+  const [white, deep] = [resolve('var(--white)'), resolve('var(--deep)')];
+  assert.deepEqual(fades('.gloss::before').map((s) => s.colour), [white, white], 'the ceiling light is the cozy white');
+  for (const sel of ['.stage::before', '.belfy-px::after']) {
+    const [near, far] = fades(sel);
+    assert.deepEqual(near.colour, far.colour, sel);
+    assert.ok(lum(near.colour) < lum(resolve('var(--ink)')) && far.strength === 0, `${sel}: the shadow is darker than the ink and fades to nothing`);
+  }
+  const [wash] = fades('.tile-ask .tile-body');
+  assert.deepEqual(wash.colour, deep);
+  const brightest = wash.colour.map((c) => c * wash.strength + 255 * (1 - wash.strength));
+  assert.ok(ratio(resolve(declared('.tile-ask .tile-body').color), brightest) >= 4.5, 'the words read even over the brightest spot a photo can have');
+});
+
+test('John 2026-12-23: the shine is calmer for the cozy look: title bars fade from deep to dusk blue, windows tilt from white to ice, and the taskbar is one flat icy bar on phones too', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
+  assert.equal(declared('.taskbar', offDesk).background, 'var(--icy)');
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))');
-  const [top, bottom] = stops(declared('.taskbar', offDesk).background);
-  assert.ok(ratio(resolve(top), resolve(bottom)) >= 2.2, `.taskbar: the lighter top band is clearly visible against the base, ${ratio(resolve(top), resolve(bottom)).toFixed(2)} to 1`);
   assert.equal(declared('.window-bar')['box-shadow'], undefined, 'a Win98 bar has no glass line over the top');
 });
 
-test('text on the glossy places still holds 4.5 to 1 at both ends of the gradient', () => {
-  for (const sel of ['.window-bar', '.taskbar']) {
-    for (const s of stops(declared(sel, offDesk).background)) assert.ok(ratio(resolve('var(--white)'), resolve(s)) >= 4.5, `${sel} white text on ${s}`);
-  }
+test('John 2026-12-23: words on the new cozy bars and windows still hold 4.5 to 1, at both ends of a fade', () => {
+  for (const s of stops(declared('.window-bar').background)) assert.ok(ratio(resolve(declared('.window-name').color), resolve(s)) >= 4.5, `title bar words on ${s}`);
+  assert.ok(ratio(resolve(declared('.taskbar', offDesk).color), resolve(declared('.taskbar', offDesk).background)) >= 4.5, 'taskbar words');
   for (const s of stops(declared('.window').background)) assert.ok(ratio(resolve('var(--ink)'), resolve(s)) >= 4.5, `window ink text on ${s}`);
 });
 

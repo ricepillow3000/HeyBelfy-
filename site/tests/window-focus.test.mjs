@@ -9,8 +9,9 @@ const IDLE = '.inactive>.window-bar';
 const dimmed = (w) => w.classList.contains('inactive');
 
 test('John 2026-12-22: like Win98, only the window you are in has the full blue bar; the rest fade to a soft lilac bar with dim navy text that still reads', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))', 'the active bar keeps its fade');
-  const idle = faces(declared(IDLE).background ?? '');
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))', 'John 2026-12-23: the active bar keeps its fade, from the deep navy to the cozy edge blue');
+  assert.ok(declared(IDLE).background, 'the bars of the windows you are not in have their own faded look');
+  const idle = faces(declared(IDLE).background);
   const busy = faces(declared('.window-bar').background);
   assert.equal(idle.length, 2, 'the faded bar is a two stop fade too, like Win98');
   idle.forEach((face, i) => assert.ok(lum(face) > lum(busy[i]) * 3, 'clearly lighter than the active bar at both ends'));
