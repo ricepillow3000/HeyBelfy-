@@ -25,6 +25,18 @@ Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no re
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
 Power ramps at 1.5 per second.
 
+Like the chip (like_chip=True, 2026-12-23): six things her real program (belfy_pico.ino) does that the body above doesn't. It's off unless
+asked for, so every saved flight still flies the same.
+  Push grows with her flap power to the power of curve. That's a GUESS, nobody has measured it: from 1, straight, to 2, squared, because a
+  flap at 60% power swings 60% as fast. The middle body uses 2. It's drawn whenever her body is.
+  Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
+  Each sensor sees the nearest thing in a cone sensor_fov_deg wide, starting at her skin, not a thin line.
+  Her flaps stop when her front sensor has said nothing, or only 0, for quiet_ms (her brain then reads 0, like sensed says), when no move
+  has landed for quiet_ms, or for good at flat_at, the second her battery gets too low.
+  A move lands 22 ms plus wifi_delay_ms late, a GUESS drawn from 0 to twice that whenever her body is. The laptop asks twice, so a move is
+  only missed when wifi_loss_rate strikes twice, in her answer or in the move. A second try landing 0.15 s later isn't in here.
+  Backing off counts whole steps: 12, not 13.
+
 Her job: float for TRIP_S seconds, see as much new floor as she can (within SEE_M, not behind a box), never hit hard
 (faster than GENTLE m/s into a wall or box). Reward: new floor m2, minus HIT_COST a hard hit, minus FLAP_COST a flapping tick,
 minus SPEED_COST for each m/s she flies over GENTLE, every tick, so she learns to keep slow enough that any bump is soft.
@@ -80,6 +92,23 @@ def physics(values):
 NOMINAL, RANGES = physics(BODY)
 
 
+class Chip(NamedTuple):
+    curve: float = 1.0
+    late_s: float = 0.0
+    missed: float = 0.0
+    half_cone: float = 0.0
+
+
+def chip(values, rng=None):
+    """The middle body's Chip, or one drawn with rng."""
+    curve, wifi = 2.0, values["wifi_delay_ms"] / 1000
+    if rng is not None:
+        curve, wifi = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi)
+    if wifi + 0.022 >= TICK:
+        raise ValueError(f"wifi_delay_ms {values['wifi_delay_ms']} can land a move after the next look, which like_chip can't fly")
+    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, float(np.radians(values["sensor_fov_deg"] / 2)))
+
+
 def pool(seeds, levels, crowd=0):
     return [{**h, "boxes": homes.boxes(h).tolist()} for h in (people.add(homes.make_home(s, lv), crowd) for s in seeds for lv in levels)]
 
@@ -91,41 +120,45 @@ def shaken(rng, ranges=RANGES):
 
 
 class Firmware:
-    def __init__(self, values=BODY):
-        self.body = values
+    def __init__(self, values=BODY, like_chip=False):
+        self.body, self.like_chip = values, like_chip
         self.power, self.escape, self.escape_turn = np.zeros(2), 0.0, 0.0
 
-    def tick(self, move, front, left, rng):
-        b, want = self.body, np.zeros(2)
-        if DIRECTIONS[move] is not None:
-            fwd, turn = (b["default_power"] * d for d in DIRECTIONS[move])
-            near = min(front, left)
-            if near < b["stop_mm"] / 1000 and self.escape <= 0:
-                self.escape = b["escape_ms"] / 1000
-                self.escape_turn = 1.0 if left < front else float(rng.choice((-1.0, 1.0)))
-            if self.escape > 0:
-                fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
-            elif fwd > 0 and near < b["slow_mm"] / 1000:
-                fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
-            if not b["front_present"]:
-                fwd = min(fwd, BLIND_POWER)
-            turn = np.clip(turn, -1, 1)
-            want = np.clip([fwd + turn, fwd - turn], -1, 1)
-        self.escape -= DT
-        ramp = b["ramp_per_s"] * DT
-        self.power += np.clip(want - self.power, -ramp, ramp)
+    def tick(self, move, front, left, rng, close=None, was=E.IDLE, wait=0.0):
+        """One step of DT. close is each sensor's nearest look in the step before. was is the move she's still on for the first wait seconds."""
+        b, close = self.body, (front, left) if close is None else close
+        flown = [(go, seconds) for go, seconds in ((was, wait), (move, DT - wait)) if seconds and DIRECTIONS[go] is not None]
+        if flown and min(close) < b["stop_mm"] / 1000 and self.escape <= 0:
+            self.escape = round(b["escape_ms"] / 1000 / DT) if self.like_chip else b["escape_ms"] / 1000
+            self.escape_turn = 1.0 if close[1] < close[0] else float(rng.choice((-1.0, 1.0)))
+        for go, seconds in ((was, wait), (move, DT - wait)):
+            want = np.zeros(2)
+            if (go, seconds) in flown:
+                fwd, turn = (b["default_power"] * d for d in DIRECTIONS[go])
+                if self.escape > 0:
+                    fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
+                elif fwd > 0 and min(front, left) < b["slow_mm"] / 1000:
+                    fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
+                if not b["front_present"]:
+                    fwd = min(fwd, BLIND_POWER)
+                turn = np.clip(turn, -1, 1)
+                want = np.clip([fwd + turn, fwd - turn], -1, 1)
+            ramp = b["ramp_per_s"] * seconds
+            self.power += np.clip(want - self.power, -ramp, ramp)
+        self.escape -= 1 if self.like_chip else DT
         return self.power
 
 
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None):
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False):
         """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
-        body_path flies a copy of body.json instead of the one next to this file."""
+        body_path flies a copy of body.json instead of the one next to this file. like_chip is at the top of this file."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
+        self.like_chip, self.chip, self.quiet_s = like_chip, Chip(), self.body["quiet_ms"] / 1000
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
@@ -143,17 +176,28 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
-        self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body), 0.0, 0, 0.0
+        self.chip = chip(self.body, rng if self.shake else None) if self.like_chip else Chip()
+        self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
+        self.flat_at, self.quiet, self.on, self.heard = np.inf, 0, E.IDLE, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
         self.read = self._read()
         return self._remember(None, None), {}
 
     def step(self, action):
         move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
-        for _ in range(SUBSTEPS):
-            hard += self._fly(self.firmware.tick(move, *self.read, self.np_random)) > GENTLE
+        go, late, wait = move, self.chip.late_s, self.chip.late_s % DT
+        lands = np.inf if self.like_chip and self.np_random.random() < self.chip.missed else late - 1e-9
+        for k in range(SUBSTEPS):
+            if self.like_chip and (self.quiet * DT > self.quiet_s - 1e-9 or self.clock >= self.flat_at):
+                go = self.on = E.IDLE
+            was, now = (go if t >= lands else self.on if self.heard + t < self.quiet_s - 1e-9 else E.IDLE for t in (k * DT, k * DT + wait))
+            power = self.firmware.tick(now, *self.read, self.np_random, self.close, was, wait)
+            hard += self._fly(np.sign(power) * np.abs(power) ** self.chip.curve) > GENTLE
             rush += max(np.linalg.norm(self.vel) - GENTLE, 0.0) / SUBSTEPS
             self.read = self._read()
+            if self.like_chip and self.quiet * DT > self.quiet_s - 1e-9:
+                self.read[0] = 0.0
+        self.on, self.heard = (go, TICK - late) if lands < np.inf else (self.on, self.heard + TICK)
         self._new_floor()
         self.ticks += 1
         new = float((unseen - self._unseen.sum()) * E.FLOOR_CELL ** 2)
@@ -175,9 +219,25 @@ class RealBodyEnv(E.BlankRoomEnv):
     def gaps(self, wobble=0.0):
         """True meters from her skin to whatever sensor 1 (her nose) and sensor 2 (sensor2_left_deg to her left) point at, wobble radians off."""
         reach, nose = MAX_M + self.radius, self._balloons(self.pos, self.heading)[0]
+        if half := self.chip.half_cone:
+            seen = []
+            for way in self.heading + wobble + np.array(self.aims):
+                eye = nose + (self.radius - 0.001) * np.array([np.cos(way), np.sin(way)])
+                walls = [[0, eye[1]], [self.room[0], eye[1]], [eye[0], 0], [eye[0], self.room[1]]]
+                spots = np.vstack([walls, np.clip(eye, self.boxes[:, :2], self.boxes[:, 2:])]) - eye
+                far = np.hypot(*spots.T)
+                inside = far[spots @ [np.cos(way), np.sin(way)] > far * np.cos(half)]
+                seen.append(min(MAX_M, *inside, *(lidar(eye, edge, self.room, self.boxes, 1, MAX_M)[0] * MAX_M for edge in (way - half, way + half))) - 0.001)
+            return np.array(seen)
         return np.array([lidar(nose, self.heading + wobble + aim, self.room, self.boxes, 1, reach)[0] for aim in self.aims]) * reach - self.radius
 
     def _read(self):
+        looks = [self._look() for _ in range(3 - round(self.clock / DT) % 2 if self.like_chip else 1)]
+        self.close = np.min(looks, axis=0)
+        self.quiet = 0 if any(front != 0 for front, _ in looks) else self.quiet + 1
+        return looks[-1]
+
+    def _look(self):
         rng = self.np_random
         seen = np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
         return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
