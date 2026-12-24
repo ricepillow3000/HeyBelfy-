@@ -42,6 +42,7 @@ SENSORS = {"front": "front", "both": "28"}
 LOOK, SAID = len(SLOTS), 5
 ROOMS = {"practice": {"like_chip": True, "shake": True, "gaps": fast.GAPS}, "picking": {"like_chip": True, "air": 0.05}}
 NEEDED = {"push", "sun", "bad"}
+FEW = 2
 clock = time.monotonic
 
 
@@ -256,7 +257,8 @@ def version():
 
 
 def rank(save):
-    return save["hits"], -save["earned"]
+    """The smallest is kept: the most earned with at most FEW hard hits. If no save has that few, the fewest hits, then the most earned."""
+    return max(save["hits"] - FEW, 0), -save["earned"]
 
 
 def put(path, data):

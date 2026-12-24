@@ -173,9 +173,39 @@ def test_the_settings_the_code_and_the_fingerprint_lie_beside_the_brain(whole):
     assert told(whole("leash"), "brain")["settings"] == note["settings"]
 
 
-def test_the_kept_save_has_the_fewest_hits_and_then_the_most_floor():
-    saves = [{"hits": 2, "earned": 9.0}, {"hits": 1, "earned": 5.0}, {"hits": 1, "earned": 6.0}, {"hits": 3, "earned": 12.0}]
-    assert min(saves, key=trainer.rank) == saves[2]
+@pytest.mark.parametrize("exams, kept", [
+    ([(5.3, 0), (6.9, 1), (6.0, 2), (9.0, 3)], 2),
+    ([(5.0, 2), (4.0, 0), (5.5, 2), (5.2, 1)], 3),
+    ([(9.0, 5), (7.0, 3), (7.5, 3), (8.0, 4)], 3),
+], ids=["a slow one loses to a better one with 1 hit", "2 hits is still fine", "nobody has 2 or fewer"])
+def test_a_run_keeps_the_save_with_the_most_floor_of_those_with_at_most_2_hits(tmp_path, monkeypatch, exams, kept):
+    class Learner:
+        def __init__(self, seed, rules, room):
+            self.meter, self.moves, self.saves = room["meter"], rules.trips * rules.trip, 0
+
+        def lesson(self, *_):
+            for _ in range(self.moves):
+                self.meter.tick()
+            self.saves += 1
+            return 0.0
+
+        def state(self):
+            return self.saves
+
+        def brain(self):
+            return {"kind": "simple", "knobs": [float(self.saves)] * len(START)}
+
+    def fly(who, env, _):
+        floor, hits = exams[int(who.knobs[0]) - 1]
+        first = env.homes[0]["level"] == 0
+        return floor - 10 * hits * first, hits * first
+
+    monkeypatch.setitem(trainer.METHODS, "pilot", (Learner, {}))
+    monkeypatch.setattr(trainer, "fly", fly)
+    trainer.race("pilot", 0, "front", tmp_path, SMALL._replace(moves=4 * 2_100, saves=4), True)
+    note = told(tmp_path)
+    assert [(save["earned"], save["hits"]) for save in note["saves"]] == [(pytest.approx(floor), hits) for floor, hits in exams]
+    assert note["kept"] == kept and told(tmp_path, "brain")["knobs"][0] == kept
 
 
 @pytest.mark.parametrize("where", ["practice", "picking"])
