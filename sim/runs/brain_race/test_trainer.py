@@ -1,4 +1,5 @@
 import collections
+import contextlib
 import functools
 import hashlib
 import itertools
@@ -67,6 +68,50 @@ def whole(tmp_path_factory, steps):
 
 def told(folder, name="run"):
     return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def pretend(tmp_path, monkeypatch, steps):
+    """A run that learns and flies nothing, so it's quick. Her brain is the number of lessons behind it. picked says what a picking of it scores, lesson what happens in one, and other what the other players score. Each lesson in crashes kills it once."""
+
+    def race(rules, picked, lesson=lambda: None, other=lambda who: scored(0, 0, 0, 0), crashes=()):
+        class Learner:
+            def __init__(self, seed, rules, homes, bell, *_, **__):
+                self.number, self.model, self.bell = 0, self, bell
+
+            def get_parameters(self):
+                return self.number
+
+            def set_parameters(self, number, device):
+                self.number = number
+
+            def lesson(self, _):
+                self.number += 1
+                lesson()
+                if self.number in crashes:
+                    crashes.remove(self.number)
+                    raise Crash
+                self.bell()
+                return 0.0
+
+            def brain(self):
+                return {"layers": [[self.number]] * 6}
+
+        def exam(who, homes, body, rules, bell=lambda: None):
+            said = picked(int(who.layers[0][0])) if isinstance(who, trainer.Memory) else other(who)
+            bell()
+            return said
+
+        monkeypatch.setattr(trainer, "Net", Learner)
+        monkeypatch.setattr(trainer, "exam", exam)
+        monkeypatch.setattr(trainer, "simulator", lambda: str(tmp_path))
+        monkeypatch.setattr(trainer, "houses", lambda rules: ([], [None] * len(rules.picking)))
+        monkeypatch.setattr(judge, "player", lambda who: who)
+        monkeypatch.setattr(judge, "sha", lambda _: judge.T1)
+        trainer.race("memory", 0, "front", tmp_path, rules, True)
+        return told(tmp_path)
+
+    return race
 
 
 def test_every_practice_move_counts_and_she_only_practises_on_practice_homes(tmp_path, steps, whole):
@@ -348,34 +393,62 @@ def scored(still_rooms, still_hits, windy_rooms, windy_hits):
     ([(0.3, 0, 0.3, 0), (0.5, 18, 0.5, 18), (0.4, 0, 0.4, 0)], 2),
     ([(0.3, 0, 0.9, 0), (0.4, 0, 0.1, 0)], 2),
     ([(0.9, 40, 0.9, 40), (0.4, 23, 0.9, 1), (0.5, 2, 0.5, 22), (0.8, 0, 0.8, 31)], 3),
-], ids=["a bumpy one loses to a safe one", "too many hits in still air", "too many hits in moving air", "6 in 400 trips is still safe", "rooms count in still air", "none is safe: the fewest hits, then the most rooms"])
-def test_a_run_keeps_the_save_race_rule_2_would_keep(tmp_path, monkeypatch, whole, saves, kept):
-    class Learner:
-        def __init__(self, *_, **__):
-            self.lessons, self.model = 0, types.SimpleNamespace(get_parameters=lambda: None)
-
-        def lesson(self, _):
-            self.lessons += 1
-            return 0.0
-
-        def brain(self):
-            return {"layers": [[self.lessons]] * 6}
-
-    def exam(who, *_):
-        return scored(*saves[int(who.layers[0][0]) - 1]) if isinstance(who, trainer.Memory) else next(others)
-
-    others, asked = iter(scored(number, 0, number, 0) for number in range(4)), []
-    monkeypatch.setattr(trainer, "Net", Learner)
-    monkeypatch.setattr(trainer, "exam", exam)
-    monkeypatch.setattr(judge, "player", asked.append)
-    monkeypatch.setattr(trainer, "simulator", lambda: str(tmp_path))
-    monkeypatch.setattr(trainer, "houses", lambda _: ([], [None]))
-    monkeypatch.setattr(judge, "sha", lambda _: judge.T1)
-    trainer.race("memory", 0, "front", tmp_path, SMALL._replace(moves=len(saves) * LESSON, saves=len(saves)), True)
-    note = told(tmp_path)
+    ([(0.5, 30, 0.5, 30), (0.5, 40, 0.5, 0)], 2),
+    ([(0.3, 0, 0.3, 0), (0.5, 0, 0.5, 0), (0.5, 0, 0.5, 0)], 2),
+], ids=["a bumpy one loses to a safe one", "too many hits in still air", "too many hits in moving air", "6 in 400 trips is still safe", "rooms count in still air", "none is safe: the fewest hits, then the most rooms",
+        "none is safe: the hits of both rounds are added up", "on a tie the file and the note name the same brain"])
+def test_a_run_keeps_the_save_race_rule_2_would_keep(tmp_path, pretend, saves, kept):
+    asked = []
+    note = pretend(SMALL._replace(moves=len(saves) * LESSON, saves=len(saves)), lambda number: scored(*saves[number - 1]), other=lambda who: asked.append(who) or scored(len(asked), 0, len(asked), 0))
     assert note["kept"] == kept and told(tmp_path, "brain")["layers"][0] == [kept]
     assert note["saves"] == [{"moves": (number + 1) * LESSON, **scored(*save)} for number, save in enumerate(saves)]
-    assert asked == ["still", "random", "forward", str(trainer.T1)] and note["beside"] == {name: scored(number, 0, number, 0) for number, name in enumerate(("never moves", "random", "always forward", "t1"))}
+    assert asked == ["still", "random", "forward", str(trainer.T1)] and note["beside"] == {name: scored(number, 0, number, 0) for number, name in enumerate(("never moves", "random", "always forward", "t1"), 1)}
+
+
+def test_a_run_started_again_still_knows_its_best_brain_and_every_score(tmp_path, pretend):
+    rules, picked, crashes = SMALL._replace(moves=3 * LESSON, saves=3), lambda number: scored(1 / number, 0, 0, 0), [2, 3]
+    for _ in range(2):
+        with pytest.raises(Crash):
+            pretend(rules, picked, crashes=crashes)
+    note = pretend(rules, picked)
+    assert note["restarts"] == 2 and note["saves"] == [{"moves": number * LESSON, **picked(number)} for number in (1, 2, 3)]
+    assert note["kept"] == 1 and told(tmp_path, "brain")["layers"][0] == [1]
+
+
+@pytest.mark.parametrize("lesson_s, picking_s, crash", [(40, 180, []), (80, 360, []), (160, 720, []), (200, 900, []), (140, 560, []), (140, 560, [13]), (225, 3_300, [])],
+                         ids=["a quick PC", "2 times slower", "4 times slower", "5 times slower", "quicker pickings", "a crash right after a picking", "a picking move as slow as a practice move"])
+def test_a_run_practises_until_one_more_lesson_and_its_picking_would_not_fit(monkeypatch, pretend, lesson_s, picking_s, crash):
+    spent = []
+    monkeypatch.setattr(trainer, "clock", lambda: sum(spent))
+    for ends in [pytest.raises(Crash)] * len(crash) + [contextlib.nullcontext()]:
+        with ends:
+            note = pretend(trainer.Rules(), lambda number: spent.append(picking_s) or scored(number, 0, number, 0), lambda: spent.append(lesson_s), crashes=[*crash] if not spent else [])
+    flown, left = [save["moves"] for save in note["saves"]], 3_600 - 60 * note["minutes"]
+    assert flown[-1] == note["moves"] and len(set(flown)) == len(flown)
+    assert note["moves"] + 320_000 > 10_000_000 or 0 <= left < lesson_s + picking_s
+
+
+class Hopper:
+    """She hops from room to room by a script of one word a move: the room she's in, and ! for a hard hit."""
+
+    radius, obs, pos = 0.35, np.zeros(trainer.LOOK), (2, 2)
+
+    def __init__(self, script):
+        self.script = iter(script.split())
+
+    def step(self, _):
+        word = next(self.script)
+        self.pos = 5 * int(word[0]) + 2, 2
+        return self.obs, 0.0, False, False, {"hard": word.endswith("!")}
+
+
+def test_a_picking_counts_every_room_and_hard_hit_in_every_home_under_its_own_round(monkeypatch):
+    trips = {("still air", 1): "1 2 2", ("still air", 1_001): "1! 1! 0", ("still air", 2): "0 0 0", ("still air", 1_002): "1 0 0",
+             ("as she is", 1): "0! 0! 0!", ("as she is", 1_001): "0 0 0", ("as she is", 2): "1! 0! 0", ("as she is", 1_002): "0! 0 0!"}
+    homes = [{"seed": seed, "rooms": [[0, 0, 4, 4], [5, 0, 9, 4], [10, 0, 14, 4]]} for seed in (1, 2)]
+    monkeypatch.setattr(judge, "start", lambda home, trouble, body: Hopper(trips[trouble, home["seed"]]))
+    got = trainer.exam(judge.Always(1), homes, "no body", SMALL._replace(picks=2, trip_s=3 * judge.TICK))
+    assert got == {"still air": {"rooms": 4 / 4, "hits": 2 / 4}, "as she is": {"rooms": 1 / 4, "hits": 7 / 4}}
 
 
 @pytest.mark.parametrize("where, seed", [*itertools.product(("practice", "picking"), (2_000, 2_199, 9_999, 10_200, 13_000, 50_000, 59_999, 60_400)), ("practice", 60_000), ("picking", 10_000)])

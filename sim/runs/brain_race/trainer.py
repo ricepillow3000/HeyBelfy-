@@ -305,26 +305,34 @@ def run(method, seed, sensors, out, rules, trial):
     learner = Net(seed, rules, practice, bell, body, **METHODS[method])
     if "learner" in state:
         learner.model.set_parameters(state["learner"], device="cpu")
-    saves, limit, lesson, picks = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(PICKED_IN) * len(picking) * rules.picks * rules.trip
+    saves, limit, lesson, picks, took = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(PICKED_IN) * len(picking) * rules.picks * rules.trip, {}
     if not state["over"]:
         with open(out / "starts", "ab") as starts:
             starts.write(b".")
             state["restarts"] = starts.tell() - 1
     began = clock() - state["seconds"]
     bell.end = began + limit
+
+    def fits():
+        """Is there time for one more lesson and its picking? Each should take as long as the last one of its kind. If none is timed since the last start, it's guessed from the average move so far. Practice moves take longer than picking moves, so that guess for a picking is never too short."""
+        spent = clock() - began
+        a_move = spent / (state["lessons"] * lesson + len(saves) * picks)
+        return spent + took.get("lesson", a_move * lesson) + took.get("picking", a_move * picks) <= limit
+
     while not state["over"]:
-        spent, moves = clock() - began, state["lessons"] * lesson
-        last = moves > 0 and spent + spent / (moves + len(saves) * picks) * (lesson + 1.5 * picks) > limit
+        moves, start = state["lessons"] * lesson, clock()
         try:
-            if last or moves + lesson > (len(saves) + 1) * rules.moves / rules.saves:
+            if moves + lesson > (len(saves) + 1) * rules.moves / rules.saves or moves > (saves[-1]["moves"] if saves else 0) and not fits():
                 text = json.dumps({**learner.brain(), "settings": settings})
                 saves.append({"moves": moves, **exam(Memory(json.loads(text)["layers"]), picking, body, rules, bell)})
+                took["picking"] = clock() - start
                 if min(saves, key=rank) is saves[-1]:
                     state["best"] = text
-                state["over"] = last or len(saves) == rules.saves
+                state["over"] = len(saves) == rules.saves or not fits()
                 print(f"save {len(saves)}: {saves[-1]}", flush=True)
             else:
                 pay = learner.lesson(state["lessons"])
+                took["lesson"] = clock() - start
                 state["lessons"] += 1
                 print(f"{moves + lesson} moves, {(clock() - began) / 60:.1f} min, pay a trip {pay:.2f}", flush=True)
         except TimeoutError:
