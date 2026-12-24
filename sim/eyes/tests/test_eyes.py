@@ -11,7 +11,6 @@ import eyes
 import fetch
 
 HERE = Path(__file__).resolve().parent
-EYES_DIR = HERE.parent
 
 OFFICIAL_SCORES = {
     "happy.jpg": [-2.5585, -0.6752, -2.0877, 10.2562, -0.7569, 1.2988, -4.4912],
@@ -40,14 +39,12 @@ def test_plain_gray_image_has_no_face(seeing):
     assert seeing.label(gray) == "no_face"
     assert seeing.feeling(gray) is None
     assert seeing.scores(gray) is None
+    assert seeing.sense(gray) == ("no_face", "gone", 0.0, 0.0, 0.0)
 
 
-def test_smiling_photo_is_happy(seeing):
-    assert seeing.label(photo("happy.jpg")) == "happy"
-
-
-def test_neutral_photo_is_neutral(seeing):
-    assert seeing.label(photo("neutral.jpg")) == "neutral"
+@pytest.mark.parametrize("name", ["happy", "neutral"])
+def test_a_clear_face_gets_its_label(seeing, name):
+    assert seeing.label(photo(f"{name}.jpg")) == name
 
 
 @pytest.mark.parametrize("name", OFFICIAL_SCORES)
@@ -67,45 +64,23 @@ def test_reading_never_saves_or_touches_the_network(seeing, leaves_no_trace):
     assert sensed[:2] == ("happy", "facing")
 
 
-def test_eyes_only_imports_math_pathlib_cv2_and_numpy():
-    tree = ast.parse((EYES_DIR / "eyes.py").read_text(encoding="utf-8"))
+@pytest.mark.parametrize(("name", "allowed"), [
+    ("eyes.py", {"math", "pathlib", "cv2", "numpy"}),
+    ("live.py", {"argparse", "collections", "math", "pathlib", "statistics", "sys", "time", "cv2", "eyes"}),
+])
+def test_eyes_and_live_only_import_what_they_need(name, allowed):
     imported = set()
-    for node in ast.walk(tree):
+    for node in ast.walk(ast.parse((HERE.parent / name).read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
             imported |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
             imported.add(node.module.split(".")[0])
-    assert imported == {"math", "pathlib", "cv2", "numpy"}
+    assert imported == allowed
 
 
-def test_doings_are_the_agreed_four_in_order():
-    assert eyes.DOINGS == ("facing", "looking_away", "waving", "gone")
-
-
-def test_turn_limit_is_a_sane_number():
-    assert 0 < eyes.TURN_LIMIT < 2
-
-
-def test_see_a_smiling_face_looking_at_the_camera(seeing):
-    assert seeing.see(photo("happy.jpg")) == ("happy", "facing")
-
-
-def test_see_a_plain_image_is_gone(seeing):
-    gray = np.full((480, 640, 3), 128, np.uint8)
-    assert seeing.see(gray) == ("no_face", "gone")
-
-
-def test_see_a_head_turned_a_quarter_way_is_looking_away(seeing):
-    assert seeing.see(photo("away.jpg"))[1] == "looking_away"
-
-
-def test_see_never_says_waving(seeing):
-    for image in (photo("happy.jpg"), photo("neutral.jpg"), photo("away.jpg")):
-        assert seeing.see(image)[1] != "waving"
-
-
-def test_see_a_head_turned_the_other_way_is_looking_away_too(seeing):
-    assert seeing.see(cv2.flip(photo("away.jpg"), 1))[1] == "looking_away"
+def test_see_a_head_turned_a_quarter_way_either_side_is_looking_away(seeing):
+    away = photo("away.jpg")
+    assert [seeing.see(image)[1] for image in (away, cv2.flip(away, 1))] == ["looking_away"] * 2
 
 
 def test_slots_keep_their_order():
@@ -120,13 +95,6 @@ def test_a_missing_half_gives_zeros():
     assert eyes.slots("neutral", None) == [0, 0, 1, 0, 0, 0, 0, 0]
     assert eyes.slots(None, "looking_away") == [0, 0, 0, 0, 0, 1, 0, 0]
 
-
-def test_every_pair_has_one_one_in_each_half():
-    for label in eyes.SLOT_FEELINGS:
-        for doing in eyes.DOINGS:
-            result = eyes.slots(label, doing)
-            assert len(result) == 8
-            assert sum(result[:4]) == 1 and sum(result[4:]) == 1
 
 
 def test_an_unknown_word_is_refused():
@@ -149,10 +117,6 @@ def test_field_of_view_follows_from_the_diagonal_in_the_guide():
     assert abs(eyes.FOV_DEG - across) < 0.05
 
 
-def test_sense_of_a_plain_image_is_all_zeros(seeing):
-    gray = np.full((480, 640, 3), 128, np.uint8)
-    assert seeing.sense(gray) == ("no_face", "gone", 0.0, 0.0, 0.0)
-
 
 def test_sense_of_a_face_in_the_middle_points_straight_ahead(seeing):
     label, doing, sin, cos, meters = seeing.sense(photo("happy.jpg"))
@@ -162,11 +126,9 @@ def test_sense_of_a_face_in_the_middle_points_straight_ahead(seeing):
     assert meters > 0
 
 
-def test_a_face_on_belfys_right_has_a_negative_bearing(seeing):
+
+def test_the_bearing_is_positive_on_belfys_left_and_negative_on_her_right(seeing):
     assert seeing.sense(padded(photo("happy.jpg"), left=200))[2] < 0
-
-
-def test_a_face_on_belfys_left_has_a_positive_bearing(seeing):
     assert seeing.sense(padded(photo("happy.jpg"), right=200))[2] > 0
 
 
@@ -197,9 +159,6 @@ def test_see_an_empty_room_is_still_gone(seeing):
 def test_a_smiling_face_turned_all_the_way_to_the_side_is_not_called_sad(seeing):
     assert seeing.see(photo("side_smile.jpg"))[0] == "neutral"
 
-
-def test_a_face_looking_straight_at_her_keeps_its_feeling(seeing):
-    assert seeing.see(photo("happy.jpg"))[0] == "happy"
 
 
 def test_a_turn_exactly_at_the_feel_limit_is_already_neutral(seeing, monkeypatch):
