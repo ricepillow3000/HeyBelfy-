@@ -88,7 +88,7 @@ Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14
 
 **Rule 2, for the next try.** Written before flying homes 35500 to 38499, which nobody has used. The old 400 homes stay judged by the old rule: a miss. I had seen the old table when I wrote this, so every limit below comes from the race's own plan (`brain_race/PLAN.md`), not from the table.
 
-The old ranges were already widened for 12 numbers at once: +-2.87 standard errors is 95% for all 12 together. So that miss is probably real, just small. What the old rule didn't say is how small is too small to matter. This one does: an error may be at most half of the smallest gap the race can see. Then it can't pick the wrong winner.
+The old ranges were already widened for 12 numbers at once: +-2.87 standard errors is 95% for all 12 together. So that miss is probably real, just small. What the old rule didn't say is how small is too small to matter. This one does: an error may be at most half of the smallest gap the race can see. Then an error this size is too small to look like a real gap in the race, at least for a Belfy who drifts.
 
 | Number | Smallest gap the race can see | Biggest error allowed |
 |---|---|---|
