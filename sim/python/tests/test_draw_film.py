@@ -258,7 +258,7 @@ def test_every_picture_of_the_film_is_the_right_one_with_the_right_words(studio)
     looks = {e["step"]: e["data"]["picture"] for e in day["events"] if e["what"] == "look"}
     shown, wanted = make(studio), [*range(247, 657), *range(2697, 2811)]
     assert [line.split()[0] for line in shown[:len(wanted)]] == [f"{frame:04d}.png" for frame in wanted]
-    assert len(shown) == len(wanted) + 90 and all("The real Belfy has no camera and hasn't flown yet." in line and "picked from 20" in line for line in shown[len(wanted):])
+    assert len(shown) == len(wanted) + 160 and all("The real Belfy has no camera and hasn't flown yet." in line and "picked from 20" in line for line in shown[len(wanted):])
     assert {frame for frame, line in zip(wanted, shown) if "3 minutes later" in line} == set(range(2697, 2712))
     corners = {frame: line.partition("<")[2].partition(">")[0] for frame, line in zip(wanted, shown) if "<" in line}
     assert {looks[294], looks[378]} == set(corners.values())

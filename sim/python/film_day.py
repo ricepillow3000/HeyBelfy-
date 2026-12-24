@@ -30,7 +30,7 @@ from plan_house import floor_plan_credit
 from pretend_pico import write_wav
 
 FONT = "C:/Windows/Fonts/seguisb.ttf"
-FPS, CARD, SHORTEST, LONGEST = 30, 9, 60, 90
+FPS, CARD, HOLD, SHORTEST, LONGEST = 30, 9, 16, 60, 90
 SHOW, READ, TRIP, SKIP = 4.0, 1.5, 15.0, 6.0
 AROUND = {"room": (4, 4), "look": (4, 5), "nudge": (5, 4), "fish": (3, 5), "chirp": (3, 5), "dock": (5, 5)}
 PICKS = {"come_over": "Her brain picks: go to them.", "stay_near": "Her brain picks: stay near.", "wait_and_watch": "Her brain picks: wait and watch.",
@@ -135,7 +135,8 @@ def length(shots, dt):
 
 
 def seconds(film):
-    return length(film["shots"], film["dt"])
+    """The end card stays for HOLD. The shots are picked with CARD, so a longer look at the card never needs new pictures."""
+    return length(film["shots"], film["dt"]) + HOLD - CARD
 
 
 def plan(day, table=""):
@@ -318,7 +319,7 @@ def pictures(day, film, folder, seen):
                     write_on(picture, *spots["words"][0])
             yield picture
     last = end_card(bare, film["card"])
-    for _ in range(CARD * FPS):
+    for _ in range(HOLD * FPS):
         yield last
 
 
@@ -329,6 +330,7 @@ def note(day, film, folder, file, out):
     at, counts = [[film_words.clock(k * film["dt"]) for k in shot] for shot in film["shots"]], re.findall(r"\d+ of \d+", film["card"][1])
     jumps = "".join(f"jumps from {a} to {b} on the simulator's clock and " for (_, a), (b, _) in itertools.pairwise(at))
     said = [shows, f"It {jumps}ends at {at[-1][1]}."] + [f"{' and '.join(counts)} count her looks where her reader matched the mood we gave that person."] * bool(counts)
+    said += ["The chirp sound was added afterwards."] + [f"{credit}." for credit in [floor_plan_credit(day)] if credit]
     return f"made by: python {pathlib.Path(__file__).resolve().as_posix()} make {file} {folder} {out}\nfrom: {file}\nshows: {' '.join(said)}\n"
 
 

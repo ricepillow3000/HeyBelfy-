@@ -150,12 +150,12 @@ def test_the_end_card_says_the_simulator_flatters_her_and_that_is_still_true():
 
 def test_the_end_card_is_seven_short_lines_and_a_thank_you_with_time_to_read():
     card = film_day.plan(the_day(), TABLE)["card"]
-    assert len(card) == 8 and max(map(len, card[:-1])) <= 72 and film_day.CARD >= 4
+    assert len(card) == 8 and max(map(len, card[:-1])) <= 72
     assert "simulator" in card[0]
 
 
 def test_the_end_card_thanks_who_drew_the_floor_plan():
-    assert film_day.plan(the_day(), TABLE)["card"][-1] == "Floor plan: Swiss Dwellings v3.0.0 by Archilyse AG, CC BY 4.0, changed by us"
+    assert film_day.plan(the_day(), TABLE)["card"][-1] == "Floor plan: Swiss Dwellings v3.0.0 by Matthias Standfest and others, Archilyse AG, CC BY 4.0, doi.org/10.5281/zenodo.7788422, changed by us"
 
 
 @pytest.mark.parametrize("size", [(960, 540), (1920, 1080)])
@@ -239,7 +239,7 @@ def test_the_frames_asked_for_match_the_shots():
     film = film_day.plan(day)
     asked = [tuple(map(int, part.split("-"))) for part in film_day.frames(film, day["dt"]).split(",")]
     assert [(a // 3, (b + 1) // 3) for a, b in asked] == [tuple(shot) for shot in film["shots"]]
-    assert sum(b + 1 - a for a, b in asked) / film_day.FPS + film_day.CARD == pytest.approx(film_day.seconds(film))
+    assert sum(b + 1 - a for a, b in asked) / film_day.FPS + 16 == pytest.approx(film_day.seconds(film))
     assert json.loads(json.dumps(film)) == film
 
 
@@ -423,7 +423,8 @@ def test_the_proof_note_says_where_the_film_jumps_and_what_its_numbers_count(tmp
     made, source, shows = film_day.note(the_day(), film_day.plan(the_day(), TABLE), tmp_path, file, tmp_path / "film.mp4").splitlines()
     assert made.startswith("made by: ") and made.endswith("film.mp4") and source == f"from: {file.as_posix()}"
     for words in ("Simulator, one saved day. Brain: pilot.", "It jumps from 1:05 to 4:29 on the simulator's clock and ends at 4:41.",
-                  "4 of 4 and 39 of 67 count her looks where her reader matched the mood we gave that person."):
+                  "4 of 4 and 39 of 67 count her looks where her reader matched the mood we gave that person.",
+                  "The chirp sound was added afterwards.", "Floor plan: Swiss Dwellings v3.0.0 by Matthias Standfest and others, Archilyse AG, CC BY 4.0, doi.org/10.5281/zenodo.7788422, changed by us."):
         assert words in shows
     assert "39 of" not in film_day.note(make_day(10000), film_day.plan(make_day(10000)), tmp_path, file, tmp_path / "film.mp4")
 
@@ -505,7 +506,7 @@ def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path, mo
     shown = [np.asarray(p)[:320].max() > 200 for p in film_day.pictures(day, film, tmp_path, tmp_path)]
     word = film["words"][0]
     assert shown[:180] == [word["from"] * 3 <= f < min(word["until"], a + 60) * 3 for f in range(a * 3, (a + 60) * 3)]
-    assert len(shown) == 180 + film_day.CARD * film_day.FPS and all(shown[180:])
+    assert len(shown) == 180 + 16 * film_day.FPS and all(shown[180:])
     for thing, name, stand_in in ((film_day, "load", (day, film)), (film_day, "check_pictures", None), (film_day.film_words, "in_git", True)):
         monkeypatch.setattr(thing, name, lambda *_, said=stand_in: said)
     monkeypatch.setitem(sys.modules, "home_day", types.SimpleNamespace(lies=lambda _: []))

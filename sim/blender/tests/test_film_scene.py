@@ -334,7 +334,7 @@ def test_pictures_for_the_film_are_drawn_without_words_and_their_note_ends_where
 
 
 def test_the_floor_plan_credit_is_short_enough_for_an_end_card():
-    assert floor_plan_credit(load(REAL_HOME)) == "Floor plan: Swiss Dwellings v3.0.0 by Archilyse AG, CC BY 4.0, changed by us"
+    assert floor_plan_credit(load(REAL_HOME)) == "Floor plan: Swiss Dwellings v3.0.0 by Matthias Standfest and others, Archilyse AG, CC BY 4.0, doi.org/10.5281/zenodo.7788422, changed by us"
     assert floor_plan_credit(handmade(SMALL)) == ""
 
 
