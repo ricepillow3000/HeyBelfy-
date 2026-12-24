@@ -9,6 +9,7 @@ A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It 
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
 "over X" is how much more floor a player saw than X, the first player you name, home by home. All of its range above 0 means it really saw more.
+Homes 50000 to 59999 judge the race, so t1 must be named first there. In the sealed homes it's brain, the repo's old one.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
 Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
@@ -41,6 +42,7 @@ from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, shaken
 BRAIN = REAL_BODY / "real_body_brain.json"
 PREREG = REAL_BODY / "PREREG.md"
 QUIET = 4
+RACE, T1 = range(50_000, 60_000), "41749211869ed5b6"
 
 
 class Round(NamedTuple):
@@ -254,6 +256,8 @@ def refuse_sealed(homes, said):
     A player's fingerprint is its own file and every file it opens to load and reset. The simulator's is all our code that's loaded, and body.json."""
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
         return False
+    if said.players[0] != "brain":
+        raise SystemExit("this opens sealed homes, so name brain first: the repo's old brain, which the winner has to beat")
     read, team = [], []
     sys.addaudithook(lambda event, args: read.append(str(args[0])) if event == "open" else None)
     for name in said.players:
@@ -280,6 +284,8 @@ def main(argv):
     said = ask.parse_args(argv)
     first, _, last = said.homes.partition("-")
     homes = range(int(first), int(last or first) + 1)
+    if any(seed in RACE for seed in homes) and sha(said.players[:1]) != T1:
+        raise SystemExit(f"homes {RACE.start} to {RACE.stop - 1} judge the race, so name t1 first: hb399b_t1.zip, fingerprint {T1}")
     sealed = refuse_sealed(homes, said)
     for name in said.players:
         player(name)
