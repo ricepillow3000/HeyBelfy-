@@ -37,7 +37,7 @@ Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her 
 
 Left, in this order:
 
-1. **Is the new look at the air good enough on average?** Still open. The cause of the big gaps is found and fixed, see the next part. No room score in this air counts until the 400 home check below has passed.
+1. **Look the air up every 0.1 s.** The cause of the big gaps is found and mostly fixed, but the fix just missed my 400 home check, see the next part. Looking every 0.1 s passed. It isn't built into the simulators yet, and nobody has timed it: that's 3 looks at the air a move, not 1. Until then, no room score in this air counts.
 2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
 3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
 4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
@@ -51,7 +51,7 @@ Everything here is simulated, in level 9 homes, with a Belfy who never moves for
 
 The air was looked up at the start of each 0.3 s look and then held. So the air she felt was 0.1 s old on average, and old air pushes her out of every swirl. That's the step's fault, not a wall or door bug: homes where she never touched anything had it too. Turning air then makes a small miss grow, and that part is real. Two trips that start 1 cm apart can end meters apart.
 
-The fix: look the air up for where she'll be 0.1 s later, the middle of the look (`SOON` in `real_body.py`). It's still one look, so it should cost no speed.
+The fix: look the air up for where she'll be 0.1 s later, the middle of the look (`SOON` in `real_body.py`). It's still one look. Working out where she'll be costs a little: 18.9 microseconds a move, not 17.2 (timed in turns, 6 times).
 
 How far from the finest step (0.0047 s) she ends, typical of 60 homes at 5 cm/s:
 
@@ -71,4 +71,17 @@ How far from the finest step (0.0047 s) she ends, typical of 60 homes at 5 cm/s:
 1. Its middle trip ends closer to the finest one than the trip that starts 1 cm away does.
 2. For new rooms, floor seen, way flown, distance from her start, share of time touching and hard hits, the average difference is 0 within 2.87 standard errors. For floor, way flown and distance, that range is also narrower than 10% of the average.
 
-The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_step_check.py 49000 49399`. The result isn't in yet.
+The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_step_check.py 49000 49399`.
+
+**What came out: ours missed, by 1 number of the 12.** In 5 cm/s air she touches things 0.4 points too much of the time (0.40 +-0.34, and 0 has to be inside). The other 11 are fine.
+
+| Way | Middle trip off by, 5 and 10 cm/s | Numbers that are off | Passes? |
+|---|---|---|---|
+| 0.3 s, air from the start of the look (before) | 9.4 and 39.5 cm | 4 of 12: way flown at both speeds, floor and hard hits at 10 cm/s | no |
+| 0.3 s, air for the middle of the look (now) | 1.1 and 4.4 cm | 1 of 12: touching at 5 cm/s | no |
+| air looked up every 0.1 s | 1.2 and 4.2 cm | none | **yes, the cheapest** |
+| everything every 0.05 s | 0.6 and 1.9 cm | 1 of 12: touching at 5 cm/s | no |
+| everything every 0.025 s | 0.3 and 0.9 cm | none | yes |
+| finest step, but she starts 1 cm away | 3.9 and 6.0 cm | none | the bar for the middle trip |
+
+Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14% too many hard hits.
