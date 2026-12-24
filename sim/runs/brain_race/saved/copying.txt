@@ -10,3 +10,7 @@ How well
 - She keeps copying until she makes the pilot's move in at least 90 of 100 looks, in 20 homes she never practised in.
 - It has to hold twice: while the pilot flies and she only says what she would do, and while she flies herself.
 - Beside it goes the share a copy would get by always saying the pilot's favourite move, and the share a brain gets that never copied.
+
+Added on 24 December, still before she copied anything
+- Turns are counted on their own, because one move could be so common that the total hides them. Of all looks where the pilot turns left or right, she must turn the same way in at least 80 of 100, both while the pilot flies and while she does.
+- Beside it goes how often she's right on the looks where the pilot changes its mind. No bar for that one, it's only shown.
