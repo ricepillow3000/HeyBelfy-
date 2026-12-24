@@ -314,6 +314,7 @@ def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_hom
     monkeypatch.setattr(judge.E, "VALIDATION_SEEDS", range(15_100, 15_102))
     monkeypatch.setattr(judge, "PREREG", plans)
     monkeypatch.setattr(judge, "REAL_BODY", tmp_path)
+    monkeypatch.setattr("body.HERE", tmp_path)
     shutil.copy(judge.HERE.parent / "real_body/body.json", body)
     first.write_bytes(b"1")
     later.write_bytes(b"1")
