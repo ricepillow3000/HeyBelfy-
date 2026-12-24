@@ -112,7 +112,7 @@ test('the menu lists the four parts with their plain names, and each one points 
     const target = html.slice(at).match(/^<(h[23]|section|article|dialog)/)?.[1] ?? html.slice(at, at + 30);
     if (target.startsWith('h') || target.startsWith('<input')) continue;
     if (id === 'founder') { assert.match(html.slice(at, at + 120), /aria-label="a note from john"/, 'the note has no heading, so the jump puts focus on the section itself, which has a name'); continue; }
-    assert.match(html.slice(at).split(/<\/(?:article|section)>/)[0], /<h[123]\b/, `#${id} holds a heading, so a jump has somewhere to put focus`);
+    assert.match(html.slice(at).split(/<\/(?:article|section)>/)[0], /<h[123][^>]*id="[\w-]+"/, `#${id} holds a heading, so a jump has somewhere to put focus`);
   }
   assert.ok(links.some((l) => l[0] === 'founder'), 'the menu lands on the whole note, so its title bar is on screen and not cut off above the heading');
   assert.equal(links.length, 4);

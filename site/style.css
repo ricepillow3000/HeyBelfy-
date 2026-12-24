@@ -114,7 +114,7 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .photo .bevel{--px:0;width:2.75rem;font-size:1.25rem}
 .photo .window-body{padding:var(--s2)}
 .photo img{display:block;width:min(var(--w) * 1px,100vw - 4rem,(100svh - 9rem) * var(--w) / var(--h));height:auto;max-width:100%;max-height:calc(100svh - 9rem)}
-dialog.gallery{width:clamp(22rem,calc((100svh - 25rem) * 16 / 9),52rem)}
+dialog.gallery{width:clamp(22rem,calc((100svh - 32rem) * 16 / 9),52rem)}
 .gallery[open]{display:flex;flex-direction:column}
 .gallery .window-body{flex:1;overflow:auto}
 .gallery-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s2);background:var(--icy)}
@@ -393,7 +393,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .nav{justify-content:center}
   .nav-join{display:none}
   .reel{width:max-content}
-  .reel video{width:auto;height:50svh;aspect-ratio:9/16}
+  .reel video{width:auto;height:42svh;aspect-ratio:9/16}
   .join-row .button{min-height:2.75rem}
   .join-row{row-gap:var(--s2)}
   .taskbar{gap:10px}
