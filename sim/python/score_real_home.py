@@ -26,11 +26,11 @@ def main():
         t = time.time()
         _, home, _ = real_home.build(plan)
         logs = [split.fly(model, {**home, "start": s}) for s in real_home.starts(home)]
-        hard = [sum(h > split.E.GENTLE_SPEED for h in log["hits"]) for log in logs]
-        print(f"{plan.stem}: landed {sum(log['landed'] for log in logs)}/{len(logs)}, hard hits {sum(hard)} ({sum(hard) / len(logs):.2f}/trip), "
+        hard = sum(log["hard"] for log in logs)
+        print(f"{plan.stem}: landed {sum(log['landed'] for log in logs)}/{len(logs)}, hard hits {hard} ({hard / len(logs):.2f}/trip), "
               f"bumps {sum(log['bumps'] for log in logs)}, mean steps {sum(log['steps'] for log in logs) / len(logs):.0f}  ({time.time() - t:.0f}s)", flush=True)
         for s, log in zip(real_home.starts(home), logs):
-            print(f"  start {s}: {'landed' if log['landed'] else 'not landed'}, steps {log['steps']}, bumps {log['bumps']}, hard hits {sum(h > split.E.GENTLE_SPEED for h in log['hits'])}", flush=True)
+            print(f"  start {s}: {'landed' if log['landed'] else 'not landed'}, steps {log['steps']}, bumps {log['bumps']}, hard hits {log['hard']}", flush=True)
 
 
 if __name__ == "__main__":

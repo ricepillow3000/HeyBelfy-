@@ -37,9 +37,9 @@ if __name__ == "__main__":
         for s in houses(n):
             logs.append(split.fly(m, homes.make_home(s, level)))
             l = logs[-1]
-            print(f"trip seed={s} end={why(l)} steps={l['steps']}/{l['clock']} hard={sum(h > E.GENTLE_SPEED for h in l['hits'])} left={l['left']:.2f}m", flush=True)
+            print(f"trip seed={s} end={why(l)} steps={l['steps']}/{l['clock']} hard={l['hard']} left={l['left']:.2f}m", flush=True)
         ends = [why(l) for l in logs]
         print(f"trips recorded {len(logs)}; miss split: " + ", ".join(f"{k} {ends.count(k)}" for k in ("landed", "hard hit", "stuck", "clock")), flush=True)
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
-              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
+              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([l['hard'] for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
