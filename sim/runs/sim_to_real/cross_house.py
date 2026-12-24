@@ -36,7 +36,7 @@ import tempfile
 from typing import NamedTuple
 
 HERE = pathlib.Path(__file__).resolve().parent
-MAIN = pathlib.Path("C:/Users/john4/Claude/Projects/HeyBelfy/sim/runs/notes-1223/models/hb399b_t1.zip")
+MAIN = HERE.parent / "notes-1223" / "models" / "hb399b_t1.zip"
 sys.path[:0] = [str(HERE.parent / "brain_race"), str(HERE.parent / "real_body"), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "robot")]
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
