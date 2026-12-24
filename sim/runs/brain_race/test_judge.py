@@ -167,7 +167,8 @@ def test_a_home_flown_twice_or_a_brain_that_changes_in_the_middle_gives_no_table
 def test_the_wrong_body_round_flies_every_drawn_body_in_its_own_moving_air():
     envs = [judge.start(judge.home(seed, 0), "wrong body", judge.REAL_BODY / "body.json") for seed in range(13_000, 13_040)]
     assert len({env.physics for env in envs}) == len({env.air_now[0] for env in envs}) == 40
-    assert 0 <= min(env.air_now[0] for env in envs) < 0.01 and 0.09 < max(env.air_now[0] for env in envs) <= 0.1
+    airs = [env.air_now[0] / judge.TOP_AIR for env in envs]
+    assert 0 <= min(airs) < 0.1 and 0.9 < max(airs) <= 1
 
 
 def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_home(monkeypatch, tmp_path, capsys):

@@ -12,7 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import belfy_env as E
-from fast import GAPS, FastEnv, Trouble
+from fast import GAPS, TOP_AIR, FastEnv, Trouble
 from lidar import lidar
 from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
 
@@ -178,6 +178,19 @@ def test_her_flaps_row_so_her_push_fades_as_she_speeds_up_and_stopped_flaps_drag
 
 
 @pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_flying_into_a_wind_is_the_same_as_flying_faster_in_still_air(Env):
+    def flown(vel, wind):
+        env = chip_env(Env)
+        env.chip, env.vel, env.draft = env.chip._replace(fold=0.5), np.array([vel, 0.0]), (wind, np.pi, np.full(2, np.inf), np.zeros(2))
+        if Env is FastEnv:
+            env.now[2], env.air_now = vel, np.array([wind, np.pi, np.inf, np.inf, 0, 0])
+        for _ in range(40):
+            env.step(E.FORWARD)
+        return env.vel[0]
+    assert flown(0.1, 0.0) == pytest.approx(flown(0.0, 0.1) + 0.1, abs=1e-9)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
 def test_flaps_that_fold_one_way_push_her_ahead_when_she_backs_up_and_harder_when_she_turns(Env):
     def speed(move, fold, looks=200):
         env = chip_env(Env)
@@ -197,9 +210,9 @@ def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_tur
             way = aim + math.radians(off)
             spot = env.pos + (env.radius - 0.001) * np.array([math.cos(aim), math.sin(aim)]) + [math.cos(way), math.sin(way)]
             env.boxes = np.array([[*spot - 0.002, *spot + 0.002]])
-            level, env.chip = env.gaps()[k], env.chip._replace(half_cone=turned, left_half_cone=turned)
-            assert ((level < 1.01), (env.gaps()[k] < 1.01)) == (seen_level, seen_turned), (k, off)
-            env.chip = chip(env.body)
+            for cones, seen in (({}, seen_level), ({"half_cone": turned}, seen_level if k else seen_turned), ({"left_half_cone": turned}, seen_turned if k else seen_level)):
+                env.chip = chip(BODY)._replace(**cones)
+                assert (env.gaps()[k] < 1.01) == seen, (k, off, cones)
     drawn = np.degrees([chip(BODY, np.random.default_rng(seed))[-2:] for seed in range(300)]) * 2
     assert 19.2 < drawn.min() < 19.6 and 26.7 < drawn.max() <= 27 and abs(np.corrcoef(drawn.T)[0, 1]) < 0.2
 
@@ -310,7 +323,7 @@ def test_she_backs_off_for_12_steps_not_13():
 
 @pytest.mark.parametrize(("gap", "ranges"), [
     ("push", {"thrust": (0.0019, 0.016)}), ("sun", {"sees_m": (0.76, 3.0)}), ("bad", {"broken": (0.01, 0.01)}),
-    ("flaps", {"left_push": (0.8, 1.0), "right_push": (0.8, 1.0)}), ("air", {"air": (0.0, 0.1)})])
+    ("flaps", {"left_push": (0.8, 1.0), "right_push": (0.8, 1.0)}), ("air", {"air": (0.0, TOP_AIR)})])
 def test_each_gap_is_drawn_fresh_every_trip_and_moves_nothing_else(gap, ranges):
     env, trips = FastEnv(homes=pool([12_000], [0]), air=0.05, gaps=(gap,)), []
     for _ in range(300):
