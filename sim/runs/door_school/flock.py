@@ -143,7 +143,7 @@ def narrow(home, width):
         a, b = cut * flat, cut * (not flat)
         doors.append([x0 + a, y0 + b, x1 - a, y1 - b])
         if cut > 1e-9:
-            walls += [[x0, y0, x0 + a or x1, y0 + b or y1], [x1 - a if flat else x0, y1 - b if not flat else y0, x1, y1]]
+            walls += [[x0, y0, x0 + a if flat else x1, y1 if flat else y0 + b], [x1 - a if flat else x0, y0 if flat else y1 - b, x1, y1]]
     return {**home, "doors": doors, "walls": home["walls"] + walls}
 
 

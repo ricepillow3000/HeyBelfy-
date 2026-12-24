@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import flock as F
+import night
 import school as S
 import torch
 
@@ -100,6 +101,30 @@ def test_a_narrow_door_is_as_narrow_as_i_ask_and_she_still_fits():
         assert F.fast.fits(*middle, t.size[0], t.boxes[0], BODY_R)
         assert not F.fast.fits(*middle, t.size[0], t.boxes[0], 0.36)
         assert F.togo(t, 0, 1, 1.0, 1.0) < 4
+
+
+def test_both_posts_of_a_narrowed_door_fill_the_wall():
+    for seed in range(46_500, 46_510):
+        for level in F.LEVELS:
+            home = F.homes.make_home(seed, level)
+            slim = F.narrow(home, 0.71)
+            posts = slim["walls"][len(home["walls"]):]
+            assert len(posts) == 2 * len(home["doors"])
+            for k, (old, new) in enumerate(zip(home["doors"], slim["doors"])):
+                wide, thick = max(old[2] - old[0], old[3] - old[1]), min(old[2] - old[0], old[3] - old[1])
+                for post in posts[2 * k:2 * k + 2]:
+                    assert sorted((post[2] - post[0], post[3] - post[1])) == pytest.approx(sorted((thick, (wide - 0.71) / 2)))
+                assert posts[2 * k][:2] == old[:2] and posts[2 * k + 1][2:] == old[2:]
+
+
+def test_everybody_flies_in_her_own_body():
+    crew = F.Flock(F.pack([toy()] * 2), 2, 0, power=0.6, middle=True)
+    crew.begin([0, 1], [0, 1])
+    crew.now[:, :14], crew.now[:, 14:], crew.now[:, [0, 1, 4]] = 0, 3.9, (0.5, 1.0, 0.0)
+    crew.drawn[1, 0] *= 2
+    for _ in range(5):
+        crew.step(np.ones(2, int))
+    assert crew.now[1, 2] > 1.2 * crew.now[0, 2] > 0
 
 
 def test_she_flaps_as_hard_as_i_ask_on_the_same_body():
@@ -275,6 +300,16 @@ def test_what_a_memory_knows_is_scored_one_thing_at_a_time(place):
     assert known["time left"] > 0.99 and known["way to go"] < 0.2
 
 
+def test_knowing_homes_by_heart_isnt_knowing():
+    class ByHeart(Counter):
+        def pick(self, seen):
+            self.said = np.eye(len(seen)) * 9
+            return np.ones(len(seen), int)
+
+    share = S.knows(F.town(range(46_500, 46_520)), ByHeart(), "nose", 0.6, S.LESSONS[-1]._replace(seconds=60))
+    assert np.nanmax(share) < 0.05, dict(zip(S.THINGS, share.round(2)))
+
+
 def test_a_hard_hit_costs_as_much_as_a_new_room_pays():
     crew = F.Flock(F.pack([toy()]), 1, 0, power=0.6)
     crew.begin([0], [0])
@@ -309,6 +344,110 @@ def test_the_table_compares_trip_by_trip_and_shows_each_brain(tmp_path):
     assert "| all 2 told | 12 | 75% +-49% | 100% | 50% | 1.00 +-0.00 | +0.50 +-0.98 | +0.00 +-1.96 | 3 | 60% |" in lines[-3]
     assert "| told_0 | 6 | 100% +-0% | 100% | 100% | 1.50 +-0.98 | +1.00 +-0.00 | +0.50 +-0.98 | 0 | 70% |" in lines[-2]
     assert "| told_1 | 6 | 50% +-98% | 100% | 0% | 0.50 +-0.98 | +0.00 +-1.96 | -0.50 +-2.94 | 3 | 50% |" in lines[-1]
+
+
+def look(tmp_path, *kinds, hits=(0, 0)):
+    """A made up score file: every run's rooms a trip in 4 homes of 3 levels, for the kind without guessing and the one with."""
+    rows = ["door,power,air,kind,player,homes,hits,alike,wind,rooms"]
+    for name, runs, hit in zip(("nose", "nose_guess"), kinds, hits):
+        rows += [f"0.9,0.6,0.0,whole house,{name}_{k},1-4,{hit},0,{'dus' * 4},{digits * 3}" for k, digits in enumerate(runs)]
+    saved = tmp_path / "a.csv"
+    saved.write_text("\n".join(rows))
+    return saved
+
+
+def test_the_table_says_if_guessing_beat_not_guessing(tmp_path, capsys):
+    def last(*kinds, **hits):
+        S.main(["table", str(look(tmp_path, *kinds, **hits))])
+        return capsys.readouterr().out.strip().splitlines()[-1]
+
+    plain, better = ["0111", "1011", "1101"], ["2211", "1221", "2112"]
+    assert last(plain, better) == "| 0.9 | 0.6 | 0.0 | whole house | 3 and 3 | +0.75 +-0.10 | +0.75 +-0.00 | 0 | 0 | with guessing |"
+    assert last(better, plain).endswith("| -0.75 +-0.10 | -0.75 +-0.00 | 0 | 0 | without guessing |")
+    assert last(plain, plain).endswith("| not proven |")
+    assert last(["1111", "1111"], ["1111", "3333"]).endswith("| +1.00 +-0.00 | +1.00 +-4.30 | 0 | 0 | not proven |")
+    assert last(["1111"] * 3, ["1111", "2222", "3333"]).endswith("| +1.00 +-0.00 | +1.00 +-1.61 | 0 | 0 | not proven |")
+    assert last(["1111"] * 2, ["5000"] * 2).endswith("| +0.25 +-0.82 | +0.25 +-0.00 | 0 | 0 | not proven |")
+    assert last(plain[:1], better[:1]).endswith("| only 1 run each | 0 | 0 | not proven |")
+    assert last(plain, better, hits=(0, 1)).endswith("| 100 | 0 | without guessing, the other hits too much |")
+    assert last(better, plain, hits=(1, 0)).endswith("| 0 | 100 | with guessing, the other hits too much |")
+    assert last(plain, better, hits=(1, 1)).endswith("| 100 | 100 | nobody, both hit too much |")
+
+
+def test_a_brain_that_isnt_right_wont_load(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "idle", lambda: None)
+    out, how = tmp_path / "nose_0.json", {**S.HOW, "flock": 8, "decisions": 4, "passes": 1, "parts": 1}
+    S.learn("nose", 0, 32, range(46_500, 46_501), (0.9,), how, out)
+    good = out.read_text()
+    assert S.load(out)["layers"] == json.loads(good)["layers"]
+
+    def broken(change):
+        saved = json.loads(good)
+        out.write_text(change(saved) or json.dumps(saved))
+        with pytest.raises(SystemExit) as stop:
+            S.load(out)
+        return str(stop.value)
+
+    assert "can't be read" in broken(lambda saved: good[:len(good) // 2])
+    assert "can't be read" in broken(lambda saved: " ")
+    assert "isn't a real number" in broken(lambda saved: saved["layers"]["cell.weight_hh"][3].__setitem__(5, float("nan")))
+    assert "will.bias is the wrong size" in broken(lambda saved: saved["layers"].update({"will.bias": saved["layers"]["will.bias"][:1]}))
+    assert "cell.weight_hh is the wrong size" in broken(lambda saved: saved["layers"].update({"cell.weight_hh": np.transpose(saved["layers"]["cell.weight_hh"]).tolist()}))
+    assert "cell.bias_hh is the wrong size" in broken(lambda saved: saved["layers"].pop("cell.bias_hh") and None)
+    assert "eye.weight is the wrong size" in broken(lambda saved: saved["settings"].update(senses="told"))
+    assert "smell" in broken(lambda saved: saved["settings"].update(senses="smell"))
+    assert "only know told, nose, both" in broken(lambda saved: saved["settings"].update(senses=["nose"]))
+    assert "can't be read" in broken(lambda saved: saved.update(layers=[1.0]))
+    assert "changed after it was saved" in broken(lambda saved: saved["settings"].update(senses="both"))
+    assert "changed after it was saved" in broken(lambda saved: saved["layers"]["will.bias"].__setitem__(0, 0.5))
+    monkeypatch.setattr(S, "trips", lambda *_, **__: pytest.fail("she flew before every brain was checked"))
+    for order in (["score", str(tmp_path / "x.csv"), "still", str(out)], ["picks", str(out)], ["knows", str(out)]):
+        with pytest.raises(SystemExit, match="changed after it was saved"):
+            S.main([*order, "--homes", "46500-46500"])
+
+
+def test_a_run_that_dies_says_so_and_the_next_pair_still_goes(tmp_path, monkeypatch):
+    fake = [sys.executable, "-c", "import sys; print('hello', *sys.argv[1:]); sys.exit(int(sys.argv[1]))"]
+    monkeypatch.setattr(night, "changed", lambda start: False)
+    monkeypatch.setattr(night, "IDLE", 0)
+    pairs = [[("bad", ["3"]), ("good", ["0"])], [("later", ["0"])]]
+    night.practise(pairs, fake, tmp_path / "logs", tmp_path)
+    said = {name: (tmp_path / "logs" / f"{name}.log").read_text() for name in ("bad", "good", "later")}
+    assert "hello 3" in said["bad"] and "bad DIED with exit code 3" in said["bad"]
+    assert "good finished" in said["good"] and "later finished" in said["later"]
+    monkeypatch.setattr(night, "changed", lambda start: True)
+    night.practise([[("changed", ["0"])]], fake, tmp_path / "logs", tmp_path)
+    assert "didn't start" in (tmp_path / "logs" / "changed.log").read_text()
+    (tmp_path / "saved.json").write_text("{}")
+    night.practise([[("saved", ["0"])]], fake, tmp_path / "logs", tmp_path)
+    assert "already saved" in (tmp_path / "logs" / "saved.log").read_text()
+
+
+def test_a_run_notices_that_the_code_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    code, body = tmp_path / "a.py", tmp_path / "sim" / "runs" / "real_body" / "body.json"
+    body.parent.mkdir(parents=True)
+    code.write_text("1")
+    body.write_text("1")
+    night.git("init")
+    night.git("add", ".")
+    start = night.git("write-tree").stdout.strip()
+    assert start and not night.changed(start)
+    for file in (code, body):
+        file.write_text("22")
+        assert night.changed(start)
+        file.write_text("1")
+        assert not night.changed(start)
+
+
+def test_the_ten_runs_go_by_turns_and_nothing_is_scored_before_all_are_done(tmp_path):
+    assert [name for pair in night.PAIRS for name, _ in pair] == [f"nose{kind}_{k}" for k in range(5) for kind in ("_guess", "")]
+    assert all(args[-2:] == ["--homes", "46500-47099"] and ("--guess" in args) == ("guess" in name) for pair in night.PAIRS for name, args in pair)
+    for pair in night.PAIRS[:4]:
+        for name, _ in pair:
+            (tmp_path / f"{name}.json").write_text("{}")
+    with pytest.raises(SystemExit, match="4 of 5 pairs"):
+        night.score(tmp_path)
 
 
 def spots_she_fits(t, h, n, rng):

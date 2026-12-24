@@ -88,19 +88,16 @@ Written again on 24 December, before any step 3 brain was scored. New: the paddl
 | card, a whole piece at once | 2.2, 2.4, 1.5 s | 1.4, 1.6, 1.0 s | 0.6, 0.4, 0.3 s | 28,000 to 45,000 |
 | cores, a whole piece at once | 4.3, 4.4, 4.3 s | 0.8, 0.8, 0.8 s | 3.0, 3.0, 3.0 s | 15,000 |
 
-- **Order.** 1 run from nothing, 1 with guessing, then the look below, then the rest. If the first run is still at random's level after all its tries, I don't start the other 4 until I know why.
-- **Practice.** 30 million tries a run, 5 runs from nothing (seeds 0 to 4), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
+- **Order.** 5 runs with guessing and 5 without (seeds 0 to 4), all from nothing. They go in pairs, one of each kind at the same time, so a stop halfway still leaves fair pairs.
+- **Practice.** 30 million tries a run, homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
 - **Scores.** Homes 48200 to 48599, 1,200 trips for each mix, 0.90 m doors, the middle body at 60% power and at full power. Whole house trips decide. At a door trips are only shown.
 - **On the same trips:** never moves, random, random held for 1.2 s, always forward, and the wall pilot with her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
-- **The bar**, for each power: on whole house trips, the whole range of its gap over both kinds of random and over always forward is above zero, for the average of the runs and for each run alone. Few runs can only prove a big win, so a small gap is called "not proven".
+- **The bar**, for each power: on whole house trips, the whole range of its gap over both kinds of random and over always forward is above zero, for the average of the runs and for each run alone. Each brain also needs at most 20 hard hits in 1,200 trips at that power, the race's own line for the middle body. Few runs can only prove a big win, so a small gap is called "not proven".
 - **The higher bar.** The same, over the wall pilot too.
 - Then the brain that knows everything practises on this body in the same way, to show what's possible. After that, the better way to start gets the second sensor, 28 degrees to her left.
 - If I change the setup after I see a score, it needs new score homes.
 
-    python school.py learn nose 0
-    python school.py learn nose 0 --copy 0.3
-    python school.py score scores/nose.csv still random "random held" forward wall saved/paddles/nose_*.json --homes 48200-48599
-    python school.py table scores/nose.csv
+The commands are at the end of this file.
 
 ### A small try: make her memory guess where things are
 
@@ -108,7 +105,7 @@ Written before it was flown. The weak number is new rooms with only her nose. On
 
 - **The idea.** In practice only, her memory also has to guess everything the told brain knows: how fast she's going, the way to the next room, the next doorway and the walls around her. The guesses never fly. In [this paper](https://arxiv.org/abs/2107.06011) a brain with no map went from 16.7% to 43.0% success when its memory had to guess where its target was and if it had seen it.
 - **The try.** One run from nothing with guessing (`--guess 0.25`, seed 0, 30 million tries) beside the same run without it. Whole house trips on practice homes 47200 to 47399, which no brain practised in, with never moves and always forward beside them.
-- **Keep it** if the whole range of its gap over the run without guessing is above zero at 60% power or at full power, and it isn't below zero at the other. Then it gets 4 more runs, 5 in all like the kind without guessing, and goes into the score table as its own kind. If not, I take it out and write that down.
+- **Keep it** if the whole range of its gap over the run without guessing is above zero at 60% power or at full power, and it isn't below zero at the other. It passed, but both runs practised with the pay bug below. So both kinds get 5 fresh runs, and "Which kind wins" below decides between them.
 
 ### Two free looks at finished brains
 
@@ -159,21 +156,30 @@ The map of the way to each room is made of 5 cm squares. It shut some squares at
 - **The old map also opened doors 1 cm too narrow for her.** Now a square is open only if her body fits somewhere in it. The map looks at smaller and smaller squares, down to 3 mm.
 - The fix moves 1 of the 600 starts in homes 47200 to 47399. For exactly the same look, use commit a2b4c9d.
 
-### Start here in the morning
+### A bug in the narrow doors, found on 24 December
 
-From `sim/runs/door_school`, one run at a time. A run took about 17 minutes. Practise the first brain again from nothing, because of the bug:
+When I made a doorway narrower, one of its two posts was a line with no thickness. So half of the posts were too thin, and she had more room on one side of a 71 cm or 80 cm door than on the other. That's fixed. Scores with 90 cm doors stand, because the homes are built with 90 cm doors, so nothing was narrowed. The step 2 scores with 71 cm and 80 cm doors were flown with thin posts, so don't use them until they're flown again. Every brain saved before this fix practised with thin posts.
 
-    export OPENBLAS_NUM_THREADS=1
+### Which kind wins, with guessing or without
+
+Written before any of the 10 fresh runs started. `night.py score` prints this for each power, from 5 brains of each kind on the score homes 48200 to 48599, whole house trips, 1,200 trips a brain.
+
+1. **Hard hits come first.** A kind whose 5 brains average more than 20 hard hits in 1,200 trips can't win at that power. If only one kind stays under that, it wins there. If both go over it, nobody does. Brain 2 above hit 34 times in 600 trips at full power, about 68 in 1,200, so it would be out there.
+2. **Then new rooms.** The gap between the two kinds gets two 95% ranges. Home by home asks if these 10 brains really differ. Run by run asks if this way of practising is better, and it uses only the 5 averages of each kind. A kind wins only if both whole ranges are on its side of zero. If not, it's "not proven".
+3. **60% power decides**, because that's how hard her chip flaps today. If nobody wins there, full power decides in the same way. If nobody wins there either, I keep the kind without guessing, because it's simpler, and I say that guessing isn't proven.
+4. **The one brain for the race** comes from the winning kind, but it's picked on other homes, 47700 to 47899, so luck on the score homes can't pick it. Of its brains with at most 10 hard hits in 600 trips at 60% power, it's the one with the most new rooms. If none has 10 or fewer, it's the one with the fewest hits. Its score that counts is the one on 48200 to 48599.
+
+If fewer than 5 pairs finish, nothing is scored until the rest are done, because homes are only new once.
+
+### The 10 runs and their score
+
+From `sim/runs/door_school`:
+
     PY=C:/Users/john4/Claude/Projects/HeyBelfy/sim/.venv/Scripts/python.exe
-    mkdir -p saved/with_the_bug && git mv saved/paddles/nose_*.json saved/with_the_bug/
-    $PY -u school.py learn nose 0 --homes 46500-47099
-    $PY -u school.py learn nose 0 --guess 0.25 --homes 46500-47099
-    $PY -u school.py score look.csv still random forward wall saved/paddles/nose_0.json saved/paddles/nose_guess_0.json --homes 47700-47899 --trips "whole house"
-    $PY school.py table look.csv
-    $PY school.py picks saved/paddles/nose_0.json saved/paddles/nose_guess_0.json --homes 47700-47899
+    $PY night.py practise
+    $PY night.py score
 
-The look moves to homes 47700 to 47899, because I've seen the scores of the old ones. If guessing passes its rule on that look, it also gets seeds 1 to 4, with `--guess 0.25`. The kind from nothing gets them either way:
-
-    for k in 1 2 3 4; do $PY -u school.py learn nose $k --homes 46500-47099; done
-    $PY -u school.py score scores/nose.csv still random "random held" forward wall saved/paddles/nose_*.json --homes 48200-48599
-    $PY school.py table scores/nose.csv
+- `practise` runs 2 at a time at idle priority. It skips a brain that's already saved, so the same command goes on after a stop. It doesn't start a run if the code or her body changed since the first one began.
+- Every run has its own log in `saved/logs`. The last line says "finished", or "DIED" with the exit code and the time.
+- The two brains with the pay bug are in `saved/with_the_bug`. They have no fingerprint, so they only fly at commit 0e5675d.
+- A saved brain that's cut short, has a broken number, has a layer of the wrong size or was changed after it was saved won't load. It stops with a sentence that says why.

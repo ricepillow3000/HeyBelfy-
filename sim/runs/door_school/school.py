@@ -42,6 +42,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES, EARLY = 128, 5, 0.3
+MOST_HITS, T95 = 20, (12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31)
 STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
 HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0, "hit": flock.HIT}
 
@@ -84,6 +85,34 @@ class Net(nn.Module):
 
     def layers(self):
         return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith(("worth", "guess"))}
+
+
+def stamp(saved):
+    return hashlib.sha256(json.dumps([saved["layers"], saved["settings"]], sort_keys=True).encode()).hexdigest()[:16]
+
+
+def load(path):
+    """A saved brain, or a plain sentence that says what's wrong with it."""
+    try:
+        saved = json.loads(pathlib.Path(path).read_text())
+        layers, senses = dict(saved["layers"]), str(saved["settings"]["senses"])
+    except (ValueError, KeyError, TypeError):
+        raise SystemExit(f"{path} can't be read as a saved brain") from None
+    if senses not in SENSES:
+        raise SystemExit(f"{path} says it senses {senses}, and I only know {', '.join(SENSES)}")
+    right = {name: p.shape for name, p in Net(SENSES[senses][1]).named_parameters() if not name.startswith(("worth", "guess"))}
+    for name in sorted({*right, *layers}):
+        try:
+            layer = np.array(layers.get(name, []), float)
+        except (ValueError, TypeError):
+            layer = np.empty(0)
+        if layer.shape != right.get(name):
+            raise SystemExit(f"{path} is broken: {name} is the wrong size for a brain that senses {senses}")
+        if not np.isfinite(layer).all():
+            raise SystemExit(f"{path} is broken: something in {name} isn't a real number")
+    if saved.get("fingerprint") != stamp(saved):
+        raise SystemExit(f"{path} changed after it was saved, or it's from before 24 December and has no fingerprint. Those fly at commit 0e5675d")
+    return saved
 
 
 class Brain:
@@ -189,10 +218,11 @@ def learn(senses, seed, tries, seeds, doors, how, out):
             stage, since, passed, counted[:] = stage + 1, decisions, [], False
         for at, path in ((EARLY * tries, out.parent / "early" / out.name), (tries, out)):
             if decisions - n * length < at <= decisions:
-                text = json.dumps({"layers": net.layers(), "settings": settings, "log": [*log, [round(spent / 60, 1), decisions, stage]]}).encode()
+                saved = {"layers": net.layers(), "settings": settings}
+                saved = {**saved, "fingerprint": stamp(saved), "log": [*log, [round(spent / 60, 1), decisions, stage]]}
                 path.parent.mkdir(parents=True, exist_ok=True)
-                put(path, text)
-                print(f"saved {path}, fingerprint {hashlib.sha256(text).hexdigest()[:16]}", flush=True)
+                put(path, json.dumps(saved).encode())
+                print(f"saved {path}, fingerprint {load(path)['fingerprint']}", flush=True)
 
 
 class Random:
@@ -329,13 +359,13 @@ def spread(values):
 
 def score(out, names, powers, doors, seeds, airs, kinds, middle, forget):
     """Every player flies every kind of trip on every power, air and door width. One line for each, with every home's rooms as one digit."""
-    rows = []
+    rows, brains = [], {name: load(name) for name in names if name.endswith(".json")}
     for door in doors:
         place = flock.town(seeds, doors=(door,))
         for power, air, kind in itertools.product(powers, airs, kinds):
             met = None
             for name in names:
-                saved = json.loads(pathlib.Path(name).read_text()) if name.endswith(".json") else None
+                saved = brains.get(name)
                 senses = saved["settings"]["senses"] if saved else "nose"
                 done = trips(place, Brain(saved["layers"]) if saved else PLAYERS[name](), senses, power, TRIPS[kind], middle=middle, air=air, forget=forget)
                 met = done.met if met is None else met
@@ -381,6 +411,27 @@ def table(files):
     return "\n".join(lines)
 
 
+def versus(files):
+    """Every kind with guessing against the same kind without, and who wins by RULE.md: hard hits first, then new rooms. Home by home asks if these brains are better, run by run if this way to practise is."""
+    lines = ["| door m | power | air m/s | trip | runs with and without | new rooms over not guessing, home by home | the same, run by run | hard hits in 1,200 trips with | without | winner |", "|" + "---|" * 10]
+    for cell, got in flights(files).items():
+        for kind in [name for name in got if f"{name}_guess" in got]:
+            a, b = rooms(got[f"{kind}_guess"]), rooms(got[kind])
+            each, free = (a.mean(1), b.mean(1)), len(a) + len(b) - 2
+            gap, sure = spread(a.mean(0) - b.mean(0))
+            luck = T95[free - 1] * np.sqrt(sum(np.square(x - x.mean()).sum() for x in each) / free * (1 / len(a) + 1 / len(b))) if free else np.inf
+            hits = [1200 * sum(int(row["hits"]) for row in got[name]) / runs.size for name, runs in ((f"{kind}_guess", a), (kind, b))]
+            rough = [h > MOST_HITS for h in hits]
+            if all(rough):
+                winner = "nobody, both hit too much"
+            elif any(rough):
+                winner = ("without" if rough[0] else "with") + " guessing, the other hits too much"
+            else:
+                winner = "not proven" if abs(gap) <= max(sure, luck) else "with guessing" if gap > 0 else "without guessing"
+            lines.append("| " + " | ".join([*cell, f"{len(a)} and {len(b)}", f"{gap:+.2f} +-{sure:.2f}", f"{gap:+.2f} +-{luck:.2f}" if free else "only 1 run each", *(f"{h:.0f}" for h in hits), winner]) + " |")
+    return "\n".join(lines) if len(lines) > 2 else ""
+
+
 def half(files):
     """For each air speed, the slowest she can be and still reach a new room in half of the trips, read off a straight line between the speeds flown."""
     def slowest(got):
@@ -403,6 +454,11 @@ def half(files):
         alone = ", ".join(slowest({v: runs[r] for v, runs in got.items()}) for r in range(len(next(iter(got.values())))))
         lines.append(f"| {name} | {air * 100:g} | {slowest({v: runs.mean() for v, runs in got.items()})} | {alone} | " + ", ".join(f"{v * 100:g}: {runs.mean():.0%}" for v, runs in sorted(got.items())) + " |")
     return "\n".join(lines)
+
+
+def idle():
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
 
 
 def main(argv=None):
@@ -437,13 +493,14 @@ def main(argv=None):
     said = ask.parse_args(argv)
     if said.do in ("table", "half"):
         print({"table": table, "half": half}[said.do](said.files))
+        if said.do == "table" and (against := versus(said.files)):
+            print("\n" + against)
         return
-    if sys.platform == "win32":
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
+    idle()
     first, _, last = said.homes.partition("-")
     seeds = range(int(first), int(last) + 1)
     if said.do == "knows":
-        place, saved = flock.town(seeds, doors=(0.9,)), [json.loads(pathlib.Path(name).read_text()) for name in said.players]
+        place, saved = flock.town(seeds, doors=(0.9,)), [load(name) for name in said.players]
         share = [knows(place, Brain(one["layers"]), one["settings"]["senses"], 1.0, TRIPS["whole house"]) for one in saved]
         print("| what | " + " | ".join(pathlib.Path(name).stem for name in said.players) + " |\n|" + "---|" * (len(share) + 1))
         for thing, *row in zip(THINGS, *share):
@@ -453,7 +510,7 @@ def main(argv=None):
         place = flock.town(seeds)
         print("| brain | power | " + " | ".join(MOVE_NAMES) + " |\n|" + "---|" * (2 + MOVES))
         for name in said.players:
-            saved = json.loads(pathlib.Path(name).read_text())
+            saved = load(name)
             for power in (0.6, 1.0):
                 picks = trips(place, Brain(saved["layers"]), saved["settings"]["senses"], power, TRIPS["whole house"]).picks.sum(0)
                 print(f"| {pathlib.Path(name).stem} | {power:g} | " + " | ".join(f"{100 * share:.1f}%" for share in picks / picks.sum()) + " |", flush=True)
