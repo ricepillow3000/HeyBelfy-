@@ -1,0 +1,19 @@
+{'eye.weight': (128, 40), 'eye.bias': (128,), 'cell.weight_ih': (512, 128), 'cell.weight_hh': (512, 128), 'cell.bias_ih': (512,), 'cell.bias_hh': (512,), 'will.weight': (5, 256), 'will.bias': (5,)} {'senses': 'nose', 'seed': 0, 'tries': 30000000, 'homes': 'range(46500, 47100)', 'doors': [0.71, 0.8, 0.9], 'how': {'flock': 1024, 'decisions': 64, 'passes': 4, 'parts': 4, 'lr': 0.0005, 'gamma': 0.995, 'smooth': 0.95, 'clip': 0.2, 'curious': 0.01, 'pass_mark': 0.6, 'window': 2000, 'copy': 0.0, 'guess': 0.25, 'hit': 1.0}, 'code': '31ea158acf8a252574b0fede34d1916c33a1b32b'}
+numpy brain picks like a torch copy: 5000 of 5000
+saved rows 0.6: forward +0.397 +-0.055 hits 0, guess +0.533 +-0.064 hits 0, gap +0.137 +-0.084, winds same True
+  reflown: same starts True | trips like the saved rows: forward 600 guess 600 | hits 0 0 in trips 0 0 | moves % [ 0.7 66.5  0.5 31.3  1. ]
+saved rows 1.0: forward +0.575 +-0.063 hits 26, guess +0.763 +-0.067 hits 34, gap +0.188 +-0.088, winds same True
+  reflown: same starts True | trips like the saved rows: forward 600 guess 600 | hits 26 34 in trips 25 33 | moves % [ 3.5 59.6  3.3 29.   4.6]
+power 0.6 sets 6: forward [0.398 0.365 0.375 0.405 0.387 0.377] guess [0.613 0.548 0.61  0.622 0.592 0.582]
+  forward +0.384 +-0.045 guess +0.594 +-0.049 GAP +0.210 +-0.067
+  hits forward [0 0 0 0 0 0] guess [0 0 0 0 0 0] gap a trip +0.000 +-0.000  130s
+  level 7: forward 0.29 guess 0.30
+  level 8: forward 0.41 guess 0.78
+  level 9: forward 0.45 guess 0.71
+power 1.0 sets 6: forward [0.612 0.602 0.627 0.59  0.615 0.562] guess [0.813 0.725 0.778 0.8   0.72  0.768]
+  forward +0.601 +-0.052 guess +0.767 +-0.049 GAP +0.166 +-0.070
+  hits forward [27 15 22 29 28 28] guess [36 35 29 33 35 34] gap a trip +0.015 +-0.011  218s
+  level 7: forward 0.43 guess 0.45
+  level 8: forward 0.66 guess 1.01
+  level 9: forward 0.72 guess 0.84
+end old 0
