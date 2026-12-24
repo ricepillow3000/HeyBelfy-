@@ -1,0 +1,12 @@
+Which pilot she copies, and how well. Written 24 December 2026, before any of these flights. All of it is the simulator.
+
+Which pilot
+- The wall pilot from john/cross-a-house (4fb9c82, with the knobs it had there) or always forward. Never moves and random fly beside them.
+- 600 furnished homes, 44000 to 44599, 10 minutes a trip, on the race ground at 04bb912. Front sensor only, then both.
+- She copies the one that finds more new rooms on drawn bodies in moving air, home by home, both sensor sets added up.
+- If the 95% range of the gap has zero in it, it's a tie, and she copies always forward because it needs no code.
+
+How well
+- She keeps copying until she makes the pilot's move in at least 90 of 100 looks, in 20 homes she never practised in.
+- It has to hold twice: while the pilot flies and she only says what she would do, and while she flies herself.
+- Beside it goes the share a copy would get by always saying the pilot's favourite move, and the share a brain gets that never copied.
