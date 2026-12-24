@@ -71,3 +71,9 @@ The counts, settled on 23 December 2026 before the real flight
   The careful pilot's 16 hits are few, so its true rate could be from 0.0006 to 0.0020. At 0.0006 it would take about twice the trips I fly.
   It should take about 62 minutes on 2 processes. That comes from timing 40 other homes.
   The run, once: python ceiling.py 30000 32699 FOLDER 2 8 1 1
+
+Added on 23 December 2026 while the run flies, before anyone opened a score
+  This run flies a sensor cone 27 degrees wide. A reviewer found that 27 is corner to corner, so side to side it's about 19.3. The body is being fixed.
+  The fix changes how often something is closer than 0.45 m from 19.5% to 18.8% of looks, so this run finishes, and its report says it flew the 27 degree cone.
+  If the answer is clear cut, it stands.
+  If one of the four sums ends from 40% to 60%, within 10 points of half, I don't call it. Then I write a rule for a second run, on the fixed body and new homes, before it flies.
