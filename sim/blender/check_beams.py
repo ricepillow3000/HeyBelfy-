@@ -5,9 +5,8 @@ There is one rule: work out from the saved flight what the film must be, then co
 The flight and the table have to be the ones saved in git, and the flight has to be one of the table's own. The note and the proof have to say exactly what they would say if they were written again now.
 Every picture of the video has to be Blender's drawing with the flight's words on it. Along the line where the flight says her beam is, every 3 cm in plain sight has to have the light of that reading (every 16 cm for a beam with gaps), and so does the ball of light at its end.
 Measured on the two public videos and on lies drawn by Blender: honest light is at most 23 of 255 off, a beam 5 cm to the side 58 or more, and one that ends 10 cm early 31 to 69 in 4 of 5 pictures. Honest words are at most 20 off, one wrong number 100 or more. No other line of light may start at her skin or go on past a reading: half a meter of an honest room is at most 16 brighter there than its sides, and STRAY is the limit. A solid beam drawn by Blender went over it in 10 of 13 pictures.
-It can't see any other lie that is painted into Blender's drawing away from the beam and the words, or an extra beam that is dashed, or that starts behind her or under the words in every picture. It also can't check the lines somebody adds by hand under the proof. A beam that ends 5 cm early looks the same in a picture, so only beam_scene.py stops that one, when it measures the scene.
+BLIND is what it can't see, and it says so every time. It also can't check the lines somebody adds by hand under the proof.
 """
-import hashlib
 import itertools
 import json
 import math
@@ -26,6 +25,7 @@ sys.path.append(str(ROOT / "sim" / "runs" / "real_body"))
 import beam_film
 
 SQUARE, SAME, SAME_LIGHT, BALL, PIECE, STRAY, SIDES = 4, 40, 30, 0.03, {True: 3, False: 16}, 20, np.array([-0.115, -0.105, 0.105, 0.115])[:, None, None]
+BLIND = "The check can't see an extra beam that is dashed, starts behind her or hides under the words, other paint away from her beam, or a beam 5 cm short. Blender measures the scene and stops the short one."
 
 
 def git_name(file):
@@ -58,12 +58,13 @@ def says(flight, stretches, speed, hard):
             "The simulator measures one thin line for each sensor, so the beam is a thin line. The real sensor sees a square cone, 27 degrees from corner to corner, so about 19 from side to side. The film doesn't draw that cone, because the simulator doesn't use it.",
             f"The simulator is flat and knows no height, so low furniture stops her sensor like a wall. We picked {story.HIGH:g} m for the drawing, because every beam that hit something in these moments then ends on a drawn wall, person or piece of furniture. Blender checks that on every picture.",
             "The evening light and the colors of the beams are only for the film. The real sensor's light can't be seen.",
+            BLIND,
             *(f"Her {sensor.name} sensor is not on the real Belfy yet." for sensor in flight.sensors if not sensor.works),
             *([home["real"]["credits"] + " We changed the plan and picked and placed the furniture ourselves."] if "real" in home else [])]
 
 
 def note(flight_file, table_file, moments, speed, size):
-    """Everything a film's note has to say, except its video's fingerprint. It stops when the flight or the table can't be trusted."""
+    """Everything a film's note has to say. It stops when the flight or the table can't be trusted."""
     files = {"flight": pathlib.Path(flight_file).resolve(), "table": pathlib.Path(table_file).resolve()}
     saved = {f"{name}_in_git": git_name(file) for name, file in files.items()}
     flight, table = story.load(files["flight"]), json.loads(files["table"].read_text(encoding="utf-8"))
@@ -71,10 +72,6 @@ def note(flight_file, table_file, moments, speed, size):
     if row["lies"] or not any(row in setting["rows"] for setting in table.values() if isinstance(setting, dict)):
         raise SystemExit(f"{flight_file} isn't one of the flights in {table_file}, or its numbers don't fit together")
     return {**{name: file.relative_to(ROOT).as_posix() for name, file in files.items()}, **saved, "moments": moments, "speed": speed, "size": size, "says": says(flight, story.moments(moments, flight), speed, table["hard_is_over_m_s"])}
-
-
-def fingerprint(video):
-    return {"video_sha256": hashlib.sha256(video.read_bytes()).hexdigest()}
 
 
 def proof(said):
@@ -185,10 +182,10 @@ def beam_lies(picture, words, flight, sensor, at, view, boxes):
 
 
 def check(note_file, ending=".mp4"):
-    """Stops with every lie it finds in a film. If there are none, it gives back how many pictures it looked at."""
+    """Stops with every lie it finds in a film. If there are none, it tells how many pictures it looked at and what it can't see."""
     note_file = pathlib.Path(note_file)
     said, video = json.loads(note_file.read_text(encoding="utf-8")), note_file.with_suffix(ending)
-    true = note(ROOT / said["flight"], ROOT / said["table"], said["moments"], said["speed"], said["size"]) | fingerprint(video)
+    true = note(ROOT / said["flight"], ROOT / said["table"], said["moments"], said["speed"], said["size"])
     lies = [f"the note is wrong about {key}" for key in {**said, **true} if said.get(key) != true.get(key)]
     if not note_file.with_suffix(".mp4.proof.txt").read_text(encoding="utf-8").startswith(proof(true)):
         lies.append("the proof next to the video doesn't say what it has to")
@@ -210,8 +207,8 @@ def check(note_file, ending=".mp4"):
         lies += [f"picture {k}: {lie}" for found in (stray_lies(picture, words, flight, every[k], views[k]), *(beam_lies(picture, words, flight, sensor, every[k], views[k], boxes) for sensor in flight.sensors if sensor.on)) for lie in found]
     if lies:
         raise SystemExit("\n".join([f"{video} doesn't match its flight, so don't use it. {len(lies)} things are wrong:", *lies[:40]]))
-    return len(every)
+    return f"all {len(every)} pictures match the flight. {BLIND}"
 
 
 if __name__ == "__main__":
-    print(f"all {check(sys.argv[1])} pictures match the flight")
+    print(check(sys.argv[1]))

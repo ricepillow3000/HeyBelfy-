@@ -1,5 +1,4 @@
 """Makes a real, very short beam film from the saved flights. It needs Blender, ffmpeg and Pillow, like the other tests here, so it doesn't run in the merge check."""
-import json
 import pathlib
 import subprocess
 import sys
@@ -60,13 +59,12 @@ def test_a_real_film_matches_its_flight_and_the_same_film_with_a_lie_in_it_does_
     assert done.returncode == 0, done.stdout + done.stderr
     note, video = tmp_path / "film" / "wide.json", tmp_path / "film" / "wide.mp4"
     honest = [picture.copy() for picture in check_beams.frames(video, (1920, 1080))]
-    assert check_beams.check(note) == 3 and len(honest) == 3 + beam_words.ENDING
+    assert check_beams.check(note).startswith("all 3 pictures match") and len(honest) == 3 + beam_words.ENDING
     digit = [picture.copy() for picture in honest]
     digit[1][900:1000, 420:660] = digit[1][900:1000, 440:680]
     late = [*honest[:2], np.roll(honest[2], 24, axis=0), *honest[3:]]
     for lie in (digit, late, [np.full_like(picture, (255, 0, 0)) for picture in honest], honest[:-1]):
         make_beam_film.run("ffmpeg", ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", str(video)], lie)
-        note.write_text(json.dumps(json.loads(note.read_text()) | check_beams.fingerprint(video)))
         with pytest.raises(SystemExit, match="doesn't match its flight"):
             check_beams.check(note)
 

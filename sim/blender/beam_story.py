@@ -66,15 +66,6 @@ def pictures(stretches, speed):
     return [[first + k * each for k in range(math.ceil((last - first) / each - 1e-6))] for first, last in stretches]
 
 
-def pace(flight, stretches):
-    """The lowest speed-up where anyone sees her move: her nose goes a quarter of her own width in the first 2 seconds of film in every stretch."""
-    nose = [(x + flight.radius * math.cos(turn), y + flight.radius * math.sin(turn)) for x, y, turn in flight.path]
-
-    def seen(speed):
-        return all(math.dist(nose[first], nose[min(first + round(2 * speed / DT), last)]) >= flight.radius / 2 for first, last in stretches)
-    return next(filter(seen, range(1, FASTEST)), FASTEST)
-
-
 def step_of(at):
     return int(at + 1e-6)
 

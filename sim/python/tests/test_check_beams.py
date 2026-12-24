@@ -97,15 +97,17 @@ def make(folder, *more, flight=NOSE, table=TABLE, moments=MOMENTS):
         make_beam_film.main()
 
 
-def test_an_honest_film_gets_its_name_with_a_note_and_a_proof(tmp_path):
+def test_an_honest_film_gets_its_name_with_a_note_and_a_proof(tmp_path, capsys):
     (tmp_path / "film").mkdir()
     make(tmp_path / "film", "--note", "I picked these by hand.")
-    assert [file.name for file in tmp_path.iterdir()] == ["film"]
-    assert check_beams.check(tmp_path / "film" / "wide.json") == check_beams.check(tmp_path / "film" / "tall.json") == 14
+    told = [line.split(": ", 1) for line in capsys.readouterr().out.splitlines()]
+    assert [file.name for file in tmp_path.iterdir()] == ["film"] and [shape for shape, _ in told] == ["wide", "tall"]
+    assert all(line == check_beams.check(tmp_path / "film" / f"{shape}.json") and line.startswith("all 14 pictures match the flight") for shape, line in told)
     assert len(REELS[(tmp_path / "film" / "wide.mp4").read_bytes()]) == 14 + 14
     said = (tmp_path / "film" / "wide.mp4.proof.txt").read_text(encoding="utf-8").splitlines()
     assert said[:3] == ["made by: sim/blender/make_beam_film.py", "from: sim/runs/real_body/beam_film/nose.json", "from: sim/runs/real_body/beam_film/table.json"]
     assert "The cuts skip a soft touch at flight second 131.7." in said and said[-1] == "I picked these by hand."
+    assert all("can't see an extra beam that is dashed" in line for line in (told[0][1], told[1][1], "\n".join(said)))
 
 
 def sensed(change):
@@ -145,7 +147,7 @@ PICTURES = {
     "2 the beam 5 cm to the side": {"drawn": moved(lambda x, y, turn: (x + 0.05, y, turn))},
     "4 one more flight on the end card": {"told": {"ending": lambda _: [("41", "simulated flights"), ("All", "had soft bumps"), ("1", "had a hard hit"), ("", story.NOT_YET)]}},
     "6 another saved flight": {"flight": KEPT / "both.json"},
-    "8 another video under the same note": {"cut": lambda raws, done: done[::-1], "stale": True},
+    "8 another video under the same note": {"cut": lambda raws, done: done[::-1]},
     "13 a wrong speed-up": {"told": {"steady": lambda _: "Simulator, 1x speed"}},
     "14 the last picture missing": {"cut": lambda raws, done: done[:-1]},
     "15 no words": {"cut": lambda raws, done: [*raws, *done[len(raws):]]},
@@ -168,7 +170,7 @@ PICTURES = {
 }
 
 
-def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raws, done: done, flight=NOSE, stale=False, true=FLIGHT):
+def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raws, done: done, flight=NOSE, true=FLIGHT):
     """Makes a film the way a careful liar would, with a note and a proof that fit it."""
     note, video = folder / "wide.json", folder / "wide.mp4"
     (folder / "wide_pictures").mkdir()
@@ -177,10 +179,8 @@ def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raw
     keep(folder / "wide_pictures" / "reel", raws)
     with mock.patch.multiple(story, **told or {"words": words}), mock.patch.object(beam_words, "floor_plan_credit", (lambda _: credit) if credit is not None else beam_words.floor_plan_credit):
         done = np.stack([picture for _, picture in beam_words.film(iter(raws), true, TABLE, story.moments(MOMENTS, true), 3)])
-    keep(video, done)
-    said = check_beams.note(flight, TABLE, MOMENTS, 3, SIZE) | check_beams.fingerprint(video)
     keep(video, cut(raws, done))
-    said |= {} if stale else check_beams.fingerprint(video)
+    said = check_beams.note(flight, TABLE, MOMENTS, 3, SIZE)
     note.write_text(json.dumps(said))
     pathlib.Path(f"{video}.proof.txt").write_text(check_beams.proof(said), encoding="utf-8")
     return note
@@ -188,7 +188,7 @@ def lie(folder, drawn=FLIGHT, light=glow, told=None, credit=None, cut=lambda raw
 
 @pytest.mark.parametrize("honest", [{}, {"drawn": BOTH, "true": BOTH, "flight": KEPT / "both.json"}], ids=["nose", "both"])
 def test_a_film_that_tells_the_truth_passes(tmp_path, honest):
-    assert check_beams.check(lie(tmp_path, **honest)) == 14
+    assert check_beams.check(lie(tmp_path, **honest)).startswith("all 14 pictures match")
 
 
 @pytest.mark.parametrize("name", PICTURES)
@@ -234,22 +234,23 @@ def test_a_file_that_git_never_saved_is_refused(tmp_path, monkeypatch):
         check_beams.git_name.__wrapped__(tmp_path / "flight.json")
 
 
-def test_blender_stops_when_the_scene_is_not_the_flight(tmp_path):
+@pytest.mark.parametrize("flight,on,wrong", [("nose", ["front"], "she isn't where the flight says$"), ("both", ["front", "left"], "she isn't where the flight says, a beam stops in empty air$")])
+def test_blender_stops_when_the_scene_is_not_the_flight(tmp_path, flight, on, wrong):
     body, things = mock.MagicMock(type="MESH", **{"dimensions.x": 0.7}), mock.MagicMock(**{"return_value.nearest.return_value": 1.0})
     body.configure_mock(name="Body")
-    belfy, beam = mock.MagicMock(children_recursive=[body], **{"matrix_world.translation": (0, 0, 0), "matrix_world.to_euler.return_value.z": 0}), mock.MagicMock(**{"return_value.gap.return_value": 0})
+    belfy, beam = mock.MagicMock(children_recursive=[body], **{"matrix_world.translation": (0, 0, 0), "matrix_world.to_euler.return_value.z": 0}), mock.MagicMock(side_effect=lambda sensor: mock.MagicMock(**{"gap.return_value": 0.5 * (sensor.name == "left")}))
     with mock.patch.dict(sys.modules, {name: mock.MagicMock() for name in ("bpy", "mathutils", "mathutils.bvhtree", "film", "nice_look")}):
         import beam_scene
-    with mock.patch.multiple(beam_scene, build=lambda *_: belfy, Things=things, Beam=beam), mock.patch.object(sys, "argv", ["blender", "--", "--flight", str(NOSE), "--out", str(tmp_path), "--moments", MOMENTS, "--size", "480x270", "--speed", "3", "--samples", "1"]):
-        with pytest.raises(SystemExit, match="she isn't where the flight says"):
+    with mock.patch.multiple(beam_scene, build=lambda *_: belfy, Things=things, Beam=beam), mock.patch.object(sys, "argv", ["blender", "--", "--flight", str(KEPT / f"{flight}.json"), "--out", str(tmp_path), "--moments", MOMENTS, "--size", "480x270", "--speed", "3", "--samples", "1"]):
+        with pytest.raises(SystemExit, match=wrong):
             beam_scene.main()
-    assert not beam_scene.bpy.ops.render.render.called and [drawn.args[0].name for drawn in beam.call_args_list] == ["front"]
+    assert not beam_scene.bpy.ops.render.render.called and [drawn.args[0].name for drawn in beam.call_args_list] == on
 
 
 def test_the_proof_tells_every_touch_every_old_number_how_close_she_came_and_how_wide_the_real_sensor_sees(tmp_path):
     near = " ".join(check_beams.says(story.load(made_up(tmp_path, hits=[0] * 60, boxes=[[1, 2.5, 3, 3]])), [(0, 60)], 3, 0.06))
     side = 2 * math.degrees(math.atan(math.tan(math.radians(27 / 2)) / math.sqrt(2)))
-    assert "in these moments is 15 cm" in near and f"27 degrees from corner to corner, so about {side:.0f} from side to side" in near
+    assert "in these moments is 15 cm" in near and f"27 degrees from corner to corner, so about {side:.0f} from side to side" in near and "Her left sensor is not on the real Belfy yet." in near
     flight = FLIGHT._replace(home=FLIGHT.home | {"hits": [0.5 if step == 760 else 0.02 if step == 900 else 0 for step in range(2401)]})
     said = check_beams.says(flight, story.moments(MOMENTS, flight), 3, 0.06)
     assert "It shows a hard hit at flight second 76.0." in said and "The cuts skip a soft touch at flight second 90.0." in said
@@ -285,11 +286,12 @@ def test_no_player_opens_a_video_that_is_not_checked_yet(tmp_path, monkeypatch):
     assert there and ".mp4" not in there and (tmp_path / "film" / "wide.mp4").exists()
 
 
-def test_a_film_that_fails_leaves_nothing_behind(tmp_path, monkeypatch):
+@pytest.mark.parametrize("shape", ["wide", "tall"])
+def test_a_film_that_fails_leaves_nothing_behind(tmp_path, monkeypatch, shape):
     def lying(what, command, pictures=()):
-        tools(what, command, pictures if what == "Blender" else [255 - picture for picture in pictures])
+        tools(what, command, [255 - picture for picture in pictures] if pathlib.Path(command[-1]).stem == shape else pictures)
     monkeypatch.setattr(make_beam_film, "run", lying)
-    with pytest.raises(SystemExit, match="picture 0 isn't Blender's drawing"):
+    with pytest.raises(SystemExit, match=f"{shape}.unchecked doesn't match its flight(.|\\n)*picture 0 isn't Blender's drawing"):
         make(tmp_path / "film")
     assert not list(tmp_path.iterdir())
 

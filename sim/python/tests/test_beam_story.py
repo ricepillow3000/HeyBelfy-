@@ -119,22 +119,6 @@ def test_the_glow_is_blue_when_far_and_orange_when_close():
     assert warmth == sorted(warmth, reverse=True)
 
 
-def test_the_speed_up_is_the_lowest_one_where_she_is_seen_moving(tmp_path):
-    def pace(meters_a_second, turn=0.0, stretches=((0, 300),)):
-        return story.pace(flown(tmp_path, steps=600, path=[[0.1 * k * meters_a_second, 0, 0.1 * k * turn] for k in range(600)]), stretches)
-    assert pace(0.14) == 1
-    assert pace(0.03) == 3
-    assert pace(0.03, turn=0.2) == 2
-    assert pace(0.0) == 12
-
-
-def test_every_stretch_counts_for_the_speed_up(tmp_path):
-    path = [[0.02 * k, 0, 0] for k in range(300)] + [[6 + 0.003 * k, 0, 0] for k in range(300)]
-    flew = flown(tmp_path, steps=600, path=path)
-    assert story.pace(flew, [(0, 200)]) == 1
-    assert story.pace(flew, [(0, 200), (300, 600)]) == 3
-
-
 def table(folder, **rows):
     file = folder / "table.json"
     file.write_text(json.dumps({"home": "x", "hard_is_over_m_s": 0.06, **{name: {"flights": 99, "rows": [{"soft_touches": soft, "hard_hits": hard} for soft, hard in flown]} for name, flown in rows.items()}}))
