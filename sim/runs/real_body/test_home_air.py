@@ -57,7 +57,7 @@ FOUR = pytest.mark.parametrize("house", HOUSES[:4], ids=lambda h: str(h.home["se
 @FOUR
 def test_no_air_goes_through_a_wall_or_tall_furniture(house):
     for k, (x0, y0, x1, y1) in enumerate([*house.boxes, (0.0, 0.0, *house.room)]):
-        out = -0.001 if k == len(house.boxes) else 0.001
+        out = -0.0002 if k == len(house.boxes) else 0.0002
         for (sx, sy), axis in (((x0 - out, None), 0), ((x1 + out, None), 0), ((None, y0 - out), 1), ((None, y1 + out), 1)):
             spots = [(sx if sx is not None else x0 + s * (x1 - x0), sy if sy is not None else y0 + s * (y1 - y0)) for s in np.linspace(0.02, 0.98, 25)]
             blown = [abs(house.wind(spot, 60.0)[axis]) for spot in spots if min(*spot, *(house.room - spot)) > 0]

@@ -102,10 +102,32 @@ I wrote here that 58% of trips hit hard in "a real kitchen". That was wrong twic
 
 ## Not proven
 
-- How fast real air turns, and how wide its whirls are. A smoke stick or a floating thread in a real room, filmed for 10 minutes, would tell us.
-- How hard moving air pushes a floating thing. Today it only drags her, and slowly: from a standstill she needs over a minute to catch up. Real air that turns also [carries a floating thing round with it](https://arxiv.org/pdf/2006.16577). I tried that push two ways in 200 homes at 0.05 m/s. A still Belfy left her room in 7.5% or 18.5% of trips, and hit hard 28 or 165 times, against 11% and 27 without it. So room scores and hard hits in moving air still lean on this.
+- How fast real air turns. It's a guess, and it moves the scores a lot. A test at home could time it, for John to say yes to first:
+  1. Shut the windows. Trim a balloon with bits of tape until it hangs still at chest height, over a tape cross in the middle of a room.
+  2. Film from a shelf. Let the balloon go over the cross, step out, and wait 2 minutes.
+  3. Put it back over the cross and do it again, 5 times in all. If it leaves the same way every time, the air keeps its way for 10 minutes. If the way keeps changing, it turns within minutes.
+
+  A ribbon won't do: air at 5 cm/s tilts a strip of tissue by about 1 degree (worked out).
+- How wide the whirls are. The same film shows how far the balloon goes before it curves.
+- How moving air carries a floating thing. The next part has my two tries.
 - Whether she fits a 0.71 m door. The balloon alone has 1 cm to spare, but her flaps stick out past it, to about 0.81 m (worked out, PR 277). Tape-measure her and the doors.
 - Doors matter little in 3 minutes: over 60 homes, shutting them all moved floor seen by 0.03 m2. That was a quick look in the straight wind, not a judged run.
+
+## Two tries at letting the air carry her
+
+Today the air only drags her, and slowly: from a standstill in 5 cm/s air she needs over a minute to catch up (worked out from `drag_per_m`). Real air that speeds up or turns also takes a floating thing along ([Maxey and Riley's equation, told in this paper](https://arxiv.org/pdf/2006.16577)). I added that push two ways. Neither is in the code. `john/race-ground` owns this now.
+
+Both add `carry` to her change in speed: `vel += (flap push - drag x |vel - air| x (vel - air) + carry) x DT`. Here `air(spot, time)` is the wind across her width, and `T` is one look, 0.3 s.
+
+| Try | carry | Left her room | Hard hits | Drifted |
+|---|---|---|---|---|
+| None, like today | 0 | 11.0% | 27 | 8.7 m |
+| 1. The change she meets on her own path | `(air(pos + vel x T, now + T) - air(pos, now)) / T` | 7.5% | 28 | 23.6 m |
+| 2. The change the air meets on its path | `(air(pos + air x T, now + T) - air(pos, now)) / T` | 18.5% | 165 | 24.0 m |
+
+A Belfy who never moves, 200 homes (46100 to 46299), 10 minutes, 0.05 m/s, 0.90 m doors, race code 04bb912.
+
+Why they differ (worked out, not tested): both start her at a standstill, so there's a gap between her speed and the air's from the first second. In try 1 the carry keeps that gap as it is, and drag slowly closes it. In try 2 the gap also changes by itself wherever the wind changes from place to place, and it can grow. So she cuts across the wind, and meets walls and doors at speed. Try 2 is the one the paper writes, but for things much smaller than the whirls around them, and she isn't small. Things to try first: start her moving with the air, and check what each does when a wall stops her.
 
 ## A dataset worth a yes from John
 

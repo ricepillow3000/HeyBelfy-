@@ -21,7 +21,7 @@ STRENGTH = 0.85
 def draw(rng):
     """One trip's air: 4 waves, each with its own way, width and pace."""
     way, wide = rng.uniform(-np.pi, np.pi, WAVES), 2 * np.pi / rng.uniform(*WAVE_M, WAVES)
-    pace = 2 * np.pi / rng.uniform(*TURN_S, WAVES) * rng.choice((-1, 1), WAVES)
+    pace = 2 * np.pi / rng.uniform(*TURN_S, WAVES)
     return np.column_stack([wide * np.cos(way), wide * np.sin(way), pace, rng.uniform(-np.pi, np.pi, WAVES)])
 
 
