@@ -51,27 +51,23 @@ CLUES = {
 }
 
 
-class Beam(RealBodyEnv):
-    beam_deg = 0.0
-
-    def gaps(self, wobble=0.0):
-        look, half = super().gaps, math.radians(self.beam_deg / 2)
-        return np.min([look(wobble + a) for a in (np.linspace(-half, half, 13) if half else (0.0,))], axis=0)
-
-
 def place(spot, beam_deg):
-    env, y = Beam(homes=pool([10_000], [0])), 3.0
+    """The simulator with her sitting still at this spot. A cone reads the nearest of 13 lines across it."""
+    env, y = RealBodyEnv(homes=pool([10_000], [0])), 3.0
     env.reset(seed=10_000)
     ahead, aside = 1 + record_nose.BOX_AHEAD_CM / 100, y + record_nose.BOX_ASIDE_CM / 100
-    env.beam_deg, env.radius, env.pos, env.heading = beam_deg, 0.0, np.array([1.0, y]), 0.0
+    env.radius, env.pos, env.heading = 0.0, np.array([1.0, y]), 0.0
     env.room = np.array([1 + spot["true_mm"] / 1000, 2 * y])
     env.boxes = np.array([[ahead, aside, ahead + 0.3, aside + 0.3]] if spot["box"] else np.zeros((0, 4)))
+    half = math.radians(beam_deg / 2)
+    nearest = np.min([env.gaps(a) for a in np.linspace(-half, half, 13)], axis=0)
+    env.gaps = lambda wobble: nearest
     return env
 
 
 def pretend(spot, seed, **changes):
     """One recording from the simulator, in record_nose.py's own words and pace."""
-    mess = {**settings(), "left_present": False, "sensor_wobble_deg": 0.0, "beam_deg": 0.0, "wifi_jitter_ms": 0.0, **changes}
+    mess = {**settings(), "left_present": False, "beam_deg": 0.0, "wifi_jitter_ms": 0.0, **changes}
     eyes, radio, reflex = (np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(3))
     now = [0.0]
     pico = Pico(lambda: int(now[0]), World(place(spot, mess["beam_deg"]), mess, eyes), reflex, mess)
