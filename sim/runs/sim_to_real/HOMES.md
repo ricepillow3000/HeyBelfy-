@@ -23,9 +23,17 @@ I counted 500 whole houses (level 9, homes 43000 to 43499) with `count_homes.py`
 
 | Check | Papers | Ours |
 |---|---|---|
-| Share of readings under 2.5, 5, 10, 15 and 25 cm/s | 30, 48, 76, 90, 97% ([Matthews 1987](https://www.aivc.org/sites/default/files/airbase_2778.pdf), figure 1 read by eye, about 9,640 readings, 6 homes) | 27, 47, 74, 88, 98% (80 homes, when the home's average is drawn evenly from 0 to 14.4 cm/s) |
+| Share of readings under 2.5, 5, 10, 15 and 25 cm/s | 30, 48, 76, 90, 97% (Matthews 1987, about 9,640 readings, 6 homes) | 26, 47, 74, 88, 98%, but only when each home's average is drawn from 0 to 14.4 cm/s |
 | Air through a wide open door, each way | 59 +-12 m3 an hour between still rooms in a lab ([Apte 2004](https://www.osti.gov/servlets/purl/823921), table 2) | 140 at 5 cm/s, 0.90 m door |
 | Still balloon leaves its room in 10 minutes, 0.90 m doors | 5 to 20% (worked out from that lab door and an 18 m2 room) | 11% at 5 cm/s. The old straight wind: 16.5% |
+
+**The match only holds with that draw.** I picked 0 to 14.4 so the average is the paper's 7.2 cm/s. Flown the way we fly her today, our air is calmer than theirs. I read the paper's shares off figure 1 by eye.
+
+| Under | Paper | Drawn 0 to 14.4 | Drawn 0 to 10, today's `TOP_AIR` | Fixed 5 cm/s, today's `MIDDLE_AIR` |
+|---|---|---|---|---|
+| 5 cm/s | 48% | 47% | 61% | 56% |
+| 10 cm/s | 76% | 74% | 87% | 93% |
+| 25 cm/s | 97% | 98% | 100% | 100% |
 
 What the chart can't tell us:
 
