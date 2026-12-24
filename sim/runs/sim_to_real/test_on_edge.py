@@ -6,17 +6,18 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "real_body")]
 
-import flight
+from flap_ideas import BUILD_FIRST
 from on_edge import DOOR, FLAT, ON_EDGE, fly_both, wide
 
 
-def test_flat_and_flapping_she_is_wider_than_a_bedroom_door():
-    assert 2 * flight.RADIUS < DOOR < wide(FLAT)
-    assert wide(FLAT, tucked=True) == pytest.approx(2 * flight.RADIUS)
+def test_lying_flat_her_flaps_do_not_fit_a_bedroom_door_moving_or_still():
+    assert [wide(FLAT), wide(FLAT, still=True)] == pytest.approx([0.90, 0.81], abs=0.005)
+    assert [wide(FLAT, BUILD_FIRST), wide(FLAT, BUILD_FIRST, still=True)] == pytest.approx([0.96, 0.86], abs=0.005)
+    assert wide(FLAT, still=True) > DOOR
 
 
 def test_on_edge_she_fits_even_while_flapping():
-    assert wide(ON_EDGE, tucked=True) < wide(ON_EDGE) < DOOR
+    assert wide(ON_EDGE, still=True) < wide(ON_EDGE) < wide(ON_EDGE, BUILD_FIRST) < DOOR
 
 
 def test_standing_up_does_not_make_her_faster_but_makes_her_sink_faster():

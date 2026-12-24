@@ -1,6 +1,6 @@
 """Turns phone videos or typed numbers into Belfy's push, drag, speed and turning, with error bars.
 
-python fit_flight.py glide=1.mp4 glide=2.mp4 glide=3.csv spin=4.mp4 ...
+sim/.venv/Scripts/python.exe sim/runs/sim_to_real/fit_flight.py glide=1.mp4 glide=2.mp4 glide=3.csv spin=4.mp4 ...
   glide: a hand push, motors off.  spin: a hand spin, motors off.  fly: flaps straight ahead, 2 runs from still and 4 with a gentle push.
   turn: flaps turning on the spot.  stick: 2 motors on the ends of a hanging stick, --dots is the distance between the middles of the 2 flaps.
 A video looks up from a phone lying on the floor at 2 sticky dots under her, orange in front and green behind, --dots meters apart.

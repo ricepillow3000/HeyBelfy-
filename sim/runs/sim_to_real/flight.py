@@ -1,7 +1,7 @@
 """A second simulator of Belfy in 3D: height, tilt and swing, from published equations (sources and results: FLIGHT.md).
 
 Every speed is measured against the air, so wind just carries her. Units are meters, kilograms, seconds and radians.
-python flight.py flies 200 moves in this simulator and in the flat one (real_body.py), then adds what the flat one leaves out, one thing at a time.
+sim/.venv/Scripts/python.exe sim/runs/sim_to_real/flight.py flies 200 moves in this simulator and in the flat one (real_body.py), then adds what the flat one leaves out, one thing at a time.
 """
 import math
 import pathlib

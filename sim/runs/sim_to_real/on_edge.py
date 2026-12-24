@@ -1,10 +1,18 @@
 """Should she hang flat like a frisbee or stand on edge like a coin? Every number is worked out (sources and results: FLIGHT.md).
 
-python on_edge.py prints both ways side by side: how wide she is, how fast, and what a draft or 0.1 g does to her.
+sim/.venv/Scripts/python.exe sim/runs/sim_to_real/on_edge.py prints both ways side by side: how wide she is, how fast, and what a draft or 0.1 g does to her.
 """
+import pathlib
+import sys
+
 import numpy as np
-from flap_ideas import STARTS, TODAY
-from flight import BELFY, DISPLACED, DT, FLAP_AT, HALF_THICK, RADIUS, fly
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "real_body")]
+
+import balance
+from flap_ideas import BUILD_FIRST, SIDE, STARTS, TODAY
+from flight import BELFY, DISPLACED, DT, FLAP_AT, HALF_THICK, PARTS_BELOW, RADIUS, fly
 
 DOOR, LOW_PARTS = 0.71, 0.046
 FLAT = BELFY
@@ -22,13 +30,15 @@ def standing():
 ON_EDGE = standing()
 
 
-def wide(body, tucked=False, flap=TODAY):
-    """Her full width in meters, with her flaps at their widest or tucked along her sides."""
-    balloon = 2 * (RADIUS if body is FLAT else HALF_THICK)
-    if tucked:
-        return balloon
-    way = FLAP_AT[:, None] + np.radians(np.arange(-flap.swing, flap.swing + 1))
-    return max(balloon, 2 * np.abs(body["flaps_at"][:, 1:2] + (STARTS + flap.long) * np.sin(way)).max())
+def wide(body, flap=TODAY, still=False):
+    """Her full width in meters. Her chip rests the flaps straight out, so still is narrower than flapping but wider than the balloon."""
+    if body is FLAT:
+        balloon, ring = RADIUS, balance.skin(RADIUS, PARTS_BELOW)
+        motors = np.array([balance.spot(ring, around, *balance.LAYOUT["flap"]["hinge_mm"])[1] for around in np.degrees(SIDE)])
+    else:
+        balloon, motors = HALF_THICK, body["flaps_at"][[0, 2], 1]
+    swing = np.radians([0] if still else np.arange(-flap.swing, flap.swing + 1))
+    return 2 * max(balloon, (motors + (STARTS + flap.long) * np.sin(SIDE + swing[:, None])).max())
 
 
 def fly_both():
@@ -42,10 +52,9 @@ def fly_both():
 
 
 def main():
-    long = TODAY._replace(long=0.20)
     print(f"door {DOOR} m")
     for name, body, got in zip(("flat", "on edge"), (FLAT, ON_EDGE), fly_both()):
-        print(f"{name}: {wide(body):.2f} m wide flapping, {wide(body, flap=long):.2f} with 20 cm flaps, {wide(body, tucked=True):.2f} tucked. {100 * got['forward']:.1f} cm/s ahead, turns {got['turning']:.2f} rad/s, "
+        print(f"{name}: {wide(body):.2f} m wide flapping, {wide(body, still=True):.2f} with flaps still, {wide(body, BUILD_FIRST):.2f} and {wide(body, BUILD_FIRST, still=True):.2f} with 20 cm flaps. {100 * got['forward']:.1f} cm/s ahead, turns {got['turning']:.2f} rad/s, "
               f"0.1 g sinks {100 * got['sinks']:.0f} cm in 30 s, a 5 cm/s side draft moves her {100 * got['blown']:.0f} cm in 10 s, one side 5% weaker turns her {got['veers'][0]:.0f} then {got['veers'][1]:.0f} deg in 30 and 60 s")
 
 
