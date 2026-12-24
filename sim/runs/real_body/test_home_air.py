@@ -8,6 +8,7 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parent / "sim_to_real")]
 
+import air_rule2
 import belfy_env as E
 import home_air
 from air_race import HomeAir, narrower, rooms_reached
@@ -128,3 +129,15 @@ def test_her_wind_and_its_push_are_the_average_over_all_of_her(house):
         got.append(home_air.carry(*spot, BODY_R, 60.0, AIR, house.waves, house.room, house.boxes))
     off, size = (np.sqrt((np.square(v).reshape(-1, 2, 2)).sum(2).mean(0)) for v in (np.subtract(got, true), np.array(true)))
     assert (off < size * [0.02, 0.15]).all()
+
+
+def test_air_rule_2_only_passes_a_way_whose_whole_range_fits_inside_the_limits():
+    dice = np.random.default_rng(0)
+    rows = np.ones((2, 400, 3, 8))
+    rows[:, :, 1:, 2:] += dice.normal(0, 0.01, (2, 400, 2, 6))
+    assert air_rule2.judge(rows) == [True, True]
+    for score, limit in enumerate(air_rule2.LIMITS):
+        for wrong in ("too far off", "too wide to tell"):
+            bad = rows.copy()
+            bad[score % 2, :, 2, 2 + score] += limit * (1 if wrong == "too far off" else dice.normal(0, 10, 400))
+            assert air_rule2.judge(bad) == [True, False], (score, wrong)

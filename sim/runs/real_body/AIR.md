@@ -85,3 +85,21 @@ The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_st
 | finest step, but she starts 1 cm away | 3.9 and 6.0 cm | none | the bar for the middle trip |
 
 Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14% too many hard hits.
+
+**Rule 2, for the next try.** Written before flying homes 35500 to 38499, which nobody has used. The old 400 homes stay judged by the old rule: a miss. I had seen the old table when I wrote this, so every limit below comes from the race's own plan (`brain_race/PLAN.md`), not from the table.
+
+The old ranges were already widened for 12 numbers at once: +-2.87 standard errors is 95% for all 12 together. So that miss is probably real, just small. What the old rule didn't say is how small is too small to matter. This one does: an error may be at most half of the smallest gap the race can see. Then it can't pick the wrong winner.
+
+| Number | Smallest gap the race can see | Biggest error allowed |
+|---|---|---|
+| New rooms | 26%: 0.06 of random's 0.228 rooms a trip | 12.5% |
+| Floor seen | 6.4%: 0.3 of the 4.7 m2 pass line | 3.2% |
+| Hard hits | 13%: 40 more than random's 308 in 1,200 trips | 6.5% |
+| Way flown, distance from her start, share of time touching | the race doesn't score them, so they get the rooms' limit | 12.5% |
+
+- **Who flies:** a Belfy who never moves, 3 minutes, at 5 and at 10 cm/s, in 3,000 homes. Two ways: today's fix, and air looked up every 0.1 s. Both against the same trip with everything every 0.3/32 s.
+- **A way passes** when, for all 12 numbers, the whole range (the average gap +-2.87 standard errors) fits inside the limit. A range that's too wide to fit is a fail too. The cheapest way that passes wins. If neither passes, nobody wins.
+- **Why 3,000:** a perfect way then passes about 9 times in 10 on the hardest number, new rooms (worked out from the spread in the old 400).
+- **Not covered:** a Belfy who flaps.
+
+To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 part1.npy`, and so on, then `python sim/runs/real_body/air_rule2.py judge part1.npy part2.npy part3.npy`. The result isn't in yet.
