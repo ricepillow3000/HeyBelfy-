@@ -1,0 +1,31 @@
+# Door school: the rule, written before the scored flights
+
+23 December 2026. All of this is the simulator. She has never flown.
+
+**The question.** Can any brain learn to find a door and go through it on purpose, better than random?
+
+## What everybody flies
+
+- **Body.** The chip-like body from commit 3ac3a73. I pick how fast she ends up flying straight ahead in still air. Slower means weaker flaps, so she also turns slower. The other numbers are the middle guesses in `body.json`, with 0.05 m/s of room air.
+- **Homes.** Levels 7, 8 and 9: a room and a hallway, plus 1 or 2 more rooms. Practice on 46500 to 47999, scores on 48000 to 49999. No brain ever practises in a score home.
+- **A new room** counts when her whole body is in it. Each room counts once. The room she starts in doesn't count.
+- **Whole house trips** last 10 minutes and start anywhere, facing any way. **At a door trips** last 5 minutes and start close to a doorway, facing it, give or take 29 degrees.
+- **Same start for everybody.** In one home every player gets the same start, body and air.
+- **Ranges** are 95%. The 3 homes built from one seed share rooms, so they count as one.
+
+## Step 2: the brain that knows everything
+
+- It knows her speed, her spin, the air, the walls, the way to the nearest new room, and where the doorway is. No real Belfy can know this. It only shows what's possible.
+- It practises on 300 seeds (46500 to 46799), all 3 levels, doors 0.71, 0.80 and 0.90 m, and speeds from 3 to 14 cm/s. 20 minutes a run, 3 runs (seeds 0, 1 and 2). The lessons are the list called LESSONS in `school.py`.
+- Scores on homes 48000 to 48199 at 3.5, 6, 8 and 14 cm/s, with 0.71, 0.80 and 0.90 m doors: 600 trips for each mix.
+- Against it: random moves, a new one every 0.3 s like everybody else's random, random moves held for 1.2 s like my brains, and just floating.
+- **It can learn doors** at a speed and door width if, on whole house trips, the whole range of its gap over both kinds of random is above zero, for the average of the 3 runs and for each run alone.
+- **Almost never** means under 10% of at a door trips get through. **Mostly** means over 50%.
+- If it can't learn doors at any speed with 0.90 m doors, I stop.
+
+## Step 3: her real senses
+
+- The nose sensor alone, or with the second one 28 degrees to her left. Same net, same lessons. It gets the same 40 numbers her brain gets today and its own memory.
+- 3 runs each. Scores on homes 48200 to 48599, which step 2 never used, at a speed drawn from 3 to 14 cm/s for each trip, and at 3.5, 6 and 8 cm/s.
+- **The bar.** On whole house trips with 0.90 m doors and drawn speeds, the whole range of its gap over both kinds of random is above zero, for the average of the 3 runs and for each run alone.
+- If I change the setup after I see a score, it needs new score homes.

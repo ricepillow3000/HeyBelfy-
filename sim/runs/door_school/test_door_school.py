@@ -1,0 +1,147 @@
+import json
+import math
+import pathlib
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import flock as F
+import school as S
+import torch
+
+BODY_R, TICK = F.BODY_R, F.TICK
+
+
+def toy(level=1, size=(4.1, 2.0), rooms=((0, 0, 2, 2), (2.1, 0, 4.1, 2)), doors=((2, 0.5, 2.1, 1.5),), walls=((2, 0, 2.1, 0.5), (2, 1.5, 2.1, 2))):
+    return {"seed": 46_500, "level": level, "size": list(size), "rooms": rooms, "doors": doors, "walls": [list(w) for w in walls], "furniture": [], "decor": []}
+
+
+@pytest.fixture(scope="module")
+def place():
+    return F.town(range(46_500, 46_503))
+
+
+def put(crew, x, y, heading):
+    crew.now[0, :] = 0
+    crew.now[0, [0, 1, 4]] = x, y, heading
+    crew.now[0, 14:18] = 3.9
+
+
+def test_only_my_homes_are_built():
+    for seed in (2000, 2199, 10_000, 46_499, 50_000, 60_399):
+        with pytest.raises(SystemExit, match="isn't mine"):
+            F.town([seed])
+
+
+def test_a_flock_flies_like_the_simulator_everyone_uses():
+    home = F.homes.make_home(46_500, 8)
+    env = F.fast.FastEnv(homes=[{**home, "boxes": F.homes.boxes(home).tolist()}], shake=True, like_chip=True)
+    env.reset(seed=46_500)
+    crew = F.Flock(F.pack([home]), 1, 0)
+    crew.begin([0], [0])
+    crew.now[0], crew.looks[0], crew.draft[0] = env.now, env.obs, env.air_now
+    crew.drawn[0] = *env.physics, *env.trouble, *env.chip
+    crew.rng.bit_generator.state = env.np_random.bit_generator.state
+    moves = np.random.default_rng(1).integers(0, 5, 100)
+    for move in moves:
+        crew.step(np.array([move]))
+        for _ in range(F.HOLD):
+            env.step(int(move))
+    assert crew.now[0].tolist() == env.now.tolist()
+    assert crew.looks[0].tolist() == env.obs.tolist()
+
+
+def test_a_room_counts_once_and_only_with_her_whole_body_in_it():
+    t = F.pack([toy()])
+    crew = F.Flock(t, 1, 0, speed=0.08, air=0.0)
+    crew.begin([0], [0])
+    crew.been[0], got = 1, []
+    for x in (1.0, 2.05, 2.1 + BODY_R - 0.02, 2.05, 1.0, 2.1 + BODY_R + 0.02, 1.0, 3.0):
+        put(crew, x, 1.0, 0.0)
+        crew.step(np.array([0]))
+        got.append(int(crew.news[0]))
+    assert got == [0, 0, 0, 0, 0, 1, 0, 0]
+    assert crew.over[0]
+
+
+def test_the_hallway_pieces_of_a_big_home_are_one_room(place):
+    assert place.n_rooms.tolist() == [2, 3, 4] * 3
+
+
+def test_the_way_goes_through_the_door_and_not_through_the_wall():
+    t = F.pack([toy(size=(4.1, 5.0), rooms=((0, 0, 2, 5), (2.1, 0, 4.1, 5)), walls=((2, 0, 2.1, 0.5), (2, 1.5, 2.1, 5)))])
+    assert F.togo(t, 0, 1, 1.5, 1.0) == pytest.approx(0.6 + BODY_R, abs=0.12)
+    assert F.togo(t, 0, 1, 1.5, 4.0) > math.hypot(0.5, 2.5) + BODY_R
+    assert F.togo(t, 0, 0, 1.5, 4.0) == 0
+
+
+def test_told_everything_she_knows_the_door_is_ahead_or_behind():
+    crew = F.Flock(F.pack([toy()]), 1, 0, speed=0.08, air=0.0)
+    crew.begin([0], [0])
+    crew.been[0] = 1
+    for heading, side in ((0.0, 1), (math.pi, -1)):
+        put(crew, 1.0, 1.0, heading)
+        told = crew.told()[0]
+        assert told[19] * side > 0.8
+        assert told[41] == pytest.approx(1.05 * side, abs=0.01)
+        assert told[43] * side == pytest.approx(1)
+
+
+def test_a_narrow_door_is_as_narrow_as_i_ask_and_she_still_fits():
+    for home in (toy(), toy(size=(2, 4.1), rooms=((0, 0, 2, 2), (0, 2.1, 2, 4.1)), doors=((0.5, 2, 1.5, 2.1),), walls=((0, 2, 0.5, 2.1), (1.5, 2, 2, 2.1)))):
+        t = F.pack([F.narrow(home, 0.71)])
+        assert max(t.doors[0, 0, 2] - t.doors[0, 0, 0], t.doors[0, 0, 3] - t.doors[0, 0, 1]) == pytest.approx(0.71)
+        middle = (t.doors[0, 0, :2] + t.doors[0, 0, 2:]) / 2
+        assert F.fast.fits(*middle, t.size[0], t.boxes[0], BODY_R)
+        assert not F.fast.fits(*middle, t.size[0], t.boxes[0], 0.36)
+        assert F.togo(t, 0, 1, 1.0, 1.0) < 4
+
+
+@pytest.mark.parametrize("speed", [0.035, 0.08, 0.14])
+def test_she_tops_out_at_the_speed_i_ask_for(speed):
+    t = F.pack([toy(size=(24.1, 6.0), rooms=((0, 0, 22, 6), (22.1, 0, 24.1, 6)), doors=((22, 0.5, 22.1, 1.5),), walls=((22, 0, 22.1, 0.5), (22, 1.5, 22.1, 6)))])
+    crew = F.Flock(t, 1, 0, speed=speed, air=0.0)
+    crew.begin([0], [0])
+    put(crew, 1, 4, 0.0)
+    for _ in range(round(14 / speed / TICK / F.HOLD)):
+        crew.step(np.array([1]))
+    assert np.hypot(*crew.now[0, 2:4]) == pytest.approx(speed, rel=0.03)
+
+
+def test_a_lesson_near_a_door_starts_near_it_and_facing_it(place):
+    crew = F.Flock(place, 60, 0)
+    crew.begin(range(60), [k % 9 for k in range(60)], near=2.0, facing=0.3, seconds=60)
+    told = crew.told()
+    assert (told[:, 14] * 4 <= 2.0).mean() > 0.95
+    assert (np.abs(np.arctan2(told[:, 18], told[:, 17])) < 0.31).all()
+
+
+def test_a_saved_brain_picks_the_same_moves_as_the_one_that_learned():
+    torch.manual_seed(3)
+    net, dice = S.Net(F.LOOKS), np.random.default_rng(0)
+    torch.nn.init.normal_(net.will.weight, 0, 1)
+    brain = S.Brain(json.loads(json.dumps(net.layers())))
+    brain.reset(20)
+    memory, moves = [torch.zeros(20, S.SIZE)] * 2, []
+    for _ in range(30):
+        seen = dice.uniform(-1, 1, (20, F.LOOKS)).astype(np.float32)
+        with torch.no_grad():
+            will, _, memory = net(torch.as_tensor(seen), torch.zeros(20, F.TOLD), memory)
+        assert brain.pick(seen).tolist() == will.argmax(1).tolist()
+        moves += will.argmax(1).tolist()
+    assert len(set(moves)) == 5
+
+
+def test_every_player_gets_the_same_trip_and_a_trip_repeats(place):
+    trips = [S.trips(place, S.PLAYERS[name](), "front", speed=0.08, lesson=S.LESSONS[-1]._replace(seconds=30)) for name in ("random", "still", "random")]
+    assert (trips[0].met == trips[1].met).all()
+    assert trips[0].rooms.tolist() == trips[2].rooms.tolist()
+    assert trips[0].ended.tolist() == trips[2].ended.tolist() != trips[1].ended.tolist()
+
+
+def test_the_range_treats_the_three_homes_of_one_seed_as_one():
+    a = np.array([1.0, 1, 1, 0, 0, 0])
+    assert S.spread(a) == (0.5, pytest.approx(1.96 * 0.5))
