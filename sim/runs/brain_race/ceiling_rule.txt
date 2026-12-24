@@ -1,0 +1,32 @@
+Is it worth building a network that guesses her speed and the walls she can't see?
+Written on 23 December 2026, before homes 20000 to 22699 were built or flown.
+This is her body as it is on main today, so the answer is "on the old body" and not final. Her body is about to change to match her real chip.
+Then the same command flies again with the same rule, on homes 30000 to 32699, which nobody has used here.
+
+The test
+  Two pilots fly the same trips four times: told nothing, told her true speed, told the hidden walls, told both.
+  The simple pilot is the one in judge.py. The careful pilot is the one in real_body/pilot.py. Their code stays as it is on main.
+  Her true speed is how fast she flies ahead, slides sideways and spins.
+  The hidden walls are how far her whole width can fly ahead, where her thin beam only sees the middle, and which side has more room to turn to. Her left reading stays her own.
+  Front sensor only, then both sensors. Empty and furnished homes. The middle body, then one drawn from the guess ranges for every trip.
+
+The rule
+  Front sensor only decides. I add up the hard hits of the empty and the furnished homes.
+  BUILD THE GUESSER only if the hits of a pilot told both are at most half of the hits of the same pilot told nothing, for both pilots and both bodies.
+  If one of those four misses, it's DROP IT. No second try on this body and no other homes.
+  If the 95% range of one of the four has half inside it, I say it was too close to call. The rule still goes by the number itself.
+  The floor she sees stands next to the hits. If she also sees over 10% less floor, I say the hits came with that price.
+
+How many trips
+  2,700 homes, less the few that can't be built. If a home can't be built or started at one level, it's skipped for everyone and listed.
+  The careful pilot with the middle body hits about once in 330 furnished trips. With the sum in sums.py, seeing that fall by half takes 15,541 trips. It flies 6 trips in each home, 16,200.
+  Everybody else flies 1 trip in each home. At 0.06 hits a trip, seeing a fall by half takes 785.
+  Every range draws whole homes, because 6 trips in one home are not 6 homes.
+
+What I looked at before writing this
+  Homes 29000 to 29149, 4 trips each, front sensor only, to pick how to tell her the walls. I tried four ways.
+  When she had to have room on both sides too, she hardly hit, but saw a quarter less floor in furnished homes. So I picked the way above, which kept most of her floor.
+  In those tries, told both beat half in every sum that had hits to count. So my guess is BUILD. The careful pilot with the middle body had only 1 hit there, so that one is open.
+
+The run, once
+  python ceiling.py 20000 22699 6 RAW.npz
