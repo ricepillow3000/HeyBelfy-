@@ -48,6 +48,9 @@ class FastEnv(RealBodyEnv):
         return self.obs.copy(), info
 
     def step(self, action):
+        if self.swirl:
+            speed, way, turns, begin = self.room_air.draft(self.pos, self.now[10])
+            self.air_now[:] = speed, way, *turns, *begin
         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
                                  np.array(self.physics, float), self.air_now, self.obs, self.knobs, np.array(self.trouble, float), self.weak)
         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]

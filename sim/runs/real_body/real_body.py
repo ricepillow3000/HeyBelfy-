@@ -40,6 +40,7 @@ import people
 import numpy as np
 from gymnasium import spaces
 from lidar import lidar
+from room_air import RoomAir
 
 MOVES = ("idle", "forward", "back", "left", "right")
 SLOTS = ("front", "left", "front_change", "left_change", *(f"did_{m}" for m in MOVES), "bump")
@@ -118,15 +119,16 @@ class Firmware:
 
 
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None):
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, swirl=False):
         """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
-        body_path flies a copy of body.json instead of the one next to this file."""
+        body_path flies a copy of body.json instead of the one next to this file.
+        swirl turns the draft at the walls of each room, like real air (room_air.py), instead of one wind through the whole house."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
-        self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
+        self.sight, self.shake, self.physics, self.air, self.swirl = SEE_M, shake, self.nominal, air, swirl
         self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
@@ -143,6 +145,9 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
+        if self.swirl:
+            home = next((h for h in self.homes or () if h.get("map") is self._dmap), {"rooms": [[0, 0, *self.room]]})
+            self.room_air = RoomAir(home["rooms"], self.draft[0], rng.spawn(1)[0], self.radius)
         self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body), 0.0, 0, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
         self.read = self._read()
@@ -150,6 +155,8 @@ class RealBodyEnv(E.BlankRoomEnv):
 
     def step(self, action):
         move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
+        if self.swirl:
+            self.draft = self.room_air.draft(self.pos, self.clock)
         for _ in range(SUBSTEPS):
             hard += self._fly(self.firmware.tick(move, *self.read, self.np_random)) > GENTLE
             rush += max(np.linalg.norm(self.vel) - GENTLE, 0.0) / SUBSTEPS
