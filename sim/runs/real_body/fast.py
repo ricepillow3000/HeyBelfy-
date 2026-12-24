@@ -7,15 +7,15 @@ It can also break her on purpose, which real_body.py can't. Set env.trouble (and
   sees_m: a reading farther than this comes back as nothing there, for her brain and her reflex. flat_at_s: like the chip, her battery is
   too low from then on and her flaps stop. Like the chip, a frozen front sensor is a silent one: her flaps stop and her brain reads 0.
 FastEnv(gaps=GAPS), or any of them, draws these again at every reset. shake can stay on beside them:
-  push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay and how wide each sensor sees. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
-  flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to 0.10 m/s."""
+  push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay, how wide each sensor sees and how much her flaps fold. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
+  flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to TOP_AIR m/s. The scoreboard's air is MIDDLE_AIR and TOP_AIR too, so change them only here."""
 import math
 from typing import NamedTuple
 
 import belfy_env as E
 import body
 import numpy as np
-from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_COST, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
+from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
 
 try:
     from numba import njit
@@ -24,6 +24,7 @@ except ImportError:
         return lambda plain: plain
 
 GAPS = ("push", "sun", "bad", "flaps", "air")
+MIDDLE_AIR, TOP_AIR = 0.05, 0.10
 KNOBS = ("default_power", "stop_mm", "escape_ms", "escape_power", "escape_turn", "slow_mm", "slow_share", "slow_turn", "ramp_per_s",
          "sensor_dropout", "sensor_noise_m", "sensor_max_m", "body_radius_m", "sensor2_left_deg", "front_present", "left_present", "sensor_far_mm", "quiet_ms")
 
@@ -54,7 +55,7 @@ class FastEnv(RealBodyEnv):
         rng, on, self.trouble = self.np_random, self.drawn, Trouble()
         if "push" in on:
             self.physics = self.physics._replace(thrust=shaken(rng, self.ranges).thrust)
-            self.chip = chip(self.body, rng) if self.like_chip else self.chip
+            self.chip = chip(self.body, rng, self.physics.thrust) if self.like_chip else self.chip
         if "sun" in on:
             self.trouble = self.trouble._replace(sees_m=rng.uniform(0.76, self.body["sensor_max_m"]))
             self.read, self.looks[:] = np.where(self.read > self.trouble.sees_m, self.body["sensor_far_mm"] / 1000, self.read), 0
@@ -65,7 +66,7 @@ class FastEnv(RealBodyEnv):
         if "flaps" in on:
             self.trouble = self.trouble._replace(**{("left_push", "right_push")[rng.integers(2)]: rng.uniform(0.8, 1)})
         if "air" in on:
-            self.draft = (rng.uniform(0, 0.1), *self.draft[1:])
+            self.draft = (rng.uniform(0, TOP_AIR), *self.draft[1:])
         speed, start, periods, phases = self.draft
         self.air_now = np.array([speed, start, *periods, *phases], float)
         self.now = np.array([*self.pos, *self.vel, self.heading, self.spin, 0, 0, 0, 0, 0, E.IDLE, 0, self.quiet, *self.close, *self.read], float)
@@ -153,9 +154,18 @@ def fits(px, py, room, boxes, r):
 
 
 @njit(cache=True)
+def row(still, wind, fold):
+    push = 0.0
+    for share in (0.35, -0.65):
+        tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
+        push += abs(share) * (fold if tip < wind else 1.0) * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
+    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
+
+
+@njit(cache=True)
 def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip):
     power, stop, escape_ms, escape_power, escape_turn, slow, slow_share, slow_turn, ramp, dropout, noise, far, r, aim, front_ok, left_ok, nothing, quiet_ms = knobs
-    thrust, drag, spin_top, spin_up, freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees, flat_at, curve, late, missed, half, left_half = drawn
+    thrust, drag, spin_top, spin_up, freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees, flat_at, curve, late, missed, fold, half, left_half = drawn
     px, py, vx, vy, heading, spin, left_flap, right_flap, escape, side, clock, on, heard, quiet, close_front, close_left, front, left = now
     was_front, was_left, wind, hard, rush, contacts = front, left, spin_top / spin_up, 0, 0.0, 0
     go, wait, quiet_s = float(move), late % DT, quiet_ms / 1000 - 1e-9
@@ -185,12 +195,15 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             right_flap += min(max(want_r - right_flap, -ramp * spell), ramp * spell)
         escape -= 1 if like_chip else DT
         pull, shove = math.copysign(abs(left_flap) ** curve, left_flap) * left_push, math.copysign(abs(right_flap) ** curve, right_flap) * right_push
+        angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
+        ax, ay = vx - draft[0] * math.cos(angle), vy - draft[0] * math.sin(angle)
+        if like_chip:
+            ahead, swing = ax * math.cos(heading) + ay * math.sin(heading), spin * FLAP_ARM
+            pull, shove = row(pull, ahead + swing, fold), row(shove, ahead - swing, fold)
         push, turn = (pull + shove) / 2, (pull - shove) / 2
         old, facing = (px, py), heading
         spin += (wind * turn - wind / spin_top ** 2 * spin * abs(spin)) * DT
         heading -= spin * DT
-        angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
-        ax, ay = vx - draft[0] * math.cos(angle), vy - draft[0] * math.sin(angle)
         speed = math.sqrt(ax * ax + ay * ay)
         vx += (thrust * push * math.cos(heading) - drag * speed * ax) * DT
         vy += (thrust * push * math.sin(heading) - drag * speed * ay) * DT

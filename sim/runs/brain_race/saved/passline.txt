@@ -1,9 +1,46 @@
-Where the pass line's floor numbers in PLAN.md part 4 come from. Flown 23 December 2026, before any race training.
-Homes 40000 to 40599, 3 minute trips, 0.05 m/s air, the middle body. Home 40374 can't be built furnished, so that's 599 homes.
-hb399b_t1 is t1. The new tables: python judge.py --homes 40000-40599 --eyes front 28 --rounds "as she is" --players forward hb399b_t1.zip
-(that command stops at home 40374, so I called judge.one_home for every other home.) The old table: the same with judge.py from 9c7742e.
+Where the pass line's floor numbers in PLAN.md part 4 come from. Flown 23 December 2026, before any race run.
+Homes 40000 to 40599, 3 minute trips, 0.05 m/s air, the middle body. hb399b_t1 is t1.
+NOW: python judge.py --homes 40000-40599 --eyes front 28 --rounds "as she is" --players forward hb399b_t1.zip, at 0c030b2.
+WHY: the same homes, always forward with both sensors, giving her one old piece back at a time.
+WRONG CONE: the same command at 5284f84. OLD BODY: the same at 9c7742e. In those two, home 40374 couldn't be built furnished, so I left it out.
 
-NEW BODY, like_chip on
+NOW, like_chip on
+homes 40000 to 40599, 180 s trips, second sensor and levels as each block says
+  as she is: the middle body in 0.05 m/s air, like score.py's judged
+
+front sensor only, level 0 (empty room), 600 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       8.25 +-0.15   +0.00 +-0.00    0.128 +-0.027 (77)        1.12 +-0.07   100% +-0%
+as she is            hb399b_t1     6.37 +-0.14   -1.88 +-0.16    0.000 +-0.000 (0)         0.57 +-0.15   64% +-0%
+
+second sensor 28 degrees left, level 0 (empty room), 600 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       8.01 +-0.14   +0.00 +-0.00    0.057 +-0.019 (34)        0.86 +-0.07   100% +-0%
+as she is            hb399b_t1     6.27 +-0.14   -1.74 +-0.14    0.000 +-0.000 (0)         1.31 +-0.17   55% +-0%
+
+front sensor only, level 9 (furnished home), 600 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       4.91 +-0.15   +0.00 +-0.00    0.068 +-0.021 (41)        2.19 +-0.14   100% +-0%
+as she is            hb399b_t1     4.00 +-0.12   -0.91 +-0.13    0.002 +-0.003 (1)         1.90 +-0.16   69% +-0%
+
+second sensor 28 degrees left, level 9 (furnished home), 600 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       4.67 +-0.15   +0.00 +-0.00    0.018 +-0.011 (11)        1.63 +-0.13   100% +-0%
+as she is            hb399b_t1     3.75 +-0.12   -0.92 +-0.11    0.000 +-0.000 (0)         3.14 +-0.21   54% +-0%
+
+WHY
+level 0, forward, like the chip: 8.01 +-0.14 m2, 600 homes
+level 0, forward, old straight push: 9.25 +-0.16 m2, 600 homes
+level 0, forward, moves land at once: 7.98 +-0.14 m2, 600 homes
+level 0, forward, thin line, no cone: 8.04 +-0.15 m2, 600 homes
+level 0, forward, all three back: 9.30 +-0.16 m2, 600 homes
+level 9, forward, like the chip: 4.67 +-0.15 m2, 600 homes
+level 9, forward, old straight push: 5.06 +-0.16 m2, 600 homes
+level 9, forward, moves land at once: 4.71 +-0.15 m2, 600 homes
+level 9, forward, thin line, no cone: 4.70 +-0.15 m2, 600 homes
+level 9, forward, all three back: 5.16 +-0.17 m2, 600 homes
+
+WRONG CONE, like_chip on, but she sees 27 degrees side to side
 front sensor only, level 0 (empty room), 600 homes
 round                player       floor m2       hard hits a trip (all)   soft touches   flapping
 as she is            forward       8.26 +-0.15   0.122 +-0.027 (73)        1.12 +-0.07   100% +-0%
@@ -14,7 +51,7 @@ round                player       floor m2       hard hits a trip (all)   soft t
 as she is            forward       7.98 +-0.15   0.048 +-0.017 (29)        0.86 +-0.07   100% +-0%
 as she is            hb399b_t1     6.25 +-0.14   0.000 +-0.000 (0)         1.31 +-0.20   54% +-0%
 
-NEW BODY, like_chip on
+WRONG CONE, like_chip on, but she sees 27 degrees side to side
 front sensor only, level 9 (furnished home), 599 homes
 round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
 as she is            forward       4.94 +-0.15   +0.00 +-0.00    0.068 +-0.020 (41)        2.22 +-0.14   100% +-0%
@@ -35,3 +72,13 @@ second sensor 28 degrees left, level 0 (empty room), 600 homes
 round                player       floor m2       hard hits a trip (all)   soft touches   flapping
 as she is            forward       9.13 +-0.17   0.368 +-0.041 (221)       1.01 +-0.07   100% +-0%
 as she is            hb399b_t1     8.15 +-0.12   0.000 +-0.000 (0)         0.72 +-0.07   55% +-0%
+
+front sensor only, level 9 (furnished home), 599 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       5.53 +-0.16   0.436 +-0.050 (261)       2.53 +-0.15   100% +-0%
+as she is            hb399b_t1     4.52 +-0.13   0.005 +-0.006 (3)         1.55 +-0.15   66% +-0%
+
+second sensor 28 degrees left, level 9 (furnished home), 599 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       5.14 +-0.16   0.149 +-0.031 (89)        1.91 +-0.15   100% +-0%
+as she is            hb399b_t1     4.74 +-0.14   0.008 +-0.007 (5)         3.38 +-0.25   56% +-0%
