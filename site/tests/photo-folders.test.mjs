@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { html, js } from './source.mjs';
-import { declaredAt } from './css.mjs';
+import { html, css, js, blocks, outsideMedia, offDesk } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
 
 const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
 const FOLDERS = [
@@ -15,7 +15,7 @@ const FOLDERS = [
 test('HB-88: the page has four pixel folders, each a real button that says which photo it opens', () => {
   assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders');
   assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-343: all four folders sit together on the hero desk, up top');
-  assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin are scattered down the page, not in the hero');
+  assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin live further down the page, not in the hero');
   for (const f of FOLDERS) {
     const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><svg ([^>]*)>`));
     assert.ok(open, `the ${f.name} folder is a button`);
@@ -52,12 +52,13 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
 });
 
 test('HB-343: the four photo files sit in the laptop desk icon column and stay hidden below a laptop (John 2026-12-22, "make the files of us like icon application")', () => {
-  assert.equal(declaredAt('.toy', 70).display, 'none', 'tablets and phones keep the toys hidden');
-  assert.equal(declaredAt('.toy', 90).display, 'block');
+  const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
+  assert.equal(declared('.desk-icons', offDesk).display, 'none', 'tablets and phones keep the desk icons hidden');
+  assert.equal(declared('.desk-icons', laptop).display, 'grid');
   const icons = html.slice(html.indexOf('<nav class="desk-icons"'), html.indexOf('</nav>', html.indexOf('<nav class="desk-icons"')));
   for (const f of FOLDERS) assert.match(icons, new RegExp(`class="toy toy-folder toy-${f.name}"`), `the ${f.name} file is a desk icon`);
-  for (const f of FOLDERS) assert.equal(declaredAt(`.toy-${f.name}`, 90).left, undefined, `the ${f.name} file is placed by the icon column, not by hand`);
-  assert.equal(declaredAt('.toy-folder', 90)['--hy'], '6px');
+  for (const f of FOLDERS) assert.deepEqual(declared(`.toy-${f.name}`), {}, `the ${f.name} file is placed by the icon column, not by hand`);
+  assert.ok(parseFloat(declared('.desk-icons .toy', outsideMedia).width) * 16 >= 44 && parseFloat(declared('.desk-icons', laptop)['grid-auto-rows']) * 16 >= 44, 'each one is at least 44px to tap');
 });
 
 test('HB-88: the open window is a centred win98 window inside the screen, never wider or taller than it', () => {

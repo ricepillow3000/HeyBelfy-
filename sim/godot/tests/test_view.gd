@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 
 const EXPECTED_CHECKS := 19
 const SEED := 10000
@@ -14,8 +14,6 @@ const JUMP := 0.05
 const SPIN := 2.0
 const CALM_PAINT := 0.45
 
-var fails := 0
-var checks := 0
 var dice := RandomNumberGenerator.new()
 var look := preload("res://tests/look.gd").new()
 var bad: Array[String] = []
@@ -25,13 +23,6 @@ var faces := 0
 var looks := 0
 var frames := 0
 var eye := Transform3D.IDENTITY
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func rule(what: String, tried: int, broken: Array) -> void:
@@ -54,11 +45,7 @@ func _initialize() -> void:
 	await process_frame
 	_table()
 	DirAccess.remove_absolute(BelfySave.path)
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _fly(flight: String, every: int) -> void:

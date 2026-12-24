@@ -94,11 +94,11 @@ test('the first tap only shows the Spotify note: no script, no player, nothing a
   assert.doesNotMatch(html, /class="song-note"[^>]*(?:hidden|aria-hidden)/);
 });
 
-test('the second tap is the yes: it adds the Spotify iframe API script once, hides the note, and asks for nothing else', () => {
+test('the second tap is the yes: it adds the Spotify iframe API script once, says it is loading, and asks for nothing else', () => {
   const env = setup();
   env.pill.fire('click');
   env.pill.fire('click');
-  assert.equal(env.note.textContent, '');
+  assert.equal(env.note.textContent, 'Loading the song...', 'it says so while Spotify loads');
   assert.equal(env.appended.length, 1);
   assert.equal(env.appended[0].src, API);
   assert.equal(env.appended[0].async, true);
@@ -115,6 +115,7 @@ test('when the api is ready the player is made for John\'s track, 80 tall, in th
   assert.deepEqual(env.player.calls, [], 'no play before ready');
   say(env.player, 'ready');
   assert.deepEqual(env.player.calls, ['play']);
+  assert.equal(env.note.textContent, '', 'the loading words leave when the player is here');
   assert.equal(env.attrs['aria-busy'], undefined);
 });
 
@@ -150,7 +151,7 @@ test('if the script fails, the pill says so in its own note and the next tap loa
   assert.equal(env.note.textContent, FAILED);
   assert.equal(env.attrs['aria-busy'], undefined, 'not busy: nothing is loading now');
   env.pill.fire('click');
-  assert.equal(env.note.textContent, '');
+  assert.equal(env.note.textContent, 'Loading the song...');
   assert.equal(env.attrs['aria-busy'], 'true');
   assert.equal(env.appended.length, 2, 'a fresh script for the retry');
   assert.equal(env.appended[1].src, API);
@@ -218,7 +219,7 @@ test('the cookie note is asked once for the page: the other pill then plays on i
   john.pill.fire('click');
   assert.equal(john.note.textContent, NOTE);
   mj.pill.fire('click');
-  assert.equal(mj.note.textContent, '');
+  assert.equal(mj.note.textContent, 'Loading the song...');
   assert.equal(env.appended.length, 1);
   assert.equal(mj.attrs['aria-busy'], 'true');
 });

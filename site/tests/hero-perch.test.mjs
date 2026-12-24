@@ -9,10 +9,14 @@ test('John, 2026-12-12: "remove the table thing under the logo, makes no sense."
   assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'still one Belfy');
 });
 
-test('on a phone the matterhorn and the time capsule flank Belfy in one row, never over a button', () => {
+test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room row, never over a button, and the matterhorn moved to the stickers', () => {
+  const row = (sel, rem) => declaredAt(sel, rem)['grid-area'].split('/')[0].trim();
   assert.equal(declaredAt('.capsule', 23.4).display, 'contents');
-  assert.equal(declaredAt('.mountain', 23.4).position, 'static');
-  assert.equal(declaredAt('.capsule', 60).position, 'relative', 'tablets set the toys in the globe row, floating in its margins');
+  assert.equal(declaredAt('.time-machine', 23.4).position, 'relative', 'it takes its own cell instead of floating');
+  assert.deepEqual([declaredAt('.time-machine', 23.4)['grid-area'], declaredAt('.stage', 23.4)['grid-area']], ['3 / 1', '3 / 2'], 'left of Belfy, same row');
+  assert.equal(declaredAt('.hero-copy .waitlist', 23.4)['grid-row'], '5', 'the form and its buttons are further down');
+  assert.equal(declaredAt('.capsule', 60).position, 'relative');
+  assert.equal(row('.capsule', 60), row('.stage', 60), 'on a tablet it floats in the margin of the same row');
 });
 
 test('no browser default font sneaks in: every button takes the page font, so nothing is ever set in Arial', () => {
@@ -20,8 +24,8 @@ test('no browser default font sneaks in: every button takes the page font, so no
   assert.doesNotMatch(css, /font-family:[^;}]*(Arial|Helvetica|Times)/i);
 });
 
-test('on a tablet the door card is a neat centred card, not a wide box with a dead middle, and captions are at least 14px', () => {
-  assert.deepEqual([declaredAt('.tile-checkin', 60)['justify-self'], declaredAt('.tile-checkin', 60).width], ['center', 'min(100%,26rem)']);
-  assert.deepEqual([declaredAt('.tile-checkin', 90)['justify-self'], declaredAt('.tile-checkin', 90).width], ['stretch', 'auto'], 'on a laptop it is one of three equal columns again');
+test('John 2026-12-23: on a tablet the hallway is a neat single card beside the desk, not a wide box with a dead middle, and captions are at least 14px', () => {
+  assert.deepEqual(['.tile-study', '.tile-checkin'].map((sel) => declaredAt(sel, 60)['grid-column'] ?? 'auto'), ['auto', 'auto'], 'one column each');
+  assert.match(html, /class="tile tile-study reveal"[\s\S]*?<\/article>\s*<article class="tile tile-checkin /, 'the hallway comes right after the desk');
   assert.equal(declared('.caption')['font-size'], '.875rem');
 });

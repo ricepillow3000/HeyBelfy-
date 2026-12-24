@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css } from './source.mjs';
+import { blocks, css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
 const LAPTOP = 90;
@@ -37,13 +37,14 @@ test('between sections there is 96px or less on a laptop and 80px or less on a p
   }
 });
 
-test('inside a section: title 16px under it, 32px before the cards', () => {
+test('John 2026-12-23: the problem and the fix sit side by side like a pitch, so every window keeps the same gap: 24px on a phone, 32px between cards on a tablet, 20px on the laptop desk', () => {
   assert.equal(declared('h2').margin, '0 0 var(--s4)');
-  assert.equal(px(ROOT(LAPTOP)['--lead']), 32);
-  assert.equal(px(ROOT(PHONE)['--lead']), 24);
-  assert.equal(declared('.bento')['margin-top'], 'var(--lead)');
-  assert.equal(declaredAt('.bento', PHONE).gap, 'var(--s5)', 'cards sit 24px apart on a phone');
-  assert.equal(declaredAt('.bento', LAPTOP).gap, 'var(--s6)', 'and 32px apart from a tablet up');
+  assert.equal(declared('.meet').gap, 'var(--s5)', 'the problem window to the first card');
+  assert.equal(declared('.bento')['margin-top'], undefined, 'and nothing added on top');
+  assert.equal(declaredAt('.bento', PHONE).gap, 'var(--s5)');
+  assert.equal(declaredAt('.bento', LAPTOP).gap, 'var(--s6)');
+  const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
+  assert.deepEqual([declared('main:not(.legal)', desk)['row-gap'], declared('.day', desk).gap], ['1.25rem', '1.25rem']);
 });
 
 test('windows hold 24px of room on a laptop and 16px on a phone, under a 28px title bar, and buttons sit 12px apart', () => {
@@ -54,13 +55,13 @@ test('windows hold 24px of room on a laptop and 16px on a phone, under a 28px ti
   assert.equal(px(declared(':root')['--s3']), 12);
 });
 
-test('Belfy\'s bubble is 128px on a phone, 256px on a tablet and 304px on a laptop, and the bento is three columns on a laptop, two on a tablet and one on a phone', () => {
+test('John 2026-12-23: the page is a pitch now, so cards are one column on a phone and two from a tablet up, with the desk, hallway and shelf in one row of three on a laptop; Belfy is 116px on a phone and 256px on a tablet', () => {
   assert.equal(declaredAt('.win-logo', PHONE).width, '7.25rem');
   assert.equal(declaredAt('.win-logo', 60).width, '16rem');
   assert.equal(declaredAt('.win-logo', LAPTOP).width, '100%');
   assert.equal(declaredAt('.stage', LAPTOP).width, 'var(--belfy)');
-  assert.equal(declaredAt('.bento', LAPTOP)['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
-  assert.equal(declaredAt('.bento', 60)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
+  for (const rem of [60, LAPTOP]) assert.equal(declaredAt('.bento', rem)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
+  assert.equal(declared('.day', blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n'))['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
   assert.equal(declaredAt('.bento', PHONE)['grid-template-columns'], 'minmax(0,1fr)');
 });
 
@@ -70,10 +71,10 @@ test('the note window is one centred column about 720px wide and no section hide
   assert.doesNotMatch(css, /overflow-x:\s*scroll/);
 });
 
-test('the hero fills one screen under the top bar on a phone, is as tall as its content from a tablet up, a phone has no band, and a tablet keeps the band for its props', () => {
+test('John 2026-12-23: the hero fills one screen under the top bar on a phone, with an 8px band so the longer line about Belfy still fits, and is as tall as its content from a tablet up', () => {
   assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(var(--vh,100svh) - var(--nav) - var(--bar)))');
   assert.equal(declaredAt('.hero', 60)['min-height'], '0');
-  assert.equal(declaredAt('.hero', PHONE)['padding-top'], '2rem', 'a phone has a short band so the join pills stay above the taskbar');
+  assert.equal(declaredAt('.hero', PHONE)['padding-top'], 'var(--s2)', 'a phone has a short band so the join pills stay above the taskbar');
   assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'a tablet has no band, its props stand beside the globe');
   assert.equal(declaredAt('.hero', PHONE)['padding-bottom'], 'var(--s4)');
   assert.equal(declared(':root')['--toy-band'], undefined, 'no toy band is left');

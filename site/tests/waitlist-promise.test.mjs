@@ -11,6 +11,6 @@ test('the form says the mail promise once, so the small print never repeats itse
 });
 
 test('a good join answers with three steps and the first one already done', () => {
-  assert.ok(js.includes("you're in. 1. joined. 2. news only. 3. tap the phone."), 'the joined note counts off the steps');
+  assert.ok(js.includes("you're in. 1. joined. 2. news only. 3. tap the time machine."), 'the joined note counts off the steps');
   assert.ok(!js.includes("You're on the list! Tap the little phone to see the day you joined."), 'the old one line thanks is gone');
 });

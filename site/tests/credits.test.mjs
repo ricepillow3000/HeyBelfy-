@@ -5,14 +5,14 @@ import { html } from './source.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 
-test('each downloaded asset has its licence file next to it', () => {
-  for (const name of ['figtree', 'pixelify', 'geistmono']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
+test('John 2026-12-23: the pixel font is gone, and each font still here has its licence file next to it', () => {
+  for (const name of ['figtree', 'geistmono', 'inter']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
 });
 
-test('the credits say the pixel art is hand drawn and thank each font maker, with no stock icon set left to credit', () => {
+test('John 2026-12-23: the credits say the pixel art is hand drawn and thank the maker of each font still here, with no stock icon set and no gone font left to credit', () => {
   assert.match(html, /pixel art: hand drawn for HeyBelfy\./);
-  assert.doesNotMatch(html, /pixelarticons/);
-  for (const name of ['figtree', 'geistmono', 'pixelify']) assert.match(html, new RegExp(`href="licenses/OFL-${name}\.txt"`));
+  assert.doesNotMatch(html, /pixelarticons|pixelify/i);
+  for (const name of ['figtree', 'geistmono', 'inter']) assert.match(html, new RegExp(`href="licenses/OFL-${name}\.txt"`));
 });
 
 test('every picture the page asks for is in the site folder', () => {

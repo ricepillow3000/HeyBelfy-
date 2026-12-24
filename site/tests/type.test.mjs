@@ -21,9 +21,9 @@ const face = (sel, rem) => {
   };
 };
 
-test('Figtree sets every word: a self hosted variable file with its own licence, loaded early and swapped in, beside the serif, the mono and the pixel face', () => {
+test('John 2026-12-23: the pixel face is gone so the page reads cozy: Figtree sets every word, a self hosted variable file with its own licence, loaded early and swapped in, beside the mono and Inter for the pills', () => {
   const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
-  assert.equal(faces.length, 4, 'Figtree, Pixelify Sans, Geist Mono and Inter');
+  assert.equal(faces.length, 3, 'Figtree, Geist Mono and Inter');
   for (const f of faces) {
     assert.match(f, /font-display:swap/);
     assert.match(f, /format\("(truetype|woff2)"\)/);
@@ -33,34 +33,26 @@ test('Figtree sets every word: a self hosted variable file with its own licence,
   assert.match(faces.join(), /font-family:"Geist Mono";src:url\(fonts\/GeistMono\.woff2\)[^}]*font-weight:100 900/);
   assert.match(declared(':root')['--sans'], /^Figtree,system-ui,/, 'a system fallback while the file loads');
   assert.match(declared('body')['font-family'] ?? declared('body').font, /var\(--sans\)/);
-  for (const name of ['figtree', 'pixelify', 'geistmono']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
-  assert.ok(['Figtree.ttf', 'PixelifySans.woff2', 'GeistMono.woff2'].reduce((n, f) => n + statSync(at(`fonts/${f}`)).size, 0) < 100_000, 'three font files stay under 100 KB');
+  for (const name of ['figtree', 'geistmono', 'inter']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.ok(['Figtree.ttf', 'GeistMono.woff2'].reduce((n, f) => n + statSync(at(`fonts/${f}`)).size, 0) < 90_000, 'the two word fonts stay under 90 KB, less than the 100 KB the three had');
 });
 
-test('four families only: no Tahoma, no handwriting, and the pixel face, the serif and the mono are named for their own jobs', () => {
-  assert.doesNotMatch(css, /Tahoma|Segoe|Verdana|Comic|cursive|--hand|VT323/, 'the old body, handwriting and lcd fonts are gone');
+test('John 2026-12-23: cozy means fewer fonts, so only the sans and the mono have names: no pixel face, no Tahoma, no handwriting', () => {
+  assert.doesNotMatch(css, /Tahoma|Segoe|Verdana|Comic|cursive|--hand|--pixel|Pixelify|VT323/, 'the old body, handwriting, lcd and pixel fonts are gone');
   const used = new Set(rulesIn().flatMap((r) => [r.decls['font-family'], r.decls.font].filter(Boolean).flatMap((v) => v.match(/var\(--(\w+)\)/g) ?? [])));
-  assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
+  assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--sans)']);
 });
 
-test('the pixel font only sets the title bars at 16px or 20px with open tracking, so the squares stay crisp', () => {
-  const pixel = rulesIn().filter((r) => /var\(--pixel\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? '')));
-  const names = pixel.flatMap((r) => r.sels).sort();
-  assert.deepEqual(names, ['.window-name']);
-  for (const sel of names) {
-    for (const [rem, allowed] of [[LAPTOP, [16, 20]], [PHONE, [16, 20]]]) {
-      const size = face(sel, rem).size;
-      assert.ok(allowed.includes(size), `${sel} is ${size}px at ${rem}rem wide, want 16 or 20`);
-    }
-    assert.equal(declaredAt(sel, LAPTOP)['letter-spacing'], '.04em', `${sel} is spaced out a little`);
+test('John 2026-12-23: title bars are bold Figtree, not pixels, so they are easy to read: 15px on a phone, 20px on a laptop', () => {
+  for (const [rem, size] of [[PHONE, 15], [LAPTOP, 20]]) {
+    const bar = face('.window-name', rem);
+    assert.deepEqual([bar.size, bar.weight, bar.family], [size, '700', undefined], `${rem}rem wide, in the page font`);
   }
-  assert.equal(face('.window-name', PHONE).size, 16, 'title bars are 16px on a phone');
-  assert.equal(face('.window-name', LAPTOP).size, 20, 'and 20px on a laptop');
 });
 
-test('the mono face sets the alarm digits, the Nokia words, the taskbar clock, the status lines and the micro labels', () => {
+test('John 2026-12-23: the stickers lost their file names, so the mono face sets only the alarm digits, the time machine line, the taskbar clock, the status lines and the version line', () => {
   const mono = rulesIn().filter((r) => /var\(--mono\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? ''))).flatMap((r) => r.sels).sort();
-  assert.deepEqual(mono, ['.capsule-line', '.clock', '.gif::after', '.meta', '.status', '.tray-clock']);
+  assert.deepEqual(mono, ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock']);
   assert.equal(face('.clock', LAPTOP).size, 48);
   assert.equal(face('.clock', PHONE).size, 40);
 });

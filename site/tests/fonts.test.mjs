@@ -10,31 +10,32 @@ const family = (f) => f.match(/font-family:("[^"]+"|[\w]+)/)[1].replace(/"/g, ''
 const fontOf = (r) => (r.decls['font-family'] ?? '') + (r.decls.font ?? '');
 const using = (name) => rulesIn().filter((r) => fontOf(r).includes(`var(--${name})`)).flatMap((r) => r.sels).sort();
 
-test('four font files, each with its own face and licence: Figtree, Geist Mono, Inter and Pixelify Sans', () => {
-  assert.deepEqual(faces.map((f) => `${family(f)}${/font-style:italic/.test(f) ? ' italic' : ''}`).sort(), ['Figtree', 'Geist Mono', 'Inter', 'Pixelify Sans']);
+test('John 2026-12-23: three font files, each with its own face and licence: Figtree, Geist Mono and Inter; the pixel font is gone', () => {
+  assert.deepEqual(faces.map((f) => `${family(f)}${/font-style:italic/.test(f) ? ' italic' : ''}`).sort(), ['Figtree', 'Geist Mono', 'Inter']);
   for (const f of faces) {
     assert.match(f, /font-display:swap/);
     assert.match(f, /format\("(truetype|woff2)"\)/);
     assert.ok(existsSync(at(f.match(/url\(([^)]+)\)/)[1])), `${family(f)} file is in the repo`);
   }
-  for (const name of ['figtree', 'pixelify', 'geistmono', 'inter']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/, name);
+  for (const gone of ['fonts/PixelifySans.woff2', 'licenses/OFL-pixelify.txt']) assert.equal(existsSync(at(gone)), false, gone);
+  for (const name of ['figtree', 'geistmono', 'inter']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/, name);
 });
 
-test('VT323 is gone: no file, no licence, no face, Geist Mono sets the clock and the Nokia', () => {
+test('VT323 is gone: no file, no licence, no face, Geist Mono sets the clock', () => {
   assert.equal(existsSync(at('fonts/VT323-Regular.ttf')), false);
   assert.equal(existsSync(at('licenses/OFL-vt323.txt')), false);
   assert.doesNotMatch(css, /VT323|--lcd/);
   assert.doesNotMatch(html, /VT323/);
 });
 
-test('two roles beside the pixel face: sans for every word and button, mono for the small facts, and the pixel face only in title bars', () => {
+test('John 2026-12-23: two roles only: sans for every word, button and title bar, mono for the small facts', () => {
   const root = declared(':root');
   assert.equal(root['--serif'], undefined, 'no serif at all');
   assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
-  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars');
-  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.gif::after', '.meta', '.status', '.tray-clock'].sort());
+  assert.equal(root['--pixel'], undefined, 'no pixel face');
+  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock'].sort());
   const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
-  assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
+  assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--sans)']);
 });
 
 test('micro labels, badges, the version tag, status lines and the clocks are mono and small', () => {
@@ -47,11 +48,11 @@ test('micro labels, badges, the version tag, status lines and the clocks are mon
 
 test('the licences list names each font and links its licence', () => {
   const credits = html.match(/<details class="licences[^"]*">[\s\S]*?<\/details>/)[0];
-  for (const [name, file] of [['Figtree', 'figtree'], ['Pixelify Sans', 'pixelify'], ['Geist Mono', 'geistmono'], ['Inter', 'inter']]) {
+  for (const [name, file] of [['Figtree', 'figtree'], ['Geist Mono', 'geistmono'], ['Inter', 'inter']]) {
     assert.match(credits, new RegExp(name), `${name} is credited`);
     assert.match(credits, new RegExp(`href="licenses/OFL-${file}\\.txt"`), `${name} links its licence`);
   }
-  assert.doesNotMatch(credits, /VT323/);
+  assert.doesNotMatch(credits, /VT323|Pixelify/);
 });
 
 test('the one font the first screen needs is preloaded, the rest load when used', () => {
