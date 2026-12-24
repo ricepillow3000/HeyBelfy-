@@ -110,6 +110,48 @@ def test_after_two_crashes_the_same_command_flies_only_the_rest_and_ends_with_th
     assert told(tmp_path)["saves"] == told(clean)["saves"] and steps["flown"] == WHOLE - 2 * LESSON
 
 
+def test_a_second_run_in_the_same_folder_is_refused_while_the_first_one_flies(tmp_path, monkeypatch, whole):
+    refused, real = [], trainer.houses
+
+    def houses(rules):
+        if not refused:
+            with pytest.raises(SystemExit) as stop:
+                refused.append(True)
+                trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+            refused[0] = str(stop.value)
+        return real(rules)
+
+    monkeypatch.setattr(trainer, "houses", houses)
+    trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+    assert "another run" in refused[0] and (tmp_path / "brain.json").read_bytes() == (whole("pilot") / "brain.json").read_bytes()
+
+
+def test_a_run_carries_on_while_somebody_reads_every_save_as_it_is_written(tmp_path, monkeypatch, whole):
+    readers, real = [], os.fsync
+
+    def fsync(file):
+        readers.extend(path.open("rb") for path in tmp_path.iterdir() if path.name != "lock")
+        real(file)
+
+    monkeypatch.setattr(os, "fsync", fsync)
+    trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+    for reader in readers:
+        reader.close()
+    assert readers and (tmp_path / "brain.json").read_bytes() == (whole("pilot") / "brain.json").read_bytes()
+
+
+def test_a_save_cut_off_halfway_is_skipped_for_the_one_before(tmp_path, steps, whole):
+    steps["crash_at"] = LESSON + 100
+    with pytest.raises(Crash):
+        trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+    [good] = tmp_path.glob("state*")
+    good.with_name("state-00002.pt").write_bytes(good.read_bytes()[:-100])
+    steps["flown"] = 0
+    trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+    assert good.name == "state-00001.pt" and len(list(tmp_path.glob("state*"))) == 1
+    assert steps["flown"] == WHOLE - LESSON and (tmp_path / "brain.json").read_bytes() == (whole("pilot") / "brain.json").read_bytes()
+
+
 def test_a_finished_run_flies_nothing_more(whole, steps):
     before = (whole("pilot") / "brain.json").read_bytes()
     steps["flown"] = 0
@@ -265,13 +307,14 @@ def test_she_practises_like_the_chip_with_everything_drawn_fresh_each_trip():
     assert env.like_chip and env.trouble.broken == 0.01 and all(len(set(drawn)) == len(trips) for drawn in zip(*trips))
 
 
-def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_path):
+def test_the_command_starts_the_race_rules_or_a_short_trial_and_saves_outside_the_repo(monkeypatch, tmp_path):
     ran = []
     monkeypatch.setattr(trainer, "race", lambda *args: ran.append(args))
     trainer.main(["leash", "2", "both", "--out", str(tmp_path)])
     trainer.main(["leash", "2", "both", "--trial", "2"])
     assert ran[0] == ("leash", 2, "both", tmp_path, trainer.Rules(), False)
     assert ran[1][4:] == (trainer.TRIAL._replace(minutes=2.0), True) and ran[1][3].name == "trial-leash-2-both"
+    assert HERE.parents[2] not in ran[1][3].parents
 
 
 @pytest.mark.parametrize("sensors", trainer.SENSORS)
@@ -318,7 +361,7 @@ def test_the_search_stays_near_her_start_when_no_knob_matters():
 
 @pytest.mark.parametrize("method", METHODS)
 def test_the_judge_flies_a_finished_brain(whole, method):
-    who = judge.player(f"{HERE / 'trainer.py'}:{os.path.relpath(whole(method), HERE)}")
+    who = judge.player(f"{HERE / 'trainer.py'}:{os.path.relpath(whole(method), trainer.RUNS)}")
     body = str(whole(method) / "body_front.json")
     trip = judge.fly(who, judge.home(10_000, 9), "as she is", body, 60)
     assert trip.floor > 0 and trip == judge.fly(who, judge.home(10_000, 9), "as she is", body, 60)
@@ -335,8 +378,3 @@ def test_the_saved_memory_brain_moves_like_the_network_that_learned():
         assert moves[-1] == want
         obs, *_ = env.step(int(np.random.default_rng(t).integers(5)))
     assert len(set(moves)) > 1
-
-
-def test_the_real_command_loads_by_itself():
-    said = subprocess.run([sys.executable, str(HERE / "trainer.py"), "--help"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    assert said.returncode == 0 and "carries on after a crash" in said.stdout

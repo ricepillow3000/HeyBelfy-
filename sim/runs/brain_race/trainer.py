@@ -1,23 +1,27 @@
 """One run of the brain race, by the rules in part 4 of PLAN.md.
 Run: python trainer.py METHOD SEED SENSORS      (METHOD: pilot, leash or memory. SENSORS: front or both)
      python trainer.py memory 0 front --trial 2 (two minutes on a few homes, never a race result)
-The same command carries on after a crash. The run's folder ends up with brain.json and with run.json, which says how that brain was made.
+The same command carries on after a crash. Runs live in belfy-brains in your home folder, not in the repo, so deleting a worktree can't delete a brain.
+A run's folder ends up with brain.json and with run.json, which says how that brain was made.
   pilot: tunes the simple pilot's knobs. It works for any pay, and the untuned pilot is where it starts.
   leash: a small memory network copies the simple pilot first, then practises, and pays for each move the pilot wouldn't make.
   memory: the same network from zero, with no pilot.
 Every move she flies counts for the budget, in practice, in a search and when picking. She practises with her body, air and sight drawn fresh each trip. ROOMS below is the one place that says which body she flies in.
 Rules below is the one place for the budget and for what a new race may change: how long a trip is, which kinds of home she flies in and what she gets paid for.
-judge.py flies a finished brain by this name: trainer.py:runs/leash-0-front"""
+judge.py flies a finished brain by this name: trainer.py:leash-0-front"""
 import argparse
+import contextlib
 import hashlib
 import io
 import json
 import math
 import os
 import pathlib
+import sqlite3
 import subprocess
 import sys
 import time
+import zipfile
 from importlib import metadata
 from typing import NamedTuple
 
@@ -37,6 +41,7 @@ from simple_pilot import Pilot as Simple
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 
+RUNS = pathlib.Path.home() / "belfy-brains"
 PRACTICE, PICKING = range(10_000, 10_200), range(60_000, 60_400)
 SENSORS = {"front": "front", "both": "28"}
 LOOK, SAID = len(SLOTS), 5
@@ -262,11 +267,21 @@ def rank(save):
 
 
 def put(path, data):
-    with open(path.with_suffix(".tmp"), "wb") as f:
+    with open(path, "wb") as f:
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(f.name, path)
+
+
+@contextlib.contextmanager
+def alone(out):
+    """Holds a run's folder. The PC lets go of it by itself when the run ends or dies."""
+    with contextlib.closing(sqlite3.connect(out / "lock", timeout=0)) as lock:
+        try:
+            lock.execute("begin exclusive")
+        except sqlite3.OperationalError as busy:
+            raise SystemExit(f"another run is flying in {out}. Wait for it, or use another folder with --out") from busy
+        yield
 
 
 def race(method, seed, sensors, out, rules=Rules(), trial=False):
@@ -274,6 +289,12 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
     if not trial and (not ready or version().endswith("-dirty")):
         raise SystemExit("a race run needs the race rules, a body like the chip, the push, sun and bad reading gaps, and code that is all committed. For a quick look add --trial 2")
     out.mkdir(parents=True, exist_ok=True)
+    with alone(out):
+        run(method, seed, sensors, out, rules, trial)
+
+
+def run(method, seed, sensors, out, rules, trial):
+    """Every save is a new file, so nobody who has an old one open can stop the run. A file cut off by a crash is no whole zip, so the one before it counts."""
     body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
     numbers = {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}
     kind, how = METHODS[method]
@@ -281,9 +302,10 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
                 **{name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()},
                 "body": json.loads(json.dumps({"rooms": ROOMS, "numbers": numbers})),
                 "code": version(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
-    state = {"settings": settings, "lessons": 0, "moves": 0, "seconds": 0.0, "over": False, "saves": [], "best": None}
-    if (out / "state.pt").exists():
-        state = torch.load(out / "state.pt")
+    state = {"settings": settings, "saved": 0, "lessons": 0, "moves": 0, "seconds": 0.0, "over": False, "saves": [], "best": None}
+    whole = [path for path in sorted(out.glob("state-*.pt")) if zipfile.is_zipfile(path)]
+    if whole:
+        state = torch.load(whole[-1])
         if state["settings"] != settings:
             raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
     practice, picking = houses(rules)
@@ -313,9 +335,12 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
                 print(f"{meter.moves} moves, {(clock() - began) / 60:.1f} min, pay a trip {pay:.2f}", flush=True)
         except TimeUp:
             state["over"] = True
-        state.update(moves=meter.moves, seconds=clock() - began, learner=learner.state())
+        state.update(saved=state["saved"] + 1, moves=meter.moves, seconds=clock() - began, learner=learner.state())
         torch.save(state, held := io.BytesIO())
-        put(out / "state.pt", held.getvalue())
+        put(new := out / f"state-{state['saved']:05}.pt", held.getvalue())
+        for old in set(out.glob("state-*.pt")) - {new}:
+            with contextlib.suppress(PermissionError):
+                old.unlink()
     if not state["best"]:
         raise SystemExit("the time ran out before one brain was picked")
     brain = state["best"].encode()
@@ -328,9 +353,10 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
 
 def __getattr__(name):
     """judge.py asks for a player by name. Here the name is a run's folder."""
-    if not (HERE / name / "brain.json").is_file():
+    brain = (RUNS / name / "brain.json").resolve()
+    if not brain.is_file():
         raise AttributeError(name)
-    return lambda: player(json.loads((HERE / name / "brain.json").read_text(encoding="utf-8")))
+    return lambda: player(json.loads(brain.read_text(encoding="utf-8")))
 
 
 def main(argv):
@@ -343,7 +369,7 @@ def main(argv):
     said = ask.parse_args(argv)
     trial = said.trial is not None
     name = f"{'trial-' if trial else ''}{said.method}-{said.seed}-{said.sensors}"
-    race(said.method, said.seed, said.sensors, said.out or HERE / "runs" / name, TRIAL._replace(minutes=said.trial) if trial else Rules(), trial)
+    race(said.method, said.seed, said.sensors, said.out or RUNS / name, TRIAL._replace(minutes=said.trial) if trial else Rules(), trial)
 
 
 if __name__ == "__main__":
