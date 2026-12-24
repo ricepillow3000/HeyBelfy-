@@ -105,6 +105,14 @@ def test_the_wind_turns_slowly_but_it_does_turn():
     assert np.mean(turned.max(axis=1) > np.pi / 2) > 0.5
 
 
+def test_the_wind_can_blow_any_way():
+    empty, middle = (np.array([10.0, 10.0]), np.empty((0, 4))), (5.0, 5.0, PROBE_R, 0.0, AIR)
+    winds = np.array([home_air.wind(*middle, home_air.draw(np.random.default_rng(seed)), *empty) for seed in range(1000)])
+    turns = np.radians([0, 45, 90, 135])
+    along = np.abs(winds @ [np.cos(turns), np.sin(turns)]).mean(axis=0)
+    np.testing.assert_allclose(along, along.mean(), rtol=0.15)
+
+
 def test_every_trip_draws_its_own_air():
     one, same, other = (home_air.draw(np.random.default_rng(seed)) for seed in (1, 1, 2))
     np.testing.assert_array_equal(one, same)
