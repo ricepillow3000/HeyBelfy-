@@ -40,7 +40,7 @@ SIM = Path(E.__file__).resolve().parents[1]
 JUNK = [None, True, "7", "", [], {}, [1.0], {"a": 1}, float("nan"), float("inf"), float("-inf"), 10 ** 400, -(10 ** 400)]
 
 
-def random_home(rng, seed, levels=range(homes.LEVELS)):
+def random_home(rng, seed, levels=range(homes.LEVELS + 1)):
     return homes.make_home(seed, int(rng.choice(list(levels))))
 
 
@@ -65,8 +65,8 @@ def test_every_room_size_is_a_whole_number_of_5_cm_squares():
         assert np.allclose(env.room * 20, np.round(env.room * 20), rtol=0, atol=1e-6), f"seed {seed}: {env.room} m"
 
 
-def test_every_house_is_open_for_her_real_body_too(monkeypatch):
-    made = [random_home(rng, seed) for seed, rng in rngs(50)]
+def test_every_house_is_open_for_her_real_body_too_even_with_people_standing_around(monkeypatch):
+    made = [people.add(random_home(rng, seed), 4) for seed, rng in rngs(50)]
     monkeypatch.setattr(E, "RADIUS", 0.349)
     for home in made:
         assert homes.problems(home) == [], f"seed {home['seed']} level {home['level']}: her real 0.349 m body can't get around"
@@ -113,19 +113,27 @@ def test_walkers_never_crash_and_every_leg_of_their_walk_is_open_and_has_a_lengt
     assert walked > 100
 
 
-def test_a_walker_never_steps_into_her_while_she_stays_still():
-    for seed, rng in rngs(10):
-        home = people.walkers(homes.make_home(seed, 9), 3)
-        spots = np.array([s for p in home["people"] for s in p["route"]])
-        for _ in range(3):
-            near = spots[rng.integers(len(spots))] + rng.uniform(-1, 1, 2)
-            if gap_to(homes.boxes(home), near).min() < E.RADIUS or (near < E.RADIUS).any() or (near > np.array(home["size"]) - E.RADIUS).any():
-                continue
-            crowd = people.Crowd(home["people"], E.DT)
-            for step in range(600):
-                crowd.step(near)
-                gap = gap_to(crowd.rects, near).min()
-                assert gap >= E.RADIUS - 1e-9, f"seed {seed} step {step}: a walker is {gap:.3f} m from her middle at {near.tolist()}"
+def test_walkers_never_step_into_her_a_wall_a_piece_or_each_other_even_while_she_chases_them():
+    chased = 0
+    for seed, rng in rngs(12):
+        home = people.walkers(random_home(rng, seed, (8, 9, 10)), 4)
+        (w, h), her, turn = home["size"], np.array(home["start"]), 0.0
+        solid = np.array([*home["walls"], *(f["rect"] for f in home["furniture"]), [-1, -1, 0, h + 1], [w, -1, w + 1, h + 1], [-1, -1, w + 1, 0], [-1, h, w + 1, h + 1]])
+        crowd = people.Crowd(home["people"], E.DT, make_way=seed % 2 == 0)
+        for step in range(900):
+            if step % 20 == 0:
+                turn = np.arctan2(*(np.array(crowd.poses[rng.integers(len(crowd.poses))][:2]) - her)[::-1]) if rng.random() < 0.7 else rng.uniform(-np.pi, np.pi)
+            ahead = her + E.MAX_SPEED * E.DT * np.array([np.cos(turn), np.sin(turn)])
+            her = ahead if gap_to([*solid, *crowd.rects], ahead).min() >= E.RADIUS else her
+            crowd.step(her)
+            gap = gap_to(crowd.rects, her).min()
+            assert gap >= E.RADIUS - 1e-9, f"seed {seed} step {step}: a walker is {gap:.3f} m from her middle at {her.tolist()}"
+            for i, rect in enumerate(crowd.rects):
+                body = rect + [1e-6, 1e-6, -1e-6, -1e-6]
+                others = np.delete(crowd.rects, i, 0) if crowd.make_way else crowd.rects[:0]
+                assert people._gaps(body, np.vstack([solid, others])).min() >= 0, f"seed {seed} step {step}: walker {i} at {rect.tolist()} is inside something"
+            chased += gap < E.RADIUS + people.SPACE
+    assert chased > 1000, chased
 
 
 def test_a_persons_box_holds_every_corner_of_their_body_whichever_way_they_turn():
