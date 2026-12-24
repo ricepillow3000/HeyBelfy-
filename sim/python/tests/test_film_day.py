@@ -1,3 +1,4 @@
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -160,8 +161,8 @@ def test_captions_never_overlap_and_can_be_read():
 
 
 def told(day):
-    nudge = next(e["step"] for e in day["events"] if e["what"] == "nudge")
-    return [(0, film_day.OPENING), (nudge, film_day.GAP)] + [(e["step"], film_day.tell(e)) for e in day["events"] if film_day.tell(e)] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
+    nudge, fish = (next(e["step"] for e in day["events"] if e["what"] == what) for what in ("nudge", "fish"))
+    return [(0, film_day.OPENING), (nudge, film_day.GAP)] + [(fish + 30 if e["what"] == "room" and fish <= e["step"] < fish + 30 else e["step"], film_day.tell(e)) for e in day["events"] if film_day.tell(e)] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
 
 
 def test_a_wrong_read_is_owned_up_to():
@@ -281,15 +282,21 @@ def test_the_real_day_says_three_minutes_later_big_and_away_from_her(tmp_path):
     film = film_day.plan(the_day(), TABLE)
     (_, _), (start, _) = film["shots"]
     assert film["later"] == [{"from": start, "until": start + 15, "text": "3 minutes later", "big": True}]
-    film["shots"], her = [[start, start + 20]], [0.4, 0.6, 0.6, 0.95]
-    (tmp_path / "who.json").write_text(json.dumps({str(f): {"her": her, "faces": [], "bodies": []} for f in range(start * 3, start * 3 + 60)}))
+    film["shots"], dock, lamp = [[start, start + 20]], [0.57, 0.8, 0.75, 0.96], [0.46, 0.09, 0.51, 0.5]
+    here = {str(f): {"her": [0.22 + k / 600, 0.08, 0.36 + k / 600, 0.28], "faces": [], "bodies": [], "keep": [dock, lamp]} for k, f in enumerate(range(start * 3, start * 3 + 60))}
+    (tmp_path / "who.json").write_text(json.dumps({"kept": True, **here}))
     for frame in range(start * 3, start * 3 + 60):
         Image.new("RGB", (960, 540), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
-    white = [np.asarray(p).min(axis=2) > 200 for p in film_day.pictures(film, tmp_path, tmp_path)][:60]
+    white = [np.asarray(p)[:480].min(axis=2) > 200 for p in film_day.pictures(the_day(), film, tmp_path, tmp_path)][:60]
     assert [bool(w.any()) for w in white] == [True] * 45 + [False] * 15
     rows = np.flatnonzero(white[0].any(axis=1))
     assert rows[-1] - rows[0] > 0.06 * 540, "too small to read on a phone"
-    assert not white[0][int(0.6 * 540):, int(0.4 * 960):int(0.6 * 960)].any()
+    box = film_day.place(film["later"][0], here, 3, 960, 540)["words"][1]
+    assert box[1] >= 0 and box[3] < 0.3 and box[2] <= 1, "it belongs at the top, on the wall"
+    assert not any(covered(box, them) for now in list(here.values())[:45] for them in [now["her"], *now["keep"]])
+    clear = {str(f): {"her": None, "faces": [], "bodies": [], "keep": []} for f in range(start * 3, start * 3 + 60)}
+    box = film_day.place(film["later"][0], clear, 3, 960, 540)["words"][1]
+    assert (box[0] + box[2]) / 2 == pytest.approx(0.5, abs=0.01) and box[3] < 0.3
 
 
 def test_small_words_make_room_for_the_big_ones():
@@ -352,6 +359,54 @@ def test_every_choice_her_brain_can_make_has_words():
     assert set(film_day.PICKS) == set(CHOICES)
 
 
+def bare(folder, frames, size, kept=True):
+    Image = pytest.importorskip("PIL.Image")
+    (folder / "who.json").write_text(json.dumps({"kept": kept}))
+    for frame in frames:
+        Image.new("RGB", size, (90, 120, 90)).save(folder / f"{frame:04d}.png")
+
+
+@pytest.mark.parametrize("size", [(960, 540), (1920, 1080)])
+def test_the_bottom_line_is_put_on_afterwards_and_is_big_enough_for_a_phone(tmp_path, size):
+    day = the_day()
+    film = film_day.plan(day, TABLE)
+    a = film["shots"][0][1] - 10
+    film |= {"shots": [[a, a + 1]], "words": [], "later": []}
+    bare(tmp_path, range(a * 3, a * 3 + 3), size)
+    first = np.asarray(next(film_day.pictures(day, film, tmp_path, tmp_path))).astype(int)
+    white = first.min(axis=2) > 200
+    rows, half = np.flatnonzero(white.any(axis=1)), size[0] // 2
+    assert rows[0] > 0.9 * size[1] and rows[-1] - rows[0] > 0.028 * size[1]
+    assert white[:, : half // 2].any() and white[:, -half // 2:].any() and not white[:, half - 20: half + 20].any()
+
+
+@pytest.mark.parametrize("kept", [True, False])
+def test_the_bottom_line_says_one_saved_day_only_when_git_has_that_very_day(kept):
+    import film_words
+
+    assert film_words.title(the_day(), kept) == ("Simulator, one saved day" if kept else "Simulator, not a committed day")
+    assert film_words.told(the_day(), 64.0) == "1:04 of 4:55, simulator time"
+
+
+def test_pictures_that_already_have_words_on_them_are_refused(tmp_path):
+    day = make_day(10000)
+    bare(tmp_path, [], (320, 180))
+    (tmp_path / "who.json").write_text("{}")
+    with pytest.raises(SystemExit, match="words"):
+        next(film_day.pictures(day, film_day.plan(day), tmp_path, tmp_path))
+
+
+def test_the_proof_note_says_where_the_film_jumps_and_what_its_numbers_count(tmp_path):
+    (tmp_path / "film.proof.txt").write_text("made by: blender\nfrom: a day\nshows: Simulator, one saved day. Brain: pilot.\n", encoding="utf-8")
+    file = FILM_DAY / "a10018.json"
+    made, source, shows = film_day.note(the_day(), film_day.plan(the_day(), TABLE), tmp_path, file, tmp_path / "film.mp4").splitlines()
+    assert made.startswith("made by: ") and made.endswith("film.mp4") and source == f"from: {file.as_posix()}"
+    for words in ("Simulator, one saved day. Brain: pilot.", "It jumps from 1:05 to 4:29 on the simulator's clock and ends at 4:41.",
+                  "4 of 4 and 39 of 67 count her looks where her reader matched the mood we gave that person."):
+        assert words in shows
+    assert "39 of" not in film_day.note(make_day(10000), film_day.plan(make_day(10000)), tmp_path, file, tmp_path / "film.mp4")
+
+
 def test_what_she_saw_is_in_the_corner_only_while_the_film_tells_about_it(tmp_path):
     Image = pytest.importorskip("PIL.Image")
     day = make_day(10000)
@@ -361,10 +416,10 @@ def test_what_she_saw_is_in_the_corner_only_while_the_film_tells_about_it(tmp_pa
     film = film_day.plan(day)
     a, b = next(shot for shot in film["shots"] if shot[0] <= look["step"] < shot[1])
     film["shots"] = [[a, b]]
-    (tmp_path / "who.json").write_text("{}")
+    (tmp_path / "who.json").write_text('{"kept": true}')
     for frame in range(a * 3, b * 3):
         Image.new("RGB", (320, 180), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
-    red = [(np.asarray(p)[..., 0].astype(int) - np.asarray(p)[..., 1] > 150).sum() for p in film_day.pictures(film, tmp_path, tmp_path)][: (b - a) * 3]
+    red = [(np.asarray(p)[..., 0].astype(int) - np.asarray(p)[..., 1] > 150).sum() for p in film_day.pictures(day, film, tmp_path, tmp_path)][: (b - a) * 3]
     told = [any(film_day.tell(look) in w["text"] and w["from"] * 3 <= f < w["until"] * 3 for w in film["words"]) for f in range(a * 3, b * 3)]
     assert any(told) and [n > 500 for n in red] == told
 
@@ -395,6 +450,15 @@ def test_the_words_about_the_fish_stay_long_enough_to_read():
         assert sum(w["until"] - w["from"] for w in film_day.plan(day)["words"] if "A fish from a friend. We sent this one as a test." in w["text"]) >= 30
 
 
+def test_the_next_room_is_not_told_as_if_the_fish_came_there():
+    said = [(w["from"], w["until"], w["text"]) for w in film_day.plan(the_day())["words"] if w["from"] >= 600][:2]
+    assert said == [(600, 630, "A fish from a friend. We sent this one as a test. She chirps."), (630, 657, "She flies into the corridor.")]
+    for day in DAYS:
+        fish = next(e["step"] for e in day["events"] if e["what"] == "fish")
+        day = {**day, "events": sorted([*day["events"], event(fish + 9, "room", room=2, name="bath")], key=lambda e: e["step"])}
+        assert not any("fish from" in w["text"] and "bath" in w["text"] for w in film_day.plan(day)["words"])
+
+
 def test_the_words_never_cover_the_dock_she_lands_on():
     pytest.importorskip("PIL")
     dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": film_day.tell(event(9, "dock", battery=0.18))}
@@ -413,14 +477,20 @@ def test_the_words_are_on_the_right_pictures_and_the_film_has_sound(tmp_path):
     a, _ = film["shots"][0]
     film["shots"] = [[a, a + 60]]
     film["words"] = [w for w in film["words"] if w["from"] < a + 60][:1]
-    (tmp_path / "who.json").write_text("{}")
+    (tmp_path / "day.json").write_text(json.dumps(day))
+    (tmp_path / "who.json").write_text(json.dumps({"kept": True, "day": hashlib.sha256((tmp_path / "day.json").read_bytes()).hexdigest()}))
+    (tmp_path / "film.proof.txt").write_text("shows: Simulator.")
     for frame in range(a * 3, (a + 60) * 3):
         Image.new("RGB", (640, 360), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
-    shown = [np.asarray(p).max() > 200 for p in film_day.pictures(film, tmp_path, tmp_path)]
+    shown = [np.asarray(p)[:320].max() > 200 for p in film_day.pictures(day, film, tmp_path, tmp_path)]
     word = film["words"][0]
     assert shown[:180] == [word["from"] * 3 <= f < min(word["until"], a + 60) * 3 for f in range(a * 3, (a + 60) * 3)]
     assert len(shown) == 180 + film_day.CARD * film_day.FPS and all(shown[180:])
-    film_day.make(day, film, tmp_path, tmp_path, tmp_path / "film.mp4")
+    film_day.make(day, film, tmp_path, tmp_path / "day.json", tmp_path / "film.mp4")
+    assert (tmp_path / "film.mp4.proof.txt").read_text(encoding="utf-8").startswith("made by: ")
     asked = ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,nb_frames", "-of", "json", str(tmp_path / "film.mp4")]
     streams = {s["codec_type"]: s for s in json.loads(subprocess.run(asked, check=True, capture_output=True, text=True).stdout)["streams"]}
     assert int(streams["video"]["nb_frames"]) == len(shown) and "audio" in streams
+    (tmp_path / "day.json").write_text(json.dumps({**day, "seed": 1}))
+    with pytest.raises(SystemExit, match="different day"):
+        film_day.make(day, film, tmp_path, tmp_path / "day.json", tmp_path / "film.mp4")

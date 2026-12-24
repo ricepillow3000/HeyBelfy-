@@ -1,18 +1,19 @@
 """Films one real saved flight. Everything in the picture comes from the trip file that Godot replays too (sim/python/export_replay.py).
 
-Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb]
+Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb] [--bare]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
 The title only says "one saved flight", or "one saved day" for a home day, when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away. A saved home day (home_day.py) is a trip too.
---view inside, the usual one for --look home, films from her own height inside the rooms. film_camera.py picks each spot, lens and cut by points. --save writes who.json next to the home then: where she and everyone else are in the picture. --view above looks down over walls cut low.
+--view inside, the usual one for --look home, films from her own height inside the rooms. film_camera.py picks each spot, lens and cut by points. --save writes who.json next to the home then: which day it is, if git holds it, and where she and everyone else are in the picture. --view above looks down over walls cut low.
 A shot is refused when she shows in under 90% of its frames, whichever the view.
-The picture has one line at the bottom, big enough for a phone. It says this is a simulator and where on the simulator's clock we are. Everything else it owes you, such as her brain and what the simulator tells her, goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save.
+The picture has one line at the bottom, big enough for a phone. It says this is a simulator and where on the simulator's clock we are. Everything else it owes you, such as her brain and what the simulator tells her, goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save. --bare leaves the line out, because film_day.py puts it on a whole film afterwards.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
 import argparse
+import hashlib
 import json
 import math
 import pathlib
@@ -25,8 +26,9 @@ import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Quaternion, Vector
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / "python")]
 import film_camera
+import film_words
 from film_camera import SENSOR
 from plan_house import as_home, floor_plan_credit, span
 from textures import apply_set_materials
@@ -69,6 +71,7 @@ def args():
     ap.add_argument("--without")
     ap.add_argument("--save")
     ap.add_argument("--percent", type=int, default=100)
+    ap.add_argument("--bare", action="store_true")
     ap.add_argument("--check")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if not (a.out or a.check or a.save):
@@ -577,8 +580,8 @@ def add_caption(cam, trip, who, speed):
         line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, FOOTER / 2 * half, font, 3
         line.data.materials.append(white)
         return line
-    lines = [plate, write("Caption", who[0] + ", pretend eyes" * any("NOT REAL" in said for said in read_by(trip)), "LEFT")]
-    said = [told(trip, frame * speed / FPS, speed) for frame in range(math.ceil((len(trip["path"]) - 1) * STEP * FPS / speed) + 1)]
+    lines = [plate, write("Caption", who[0] + film_words.pretend(trip), "LEFT")]
+    said = [film_words.told(trip, frame * speed / FPS, speed) for frame in range(math.ceil((len(trip["path"]) - 1) * STEP * FPS / speed) + 1)]
     starts = [0, *(k for k in range(1, len(said)) if said[k] != said[k - 1])]
     for start, end in zip(starts, [*starts[1:], 1e6], strict=True):
         lines.append(write(f"Clock{start}", said[start], "RIGHT"))
@@ -588,37 +591,26 @@ def add_caption(cam, trip, who, speed):
         obj.visible_diffuse = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = obj.visible_shadow = False
 
 
-def read_by(trip):
-    """What read the faces people had, in the day's own words."""
-    return sorted({e["data"]["eyes"]["from"] for e in trip.get("events", []) if e["what"] == "look"})
+def from_one(words):
+    """The day counts people from 0 and the film counts them from 1."""
+    return re.sub(r"\bperson (\d+) is\b", lambda found: f"person {int(found[1]) + 1} is", words)
 
 
-def card(trip, who, a):
-    """Everything the picture owes whoever watches, for the proof card next to it."""
+def card(trip, who, a, asked):
+    """Everything the asked pictures owe whoever watches, for the proof card next to them."""
     title, brain, senses = who
     home = f"Home: {trip['real']['name']}, a real floor plan" if "real" in trip else f"Practice house {trip['seed']}, level {trip['level']}"
-    said = [title, home, f"Brain: {brain}", f"Senses: {senses}", *(f"Her face reading is {eyes}" for eyes in read_by(trip))]
-    said += [f"The wait for a full battery is left out at {clock(e['step'] * STEP)} on the clock, and no charging dock is built yet" for e in trip.get("events", []) if e["what"] == "charging" and "battery" in e["data"]]
+    said = [title, home, f"Brain: {brain}", f"Senses: {senses}", *(f"Her face reading is {eyes}" for eyes in film_words.read_by(trip))]
+    said += [f"The wait for a full battery is left out at {film_words.clock(e['step'] * STEP)} on the clock, and no charging dock is built yet" for e in trip.get("events", [])
+             if e["what"] == "charging" and "battery" in e["data"] and any(first <= e["step"] * STEP * FPS / a.speed <= last for first, last in asked)]
     said += [f"The simulator is flat and saves no height, so her {HIGH:g} m height is made up for the film", "The simulator feels her as a circle, so a fin tip can go a few centimeters into a wall"]
     kinds = {p["type"] for p in trip["furniture"]}
     extras = ["the soft light in the rooms", "the light on her edges"] * (a.look == "home") + ["the cord on a hanging lamp"] * ("hanging_lamp" in kinds and a.view == "inside") + ["the sway of the fish"] * ("fish_tank" in kinds)
     said += [f"Only for the film, not in the simulator: {', '.join(extras)}"] * bool(extras) + ["Near walls are cut low to see in"] * (a.view == "above")
-    said += [trip[k] for k in ("rules", "power_from") if k in trip] + [f"Left out: {said}" for said in [trip.get("left_out")] if said] + list(trip.get("guesses", []))
+    said += [from_one(trip[k]) for k in ("rules", "power_from") if k in trip] + [f"Left out: {said}" for said in [trip.get("left_out")] if said] + list(trip.get("guesses", []))
     if floor_plan_credit(trip):
         said += [trip["real"]["credits"], "We changed the plan: walls snapped to a 5 cm grid, and the furniture is ours"]
     return f"made by: blender -P sim/blender/film.py -- {' '.join(sys.argv[sys.argv.index('--') + 1:])}\nfrom: {a.trip}\nshows: {' '.join(s.rstrip('.') + '.' for s in said)}\n"
-
-
-def clock(seconds):
-    return f"{int(seconds + 1e-6) // 60}:{int(seconds + 1e-6) % 60:02d}"
-
-
-def told(trip, seconds, speed):
-    whole = (len(trip["path"]) - 1) * STEP
-    now = f"{clock(min(seconds, whole))} of {clock(whole)}"
-    if seconds >= whole - 1e-6:
-        return f"{now}. {'She made it to her nest' if trip['landed'] else 'She did not reach her nest'}"
-    return f"{now}, simulator time" + f" at {speed:g}x" * (speed != 1)
 
 
 def drop_unused_pictures():
@@ -724,11 +716,11 @@ def look(belfy, flaps, trip):
         return np.array([world_to_camera_view(scene, scene.camera, obj.matrix_world @ Vector(c))[:2] for c in obj.bound_box])
     x, y, _ = world_to_camera_view(scene, scene.camera, belfy.matrix_world.translation)
     words = {o.data.body: shown(o) for o in scene.objects if o.type == "FONT" and not o.hide_render}
-    top, clock_at = shown(bpy.data.objects["CaptionPlate"])[:, 1].max(), max(spot[:, 0].min() for spot in words.values())
+    top, clock_at = (shown(bpy.data.objects["CaptionPlate"])[:, 1].max(), max(spot[:, 0].min() for spot in words.values())) if words else (0, 0)
     spilled = [said for said, spot in words.items() if spot.min() < 0 or spot[:, 1].max() > top or spot[:, 0].max() > (1 if spot[:, 0].min() == clock_at else clock_at)]
     tank = next((o for o in scene.objects if o.name.endswith("_fish_tank")), None)
     fish = [list(tank.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices[v].co) for v in fish_points(tank)[::40]] if tank else []
-    return {"objects": objects, "fish": fish, "camera": list(eye), "aim": scene.camera.matrix_world.to_euler().z, "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled, "letters": min(float(np.ptp(spot[:, 1])) for spot in words.values()),
+    return {"objects": objects, "fish": fish, "camera": list(eye), "aim": scene.camera.matrix_world.to_euler().z, "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled, "letters": min((float(np.ptp(spot[:, 1])) for spot in words.values()), default=0),
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 
@@ -737,7 +729,7 @@ def main():
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
     kept = all(in_git(file) for file in (a.trip, a.results) if file)
-    who = f"Simulator, {'one saved' if kept else 'not a committed'} {'day' if 'events' in trip else 'flight'}", *flown_by(trip, a.results)
+    who = film_words.title(trip, kept), *flown_by(trip, a.results)
     trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
@@ -750,7 +742,9 @@ def main():
     flap(flaps, trip, np.arange(math.ceil(frames[-1]) + HOLD * FPS + 1) * a.speed / FPS)
     cam, shots = {"inside": inside, "above": above}[a.view](trip, belfy, frames, asked)
     refuse_hidden(belfy, shots)
-    add_caption(cam, trip, who, a.speed)
+    proof = card(trip, who, a, asked)
+    if not a.bare:
+        add_caption(cam, trip, who, a.speed)
     add_light(trip)
     set_render(a.samples)
     bpy.context.scene.render.resolution_percentage = a.percent
@@ -767,20 +761,20 @@ def main():
             set_frame(int(frame))
             shown[frame] = look(belfy, flaps, trip)
         drawn_on = sorted({d.type for d in bpy.context.preferences.addons["cycles"].preferences.devices if d.use})
-        return print("SCENE " + json.dumps({"frames": shown, "view": a.view, "card": card(trip, who, a), "draws_on": drawn_on}))
+        return print("SCENE " + json.dumps({"frames": shown, "view": a.view, "card": proof, "draws_on": drawn_on}))
     scene = bpy.context.scene
     hide_unseen(scene.camera, sorted({f for first, last in asked for f in (*range(first, last, FPS // 3), last)}))
     if a.save:
         set_frame(asked[0][0])
         bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()), compress=True)
-        pathlib.Path(f"{a.save}.proof.txt").write_text(card(trip, who, a), encoding="utf-8")
+        pathlib.Path(f"{a.save}.proof.txt").write_text(proof, encoding="utf-8")
         if a.view == "inside":
-            pathlib.Path(a.save).with_name("who.json").write_text(json.dumps(film_camera.on_screen(trip, frames, shots)), encoding="utf-8")
+            pathlib.Path(a.save).with_name("who.json").write_text(json.dumps({"kept": kept, "day": hashlib.sha256(pathlib.Path(a.trip).read_bytes()).hexdigest(), **film_camera.on_screen(trip, frames, shots)}), encoding="utf-8")
     if not a.out:
         return None
     out = pathlib.Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    (out / "film.proof.txt").write_text(card(trip, who, a), encoding="utf-8")
+    (out / "film.proof.txt").write_text(proof, encoding="utf-8")
     scene.render.filepath = str(out / "####")
     for scene.frame_start, scene.frame_end in asked:
         bpy.ops.render.render(animation=True)

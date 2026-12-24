@@ -64,7 +64,7 @@ def test_a_few_blenders_draw_every_picture_from_one_saved_home(film, capsys):
     folder, wanted = film
     draw(folder)
     home, *shares = calls(folder)
-    assert "--save" in home and film_day.frames(film_day.plan(make_day(10000)), 0.1) in home
+    assert "--save" in home and "--bare" in home and film_day.frames(film_day.plan(make_day(10000)), 0.1) in home
     assert len(shares) == 3 and drawn(folder) == wanted
     assert "minutes left" in capsys.readouterr().out
     assert (folder / "pictures" / "film.proof.txt").read_text() == "from: the day"
@@ -98,6 +98,16 @@ def test_a_blender_that_stops_early_is_a_loud_failure(film):
     (folder / "trouble.txt").write_text(f"crash{wanted[0]}")
     with pytest.raises(SystemExit, match="(?s)Blender stopped.*out of memory"):
         draw(folder)
+
+
+def test_new_words_never_need_new_pictures(film, monkeypatch):
+    folder, _ = film
+    draw(folder)
+    calls(folder)
+    real = pathlib.Path.read_bytes
+    monkeypatch.setattr(pathlib.Path, "read_bytes", lambda file: b"other words" if file.name == "film_words.py" else real(file))
+    draw(folder)
+    assert not (folder / "calls.txt").exists()
 
 
 @pytest.mark.parametrize("change", [{"samples": 32}, {"percent": 100}, {"day": "other.json"}])

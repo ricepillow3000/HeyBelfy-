@@ -292,7 +292,7 @@ def day(folder):
     eyes = {"feeling": "sad", "from": "NOT REAL: pretend eyes"}
     trip["events"] = [{"step": 5, "what": "look", "data": {"person": 0, "eyes": eyes}}, {"step": 20, "what": "charging", "data": {"minutes": 83.7}}, {"step": 40, "what": "charging", "data": {"battery": 1.0}}]
     trip |= {"power": [[0.6, 0.6]] * len(trip["path"]), "brain": "pilot.zip with {'PLANNER': 'map'}, visits by table.json", "senses": "36 distance rays to 6 m, and it tells her where a person stands. Her real body has one.",
-             "rules": "Turning to face someone is a rule.", "left_out": "her height", "guesses": ["CHARGE_MA is a GUESS"]}
+             "rules": "Turning to face someone is a rule. We gave each person their mood: person 0 is sad, person 1 is plain. She touched a person 0 times.", "left_out": "her height", "guesses": ["CHARGE_MA is a GUESS"]}
     return write(folder, trip), trip
 
 
@@ -316,11 +316,21 @@ def test_the_bottom_line_says_what_is_pretend_and_never_real_speed(day_film):
 
 def test_the_card_owns_up_to_the_help_the_cut_the_pretend_eyes_and_the_plan(day_film):
     card, trip, _ = day_film[0]["card"], *day_film[1:]
-    for words in ("visits by table.json", "Her real body has one.", "Turning to face someone is a rule.", "CHARGE_MA is a GUESS.", "which way she faces", "Her face reading is NOT REAL: pretend eyes",
+    for words in ("visits by table.json", "Her real body has one.", "Turning to face someone is a rule. We gave each person their mood: person 1 is sad, person 2 is plain. She touched a person 0 times.", "CHARGE_MA is a GUESS.", "which way she faces", "Her face reading is NOT REAL: pretend eyes",
                   "The wait for a full battery is left out at 0:04 on the clock, and no charging dock is built yet", "Home: site1_test, a real floor plan", trip["real"]["credits"], "a fin tip can go a few centimeters into a wall",
                   "Only for the film, not in the simulator: ", "the soft light in the rooms", "the cord on a hanging lamp", "the sway of the fish"):
         assert words in card
     assert "House 1" not in card and "house 1," not in card and "84 minutes" not in card
+
+
+def test_pictures_for_the_film_are_drawn_without_words_and_their_note_ends_where_they_do(tmp_path):
+    saved_as, _ = day(tmp_path)
+    got = scene(saved_as, "--view", "inside", "--look", "home", "--bare", "--frames", "0-59", frames=[0, 30])
+    assert [now["caption"] for now in got["frames"].values()] == [[], []]
+    assert "wait for a full battery" not in got["card"] and got["card"].count("Simulator, not a committed day.") == 1
+    done = run(saved_as, "--view", "inside", "--bare", "--frames", "0-59", "--save", tmp_path / "home.blend")
+    assert done.returncode == 0, done.stderr
+    assert json.loads((tmp_path / "who.json").read_text(encoding="utf-8"))["kept"] is False
 
 
 def test_the_floor_plan_credit_is_short_enough_for_an_end_card():

@@ -1,11 +1,12 @@
 """Cuts one saved home day (home_day.py) into a 60 to 90 second film. Every caption is worked out from an event saved at that moment.
 
     python film_day.py plan DAY.json                         prints the shots, the words and the --frames for sim/blender/film.py
-    python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words and her own chirp on the pictures
+    python film_day.py make DAY.json FRAMES_FOLDER FILM.mp4   puts the words, the bottom line, the end card and her own chirp on the pictures, and writes FILM.mp4.proof.txt
 
-FRAMES_FOLDER also holds who.json from sim/blender/film.py: where everyone is in each picture, and her dock when she is there, so the words go where nobody is.
+FRAMES_FOLDER comes from sim/blender/draw_film.py. Its pictures have no words, so new words never need new pictures. Its who.json says which day they show, if git held that day, and where everyone is in each picture, so the words go where nobody is.
 When all_20_days.txt lies next to the day, the end card says the day was picked, and how well she read faces on all of the days.
 """
+import hashlib
 import itertools
 import json
 import pathlib
@@ -16,6 +17,7 @@ import textwrap
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "runs" / "real_body"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "blender"))
+import film_words
 from belfy_env import GENTLE_SPEED
 from plan_house import floor_plan_credit
 from pretend_pico import write_wav
@@ -31,7 +33,8 @@ GAP = "In the simulator people are boxes, so a gap shows."
 FISH = "A fish from a friend. We sent this one as a test."
 SLOWER = {OPENING: 3.0, GAP: 3.0, FISH: 3.0}
 SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62), ("high", 0.24, 30), ("high", 0.76, 30)
-LETTER, LINE, STAY_PUT, BIG, FOOTER = 1 / 27, 1.5, 0.05, 3, 0.9
+TOPS = tuple(("high", across, 30) for across in (0.5, 0.4, 0.6, 0.3, 0.7, 0.24, 0.76))
+LETTER, LINE, STAY_PUT, BIG, FOOTER = 1 / 27, 1.5, 0.05, 2.25, 0.9
 TABLE = "all_20_days.txt"
 
 
@@ -129,8 +132,10 @@ def plan(day, table=""):
     skip = round(SKIP / dt)
     keys, wider = moments(day), 0
     told = {}
+    came = [(e["step"], e["step"] + round(SLOWER[FISH] / dt)) for e in day["events"] if e["what"] == "fish"]
     for e in filter(tell, day["events"]):
-        told.setdefault(e["step"], []).append((tell(e), e["data"].get("eyes", {}).get("picture")))
+        k = next((read for fish, read in came if e["what"] == "room" and fish <= e["step"] < read), e["step"])
+        told.setdefault(k, []).append((tell(e), e["data"].get("eyes", {}).get("picture")))
     for t in day["touches"]:
         if t["hard"] or t.get("fastest", t["speed"]) > GENTLE_SPEED:
             told.setdefault(t["step"] if t["hard"] else t.get("fastest_step", t["step"]), []).append((felt(t), None))
@@ -220,12 +225,12 @@ def hidden(box, them):
 
 
 def place(word, who, each, wide, tall, up=()):
-    """Where the words and the picture of what she saw go: the spot that covers her, her dock, a face, a body or the words already up the least. The words stay at the bottom unless that is clearly worse."""
+    """Where the words and the picture of what she saw go: the spot that covers her, her dock, a face, a body or the words already up the least. The words stay at the bottom unless that is clearly worse. Big words go at the top, as near the middle as they can without touching the lamps or her dock."""
     now = [who[str(f)] for f in range(word["from"] * each, word["until"] * each, each) if str(f) in who]
-    taken, out = [*up], {}
+    big, taken, out = "big" in word, [*up], {}
 
     def cost(box):
-        crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], seen.get("dock"), *seen["faces"]) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
+        crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], seen.get("dock"), *seen["faces"], *seen.get("keep", []) * big) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
         return crowd / max(len(now), 1) + 9 * sum(hidden(box, other) + hidden(other, box) for other in taken)
     if "sees" in word:
         high, edge = tall * 2 // 5, tall // 40
@@ -233,13 +238,13 @@ def place(word, who, each, wide, tall, up=()):
         spots = [(left, (left / wide, edge / tall, (left + across) / wide, (edge + high + tall / 12) / tall)) for left in (wide - across - edge, edge)]
         out["picture"] = min(spots, key=lambda spot: cost(spot[1]))
         taken.append(out["picture"][1])
-    size, found = round(tall * LETTER * (BIG if "big" in word else 1)), []
-    for k, (where, across, width) in enumerate(SPOTS):
+    size, found = round(tall * LETTER * (BIG if big else 1)), []
+    for k, (where, across, width) in enumerate(TOPS if big else SPOTS):
         lines = textwrap.wrap(word["text"], width)
         middle = tall * FOOTER - size * (1 + LINE * (len(lines) - 1)) if where == "low" else 1.9 * size
         x, plate = lines_box(lines, size, middle, across * wide, (wide, tall))
         box = (plate[0] / wide, plate[1] / tall, plate[2] / wide, plate[3] / tall)
-        found.append((cost(box) + STAY_PUT * (k > 0), k, (lines, size, middle, x), box))
+        found.append((cost(box) + STAY_PUT * (k > 0 and not big), k, (lines, size, middle, x), box))
     out["words"] = min(found)[2:]
     return out
 
@@ -262,14 +267,29 @@ def end_card(picture, lines):
     return dark
 
 
-def pictures(film, folder, seen):
+def bottom_line(picture, left, right):
+    from PIL import ImageDraw, ImageFont
+
+    wide, tall = picture.size
+    draw, font, middle, edge = ImageDraw.Draw(picture, "RGBA"), ImageFont.truetype(FONT, round(tall * LETTER)), tall * (1 + FOOTER + 0.008) / 2, 0.015 * wide
+    draw.rectangle((0, tall * (FOOTER + 0.008), wide, tall), (10, 12, 16, 170))
+    draw.text((edge, middle), left, (255, 255, 255), font, anchor="lm")
+    draw.text((wide - edge, middle), right, (255, 255, 255), font, anchor="rm")
+
+
+def pictures(day, film, folder, seen):
     from PIL import Image
 
     each, folder, places = round(FPS * film["dt"]), pathlib.Path(folder), {}
     who = json.loads((folder / "who.json").read_text(encoding="utf-8"))
+    if "kept" not in who:
+        raise SystemExit(f"the pictures in {folder} already have words on them. Draw them again with draw_film.py")
+    left = film_words.title(day, who["kept"]) + film_words.pretend(day)
     for a, b in film["shots"]:
         for frame in range(a * each, b * each):
-            picture = Image.open(folder / f"{frame:04d}.png").convert("RGB")
+            bare = Image.open(folder / f"{frame:04d}.png").convert("RGB")
+            picture = bare.copy()
+            bottom_line(picture, left, film_words.told(day, frame / FPS))
             for w in (*film["later"], *film["words"]):
                 if w["from"] * each <= frame < w["until"] * each:
                     known = w["from"], w["text"]
@@ -279,15 +299,27 @@ def pictures(film, folder, seen):
                         corner(picture, pathlib.Path(seen) / w["sees"], spots["picture"][0])
                     write_on(picture, *spots["words"][0])
             yield picture
-    last = end_card(picture, film["card"])
+    last = end_card(bare, film["card"])
     for _ in range(CARD * FPS):
         yield last
 
 
-def make(day, film, folder, seen, out):
-    out = pathlib.Path(out)
+def note(day, film, folder, file, out):
+    """What the film owes whoever watches: all that the pictures' own note says, where the film jumps, and what the numbers on its end card count."""
+    folder, file, out = (pathlib.Path(p).resolve().as_posix() for p in (folder, file, out))
+    shows = pathlib.Path(folder, "film.proof.txt").read_text(encoding="utf-8").partition("shows: ")[2].strip()
+    at, counts = [[film_words.clock(k * film["dt"]) for k in shot] for shot in film["shots"]], re.findall(r"\d+ of \d+", film["card"][1])
+    jumps = "".join(f"jumps from {a} to {b} on the simulator's clock and " for (_, a), (b, _) in itertools.pairwise(at))
+    said = [shows, f"It {jumps}ends at {at[-1][1]}."] + [f"{' and '.join(counts)} count her looks where her reader matched the mood we gave that person."] * bool(counts)
+    return f"made by: python {pathlib.Path(__file__).resolve().as_posix()} make {file} {folder} {out}\nfrom: {file}\nshows: {' '.join(said)}\n"
+
+
+def make(day, film, folder, file, out):
+    out, file = pathlib.Path(out), pathlib.Path(file)
+    if json.loads(pathlib.Path(folder, "who.json").read_text(encoding="utf-8")).get("day") != hashlib.sha256(file.read_bytes()).hexdigest():
+        raise SystemExit(f"the pictures in {folder} show a different day than {file}")
     sound(day, film, out.with_suffix(".wav"))
-    shown = pictures(film, folder, seen)
+    shown = pictures(day, film, folder, file.parent)
     first = next(shown)
     ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{first.width}x{first.height}", "-r", str(FPS), "-i", "-",
                                "-i", str(out.with_suffix(".wav")), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
@@ -297,6 +329,7 @@ def make(day, film, folder, seen, out):
     if ffmpeg.wait():
         raise SystemExit("ffmpeg could not make the film")
     out.with_suffix(".wav").unlink()
+    pathlib.Path(f"{out}.proof.txt").write_text(note(day, film, folder, file, out), encoding="utf-8")
 
 
 def main():
@@ -312,7 +345,7 @@ def main():
     if job == "plan":
         print(json.dumps({**film, "seconds": round(seconds(film), 1), "frames": frames(film, film["dt"])}, indent=1))
     else:
-        make(day, film, sys.argv[3], pathlib.Path(file).parent, sys.argv[4])
+        make(day, film, sys.argv[3], file, sys.argv[4])
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
     python sim/python/film_day.py make DAY.json FOLDER FILM.mp4
 
 film.py plans every camera once and saves the home as FOLDER/home.blend. All the Blenders open that one, so the cuts are the same no matter how the pictures are shared out.
+The pictures have no words on them. film_day.py puts all the words on afterwards, so new words never need new pictures.
 """
 import argparse
 import contextlib
@@ -43,7 +44,7 @@ def ranges(frames):
 
 def save_home(day_file, frames, folder, samples, percent):
     home = folder / "home.blend"
-    done = subprocess.run([*BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "film.py"), "--", "--trip", str(day_file), "--look", "home", "--view", "inside",
+    done = subprocess.run([*BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "film.py"), "--", "--trip", str(day_file), "--look", "home", "--view", "inside", "--bare",
                            "--frames", frames, "--samples", str(samples), "--percent", str(percent), "--save", str(home)], check=False, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if done.returncode or not home.exists():
         raise SystemExit(f"Blender could not build the home:\n{(done.stdout + done.stderr)[-2000:]}")

@@ -286,11 +286,12 @@ def caption_mistakes(frame, now, trip, speed, words):
 
 
 def card_mistakes(card, trip, words, lamps):
-    must = [*words, *HELP, f"her {HIGH} m height is made up for the film", "Brain: ", "Senses: ", *(trip[k].rstrip(".") for k in ("brain", "senses", "rules", "left_out") if k in trip)]
+    must = [*words, *HELP, f"her {HIGH} m height is made up for the film", "Brain: ", "Senses: ", *(trip[k].rstrip(".") for k in ("brain", "senses", "left_out") if k in trip)]
     must += [f"Home: {trip['real']['name']}", trip["real"]["credits"]] if "real" in trip else [f"Practice house {trip['seed']}", f"level {trip['level']}"]
     must += ["Her face reading is NOT REAL: pretend eyes"] * pretend(trip) + ["the soft light in the rooms"] * lamps
     must += [f"The wait for a full battery is left out at {int(k * STEP) // 60}:{int(k * STEP) % 60:02d} on the clock, and no charging dock is built yet" for k in waits(trip)]
-    return [f"the proof card doesn't say '{m}'" for m in must if m not in card] + ["the proof card calls the simulator's speed real"] * ("real speed" in card)
+    rules, said = (re.sub(r"\bperson \d+", "person", words) for words in (trip.get("rules", "").rstrip("."), card))
+    return [f"the proof card doesn't say '{m}'" for m in must if m not in card] + ["the proof card doesn't say the rules of the day"] * (rules not in said) + ["the proof card calls the simulator's speed real"] * ("real speed" in card)
 
 
 def mistakes(got, trip, speed=1, radius=0.30, words=()):

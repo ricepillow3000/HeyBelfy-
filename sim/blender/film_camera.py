@@ -25,17 +25,22 @@ FACE_DOWN, HEAD_WIDE, HEAD_TALL, STANDS, SITS = 0.13, 0.16, 0.4, 1.72, 1.35
 Shot = collections.namedtuple("Shot", "first last eye yaw tilt lens")
 
 
-def solids(home):
-    """Every wall, window, piece of furniture and thing on top of one, as [x0, y0, low, x1, y1, high]."""
-    boxes = [[x0, y0, *(low or [0]), x1, y1, high] for x0, y0, x1, y1, high, *low in home["shell"] + home.get("glass", [])]
-    boxes += [[*p["rect"][:2], low, *p["rect"][2:], high] for p in home["furniture"] for low, high in [span(p)]]
+def pieces(home):
+    """Every piece of furniture and thing on top of one: what it is, and its box as [x0, y0, low, x1, y1, high]."""
+    boxes = [(p["type"], [*p["rect"][:2], low, *p["rect"][2:], high]) for p in home["furniture"] for low, high in [span(p)]]
     for d in home["decor"]:
         if "on" in d:
             (x0, y0, x1, y1), top = home["furniture"][d["on"]]["rect"], span(home["furniture"][d["on"]])[1]
-            boxes.append([(x0 + x1) / 2 - 0.15, (y0 + y1) / 2 - 0.15, top, (x0 + x1) / 2 + 0.15, (y0 + y1) / 2 + 0.15, top + d.get("height", 0.25)])
+            boxes.append((d["type"], [(x0 + x1) / 2 - 0.15, (y0 + y1) / 2 - 0.15, top, (x0 + x1) / 2 + 0.15, (y0 + y1) / 2 + 0.15, top + d.get("height", 0.25)]))
         elif "rect" in d and d.get("height"):
-            boxes.append([*d["rect"][:2], 0, *d["rect"][2:], d["height"]])
-    return np.array(boxes, float).reshape(-1, 6)
+            boxes.append((d["type"], [*d["rect"][:2], 0, *d["rect"][2:], d["height"]]))
+    return boxes
+
+
+def solids(home):
+    """Every wall, window and piece as a box."""
+    walls = [[x0, y0, *(low or [0]), x1, y1, high] for x0, y0, x1, y1, high, *low in home["shell"] + home.get("glass", [])]
+    return np.array(walls + [box for _, box in pieces(home)], float).reshape(-1, 6)
 
 
 def clear(eyes, targets, boxes):
@@ -244,14 +249,22 @@ def project(shot, points):
 
 
 def on_screen(home, frames, shots):
-    """Who is where in the picture, three times for every ten frames, as [left, top, right, bottom] from 0 to 1. The words are put where nobody is."""
-    boxes, out = solids(home), {}
+    """Who is where in the picture, three times for every ten frames, as [left, top, right, bottom] from 0 to 1. The words are put where nobody is, and the big words stay off her dock and the lamps too, which are in keep."""
+    boxes, out, (x, y) = solids(home), {}, home["nest"]
+    pad = np.array([x - DOCK_WIDE, y - DOCK_WIDE, 0, x + DOCK_WIDE, y + DOCK_WIDE, 0.05])
+    still = [pad, *(np.array(piece, float) for kind, piece in pieces(home) if kind.endswith("lamp"))]
 
     def box(shot, low, high):
         corners = project(shot, [[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])])
         (x0, y0), (x1, y1) = np.clip(corners.min(axis=0), 0, 1), np.clip(corners.max(axis=0), 0, 1)
         return [round(float(v), 4) for v in (x0, 1 - y1, x1, 1 - y0)] if x1 > x0 and y1 > y0 else None
+
+    def in_view(shot, thing):
+        up = np.linspace(thing[:3], thing[3:], 3)
+        up[:, :2] = up[1, :2]
+        return clear(np.array(shot.eye), up, boxes[(boxes != thing).any(axis=1)]).any()
     for shot in shots:
+        keep = [spot for thing in still if in_view(shot, thing) and (spot := box(shot, thing[:3], thing[3:]))]
         for frame in range(shot.first, shot.last + 1, EVERY):
             at = np.interp([frame], frames, np.arange(len(frames)))
             x, y, _ = moving(home["path"], at)[0]
@@ -262,7 +275,7 @@ def on_screen(home, frames, shots):
                     now["faces"].append(box(shot, head - (0.11, 0.11, 0.16), head + (0.11, 0.11, 0.13)))
                     now["bodies"].append(box(shot, body[:3], body[3:]))
             now = {name: [b for b in found if b] for name, found in now.items()}
-            if math.dist((x, y), home["nest"]) < DOCK_NEAR and (dock := box(shot, np.array([*home["nest"], 0]) - (DOCK_WIDE, DOCK_WIDE, 0), np.array([*home["nest"], 0.05]) + (DOCK_WIDE, DOCK_WIDE, 0))):
+            if math.dist((x, y), home["nest"]) < DOCK_NEAR and (dock := box(shot, pad[:3], pad[3:])):
                 now["dock"] = dock
-            out[str(frame)] = {"her": box(shot, (x - 0.3, y - 0.3, HIGH - 0.22), (x + 0.3, y + 0.3, HIGH + 0.22)), **now}
+            out[str(frame)] = {"her": box(shot, (x - 0.3, y - 0.3, HIGH - 0.22), (x + 0.3, y + 0.3, HIGH + 0.22)), **now, "keep": keep}
     return out
