@@ -618,6 +618,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       if (!entry.isIntersecting) continue;
       entry.target.classList.add('in');
       seen.unobserve(entry.target);
+      Promise.allSettled(finite(entry.target, ['wipe', 'zoom']).map((a) => a.finished)).then(() => entry.target.classList.add('opened'));
     }
   }, { rootMargin: '0px 0px -10% 0px' });
   document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));

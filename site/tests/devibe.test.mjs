@@ -70,6 +70,15 @@ test('a focused or linked window shows at once, never waiting for its wipe', () 
   assert.ok(css.includes('.js-reveal .reveal:focus-within,.js-reveal .reveal:target{'), 'the link target gets the same rule');
 });
 
+test('John 2026-12-24, no flicker when you click away: a window that has opened stays open, its cover and outline are gone for good', async () => {
+  const tile = node({});
+  const { observers } = boot({ lists: { '.reveal': [tile] } });
+  observers.find((o) => o.watching.has(tile)).fn([{ target: tile, isIntersecting: true }]);
+  await new Promise(setImmediate);
+  assert.equal(tile.classList.contains('opened'), true);
+  for (const part of ['::before', '::after']) assert.equal(declared(`.js-reveal .reveal.opened${part}`, motion).display, 'none');
+});
+
 test('the wipe plays once per section and never again', () => {
   const pieces = [node(), node()];
   const { observers, sandbox } = boot({ lists: { '.reveal': pieces } });

@@ -115,9 +115,11 @@ test('John 2026-12-23: cozy, not bright pink: no loud pink anywhere in the style
 test('the moving scenes come from Rive, and room.riv is exactly what its builder makes', () => {
   const app = read('app.js');
   for (const scene of ['TimeMachine', 'Belfy']) assert.ok(app.includes(`'${scene}'`), `${scene} is not played`);
+  const bytes = (file) => fs.readFileSync(file, 'latin1');
   const folder = fs.mkdtempSync(join(tmpdir(), 'belfy-rive-'));
   execFileSync(process.execPath, [fileURLToPath(new URL('../rive/room/build.mjs', site)), folder]);
-  for (const path of ['rive/room.riv', 'img/time-machine.svg']) assert.ok(fs.readFileSync(join(folder, path.split('/').pop())).equals(fs.readFileSync(new URL(path, site))), `${path} is not what build.mjs makes`);
+  assert.ok(bytes(join(folder, 'room.riv')) === bytes(new URL('rive/room.riv', site)), 'rive/room.riv is not what build.mjs makes');
+  assert.equal(bytes(new URL('img/time-machine.svg', site)).replaceAll('\r\n', '\n'), bytes(join(folder, 'time-machine.svg')));
   fs.rmSync(folder, { recursive: true });
 });
 

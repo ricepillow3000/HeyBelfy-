@@ -1398,8 +1398,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await centre(page, '.hero h1');
   await centre(page, '.tile-cheer');
   await settled(page);
+  await click(page, '.tile-cheer .belfy-px');
+  await page.evaluate(() => document.activeElement.blur());
+  await settled(page);
   const seen = await page.evaluate(() => { const el = document.querySelector('.tile-cheer'); const style = getComputedStyle(el, '::after'); return { wipes: window.wipes.filter((c) => c.includes('tile-cheer')).length, name: style.animationName, timing: style.animationTimingFunction, opacity: getComputedStyle(el).opacity }; });
-  check(`${w} a section waits unseen, then zooms open once in steps, and scrolling away and back never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(1/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
+  check(`${w} a section waits unseen, then zooms open once in steps, and scrolling away and back or clicking in it and then away never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(1/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
   await centre(page, '.foot');
   await click(page, '.join-now');
   await page.waitForFunction(() => document.activeElement.id === 'email');

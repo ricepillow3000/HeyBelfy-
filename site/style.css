@@ -321,7 +321,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes nudge{14%,26%{--dx-act:calc(-15 * var(--u))}20%{--dx-act:calc(-9 * var(--u))}50%{--dx-act:calc(4 * var(--u));--lift:calc(22 * var(--u))}75%{--dx-act:0px;--lift:0px}}
 @keyframes hello{10%,30%{--lift:calc(10 * var(--u));--turn:-12deg}20%,40%{--lift:calc(3 * var(--u));--turn:12deg}50%{--lift:0px;--turn:0deg}}
 @keyframes lookout{25%{--lift:calc(3 * var(--u))}50%{--dx-act:calc(96 * var(--u));--lift:0px}75%{--lift:calc(3 * var(--u))}}
-@keyframes cheer{20%{--lift:calc(14 * var(--u));--turn:180deg}40%,100%{--turn:360deg}45%{--lift:0px}}
+@keyframes cheer{20%,60%{--lift:calc(14 * var(--u))}40%{--lift:calc(4 * var(--u))}80%{--lift:0px}}
 @keyframes near{0%{--dx-act:calc(14 * var(--u));--lift:calc(6 * var(--u));--grow:.7}45%,100%{--grow:1.12}}
 @keyframes dawn{0%,100%{filter:none}30%,80%{filter:brightness(1.35)}}
 @keyframes bob{0%,100%{translate:0 var(--bob-down,0px)}50%{translate:0 var(--bob-up,-.2rem)}}
@@ -371,7 +371,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .js-reveal .reveal.in::after{content:"";position:absolute;z-index:2;inset:-1rem -1rem -1.5rem;background:var(--desk);pointer-events:none;animation:wipe .15s steps(1,end) forwards}
   .js-reveal .reveal.in::before{content:"";position:absolute;z-index:3;inset:-2px;border:2px solid var(--ink);pointer-events:none;visibility:hidden;animation:zoom .15s steps(4)}
   .js-reveal .reveal:focus-within,.js-reveal .reveal:target{opacity:1}
-  .js-reveal .reveal:focus-within::after,.js-reveal .reveal:target::after,.js-reveal .reveal:focus-within::before,.js-reveal .reveal:target::before{display:none}
+  .js-reveal .reveal:focus-within::after,.js-reveal .reveal:target::after,.js-reveal .reveal.opened::after,.js-reveal .reveal:focus-within::before,.js-reveal .reveal:target::before,.js-reveal .reveal.opened::before{display:none}
 }
 
 @media (orientation:portrait){
