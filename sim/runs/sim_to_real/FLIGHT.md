@@ -130,9 +130,9 @@ It costs her 2 things:
 4. Tape the long rod to the motor's plastic arm, so the film starts 1.5 cm from the motor. Cover every rod end with tape.
 5. Hold the arm and swing it fast. The film should stay flat like a card. If it folds, pull it tighter and tape it again.
 
-Make 2 of these. Also make 2 of today's 17 cm flaps from the [shopping list](../../../hardware/prototype-1/shopping-list.md#the-flaps), so there's a pair to compare with. Put both pairs through the table test, then make 2 more of the winner. The 2 rods are just enough if you reuse the short rods from the losing pair.
+Make 2 of these and put them through the table test. If they do what I worked out, make 2 more. Don't bother to test today's 17 cm flaps beside them: the gap is so small that you'd need about 9 clips of each to see it.
 
-## The table test, 10 minutes a pair
+## The table test, 10 minutes
 
 **This needs the motors, so it waits until John says so.** It shows how much push is left as the flaps speed up. She doesn't have to float for it. The best time is in step 38 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md), when both front motors work and the back ones aren't on yet.
 
@@ -140,19 +140,19 @@ Make 2 of these. Also make 2 of today's 17 cm flaps from the [shopping list](../
 
 You need a light stick about 80 cm long, sewing thread, tape, a ruler, the phone and 2 colored dots.
 
-1. **Switch OFF.** Tape the front left motor on the left end and the front right one on the right end, 80 cm apart, shafts DOWN. Push the flaps on so they point straight out. Each motor's wires have to reach 40 cm along the stick.
-2. Tape the Pico, battery and booster in the middle, so no wire goes to the table. The sensors stay soldered on. Point them sideways, away from the stick, and keep 1 m clear in front of them. Closer than 45 cm she backs away and spoils the clip.
+1. **Switch OFF.** Tape the front left motor on the left end and the front right one on the right end, 80 cm apart, shafts DOWN. Push the flaps on so they point straight out. Each motor's wires have to reach 40 cm along the stick, so don't cut them shorter in step 4 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md) if you want to do this test.
+2. Tape the Pico, battery and booster in the middle, so no wire goes to the table. The sensors stay soldered on. Point them sideways, away from the stick, and keep 1 m clear all the way around, because they turn with the stick. Closer than 45 cm she backs away and spoils the clip.
 3. Hang the stick level from 1.5 m or more of thread. Under its middle, put an orange dot and a green dot 30 cm apart along the stick, so both stay in the picture. Lay the phone on the floor, camera up, and close the doors.
 4. Switch ON and step back. When the stick hangs still, start filming and hold `a` until it has made half a turn. That takes 41 to 44 seconds from a standstill with 17 cm flaps and 36 to 38 with 20 cm ones (worked out). Let go after 60 seconds even if it hasn't.
-5. After each clip switch OFF, steady the stick by its middle, and let the air settle for 30 seconds. Do 3 clips with `a` and 3 with `d`. Then swap the flaps and do it all again.
+5. After each clip switch OFF, steady the stick by its middle, and let the air settle for 30 seconds. Do 3 clips with `a` and 3 with `d`.
 
-Run this from the main folder, with your own clips. For the 20 cm pair write `--dots 1.03`, because its flaps' middles are further apart.
+Run this from the main folder, with your own clips. The 1.03 is for 20 cm flaps. For 17 cm ones write 1.0.
 
 ```
-sim/.venv/Scripts/python.exe sim/runs/sim_to_real/fit_flight.py stick=C:/path/to/1.mp4 stick=C:/path/to/2.mp4 stick=C:/path/to/3.mp4 stick=C:/path/to/4.mp4 stick=C:/path/to/5.mp4 stick=C:/path/to/6.mp4 --dots 1.0
+sim/.venv/Scripts/python.exe sim/runs/sim_to_real/fit_flight.py stick=C:/path/to/1.mp4 stick=C:/path/to/2.mp4 stick=C:/path/to/3.mp4 stick=C:/path/to/4.mp4 stick=C:/path/to/5.mp4 stick=C:/path/to/6.mp4 --dots 1.03
 ```
 
-No script? Time the second quarter turn. The speed is 78.5 cm divided by the seconds, or 80.9 cm for the 20 cm pair.
+No script? Time the second quarter turn. The speed is 80.9 cm divided by the seconds, or 78.5 cm for 17 cm flaps.
 
 At that steady speed the flaps have no push left. In between it's close to a straight line: at half that speed, about half the push is left (worked out).
 
@@ -160,7 +160,6 @@ At that steady speed the flaps have no push left. In between it's close to a str
 |---|---|
 | About 4.1 cm/s with 17 cm flaps | They act like stiff boards. My numbers hold |
 | About 4.8 cm/s with 20 cm flaps | The long flap does what I worked out |
-| The 2 pairs are closer than the script's "give or take" | You can't tell yet. Film 6 more clips of each. I expect a gap of 0.7 with a give or take of about 0.5 |
 | Much slower, or it barely turns | The film may fold. `a` tells one flap to push back, and a folding one pushes ahead. Do the back test |
 | Still speeding up when you let go | The flat simulator was right, and I'm wrong |
 
