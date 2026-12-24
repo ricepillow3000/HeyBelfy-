@@ -1,0 +1,9 @@
+Does the pilot's search work on real trips? Rule written 23 December 2026, before either search flew a trip for it.
+
+Tuning: one whole race run's search each, 79 lessons of 160 trips, seed 900, homes 10000 to 10199, empty and furnished, front sensor only, 3 minute trips, race pay.
+  old: the search in 7dbcfdb. It tunes two pilots by turns, so I check both.
+  new: the search in cd4df36.
+Check: homes 45000 to 45599, empty and furnished, 4 fresh trips in each, all with the practice faults on. Every pilot flies the very same trips.
+Score: pay a trip over the untuned simple pilot, averaged home by home. The +- is the 95% range over the 600 homes.
+Rule: a search is worth running only if its whole range is above zero. If neither is, the untuned pilot races as it is and the 10 tuning runs are dropped.
+Body: 3ac3a73 on john/race-ground, with the narrower nose sensor. Its reviewer hasn't passed it yet, so this may need flying again.
