@@ -1,0 +1,15 @@
+How often does a too bumpy brain slip through picking? Worked out on 24 December 2026, not flown.
+Picking flies 400 homes, 3 trips each. A save is out when its hard hits minus the safer rival's, home by home, have a 95% range above zero.
+Pretend trips with about the hits a real picking has: random hits 0.275 times a trip with the nose sensor, and t1 0.133 with both. 2,000 pretend pickings each.
+"Homes differ" is a guess about how much bumpier one home is than another. 1 is closest to the spread random had in 600 homes.
+
+her hard hits against the rival's     as many   1.25 times   1.5 times   2 times
+front, homes differ 0                 98%       42%          1%          0%
+front, homes differ 1                 97%       56%          7%          0%
+front, homes differ 2                 98%       63%          17%         0%
+both, homes differ 0                  98%       58%          9%          0%
+both, homes differ 1                  97%       66%          18%         0%
+both, homes differ 2                  97%       71%          26%         0%
+
+The number is how often she stays in. So a brain that hits twice as often gets through less than 1 time in 1,000 (16 of 20,000 more pretend pickings, both sensors), one that hits half again as often gets through 7 to 18 times in 100, and an equally safe one is thrown out about 3 times in 100.
+More trips would catch more, but these already take 2.4 million moves for each of the 5 saves.

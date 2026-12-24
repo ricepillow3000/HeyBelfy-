@@ -1,0 +1,89 @@
+36 mistakes to plant in trainer.py, one at a time, for whoever checks it next (24 December 2026).
+Only 01 and 02 have been run on the version without the leash. Both were caught. The other 34 have NOT been run.
+Each line is the mistake, then the text to find and the text to put there. The runner is breaks2.py in the scratch folder trainer_fix/round2.
+
+import re, pathlib
+BREAKS = {
+ "01 same dice every lesson": [("np.random.default_rng([self.seed, number])", "np.random.default_rng([self.seed, 0])")],
+ "02 a crash forgets the clock": [('began = clock() - state["seconds"]', "began = clock()")],
+ "03 other commit may carry on": [('if state["settings"] != settings:', 'if {**state["settings"], "code": 0} != {**settings, "code": 0}:')],
+ "04 other unsaved code may carry on": [('if state["settings"] != settings:', 'if {**state["settings"], "simulator": 0} != {**settings, "simulator": 0}:')],
+ "05 optimizer forgotten on resume": [('learner.model.set_parameters(state["learner"], device="cpu")', 'learner.model.set_parameters({"policy": state["learner"]["policy"]}, exact_match=False, device="cpu")')],
+ "06 old save deleted before the new one is written": [("        keep(new := out", "        for old in out.glob('state-*.save'):\n            old.unlink()\n        keep(new := out")],
+ "07 checksum not looked at": [("if hashlib.sha256(data[32:]).digest() == data[:32] else None", "if len(data) > 32 else None")],
+ "08 a changed brain still flies": [('if hashlib.sha256(brain).hexdigest() != note["brain_sha256"]:', "if False:")],
+ "09 all saves damaged starts over quietly": [('if saved and not state["saved"] and saved[0].name != "state-00001.save":', "if False:")],
+ "10 half of practice on the middle body": [("        self.visited = Rooms(self)\n        return obs[-LOOK:], info", "        if self.np_random.random() < 0.5:\n            self.physics = self.nominal\n        self.visited = Rooms(self)\n        return obs[-LOOK:], info")],
+ "11 practice without shake": [('"shake": True', '"shake": False')],
+ "12 practice without the chip": [('"like_chip": True', '"like_chip": False')],
+ **{f"{13 + k} practice without {gap}": [('"gaps": fast.GAPS', f'"gaps": tuple(g for g in fast.GAPS if g != "{gap}")')] for k, gap in enumerate(("push", "sun", "bad", "flaps", "air"))},
+ "18 bumpy brains stay in": [("if more.mean() > judge.margin(more) else 0.0", "if False else 0.0")],
+ "19 luck throws brains out": [("if more.mean() > judge.margin(more) else 0.0", "if more.mean() > 0 else 0.0")],
+ "20 the bumpier rival is the bar": [("safer = min(", "safer = max(")],
+ "21 fewest rooms wins": [('return save["bumps"], -save["rooms"]', 'return save["bumps"], save["rooms"]')],
+ "22 rooms before bumps": [('return save["bumps"], -save["rooms"]', 'return -save["rooms"], save["bumps"]')],
+ "23 one trip a picking home, three times": [('home["seed"] + 1000 * k', 'home["seed"]')],
+ "24 ready work never reused": [("    made = kept(path)\n", "    made = None\n")],
+ "25 ready work kept for other code": [("repr((simulator(), *needs))", "repr(needs)")],
+ "26 forward beside her under the name of never moves": [('"never moves": "still"', '"never moves": "forward"')],
+ "27 the start room is paid": [("return not first", "return True"), ("self.been = self.here(env.pos)", "self.been = set()")],
+ "28 half a body in the door is in the room": [("fast.gap(*at, door) < self.r", "fast.gap(*at, door) < 0")],
+ "29 the two hallway pieces are two rooms": [("SAME_ROOM = (0, 1, 2, 1, 3)", "SAME_ROOM = (0, 1, 2, 4, 3)")],
+ "30 picking flies the middle body": [('judge.start(home, "wrong body", body)', 'judge.start(home, "as she is", body)')],
+ "31 a room isn't paid": [("sum(worth * info[thing] for thing, worth in self.rules.pay.items())", 'sum(worth * info[thing] for thing, worth in self.rules.pay.items() if thing != "new_room")')],
+ "32 picking runs past the last minute": [("        bell()\n        obs, _, _, _, info = env.step(int(", "        obs, _, _, _, info = env.step(int(")],
+ "33 no lock": [('lock.execute("begin exclusive")', "pass")],
+ "34 a race run with uncommitted code": [('or version().endswith("-dirty") ', "")],
+ "35 sealed homes allowed": [("wrong = [seed for seed in seeds if seed not in allowed]", "wrong = [seed for seed in seeds if seed >= 50_000 and seed not in allowed]")],
+ "36 memory not wiped between trips": [("    who.reset()\n    for _ in range(rules.trip):", "    for _ in range(rules.trip):")],
+}
+
+The runner:
+
+"""The same planted mistakes in one process, so the heavy parts load once. breaks2.py [numbers]. 00 is the good code: it must pass first."""
+import contextlib, ctypes, io, os, pathlib, re, runpy, shutil, sys, time
+ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
+import pytest
+H = pathlib.Path(__file__).resolve().parent
+ROOT, MINE = H / "tree/sim/runs/brain_race", pathlib.Path("C:/Users/john4/Claude/Projects/HeyBelfy-race-trainer/sim/runs/brain_race")
+for name in ("trainer.py", "test_trainer.py"):
+    shutil.copy(MINE / name, ROOT / name)
+os.chdir(ROOT)
+sys.dont_write_bytecode = True
+F, HINTS, BREAKS = ROOT / "trainer.py", runpy.run_path(str(H / "hints.py"))["HINTS"], runpy.run_path(str(H / "list.py"))["BREAKS"]
+good, caught, n = F.read_text(encoding="utf-8"), 0, 0
+
+
+def run(*only):
+    for name in ("trainer", "test_trainer", "player_trainer"):
+        sys.modules.pop(name, None)
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        pytest.main(["-q", "-x", "--no-header", "-p", "no:cacheprovider", "-p", "no:faulthandler", "test_trainer.py", *only])
+    out = said.getvalue()
+    return re.findall(r"^(?:FAILED|ERROR) test_trainer.py::(.{0,90})", out, re.M) or re.findall(r"^ERROR .*", out, re.M), re.findall(r"^E   (.{0,110})", out, re.M)[:1], out.splitlines()[-1] if out else "nothing"
+
+
+for name, swaps in {"00 good code": [], **BREAKS}.items():
+    if sys.argv[1:] and name[:2] not in sys.argv[1:] and name[:2] != "00":
+        continue
+    text = good
+    for old, new in swaps:
+        assert text.count(old) == 1, (name, text.count(old), old)
+        text = text.replace(old, new)
+    F.write_text(text, encoding="utf-8", newline="\n")
+    began = time.time()
+    who, why, last = run("-k", HINTS[name[:2]]) if name[:2] in HINTS else run()
+    if not who and swaps:
+        who, why, last = run()
+    if swaps:
+        caught, n = caught + bool(who), n + 1
+    print(("CAUGHT" if who else "MISSED") if swaps else "GOOD CODE FAILS" if who else "GOOD CODE PASSES", "|", name, "|", *who, "|", *why, "|", round(time.time() - began), "s", "" if who else last, flush=True)
+F.write_text(good, encoding="utf-8", newline="\n")
+print(caught, "of", n, "caught")
+
+Which check should notice (pytest -k):
+
+HINTS = {**dict.fromkeys(("01", "10", "11", "12", "13", "14", "15", "16", "17"), "own_body"), "02": "before_a_crash", "03": "other_code", "04": "other_code", "05": "two_crashes", "06": "reads_every_save or cut_off or two_crashes", "07": "cut_off", "08": "changed_after",
+         "09": "nothing_but", "18": "a_run_keeps", "19": "a_run_keeps", "20": "a_run_keeps", "21": "a_run_keeps", "22": "a_run_keeps", "23": "own_dice or scoreboard or slips", "24": "worked_out_once", "25": "worked_out_once", "26": "a_run_keeps",
+         "27": "a_room_counts", "28": "a_room_counts", "29": "a_room_counts", "30": "scoreboard_would", "31": "she_is_paid", "32": "last_minute", "33": "second_run", "34": "race_run_refuses", "35": "other_homes", "36": "scoreboard_would"}

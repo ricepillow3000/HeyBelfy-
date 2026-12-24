@@ -2,7 +2,7 @@
 Run: python trainer.py memory 0 front            (method, seed, and which sensors: front or both)
      python trainer.py memory 0 front --trial 2  (two minutes on a few homes, never a race result)
 The same command carries on after a crash. Runs live in belfy-brains in your home folder, not in the repo, so deleting a worktree can't delete a brain.
-A run's folder ends up with brain.json and with run.json, which says how that brain was made, and how never moving, random and t1 did on the same picking trips.
+A run's folder ends up with brain.json and with run.json, which says how that brain was made, and how never moving, random, always forward (the one to beat) and t1 did on the same picking trips.
 memory, the only method so far, is a small network with a memory that learns from zero. Nobody shows her how: no simple pilot was worth copying (saved/copying.txt).
 Rules below is the one place for the budget and for what a new race may change: how long a trip is, which kinds of home she flies in and what she gets paid for.
 ROOM below is the one place for what she practises in: a new body, new air and every fault drawn for each trip. Turn a real home's air (home_air.py) on there, and in judge.py's "wrong body" round, where she is picked.
@@ -139,7 +139,7 @@ def exam(who, homes, body, rules, bell=lambda: None):
 
 def graded(got, others):
     """How a save did beside the safer of random and t1. bumps is how many more hard hits a trip she had, or 0 when it can't be told from luck: the 95% range, home by home, has zero in it."""
-    safer = min((others[name] for name in others if name != "never moves"), key=lambda other: other[:, 1].sum())
+    safer = min((others[name] for name in ("random", "t1") if name in others), key=lambda other: other[:, 1].sum())
     more = got[:, 1] - safer[:, 1]
     return {"rooms": float(got[:, 0].mean()), "hits": float(got[:, 1].mean()), "bumps": float(more.mean()) if more.mean() > judge.margin(more) else 0.0}
 
@@ -293,7 +293,7 @@ def run(method, seed, sensors, out, rules, trial):
     practice, picking = houses(rules)
 
     def flights():
-        players = {"never moves": "still", "random": "random", **({"t1": str(T1)} if judge.sha([T1]) == judge.T1 else {})}
+        players = {"never moves": "still", "random": "random", "always forward": "forward", **({"t1": str(T1)} if judge.sha([T1]) == judge.T1 else {})}
         return {name: exam(judge.player(who), picking, body, rules) for name, who in players.items()}
 
     others, bell = once(flights, sensors, rules.picking, rules.levels, rules.picks, rules.trip, judge.sha([T1])), Bell()
@@ -335,7 +335,7 @@ def run(method, seed, sensors, out, rules, trial):
             "brain_sha256": hashlib.sha256(brain).hexdigest(), "settings": settings}
     put(out / "run.json", json.dumps(note, indent=1).encode())
     for name, got in {**note["beside"], f"she, save {note['kept']}": best}.items():
-        print(f"{name:<12} {got['rooms']:.3f} new rooms and {got['hits']:.3f} hard hits a trip")
+        print(f"{name:<14} {got['rooms']:.3f} new rooms and {got['hits']:.3f} hard hits a trip")
     print(f"wrote {out / 'brain.json'}", flush=True)
 
 

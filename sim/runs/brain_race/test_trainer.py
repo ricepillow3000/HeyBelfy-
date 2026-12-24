@@ -220,7 +220,7 @@ def test_the_homes_and_the_other_players_are_worked_out_once_and_again_when_code
     assert len(built) == 2 and (tmp_path / "damaged/brain.json").read_bytes() == (whole / "brain.json").read_bytes()
     monkeypatch.setattr(trainer, "simulator", lambda: "other")
     trainer.race("memory", 3, "front", tmp_path / "other", SMALL, True)
-    assert len(built) == 4 and steps["homes"][60] == 2 * (2 + 2) * EXAM
+    assert len(built) == 4 and steps["homes"][60] == 2 * (3 + 2) * EXAM
 
 
 def test_trip_length_kind_of_home_and_pay_are_three_settings(tmp_path, monkeypatch, steps):
@@ -229,7 +229,7 @@ def test_trip_length_kind_of_home_and_pay_are_three_settings(tmp_path, monkeypat
     other = SMALL._replace(trip_s=24, levels=(0,), pay={"new_floor": 0.0, "hard": 0.0, "contacts": 1.0})
     trainer.race("memory", 1, "front", tmp_path, other, True)
     note = told(tmp_path)
-    assert flown == [(10_000, (0,)), (60_000, (0,))] and steps["homes"][60] == (2 + len(note["saves"])) * 2 * 80
+    assert flown == [(10_000, (0,)), (60_000, (0,))] and steps["homes"][60] == (3 + len(note["saves"])) * 2 * 80
     assert all(note["settings"][name] == told(tmp_path, "brain")["settings"][name] == json.loads(json.dumps(getattr(other, name))) for name in ("trip_s", "levels", "pay"))
 
 
@@ -285,10 +285,10 @@ def test_the_settings_the_code_and_the_fingerprint_lie_beside_the_brain(whole):
     assert told(whole, "brain")["settings"] == note["settings"]
 
 
-def test_never_moving_and_random_stand_beside_her_score(whole, capsys):
+def test_never_moving_random_and_always_forward_stand_beside_her_score(whole, capsys):
     trainer.race("memory", 3, "front", whole, SMALL, True)
     said, beside = capsys.readouterr().out, told(whole)["beside"]
-    assert list(beside) == ["never moves", "random"] and all(name in said for name in beside)
+    assert list(beside) == ["never moves", "random", "always forward"] and all(name in said for name in beside)
 
 
 def flights(rooms, hits):
@@ -320,7 +320,7 @@ def test_a_run_keeps_the_save_with_the_most_rooms_that_hits_no_more_than_the_saf
     def exam(who, *_):
         return flights(*saves[int(who.layers[0][0]) - 1]) if isinstance(who, trainer.Memory) else next(others)
 
-    others = iter([STILL, RANDOM, T1])
+    others = iter([STILL, RANDOM, flights(0.5, BUSY / 4), T1])
     monkeypatch.setattr(trainer, "Net", Learner)
     monkeypatch.setattr(trainer, "exam", exam)
     asked = []
@@ -332,17 +332,17 @@ def test_a_run_keeps_the_save_with_the_most_rooms_that_hits_no_more_than_the_saf
     note = told(tmp_path)
     assert note["kept"] == kept and told(tmp_path, "brain")["layers"][0] == [kept]
     assert [save["rooms"] for save in note["saves"]] == [pytest.approx(rooms) for rooms, _ in saves]
-    assert dict(zip(note["beside"], asked)) == {"never moves": "still", "random": "random", "t1": str(trainer.T1)} and note["beside"]["t1"]["hits"] == pytest.approx(2.25)
+    assert dict(zip(note["beside"], asked)) == {"never moves": "still", "random": "random", "always forward": "forward", "t1": str(trainer.T1)} and note["beside"]["t1"]["hits"] == pytest.approx(2.25)
 
 
-def test_a_brain_that_hits_hard_half_again_as_often_seldom_slips_through():
+def test_a_brain_that_hits_hard_twice_as_often_hardly_ever_slips_through_and_an_equal_one_seldom_falls():
     dice, rules, slipped, fair = np.random.default_rng(1), trainer.Rules(), 0, 0
     for _ in range(200):
-        homes = dice.gamma(0.5, 2, len(rules.picking))
-        safer, hers, same = (flights(0, dice.poisson(np.outer(times * 0.13 * homes, np.ones(rules.picks))).mean(1)) for times in (1, 1.5, 1))
+        homes = dice.gamma(1, 1, len(rules.picking))
+        safer, hers, same = (flights(0, dice.negative_binomial(0.35, 0.35 / (0.35 + np.outer(times * 0.133 * homes, np.ones(rules.picks)))).mean(1)) for times in (1, 2, 1))
         slipped += trainer.graded(hers, {"random": safer})["bumps"] == 0
         fair += trainer.graded(same, {"random": safer})["bumps"] == 0
-    assert slipped < 0.05 * 200 and fair > 0.9 * 200
+    assert slipped < 0.01 * 200 and fair > 0.9 * 200
 
 
 @pytest.mark.parametrize("where, seed", [*itertools.product(("practice", "picking"), (2_000, 2_199, 9_999, 10_200, 13_000, 50_000, 59_999, 60_400)), ("practice", 60_000), ("picking", 10_000)])

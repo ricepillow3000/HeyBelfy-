@@ -38,3 +38,10 @@ middle body, both sensors
 - So no simple pilot is worth copying today, and the leash is gone from trainer.py. The last version with it is 8eb0b85.
 - This wall pilot still thinks her flaps are stiff. The branch john/cross-a-house is flying a fixed one. If that one finds more rooms than always forward without the extra hits, copying is worth another try.
 - One steady wind blows through the walls here, so never moving finds rooms too. Fly it again in a real home's air.
+
+Why a copied brain matched so badly (practice homes only, nose sensor only, one seed)
+- My bar of 90 looks in 100 was a bad one. A brain that only repeats its last move gets 92 to 94 while the pilot flies, because the pilot changes its mind in only 6 to 9 looks of 100. Turns aren't rare, they're 73 of 100.
+- A copy that learned from the pilot's own flights matched 95 of 100 while the pilot flew, and 41 of 100 while she flew.
+- Counting the changes 5 times as much didn't help while she flew: 42.1 to 43.4 of 100 changes, a gap of 1.5 give or take 3.4.
+- Letting her fly and asking the pilot, 6 rounds: 42 to 52 of 100 looks (a gap of 9.4 give or take 4.4), changes 44 to 50 (4.7 give or take 5.4). My rule wanted both to go up for sure, so it failed.
+- A net with only her last look got 36 to 44 of 100 changes right, one with a memory got 54, so memory helps but isn't the main hole.
