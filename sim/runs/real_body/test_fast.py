@@ -14,7 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 import belfy_env as E
 from fast import GAPS, FastEnv, Trouble
 from lidar import lidar
-from real_body import BODY, Firmware, RealBodyEnv, chip, pool
+from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -115,6 +115,8 @@ def chip_env(Env=RealBodyEnv, **values):
     env.reset(seed=10_030)
     env.pos, env.heading, env.room, env.boxes = np.array([20.0, 20.0]), 0.0, np.array([40.0, 40.0]), np.empty((0, 4))
     env.read = env._read()
+    if Env is FastEnv:
+        env.now[:6] = [*env.pos, *env.vel, env.heading, env.spin]
     return env
 
 
@@ -175,6 +177,19 @@ def test_her_flaps_row_so_her_push_fades_as_she_speeds_up_and_stopped_flaps_drag
     assert chip(BODY).fold == 1 and 0 <= min(folds) < 0.02 and 0.98 < max(folds) <= 1
 
 
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_flaps_that_fold_one_way_push_her_ahead_when_she_backs_up_and_harder_when_she_turns(Env):
+    def speed(move, fold, looks=200):
+        env = chip_env(Env)
+        env.chip = env.chip._replace(fold=fold)
+        for _ in range(looks):
+            env.step(move)
+        return env.vel[0]
+    assert speed(E.BACK, 1.0) == pytest.approx(-speed(E.FORWARD, 1.0)) and speed(E.RIGHT, 1.0, 10) == pytest.approx(0, abs=1e-4)
+    assert speed(E.BACK, 0.75) < 0 < speed(E.BACK, 0.4) < speed(E.BACK, 0.0)
+    assert speed(E.RIGHT, 0.4, 10) > 2 * speed(E.BACK, 0.4, 10) > 0
+
+
 def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_turned_on_her_nose():
     env, turned = chip_env(), math.radians(27 / 2)
     for k, aim in enumerate(env.aims):
@@ -187,6 +202,38 @@ def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_tur
             env.chip = chip(env.body)
     drawn = np.degrees([chip(BODY, np.random.default_rng(seed))[-2:] for seed in range(300)]) * 2
     assert 19.2 < drawn.min() < 19.6 and 26.7 < drawn.max() <= 27 and abs(np.corrcoef(drawn.T)[0, 1]) < 0.2
+
+
+def test_what_nobody_measured_is_drawn_from_its_whole_range_and_never_past_her_strongest_push():
+    drawn, strongest = [chip(BODY, np.random.default_rng(seed)) for seed in range(2000)], []
+    for name, low, high in (("curve", 1, 2), ("late_s", 0.022, 0.122), ("fold", 0, 1)):
+        got = [getattr(one, name) for one in drawn]
+        assert [min(got), max(got)] == pytest.approx([low, high], abs=0.01 * (high - low)) and low <= min(got) <= max(got) <= high, name
+    assert chip(BODY)[:4] == pytest.approx((2, 0.072, 2 * 0.02 ** 2, 1)) and {one.missed for one in drawn} == {chip(BODY).missed}
+    for Env, on in ((RealBodyEnv, {"shake": True}), (FastEnv, {"gaps": ("push",)})):
+        env = Env(homes=pool([12_000], [0]), like_chip=True, **on)
+        for _ in range(1000):
+            env.reset()
+            strongest.append(env.physics.thrust * row(1.0, 0.0, env.chip.fold))
+    assert 0.0155 < max(strongest) <= 0.016 + 1e-12 and env.ranges.thrust[1] == 0.016
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_one_lost_move_keeps_her_going_and_lost_moves_do_happen(Env):
+    env = chip_env(Env)
+    def flaps():
+        return env.now[6:8].copy() if Env is FastEnv else env.firmware.power.copy()
+    for _ in range(10):
+        env.step(E.FORWARD)
+    env.chip = env.chip._replace(missed=1.0)
+    env.step(E.IDLE)
+    assert flaps() == pytest.approx([0.6 - 1.5 * 0.028] * 2)
+    env.chip, went = env.chip._replace(missed=0.3), []
+    for _ in range(600):
+        for move in (E.IDLE, E.IDLE, E.IDLE, E.FORWARD):
+            env.step(move)
+        went.append(flaps().max() > 0)
+    assert np.mean(went) == pytest.approx(0.7, abs=0.05)
 
 
 @pytest.mark.parametrize("what", ["silent sensor", "lost moves", "flat battery"])

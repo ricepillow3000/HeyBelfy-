@@ -37,9 +37,14 @@ asked for, so every saved flight still flies the same.
   MJ's drawing puts the motors 50 and 130 degrees around her, so a flap only meets part of her own wind. That's as if it swung 1.26 times
   faster (the average of sin over the average of sin squared, from 10 to 90 degrees), 0.39 m/s. Stiff flaps stop pushing at 8.3 cm/s and
   drag when they're stopped. In a turn they meet the wind 0.54 m from her middle, so she can't turn faster than about 0.15 rad/s.
-  fold is how much flap is left on the slow way back, from 1, stiff, to 0, folded flat. It's drawn whenever her body is. The middle body
-  is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the same both ways. Less drag on the way
-  back also means more push standing still, so one number moves both. Folded flat she pushes 2.2 times as hard, up to 56 cm/s.
+  fold is how much flap is left when it swings ahead, the slow way when she flies forward, from 1, stiff, to 0, folded flat. It's drawn
+  whenever her body is. The middle body is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the
+  same both ways. Less drag on the way back also means more push standing still, so one number moves both. Folded flat she pushes 2.2 times
+  as hard, up to 56 cm/s. A strong body folds less, so none pushes harder than the top of thrust_range_m_s2.
+  Film that folds one way folds when she backs up too. Below about 0.54 "back" pushes her ahead, so backing off doesn't save her. Turning
+  away doesn't either, because it pushes her ahead harder than "back" does. Always forward in 400 furnished homes, in 0 to 0.10 m/s air, hit
+  hard this often in 100 trips, at fold 0.5, 0.25 and 0: 22, 48 and 113 backing off, 28, 55 and 98 turning, 11, 16 and 22 if her flaps stop
+  at 0.9 m. Her board backs off, so this does too.
   Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
   Each sensor sees the nearest thing in a cone, not a thin line, starting at her skin. sensor_fov_deg is corner to corner, so the cone is
   19.3 degrees side to side if the sensor is taped on level, and up to 27 if it's turned. Nobody knows how, so that's a GUESS too: the middle body is
@@ -120,12 +125,13 @@ class Chip(NamedTuple):
     left_half_cone: float = 0.0
 
 
-def chip(values, rng=None):
-    """The middle body's Chip, or one drawn with rng."""
+def chip(values, rng=None, thrust=NOMINAL.thrust):
+    """The middle body's Chip, or one drawn with rng for a body that pushes thrust with stiff flaps."""
     curve, wifi, fold, corner = 2.0, values["wifi_delay_ms"] / 1000, 1.0, np.radians(values["sensor_fov_deg"] / 2)
     cones = [float(np.arctan(np.tan(corner) / np.sqrt(2)))] * 2
     if rng is not None:
-        curve, wifi, cones, fold = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner), rng.uniform()
+        curve, wifi, cones = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner)
+        fold = rng.uniform(max(0.0, 0.65 * (1 / 0.35 - (1 / 0.35 - 1 / 0.65) * values["thrust_range_m_s2"][1] / thrust)), 1.0)
     if wifi + 0.022 >= TICK:
         raise ValueError(f"wifi_delay_ms {values['wifi_delay_ms']} can land a move after the next look, which like_chip can't fly")
     return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, fold, *cones)
@@ -134,9 +140,9 @@ def chip(values, rng=None):
 def row(still, wind, fold):
     """The push of one side's flaps in air that meets her at wind m/s. still is what stiff flaps would push in still air, -1 to 1."""
     push = 0.0
-    for share, area in ((0.35, 1.0), (-0.65, fold)):
+    for share in (0.35, -0.65):
         tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
-        push += abs(share) * area * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
+        push += abs(share) * (fold if tip < wind else 1.0) * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
     return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
 
 
@@ -210,7 +216,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
-        self.chip = chip(self.body, rng if self.shake else None) if self.like_chip else Chip()
+        self.chip = chip(self.body, rng if self.shake else None, self.physics.thrust) if self.like_chip else Chip()
         self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
         self.flat_at, self.quiet, self.on, self.heard = np.inf, 0, E.IDLE, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
