@@ -30,3 +30,17 @@ Is the wind at her middle good enough? No. It gets the wind wrong by 22% and the
 - **Sideways lift** in air that's faster on one side of her. For a solid ball it's small, and it even changes direction at higher speeds, so I can't defend a number.
 - **How she changes the air.** She's nearly as wide as a door, so in a doorway she blocks the air that should carry her. Close to a wall the rule is a guess.
 - **Being turned round** by air that swirls, and air that moves up or down.
+
+## Half done, what's left (24 December 2026, 3 in the morning)
+
+Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her with the rule above. It's off unless asked for. The known answers above hold in both simulators, both fly the same in this air on 32 trips of 90 s, and with it off, 0 of 1,200 old flights changed. A move takes about 17 microseconds, not 14.
+
+Left, in this order:
+
+1. **Why do two step sizes end apart?** The air is looked up once every 0.3 s. Looking every 0.1 s, a Belfy who never moves for 3 minutes ended under 3 cm away in 5 of 12 homes, but 0.26 to 3.2 m away in the other 7. It could be real (tiny changes grow in turning air) or a step that's too long. Until we know, no room score in this air counts. `python sim/runs/real_body/air_step_check.py` prints it. Next: compare the averages over a few hundred homes, not trip by trip.
+2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
+3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
+4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
+5. **The old straight wind stays for now.** `judge.py`, `trip.py`, `practice.py`, `pilot_race.py` and `pretend_pico.py` still fly it.
+
+To go on: `python -m pytest sim/runs/real_body/test_fast.py sim/runs/real_body/test_home_air.py` (about 6 minutes on a busy PC).
