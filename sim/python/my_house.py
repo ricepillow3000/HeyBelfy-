@@ -30,7 +30,7 @@ DOOR = {"wide": (None, 0.4, 6.0), "high": (2.0, 1.5, 6.0), "thick": (None, 0.0, 
 NUMBER = re.compile(r"(.*?)\s*(\d+(?:\.\d+)?)(?:\s*x\s*(\d+(?:\.\d+)?))?", re.IGNORECASE)
 LIKE = "Write it like 'wide 90' or '82 x 181'."
 COLORS = {"window": "#6db6e8", "glass": "#6db6e8", "mirror": "#b39ddb", "heater": "#e57373", "vent": "#9e9e9e", "block": "#333"}
-WIDE = 0.7
+WIDE, STILL, FLAPPING = 0.7, 0.81, 0.9
 LONGEST, BIGGEST = 12.0, 20.0
 SLACK = 0.03
 LOOSE = 0.1
@@ -335,7 +335,7 @@ def build(house, name, copy=None):
     left, low = min(r[0] for r in at.values()) - MARGIN, max(r[3] for r in at.values()) + MARGIN
     flip = lambda r: [float(v) for v in (r[0] - left, low - r[3], r[2] - left, low - r[1])]
     floor = {k: [flip(r)] for k, r in at.items()}
-    pieces, on_walls, ents = [], [], []
+    pieces, ents = [], []
 
     def ent(kind, sub, rects, height=0.0, up=0.0):
         ents.append({"kind": kind, "sub": sub, "rings": [np.array([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]) for r in rects], "height": height, "elevation": up})
@@ -359,7 +359,6 @@ def build(house, name, copy=None):
         room, kind = t["room"], t["kind"]
         if kind in ON_WALL:
             rect = flip(_strip(old[room], t["side"], t["along"], t["wide"], 0.0 if t["deep"] else R.SHELL, t["deep"]))
-            on_walls.append({"kind": kind, "rect": [round(v, 4) for v in rect], "up": t["up"], "high": t["high"]})
             if t["deep"]:
                 piece(kind, room, rect, t["up"], t["high"])
             else:
@@ -374,7 +373,8 @@ def build(house, name, copy=None):
     for d in house["doors"]:
         (room, side, along), *other = d["ends"]
         thick = _gap(at[room], at[other[0][0]]) + 2 * R.STEP if other else d["thick"]
-        ent("opening", "DOOR" if other else "ENTRANCE_DOOR", [flip(_strip(old[room], side, along, d["wide"], thick, 2 * R.STEP))], d["high"])
+        wide = d["wide"] if d["wide"] > WIDE - 1e-9 else math.floor(d["wide"] / R.STEP + 1e-9) * R.STEP
+        ent("opening", "DOOR" if other else "ENTRANCE_DOOR", [flip(_strip(old[room], side, along, wide, thick, 2 * R.STEP))], d["high"])
         if dice and other and d["wide"] < 1.1 and dice.random() < 0.5:
             into = d["ends"][dice.integers(2)]
             for rect in _leaf(old[into[0]], *into[1:], d["wide"], dice):
@@ -387,7 +387,7 @@ def build(house, name, copy=None):
     home = R.python_home(grid, pieces, [], homes.FIRST_TRAIN_SEED + (0 if copy is None else copy + 1))
     charger = house["chargers"][0]
     x, y, *_ = flip(move(charger["room"], [*charger["at"], *charger["at"]]))
-    home["boxes"], home["on_walls"] = homes.boxes(home).tolist(), on_walls
+    home.update(boxes=homes.boxes(home).tolist(), wider=round(WIDE / 2 - E.RADIUS, 3), sketch=[left, low], floor=[[R._m(r) for r in R._rects(room["mask"])] for room in grid["rooms"]])
     home["nest"], spots = _reach(home, (x, y))
     far = np.hypot(*(spots - home["nest"]).T)
     if far.max() < E.APART:
@@ -396,7 +396,7 @@ def build(house, name, copy=None):
     shell = grid["shell"] & ~np.any([w["mask"] for w in grid["windows"]] or [np.zeros(grid["shape"], bool)], axis=0)
     rects = lambda mask: [R._m(r) for r in R._rects(mask)]
     view = {"name": name, "size": home["size"], "ceiling": house["ceiling"], "turn_deg": 0.0, "off_axis_deg": 0.0,
-            "rooms": [{"type": r["type"], "plan_area": round(r["plan_area"], 3), "rects": rects(r["mask"])} for r in grid["rooms"]],
+            "rooms": [{"type": r["type"], "plan_area": round(r["plan_area"], 3), "rects": floor} for r, floor in zip(grid["rooms"], home["floor"])],
             "doors": [{"height": d["height"], "rects": rects(d["mask"])} for d in grid["doors"]],
             "windows": [{"sill": w["sill"], "top": w["top"], "rects": rects(w["mask"])} for w in grid["windows"]],
             "walls": [[*r, house["ceiling"]] for r in rects(shell)], "furniture": pieces, "decor": [], "left_out": [], "people": [], "people_left_out": 0,
@@ -416,7 +416,8 @@ def _nudge(rect, room, others, dice):
 
 def _reach(home, charger):
     """The free spot closest to the charger, and every spot her middle can fly to from there."""
-    at, free = np.stack(np.meshgrid(*E._axes(home["size"]), indexing="ij"), -1), E.free_grid(home["boxes"], home["size"])
+    boxes = np.array(home["boxes"]) + home["wider"] * np.array([-1, -1, 1, 1])
+    at, free = np.stack(np.meshgrid(*E._axes(home["size"]), indexing="ij"), -1), E.free_grid(boxes, home["size"])
     away = np.where(free, np.hypot(*(at - charger).transpose(2, 0, 1)), np.inf)
     nest = away == away.min()
     return [round(float(v), 3) for v in at[nest][0]], at[homes.spread(free, nest)]
@@ -452,8 +453,9 @@ def picture(house):
         word(r, name, 24)
         word(r, f"{f.say(r[2] - r[0]).split()[0]} x {f.say(r[3] - r[1])}", 20, 0.25)
     x0, y0, x1, y1 = (pick(r[k] for r in at.values()) for k, pick in enumerate((min, min, max, max)))
+    side = max(0.4, (9.6 - x1 + x0) / 2)
     word([x0, y1, x1, y1], "Green is a door, blue a window, red a heater, purple a mirror, black solid wall, and the yellow dot is her charger.", 16, 0.6)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{cm(x0 - 0.4)} {cm(y0 - 0.4)} {cm(x1 - x0 + 0.8)} {cm(y1 - y0 + 1.2)}" font-family="sans-serif" text-anchor="middle">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{cm(x0 - side)} {cm(y0 - 0.4)} {cm(x1 - x0 + 2 * side)} {cm(y1 - y0 + 1.6)}" font-family="sans-serif" text-anchor="middle">'
             f'<style>text{{paint-order:stroke;stroke:#fff;stroke-width:4}}</style>{"".join(out)}</svg>')
 
 
@@ -476,10 +478,14 @@ def lock():
         raise SystemExit(f"Git can still see {folder}, so I saved nothing. A .gitignore file has a line with ! that lets it in.")
 
 
-def save(name, text):
-    """Writes beside the old file, then swaps, so a save that dies halfway leaves the old one whole."""
-    (PRIVATE / "half_done").write_text(text, encoding="utf-8", newline="\n")
-    (PRIVATE / "half_done").replace(PRIVATE / name)
+def save(name, files):
+    """Writes everything beside the old files, takes all the old ones away and only then puts the new ones in, so her 3D home and her practice homes never come from two different runs."""
+    for end, text in files.items():
+        (PRIVATE / f"{name}{end}.new").write_text(text, encoding="utf-8", newline="\n")
+    for end in (*files, "_flights.svg"):
+        (PRIVATE / f"{name}{end}").unlink(missing_ok=True)
+    for end in files:
+        (PRIVATE / f"{name}{end}.new").rename(PRIVATE / f"{name}{end}")
 
 
 def main(argv=None):
@@ -506,16 +512,18 @@ def main(argv=None):
         if len(copies) < args.copies:
             with contextlib.suppress(Mistakes):
                 copies.append(build(house, path.stem, n)[1])
-    save(f"{path.stem}.json", json.dumps(view))
-    save(f"{path.stem}_homes.json", json.dumps([home, *copies]))
-    save(f"{path.stem}.svg", picture(house))
-    for d in house["doors"]:
+    save(path.stem, {".json": json.dumps(view), "_homes.json": json.dumps([home, *copies]), ".svg": picture(house)})
+    say, doors = house["file"].say, [d for d in house["doors"] if len(d["ends"]) == 2 and d["wide"] < FLAPPING - 1e-9]
+    for d in doors:
         if d["wide"] < WIDE - 1e-9:
-            print(f"Heads up: the door on line {d['n']} is {house['file'].say(d['wide'])} wide. Belfy is {house['file'].say(WIDE)} wide, so she can't fit through.")
+            print(f"Heads up: the door on line {d['n']} is {say(d['wide'])} wide. Her balloon is {say(WIDE)} wide, so she can't fit through.")
     for k in shut_in(home, view):
-        print(f"Heads up: she can't get into the {list(house['rooms'])[k]}. Its door is too narrow or something stands in the way.")
+        print(f"Heads up: she can't reach the {list(house['rooms'])[k]}. A door on the way is too narrow, or something stands in it. She never starts in there.")
+    if tight := [f"line {d['n']}" for d in doors if d["wide"] >= WIDE - 1e-9]:
+        print(f"Heads up, tight doors: {', '.join(tight)}. Her balloon is {say(WIDE)} wide, but with her flaps she's about {say(STILL)} held still and {say(FLAPPING)} flapping. That's worked out, not measured.")
     print(f"I made your house and {len(copies)} copies. It has {len(house['rooms'])} rooms and {sum(r['size'][0] * r['size'][1] for r in house['rooms'].values()):.0f} square meters.")
     print(f"Look at this picture, is it your home?  {(PRIVATE / path.stem).as_posix()}.svg")
+    print(f'Watch her fly it:  python "{pathlib.Path(__file__).with_name("fly_my_house.py").as_posix()}" "{path.as_posix()}"')
     print(f'See it in 3D:  godot --path "{R.GODOT.as_posix()}" -s res://gallery.gd -- "--house={(PRIVATE / path.stem).as_posix()}.json" --view=overview')
 
 

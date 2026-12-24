@@ -9,7 +9,7 @@ def _git(*args):
 
 
 def test_git_ignores_everything_in_johns_house_folder():
-    files = [f"sim/my_house/{name}" for name in ("home.txt", "home.json", "home_homes.json", "scan.usdz", "photos/kitchen.jpg")]
+    files = [f"sim/my_house/{name}" for name in ("home.txt", "home.json", "home_homes.json", "home_flights.svg", "home.json.new", "scan.usdz", "photos/kitchen.jpg")]
     assert _git("check-ignore", "--no-index", *files) == files, "John's house could be pushed: put sim/my_house/.gitignore back"
 
 

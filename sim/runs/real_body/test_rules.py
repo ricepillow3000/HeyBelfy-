@@ -159,14 +159,6 @@ def test_a_house_with_no_free_start_spot_is_refused_and_never_starts_her_stuck(t
     assert 0 < refused < 40
 
 
-def test_a_start_spot_too_tight_for_her_is_drawn_again():
-    house = {"seed": 10_000, "size": [9.0, 3.0], "boxes": np.array([[5, 0, 9, 1], [5, 1.65, 9, 3]]), "nest": [1.0, 1.3]}
-    env = RealBodyEnv(homes=[house])
-    for seed in range(40):
-        env.reset(seed=seed)
-        assert room_left(env) > -1e-6 and env.pos[0] < 5.0, (seed, env.pos)
-
-
 def test_parts_heavier_than_her_lift_never_leave_the_floor_in_either_sim(tmp_path):
     parts = [key for key in RAW if key.startswith("part_")]
     flew = set()

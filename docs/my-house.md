@@ -12,7 +12,8 @@ Your house stays on your computer. Keep the file in `sim/my_house/`. Before it s
 4. Copy `sim/data/my_house_example.txt` to `sim/my_house/home.txt` and put your numbers in.
 5. Run `python sim/python/my_house.py sim/my_house/home.txt --copies 200`. Fix any line it complains about, then run it again.
 6. Open `sim/my_house/home.svg`. Look at this picture, is it your home? Two swapped numbers can still make a house, just not yours.
-7. See it in 3D: copy the last line the tool printed and run it. On a new PC, run `godot --headless --path sim/godot --import` once before that.
+7. Watch her fly it: `python sim/python/fly_my_house.py sim/my_house/home.txt`. Four simple pilots each get one 10 minute trip in your house and in 19 copies. It prints how many new rooms they find and draws where they flew in `home_flights.svg`.
+8. See it in 3D: copy the last line `my_house.py` printed and run it. On a new PC, run `godot --headless --path sim/godot --import` once before that.
 
 ## How to write it
 
@@ -34,11 +35,15 @@ Left, right, top and bottom are the sides of your drawing. It doesn't matter whe
 - For furniture, `left 0` is the gap to the left wall. Pick `left` or `right`, and `top` or `bottom`, whichever is closer.
 - Add `thick 18` to a door if that wall isn't the usual thickness. Add `up 160` to anything that hangs on a wall.
 - Call one room `living room`, because the 3D view looks for it.
-- Belfy is 70 cm wide, so the tool warns you about any door that is narrower. It also stops at a room side over 12 m. If yours really is that long, add `--big-rooms` when you run it.
+- Her balloon is 70 cm wide. The tool warns you about any door that is narrower and names the rooms she can't reach. She never starts in one of those.
+- With her flaps she's about 81 cm wide held still and 90 cm flapping. That's worked out, not measured. The simulator doesn't know her flaps can touch a door, so doors under 90 cm are harder at home than in there. The tool names those too.
+- The tool stops at a room side over 12 m. If yours really is that long, add `--big-rooms` when you run it.
 - Skip small things and pictures. She floats about 125 cm up, so anything lower than 85 cm is only for show.
 
 ## What comes out
 
 Three files land in `sim/my_house/`. `home.svg` is the floor plan. `home.json` is the house for the 3D view. `home_homes.json` is a list of homes she can fly: yours first, then the copies. In each copy the walls are 3 to 5 cm off, some doors are half open and the chairs have moved, so she learns the house and not the drawing. The simulator rounds walls to 5 cm, so some end up where they were. A half open door can shut her out of a room, just like at home.
 
-The simulator doesn't know yet that her distance sensor can miss glass and mirrors, or that a heater moves the air. It writes down where they are, so we can add that later. To her they are plain walls for now, and there are no people or pets in the house.
+All three always come from the same run. If a save gets cut off, you keep the last house or a file is missing, and then you run it again.
+
+The simulator doesn't know yet that her distance sensor can miss glass and mirrors, or that a heater moves the air. To her they are plain walls for now, and there are no people or pets in the house. One wind also blows through all the rooms, right through the walls. It does much of the work, so compare every pilot with the one that never moves.

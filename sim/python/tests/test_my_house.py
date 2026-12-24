@@ -6,6 +6,7 @@ import re
 import subprocess
 
 import belfy_env as E
+import fly_my_house as F
 import homes
 import lidar
 import my_house as M
@@ -15,6 +16,15 @@ import real_home as R
 
 SAME = ("KITCHEN", "LIVING_ROOM", "CORRIDOR", "BATHROOM", "BALCONY")
 TEXT = M.EXAMPLE.read_text(encoding="utf-8")
+TINY = """units: cm
+walls: 10
+room bedroom: 300 x 400
+room living room: 500 x 400
+door: bedroom right wall 100, living room left wall 60, wide 90
+window in living room: top wall 50, wide 120, up 90, high 210
+sofa in living room: 200 x 90, right 0, bottom 0, high 80
+charger in living room: left 250, top 200
+"""
 SLIPS = [
     ("units: cm", "units: mc", ["Line 4", "'mc'", "units: cm"]),
     ("walls: 11", "walls: 110", ["Line 5", "110 cm", "digit"]),
@@ -97,7 +107,6 @@ def test_the_rebuilt_apartment_passes_the_checks_of_a_real_home():
     house, home, grid = _mine()
     failed = [f"{name}: {got}" for name, got, ok in R.checks(house, home, grid) if not ok and "people" not in name]
     assert not failed, failed
-    assert [w["kind"] for w in home["on_walls"]] == ["window"] * 5 + ["mirror", "heater"]
 
 
 @pytest.mark.parametrize("old, new, words", SLIPS, ids=[s[1][:40] or "left out" for s in SLIPS])
@@ -157,6 +166,31 @@ def test_the_picture_shows_every_room_with_its_name_and_size():
         assert f">{name}</text>" in drawn and f">{size} cm</text>" in drawn and tuple(size.split(" x ")) in boxes, name
 
 
+def test_the_picture_puts_doors_furniture_and_the_charger_where_he_wrote_them():
+    drawn = M.picture(M.read(TINY))
+    spots = {color: tuple(map(float, spot)) for *spot, color in re.findall(r'<rect x="(\S+)" y="(\S+)" width="(\S+)" height="(\S+)" fill="(\S+)"', drawn)}
+    assert spots["#7bc47f"] == (295, 100, 15, 90), "the door"
+    assert spots["#dcc9a3"] == (610, 350, 200, 90), "the sofa"
+    assert spots["#6db6e8"] == (360, 35, 120, 10), "the window"
+    assert '<circle cx="560" cy="240"' in drawn, "the charger"
+
+
+def _tiny(wide=90):
+    return M.build(M.read(TINY.replace("wide 90", f"wide {wide}")), "tiny")[1]
+
+
+@pytest.mark.parametrize("wide, fits", [(60, False), (69, False), (70, True)])
+def test_she_never_starts_in_a_room_she_cant_leave(wide, fits):
+    home = _tiny(wide)
+    env, (bed,) = F.judge.start(home, "as she is", None), home["floor"][0]
+    starts = np.array([env.reset(seed=s) and env.pos for s in range(100)])
+    assert ((starts > bed[:2]) & (starts < bed[2:])).all(1).any() == fits
+
+
+def test_my_house_uses_her_real_width():
+    assert pytest.approx(2 * F.judge.start(_tiny(), "as she is", None).radius, abs=0.01) == M.WIDE
+
+
 @pytest.fixture
 def mine(tmp_path, monkeypatch):
     """A fresh repo with no .gitignore, like an older branch, and his house in its private folder."""
@@ -176,11 +210,13 @@ def _git(mine, *args):
 
 def test_git_cant_see_his_house_even_on_a_branch_without_the_ignore_file(mine):
     assert "home.txt" in _git(mine, "add", "-A", "-n")
+    exclude = mine.parents[2] / ".git/info/exclude"
+    exclude.write_text("diary.txt", encoding="utf-8")
     M.main([str(mine), "--copies", "2"])
     M.main([str(mine), "--copies", "2"])
     assert sorted(p.name for p in mine.parent.iterdir()) == ["home.json", "home.svg", "home.txt", "home_homes.json"]
     assert _git(mine, "add", "-A", "-n") == "", "git can see John's house"
-    assert (mine.parents[2] / ".git/info/exclude").read_text(encoding="utf-8").splitlines().count("sim/my_house/") == 1
+    assert exclude.read_text(encoding="utf-8").split() == ["diary.txt", "sim/my_house/"], "his other hidden files must stay hidden"
     flying = json.loads(mine.with_name("home_homes.json").read_text(encoding="utf-8"))
     assert len(flying) == 3 and all({"seed", "size", "boxes", "nest"} <= set(h) for h in flying)
 
@@ -199,26 +235,48 @@ def test_it_saves_nothing_when_another_ignore_file_lets_his_house_in(mine):
     assert [p.name for p in mine.parent.iterdir()] == ["home.txt"]
 
 
-def test_a_save_that_dies_halfway_leaves_the_last_house_whole(mine, monkeypatch):
-    M.main([str(mine)])
-    names = ("home.json", "home_homes.json", "home.svg")
-    before = [mine.with_name(n).read_bytes() for n in names]
-
-    def dies(path, text, **_):
-        path.write_bytes(text[:50].encode())
-        raise OSError("the disk is full")
-
-    monkeypatch.setattr(pathlib.Path, "write_text", dies)
-    with pytest.raises(OSError, match="full"):
+def test_a_save_that_dies_never_leaves_two_houses_mixed(mine, monkeypatch):
+    """The bedroom door is moved, then the save dies at its first change to the folder, then at its second, and so on."""
+    def saved(text):
+        mine.write_text(text, encoding="utf-8")
         M.main([str(mine)])
-    assert [mine.with_name(n).read_bytes() for n in names] == before
+        return {n: mine.with_name(n).read_bytes() for n in ("home.json", "home_homes.json", "home.svg")}
+
+    moved, left, real = TINY.replace("left wall 60", "left wall 80"), [0], {name: getattr(pathlib.Path, name) for name in ("write_text", "unlink", "rename")}
+    new, old = saved(moved), saved(TINY)
+
+    def dying(name):
+        def change(path, *args, **kw):
+            left[0] -= path.suffix != ".txt"
+            if left[0] == 0:
+                raise OSError("the power went out")
+            return real[name](path, *args, **kw)
+        return change
+
+    for name in real:
+        monkeypatch.setattr(pathlib.Path, name, dying(name))
+    for step in range(1, 30):
+        for name, data in old.items():
+            mine.with_name(name).write_bytes(data)
+        left[0] = step
+        try:
+            saved(moved)
+        except OSError:
+            there = {n: mine.with_name(n).read_bytes() for n in old if mine.with_name(n).exists()}
+            assert there.items() <= old.items() or there.items() <= new.items(), f"mixed after {step - 1} changes"
+            assert step > 3 or there == old, "the last house must stay whole while the new one is being written"
+        else:
+            break
+    assert 9 < step < 29 and all(old[n] != new[n] for n in new)
 
 
-def test_it_warns_about_a_door_she_cant_fit_through(mine, capsys):
-    mine.write_text(TEXT.replace("bathroom right wall 76, wide 73", "bathroom right wall 76, wide 45"), encoding="utf-8")
+@pytest.mark.parametrize("wide, words, never", [(60, ["door on line 5 is 60 cm wide", "can't fit", "can't reach the bedroom"], "tight"), (69, ["can't fit", "can't reach the bedroom"], "tight"),
+                                                (70, ["line 5", "tight", "81 cm", "90 cm", "not measured"], "can't"), (89, ["line 5", "tight"], "can't"), (90, ["home.svg"], "Heads up")])
+def test_it_warns_about_a_door_that_is_too_narrow_or_tight(mine, capsys, wide, words, never):
+    mine.write_text(TINY.replace("wide 90", f"wide {wide}"), encoding="utf-8")
     M.main([str(mine)])
     said = capsys.readouterr().out
-    assert "door on line 25 is 45 cm wide" in said and "70 cm" in said and "can't get into the bathroom" in said and "home.svg" in said
+    assert all(w in said for w in words) and never not in said, said
 
 
 def test_it_never_writes_over_the_file_john_wrote(mine):
@@ -236,3 +294,57 @@ def test_an_empty_file_says_what_to_start_with():
 def test_it_refuses_a_house_file_git_could_push():
     with pytest.raises(SystemExit, match="sim/my_house"):
         M.main([str(M.EXAMPLE.with_name("home.txt"))])
+
+
+def _walk(home, *spots):
+    """Her middle going straight from spot to spot, given in cm on his drawing."""
+    left, low = home["sketch"]
+    ends = [np.array([x / 100 - left, low - y / 100]) for x, y in spots]
+    return np.concatenate([np.linspace(a, b, 200) for a, b in zip(ends, ends[1:])])
+
+
+def test_a_new_room_counts_once_and_only_when_all_of_her_is_in_it():
+    home, start, doorway, bed = _tiny(), (560, 240), (270, 145), (150, 145)
+    assert F.new_rooms(_walk(home, start, doorway, start), home, 0.35) == 0
+    assert F.new_rooms(_walk(home, start, doorway, bed), home, 0.35) == 1
+    assert F.new_rooms(_walk(home, start, bed, start, bed), home, 0.35) == 1
+
+
+def test_one_command_flies_his_house_and_draws_it(mine, capsys):
+    mine.write_text(TINY, encoding="utf-8")
+    with pytest.raises(SystemExit, match="my_house.py"):
+        F.main([str(mine)])
+    M.main([str(mine), "--copies", "2"])
+    capsys.readouterr()
+    F.main([str(mine), "--minutes", "1"])
+    said, drawn = capsys.readouterr().out, mine.with_name("home_flights.svg").read_text(encoding="utf-8")
+    assert all(name in said and name in drawn for name in ("never moves", "random", "always forward", "follows the wall")) and "2 copies" in said and "new rooms" in said and "+-" in said
+    first = json.loads(mine.with_name("home_homes.json").read_text(encoding="utf-8"))[0]
+    (x, y), (left, low) = F.judge.start(first, "as she is", None).pos, first["sketch"]
+    paths = re.findall('<polyline points="(.*?)"', drawn)
+    assert len(set(paths)) == 4 and {p.split(" ")[0] for p in paths} == {f"{(x + left) * 100:.1f},{(low - y) * 100:.1f}"}, "4 pilots, all from her start in his own house"
+    assert drawn.startswith(mine.with_name("home.svg").read_text(encoding="utf-8").removesuffix("</svg>"))
+    assert _git(mine, "add", "-A", "-n") == "", "git can see her flights in John's house"
+    F.main([str(mine), "--homes", "1", "--minutes", "0.1"])
+    assert "0 copies" in (alone := capsys.readouterr().out) and "+-" not in alone, "one house has no spread"
+    M.main([str(mine)])
+    assert not mine.with_name("home_flights.svg").exists(), "old flights must not stay beside a new house"
+
+
+def test_her_path_lands_on_the_right_spot_of_the_picture():
+    home = _tiny()
+    drawn = F.picture(M.picture(M.read(TINY)), home, {"always forward": _walk(home, (560, 240), (150, 145))})
+    x, y = map(float, re.search(r'<polyline points="(\S+),(\S+) ', drawn).groups())
+    assert (x, y) == pytest.approx((560, 240), abs=0.5)
+
+
+def test_the_wall_pilot_peeks_left_and_turns_right_at_a_wall():
+    env = F.judge.start(M.build(M.read(TINY.replace("500 x 400", "1100 x 1100")), "big")[1], "as she is", None)
+    env.air_now[0] = 0
+    pilot, began, moves = F.Wall(env), env.heading, []
+    while not (E.LEFT in moves and moves[-1] == E.FORWARD) and len(moves) < 400:
+        moves.append(pilot(env.obs[-len(F.judge.SLOTS):]))
+        env.step(moves[-1])
+    assert 0.7 < env.heading - began < 1.3, f"one peek is about 1 radian to the left, not {env.heading - began:.2f}"
+    at_a_wall = F.Wall(env)
+    assert [at_a_wall([0.1]) for _ in range(3)] == [E.IDLE, E.RIGHT, E.RIGHT]
