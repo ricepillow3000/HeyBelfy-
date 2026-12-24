@@ -13,7 +13,7 @@ import flock as F
 from lidar import lidar
 from numba import njit
 
-R, KNOB, EYE, AWAY = F.BODY_R, {name: k for k, name in enumerate(F.fast.KNOBS)}, F.BODY_R - 0.001, F.MAX_M
+R, KNOB, EYE, AWAY = F.BODY_R, {name: k for k, name in enumerate(F.fast.KNOBS)}, F.BODY_R - 0.001, F.fast.MAX_M
 BODY = F.body.load()
 PERFECT = {"sensor_noise_m": 0.0, "sensor_dropout": 0.0}
 NO_DICE = {**PERFECT, "stop_mm": 0.0}
