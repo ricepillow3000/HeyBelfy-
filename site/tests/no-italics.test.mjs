@@ -23,11 +23,11 @@ test('the slanted by default tags are reset to upright, and the page does not us
   assert.doesNotMatch(html, /font-style\s*[=:]/i, 'no inline or svg italic');
 });
 
-test('no italic font file or serif face ships: the Instrument Serif files, face, licence and credit are gone, headlines are upright Figtree', () => {
-  assert.deepEqual(readdirSync(at('fonts/')).sort(), ['Figtree.ttf', 'GeistMono.woff2', 'Inter-500.woff2', 'PixelifySans.woff2']);
-  assert.deepEqual(readdirSync(at('licenses/')).sort(), ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-inter.txt', 'OFL-pixelify.txt']);
-  assert.doesNotMatch(css, /Instrument|--serif/);
-  assert.doesNotMatch(html, /Instrument|InstrumentSerif/i);
+test('no italic font file or serif face ships: the Instrument Serif files, face, licence and credit are gone, John 2026-12-23 dropped Pixelify Sans too, headlines are upright Figtree', () => {
+  assert.deepEqual(readdirSync(at('fonts/')).sort(), ['Figtree.ttf', 'GeistMono.woff2', 'Inter-500.woff2']);
+  assert.deepEqual(readdirSync(at('licenses/')).sort(), ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-inter.txt']);
+  assert.doesNotMatch(css, /Instrument|--serif|Pixelify/);
+  assert.doesNotMatch(html, /Instrument|InstrumentSerif|Pixelify/i);
   for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page sans`);
   assert.equal(declared('h1')['font-weight'], '600');
 });

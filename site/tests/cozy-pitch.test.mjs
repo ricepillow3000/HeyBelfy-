@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const site = new URL('../', import.meta.url);
+const read = (path) => fs.readFileSync(new URL(path, site), 'utf8');
+const html = read('index.html');
+const css = read('style.css');
+const words = (part) => part.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+const windowOf = (id) => {
+  const from = html.indexOf(`class="window-bar" id="${id}"`);
+  assert.ok(from > 0, `no "${id}" window`);
+  const next = html.indexOf('class="window-bar"', from + 1);
+  return html.slice(from, next < 0 ? undefined : next);
+};
+
+test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
+  const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
+  assert.match(lede, /robot seal who floats around your room/);
+  assert.match(lede, /hums hi, wakes you up/);
+  assert.match(lede, /good days and bad ones, even when nobody's around/);
+  assert.match(lede, /not out yet, so join the list/);
+});
+
+test('John 2026-12-23: the page tells the whole pitch in order: problem, fix, who, so far, ask', () => {
+  const at = ['problem', 'fix', 'who', 'so-far', 'ask'].map((id) => html.indexOf(`class="window-bar" id="${id}"`));
+  assert.ok(at.every((place) => place > 0), `a part is missing: ${at}`);
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  for (const id of ['problem', 'fix', 'who', 'so-far', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no taskbar button for ${id}`);
+});
+
+test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {
+  const problem = words(windowOf('problem'));
+  assert.match(problem, /good day or bad day, nobody's around/);
+  assert.match(problem, /nobody means to lose touch/);
+  assert.match(problem, /you: best day ever, i got the job!![\s\S]*you: worst day ever/);
+  assert.match(windowOf('problem'), /aria-label="a made-up chat/);
+  const fix = words(windowOf('fix'));
+  assert.match(fix, /same two days, with belfy around/);
+  assert.match(fix, /when you get the job[\s\S]*when it's a bad day/);
+  assert.match(fix, /good day bad day/);
+  assert.match(fix, /our app[\s\S]*best friends, couples/);
+  assert.match(fix, /doesn't work yet/);
+  assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first/);
+});
+
+test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhere', () => {
+  assert.doesNotMatch(html + css + read('app.js'), /noise|belfy-hum|hum-hint|bubble-pop/);
+  assert.doesNotMatch(words(html), /psst|welcome home!|up here~|found me!/);
+  assert.match(html, /<p class="sr status" role="status">mood: <strong class="mood">/);
+});
+
+const PLACES = ['good', 'bad', 'bed', 'desk', 'door', 'shelf', 'ask'];
+test('John 2026-12-23: the big glass Belfy shows once, at the top, and every other room has only the small pixel one', () => {
+  assert.equal(html.match(/class="win-logo"/g).length, 1);
+  assert.equal(html.match(/class="logo-body"/g).length, 1);
+  assert.ok(html.indexOf('class="win-logo"') < html.indexOf('id="problem"'));
+  assert.equal(read('app.js').match(/rive\/belfy\.riv/g).length, 1);
+  const rooms = html.match(/<div class="place"[\s\S]*?<\/div>/g);
+  assert.equal(rooms.length, 6);
+  for (const room of rooms) {
+    assert.equal(room.match(/<button class="belfy-px" type="button" aria-label="[^"]+"><img src="img\/belfy-pixel\.svg"/g)?.length, 1);
+    assert.doesNotMatch(room, /<svg|belfy-glass|logo-body/);
+  }
+});
+
+test('John 2026-12-23: every room is its own photo, no two alike, and each maker is credited', () => {
+  const rooms = [...html.matchAll(/<div class="place"[^>]*><img class="room" src="img\/place-(\w+)\.webp"/g)].map(([, name]) => name);
+  assert.deepEqual([...rooms, 'ask'], PLACES);
+  assert.match(css, /\.tile-ask \.tile-body\{[^}]*url\(img\/place-ask\.webp\)/);
+  const photos = ['room', ...PLACES.map((name) => `place-${name}`)].map((name) => [name, fs.readFileSync(new URL(`img/${name}.webp`, site))]);
+  assert.equal(new Set(photos.map(([, photo]) => photo.toString('base64'))).size, photos.length, 'two rooms share one photo');
+  for (const [name, photo] of photos) assert.ok(photo.length < 70_000, `${name}.webp is ${photo.length} bytes`);
+  const licences = html.slice(html.indexOf('class="licences"'));
+  for (const name of PLACES) assert.match(licences, new RegExp(`data-photo="${name}"`), `no credit for place-${name}`);
+});
+
+test('every number and study on the page links to where it came from', () => {
+  assert.match(windowOf('problem'), /18 months[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
+  assert.match(windowOf('who'), /39\.7 million[\s\S]*href="https:\/\/www\.census\.gov\//);
+});
+
+test('John 2026-12-23: a real empty room sits behind Belfy, with its maker credited', () => {
+  assert.match(css, /\.welcome-page::before\{[^}]*url\(img\/room\.webp\)/);
+  assert.ok(fs.statSync(new URL('img/room.webp', site)).size < 60_000);
+  const licences = html.slice(html.indexOf('class="licences"'));
+  assert.match(licences, /365_Bloor_St\._E\._Liminal_space\.jpg[\s\S]*Gary J\. Wood[\s\S]*by-sa\/2\.0/);
+});
+
+test('John 2026-12-23: her bubble is see-through glass that belongs in the room, with a shadow on the floor', () => {
+  const base = html.match(/<linearGradient id="aKL"[\s\S]*?<\/linearGradient>/)[0];
+  const seeThrough = [...base.matchAll(/stop-opacity="([\d.]+)"/g)].map(([, n]) => +n);
+  assert.equal(seeThrough.length, 3);
+  assert.ok(seeThrough.every((n) => n > 0 && n < 0.7), `${seeThrough}`);
+  assert.match(css, /\.stage::before\{[^}]*radial-gradient/);
+});
+
+test('John 2026-12-23: the toy phone is a time machine now, and it still says when you joined', () => {
+  assert.match(html, /<button class="time-machine"[^>]*aria-pressed="false"[^>]*aria-label="Time machine: press to see when you joined"/);
+  assert.doesNotMatch(html + css + read('app.js') + read('sound.js'), /nokia/i);
+});
+
+test('John 2026-12-23: cozy, not bright pink: no loud pink anywhere in the styles', () => {
+  const loud = [...css.matchAll(/#([0-9a-f]{6})\b/gi)].map(([, hex]) => hex).filter((hex) => {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return r > 220 && b > 120 && g < 130;
+  });
+  assert.deepEqual(loud, []);
+});
+
+test('the moving scenes come from Rive, and room.riv is exactly what its builder makes', () => {
+  const app = read('app.js');
+  for (const scene of ['TimeMachine', 'Belfy']) assert.ok(app.includes(`'${scene}'`), `${scene} is not played`);
+  const bytes = (file) => fs.readFileSync(file, 'latin1');
+  const folder = fs.mkdtempSync(join(tmpdir(), 'belfy-rive-'));
+  execFileSync(process.execPath, [fileURLToPath(new URL('../rive/room/build.mjs', site)), folder]);
+  assert.ok(bytes(join(folder, 'room.riv')) === bytes(new URL('rive/room.riv', site)), 'rive/room.riv is not what build.mjs makes');
+  assert.equal(bytes(new URL('img/time-machine.svg', site)).replaceAll('\r\n', '\n'), bytes(join(folder, 'time-machine.svg')));
+  fs.rmSync(folder, { recursive: true });
+});
+
+test('John 2026-12-23: the alarm words only promise what the button does, and nobody can pick a time here', () => {
+  assert.match(words(windowOf('mornings')), /ring it to hear her hum[\s\S]*ring the alarm/);
+  assert.doesNotMatch(words(html), /pick a time/);
+});

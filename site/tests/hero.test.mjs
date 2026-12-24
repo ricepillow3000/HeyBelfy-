@@ -8,9 +8,9 @@ const copy = hero.match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="
 const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="capsule">/)?.[1] ?? '';
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('the first screen is action first: an upright sans headline, one value line, the email field, the pink join pill and see the alarm', () => {
+test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, the join pill and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
-  assert.match(copy, /<p class="lede">She hums back when you say hi, like a night light left on in the next room. She&#39;s not out yet, so join the list and you&#39;ll hear first\.<\/p>/);
+  assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
   assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
@@ -29,27 +29,23 @@ test('the hero is centred like a poster: headline, lede, field and pills in the 
   }
 });
 
-test('Belfy is the live demo beside the words: a bubble button she lives in and a hum bubble beside her that changes with her mood', () => {
+test('John 2026-12-23: Belfy is the live demo under the words: a bubble button she lives in, and she never talks, so her mood is only read out by screen readers', () => {
   assert.ok(stage, 'a .stage next to the copy');
-  assert.match(stage, /<p class="noise belfy-hum" role="status"><span class="hum" aria-hidden="true"><\/span><span class="sr status">mood: <strong class="mood">happy<\/strong><\/span><\/p>/);
+  assert.match(stage, /<\/button>\s*<p class="sr status" role="status">mood: <strong class="mood">happy<\/strong><\/p>/);
   assert.match(stage, /<button class="win-logo" type="button" aria-label="Belfy the seal in her bubble: hover, press and hold, or press Enter to poke her">/);
   assert.match(stage, /<span class="logo-body">\s*<svg/);
   assert.doesNotMatch(stage, /Concept|building her in public|class="caption"/, 'John took the concept line out of her window');
 });
 
-test('the bubble is round and breathes: no square indigo frame, a thin round indigo ring, and it rides past the edge of the window behind it', () => {
+test('John 2026-12-23: her bubble is glass that fits the room, so it is round with a thin see-through rim, not a solid indigo ring, and never a square frame', () => {
   const body = declared('.logo-body');
   assert.equal(body['border-radius'], '50%');
   assert.equal(body.background, undefined, 'the square indigo plate is gone');
   const btn = declared('.win-logo');
   assert.equal(btn['border-radius'], '50%');
-  assert.match(btn['box-shadow'], /0 0 0 \.?\d*\.?\d+(rem|px) var\(--indigo\)/, 'a thin round indigo ring, the logo frame shrunk');
+  const [, width, seen] = btn['box-shadow'].match(/^0 0 0 (\d+)px rgb\(45 40 104\/([\d.]+)\)$/);
+  assert.ok(+width <= 2 && +seen < 1, `a thin rim you can see through, not ${btn['box-shadow']}`);
   assert.equal(btn['aspect-ratio'], '1');
-  assert.equal(declaredAt('.belfy-hum', 90).position, 'absolute', 'on a laptop the hum bubble floats above the tile row beside her, so it never covers a tile');
-  for (const rem of [23.4, 48, 90]) {
-    const cell = (sel) => [declaredAt(sel, rem)['grid-row'], declaredAt(sel, rem)['grid-column']].join('/');
-    assert.notEqual(cell('.win-logo'), cell('.belfy-hum'), `${rem}rem: the bubble and the hum bubble never share a grid cell`);
-  }
   assert.match(declaredAt('.stage', 90)['grid-template-columns'] ?? declaredAt('.hero', 90)['grid-template-columns'] ?? '', /\S/, 'two columns on a laptop');
 });
 
@@ -70,10 +66,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('HB-343: the hero keeps six desk pieces: the matterhorn, the Nokia and the four photo folders', () => {
+test('John 2026-12-23: the hero is calmer, it keeps five desk pieces: the time machine and the four photo folders, and the matterhorn went to the stickers', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
-  const pieces = ['mountain', 'nokia', 'toy'].reduce((n, c) => n + tokens.filter((t) => t === c).length, 0);
-  assert.equal(pieces, 6, 'one matterhorn, one Nokia and four folders');
+  const count = (name) => tokens.filter((t) => t === name).length;
+  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 4, 4, 0]);
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
@@ -89,24 +85,16 @@ test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone a
   assert.equal(declared('h1')['text-wrap'], 'balance');
 });
 
-test('the hero hum bubble sits on Belfy left shoulder with its tail pointing right at her ring, and the matterhorn and the Nokia are a same-size pair level with her', async () => {
-  const { declaredAt, declared } = await import('./css.mjs');
-  assert.equal(declaredAt('.belfy-hum', 90)['margin-left'], '0');
-  assert.deepEqual([declaredAt('.belfy-hum', 90).left, declaredAt('.belfy-hum', 90).right], ['auto', 'calc(100% + .75rem)'], 'it stands 12px outside her left edge, so it never meets the time capsule over the right tile');
-  assert.equal(declaredAt('.belfy-hum', 90).translate, 'none', 'and sits just above the tiles, on her shoulder');
-  const tail = declaredAt('.stage .belfy-hum::before', 90);
-  assert.equal(tail.left, '100%', 'the tail is on the right of the bubble');
-  assert.equal(tail['clip-path'], 'polygon(0 0,100% 50%,0 100%)', 'and points right, at her');
+test('John 2026-12-23: on a laptop the time machine stands level with Belfy, on its own now that the matterhorn moved', () => {
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
-  for (const sel of ['.mountain', '.nokia']) assert.equal(declaredAt(sel, 90).height, '5rem');
-  assert.equal(declared('.belfy-hum')['margin'], '0');
+  assert.equal(declaredAt('.time-machine', 90).height, '5rem');
 });
 
-test('the laptop hum bubble is drawn above the globe so it is seen, and the phone footnote keeps clear of the lower sparkles', () => {
+test('the phone footnote uses the full width the hero gives it', () => {
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], undefined, 'the footnote adds no side padding of its own: the hero already keeps it 20px clear of the screen edge, and 20px more would push the longer line to five lines');
 });
 
-test('HB-337: the day the phone remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
+test('HB-337, John 2026-12-23: the day the time machine remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
   const d = declared('.capsule-line');
   assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
 });
@@ -133,9 +121,8 @@ test('the hero reserves the full height of its join message so nothing moves whe
   assert.deepEqual([shown.padding, shown['line-height'], shown['text-wrap']], ['.625rem .75rem', '1.5rem', 'balance']);
 });
 
-test('on a short screen the globe shrinks with the height so the join pills stay on the first screen, and the hum bubble follows it down by the same share', async () => {
-  const { css } = await import('./source.mjs');
-  assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 40rem\),19rem\)\}\n  \.belfy-hum\{translate:0 clamp\(1rem,calc\(\(100svh - 40rem\) \* \.27\),4\.5rem\)\}/);
+test('on a short screen the globe shrinks with the height so the join pills stay on the first screen', () => {
+  assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 44rem\),19rem\)\}\n/);
 });
 
 test('the browser tab and share title say the same thing as the big top line', () => {

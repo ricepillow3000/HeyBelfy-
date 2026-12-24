@@ -27,11 +27,13 @@ const node = (extra = {}) => {
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     getAttribute(name) { return this.attrs?.[name] ?? null; },
     setAttribute() {},
+    scrollIntoView() {},
     after() {},
     ...extra,
   };
 };
 
+const FILES = ['rive/clippings.riv', 'rive/sea.riv', 'rive/room.riv'];
 const origin = [90, 140];
 const sizes = { HarpPup: [420, 409], Swim: [420, 491], Rock: [420, 312], Scrap: [120, 56] };
 
@@ -97,6 +99,9 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     style: { getPropertyValue: (name) => style.split(';').map((d) => d.split(':')).find(([k]) => k === name)?.[1] ?? '' },
     getClientRects: () => (where === 'desk' && !wide ? [] : [{}]),
   }));
+  const picture = (box) => Object.assign(box, { firstElementChild: node({ parentElement: box }) });
+  const machine = picture(node());
+  const pixels = ['good', 'bad', 'bed', 'desk', 'door', 'shelf'].map(() => picture(node()));
   const observers = [];
   const desk = { getBoundingClientRect: () => ({ top: 0, bottom: 2000 }) };
   const sandbox = {
@@ -138,6 +143,11 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
             : clipping
             ? { carried: watch('carried', false), side: watch('side', 1) }
             : { held: { value: false }, hover: { value: false, on() {} }, down: { value: false, on() {} }, ...(opts.artboard === 'Ball' && { spin: { value: 1 } }) };
+          this.inputs = opts.artboard === 'TimeMachine'
+            ? [{ name: 'hover', value: false }, { name: 'travel', fire: () => this.log.push(['travel']) }]
+            : opts.artboard === 'Belfy'
+            ? [{ name: 'poke', fire: () => this.log.push(['poke']) }]
+            : [];
           this.artboard = { node: () => ({ x: 0, y: 0, rotation: 0 }) };
           this.viewModelInstance = {
             boolean: (n) => this.models[n],
@@ -159,9 +169,11 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
           for (const fn of this.heardEvents.riveevent ?? []) fn({ data: { name: 'ripped' } });
         }
         on(type, fn) { (this.heardEvents[type] ??= []).push(fn); }
+        stateMachineInputs(name) { return name === this.opts.stateMachine ? this.inputs : undefined; }
         cleanup() { this.cleaned = (this.cleaned ?? 0) + 1; }
         get bounds() { const [maxX, maxY] = sizes[this.opts.artboard]; return { minX: 0, minY: 0, maxX, maxY }; }
         resizeToCanvas() { this.sizes.push([this.opts.canvas.width, this.opts.canvas.height]); }
+        drawFrame() {}
       },
     },
     document: {
@@ -170,8 +182,8 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       documentElement: { clientWidth: 1600, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
-      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
-      querySelectorAll: (sel) => (sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
+      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '.time-machine' ? machine : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
+      querySelectorAll: (sel) => (sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.belfy-px' ? pixels : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
       createElement: (tag) => {
         if (tag !== 'canvas') return node();
         const c = node({
@@ -217,7 +229,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   };
   vm.runInNewContext(code, sandbox);
   const env = {
-    fetched, rives, canvases, scripts, observers, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure,
+    fetched, rives, canvases, scripts, observers, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure, machine, pixels,
     load() { for (const r of rives) if (!r.loaded) { r.loaded = true; r.opts.onLoad(); } },
     async start() {
       scripts[0]?.onload();
@@ -228,7 +240,8 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     scraps: () => rives.filter((r) => r.opts.artboard === 'Scrap'),
     seals: () => rives.filter((r) => r.opts.artboard === 'Seal'),
     sea: () => rives.filter((r) => r.opts.buffer?.url === 'rive/sea.riv'),
-    belfy: () => rives.find((r) => r.opts.stateMachine === 'Belfy'),
+    scenes: () => rives.filter((r) => r.opts.buffer?.url === 'rive/room.riv'),
+    belfy: () => rives.find((r) => r.opts.src === 'rive/belfy.riv'),
     hero,
   };
   return env;
@@ -250,9 +263,9 @@ const rip = (s, from = [350, 250]) => {
 test('Belfy loads her own file, state machine and artboard, scrolls on touch, and the hero swaps to her canvas', async () => {
   const env = boot();
   await env.start();
-  assert.deepEqual(env.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'one fetch for the clippings and one for the seals, and no desk file');
+  assert.deepEqual(env.fetched, FILES, 'one fetch each for the clippings, the seals and the moving rooms');
   const belfy = env.belfy();
-  assert.equal(belfy.opts.src, 'rive/belfy.riv');
+  assert.equal(belfy.opts.stateMachine, 'Belfy');
   assert.equal(belfy.opts.isTouchScrollEnabled, true);
   assert.deepEqual(env.hero.classList.added, ['rive-on'], 'the hero swaps to the canvas');
 });
@@ -280,19 +293,49 @@ test('a canvas stays hidden until its file has loaded', () => {
   assert.equal(env.canvases[0].hidden, true);
 });
 
-test('every width fetches only the clippings and the seals, and reduced motion fetches and loads nothing', async () => {
+test('John 2026-12-23: every width fetches the seals and the moving rooms, once each, only a laptop fetches the clippings it has room for, and reduced motion fetches and loads nothing', async () => {
   const phone = boot({ wide: false });
   await phone.start();
-  assert.deepEqual(phone.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'the clippings and the seals load on a phone');
+  assert.deepEqual(phone.fetched, FILES.filter((file) => file !== 'rive/clippings.riv'), 'on a phone');
   const laptop = boot();
   await laptop.start();
-  assert.deepEqual(laptop.fetched, ['rive/clippings.riv', 'rive/sea.riv'], 'and on a laptop too, with no desk file');
-  assert.equal(phone.clips().length, 3);
+  assert.deepEqual(laptop.fetched, FILES, 'and on a laptop');
+  assert.deepEqual([phone.clips().length, laptop.clips().length], [0, 3]);
   const calm = boot({ motion: false });
   await calm.start();
   assert.deepEqual(calm.fetched, []);
   assert.equal(calm.rives.length, 0);
   assert.equal(calm.scripts.length, 0, 'reduced motion does not even load the player');
+});
+
+test('John 2026-12-23: the time machine and the little Belfy in each of the six rooms come alive from one file, and each picture stays until its moving one is ready', async () => {
+  const env = boot();
+  env.scripts[0].onload();
+  await flush();
+  const scenes = env.scenes();
+  assert.deepEqual(scenes.map((r) => r.opts.artboard), ['TimeMachine', ...Array(6).fill('Belfy')]);
+  assert.ok(scenes.every((r) => r.opts.stateMachine === r.opts.artboard && r.opts.buffer === scenes[0].opts.buffer), 'each plays its own state machine, from one shared fetch');
+  const boxes = [env.machine, ...env.pixels];
+  assert.ok(boxes.every((box) => box.classList.added.length === 0), 'the pictures stay until the file is ready');
+  assert.ok(scenes.every((r) => r.opts.canvas.hidden === true));
+  env.load();
+  for (const box of boxes) assert.deepEqual(box.classList.added, ['rive-on'], 'then they step aside');
+  assert.ok(scenes.every((r) => r.opts.canvas.hidden === false));
+});
+
+test('John 2026-12-23: a press makes the time machine travel, a mouse over it lights it up, and a tap on a little Belfy pokes only her', async () => {
+  const env = boot();
+  await env.start();
+  const machine = env.scenes().find((r) => r.opts.artboard === 'TimeMachine');
+  const hover = () => machine.inputs.find((input) => input.name === 'hover').value;
+  env.machine.fire('pointerenter');
+  assert.equal(hover(), true);
+  env.machine.fire('pointerleave');
+  assert.equal(hover(), false);
+  env.machine.fire('click');
+  assert.deepEqual(machine.log, [['travel']]);
+  env.pixels[2].fire('click');
+  assert.deepEqual(env.scenes().filter((r) => r.opts.artboard === 'Belfy').map(pokes), [0, 0, 1, 0, 0, 0]);
 });
 
 test('each clipping plays the artboard named after its picture, at the size of the picture, and the picture steps aside', async () => {
@@ -874,12 +917,12 @@ test('the seal sound still fires from the new canvas', async () => {
   assert.deepEqual(heard(seal, 'click', 'touch'), ['squeak']);
 });
 
-test('every player draws through the one shared offscreen WebGL context: Belfy, clippings, scraps and seals', async () => {
+test('every player draws through the one shared offscreen WebGL context: Belfy, clippings, scraps, seals, the time machine and the six little Belfys', async () => {
   const env = boot();
   await env.start();
   rip(env.sticks[0]);
   env.load();
-  assert.deepEqual([env.belfy(), ...env.clips(), ...env.scraps(), ...env.sea()].length, 1 + 3 + 1 + 2, 'every kind of player was made');
+  assert.deepEqual([env.belfy(), ...env.clips(), ...env.scraps(), ...env.sea(), ...env.scenes()].length, 1 + 3 + 1 + 2 + 7, 'every kind of player was made');
   assert.deepEqual(env.rives.filter((r) => r.opts.useOffscreenRenderer !== true).map((r) => r.opts.artboard ?? r.opts.src), [], 'a player with its own context makes the browser drop the oldest ones');
 });
 
@@ -908,12 +951,23 @@ test('a sea.riv that answers 404 or never arrives leaves the svgs, makes no canv
 });
 
 test('a clippings.riv that answers 404 or never arrives fails just as quietly, and the rest still loads', async () => {
-  for (const url of ['rive/clippings.riv']) for (const kind of ['404', 'abort']) {
-    const [env, seen] = await unhandled({ fail: { [url]: kind } });
-    assert.deepEqual(env.clips(), [], `${url} ${kind}: its players are never made`);
-    assert.equal(env.belfy() !== undefined && env.sea().length, 2, `${url} ${kind}: Belfy and the seals still load`);
-    assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${url} ${kind}: a 404 page is never fed to a player`);
-    assert.deepEqual(seen, [], `${url} ${kind}: nothing is thrown`);
+  for (const kind of ['404', 'abort']) {
+    const [env, seen] = await unhandled({ fail: { 'rive/clippings.riv': kind } });
+    assert.deepEqual(env.clips(), [], `${kind}: its players are never made`);
+    assert.equal(env.belfy() !== undefined && env.sea().length, 2, `${kind}: Belfy and the seals still load`);
+    assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${kind}: a 404 page is never fed to a player`);
+    assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
+  }
+});
+
+test('John 2026-12-23: a room.riv that answers 404 or never arrives leaves the time machine and every little Belfy as pictures, and the rest still loads', async () => {
+  for (const kind of ['404', 'abort']) {
+    const [env, seen] = await unhandled({ fail: { 'rive/room.riv': kind } });
+    assert.deepEqual(env.scenes(), [], `${kind}: nothing from room.riv moves`);
+    assert.ok([env.machine, ...env.pixels].every((box) => box.classList.added.length === 0), `${kind}: the pictures stay`);
+    assert.equal(env.belfy() !== undefined && env.clips().length + env.sea().length, 5, `${kind}: Belfy, the clippings and the seals still load`);
+    assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${kind}: a 404 page is never fed to a player`);
+    assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
   }
 });
 

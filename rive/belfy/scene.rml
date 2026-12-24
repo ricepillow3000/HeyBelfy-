@@ -104,13 +104,13 @@
                     <Shape x="122" y="178" rotation="-0.349066" name="FinShadow">
                         <Ellipse originX="0.5" originY="0.5" width="36" height="16" name="Path"/>
                         <Fill fillRule="clockwise" name="Fill">
-                            <SolidColor colorValue="FF23207A" name="Color"/>
+                            <SolidColor colorValue="59241A48" name="Color"/>
                         </Fill>
                     </Shape>
                     <Shape x="63" y="157" rotation="-0.436332" name="BodyShadow">
                         <Ellipse originX="0.5" originY="0.5" width="140" height="120" name="Path"/>
                         <Fill fillRule="clockwise" name="Fill">
-                            <SolidColor colorValue="FF23207A" name="Color"/>
+                            <SolidColor colorValue="59241A48" name="Color"/>
                         </Fill>
                     </Shape>
                 </Node>
@@ -121,8 +121,8 @@
                 <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
                 <Fill name="Fill">
                     <RadialGradient startX="-8" startY="-16" endX="110" endY="-16" name="Gradient">
-                        <GradientStop colorValue="00120C9E" position="0.55"/>
-                        <GradientStop colorValue="99120C9E" position="1"/>
+                        <GradientStop colorValue="00241C58" position="0.55"/>
+                        <GradientStop colorValue="B3241C58" position="1"/>
                     </RadialGradient>
                 </Fill>
             </Shape>
@@ -130,8 +130,8 @@
                 <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
                 <Fill name="Fill">
                     <RadialGradient startX="8" startY="-4" endX="88" endY="-4" name="Gradient">
-                        <GradientStop colorValue="B35E86FF" position="0"/>
-                        <GradientStop colorValue="005E86FF" position="1"/>
+                        <GradientStop colorValue="33C9C4F0" position="0"/>
+                        <GradientStop colorValue="00C9C4F0" position="1"/>
                     </RadialGradient>
                 </Fill>
             </Shape>
@@ -140,8 +140,8 @@
                     <Rectangle originX="0.5" originY="0.5" width="200" height="343.6" name="Path"/>
                     <Fill name="Fill">
                         <RadialGradient startX="7.63" startY="89.77" endX="261.7" endY="89.77" name="Gradient">
-                            <GradientStop colorValue="A087A0FF" position="0"/>
-                            <GradientStop colorValue="0087A0FF" position="1"/>
+                            <GradientStop colorValue="3CA9A4D8" position="0"/>
+                            <GradientStop colorValue="00A9A4D8" position="1"/>
                         </RadialGradient>
                     </Fill>
                 </Shape>
@@ -151,9 +151,9 @@
                 <Rectangle originX="0.5" originY="0.5" width="200" height="200" name="Path"/>
                 <Fill name="Fill">
                     <LinearGradient startX="-100" startY="0" endX="100" endY="0" name="Gradient">
-                        <GradientStop colorValue="FF0101C8" position="0"/>
-                        <GradientStop colorValue="FF2335D2" position="0.0621"/>
-                        <GradientStop colorValue="FF311FE2" position="1"/>
+                        <GradientStop colorValue="A6332E7C" position="0"/>
+                        <GradientStop colorValue="664A4796" position="0.0621"/>
+                        <GradientStop colorValue="5C3B3278" position="1"/>
                     </LinearGradient>
                 </Fill>
             </Shape>

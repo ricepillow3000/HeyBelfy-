@@ -50,28 +50,23 @@ test('there is one join form, in the hero, and one join button in the taskbar', 
   }
 });
 
-test('one big Belfy in her bubble, with a hum bubble beside her instead of a software window, and no tabs', () => {
+test('John 2026-12-23, she never talks: one big Belfy in her bubble, no words beside her, no software window and no tabs, and a screen reader still hears her mood', () => {
   const hero = by('hero');
   assert.equal((hero.match(/class="win-logo"/g) || []).length, 1);
-  assert.equal((hero.match(/class="noise belfy-hum"/g) || []).length, 1, 'a hum bubble from her, not a window');
   assert.equal(hero.match(/class="window(?:\s[^"]*)?"/g), null, 'John 2026-12-22: no window in the hero, the Explorer box is gone');
   assert.equal((html.match(/<svg[^>]*viewBox="0 0 200 200"/g) || []).length, 1, 'one Belfy only');
-  assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'her hum bubble shows no file name line and no concept line');
-  assert.match(hero, /class="mood">happy</, 'the mood readout lives under her');
+  assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'no file name line and no concept line');
+  assert.match(hero, /<p class="sr status" role="status">mood: <strong class="mood">happy</, 'her mood is read out, not shown');
   assert.doesNotMatch(hero, /role="tab/);
 });
 
-test('what she does is four place cards, each a tiny pixel room with a title, and no stock step row', () => {
-  const meet = by('meet');
-  assert.equal(tags(meet, 'h2').length, 1);
-  const cards = tags(meet, 'article');
-  assert.equal(cards.length, 4);
-  for (const c of cards) {
-    assert.match(c.body, /<img class="room" src="img\/room-\w+\.svg"/, 'a hand made pixel room');
-    assert.equal(tags(c.body, 'h3').length, 1);
-  }
-  assert.match(cards[0].body, /<button/, 'the alarm card has the one thing to press');
-  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home']);
+test('John 2026-12-23: what she does is four rooms, each a photo with one title: the bedroom first, then desk, hallway and shelf in one row, and no stock step row', () => {
+  const rooms = tags(by('meet'), 'article').filter((c) => /<h3 id="(?:alarm|desk|door|shelf)-title"/.test(c.body));
+  assert.deepEqual(rooms.map((c) => c.body.match(/src="img\/place-(\w+)\.webp"/)?.[1]), ['bed', 'desk', 'door', 'shelf']);
+  for (const c of rooms) assert.equal(tags(c.body, 'h3').length, 1);
+  assert.match(rooms[0].body, /class="glossy button ring-btn"/, 'the alarm card has the one thing to press');
+  assert.deepEqual(rooms.map((c) => tags(c.body, 'h3')[0].text), ['she\'d hide and hum till you find her', 'she\'d nudge you, then do her own thing', 'she\'d say hi when you get home', 'she\'d watch over the room from up high']);
+  assert.equal(tags(html.match(/<div class="day">[\s\S]*?<\/article>\s*<\/div>/)[0], 'article').length, 3, 'the row holds the three small rooms');
 });
 
 test('John\'s note is one notepad window: a short letter, his whole letter in the open, the signature and the founder link', () => {
@@ -90,7 +85,7 @@ test('the footer is plain small text with the licences button', () => {
   const foot = html.match(/<footer[\s\S]*<\/footer>/)[0];
   assert.doesNotMatch(foot, /class="window/, 'no window in the footer');
   assert.match(foot, /<details class="licences">\s*<summary class="bevel">licences<\/summary>/);
-  for (const f of ['OFL-figtree.txt', 'OFL-pixelify.txt', 'OFL-geistmono.txt']) assert.match(foot, new RegExp(`href="licenses/${f}"`));
+  for (const f of ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-inter.txt']) assert.match(foot, new RegExp(`href="licenses/${f}"`));
 });
 
 test('everything the redesign cut is gone from the page: top 8, ticker, middle call band, desktop icons, second seals, ocean, whiteboard, settings, extra notes', () => {

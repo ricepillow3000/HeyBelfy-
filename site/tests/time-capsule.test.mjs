@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, js, outsideMedia } from './source.mjs';
+import { blocks, css, html, js, outsideMedia } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { readFileSync } from 'node:fs';
@@ -14,13 +14,13 @@ const pressable = () => {
   return node({ attrs, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
 };
 const setup = ({ fetch, ...rest } = {}) => {
-  const phone = pressable();
+  const machine = pressable();
   const line = node({ textContent: '' });
-  return { phone, line, ...boot({ fetch, pieces: { '.nokia': phone, '.capsule-line': line }, ...rest }) };
+  return { machine, line, ...boot({ fetch, pieces: { '.time-machine': machine, '.capsule-line': line }, ...rest }) };
 };
 const answer = (ok) => async () => ({ ok, json: async () => ({ message: 'saved', error: 'nope' }) });
 const send = async (env) => { env.form.fire('submit'); await flush(); };
-const press = (env) => { env.phone.fire('click'); return env.line.textContent; };
+const press = (env) => { env.machine.fire('click'); return env.line.textContent; };
 
 test('a join that fails saves nothing: not on a server no, not on a network error', async () => {
   for (const fetch of [answer(false), async () => { throw new TypeError('offline'); }]) {
@@ -50,7 +50,7 @@ const joinedAt = (h, m) => {
   return { iso: when.toISOString(), day: `${when.getDate()} ${months[when.getMonth()]} ${when.getFullYear()}` };
 };
 
-test('the phone says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
+test('John 2026-12-23: the toy phone is a clean time machine now, and it does the same job: it says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
   for (const [h, m, text] of [[19, 42, '7:42 PM'], [0, 5, '12:05 AM'], [9, 0, '9:00 AM'], [12, 30, '12:30 PM'], [23, 59, '11:59 PM']]) {
     const { iso, day } = joinedAt(h, m);
     assert.equal(press(setup({ storage: { [KEY]: iso } })), `You joined on ${day} at ${text}`);
@@ -61,13 +61,13 @@ test('HB-337: a second tap clears the line again, joined or not, and nothing is 
   for (const storage of [{}, { [KEY]: joinedAt(19, 42).iso }]) {
     const env = setup({ storage });
     assert.ok(press(env), 'the first tap writes the day');
-    assert.equal(env.phone.attrs['aria-pressed'], 'true');
+    assert.equal(env.machine.attrs['aria-pressed'], 'true');
     assert.equal(press(env), '', 'the second tap clears it');
-    assert.equal(env.phone.attrs['aria-pressed'], 'false');
+    assert.equal(env.machine.attrs['aria-pressed'], 'false');
   }
 });
 
-test('before joining, or with bad or blocked storage, the phone gives the join line', () => {
+test('John 2026-12-23: the time machine took over from the phone, so before joining, or with bad or blocked storage, it gives the join line', () => {
   assert.equal(press(setup()), BEFORE);
   assert.equal(press(setup({ storage: { [KEY]: 'not a date' } })), BEFORE);
   assert.equal(press(setup({ storage: { [KEY]: '' } })), BEFORE);
@@ -90,14 +90,15 @@ test('the save sits only inside the res.ok branch, and the server sees nothing n
   assert.match(js, /body: JSON\.stringify\(Object\.fromEntries\(new FormData\(form\)\)\)/, 'the body is the form and nothing else');
 });
 
-test('HB-337: the time capsule is a real labelled button with a flat pixel Nokia in logo colours, and no words painted beside it', () => {
-  const art = html.match(/<button class="nokia"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
-  assert.match(art, /type="button"/);
-  assert.match(art, /aria-label="[^"]*time capsule[^"]*"/i, 'a screen reader still hears what it does');
-  assert.doesNotMatch(art, /\stitle=/, 'no tooltip label: the phone speaks for itself');
-  const fills = new Set([...art.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]));
-  assert.deepEqual([...fills].sort(), ['#141C33', '#23207A', '#6086F2', '#87A0FF', '#CFE2FA', '#FF9DB8'].sort(), 'body, screen, pixels, keys, antenna and call key');
-  assert.match(art, /shape-rendering="crispEdges"/);
+test('John 2026-12-23: he wanted a clean time machine, not a toy phone, so it is one clock drawing in the cozy colours on a real button, and HB-337 still holds: no words beside it', () => {
+  const button = html.match(/<button class="time-machine"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+  assert.match(button, /type="button"/);
+  assert.match(button, /><img src="img\/time-machine\.svg" width="96" height="96" alt="" decoding="async"><\/button>$/, 'one picture inside and no words');
+  const art = readFileSync(new URL('../img/time-machine.svg', import.meta.url), 'utf8');
+  const colours = new Set([...art.matchAll(/(?:fill|stroke)="(#[0-9A-F]{6})"/g)].map((m) => m[1]));
+  assert.deepEqual([...colours].sort(), ['#120C9E', '#8C97C9', '#C5CCE8', '#FFFAF1'], 'the clock rim and hands, the small ticks, the far side of the ring and the face');
+  assert.doesNotMatch(art, /<text|Gradient/, 'flat, with no letters');
+  assert.doesNotMatch(button, /\stitle=/, 'no tooltip label: the time machine speaks for itself');
 });
 
 test('HB-337: the day lands in one live line under the privacy paragraph, in the small mono type', () => {
@@ -109,60 +110,63 @@ test('HB-337: the day lands in one live line under the privacy paragraph, in the
   assert.match(js, /capsuleLine\.textContent = ''/, 'tapping again empties it');
 });
 
-test('the capsule is a layer over the hero that lets every touch through to the page, the Nokia shows from tablets up and the matterhorn on every width', () => {
+test('John 2026-12-23: the time machine stands beside Belfy at every width, in a layer that lets every touch through to the page, and the matterhorn lives with the stickers now so the first screen is calm', () => {
   const layer = declared('.capsule', outsideMedia);
-  assert.equal(layer.position, 'absolute', 'on a tablet or laptop; phones lay the toys in a row instead');
+  assert.equal(layer.position, 'absolute', 'on a tablet or laptop; a phone gives it a spot beside Belfy instead');
   assert.equal(layer.inset, '0');
   assert.equal(layer['pointer-events'], 'none');
-  assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'its pieces still take presses');
-  assert.equal(declaredAt('.nokia', 23.4).display, 'grid', 'the Nokia is a 44px button at the bottom right of a phone hero');
-  for (const rem of [64, 79.9, 80]) assert.equal(declaredAt('.nokia', rem).display, 'grid', `the Nokia shows at ${rem}rem`);
-  assert.equal(declaredAt('.nokia svg', 48).height, '4.3125rem', 'a tablet sized Nokia');
-  assert.equal(declaredAt('.nokia svg', 23.4).height, '2.875rem', 'and a smaller one on a phone');
-  assert.equal(declaredAt('.nokia', 48).top, 'var(--my)');
-  assert.equal(declaredAt('.nokia', 48).right, 'var(--mx)');
-  assert.equal(declaredAt('.mountain', 23.4).top, 'var(--my)');
-  assert.equal(declaredAt('.mountain', 23.4).left, 'var(--mx)');
-  assert.notEqual(declared('.mountain', outsideMedia).display, 'none');
+  assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'it still takes presses');
+  const phone = declaredAt('.time-machine', 23.4);
+  assert.deepEqual([phone.display, phone['grid-area'], phone['min-width'], phone['min-height']], ['grid', '3 / 1', '2.75rem', '2.75rem'], 'a phone puts it left of Belfy, never under 44px');
+  assert.equal(declaredAt('.time-machine img', 23.4).height, '4.5rem');
+  for (const rem of [48, 64, 79.9, 80]) {
+    const wide = declaredAt('.time-machine', rem);
+    assert.deepEqual([wide.display, wide.width, wide.height, wide.top, wide.right], ['grid', '5rem', '5rem', 'var(--my)', 'var(--mx)'], `it shows at ${rem}rem`);
+  }
+  const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
+  assert.deepEqual([declared('.capsule', laptop)['--my'], declared('.capsule', laptop)['--mx'], declared('.time-machine', laptop).bottom], ['auto', '.75rem', '.5rem'], 'on a laptop it stands in the bottom right corner of the room');
+  const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
+  assert.match(stickers, /<button class="mountain"/);
+  for (const rem of [23.4, 48, 80]) assert.equal(declaredAt('.mountain', rem).display, 'grid', `the matterhorn shows at ${rem}rem`);
 });
 
-test('HB-337: the phone lights up while its line shows, and the line is the only place the day is written', () => {
+test('John 2026-12-23: the time machine stays pressed in while its line shows, like the phone did, and the line is the only place the day is written', () => {
   const env = setup();
-  env.phone.fire('click');
-  assert.equal(env.phone.attrs['aria-pressed'], 'true', 'first press: lit');
+  env.machine.fire('click');
+  assert.equal(env.machine.attrs['aria-pressed'], 'true', 'first press: in');
   assert.equal(env.line.textContent, BEFORE);
-  env.phone.fire('click');
-  assert.equal(env.phone.attrs['aria-pressed'], 'false', 'second press: back to rest');
-  assert.match(html, /<button class="nokia" type="button" aria-pressed="false"/);
+  env.machine.fire('click');
+  assert.equal(env.machine.attrs['aria-pressed'], 'false', 'second press: back to rest');
+  assert.match(html, /<button class="time-machine" type="button" aria-pressed="false"/);
   assert.doesNotMatch(js, /data-open|nokia-note|slotNote/, 'the old floating bubble is gone from the script');
 });
 
-test('HB-337: nothing styles a bubble beside the phone any more', () => {
+test('HB-337, John 2026-12-23: the time machine gets no bubble and no painted label, just like the phone before it', () => {
   assert.doesNotMatch(css, /nokia-note|data-state=capsule/, 'no bubble rules are left');
-  assert.doesNotMatch(css, /\.nokia::after/, 'and no label is painted on the phone');
+  assert.doesNotMatch(css, /\.time-machine::(before|after)/, 'and no label is painted on it');
 });
 
-test('from 64rem the two props stand in the side gutters at Belfy height, 2rem in, clear of the nav', () => {
+test('John 2026-12-23: from 64rem the time machine stands in the side gutter at Belfy height, 2rem in, clear of the nav; the matterhorn left for the stickers', () => {
   for (const rem of [64, 70, 79.9]) {
     assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'they stand on the globe line');
+    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'it stands on the globe line');
   }
 });
 
-test('HB-337: a tap on the phone brings its line into view, nearest, and closing it scrolls nothing', () => {
+test('HB-337, John 2026-12-23: a tap on the time machine brings its line into view, nearest, and closing it scrolls nothing', () => {
   const env = setup();
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(JSON.stringify(env.line.scrolled), '["{\\"block\\":\\"nearest\\"}"]');
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(env.line.scrolled.length, 1, 'closing it scrolls nothing');
 });
 
 test('HB-337: the join message and the capsule line are two separate lines, so neither erases the other', async () => {
   const env = setup({ fetch: answer(true) });
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(env.line.textContent, BEFORE);
   await send(env);
-  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ["you're in. 1. joined. 2. news only. 3. tap the phone.", 'ok']);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ["you're in. 1. joined. 2. news only. 3. tap the time machine.", 'ok']);
   assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
@@ -184,9 +188,9 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
 
 test('tapping the matterhorn plants its flag and never writes into the capsule line', () => {
   const mountain = node();
-  const phone = pressable();
+  const machine = pressable();
   const line = node({ textContent: '' });
-  boot({ pieces: { '.nokia': phone, '.capsule-line': line, '.mountain': mountain } });
+  boot({ pieces: { '.time-machine': machine, '.capsule-line': line, '.mountain': mountain } });
   mountain.fire('click', { detail: 1 });
   assert.ok(mountain.classList.contains('planted'), 'the flag is up');
   assert.equal(line.textContent, '', 'no words in the capsule line');

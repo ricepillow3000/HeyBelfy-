@@ -4,8 +4,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { html, css, js, sections } from './source.mjs';
 import { declared } from './css.mjs';
 
-const hero = sections().find((s) => s.cls === 'hero').html;
-const stickers = [...hero.matchAll(/<button class="gif(?: drift)?"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const sheet = sections().find((s) => s.cls === 'meet').html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
+const stickers = [...sheet.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
 const SEALS = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup'];
 const CREDITS = {
@@ -21,7 +21,7 @@ const CREDITS = {
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nameOf = (button) => button.match(/data-video="gif\/(\w+)"/)?.[1];
 
-test('John 2026-12-22: the hero has the eight stickers, all seals (three white pups) and the alarm clock', () => {
+test('John 2026-12-23: the stickers window has the eight stickers, all seals (three white pups) and the alarm clock', () => {
   assert.deepEqual(stickers.map(nameOf).sort(), [...NAMES].sort());
   assert.equal(stickers.filter((b) => SEALS.includes(nameOf(b))).length, SEALS.length);
 });
@@ -34,7 +34,7 @@ test('a sticker is only the picture in a frame: no caption, no label, no file na
     assert.doesNotMatch(button, /figcaption|<span|<p[ >]|title=/);
     const alt = inner.match(/\salt="([^"]+)"/)?.[1];
     assert.ok(alt && alt.length <= 20 && !/[.\d]|gif|webp/i.test(alt), `alt ${alt}`);
-    assert.match(button, /^<button class="gif(?: drift)?" type="button" aria-label="/);
+    assert.match(button, /^<button class="gif" type="button" aria-label="/);
     assert.equal(button.match(/aria-label="([^"]+)"/)[1], `${alt} GIF`);
   }
 });
@@ -50,15 +50,24 @@ test('each sticker shows its still first and keeps its two silent videos for the
   assert.doesNotMatch(css + js, /gif\/\w+\.(gif|mp4|webm)/, 'only the page names a video file, so none can load before the page is up');
 });
 
+test('a playing sticker paints its clip on a canvas with the player hidden, because one video on screen drops the page to 30 frames a second and a tap near it answers late', () => {
+  const roll = js.slice(js.indexOf('const film ='), js.indexOf("still.addEventListener('change', roll)"));
+  assert.match(roll, /requestVideoFrameCallback/);
+  assert.match(roll, /video\.hidden = true/);
+  assert.match(css, /\.gif video:not\(\[hidden\]\),/);
+});
+
 test('the gif folder holds the eight stickers as a still and two videos each, and nothing else', () => {
   const files = readdirSync(new URL('../gif/', import.meta.url)).sort();
   assert.deepEqual(files, NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort());
 });
 
-test('a finger swipe up or down on a sticker still scrolls the page, and a mouse sees a grab hand', () => {
-  const rule = declared('.gifs .gif');
-  assert.equal(rule['touch-action'], 'pan-y');
-  assert.equal(rule.cursor, 'grab');
+test('John 2026-12-23: stickers stay put in their window and hop when tapped, so a finger swipe on one scrolls the page as usual and a mouse sees the pointing hand, not a grab hand', () => {
+  const rule = declared('.gif');
+  assert.equal(rule['touch-action'], undefined, 'nothing holds the finger back');
+  assert.equal(rule.cursor, undefined, 'it keeps the hand every button has');
+  assert.match(declared('button').cursor, /pointer$/);
+  assert.doesNotMatch(js.match(/const PIECES = '([^']+)'/)[1], /\.gif/, 'a sticker cannot be dragged');
 });
 
 test('every gif is credited by name, artist and licence on the licences list', () => {

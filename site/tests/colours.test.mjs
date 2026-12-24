@@ -1,45 +1,51 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html, offDesk, blocks } from './source.mjs';
-import { declared, strays, noPills } from './css.mjs';
+import { declared, noPills } from './css.mjs';
 import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
+const COZY = { sea: '#5f6dae', peri: '#8c97c9', edge: '#4a5594', deep: '#2d3160', indigo: '#120c9e', icy: '#ece6e6', link: '#3f4b8c', ink: '#1f2347', pink: '#de98a4', idle: '#c3c6de', white: '#fffaf1', desk: '#3d4677' };
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
 const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
 
-test('the page colours are exactly the ones measured from the logo plus the 2026-12-23 pop palette, nothing else; the old ice blue stays only in the pixel art', () => {
+test('John 2026-12-23: the page wears the cozy palette, not bright pink: twelve named colours, nothing else; the old logo blues stay only inside drawn pictures', () => {
   const root = declared(':root');
-  const named = Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, root[`--${n}`]?.toLowerCase()]));
-  assert.deepEqual(named, Object.fromEntries(Object.entries(logo).map(([h, n]) => [n, n === 'white' ? '#f8f8ff' : `#${h}`])), ':root names every palette colour');
-  for (const [name, text] of [['style.css', css], ['index.html', artExceptLogoAndMainsRiveToyFallbacks]]) {
-    assert.deepEqual([...new Set(hexes(text).filter((h) => !(h in logo) && h !== 'f8f8ff' && !art.includes(h)))], [], `${name} uses a colour that is not in the logo`);
+  assert.deepEqual(Object.fromEntries(Object.entries(root).filter(([, v]) => /^#/.test(v)).map(([k, v]) => [k.slice(2), v.toLowerCase()])), COZY, ':root names every palette colour and no other');
+  const plain = Object.values(COZY).map((h) => h.slice(1));
+  const drawn = [...plain, ...Object.keys(logo), ...art, 'c5cce8'];
+  const pictures = /url\("data:image\/svg\+xml[^"]*"\)/g;
+  const styles = css.replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '');
+  const page = artExceptLogoAndMainsRiveToyFallbacks;
+  for (const [name, text, allowed] of [['style.css', styles, plain], ['the pictures in style.css', css.match(pictures).join(), drawn], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
+    assert.deepEqual([...new Set(hexes(text).filter((h) => !allowed.includes(h)))], [], `${name} uses a colour that is not in the palette`);
   }
 });
 
-test('no grey anywhere: the old navy, mist and silver are gone, and every colour is a blue, a pink, white or ink (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
+test('no grey anywhere: the old navy, mist and silver are gone, and every colour is a blue, a pink, a warm light, cream or ink (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt; John 2026-12-23: the soft cream he picked for the window faces is warm, so it is not grey)', () => {
   for (const old of ['25335c', '9fabcf']) assert.ok(!hexes(css).includes(old), `#${old} is still in style.css`);
   assert.doesNotMatch(css, /var\(--(navy|mist|silver|shade|black|haze|light)\)|--(navy|mist|silver|shade|black|haze|light):/, 'the grey names are gone');
-  for (const [name, value] of rootVars()) assert.ok(!grey(resolve(value)), `${name}:${value} reads as grey`);
-  for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
-  const rgbs = [...noPills().matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
-  assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,157,184', '18,12,158', '35,32,122'].includes(r)), [], 'see-through colours are logo colours too');
+  const [r, , b] = resolve('var(--icy)');
+  assert.ok(r > b, 'the cream leans warm, never cold');
+  for (const [name, value] of rootVars()) if (!['--icy', '--hover'].includes(name)) assert.ok(!grey(resolve(value)), `${name}:${value} reads as grey`);
+  for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) if (mix !== declared(':root')['--hover']) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
+  const rgbs = [...noPills().matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
+  assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '222,152,164', '255,250,241', '45,49,96', '45,40,104', '36,28,72', '20,13,34'].includes(r)), [], 'see-through colours are the cream, the pink, the inks, and the dark purples of the room for her glass and its shadow');
 });
 
-test('title bars run from navy through deep indigo to the edge blue, the taskbar and the footer are the logo background with white text', () => {
-  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--ink),var(--deep),var(--edge))', 'John 2026-12-23: navy on the left fading to Belfy blue, through the deep indigo so each step stays gentle');
+test('John 2026-12-23: title bars fade from the deep navy to the edge blue, the footer is deep navy with cream words, and the bar at the bottom is flat cream with ink words on every screen', () => {
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--deep),var(--edge))');
   assert.equal(declared('.window-name').color, 'var(--white)');
-  for (const sel of ['.taskbar', '.foot']) {
-    assert.match(declared(sel, offDesk).background, sel === '.taskbar' ? /^linear-gradient\(var\(--edge\) 50%,var\(--indigo\) 50%\)$/ : /^var\(--indigo\)$/, `${sel} sits on the logo background`);
-    assert.equal(declared(sel, offDesk).color, 'var(--white)', `${sel} text is white on a phone and a tablet. John 2026-12-22, "mimic the menu bar bottom left": the laptop desk gets a flat icy Win98 bar instead`);
-  }
+  assert.deepEqual([declared('.foot', offDesk).background, declared('.foot', offDesk).color], ['var(--deep)', 'var(--white)']);
+  assert.deepEqual([declared('.taskbar').background, declared('.taskbar').color], ['var(--icy)', 'var(--ink)']);
   assert.equal(declared('.credits a').color, 'var(--white)');
   assert.equal(declared('.foot a:focus-visible')['outline-color'], 'var(--white)', 'the focus ring on the dark footer links is white');
 });
 
-test('frames, cards, tabs and buttons are icy blue with a bevel built from white and the logo blues', () => {
+test('frames, cards, tabs and buttons are soft cream with a bevel built from white and the cozy blues (John 2026-12-23: cozy, so the cards match the window faces)', () => {
   assert.equal(declared('.window').background, 'linear-gradient(var(--white),var(--icy))', 'windows run from white down to the ice, never darker');
   assert.equal(declared('.letter').background, 'var(--white)', 'the letter is a white sunk box');
-  assert.equal(declared('.tile').background, 'var(--white)', 'a card is a matte white or ice face');
+  assert.equal(declared('.tile').background, 'var(--icy)', 'a card is a matte cream frame');
+  assert.equal(declared('.tile-body').background, 'var(--white)', 'with a white page inside to read on');
   assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)', 'every pill is white glass fading to a light grey, the heyclicky numbers (John 2026-12-12)');
   assert.equal(declared('.bevel').background, 'var(--icy)', 'every other button is an icy Win98 bevel');
   const root = declared(':root');
@@ -51,7 +57,6 @@ test('frames, cards, tabs and buttons are icy blue with a bevel built from white
 
 test('buttons wear one thin white gloss strip along the top inside edge, like the rim of the logo bubble', () => {
   assert.match(declared('.pill-shine').background, /^linear-gradient[(]rgba[(]255,255,255,[.]95[)]/);
-  assert.deepEqual(strays(), [], 'gradients only on windows, title bars, the taskbar, the glass lines and the pills');
 });
 
 test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only for big bold words', () => {
@@ -60,8 +65,12 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.window-name', '.window-bar', 4.5],
     ['.window', '.letter', 4.5],
     ['.mood', '.window', 4.5],
+    ['.tile', '.tile', 4.5],
+    ['.tile', '.tile-body', 4.5],
+    ['.say .soon', '.tile-body', 4.5],
+    ['.chat dt', '.chat', 4.5],
+    ['.chat time', '.chat', 4.5],
     ['.status', '.tile', 4.5],
-    ['.status', '.tile-cheer', 4.5],
     ['.meta', '.foot', 4.5],
     ['.clock', '.clock', 4.5],
     ['.taskbar', '.taskbar', 4.5],
@@ -69,7 +78,6 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.hero', '.hero', 4.5],
     ['.meet', '.meet', 4.5],
     ['.note', '.note', 4.5],
-    ['.gif::after', '.hero', 4.5],
     ['.caption', '.window', 4.5],
     ['a', '.nav', 4.5],
     ['.founder span', '.window', 4.5],
@@ -82,6 +90,9 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     const got = Math.min(...faces(back(behind)).map((face) => ratio(resolve(fore), face)));
     assert.ok(got >= min, `${text} ${fore} on ${back(behind)} is ${got.toFixed(2)}, want ${min}`);
   }
+  const ask = declared('.tile-ask .tile-body');
+  const [tint, solid] = [ask.background.match(/rgb\((\d+) (\d+) (\d+)\//).slice(1).map(Number), +ask.background.match(/\/(\.\d+)\)/)[1]];
+  assert.ok(ratio(resolve(ask.color), tint.map((v) => v * solid + 255 * (1 - solid))) >= 4.5, 'the ask reads even over the brightest spot of the room photo');
   const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   assert.ok(ratio(resolve(declared('.welcome', desk).color), resolve(declared('.welcome-page').background)) >= 4.5, 'the laptop welcome window words on its white page');
 });

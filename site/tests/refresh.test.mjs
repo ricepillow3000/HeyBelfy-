@@ -9,8 +9,10 @@ const logo = read('../brand/belfy-logo.svg').trim();
 const text = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
 
-test('the hero shows the real Peek4 logo, exactly as in brand/', () => {
-  assert.ok(html.includes(logo), 'paste brand/belfy-logo.svg into index.html as is, so the page always matches the brand file');
+test('the hero shows the real Peek4 seal, line for line as in brand/, and only the paint of the bubble around her is new (John 2026-12-23: see-through glass that fits the room)', () => {
+  const drawing = (svg) => svg.replace(/(<stop offset="[^"]+")[^>]*>/g, '$1>').replace(/(<ellipse [^>]*)fill="#(?:23207A|241A48)"/g, '$1');
+  const onPage = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
+  assert.equal(drawing(onPage), drawing(logo), 'paste brand/belfy-logo.svg into index.html and change only the bubble paint, so the page always matches the brand file');
 });
 
 test('the logo drawing has no blur filter, so Belfy has no soft glow', () => {
@@ -23,10 +25,10 @@ test('the old teal look and the old seal drawing are gone', () => {
   }
 });
 
-test('the page uses the brand colors: Belfy sea blue, ink and cheek pink', () => {
-  for (const c of ['#6086f2', '#141c33', '#ff9db8']) {
-    assert.ok(css.toLowerCase().includes(c), `style.css should use brand color ${c}`);
-  }
+test('John 2026-12-23: the page uses the cozy brand colors, Belfy sea blue, ink and a soft cheek pink, and the bright ones are out of the palette', () => {
+  const palette = css.match(/^:root\{[^}]*\}/)[0].toLowerCase();
+  for (const [name, c] of [['sea', '#5f6dae'], ['ink', '#1f2347'], ['pink', '#de98a4']]) assert.ok(palette.includes(`--${name}:${c};`), `${name} is ${c}`);
+  for (const bright of ['#6086f2', '#4956d7', '#87a0ff', '#ff9db8']) assert.ok(!palette.includes(bright), `${bright} is an old bright color`);
 });
 
 test('the headline sells a companion, not just an alarm', () => {
@@ -34,8 +36,8 @@ test('the headline sells a companion, not just an alarm', () => {
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('the page names what she does: hums back, cheers you on, keeps the room company', () => {
-  for (const word of [/hums back when you say hi/i, /cheers? you on/i, /night light left on/i]) assert.match(text, word);
+test('John 2026-12-23: the page names what she does: hums hi, cheers you on, watches over the room', () => {
+  for (const word of [/hums hi/i, /cheers? you on/i, /watch over the room/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 

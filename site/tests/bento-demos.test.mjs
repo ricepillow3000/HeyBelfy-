@@ -6,7 +6,7 @@ import { declared, declaredAt, rulesIn, keyframes } from './css.mjs';
 const meet = sections().find((s) => s.cls === 'meet').html;
 const tile = (name) => meet.match(new RegExp(`<article class="tile tile-${name} [\\s\\S]*?</article>`))?.[0] ?? '';
 
-test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and the seal noises are speech bubbles, not buttons', () => {
+test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and sound waves beep on each side of it', () => {
   const shake = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
   assert.ok(shake, 'the clock shakes while its scene is ringing');
   assert.match(shake.decls.animation, /shake \.6s steps\(1\)/);
@@ -15,15 +15,8 @@ test('ringing the alarm shakes the 7:00 and flashes the display, with motion on,
   assert.ok(frames.every((f) => f.decls.rotate || f.decls.translate), 'a shake uses rotate or translate, never the lift transform');
   assert.match(css, /\.ringing \.clock\{animation:flash \.6s steps\(1\),shake/);
   assert.match(css, /\.ringing \.waves\{/, 'sound waves show while it rings');
-  for (const cls of ['.noise']) {
-    const d = declared(cls);
-    assert.notEqual(d['box-shadow'], 'var(--bevel)', 'a seal noise does not wear a button bevel');
-    assert.match(declared('.noise::after')['clip-path'] ?? '', /polygon/, 'it has a speech tail');
-  }
-  const scene = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0] + (tile('alarm').match(/<span class="noise[^>]*>[^<]*<\/span>/g) || []).join('');
-  assert.equal((scene.match(/class="noise/g) || []).length, 1);
-  assert.doesNotMatch(scene, /class="bubble|<button/);
-  assert.match(scene, /&ldquo;found me! hm-hm~&rdquo;/);
+  const scene = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0];
+  assert.doesNotMatch(scene, /<button/);
   assert.equal((scene.match(/<svg class="waves/g) || []).length, 2, 'a wave on each side of the clock');
 });
 
