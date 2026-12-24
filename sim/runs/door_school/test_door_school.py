@@ -538,12 +538,38 @@ def test_the_code_gets_its_name_before_any_of_it_is_loaded():
     assert done.stdout.strip() == "[[]]", done.stderr[-500:]
 
 
-def test_a_brain_isnt_saved_if_the_code_moved_while_it_practised(tmp_path, monkeypatch):
-    monkeypatch.setattr(S, "idle", lambda: None)
-    monkeypatch.setattr(night, "version", lambda: "another commit", raising=False)
-    with pytest.raises(SystemExit, match="the code moved from .* to another commit while nose_0 practised"):
+def test_she_doesnt_start_if_the_folder_moved_while_she_built_her_homes(tmp_path, monkeypatch, capsys):
+    real = F.town
+
+    def town(*args, **more):
+        monkeypatch.setattr(night, "version", lambda: "another commit")
+        return real(*args, **more)
+
+    monkeypatch.setattr(F, "town", town)
+    with pytest.raises(SystemExit, match="the code moved from .* to another commit while nose_0 built its homes, so I didn't start"):
         S.learn("nose", 0, 32, range(46_500, 46_501), (0.9,), SMALL, tmp_path / "nose_0.json")
-    assert not list(tmp_path.rglob("nose_0.json"))
+    assert "min " not in capsys.readouterr().out and not list(tmp_path.rglob("nose_0.json"))
+
+
+@pytest.mark.parametrize("moved", ["an edit", "a commit"])
+def test_a_folder_that_moves_while_she_practises_doesnt_lose_her_brain(tmp_path, monkeypatch, moved):
+    """One new line in RULE.md threw away a whole night of practice."""
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    code, out, real = commit(tmp_path, **{"RULE.md": "1"}), tmp_path / "saved" / "nose_0.json", F.Flock.step
+    monkeypatch.setattr(S, "CODE", code)
+
+    def step(self, moves):
+        if night.version() == code:
+            (tmp_path / "RULE.md").write_text("22")
+            if moved == "a commit":
+                commit(tmp_path, **{"RULE.md": "22"})
+        return real(self, moves)
+
+    monkeypatch.setattr(F.Flock, "step", step)
+    S.learn("nose", 0, 96, range(46_500, 46_501), (0.9,), SMALL, out)
+    assert night.version() != code
+    for path in (out, out.parent / "early" / out.name):
+        assert S.load(path)["settings"]["code"] == code
 
 
 def test_a_run_says_itself_that_it_finished(tmp_path, monkeypatch, capsys):
@@ -695,6 +721,7 @@ def test_no_saved_machine_code_can_keep_an_old_nose():
 
 def commit(folder, **files):
     """A made up project: these files, committed."""
+    assert night.HERE == folder
     for name, words in {".gitignore": "saved/", **files}.items():
         file = folder / name
         file.parent.mkdir(parents=True, exist_ok=True)

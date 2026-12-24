@@ -189,6 +189,8 @@ def learn(senses, seed, tries, seeds, doors, how, out):
     wall.reset(n)
     settings = {**plan(senses, seed, tries, seeds, doors, how), "code": CODE}
     log = []
+    if (now := night.version()) != CODE:
+        raise SystemExit(f"the code moved from {CODE} to {now} while {out.stem} built its homes, so I didn't start")
     while decisions < tries:
         for group in teacher.param_groups:
             group["lr"] = how["lr"] * max(1 - decisions / tries, 0.1)
@@ -247,8 +249,6 @@ def learn(senses, seed, tries, seeds, doors, how, out):
             if decisions - n * length < at <= decisions:
                 saved = {"layers": net.layers(), "settings": {**settings, "practised": decisions}}
                 saved = {**saved, "fingerprint": stamp(saved), "log": [*log, [round(spent / 60, 1), decisions, stage]]}
-                if (now := night.version()) != CODE:
-                    raise SystemExit(f"the code moved from {CODE} to {now} while {out.stem} practised, so I didn't save it")
                 path.parent.mkdir(parents=True, exist_ok=True)
                 keep(path, saved)
                 print(f"saved {path}, fingerprint {load(path)['fingerprint']}", flush=True)
