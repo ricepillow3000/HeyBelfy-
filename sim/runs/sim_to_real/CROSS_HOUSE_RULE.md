@@ -181,3 +181,37 @@ Written on 24 December, while part 4's race was still flying. The second sensor 
 - **The question.** Does hug with both sensors beat the better of always forward and the new wall pilot with her nose alone? "Better" is whichever got more new rooms in part 4's race on drawn bodies. Yes only if the 95% range of the gap, trip by trip in the practice homes at 37 minutes, is above zero. Its hard hits get said next to it.
 - **What would prove the hint wrong.** A range with zero in it. Then I'll say the second sensor isn't worth wiring for finding rooms.
 - **Also here, not in the race's homes:** part 4's questions 4 and 5, and the ideas. Their settings get pushed before they fly.
+
+**The commands for part 5**, from the top of the repo:
+
+```
+python sim/runs/sim_to_real/cross_house.py left.csv --players hug forward --senses second --skip 900 --each 100
+python sim/runs/sim_to_real/cross_house.py nose.csv --players still forward wall --senses today --skip 900 --each 100
+python sim/runs/sim_to_real/cross_house.py left.csv nose.csv --table
+```
+
+Fly the first 2 again with `--middle` and new file names for the middle body.
+
+## Part 6: which half of the new wall pilot helped?
+
+**Waiting for the morning. Nothing in this part has flown.** Written on 24 December, after part 4's race.
+
+The new wall pilot got 2 changes at once: her new body numbers, and settings tuned with them. So 2 mixed pilots each get only one of them.
+
+| Pilot | Body numbers | Settings |
+|---|---|---|
+| wall | new | new |
+| wall, new numbers | new | old |
+| wall, new settings | old | new |
+| wall as it was | old | old |
+
+- **Homes nobody has flown.** 70000 to 70799, 71000 to 71799 and 72000 to 72799. Drawn bodies, still air, 37 minutes, new rooms, the same as part 4. That's 2,400 homes, because the gap in part 4 was only 0.08 and 600 homes barely showed it.
+- **Did the settings help?** Yes if "wall, new numbers" scores below wall and the 95% range of the gap stays below zero.
+- **Did the body numbers help?** Yes if "wall, new settings" scores below wall in the same way.
+- **If both ranges have zero in them,** I'll say we can't tell.
+
+```
+python sim/runs/sim_to_real/cross_house.py which.csv --players still forward wall "wall, new numbers" "wall, new settings" "wall as it was" --senses today --start 70000 --each 800
+```
+
+The answer is in the last table it prints, "new rooms gained over wall, today by 37 min".

@@ -1,4 +1,5 @@
 import itertools
+import json
 import math
 import pathlib
 import sys
@@ -109,6 +110,25 @@ def test_the_middle_body_is_the_same_every_trip_and_a_drawn_one_is_not(tmp_path)
     for middle, bodies in ((True, 1), (False, 3)):
         trips = [X.one_home((seed, 7, ("still",), ("today",), 1, str(tmp_path), middle))[0] for seed in (43_901, 43_902, 43_903)]
         assert len({tuple(t.start.split()[3:]) for t in trips}) == bodies and all(t.home.endswith("middle body") == middle for t in trips)
+
+
+def test_each_mixed_wall_pilot_differs_from_the_others_by_one_part(tmp_path, monkeypatch):
+    names = ("wall", "wall, new numbers", "wall, new settings", "wall as it was")
+
+    def ends():
+        return [X.one_home((43_904, 9, (name,), ("today",), 20, str(tmp_path)))[0][4:] for name in names]
+    assert len(set(ends())) == 4
+    kept = json.loads(X.TUNED.read_text(encoding="utf-8"))
+    (tmp_path / "same.json").write_text(json.dumps({**kept, "wall, old body, today": kept["wall, today"]}), encoding="utf-8")
+    monkeypatch.setattr(X, "TUNED", tmp_path / "same.json")
+    new, numbers, settings, old = ends()
+    assert new == numbers and settings == old and new != old
+
+
+def test_the_morning_homes_are_new_and_the_race_homes_stay_the_same():
+    race, morning = ({seed for seed, home in X.jobs(None, *said)} for said in ((700,), (0, 70_000, 800)))
+    assert len(list(X.jobs(None, 700))) == 700 and race == {*range(40_700, 40_900), *range(41_700, 41_900), *range(42_700, 42_900)}
+    assert morning == {*range(70_000, 70_800), *range(71_000, 71_800), *range(72_000, 72_800)} and X.practice(72_799, 9).rooms
 
 
 def test_a_long_trip_begins_with_the_short_one(tmp_path):

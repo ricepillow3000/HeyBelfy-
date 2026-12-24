@@ -61,8 +61,9 @@ PER_LEVEL = 200
 IN_REAL = 50
 HOMES = range(40_000, 43_000)
 PRACTICE = range(43_000, 44_000)
-BRAINS = ("look", "longest", "wall", "wall as it was", "hug", "door", "told")
-WALLS = ("wall", "wall as it was", "hug", "door")
+MORNING = range(70_000, 73_000)
+BRAINS = ("look", "longest", "wall", "wall as it was", "wall, new numbers", "wall, new settings", "hug", "door", "told")
+WALLS = ("wall", "", "hug", "door")
 SIMPLE = ("still", "forward", "random")
 PLAYERS = {"simple": "pilot", "careful": f"{HERE.parent / 'real_body' / 'pilot.py'}:Pilot", "t1": str(MAIN), **{name: name for name in SIMPLE}}
 TUNED = HERE / "knobs.json"
@@ -74,6 +75,7 @@ BINS = 72
 BODY_R = 0.349
 MIDDLE = np.array([0.47, 11.4, 0.0054, 0.265, 1.5, 0.6])
 BEFORE = np.array([0.48, 11.0, 0.0053, 0.29, 2.0, math.nan])
+MIXED = {"wall as it was": ("wall, old body", BEFORE), "wall, new numbers": ("wall, old body", MIDDLE), "wall, new settings": ("wall", BEFORE)}
 DOOR_M, DOOR_SPEED = 0.15, 0.045
 LEVEL = math.degrees(math.atan(math.tan(math.radians(13.5)) / math.sqrt(2)))
 KNOB_NAMES = ("bonus", "back", "wild", "near", "cruise", "tol", "past", "leg", "fit")
@@ -140,8 +142,8 @@ class Trip(NamedTuple):
 
 
 def practice(seed, level):
-    if seed not in HOMES and seed not in PRACTICE:
-        raise SystemExit(f"home {seed} is not yours, only {HOMES.start} to {PRACTICE.stop - 1} are")
+    if not any(seed in mine for mine in (HOMES, PRACTICE, MORNING)):
+        raise SystemExit(f"home {seed} is not yours, only {HOMES.start} to {PRACTICE.stop - 1} and {MORNING.start} to {MORNING.stop - 1} are")
     h = homes.make_home(seed, level)
     bed, *rest = ([r] for r in h["rooms"])
     rooms = [bed, *rest] if level < 9 else [bed, rest[0] + rest[2], rest[1], rest[3]]
@@ -480,14 +482,14 @@ def start(plan, seed, senses, folder):
 
 def tuned(name, senses):
     kept = json.loads(TUNED.read_text(encoding="utf-8")) if TUNED.exists() else {}
-    return np.array(kept.get(f"{'wall, old body' if name == 'wall as it was' else name}, {SENSES[senses].knobs or senses}", START), float)
+    return np.array(kept.get(f"{MIXED.get(name, (name,))[0]}, {SENSES[senses].knobs or senses}", START), float)
 
 
 def fly_brain(env, seed, name, senses, minutes, knobs):
     eyes = SENSES[senses]
     if name == "longest":
         knobs = np.where(np.isin(KNOB_NAMES, ("bonus", "back")), 0.0, knobs)
-    me = BEFORE if name == "wall as it was" else MIDDLE
+    name, me = ("wall", MIXED[name][1]) if name in MIXED else (name, MIDDLE)
     if eyes.timed:
         p, c = env.physics, env.chip
         me = np.array([p.spin_top, p.spin_up, p.thrust, p.drag, c.curve, c.fold]) * np.random.default_rng([seed, 8]).normal(1, 0.1, 6)
@@ -545,11 +547,11 @@ def tune(folder, senses, names):
         print(f"{name}, {sense}: {best:.3f}", flush=True)
 
 
-def jobs(first, skip):
+def jobs(first, skip, start=HOMES.start, each=PER_LEVEL):
     """(seed, home) for every trip in the rule, or for a small practice run on homes from first up."""
     if first is None:
-        yield from ((HOMES.start + 1000 * i + skip + k, level) for i, level in enumerate((7, 8, 9)) for k in range(PER_LEVEL))
-        yield from ((HOMES.start + skip + k, plan.stem) for plan in real_home.plans() for k in range(IN_REAL))
+        yield from ((start + 1000 * i + skip + k, level) for i, level in enumerate((7, 8, 9)) for k in range(each))
+        yield from ((start + skip + k, plan.stem) for plan in real_home.plans() for k in range(IN_REAL))
     else:
         yield from ((first + k, 7 + k % 3) for k in range(60))
 
@@ -641,6 +643,8 @@ def main(argv):
     ask.add_argument("--senses", nargs="+", choices=[*SENSES, "all"], default=["today"])
     ask.add_argument("--first", type=int, help="a small practice run on 60 homes from this one up")
     ask.add_argument("--skip", type=int, default=0, help="start this many homes further on, so nobody flies a home twice")
+    ask.add_argument("--start", type=int, default=HOMES.start, help="the first home, before --skip")
+    ask.add_argument("--each", type=int, default=PER_LEVEL, help="homes for each of the 3 house sizes")
     ask.add_argument("--minutes", type=int, default=MINUTES)
     ask.add_argument("--middle", action="store_true", help="every trip on the middle body, not one drawn from the guess ranges")
     ask.add_argument("--table", action="store_true")
@@ -652,7 +656,7 @@ def main(argv):
             return tune(folder, senses, players)
     if not said.table:
         with tempfile.TemporaryDirectory() as folder:
-            trips = [t for seed, home in jobs(said.first, said.skip) for t in one_home((seed, home, players, senses, said.minutes, folder, said.middle))]
+            trips = [t for seed, home in jobs(said.first, said.skip, said.start, said.each) for t in one_home((seed, home, players, senses, said.minutes, folder, said.middle))]
         half = said.files[0].with_suffix(".part")
         with half.open("w", encoding="utf-8", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([Trip._fields, *trips])
