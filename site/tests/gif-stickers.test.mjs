@@ -50,6 +50,13 @@ test('each sticker shows its still first and keeps its two silent videos for the
   assert.doesNotMatch(css + js, /gif\/\w+\.(gif|mp4|webm)/, 'only the page names a video file, so none can load before the page is up');
 });
 
+test('a playing sticker paints its clip on a canvas with the player hidden, because one video on screen drops the page to 30 frames a second and a tap near it answers late', () => {
+  const roll = js.slice(js.indexOf('const film ='), js.indexOf("still.addEventListener('change', roll)"));
+  assert.match(roll, /requestVideoFrameCallback/);
+  assert.match(roll, /video\.hidden = true/);
+  assert.match(css, /\.gif video:not\(\[hidden\]\),/);
+});
+
 test('the gif folder holds the eight stickers as a still and two videos each, and nothing else', () => {
   const files = readdirSync(new URL('../gif/', import.meta.url)).sort();
   assert.deepEqual(files, NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort());

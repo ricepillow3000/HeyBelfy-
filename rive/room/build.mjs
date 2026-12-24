@@ -159,7 +159,7 @@ function seal(ab, body) {
 
 function pixelBelfy(riv) {
   const ab = riv.artboard({ name: 'Belfy', width: 40, height: 40, defaultStateMachineId: 0 });
-  const soft = ab.ease(0.42, 0, 0.58, 1), pop = ab.ease(0.34, 1.56, 0.64, 1);
+  const soft = ab.ease(0.42, 0, 0.58, 1), pop = ab.ease(0.34, 1.56, 0.64, 1), quick = ab.ease(0, 0.6, 0.4, 1);
   const body = ab.add('Node', { x: 20, y: 36 });
   const eyes = seal(ab, body);
   const lids = ab.add('Shape', { opacity: 0 }, body);
@@ -176,8 +176,8 @@ function pixelBelfy(riv) {
   for (const [id, open] of [[eyes, 1], [lids, 0], [under, 0]]) ab.anim(blink).key(id, 'opacity', [[0, open], [250, 1 - open], [258, open], [272, 1 - open], [279, open], [330, open]]);
   const idle = ab.animation({ name: 'idle', duration: 6 }), poke = ab.animation({ name: 'poke', duration: 48 });
   both(ab.anim(idle), body, [[0, 1]]);
-  ab.anim(poke).key(body, 'scaleX', [[0, 1, soft], [8, 1.16, soft], [20, 0.92, pop], [48, 1]]);
-  ab.anim(poke).key(body, 'scaleY', [[0, 1, soft], [8, 0.8, soft], [20, 1.1, pop], [48, 1]]);
+  ab.anim(poke).key(body, 'scaleX', [[0, 1, quick], [8, 1.16, soft], [20, 0.92, pop], [48, 1]]);
+  ab.anim(poke).key(body, 'scaleY', [[0, 1, quick], [8, 0.8, soft], [20, 1.1, pop], [48, 1]]);
   const sm = ab.stateMachine('Belfy');
   const tap = sm.trigger('poke');
   layer(sm, 'breathe', breathe);

@@ -41,4 +41,5 @@ test('when you tap her she gives a quick squish, every time, with motion allowed
 test('the bin and the old computer answer a tap at once, with no slow start', () => {
   assert.match(css, /\.toy-pc\.flicker \.screen\{animation:screen-blink \.4s steps\(1,start\) 2\}/);
   assert.match(css, /\.toy-bin\.wobble\{animation:wobble \.6s steps\(2,start\)\}/);
+  assert.match(css, /\.belfy-px\.squish img\{animation:squish \.4s steps\(4,start\)\}/);
 });

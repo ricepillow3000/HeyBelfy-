@@ -273,7 +273,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .toys>*{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem}
 .tile-stickers .tile-body{background-color:var(--sea)}
 .gif:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.gif img,.gif video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.gif img,.gif video:not([hidden]),.gif canvas{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 
 .defs{position:absolute}
 .legal{max-width:45rem;margin:var(--s6) auto;padding-inline:var(--s4)}
@@ -336,7 +336,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .form-note[data-state=ok]{animation:confirm .4s ease-out}
   .in .belfy-px{animation:var(--act,none) var(--pace,5s) ease-in-out .8s 3 both}
   .in .belfy-px[aria-label*="bad day"]{animation-iteration-count:1}
-  .belfy-px.squish img{animation:squish .4s steps(4)}
+  .belfy-px.squish img{animation:squish .4s steps(4,start)}
   .belfy-px img{animation:bob 4.8s ease-in-out infinite}
   .ringing .belfy-px{animation:wake 3.6s ease-in-out}
   .ringing .belfy-px img{animation:none}
