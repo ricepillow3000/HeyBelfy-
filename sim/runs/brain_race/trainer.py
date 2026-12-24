@@ -1,0 +1,347 @@
+"""One run of the brain race, by the rules in part 4 of PLAN.md.
+Run: python trainer.py METHOD SEED SENSORS      (METHOD: pilot, leash or memory. SENSORS: front or both)
+     python trainer.py memory 0 front --trial 2 (two minutes on a few homes, never a race result)
+The same command carries on after a crash. The run's folder ends up with brain.json and with run.json, which says how that brain was made.
+  pilot: tunes the simple and the careful pilot by turns. It tries many sets of knobs, keeps the best few and tries again near them.
+  leash: a small memory network copies the simple pilot first, then practises, and pays for each move the pilot wouldn't make.
+  memory: the same network from zero, with no pilot.
+Every move she flies counts for the budget, in practice, in a search and when picking. She practises with her body, air and sight drawn fresh each trip. ROOMS below is the one place that says which body she flies in.
+judge.py flies a finished brain by this name: trainer.py:runs/leash-0-front"""
+import argparse
+import hashlib
+import inspect
+import io
+import json
+import math
+import os
+import pathlib
+import subprocess
+import sys
+import time
+from importlib import metadata
+from typing import NamedTuple
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "real_body"), str(HERE.parents[1] / "python")]
+
+import fast
+import judge
+import numpy as np
+import torch
+from gymnasium import spaces
+from pilot import Knobs
+from pilot import Pilot as Careful
+from real_body import HIT_COST, SLOTS, STACK, TICK, TRIP_S, RealBodyEnv, pool
+from sb3_contrib import RecurrentPPO
+from sb3_contrib.common.recurrent.policies import RecurrentActorCriticPolicy
+from simple_pilot import KNOBS, START
+from simple_pilot import Pilot as Simple
+from stable_baselines3.common.env_util import make_vec_env
+from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
+
+PRACTICE, PICKING, LEVELS = range(10_000, 10_200), range(60_000, 60_400), (0, 9)
+SENSORS = {"front": "front", "both": "28"}
+LOOK, SAID, TRIP = len(SLOTS), 5, round(TRIP_S / TICK)
+clock = time.monotonic
+
+
+def known(room):
+    """Only the settings this simulator has."""
+    return {name: value for name, value in room.items() if any(name in inspect.signature(env).parameters for env in (fast.FastEnv, RealBodyEnv))}
+
+
+ROOMS = {"practice": known({"like_chip": True, "shake": True, "gaps": getattr(fast, "GAPS", ())}), "picking": known({"like_chip": True, "air": 0.05})}
+
+
+class Rules(NamedTuple):
+    moves: int = 10_000_000
+    minutes: float = 60.0
+    saves: int = 5
+    trips: int = 160
+    practice: range = PRACTICE
+    picking: range = PICKING
+
+
+TRIAL = Rules(saves=1, practice=PRACTICE[:20], picking=PICKING[:20])
+
+
+class TimeUp(Exception):
+    pass
+
+
+class Meter:
+    """Counts every move of a run, and stops it when the bell rings."""
+
+    moves, bell = 0, math.inf
+
+    def tick(self):
+        if clock() > self.bell:
+            raise TimeUp
+        self.moves += 1
+
+
+class Practice(fast.FastEnv):
+    """One practice trip after another, for new floor minus 10 a hard hit. With a pilot, each look also ends with the move it would make."""
+
+    def __init__(self, meter, pilot=False, **room):
+        super().__init__(**room)
+        self.meter, self.pilot = meter, Simple() if pilot else None
+        self.observation_space = spaces.Box(-1.0, 1.0, (STACK * LOOK + SAID,), np.float32)
+
+    def _told(self, obs):
+        said = np.zeros(SAID, np.float32)
+        if self.pilot:
+            said[self.pilot.pick(self.pilot.observe(obs[-LOOK:]))] = 1
+        return np.append(obs, said)
+
+    def reset(self, seed=None, options=None):
+        obs, info = super().reset(seed=seed, options=options)
+        if self.pilot:
+            self.pilot.reset()
+        return self._told(obs), info
+
+    def step(self, action):
+        self.meter.tick()
+        obs, _, done, late, info = super().step(action)
+        return self._told(obs), info["new_floor"] - HIT_COST * info["hard"], done, late, info
+
+
+def fly(who, env, seed):
+    """One whole trip: her pay, the floor she saw and her hard hits."""
+    (obs, _), paid, hits, late = env.reset(seed=seed), 0.0, 0, False
+    who.reset()
+    while not late:
+        obs, pay, _, late, info = env.step(who.pick(who.observe(obs[-SAID - LOOK:-SAID])))
+        paid, hits = paid + pay, hits + info["hard"]
+    return paid, env.floor_seen(), hits
+
+
+class LastLook(BaseFeaturesExtractor):
+    def __init__(self, space):
+        super().__init__(space, LOOK)
+
+    def forward(self, obs):
+        return obs[:, -SAID - LOOK:-SAID]
+
+
+class Remembering(RecurrentActorCriticPolicy):
+    @staticmethod
+    def _process_sequence(features, lstm_states, episode_starts, lstm):
+        """The stock one walks look by look when a trip starts. A sequence only ever starts a trip at its first look, so this gives the same numbers in one go."""
+        n = lstm_states[0].shape[1]
+        kept = 1 - episode_starts.reshape(n, -1)[:, 0].view(1, n, 1)
+        out, states = lstm(features.reshape(n, -1, lstm.input_size).swapaxes(0, 1), tuple(kept * s for s in lstm_states))
+        return out.transpose(0, 1).flatten(0, 1), states
+
+
+class Leashed(Remembering):
+    def evaluate_actions(self, obs, actions, lstm_states, episode_starts):
+        """Where the trainer wants entropy it gets how likely she finds the pilot's move, so ent_coef is the price of straying."""
+        will, _ = self.get_distribution(obs, lstm_states.pi, episode_starts)
+        leash = (obs[:, -SAID:] * will.distribution.logits).sum(1)
+        return self.predict_values(obs, lstm_states.vf, episode_starts), will.log_prob(actions), leash
+
+
+class Memory:
+    """Flies a saved memory network with numpy only."""
+
+    def __init__(self, layers):
+        self.layers = [np.array(layer) for layer in layers]
+        self.reset()
+
+    def reset(self):
+        self.said = self.kept = np.zeros(len(self.layers[2]) // 4)
+
+    def observe(self, look):
+        return np.asarray(look, float)
+
+    def pick(self, look):
+        see, recall, a, b, choose, c = self.layers
+        gates = (see @ look[-LOOK:] + recall @ self.said + a + b).reshape(4, -1)
+        let_in, keep, let_out = 1 / (1 + np.exp(-gates[[0, 1, 3]]))
+        self.kept = keep * self.kept + let_in * np.tanh(gates[2])
+        self.said = let_out * np.tanh(self.kept)
+        return int(np.argmax(choose @ self.said + c))
+
+
+def player(brain):
+    if brain["kind"] == "memory":
+        return Memory(brain["layers"])
+    if brain["kind"] == "careful":
+        return Careful(Knobs(*brain["knobs"]))
+    who = Simple()
+    who.knobs = np.array(brain["knobs"])
+    return who
+
+
+class Search:
+    def __init__(self, seed, room, **how):
+        self.seed, self.how, self.env = seed, how, Practice(**room)
+        self.middle = {"simple": np.array([START[k] for k in KNOBS]), "careful": np.array(Knobs())}
+        self.step = {kind: np.where(knobs == 0, how["from_zero"], how["step"] * abs(knobs)) for kind, knobs in self.middle.items()}
+        self.spread = dict(self.step)
+
+    def lesson(self, number, share, trips):
+        kind, dice = ("simple", "careful")[number % 2], np.random.default_rng([self.seed, number])
+        middle, tries = self.middle[kind], self.how["tries"]
+        knobs = middle + dice.normal(size=(tries, len(middle))) * self.spread[kind]
+        knobs[0] = middle
+        knobs = np.where(middle < 0, np.minimum(knobs, 0), np.maximum(knobs, 0))
+        same_trips = dice.integers(10_000, 1 << 31, trips // tries).tolist()
+        paid = np.array([np.mean([fly(player({"kind": kind, "knobs": k}), self.env, seed)[0] for seed in same_trips]) for k in knobs])
+        top = knobs[np.argsort(-paid)[:self.how["keep"]]]
+        self.middle[kind] = 0.4 * middle + 0.6 * top.mean(0)
+        self.spread[kind] = np.maximum(0.4 * self.spread[kind] + 0.6 * top.std(0), 0.2 * self.step[kind])
+        return float(paid[0])
+
+    def state(self):
+        return {name: {kind: knobs.tolist() for kind, knobs in getattr(self, name).items()} for name in ("middle", "spread")}
+
+    def load(self, state):
+        self.middle, self.spread = ({kind: np.array(knobs) for kind, knobs in state[name].items()} for name in ("middle", "spread"))
+
+    def brain(self, save):
+        kind = ("simple", "careful")[save % 2]
+        return {"kind": kind, "knobs": self.middle[kind].tolist()}
+
+
+class Net:
+    def __init__(self, seed, room, leash, copy, envs, lr, copy_lr, copy_leash, ent_coef, **ppo):
+        torch.set_num_threads(1)
+        self.seed, self.copy, self.lr, self.price = seed, copy, (copy_lr, lr), (copy_leash, ent_coef)
+        env = make_vec_env(Practice, n_envs=envs, env_kwargs={"pilot": leash, **room})
+        look = {"features_extractor_class": LastLook, "net_arch": [], "lstm_hidden_size": ppo.pop("memory")}
+        self.model = RecurrentPPO(Leashed if leash else Remembering, env, seed=seed, device="cpu", policy_kwargs=look, **ppo)
+
+    def lesson(self, number, share, trips):
+        late = share >= self.copy
+        self.model.ent_coef, self.model.lr_schedule = self.price[late], lambda _: self.lr[late]
+        self.model.set_random_seed(int(np.random.default_rng([self.seed, number]).integers(10_000, 1 << 31)))
+        self.model.learn(trips * TRIP)
+        return float(np.mean([trip["r"] for trip in self.model.ep_info_buffer]))
+
+    def state(self):
+        return self.model.get_parameters()
+
+    def load(self, state):
+        self.model.set_parameters(state, device="cpu")
+
+    def brain(self, save):
+        policy = self.model.policy
+        return {"kind": "memory", "layers": [p.tolist() for part in (policy.lstm_actor, policy.action_net) for p in part.parameters()]}
+
+
+NET = {"envs": 32, "stats_window_size": 160, "n_steps": 150, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "lr": 3e-4, "copy_lr": 1e-3, "copy_leash": 10.0}
+METHODS = {"pilot": (Search, {"tries": 16, "keep": 4, "step": 0.25, "from_zero": 0.03}),
+           "leash": (Net, {**NET, "leash": True, "copy": 0.05, "ent_coef": 0.1}),
+           "memory": (Net, {**NET, "leash": False, "copy": 0.0, "ent_coef": 0.01})}
+
+
+def houses(rules):
+    """The practice homes and the picking homes, each empty and furnished. Any other home is refused before one is built."""
+    for seeds, allowed in ((rules.practice, PRACTICE), (rules.picking, PICKING)):
+        wrong = [seed for seed in seeds if seed not in allowed]
+        if wrong:
+            raise SystemExit(f"home {wrong[0]} is not for this: practise on {PRACTICE[0]} to {PRACTICE[-1]}, pick on {PICKING[0]} to {PICKING[-1]}")
+    homes = pool(rules.practice, LEVELS), pool(rules.picking, LEVELS)
+    for home in homes[0] + homes[1]:
+        fast.FastEnv(homes=[home]).reset(seed=home["seed"])
+    return homes
+
+
+def version():
+    return subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=40", "--exclude=*"], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def rank(save):
+    return save["hits"], -save["floor"]
+
+
+def put(path, data):
+    with open(path.with_suffix(".tmp"), "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, path)
+
+
+def race(method, seed, sensors, out, rules=Rules(), trial=False):
+    ready = all(room.get("like_chip") for room in ROOMS.values()) and ROOMS["practice"].get("gaps") and rules == Rules()
+    if not trial and (not ready or version().endswith("-dirty")):
+        raise SystemExit("a race run needs the race rules, a simulator that flies like the chip with all its gaps, and code that is all committed. For a quick look add --trial 2")
+    out.mkdir(parents=True, exist_ok=True)
+    body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
+    numbers = {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}
+    kind, how = METHODS[method]
+    settings = {"method": method, "seed": seed, "sensors": sensors, "trial": trial, "how": how,
+                **{name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()},
+                "body": json.loads(json.dumps({"rooms": ROOMS, "numbers": numbers})),
+                "code": version(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
+    state = {"settings": settings, "lessons": 0, "moves": 0, "seconds": 0.0, "over": False, "saves": [], "best": None}
+    if (out / "state.pt").exists():
+        state = torch.load(out / "state.pt")
+        if state["settings"] != settings:
+            raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
+    practice, picking = houses(rules)
+    meter = Meter()
+    learner = kind(seed, {"meter": meter, "homes": practice, "body_path": body, **ROOMS["practice"]}, **how)
+    if "learner" in state:
+        learner.load(state["learner"])
+    saves, limit, lesson, exam = state["saves"], 60 * rules.minutes, rules.trips * TRIP, len(picking) * TRIP
+    began = clock() - state["seconds"]
+    meter.moves, meter.bell = state["moves"], began + limit
+    while not state["over"]:
+        spent = clock() - began
+        last = meter.moves > 0 and spent + spent / meter.moves * (lesson + 1.5 * exam) > limit
+        try:
+            if last or meter.moves + lesson + exam > (len(saves) + 1) * rules.moves / rules.saves:
+                text = json.dumps({**learner.brain(len(saves)), "settings": settings})
+                who = player(json.loads(text))
+                _, floors, hits = zip(*(fly(who, Practice(meter, homes=[home], body_path=body, **ROOMS["picking"]), home["seed"]) for home in picking))
+                saves.append({"moves": meter.moves, "hits": sum(hits), "floor": float(np.mean(floors)),
+                              "empty_m2": float(np.mean(floors[::2])), "furnished_m2": float(np.mean(floors[1::2]))})
+                if min(saves, key=rank) is saves[-1]:
+                    state["best"] = text
+                state["over"] = last or len(saves) == rules.saves
+                print(f"save {len(saves)}: {saves[-1]}", flush=True)
+            else:
+                pay = learner.lesson(state["lessons"], meter.moves / rules.moves, rules.trips)
+                state["lessons"] += 1
+                print(f"{meter.moves} moves, {(clock() - began) / 60:.1f} min, pay a trip {pay:.2f}", flush=True)
+        except TimeUp:
+            state["over"] = True
+        state.update(moves=meter.moves, seconds=clock() - began, learner=learner.state())
+        torch.save(state, held := io.BytesIO())
+        put(out / "state.pt", held.getvalue())
+    if not state["best"]:
+        raise SystemExit("the time ran out before one brain was picked")
+    brain = state["best"].encode()
+    put(out / "brain.json", brain)
+    note = {"trial": trial, "moves": state["moves"], "minutes": state["seconds"] / 60, "saves": saves, "kept": saves.index(min(saves, key=rank)) + 1,
+            "brain_sha256": hashlib.sha256(brain).hexdigest(), "settings": settings}
+    put(out / "run.json", json.dumps(note, indent=1).encode())
+    print(f"kept save {note['kept']}, wrote {out / 'brain.json'}", flush=True)
+
+
+def __getattr__(name):
+    """judge.py asks for a player by name. Here the name is a run's folder."""
+    if not (HERE / name / "brain.json").is_file():
+        raise AttributeError(name)
+    return lambda: player(json.loads((HERE / name / "brain.json").read_text(encoding="utf-8")))
+
+
+def main(argv):
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("method", choices=METHODS)
+    ask.add_argument("seed", type=int)
+    ask.add_argument("sensors", choices=SENSORS)
+    ask.add_argument("--trial", type=float, metavar="MINUTES")
+    ask.add_argument("--out", type=pathlib.Path)
+    said = ask.parse_args(argv)
+    trial = said.trial is not None
+    name = f"{'trial-' if trial else ''}{said.method}-{said.seed}-{said.sensors}"
+    race(said.method, said.seed, said.sensors, said.out or HERE / "runs" / name, TRIAL._replace(minutes=said.trial) if trial else Rules(), trial)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
