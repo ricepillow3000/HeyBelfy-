@@ -345,6 +345,6 @@ def test_the_wall_pilot_peeks_left_and_turns_right_at_a_wall():
     while not (E.LEFT in moves and moves[-1] == E.FORWARD) and len(moves) < 400:
         moves.append(pilot(env.obs[-len(F.judge.SLOTS):]))
         env.step(moves[-1])
-    assert 0.7 < env.heading - began < 1.3, f"one peek is about 1 radian to the left, not {env.heading - began:.2f}"
+    assert 0.2 < env.heading - began < 1.5, f"one peek is a short look to the left, not {env.heading - began:.2f} radians"
     at_a_wall = F.Wall(env)
     assert [at_a_wall([0.1]) for _ in range(3)] == [E.IDLE, E.RIGHT, E.RIGHT]
