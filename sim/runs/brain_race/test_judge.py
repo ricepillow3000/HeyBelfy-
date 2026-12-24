@@ -131,12 +131,25 @@ def test_sealed_homes_are_refused_before_one_is_built(monkeypatch, homes):
         judge.main(["--homes", homes, "--jobs", "1"])
 
 
+def test_a_race_names_t1_first_and_a_sealed_run_names_the_old_brain_first(monkeypatch):
+    t1 = str(judge.BRAIN)
+    monkeypatch.setattr(judge, "RACE", range(15_110, 15_112))
+    monkeypatch.setattr(judge.E, "VALIDATION_SEEDS", range(15_100, 15_102))
+    monkeypatch.setattr(judge, "T1", judge.sha([t1]))
+    monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built the home"))
+    for homes, players, no in (("15105-15110", ["still", t1], "t1 first"), ("15111", ["brain"], "t1 first"), ("15101", ["still", "brain"], "brain first"), ("15100", ["brain", "still"], "Put this line")):
+        with pytest.raises(SystemExit, match=no):
+            judge.main(["--homes", homes, "--jobs", "1", "--players", *players])
+    with pytest.raises(pytest.fail.Exception, match="built the home"):
+        judge.main(["--homes", "15110", "--jobs", "1", "--players", t1, "still"])
+
+
 def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_home(monkeypatch, tmp_path, capsys):
     def git(*args):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True)
 
     def opened(*other):
-        args = ["--homes", "15100", "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", f"{pilot}:Still", "still", *other]
+        args = ["--homes", "15100", "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", "brain", f"{pilot}:Still", *other]
         try:
             judge.main(args)
         except SystemExit as no:
@@ -165,7 +178,7 @@ def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_hom
     assert opened() == line
     git("push", "-q", "origin", "HEAD:main")
     assert opened() is True
-    for other in (["--homes", "15100-15101"], ["--levels", "9"], ["--eyes", "28"], ["--rounds", "all mixed"], ["--seconds", "6"], ["--players", "still"]):
+    for other in (["--homes", "15100-15101"], ["--levels", "9"], ["--eyes", "28"], ["--rounds", "all mixed"], ["--seconds", "6"], ["--players", "brain"]):
         assert opened(*other) not in (True, line)
     for file in (first, later, pilot, body):
         was = file.read_bytes()
