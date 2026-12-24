@@ -111,18 +111,6 @@ def test_the_middle_body_is_the_same_every_trip_and_a_drawn_one_is_not(tmp_path)
         assert len({tuple(t.start.split()[3:]) for t in trips}) == bodies and all(t.home.endswith("middle body") == middle for t in trips)
 
 
-def test_the_picture_is_the_first_home_with_a_new_room_and_a_changed_trip_is_caught(tmp_path):
-    rows = [{k: str(v) for k, v in t._asdict().items()} for seed in range(43_900, 43_912) for t in X.one_home((seed, 9, ("still", "wall", "forward"), ("today",), 20, str(tmp_path)))]
-    made = X.picture(rows, str(tmp_path))
-    first = next(int(t["seed"]) for t in rows if ">" in t["path"])
-    ends = {name: path["seconds, x, y, heading"][-1] for name, path in made["paths"].items()}
-    assert made["seed"] == first and set(ends) == {"still", "wall", "forward"} and len({tuple(p["seconds, x, y, heading"][0]) for p in made["paths"].values()}) == 1
-    assert ends["still"][1:] == made["paths"]["still"]["seconds, x, y, heading"][0][1:]
-    lie = [{**t, "metres": "1.0"} if (t["seed"], t["player"]) == (str(first), "forward") else t for t in rows]
-    with pytest.raises(ValueError, match="another way than the saved trip"):
-        X.picture(lie, str(tmp_path))
-
-
 def test_a_long_trip_begins_with_the_short_one(tmp_path):
     short, long = (X.one_home((43_900, 8, ("simple", "look"), ("today",), minutes, str(tmp_path))) for minutes in (10, 20))
     for a, b in zip(short, long):

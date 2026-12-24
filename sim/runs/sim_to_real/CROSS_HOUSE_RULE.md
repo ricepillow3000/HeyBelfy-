@@ -85,9 +85,90 @@ With 5 questions, about 1 time in 8 one of them looks good by luck. So a yes als
 
 **After this.** The air of a real home is being built on john/real-homes. When its review passes, the same table flies again in that air, in homes nobody has flown, named before it starts. Until then, nothing here says what she'd do in moving air.
 
-**The picture for John.** Her path for always forward, the new wall pilot and never moving, from the saved trips on drawn bodies. The home is the first practice home in the race's file where any of the 3 got into a new room. Same start, same body. I wrote this while the race was still flying, before I saw any of it.
+**The picture for John.** *(Dropped at 02:45. Another helper makes it.)* *(Dropped at 02:45. Another helper makes it.)* Her path for always forward, the new wall pilot and never moving, from the saved trips on drawn bodies. The home is the first practice home in the race's file where any of the 3 got into a new room. Same start, same body. I wrote this while the race was still flying, before I saw any of it.
+
+## Part 4's answer
+
+**Half done.** The middle body is still flying. The drawn bodies are the ones that decide, and they're done.
+
+**On drawn bodies the new wall pilot beat always forward by the rule, but only over a whole battery.**
+
+| New wall minus always forward, drawn bodies | New rooms by 10 min | New rooms by 37 min | Hard hits by 37 min |
+|---|---|---|---|
+| 600 practice homes | -0.02 (-0.07 to +0.04) | **+0.15 (+0.08 to +0.23)** | -1.25 (-1.48 to -1.01) |
+| site210, 50 starts | +0.32 (+0.10 to +0.54) | +0.36 (+0.19 to +0.53) | -1.76 (-2.86 to -0.66) |
+| site85, 50 starts | -0.18 (-0.36 to +0.00) | -0.18 (-0.46 to +0.10) | -0.72 (-1.24 to -0.20) |
+
+The ± is the 95% range.
+
+**By 10 minutes**
+
+| Homes | Player | New rooms, drawn | Hard hits, drawn |
+|---|---|---|---|
+| 600 practice homes | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| 600 practice homes | Random | 0.19 ±0.04 | 0.02 ±0.02 |
+| 600 practice homes | Always forward | 0.38 ±0.05 | 0.45 ±0.09 |
+| 600 practice homes | Old wall | 0.29 ±0.05 | 0.11 ±0.04 |
+| 600 practice homes | New wall | 0.36 ±0.05 | 0.09 ±0.04 |
+| Apartment site210, 50 starts | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| Apartment site210, 50 starts | Random | 0.22 ±0.14 | 0.02 ±0.04 |
+| Apartment site210, 50 starts | Always forward | 0.54 ±0.20 | 0.50 ±0.30 |
+| Apartment site210, 50 starts | Old wall | 0.30 ±0.16 | 0.08 ±0.09 |
+| Apartment site210, 50 starts | New wall | 0.86 ±0.22 | 0.12 ±0.12 |
+| Apartment site85, 50 starts | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| Apartment site85, 50 starts | Random | 0.18 ±0.11 | 0.00 ±0.00 |
+| Apartment site85, 50 starts | Always forward | 0.72 ±0.22 | 0.34 ±0.23 |
+| Apartment site85, 50 starts | Old wall | 0.30 ±0.17 | 0.08 ±0.08 |
+| Apartment site85, 50 starts | New wall | 0.54 ±0.18 | 0.00 ±0.00 |
+
+**By 37 minutes**
+
+| Homes | Player | New rooms, drawn | Hard hits, drawn |
+|---|---|---|---|
+| 600 practice homes | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| 600 practice homes | Random | 0.45 ±0.06 | 0.07 ±0.04 |
+| 600 practice homes | Always forward | 0.67 ±0.06 | 1.53 ±0.29 |
+| 600 practice homes | Old wall | 0.74 ±0.07 | 0.36 ±0.13 |
+| 600 practice homes | New wall | 0.83 ±0.07 | 0.29 ±0.12 |
+| Apartment site210, 50 starts | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| Apartment site210, 50 starts | Random | 0.52 ±0.20 | 0.02 ±0.04 |
+| Apartment site210, 50 starts | Always forward | 0.94 ±0.21 | 2.12 ±1.43 |
+| Apartment site210, 50 starts | Old wall | 0.98 ±0.23 | 0.24 ±0.23 |
+| Apartment site210, 50 starts | New wall | 1.30 ±0.20 | 0.36 ±0.36 |
+| Apartment site85, 50 starts | Never moves | 0.00 ±0.00 | 0.00 ±0.00 |
+| Apartment site85, 50 starts | Random | 0.50 ±0.22 | 0.00 ±0.00 |
+| Apartment site85, 50 starts | Always forward | 1.22 ±0.31 | 0.76 ±0.51 |
+| Apartment site85, 50 starts | Old wall | 0.70 ±0.27 | 0.14 ±0.15 |
+| Apartment site85, 50 starts | New wall | 1.04 ±0.30 | 0.04 ±0.08 |
+
+**What it means**
+
+- **It's a small win.** About 1 more new room every 6 or 7 trips, and 5 times fewer hard hits. At 10 minutes it's a tie. In site85 she found fewer rooms than always forward, with zero in the range.
+- **She's still bad at this.** The new wall pilot got into no new room at all in 44 of 100 practice trips, a whole battery each.
+- **New wall beat old wall, just.** +0.08 at 37 minutes (+0.003 to +0.16), so don't lean on it. Two things changed at once, her idea of her body and the settings I tuned with it. I can't say which one did it, so question 2 is still open.
+- **The new wall pilot gets told the middle of the guess ranges.** If the real Belfy turns out far from the middle, expect less than this.
+- **The old wall pilot didn't beat always forward.** +0.07 at 37 minutes, with zero in the range, and it lost at 10 minutes (-0.09, -0.14 to -0.03).
+- **Never moves got exactly 0 in every home**, so none of these rooms came from the air.
+
+Rooms through openings over 1.2 m aren't in these numbers. In site210 they add 0.60 for new wall and 0.58 for always forward. In site85 they add 0.22 and 0.24.
+
+**What it doesn't show.** Nothing here has flown on the real Belfy. The simulator is flat, the air is still, and her body's numbers are guesses. It counts her 70 cm balloon, but another helper worked out that she's 90 to 96 cm wide while she flaps, and every practice door is 90 cm. 2 apartments say nothing about homes in general. No other helper has flown this race again yet.
+
+**Fly it again**, from the top of the repo:
+
+```
+python sim/runs/sim_to_real/cross_house.py drawn.csv --players still random forward "wall as it was" wall --senses today --skip 700
+python sim/runs/sim_to_real/cross_house.py middle.csv --players still random forward "wall as it was" wall --senses today --skip 700 --middle
+python sim/runs/sim_to_real/cross_house.py sim/runs/sim_to_real/race_drawn.csv --table
+```
+
+**Not flown:** questions 3, 4 and 5, and every idea from part 3. Two of their settings are saved: hug with both sensors, and the timed turn.
 
 ## Part 5: the left sensor, on its own homes
+
+**Waiting for the morning. Nothing in this part has flown.**
+
+**Waiting for the morning. Nothing in this part has flown.**
 
 Written on 24 December, while part 4's race was still flying. The second sensor is bought (2.4 g, weighed) but not wired. On the tuning homes, hug scored 1.08 and the new wall pilot 0.83. That's only a hint, because hug's settings were picked on those same homes.
 
