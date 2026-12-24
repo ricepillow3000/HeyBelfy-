@@ -59,6 +59,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
     pause() { this.paused++; }
     play() { this.played++; }
     resizeToCanvas() {}
+    drawFrame() {}
     cleanup() {}
   }
   return { made, nodes, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };

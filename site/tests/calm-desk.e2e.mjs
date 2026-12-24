@@ -16,10 +16,10 @@ const state = (page) => page.evaluate(() => {
 
 const firstScreen = (page) => page.evaluate(() => {
   const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
-  return [...document.querySelectorAll('.gifs .gif')].filter((g) => {
+  return [...document.querySelectorAll('.gif')].filter((g) => {
     const r = g.getBoundingClientRect();
-    return g.getClientRects().length && Math.min(r.bottom, bar) - Math.max(r.top, 0) >= r.height / 2;
-  }).map((g) => g.dataset.file);
+    return g.getClientRects().length && Math.min(r.bottom, bar) > Math.max(r.top, 0);
+  }).map((g) => g.getAttribute('aria-label'));
 });
 
 export const calmDesk = async ({ browser, base, check, settled }) => {
@@ -33,7 +33,7 @@ export const calmDesk = async ({ browser, base, check, settled }) => {
     check(`${tag} John 2026-12-23, "bombarded with a lot of words": the notes window starts closed, so only its notes button in the taskbar shows`, !load.open, JSON.stringify(load));
     check(`${tag} the notes task button is still in the taskbar`, await page.locator('.taskbar .task[href="#notes"]').isVisible());
     const gifs = await firstScreen(page);
-    check(`${tag} at most two GIF stickers show (half or more) on the first screen, the rest wait lower down the margins`, gifs.length <= 2, gifs.join());
+    check(`${tag} John 2026-12-23, the page is a pitch now: no GIF sticker moves on the first screen, they all wait in the stickers window lower down`, gifs.length === 0, gifs.join());
 
     await page.locator('.taskbar .task[href="#notes"]').click();
     const opened = await state(page);

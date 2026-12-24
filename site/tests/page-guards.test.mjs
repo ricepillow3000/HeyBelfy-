@@ -8,7 +8,7 @@ import worker from '../worker.js';
 
 const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 
-const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, desk = { top: 0, bottom: 800 }, moved = false } = {}) => {
+const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, desk = { left: 0, right: 1440, top: 0, bottom: 800 }, moved = false } = {}) => {
   const style = {};
   const mountain = node({
     moved,
@@ -18,7 +18,7 @@ const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, 
       const [dx, dy] = [parseFloat(style['--dx']) || 0, parseFloat(style['--dy']) || 0];
       return { left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy };
     },
-    closest: (sel) => (sel === '.hero' ? { getBoundingClientRect: () => desk } : null),
+    closest: (sel) => (sel === '.hero, .tile-body' ? { getBoundingClientRect: () => desk } : null),
     setPointerCapture() {},
     removeEventListener() {},
   });
@@ -34,7 +34,7 @@ const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, 
 };
 
 test('R7-1: a matterhorn that starts 40px below the desk bottom still moves left, right and up by arrow keys, and never gets pushed further down', () => {
-  const m = mountainBoot({ desk: { top: 0, bottom: 250 } });
+  const m = mountainBoot({ desk: { left: 0, right: 1440, top: 0, bottom: 250 } });
   m.key('ArrowRight');
   assert.equal(m.style['--dx'], '16px', 'right');
   assert.equal(m.style['--dy'], '0px', 'a sideways step does not snap it back up');
@@ -49,17 +49,17 @@ test('R7-1: a matterhorn that starts 40px below the desk bottom still moves left
 });
 
 test('R7-1: a 40px mouse drag moves a matterhorn that starts below the desk bottom, sideways and up', () => {
-  const m = mountainBoot({ desk: { top: 0, bottom: 250 } });
+  const m = mountainBoot({ desk: { left: 0, right: 1440, top: 0, bottom: 250 } });
   m.drag([140, 240], [180, 240]);
   assert.equal(m.style['--dx'], '40px');
   m.drag([140, 240], [140, 200]);
   assert.equal(m.style['--dy'], '-40px');
 });
 
-test('R7-8: the arrow keys stop at the desk bottom and at the left edge of the page, at exactly those edges', () => {
+test('R7-8 and John 2026-12-23: the matterhorn lives in the stickers window now, so the arrow keys stop at the bottom and the left edge of it, at exactly those edges', () => {
   const m = mountainBoot();
   for (let i = 0; i < 80; i++) m.key('ArrowDown');
-  assert.equal(m.style['--dy'], '510px', 'the desk bottom is 800 and the box bottom 290');
+  assert.equal(m.style['--dy'], '510px', 'the window bottom is 800 and the box bottom 290');
   for (let i = 0; i < 80; i++) m.key('ArrowLeft');
   assert.equal(m.style['--dx'], '-100px', 'the box left is 100, so it can go 100px left');
 });
@@ -82,7 +82,7 @@ test('R7-7 a20: a toy that was just dragged does not hop when the drag ends, a p
   const run = (moved) => {
     const toy = node({ moved, getAnimations: () => [], classList: Object.assign(node().classList, { *[Symbol.iterator]() { yield 'toy'; yield 'toy-ball'; } }) });
     const env = boot({ lists: { '.secret': Array.from({ length: 6 }, () => node()) } });
-    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .nokia, .mountain, .px-seal, .toy' ? toy : null) } });
+    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .time-machine, .mountain, .px-seal, .toy, .gif' ? toy : null) } });
     return toy.classList.contains('hop');
   };
   assert.equal(run(false), true, 'a press hops it');

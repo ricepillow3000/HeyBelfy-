@@ -10,10 +10,13 @@ test('the page never scrolls sideways: the main column clips what pokes out', ()
   assert.equal(declared('main')['overflow-x'], 'clip', 'a scrollbar makes 100vw wider than the page, clip the overflow');
 });
 
-test('text colours keep 4.5 to 1 on every zone of the light map and on the ice', () => {
-  for (const [zone, ink] of [['--peri', '--ink'], ['--sea', '--ink'], ['--icy', '--ink'], ['--icy', '--deep'], ['--white', '--ink'], ['--edge', '--white'], ['--indigo', '--white']]) {
+test('John 2026-12-23: the cozy colours keep words at 4.5 to 1 on every face that holds words, and the two mid blues that cannot do that hold only pictures', () => {
+  for (const [zone, ink] of [['--icy', '--ink'], ['--icy', '--deep'], ['--icy', '--edge'], ['--icy', '--link'], ['--white', '--ink'], ['--white', '--edge'], ['--white', '--link'], ['--pink', '--ink'], ['--desk', '--white'], ['--edge', '--white'], ['--deep', '--white'], ['--indigo', '--white']]) {
     assert.ok(ratio(resolve(`var(${ink})`), resolve(`var(${zone})`)) >= 4.5, `${ink} on ${zone}`);
   }
+  for (const pictures of ['.sheet', '.toys']) assert.match(declared(pictures).background, /^var\(--(sea|peri)\)$/);
+  const stickers = html.match(/<div class="tile-body">\s*<div class="sheet">[\s\S]*?<\/article>/)[0];
+  assert.equal(stickers.replace(/<[^>]+>/g, '').trim(), '', 'no loose words on the blue sticker sheet');
   assert.ok(ratio(resolve(declared('.caption').color), resolve('var(--icy)')) >= 4.5, 'captions read on the ice');
   assert.ok(ratio(resolve(declared('.caption').color), resolve('var(--white)')) >= 4.5, 'and on white');
 });

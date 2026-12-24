@@ -6,9 +6,9 @@ import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('the hero lede says she is not out yet and that joining means you hear first, and keeps the night light line', () => {
+test('John 2026-12-23: the hero line now says what Belfy is first, and it still ends by saying she is not out yet and that joining means you hear first', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
-  assert.match(lede, /night light left on in the next room\./);
+  assert.match(lede, /^Belfy is a /);
   assert.match(lede, /She's not out yet, so join the list and you'll hear first\.$/);
   assert.doesNotMatch(lede, /\u2014/);
 });
@@ -54,30 +54,30 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the phone.";
+const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
-  const added = { nokia: [], bubble: [] };
+  const added = { machine: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
-  const nokia = toy(added.nokia);
+  const machine = toy(added.machine);
   const bubble = toy(added.bubble);
   const mood = node({ textContent: 'happy' });
   const note = node({ textContent: '' });
   const email = node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} });
   const form = node({ email, website: { value: '' }, action: '/api/waitlist', reset() {}, querySelector: (sel) => (sel === '.form-note' ? note : node()) });
-  boot({ pieces: { '.nokia': nokia, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply });
+  boot({ pieces: { '.time-machine': machine, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply });
   return { form, note, added, bubble, mood };
 };
 
-test('after a real success the note points at the phone, the phone hops once and Belfy pokes happy with her yay line', async () => {
+test('John 2026-12-23: after a real success the thank you shows, the time machine hops once like the phone did, and Belfy pokes and is glad, with no words over her', async () => {
   const r = joined();
   r.form.fire('submit');
   await flush();
   assert.equal(r.note.textContent, THANKS);
   assert.equal(r.note.dataset.state, 'ok');
-  assert.deepEqual(r.added.nokia, ['hop']);
+  assert.deepEqual(r.added.machine, ['hop']);
   assert.deepEqual(r.added.bubble, ['poked']);
   assert.equal(r.bubble.dataset.mood, 'glad');
-  assert.match(css, /\.win-logo\[data-mood=glad\]~\.belfy-hum \.hum::before\{content:"yay, see you soon"!important\}/);
+  assert.equal(r.mood.textContent, 'glad', 'a screen reader hears it too');
 });
 
 test('errors stay as they are: no hop, no cheer', async () => {
@@ -86,13 +86,13 @@ test('errors stay as they are: no hop, no cheer', async () => {
     r.form.fire('submit');
     await flush();
     assert.equal(r.note.dataset.state, 'error');
-    assert.deepEqual(r.added.nokia, []);
+    assert.deepEqual(r.added.machine, []);
     assert.deepEqual(r.added.bubble, []);
     assert.notEqual(r.bubble.dataset.mood, 'glad');
   }
 });
 
-test('her yay line ends the next time she is touched', async () => {
+test('her glad mood ends the next time she is touched', async () => {
   const r = joined();
   r.form.fire('submit');
   await flush();

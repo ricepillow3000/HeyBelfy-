@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { html, css, motion } from './source.mjs';
-import { declared, keyframes } from './css.mjs';
+import { declared, keyframes, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
 const words = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
@@ -25,11 +25,12 @@ test('John, 2026-12-13: the start button is just the word start, no pink star', 
   assert.doesNotMatch(css, /svg\.pixel/);
 });
 
-test('John, 2026-12-13: no glow in her room and no blur anywhere, not even in her fallback drawing', () => {
+test('John, 2026-12-13: no glow in her room and no blur in her fallback drawing, and John 2026-12-23: the only soft blur is her see-through glass bubble', () => {
   assert.doesNotMatch(html, /feGaussianBlur|feMorphology|stdDeviation|filter="/);
-  assert.deepEqual([...html.matchAll(/<filter id="([^"]+)"/g)].map((m) => m[1]), ['vhs'], 'the only filter is the sharp VHS colour split');
+  assert.doesNotMatch(html, /<filter\b/, 'the VHS filter is gone, so no drawn filter is left');
   assert.doesNotMatch(html, /class="glow"|spot-lamp/);
-  assert.doesNotMatch(css, /blur\(|\.glow|spot-lamp/);
+  assert.doesNotMatch(css, /\.glow|spot-lamp/);
+  assert.deepEqual(rulesIn().filter((r) => /blur\(/.test(Object.values(r.decls).join())).map((r) => r.sels.join()), ['.gloss::before,.gloss::after', '.logo-body'], 'only the shine and the glass of her bubble');
 });
 
 test('John, 2026-12-13: the copy has no middle dots, no eyebrows, no hi friend and no cliche', () => {
@@ -43,8 +44,9 @@ test('John, 2026-12-13: the copy has no middle dots, no eyebrows, no hi friend a
   assert.doesNotMatch(words, /\bquiet\b|\breal\b|\breally\b/i);
 });
 
-test('John, 2026-12-13: fewer choices, the nav has no second link to the alarm', () => {
-  assert.equal((html.match(/href="#alarm"/g) || []).length, 1, 'only the hero button points at the alarm');
+test('John, 2026-12-13: fewer choices, one link says "see the alarm", and John 2026-12-23: "what she does" and "my room" go to her bedroom too, because the pitch comes first now', () => {
+  const doors = [...html.matchAll(/<a\b([^>]*)href="#alarm"([^>]*)>([\s\S]*?)<\/a>/g)].map(([, a, b, inside]) => `${a}${b}`.match(/aria-label="([^"]+)"/)?.[1] ?? inside.replace(/<[^>]+>/g, '').trim());
+  assert.deepEqual(doors, ['what she does', 'see the alarm', 'my room', 'what she does', 'my room'], 'the top bar, the hero, the desk icon, the start menu and the quick launch, once each');
 });
 
 test('the scroll fade is gone: a section shows once in steps, a Win98 zoom then its cover drops, nothing slides or fades', () => {
@@ -120,9 +122,14 @@ test('with scripts off the taskbar clock is empty, never a made up time', () => 
   assert.match(html, /<time class="tray-clock"><\/time>/);
 });
 
-test('the pixel Belfys drift slowly, once every five seconds, so the room stays calm', () => {
-  assert.match(motion, /\.belfy-px img\{animation:bob 4\.8s/);
-  assert.doesNotMatch(css, /@keyframes pop-in/, 'and she no longer pops in as you scroll');
+test('John 2026-12-23: the little Belfys in the rooms drift slowly, once every five seconds, and act a few times and stop, so the room stays calm', () => {
+  assert.equal(declared('.belfy-px img', motion).animation, 'bob 4.8s ease-in-out infinite');
+  assert.match(declared('.in .belfy-px', motion).animation, /^var\(--act,none\) var\(--pace,5s\) ease-in-out \.8s 3 both$/, 'she acts 3 times once her window shows');
+  for (const [, pace] of html.matchAll(/--pace:([\d.]+)s/g)) assert.ok(+pace >= 3 && +pace <= 10, `one act in ${pace}s is calm`);
+  assert.equal(declared('.in .belfy-px[aria-label*="bad day"]', motion)['animation-iteration-count'], '1', 'on a bad day she comes closer once and stays');
+  const acts = [...html.matchAll(/--act:([\w-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(acts, ['cheer', 'near', 'nudge', 'hello', 'lookout']);
+  for (const act of acts) assert.ok(keyframes(act).length, `${act} is a real move`);
 });
 
 test('John, 2026-12-13: one join form, in the hero, and every join button and menu link goes to it', () => {

@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { html } from './source.mjs';
-import { logo } from './colour.mjs';
+import { declared } from './css.mjs';
+
+const palette = new Set([...Object.values(declared(':root')), '#141C33', '#FFFFFF'].map((v) => v.toLowerCase()));
 
 const menu = html.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0];
 const icons = [...menu.matchAll(/<svg class="px-icon"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
@@ -18,11 +20,11 @@ test('the start menu icons are my own pixel art: three grids drawn square by squ
   }
 });
 
-test('each start menu icon uses the logo colours only, more than just ink, so they read as drawn in the logo palette', () => {
+test('each start menu icon uses only the cozy page colours, plus the dark line and white all the pixel art is drawn with (John 2026-12-23: cozy, not bright pink)', () => {
   for (const icon of icons) {
-    const fills = new Set([...icon.matchAll(/fill="#([0-9A-Fa-f]{6})"/g)].map((m) => m[1].toLowerCase()));
-    for (const f of fills) assert.ok(f in logo, `#${f} is a logo colour`);
-    assert.ok(fills.size >= 2, 'ink outline plus at least one more logo colour');
+    const fills = new Set([...icon.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toLowerCase()));
+    for (const f of fills) assert.ok(palette.has(f), `${f} is a page colour`);
+    assert.ok(fills.size >= 2, 'ink outline plus at least one more colour');
   }
 });
 

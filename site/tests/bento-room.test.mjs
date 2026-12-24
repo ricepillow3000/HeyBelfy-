@@ -4,39 +4,47 @@ import { html, css, sections, motion } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;
+const cards = [...meet.matchAll(/<article class="tile (tile-[\w-]+)([^"]*)"/g)].map(([, name, rest]) => ({ name, wide: rest.includes('tile-wide') }));
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 const root = declared(':root');
 const len = (v) => (v.startsWith('var(') ? px(root[v.match(/var\((--[\w-]+)\)/)[1]]) : px(v));
 
-test('the dashed hearts doodle tile is gone, and nothing on the page has a dashed border', () => {
+test('John 2026-12-23: the dashed hearts doodle tile is gone, nothing has a dashed border, and the pitch adds four windows, so there are eight cards', () => {
   assert.doesNotMatch(html, /tile-doodle|class="doodle"/);
   assert.doesNotMatch(css, /tile-doodle|\.doodle\b|dashed/);
-  assert.equal((meet.match(/<article class="tile /g) || []).length, 4);
+  assert.deepEqual(cards.map((c) => c.name), ['tile-far', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-sofar', 'tile-stickers']);
   assert.doesNotMatch(meet, /<aside class="tile/, 'every grid piece is a window now');
 });
 
-test('the grid has room to breathe and no holes: a wide gap, a roomy card, and the four cards fill every cell at two and at three columns', () => {
+test('John 2026-12-23: the new pitch cards have room to breathe and no holes: a wide gap, padded words, and every row is full wherever there are two columns', () => {
   for (const rem of [48, 64]) assert.ok(len(declaredAt('.bento', rem).gap) >= 32, `${rem}rem: a 32px gap`);
-  assert.ok(len(declaredAt('.tile-body', 90)['--pad']) >= 32, 'a roomy card on a laptop');
   assert.ok(len(declaredAt('.bento', 23.4).gap) >= 24);
-  const wide = (html.match(/<article class="tile [^"]*tile-wide(?![\w-])/g) ?? []).length;
-  for (const [rem, cols] of [[90, 3], [60, 2]]) {
-    const cells = rem === 90 ? 3 + 3 : 4 + (declaredAt('.tile-wide', rem)['grid-column'] === 'span 2' ? wide : 0);
-    assert.equal(cells % cols, 0, `${rem}rem: ${cells} cells fill ${cols} columns with no hole`);
-    assert.equal(declaredAt('.bento', rem)['grid-auto-flow'], 'dense', `${rem}rem: a small card slides up beside a wide one, so no cell is left empty`);
+  for (const rem of [23.4, 60, 90]) assert.equal(len(declaredAt('.say', rem).padding), 16, 'words keep 16px off the window edge');
+  for (const rem of [60, 90]) {
+    assert.equal(declaredAt('.bento', rem)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
+    const holes = [];
+    let filled = 0;
+    for (const { name, wide } of cards) {
+      const span = (declaredAt(`.${name}`, rem)['grid-column'] ?? (wide && declaredAt('.tile-wide', rem)['grid-column'])) === 'span 2' ? 2 : 1;
+      if (filled + span > 2) {
+        holes.push(`before ${name}`);
+        filled = 0;
+      }
+      filled = (filled + span) % 2;
+    }
+    if (filled) holes.push('at the end');
+    assert.deepEqual(holes, [], `${rem}rem: an empty cell sits in the grid`);
   }
-  assert.equal(wide, 2);
-  assert.equal(declaredAt('.tile-wide', 60)['grid-column'], 'span 2');
   assert.equal(declaredAt('.tile-wide', 23.4)['grid-column'], undefined, 'one column on a phone');
 });
 
-test('ringing the alarm is easy to find and loud to see: a big pill button, and while it rings the digits flash, the bubbles pop and the clock shakes', () => {
-  const btn = declared('.ring-btn');
+test('John 2026-12-23, she never talks and the rooms are photos: ringing the alarm is easy to find and loud to see: a big pill button, and while it rings the digits flash, the clock shakes, the waves beep and the photo gets light', () => {
   assert.equal(declared('.glossy')['border-radius'], '999px', 'a pill like every other button');
   const clock = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
   assert.match(clock.decls.animation, /flash \.6s steps\(1\)/, 'the digits flash');
   assert.match(clock.decls.animation, /shake \.6s steps\(1\)/, 'and the 7:00 shakes');
-  assert.ok(rulesIn(motion).find((r) => r.sels.includes('.ringing .noise')).decls.animation.startsWith('bubble-pop'));
+  assert.match(html, /<button class="glossy button ring-btn" type="button">/);
+  assert.match(declared('.ringing .waves', motion).animation, /^beep /);
+  assert.match(declared('.ringing .room', motion).animation, /^dawn /);
   assert.equal(rulesIn(motion).find((r) => r.sels.some((s) => s.startsWith('.tile-alarm:has'))), undefined, 'the whole card stays still');
 });
-

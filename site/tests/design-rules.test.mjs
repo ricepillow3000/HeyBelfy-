@@ -1,18 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rulesIn, strays } from './css.mjs';
+import { rulesIn, strays, declared } from './css.mjs';
+import { ratio, resolve } from './colour.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
 const css = read('style.css');
 const js = read('app.js');
 const page = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ');
-const text = page.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+const words = (part) => part.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+const text = words(page);
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('no gradient backgrounds outside windows, title bars and the taskbar', () => {
-  assert.deepEqual(strays(), [], 'use one flat brand color instead of a gradient');
+test('John 2026-12-23: gradients stay on windows, title bars and the taskbar, plus the room he asked for: the ceiling light on her glass bubble, her shadow on every floor and a flat tint over the room photo', () => {
+  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'], 'use one flat brand color instead of a gradient');
+  const [, tint, share] = declared('.tile-ask .tile-body').background.match(/^linear-gradient\(rgb\(([\d ]+)\/([\d.]+)\) 0 0\),var\(--desk\) url\(img\/place-ask\.webp\)/);
+  const brightest = tint.split(' ').map((c) => c * share + 255 * (1 - share));
+  assert.ok(ratio(resolve(declared('.tile-ask .tile-body').color), brightest) >= 4.5, 'the tint is one flat colour, dark enough for its words over even a white spot in the photo');
 });
 
 test('titles do not end with a period', () => {
@@ -23,7 +28,7 @@ test('titles do not end with a period', () => {
 
 test('no pink dots, pills or loose bordered boxes: only the cards and the polaroid carry the crisp 1px line', () => {
   assert.doesNotMatch(html, /class="dot"/, 'remove the little dots before each card');
-  assert.doesNotMatch(css, /::after\s*\{[^}]*border-radius:\s*50%/, 'remove the dot after the brand name');
+  assert.deepEqual(rulesIn().filter((r) => /::after/.test(r.sels.join()) && r.decls['border-radius'] === '50%').map((r) => r.sels.join()), ['.belfy-px::after'], 'no dot after the brand name: the one round thing drawn after an element is the soft shadow under little Belfy');
   assert.doesNotMatch(rule('.concept-label'), /background/, 'the Concept line is plain text, not a pill');
   const bordered = rulesIn().filter((r) => /^1px/.test(r.decls.border ?? ''));
   assert.deepEqual(bordered.map((r) => r.sels.join()).sort(), ['.glossy'], 'a 1px border only on the pills, which carry heyclicky\'s 1px outline');
@@ -42,9 +47,10 @@ test('no banned words', () => {
   assert.equal(hit, null, `banned word on the page: "${hit?.[0]}". Say it another way`);
 });
 
-test('no two-word sentences', () => {
-  const short = text.split(/(?<=[.!?][”"’)]?)\s+/).map((s) => s.trim())
-    .filter((s) => /[.!?][”"’)]?$/.test(s) && !/^“[^”]*”$/.test(s) && s.split(/\s+/).length <= 2);
+test('no two-word sentences, except the made-up chat and the name of the room photo (John 2026-12-23: the chat shows friends texting less and less)', () => {
+  const ours = page.replace(/<dl class="chat"[\s\S]*?<\/dl>/, ' ').replace('>365 Bloor St. E. Liminal space<', '><');
+  const short = words(ours).split(/(?<=[.!?][”"’)]?)\s+/).map((s) => s.trim())
+    .filter((s) => /[.!?][”"’)]?$/.test(s) && s.split(/\s+/).length <= 2);
   assert.deepEqual(short, [], 'join these short sentences onto the one before');
 });
 
@@ -71,7 +77,6 @@ test('the form shows what it is doing while it saves', () => {
 test('no dead css: every class a rule names is worn by an element or named by the scripts, and no rule is written twice with the same margin', () => {
   const sound = readFileSync(new URL('../sound.js', import.meta.url), 'utf8');
   const worn = new Set([...(html + read('privacy.html') + read('terms.html')).matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
-  for (const m of html.matchAll(/\sdata-pulse="([^"]*)"/g)) worn.add(m[1]);
   for (const m of (js + sound).matchAll(/['"`]([\w .-]+)['"`]/g)) for (const t of m[1].split(/[\s.]+/)) worn.add(t);
   const plain = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   const named = new Set([...plain.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/gm)].flatMap((m) => [...m[1].matchAll(/\.([a-zA-Z][\w-]*)/g)].map((x) => x[1])));

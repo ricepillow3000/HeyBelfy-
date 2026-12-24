@@ -2,27 +2,30 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, js, motion } from './source.mjs';
 import { declared, anim, keyframes, rulesIn } from './css.mjs';
-import { logo } from './colour.mjs';
+import { resolve, ratio } from './colour.mjs';
 import { boot, node } from './boot.mjs';
 import { createSound, table } from '../sound.js';
 import { FakeCtx, Osc, Buf, memory } from './fake-audio.mjs';
 
-const capsule = html.match(/<div class="capsule">[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? html.match(/<div class="capsule">[\s\S]*?<\/p>\s*<\/div>/)?.[0] ?? '';
+const sheet = html.match(/<div class="sheet">[\s\S]*?<\/div>/)?.[0] ?? '';
 const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)?.[0] ?? '';
 
-test('the matterhorn is a real labelled button on the desk, next to the time capsule, so it shows on phones too', () => {
-  assert.match(capsule, /<button class="mountain" type="button" aria-pressed="false" title="matterhorn" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
-  assert.match(capsule, /<g class="flag"[\s\S]*?fill="#FF9DB8"/, 'a pink flag');
-  assert.equal((capsule.match(/class="puff"/g) || []).length, 3, 'three snow puffs');
+test('John 2026-12-23: the matterhorn is a real labelled button and a stamp in the stickers window, so it shows on phones too, and its flag stands out from the stamp', () => {
+  assert.match(sheet, /<button class="mountain" type="button" aria-pressed="false" title="matterhorn" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
+  const flag = sheet.match(/<g class="flag"[\s\S]*?<path [^>]*fill="(#[0-9A-F]{6})"/);
+  assert.ok(flag, 'a flag on a pole');
+  const stamp = declared('.mountain')['--stamp'];
+  const seen = ratio(resolve(flag[1]), resolve(stamp));
+  assert.ok(seen >= 1.5, `the flag is ${flag[1]} on a ${stamp} stamp, ${seen.toFixed(2)} to 1`);
+  assert.equal((sheet.match(/class="puff"/g) || []).length, 3, 'three snow puffs');
   assert.notEqual(declared('.mountain').display, 'none');
   assert.equal(declared('.mountain')['touch-action'], 'none', 'a finger can drag it without scrolling the page');
 });
 
-test('the peak is flat logo-colour pixel art: a white snowy top, dithered shading, no gradients', () => {
+test('John 2026-12-23: the peak is flat pixel art in the cozy blues: a white snowy top, dithered shading, no gradients', () => {
   assert.ok(peak);
   const fills = new Set([...peak.matchAll(/fill="#([0-9A-F]{6})"/g)].map((m) => m[1].toLowerCase()));
-  for (const f of fills) assert.ok(f in logo, `#${f} is a logo colour`);
-  for (const must of ['ffffff', '87a0ff', '6086f2', '4956d7', '23207a']) assert.ok(fills.has(must), must);
+  assert.deepEqual([...fills].sort(), ['2d3160', '4a5594', '5f6dae', '8c97c9', 'ffffff']);
   assert.match(peak, /shape-rendering="crispEdges"/);
   assert.doesNotMatch(peak, /gradient|filter|<circle/);
   assert.match(html, /<svg[^>]*class="peak"[^>]*>[\s\S]*?<use href="#peak"/);
@@ -60,7 +63,7 @@ const mountainBoot = (extra = {}) => {
       const [dx, dy] = [parseFloat(style['--dx']) || 0, parseFloat(style['--dy']) || 0];
       return { left: 100 + dx, right: 180 + dx, top: 200 + dy, bottom: 290 + dy };
     },
-    closest: (sel) => (sel === '.hero' ? { getBoundingClientRect: () => ({ top: 0, bottom: 800 }) } : null),
+    closest: (sel) => (sel === '.hero, .tile-body' ? { getBoundingClientRect: () => ({ left: 0, right: 1440, top: 0, bottom: 800 }) } : null),
     setPointerCapture() {},
     removeEventListener(type, fn) { this.heard[type] = (this.heard[type] ?? []).filter((f) => f !== fn); },
     ...extra,
@@ -91,7 +94,7 @@ test('a click that ends a drag plants nothing, and typing the word plants nothin
   assert.equal(t.mountain.classList.contains('planted'), false);
 });
 
-test('arrow keys move it, one step at a time, and never off the desk or the screen', () => {
+test('arrow keys move it, one step at a time, and never off the top of its window or off the screen', () => {
   const m = mountainBoot();
   const key = (k) => { let stopped = false; m.mountain.fire('keydown', { key: k, preventDefault() { stopped = true; } }); return stopped; };
   assert.equal(key('ArrowRight'), true);
@@ -103,7 +106,7 @@ test('arrow keys move it, one step at a time, and never off the desk or the scre
   assert.equal(m.style['--dx'], '-16px');
   assert.equal(key('Tab'), false, 'other keys are left alone');
   for (let i = 0; i < 40; i++) key('ArrowUp');
-  assert.equal(m.style['--dy'], '-200px', 'stops at the top of the desk');
+  assert.equal(m.style['--dy'], '-200px', 'stops at the top of its window');
   for (let i = 0; i < 200; i++) key('ArrowRight');
   assert.equal(m.style['--dx'], '1260px', 'stops at the screen edge');
 });
@@ -160,7 +163,7 @@ test('they play at the right moments: whoosh on pick up (mouse by the table, a f
   assert.deepEqual(heard, [], 'the page makes no mountain sound itself: sound.js plays all three')
 });
 
-const desk = (blockers) => {
+const desk = (blockers, body = { left: 0, right: 1440, top: 0, bottom: 800 }) => {
   const style = {};
   const mountain = node({
     moved: false,
@@ -170,12 +173,12 @@ const desk = (blockers) => {
       const [dx, dy] = [parseFloat(style['--dx']) || 0, parseFloat(style['--dy']) || 0];
       return { left: 100 + dx, right: 180 + dx, top: 200 + dy, bottom: 290 + dy, width: 80, height: 90 };
     },
-    closest: (sel) => (sel === '.hero' ? { getBoundingClientRect: () => ({ top: 0, bottom: 800 }) } : null),
+    closest: (sel) => (sel === '.hero, .tile-body' ? { getBoundingClientRect: () => body } : null),
     setPointerCapture() {},
     removeEventListener() {},
   });
   mountain.setAttribute = () => {};
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy': blockers } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .time-machine, .hero .toy': blockers } });
   return { mountain, style, env };
 };
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
@@ -186,20 +189,24 @@ const drag = (m, ...to) => {
 };
 
 
-test('the matterhorn can be dropped on empty desk, and never on a window, the title plate or a note', () => {
-  const free = desk([rect(300, 0, 500, 800)]);
+test('John 2026-12-23: the matterhorn lives in the stickers window, so it can be dropped anywhere in there and never on the words of the window beside it', () => {
+  const body = { left: 20, right: 400, top: 0, bottom: 800 };
+  const free = desk([], body);
   drag(free, [200, 240]);
-  assert.equal(free.style['--dx'], '60px', 'empty desk takes it');
+  assert.equal(free.style['--dx'], '60px', 'its own window takes it');
+  const right = desk([], body);
+  drag(right, [200, 240], [900, 240]);
+  assert.equal(right.style['--dx'], '220px', 'it stops at the right edge of its window');
+  const left = desk([], body);
+  drag(left, [20, 240]);
+  assert.equal(left.style['--dx'], '-80px', 'and at the left edge');
   const text = desk([rect(300, 0, 500, 800)]);
   drag(text, [200, 240], [420, 240]);
-  assert.equal(text.style['--dx'], '60px', 'it stops at the edge of the window, it does not go on top of it');
-  const jump = desk([rect(300, 0, 500, 800)]);
-  drag(jump, [420, 240]);
-  assert.equal(jump.style['--dx'] ?? '0px', '0px', 'a jump straight on top of text is refused and it stays where it was');
+  assert.equal(text.style['--dx'], '60px', 'a jump on top of words is refused and it stays where it was');
 });
 
-test('the matterhorn never lands on the Nokia or its bubble, and slides along them instead of sticking', () => {
-  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .nokia, .hero .px-seal, .hero .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the Nokia and the hero pieces');
+test('John 2026-12-23: the matterhorn never lands on the hero words, Belfy or the time machine that took over from the toy phone, and slides along them instead of sticking', () => {
+  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .time-machine, .hero .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the time machine and the photo files');
   const wall = desk([rect(300, 0, 500, 150)]);
   drag(wall, [380, 120]);
   assert.equal(wall.style['--dx'], '240px', 'it slides sideways past the thing it would land on');

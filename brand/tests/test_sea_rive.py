@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SEA = ROOT / "rive" / "sea"
 INDEX = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-PALETTE = {"141C33", "25335C", "6086F2", "9FABCF", "FF9DB8", "FFFFFF"}
+PALETTE = {"141C33", "25335C", "6086F2", "9FABCF", "DE98A4", "FFFFFF"}
 DEFAULT_FPS = 60
 
 

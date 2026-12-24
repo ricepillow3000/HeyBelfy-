@@ -17,7 +17,7 @@ test('sea.riv is built from rive/sea itself, with no font packed in', () => {
 });
 
 test('HB-337: the page has one svg.px-seal seal for the swap to find', () => {
-  assert.equal([...html.matchAll(/<svg class="px-seal /g)].length, 1);
+  assert.equal([...html.matchAll(/<svg class="px-seal"/g)].length, 1);
 });
 
 test('the svg and css waves stay as the fallback: hidden only once the canvas is there', () => {
@@ -25,12 +25,12 @@ test('the svg and css waves stay as the fallback: hidden only once the canvas is
   assert.match(css, /canvas\.px-seal\[hidden\]\{display:none\}/, 'a seal canvas that has not loaded takes no room');
 });
 
-test('the seal canvas has one pixel of headroom: 40 by 36 with a margin-top of -4px', () => {
+test('John 2026-12-23: the seal stands in the toy row under the stickers: 40 by 36, so 4px of headroom stays above the art, in a box at least 44px to tap', () => {
   const seal = css.match(/canvas\.px-seal\{([^}]*)\}/)?.[1] ?? '';
   assert.match(seal, /width:40px/);
   assert.match(seal, /height:36px/);
-  assert.match(seal, /--hy:4px/);
-  assert.match(seal, /margin-top:calc\(-4px - var\(--hy\)\)/, 'the 4px of headroom stays above the art, past its hit padding');
+  assert.match(css, /\.toys>\*\{[^}]*min-width:2\.75rem;min-height:2\.75rem/, 'every toy in the row is easy to tap');
+  assert.match(html.match(/<div class="toys">[\s\S]*?<\/div>/)[0], /<svg class="px-seal"/);
   assert.doesNotMatch(seal, /animation/, 'a tap hop has to be able to run on the canvas');
 });
 

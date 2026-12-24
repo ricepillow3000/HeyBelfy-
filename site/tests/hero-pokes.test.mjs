@@ -1,30 +1,39 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { js, css, outsideMedia, motion } from './source.mjs';
+import { js, css, motion } from './source.mjs';
 import { declaredAt, rulesIn } from './css.mjs';
+import { boot, node } from './boot.mjs';
 import { table } from '../sound.js';
 
-test('the hero toys answer a tap with a hum and a small spring: the matterhorn and the time capsule hum (the ball already squishes), and all of them hop with motion allowed', () => {
-  for (const sel of ['.nokia', '.mountain']) assert.ok(table.some(([ev, s, name]) => ev === 'click' && s === sel && name === 'hum'), `${sel} hums when tapped`);
-  assert.match(js, /const toy = e\.target\.closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\);\n\s*if \(toy && !toy\.moved\) pulse\(toy, \.\.\.\(toy\.matches\('\.toy-bin'\) \? \['wobble', 'wobble'\] : toy\.matches\('\.toy-pc'\) \? \['flicker', 'screen-blink'\] : \['hop', 'hop'\]\)\);\n\s*if \(toy\) toy\.moved = false;/, 'a tap that was not a drag makes the toy hop, and the click clears the drag flag');
+test('the toys answer a tap with a hum and a small spring: the matterhorn and the time machine hum, and all of them and the stickers hop, unless the tap was the end of a drag (John 2026-12-23: the toy phone is a time machine)', () => {
+  for (const sel of ['.time-machine', '.mountain']) assert.ok(table.some(([ev, s, name]) => ev === 'click' && s === sel && name === 'hum'), `${sel} hums when tapped`);
+  const env = boot();
+  const tap = (cls, moved) => {
+    const names = cls.split(' ').map((c) => `.${c}`);
+    const toy = node({ moved, matches: (sel) => names.includes(sel) });
+    const target = { closest: (sel) => (sel.split(', ').some((s) => names.includes(s)) ? toy : null) };
+    for (const fn of env.windowEvents.click) fn({ target });
+    return [...toy.classList.on];
+  };
+  for (const cls of ['time-machine', 'mountain', 'px-seal', 'gif', 'prop', 'toy toy-ball', 'toy toy-floppy']) assert.deepEqual(tap(cls), ['hop'], cls);
+  assert.deepEqual(tap('toy toy-bin'), ['wobble']);
+  assert.deepEqual(tap('toy toy-pc'), ['flicker']);
+  assert.deepEqual(tap('mountain', true), [], 'a drag is not a tap');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.hop'))?.decls.animation, 'hop .45s steps(4,start)', 'the spring is css and only with motion');
 });
 
-test('there is something to poke at every width: the matterhorn and the time capsule show on a phone (375), a tablet (768) and a laptop (1440), each at least 44px to tap', () => {
+test('there is something to poke at every width: the matterhorn and the time machine show on a phone (375), a tablet (768) and a laptop (1440), and the time machine is at least 44px to tap', () => {
   for (const rem of [23.4, 48, 90]) {
-    assert.notEqual(declaredAt('.nokia', rem).display, 'none', `${rem}rem: the time capsule shows`);
+    assert.notEqual(declaredAt('.time-machine', rem).display, 'none', `${rem}rem: the time machine shows`);
     assert.notEqual(declaredAt('.mountain', rem).display, 'none', `${rem}rem: the matterhorn shows`);
   }
-  const nokia = declaredAt('.nokia', 23.4);
-  assert.ok(parseFloat(nokia['min-width']) * 16 >= 44 && parseFloat(nokia['min-height']) * 16 >= 44);
+  const machine = declaredAt('.time-machine', 23.4);
+  assert.ok(parseFloat(machine['min-width']) * 16 >= 44 && parseFloat(machine['min-height']) * 16 >= 44);
 });
 
-test('her mood is a hum bubble, not a readout: it says mmm~ and changes with her mood, and when you tap her she gives a quick squish and the bubble pops, every time, with motion allowed only', () => {
-  const hum = (mood) => css.match(new RegExp(String.raw`\.win-logo\[data-mood=${mood}\]~\.belfy-hum \.hum::before\{content:"([^"]+)"!important\}`))?.[1];
-  assert.equal(outsideMedia.match(/\.belfy-hum \.hum::before\{content:"([^"]+)"\}/)[1], 'mmm~');
-  assert.deepEqual(['curious', 'worried', 'awake'].map(hum), ['hm?', 'hmm...', 'hm-hm!']);
+test('when you tap her she gives a quick squish, every time, with motion allowed only (John 2026-12-23: no speech bubble pops, she never talks)', () => {
   assert.match(css, /@keyframes poke\{20%\{rotate:calc\(var\(--px,0\) \* 8deg\);scale:calc\(1\.1 - var\(--px,0\) \* var\(--px,0\) \* \.25\) calc\(\.9 - var\(--py,0\) \* var\(--py,0\) \* \.15\)\}50%\{rotate:calc\(var\(--px,0\) \* -4deg\);scale:\.95 1\.05\}80%\{rotate:calc\(var\(--px,0\) \* 2deg\)\}\}/, 'a squish toward the spot you poked');
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.poked~.belfy-hum'))?.decls.animation, 'bubble-pop .45s steps(4) backwards');
+  assert.equal(rulesIn(css.replace(motion, '')).some((r) => /\bpoke\b/.test(r.decls.animation)), false, 'no squish with reduced motion');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.poked'))?.decls.animation, 'poke .5s var(--spring)');
   assert.match(js, /bubble\.addEventListener\('click', \(\) => \{\n\s*if \(grip\.dragged\) \{\n\s*grip\.dragged = false;\n\s*return;\n\s*\}\n\s*pulse\(bubble, 'poked', 'poke'\);\n\}\);/, 'every tap pulses again, a drag does not');
 });

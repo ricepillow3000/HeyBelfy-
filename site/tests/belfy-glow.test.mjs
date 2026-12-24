@@ -5,17 +5,18 @@ import { declared } from './css.mjs';
 
 const button = html.match(/<button class="win-logo"[\s\S]*?<\/button>/)[0];
 
-test('the bubble has a glossy rim highlight and a soft inner light, both made of layered solid rings and see through spans, never a gradient', () => {
+test('John 2026-12-23: her bubble looks like real glass in the room: a hair of light on the rim, a soft glow at the top, shade at the bottom, and two blurry ceiling lights on it', () => {
   assert.match(button, /<span class="rim" aria-hidden="true"><\/span><span class="gloss" aria-hidden="true"><\/span>\s*<\/button>/, 'two decoration spans after the picture, nothing else');
-  const rim = declared('.rim');
-  assert.match(rim['box-shadow'], /^inset 0 0 0 \.25rem var\(--white\),inset 0 0 0 \.9rem var\(--peri\)$/, 'a bright edge over a wider soft ring, solid logo colours');
-  assert.ok(parseFloat(rim.opacity) > 0 && parseFloat(rim.opacity) <= 0.35, 'the inner light is soft');
-  const gloss = declared('.gloss');
-  assert.match(gloss['box-shadow'], /^inset \.9rem \.9rem 0 -\.55rem var\(--white\)$/, 'a crescent at the top left rim, like the logo');
-  assert.ok(parseFloat(gloss.opacity) >= 0.6, 'and it shines');
-  for (const sel of ['.rim,.gloss'.split(',')[0], '.gloss']) assert.equal(declared(sel)['pointer-events'], 'none', `${sel} never blocks a press`);
-  assert.equal(declared('.rim').position ?? declared('.gloss').position, 'absolute');
-  assert.equal(/gradient/.test(JSON.stringify([declared('.rim'), declared('.gloss')])), false, 'the rim shine is layered solid rings');
+  const [line, light, shade] = declared('.rim')['box-shadow'].split(/,(?=inset)/).map((layer) => layer.match(/^inset 0 (\S+) (\S+) ?(\S*) rgb\((\d+) (\d+) (\d+)\/(\.\d+)\)$/));
+  assert.deepEqual([line[1], line[2], line[3]], ['0', '0', '1px'], 'the rim is one thin line');
+  assert.ok(parseFloat(light[1]) > 0 && +light[4] > 200 && +light[7] <= 0.35, 'the light comes from above and is soft');
+  assert.ok(parseFloat(shade[1]) < 0 && +shade[4] < 60 && +shade[7] <= 0.5, 'the shade sits at the bottom');
+  const lights = declared('.gloss::before');
+  assert.match(lights.background, /^linear-gradient\(rgb\(255 250 241\/\.85\),rgb\(255 250 241\/\.35\)\)$/, 'a warm ceiling light');
+  assert.match(lights.filter, /^blur\(/, 'blurry, like a reflection');
+  for (const sel of ['.gloss::before', '.gloss::after']) assert.ok(parseFloat(declared(sel).top) < 12, `${sel} sits at the top, under the ceiling`);
+  for (const sel of ['.rim', '.gloss']) assert.equal(declared(sel)['pointer-events'], 'none', `${sel} never blocks a press`);
+  assert.equal(declared('.rim').position, 'absolute');
   assert.doesNotMatch(motion, /\.(rim|gloss)(?![\w-])/, 'the shine is still, so it is safe for everyone');
 });
 
