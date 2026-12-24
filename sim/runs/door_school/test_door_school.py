@@ -12,6 +12,8 @@ import flock as F
 import school as S
 import torch
 
+X = S.cross_house
+
 BODY_R, TICK = F.BODY_R, F.TICK
 
 
@@ -145,3 +147,17 @@ def test_every_player_gets_the_same_trip_and_a_trip_repeats(place):
 def test_the_range_treats_the_three_homes_of_one_seed_as_one():
     a = np.array([1.0, 1, 1, 0, 0, 0])
     assert S.spread(a) == (0.5, pytest.approx(1.96 * 0.5))
+
+
+def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path):
+    plan, seed, wall = X.practice(43_500, 8), 43_500, S.Wall()
+    theirs = X.fly_brain(X.start(plan, seed, "today", str(tmp_path)), seed, "wall", "today", 2, X.tuned("wall", "today"))
+    env, mine = X.start(plan, seed, "today", str(tmp_path)), []
+    obs = env.obs.copy()
+    wall.reset(1)
+    for _ in range(len(theirs) - 1):
+        only_now = np.zeros((1, F.LOOKS), np.float32)
+        only_now[0, -10:] = obs[-10:]
+        obs, *_ = env.step(int(wall.pick(only_now)[0]))
+        mine.append((*env.pos, env.heading))
+    assert np.array(mine).tolist() == theirs[1:, :3].tolist()

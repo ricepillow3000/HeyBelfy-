@@ -5,6 +5,7 @@ Run: python school.py learn told 0 --minutes 30        (told: she knows everythi
 
 Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the time is gone, the next ones start farther away. One lesson in four is an old one.
 Whatever she knows, the part that only judges her in practice is told everything. It never flies.
+With --copy it first copies the hand made wall pilot, looking at its own flights, then lets go and learns from its own pay.
 A brain picks a move once every 4 looks, 1.2 s, from those 4 looks and its memory."""
 import argparse
 import csv
@@ -13,6 +14,7 @@ import io
 import itertools
 import json
 import pathlib
+import sys
 import time
 from typing import NamedTuple
 
@@ -20,13 +22,18 @@ import flock
 import numpy as np
 import torch
 from torch import nn
+from real_body import BODY, MAX_M
 from trainer import put, version
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "sim_to_real"))
+import cross_house
 
 HERE = pathlib.Path(__file__).resolve().parent
 torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES = 128, 5
-HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000}
+STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
+HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0}
 
 
 class Lesson(NamedTuple):
@@ -52,7 +59,7 @@ class Net(nn.Module):
         return self.will(torch.cat([eye, memory[0]], 1)), self.worth(torch.cat([told, memory[0].detach()], 1))[:, 0], memory
 
     def layers(self):
-        return {name: p.detach().cpu().numpy().tolist() for name, p in self.named_parameters() if not name.startswith("worth")}
+        return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith("worth")}
 
 
 class Brain:
@@ -98,6 +105,8 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
     counted = np.zeros(n, bool)
     memory, fresh = [torch.zeros(n, SIZE, device=device) for _ in range(2)], torch.ones(n, device=device)
     got, began, told_when, decisions = np.zeros(n), time.monotonic(), 0.0, 0
+    wall, pull = Wall(), lambda: max(1 - spent / 60 / minutes / how["copy"], 0) if how["copy"] else 0
+    wall.reset(n)
     settings = {"senses": senses, "seed": seed, "minutes": minutes, "homes": str(seeds), "doors": doors, "how": how, "lessons": [list(map(float, x)) for x in LESSONS], "code": version()}
     log = []
     while (spent := time.monotonic() - began) < 60 * minutes:
@@ -111,16 +120,18 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
                 will, worth, memory = net(seen, told, memory)
                 will = torch.distributions.Categorical(logits=will)
                 move = will.sample()
+            taught = torch.as_tensor(wall.pick(crew.looks), device=device) if pull() else move
             crew.step(move.cpu().numpy())
             got += crew.news
             over = crew.over.copy()
-            rows.append((seen, told, fresh, move, will.log_prob(move), worth, torch.as_tensor(crew.pay, dtype=torch.float32, device=device), torch.as_tensor(over, dtype=torch.float32, device=device)))
+            rows.append((seen, told, fresh, taught, move, will.log_prob(move), worth, torch.as_tensor(crew.pay, dtype=torch.float32, device=device), torch.as_tensor(over, dtype=torch.float32, device=device)))
             fresh, done = rows[-1][-1], np.flatnonzero(over)
             passed += (got[done[(which[done] == stage) & counted[done]]] > 0).tolist()
             got[done], counted[done] = 0, True
             begin(done)
+            wall.forget(done)
         decisions += n * length
-        seen, told, begun, moves, said, worth, pay, over = map(torch.stack, zip(*rows))
+        seen, told, begun, taught, moves, said, worth, pay, over = map(torch.stack, zip(*rows))
         with torch.no_grad():
             last = net(*(torch.as_tensor(x, device=device).clamp(-5, 5) for x in sight(crew, senses)), [m * (1 - fresh)[:, None] for m in memory])[1]
             gain, better = torch.zeros(n, device=device), torch.zeros_like(pay)
@@ -142,6 +153,8 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
                 b = (b - b.mean()) / (b.std() + 1e-8)
                 loss = -torch.min(b * ratio, b * ratio.clamp(1 - how["clip"], 1 + how["clip"])).mean()
                 loss = loss + 0.5 * (torch.stack(worths) - aim[:, part]).square().mean() - how["curious"] * will.entropy().mean()
+                if pull():
+                    loss = loss - pull() * will.log_prob(taught[:, part]).mean()
                 teacher.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
@@ -181,7 +194,37 @@ class Still:
         return np.zeros(self.n, int)
 
 
-PLAYERS = {"random": Random, "random held": lambda: Random(True), "still": Still}
+@flock.njit()
+def keep_wall(seen, s, was, knobs, moves):
+    for e in range(len(seen)):
+        for look in seen[e].reshape(4, 10):
+            did = np.flatnonzero(look[4:9])
+            if len(did) == 0 and look[0] == 0:
+                continue
+            front = MAX_M * float(look[0])
+            cross_house.feel(was[e], front, was[e], did[0] if len(did) else -1, np.nan, STOP, SLOW, s[e])
+            moves[e], was[e] = cross_house.wall_brain(front, np.nan, s[e], knobs), front
+
+
+class Wall:
+    """The hand made wall pilot from sim_to_real/cross_house.py, with its own knobs and her nose alone. It thinks at every look but only gets its way once a decision."""
+
+    def __init__(self):
+        self.knobs = cross_house.tuned("wall", "today")
+
+    def reset(self, n):
+        self.s, self.was = np.zeros((n, 10)), np.full(n, MAX_M)
+
+    def forget(self, who):
+        self.s[who], self.was[who] = 0, MAX_M
+
+    def pick(self, seen):
+        moves = np.zeros(len(seen), np.int64)
+        keep_wall(np.ascontiguousarray(seen[:, :flock.LOOKS]), self.s, self.was, self.knobs, moves)
+        return moves
+
+
+PLAYERS = {"random": Random, "random held": lambda: Random(True), "still": Still, "wall": Wall}
 
 
 class Trips(NamedTuple):
@@ -247,6 +290,7 @@ def main(argv=None):
     study.add_argument("--minutes", type=float, default=20)
     study.add_argument("--homes", default="46500-46799")
     study.add_argument("--doors", type=float, nargs="+", default=list(flock.DOORS))
+    study.add_argument("--copy", type=float, default=0.0, help="copy the wall pilot at first, and let go of it bit by bit over this share of the time")
     study.add_argument("--out", type=pathlib.Path)
     exam.add_argument("out", type=pathlib.Path)
     exam.add_argument("players", nargs="+")
@@ -259,7 +303,7 @@ def main(argv=None):
     if said.do == "score":
         score(said.out, said.players, [speed or None for speed in said.speeds], said.doors, seeds)
     else:
-        learn(said.senses, said.seed, said.minutes, seeds, said.doors, HOW, said.out or HERE / "saved" / f"{said.senses}_{said.seed}.json")
+        learn(said.senses, said.seed, said.minutes, seeds, said.doors, {**HOW, "copy": said.copy}, said.out or HERE / "saved" / f"{said.senses}{'_copy' * (said.copy > 0)}_{said.seed}.json")
 
 
 if __name__ == "__main__":

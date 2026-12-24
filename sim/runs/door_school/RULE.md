@@ -25,7 +25,12 @@
 
 ## Step 3: her real senses
 
-- The nose sensor alone, or with the second one 28 degrees to her left. Same net, same lessons. It gets the same 40 numbers her brain gets today and its own memory.
-- 3 runs each. Scores on homes 48200 to 48599, which step 2 never used, at a speed drawn from 3 to 14 cm/s for each trip, and at 3.5, 6 and 8 cm/s.
+Rewritten after step 2's practice and before any step 3 brain was scored. New since the first version: the copying start, the wall pilot as a second bar, longer runs and more homes.
+
+- The nose sensor alone first. Same net, same lessons, same doors and speeds as step 2. It gets the same 40 numbers her brain gets today and its own memory.
+- **Two ways to start.** From nothing, or by copying the hand made wall pilot from `sim_to_real/cross_house.py` and letting go of it over the first 30% of the run.
+- 40 minutes a run on 600 seeds (46500 to 47099), 3 runs each (seeds 0, 1 and 2). Then 3 runs of the better way with the second sensor, 28 degrees to her left.
+- Scores on homes 48200 to 48599, which step 2 never used: 1,200 trips for each mix. Speeds drawn from 3 to 14 cm/s, and at 3.5, 6 and 8 cm/s.
 - **The bar.** On whole house trips with 0.90 m doors and drawn speeds, the whole range of its gap over both kinds of random is above zero, for the average of the 3 runs and for each run alone.
+- **The higher bar.** The same, over the wall pilot on her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
 - If I change the setup after I see a score, it needs new score homes.
