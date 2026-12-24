@@ -44,26 +44,63 @@ One practice round is 65,536 tries: 1,024 Belfys, 64 moves each. I timed 5 round
 - A Belfy who never moves gets exactly 0 new rooms.
 - I plant at least 6 mistakes in the card's flying. The check must catch every one, and pass without them.
 
-## Where this stands, 24 December, 03:10
+## Where this stands, 24 December, 15:10
 
-**Half done. Don't practise on it.** By the rule it isn't worth it yet: 2.1 times as fast, and it needs 3.
+**It passes my rule: 5.4 times as fast, and it needs 3.** It flies like `flock.py` in every check on this page. Nobody practises on it yet: `school.py` isn't changed.
 
-| a whole practice round, 9 rounds each, taking turns | seconds | tries a second |
+I timed whole practice rounds, taking turns, with the live Blender view paused so it didn't use the card. 6 turns, 24 rounds each, on a busy PC:
+
+| | seconds a round, the middle one | tries a second |
 |---|---|---|
-| `flock.py` | 2.11 (1.91 to 2.28) | 31,000 |
-| `card_flock.py` | 0.99 (0.76 to 1.19) | 66,000 |
+| `school.py` as it is | 1.81 (1.48 to 3.39) | 36,000 |
+| `school.py` with the quick learning | 1.72 (1.16 to 4.97) | 38,000 |
+| the card, how I left it last night | 1.09 (0.60 to 1.87) | 60,000 |
+| the card, played back | 0.32 (0.20 to 0.65) | 204,000 |
 
-- **Where the time goes now.** Flying and telling take about 0.10 s a round, against 1.3 to 1.7 s on the core. The rest is learning (0.3 to 0.4 s), her brain picking moves (0.1 to 0.3 s) and starting new trips (0.13 to 0.26 s).
-- **The next thing to fix.** After every move `begin()` stops and waits to ask the card if anybody got stuck. Asking once a round should save most of the 0.13 to 0.26 s. I haven't tried it. That alone may not reach 3 times.
+- **The fair number is 5.4 times**, the card against `school.py` with the same quick learning. Turn by turn it was 3.9 to 8.8 times. Against `school.py` as it is, it's 5.6 times (4.9 to 9.0).
+- **On a very full PC it can dip under 3.** I timed 5 more turns of 12 rounds, with all 5 lessons, while other programs filled the PC (100% when I looked). The middle was 4.8 times, but the turns went from 2.4 to 14.9. Single rounds took up to 12 s on the card and 20 s the old way.
+- **What made it faster.** The card was never the slow part. The PC handed it about 30,000 tiny jobs a round, one at a time, and stopped to ask questions. Now a whole piece of 64 moves is recorded once and played back as one job. The recording takes about 1 s, once.
+- **Learning is one job too.** Her memory used to learn 64 moves one by one. Learning went from 0.68 to 0.15 s a round. For the old way that's a small part of a round, and I can't show it helps: 1.05 times as fast, 0.55 to 1.79 turn by turn.
+- **Where the time goes now**, in seconds a round, the middle of 15 rounds each. Every part waits for the card here, so it isn't the same as the table above:
+
+| | `school.py` as it is | with the quick learning | the card, played back |
+|---|---|---|---|
+| flying and being told | 1.38 | 1.32 | |
+| picking moves, new trips, adding up | 0.25 | 0.23 | |
+| all of that in one recording | | | 0.15 |
+| learning | 0.68 | 0.15 | 0.12 |
+
+- **What limits it now.** In the first lesson, finding a free starting spot. A piece takes 0.75 s there and 0.12 s in the last lesson. In the last lesson a piece and the learning take about the same time, and the PC still hands out the learning in thousands of small jobs.
 - **It used 0.3 GB** of the card's memory.
-- **What matched so far, inside the limits above:** 60 middle bodies, 90 drawn ones and 60 mixed ones with both sensors, in 30 homes, for 60 to 100 moves, with new trips in between. Late and lost moves, missed and noisy readings, the cone and the folding flaps were on.
-- **Planted mistakes:** the check caught all 21, and passes without them. She never moved: 0 new rooms and 0 hits in 300 trips of 10 minutes. All 26 tests passed, in 3 goes.
-- **Not done yet:** the full 201 homes with 402 drawn bodies for 200 moves, whole 10 minute trips, and the averages over 1,200 trips.
+
+### The big check
+
+`card_check.py` ran on the final code, and the card played every move back from a recording.
+
+- **201 homes, whole trips.** 603 trips with one nose sensor and 603 with both. No trip drifted apart, not even after 10 minutes. In the first 200 moves she was never more than 0.0000000000002 m off. The biggest gap in the whole table was 0.0000000003, in what her brain sees, and 0.000001 is allowed.
+- **1,200 whole trips in 1,200 other homes.** 0.1625 hard hits and 0.2225 new rooms a trip, on the core and on the card. No trip ended with a different count.
+- **8 whole pieces of practice** in the 201 homes, with 630 new trips in between. The same flying, and the same dice at the end.
+- All 38 tests passed. `card_timing/big_check.txt` and `card_timing/rounds_play.txt` have every number.
+
+### Mistakes I planted
+
+- **In the flying:** 21, and the check caught all 21.
+- **In the learning:** 7, and it caught all 7.
+- **In the recording:** 18, like the same dice every time, the same homes every time, or her old brain. At first the check missed 3. One was the same homes every time, so I made the check stricter, and now it catches 17. The last one is not clearing a count when a lesson changes. That changes nothing, because a trip of the new lesson only starts after another trip ended.
+- The good code passed before and after.
+
+### What I don't know yet
+
+- If she ends up as good a pilot after a whole day of practice on the card. Every piece she learns from is checked, but I haven't trained her on both and compared them.
+- It can't copy the wall pilot (`--copy`), because that one thinks on the PC. It stops and says so.
+- torch says its recordings are new and may change, and the part that builds my card code has no official page. A new torch version means running all of this again.
+- One more idea is parked: trying 64 starting spots at once. It makes the first lessons faster, but over whole rounds it went from 0.9 to 1.4 times, so I left it out.
 
 Next, from `sim/runs/door_school`:
 
-    python -m pytest -q test_card_flock.py
+    python -m pytest -q test_card_flock.py test_card_practice.py
+    python card_check.py
     python card_timing/make_switch.py
-    python card_timing/round.py 3 5
+    python card_timing/round.py 6 6 old quick card card_play
 
 `make_switch.py` holds the lines `school.py` would need. It writes a copy and never touches `school.py`.

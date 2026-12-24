@@ -375,8 +375,10 @@ extern "C" __global__ void begin(TOWN, int n, Dice* dice, i64* home, double* pow
         room = nearest(h, 1LL << here, x, y, far);
         found = far < 60 && (far <= near[e] || tries >= 3000);
     }
-    stuck[e] = !found;
-    if (!found) return;
+    if (!found) {
+        stuck[e] = true;
+        return;
+    }
     path(h, room, x, y, spots);
     Now s = {};
     s.x = x;

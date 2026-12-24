@@ -1,7 +1,8 @@
 """The big check from CARD_RULE.md: does the card fly her like flock.py, in 201 homes for whole trips, and on average over 1,200 trips?
 
 Run: python card_check.py            (add a planted mistake's name from test_card_flock.py, in quotes, to see if this check notices it)
-It flies the same dice, homes, moves and bodies both ways, one trip each. A trip that ended doesn't count any more."""
+It flies the same dice, homes, moves and bodies both ways, one trip each. A trip that ended doesn't count any more. The card plays every move back from a recording, like in practice.
+Then it plays whole practice pieces back, with a new brain that picks the moves and new trips in between, and flock.py flies them again."""
 import ctypes
 import os
 import sys
@@ -10,16 +11,34 @@ import time
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
 import test_card_flock as T
+import test_card_practice as Q
+import torch
 
-C, F = T.C, T.F
+C, F, S = T.C, T.F, Q.S
 CLOSE, WHOLE, CHUNK = 200, 500, 100
 ROOMS_AND_HITS_MAY_DIFFER = 0.02
+
+
+class Recorded(C.Flock):
+    """The card's flock, but each move is recorded once and then played back."""
+
+    def step(self, moves):
+        if not hasattr(self, "graph"):
+            self.moves, self.graph = self.all(moves, torch.int64, F.HOLD), torch.cuda.CUDAGraph()
+            with torch.cuda.graph(self.graph):
+                super().step(self.moves)
+                self.heard = super().told()
+        self.moves.copy_(self.all(moves, torch.int64, F.HOLD))
+        self.graph.replay()
+
+    def told(self):
+        return self.heard if hasattr(self, "graph") else super().told()
 
 
 def flights(town, n, seed, moves, middle, source, eyes="front"):
     """Both ways, move by move: how far apart, what happened, and who was still on her trip before the move."""
     homes, lesson, body = np.arange(n) % len(town.size), (np.inf, np.pi, 600), {"middle": middle, "eyes": eyes}
-    pair = T.Cores(town, n, seed, **body), C.Flock(town, n, seed, source=source, **body)
+    pair = T.Cores(town, n, seed, **body), Recorded(town, n, seed, source=source, **body)
     for crew in pair:
         crew.begin(np.ones(n, bool), homes, *lesson)
     flying = np.ones(n, bool)
@@ -80,6 +99,16 @@ def averages(source):
     return good
 
 
+def practice(source):
+    """Eight whole pieces of practice for 603 Belfys in the 201 homes, played back from one recording."""
+    fly, _, pieces, far, same_dice = Q.play(T.place(range(10_000, 10_067)), 603, 8, S.HOW, S.LESSONS[-1:], source=source)
+    rooms, ends = sum(news.sum() for _, _, _, news, *_ in pieces), sum(over.sum() for _, _, over, *_ in pieces)
+    print(f"  {8 * S.HOW['decisions']} moves each, {ends} trips ended and began again, {rooms} new rooms, the dice are {'the same' if same_dice else 'NOT THE SAME'} at the end")
+    for name, x in far.items():
+        print(f"    {name:32} {x:.1e}  may be {T.MOST[name]:g}  {'ok' if x <= T.MOST[name] else 'TOO FAR'}")
+    return same_dice and not T.too_far(far)
+
+
 def main():
     ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     began, source = time.time(), C.SOURCE
@@ -89,7 +118,7 @@ def main():
         source = source.replace(right, wrong)
         print(f"planted: {sys.argv[1]}")
     good = []
-    for name, check in {"one nose sensor": lambda: side_by_side(source, "front", 11), "both sensors": lambda: side_by_side(source, "28", 12), "averages": lambda: averages(source)}.items():
+    for name, check in {"one nose sensor": lambda: side_by_side(source, "front", 11), "both sensors": lambda: side_by_side(source, "28", 12), "averages": lambda: averages(source), "practice, played back": lambda: practice(source)}.items():
         print(name, flush=True)
         good.append(check())
         print(f"  {'PASSED' if good[-1] else 'FAILED'} after {time.time() - began:.0f} s", flush=True)

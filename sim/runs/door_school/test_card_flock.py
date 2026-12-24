@@ -19,6 +19,8 @@ import flock as F
 MOST = {"where she is": 1e-6, "which way she points": 1e-6, "how fast she flies and turns": 1e-6, "what her nose reads": 1e-6, "the rest of her": 1e-6, "pay": 1e-6, "the 48 numbers": 1e-5, "what her brain sees": 1e-6,
         "hard hits, new rooms, the end": 0}
 
+TIGHT = {"seed": 10_000, "level": 1, "size": [0.75, 0.75], "rooms": [[0, 0, 0.75, 0.75]], "doors": [[0.3, 0, 0.4, 0.01]], "walls": [[0.3, 0.3, 0.4, 0.4]], "furniture": [], "decor": []}
+
 
 class Seen(NamedTuple):
     """Everything about a flock after one move."""
@@ -183,6 +185,10 @@ def test_never_moving_in_still_air_goes_nowhere(town):
 
 
 def test_a_home_with_no_room_for_her_says_so():
-    tight = {"seed": 10_000, "level": 1, "size": [0.75, 0.75], "rooms": [[0, 0, 0.75, 0.75]], "doors": [[0.3, 0, 0.4, 0.01]], "walls": [[0.3, 0.3, 0.4, 0.4]], "furniture": [], "decor": []}
     with pytest.raises(ValueError, match="no free spot"):
-        C.Flock(F.pack([tight]), 2, 0).begin(True, 0)
+        C.Flock(F.pack([TIGHT]), 2, 0).begin(True, 0)
+    crew = C.Flock(F.pack([TIGHT, F.homes.make_home(10_000, 7)]), 2, 0)
+    crew.begin(True, 0, ask=False)
+    crew.begin(True, 1, ask=False)
+    with pytest.raises(ValueError, match="no free spot"):
+        crew.check()

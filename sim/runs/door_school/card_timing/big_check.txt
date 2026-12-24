@@ -1,3 +1,4 @@
+24 December 2026, on the final code, with new empty numba folders
 one nose sensor
   201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 106 to 500 moves
   402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 57 to 500 moves
@@ -12,7 +13,7 @@ one nose sensor
     what her brain sees              0.0e+00  may be 1e-06  ok
     hard hits, new rooms, the end    0.0e+00  may be 0  ok
 
-  PASSED after 21 s
+  PASSED after 29 s
 both sensors
   201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 263 to 500 moves
   402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 75 to 500 moves
@@ -27,7 +28,7 @@ both sensors
     what her brain sees              2.3e-10  may be 1e-06  ok
     hard hits, new rooms, the end    0.0e+00  may be 0  ok
 
-  PASSED after 41 s
+  PASSED after 52 s
 averages
   homes 10100 to 10199: hits and new rooms a trip [0.2133 0.2167] on the core, [0.2133 0.2167] on the card
   homes 10200 to 10299: hits and new rooms a trip [0.11 0.24] on the core, [0.11 0.24] on the card
@@ -35,5 +36,15 @@ averages
   homes 10400 to 10499: hits and new rooms a trip [0.1567 0.2133] on the core, [0.1567 0.2133] on the card
   hard hits a trip over 1200 trips: 0.1625 on the core, 0.1625 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
   new rooms a trip over 1200 trips: 0.2225 on the core, 0.2225 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
-  PASSED after 91 s
+  PASSED after 87 s
+practice, played back
+  512 moves each, 630 trips ended and began again, 93 new rooms, the dice are the same at the end
+    the 48 numbers                   3.5e-17  may be 1e-05  ok
+    what her brain sees              0.0e+00  may be 1e-06  ok
+    where she is                     4.1e-13  may be 1e-06  ok
+    which way she points             2.4e-14  may be 1e-06  ok
+    how fast she flies and turns     1.7e-14  may be 1e-06  ok
+    what her nose reads              7.5e-14  may be 1e-06  ok
+    the rest of her                  0.0e+00  may be 1e-06  ok
+  PASSED after 100 s
 the big check PASSED

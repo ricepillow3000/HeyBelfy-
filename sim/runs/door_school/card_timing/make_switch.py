@@ -1,4 +1,4 @@
-"""Writes copies of school.py that differ only in the lines below, and never touches school.py. old is school.py as it is, quick learns faster, card flies on the card, card_quick does both."""
+"""Writes copies of school.py that differ only in the lines below, and never touches school.py. old is school.py as it is, quick learns faster, card flies on the card, card_quick does both, card_play does both and plays each piece back from a recording."""
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -53,7 +53,25 @@ CARD = [
         passed += (ended[ended == ended] > 0).tolist()
 '''),
 ]
-for name, switch in {"old": [], "quick": QUICK, "card": CARD, "card_quick": [*CARD, *QUICK]}.items():
+START, PIECE = "    stage, since, passed, which = 0, 0, []", "        start, rows = [m.clone() for m in memory], []\n"
+PLAY = [
+CARD[0], QUICK[1],
+("import flock\nimport numpy", "import card_practice\nimport flock\nimport numpy"),
+CARD[2],
+(old[old.index(START):old.index("    memory, fresh = [torch.zeros(n, SIZE")], "    stage, since, passed = 0, 0, []\n"),
+(old[old.index("    memory, fresh = [torch.zeros(n, SIZE"):old.index("    settings = {")], """    began, told_when, decisions = time.monotonic(), 0.0, 0
+    if how["copy"]:
+        raise SystemExit("the wall pilot thinks on the PC, so a recording can't copy it")
+    fly = card_practice.Flight(crew, net, how, LESSONS, len(place.size), senses)
+"""),
+(old[old.index(PIECE):old.index("        for _ in range(how[\"passes\"]):")], """        start, seen, told, begun, moves, said, better, aim, ended = fly()
+        ended = ended.cpu().numpy()
+        passed += (ended[ended == ended] > 0).tolist()
+"""),
+(old[old.index("                if pull():\n"):old.index("                off = (net.guess")], ""),
+("            stage, since, passed, counted[:] = stage + 1, decisions, [], False\n", "            stage, since, passed = stage + 1, decisions, []\n            fly.next_lesson()\n"),
+]
+for name, switch in {"old": [], "quick": QUICK, "card": CARD, "card_quick": [*CARD, *QUICK], "card_play": PLAY}.items():
     new = old
     for a, b in switch:
         assert new.count(a) == 1, a

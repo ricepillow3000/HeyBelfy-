@@ -1,5 +1,6 @@
-"""How long a whole practice round takes, every way taking turns. Run make_switch.py first, then: python round.py TURNS ROUNDS old quick card card_quick
-The first round of every turn doesn't count, because everything is still warming up. The last one doesn't either, because nothing marks its end."""
+"""How long a whole practice round takes, every way taking turns. Run make_switch.py first, then: python round.py TURNS ROUNDS old quick card card_quick card_play
+The first round of every turn doesn't count, because everything is still warming up. The last one doesn't either, because nothing marks its end.
+With 14 rounds or more every lesson gets timed. Then it also says how long a round of a whole practice run takes: a seventh of it in each of the first four lessons and the rest in the last, which is the slowest she can move up."""
 import ctypes
 import importlib
 import os
@@ -13,6 +14,7 @@ ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[1] / "sim_to_real")]
 import card_flock
+import card_practice
 import flock
 import torch
 
@@ -22,6 +24,11 @@ flock.town = lambda *_, **__: PLACE
 marks = []
 
 
+def mark():
+    torch.cuda.synchronize()
+    marks.append(time.perf_counter())
+
+
 def timed(cls):
     class Timed(cls):
         def __init__(self, *a, **k):
@@ -29,16 +36,22 @@ def timed(cls):
             self.count = 0
 
         def step(self, moves):
-            if self.count % 64 == 0:
-                torch.cuda.synchronize()
-                marks.append(time.perf_counter())
+            if self.count % 64 == 0 and not torch.cuda.is_current_stream_capturing():
+                mark()
             self.count += 1
             super().step(moves)
     return Timed
 
 
+class Played(card_practice.Flight):
+    def __call__(self):
+        mark()
+        return super().__call__()
+
+
 for module in (flock, card_flock):
     module.Flock = timed(module.Flock)
+card_practice.Flight = Played
 turns, rounds, names = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3:]
 got = {name: [] for name in names}
 for turn in range(turns):
@@ -54,6 +67,22 @@ for name, turn in got.items():
     x = [s for spent in turn for s in spent]
     each = " ".join(f"{statistics.median(s):.2f}" for s in turn)
     print(f"{name}: middle {statistics.median(x):.3f} s, from {min(x):.3f} to {max(x):.3f}, {65536 / statistics.median(x):.0f} tries a second, {len(x)} rounds in {turns} turns, each turn's middle {each}")
+
+
+def whole_run(spent):
+    lesson = [min((k + 1) // (rounds // 7 + 1), 4) for k in range(len(spent))]
+    each = [statistics.median([s for s, at in zip(spent, lesson) if at == k]) for k in range(5)]
+    return [*each, sum(w * s for w, s in zip((1, 1, 1, 1, 3), each)) / 7]
+
+
+if rounds >= 14:
+    run = {name: [whole_run(spent) for spent in turn] for name, turn in got.items()}
+    for name, turn in run.items():
+        middle = [statistics.median(x) for x in zip(*turn)]
+        print(f"{name}, a round of a whole run: middle {middle[5]:.3f} s, turn by turn {' '.join(f'{x[5]:.2f}' for x in turn)}. In each lesson: {' '.join(f'{x:.2f}' for x in middle[:5])}")
+    for name in names[1:]:
+        pairs = [a[5] / b[5] for a, b in zip(run[names[0]], run[name])]
+        print(f"over a whole run {name} is {statistics.median(pairs):.2f} times as fast as {names[0]}, turn by turn {min(pairs):.2f} to {max(pairs):.2f}")
 for slow in names:
     for fast in names:
         if names.index(slow) < names.index(fast):

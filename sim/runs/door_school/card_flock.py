@@ -77,10 +77,14 @@ class Flock:
     def run(self, name, *args):
         self.does[name](grid=((self.n + BLOCK - 1) // BLOCK, 1, 1), block=(BLOCK, 1, 1), args=[*self.town, self.n, *args])
 
-    def begin(self, who, home, near=math.inf, facing=math.pi, seconds=600.0):
-        """who is yes or no for each Belfy. The rest is one number for everybody, or one each."""
+    def begin(self, who, home, near=math.inf, facing=math.pi, seconds=600.0, ask=True):
+        """who is yes or no for each Belfy. The rest is one number for everybody, or one each. ask=False doesn't stop to hear if everybody found a spot, so call check() later."""
         self.run("begin", self.dice, self.home, self.powers, self.now, self.drawn, self.draft, self.looks, self.been, self.ticks, self.whole, self.all(who, torch.bool), self.all(home, torch.int64),
                  *(self.all(x, torch.float64) for x in (near, facing, seconds)), self.power, self.middle, self.stuck)
+        if ask:
+            self.check()
+
+    def check(self):
         if self.stuck.any():
             raise ValueError("no free spot to start in this home")
 
