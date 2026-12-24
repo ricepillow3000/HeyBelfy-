@@ -1,0 +1,39 @@
+one nose sensor
+  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 106 to 500 moves
+  402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 57 to 500 moves
+  the farthest apart in the first 200 moves, over 603 trips in 201 homes:
+    where she is                     5.1e-14  may be 1e-06  ok
+    which way she points             1.2e-14  may be 1e-06  ok
+    how fast she flies and turns     4.8e-15  may be 1e-06  ok
+    what her nose reads              5.0e-13  may be 1e-06  ok
+    the rest of her                  0.0e+00  may be 1e-06  ok
+    pay                              0.0e+00  may be 1e-06  ok
+    the 48 numbers                   6.9e-17  may be 1e-05  ok
+    what her brain sees              0.0e+00  may be 1e-06  ok
+    hard hits, new rooms, the end    0.0e+00  may be 0  ok
+
+  PASSED after 21 s
+both sensors
+  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 263 to 500 moves
+  402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 75 to 500 moves
+  the farthest apart in the first 200 moves, over 603 trips in 201 homes:
+    where she is                     1.2e-13  may be 1e-06  ok
+    which way she points             8.3e-14  may be 1e-06  ok
+    how fast she flies and turns     5.9e-15  may be 1e-06  ok
+    what her nose reads              7.8e-13  may be 1e-06  ok
+    the rest of her                  0.0e+00  may be 1e-06  ok
+    pay                              0.0e+00  may be 1e-06  ok
+    the 48 numbers                   1.7e-16  may be 1e-05  ok
+    what her brain sees              2.3e-10  may be 1e-06  ok
+    hard hits, new rooms, the end    0.0e+00  may be 0  ok
+
+  PASSED after 41 s
+averages
+  homes 10100 to 10199: hits and new rooms a trip [0.2133 0.2167] on the core, [0.2133 0.2167] on the card
+  homes 10200 to 10299: hits and new rooms a trip [0.11 0.24] on the core, [0.11 0.24] on the card
+  homes 10300 to 10399: hits and new rooms a trip [0.17 0.22] on the core, [0.17 0.22] on the card
+  homes 10400 to 10499: hits and new rooms a trip [0.1567 0.2133] on the core, [0.1567 0.2133] on the card
+  hard hits a trip over 1200 trips: 0.1625 on the core, 0.1625 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
+  new rooms a trip over 1200 trips: 0.2225 on the core, 0.2225 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
+  PASSED after 91 s
+the big check PASSED
