@@ -110,7 +110,7 @@ def test_both_posts_of_a_narrowed_door_fill_the_wall():
             slim = F.narrow(home, 0.71)
             posts = slim["walls"][len(home["walls"]):]
             assert len(posts) == 2 * len(home["doors"])
-            for k, (old, new) in enumerate(zip(home["doors"], slim["doors"])):
+            for k, old in enumerate(home["doors"]):
                 wide, thick = max(old[2] - old[0], old[3] - old[1]), min(old[2] - old[0], old[3] - old[1])
                 for post in posts[2 * k:2 * k + 2]:
                     assert sorted((post[2] - post[0], post[3] - post[1])) == pytest.approx(sorted((thick, (wide - 0.71) / 2)))
@@ -418,7 +418,7 @@ def test_a_run_that_dies_says_so_and_the_next_pair_still_goes(tmp_path, monkeypa
     monkeypatch.setattr(night, "changed", lambda start: True)
     night.practise([[("changed", ["0"])]], fake, tmp_path / "logs", tmp_path)
     assert "didn't start" in (tmp_path / "logs" / "changed.log").read_text()
-    (tmp_path / "saved.json").write_text("{}")
+    (tmp_path / "saved.json").write_text('{"settings": {"code": "a"}}')
     night.practise([[("saved", ["0"])]], fake, tmp_path / "logs", tmp_path)
     assert "already saved" in (tmp_path / "logs" / "saved.log").read_text()
 
@@ -438,6 +438,28 @@ def test_a_run_notices_that_the_code_changed(tmp_path, monkeypatch):
         assert night.changed(start)
         file.write_text("1")
         assert not night.changed(start)
+
+
+def test_going_on_after_a_stop_needs_the_code_the_first_brain_practised_with(tmp_path, monkeypatch):
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    monkeypatch.setattr(night, "IDLE", 0)
+    fake, code, saved, logs = [sys.executable, "-c", "print('hello')"], tmp_path / "a.py", tmp_path / "saved", tmp_path / "logs"
+    saved.mkdir()
+    night.git("init")
+
+    def commit(words):
+        code.write_text(words)
+        night.git("add", "a.py")
+        assert night.git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-m", "a").returncode == 0
+        return night.git("rev-parse", "HEAD").stdout.strip()
+
+    first = commit("1")
+    (saved / "one.json").write_text(json.dumps({"settings": {"code": f"{first}-dirty"}}))
+    night.practise([[("two", [])]], fake, logs, saved)
+    assert "two finished" in (logs / "two.log").read_text()
+    commit("22")
+    night.practise([[("three", [])]], fake, logs, saved)
+    assert f"three didn't start, because the code isn't the same as in {first[:7]}" in (logs / "three.log").read_text()
 
 
 def test_the_ten_runs_go_by_turns_and_nothing_is_scored_before_all_are_done(tmp_path):

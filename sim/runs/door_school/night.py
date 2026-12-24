@@ -4,6 +4,7 @@ python night.py practise   a log for each run is in saved/logs. Its last line sa
 python night.py score      flies them all on the score homes and the look homes, and prints the tables. It waits until all 5 pairs are done"""
 import argparse
 import concurrent.futures as futures
+import json
 import pathlib
 import subprocess
 import sys
@@ -26,7 +27,8 @@ def changed(start):
 
 
 def practise(pairs, command, logs, saved):
-    start = git("rev-parse", "HEAD").stdout.strip()
+    codes = [json.loads(brain.read_text())["settings"]["code"] for brain in saved.glob("*.json")]
+    start = codes[0].removesuffix("-dirty") if codes else git("rev-parse", "HEAD").stdout.strip()
     logs.mkdir(parents=True, exist_ok=True)
 
     def say(name, words):
