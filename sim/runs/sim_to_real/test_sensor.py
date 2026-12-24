@@ -1,4 +1,5 @@
 """Does sensor.py say what the real VL53L1X says? The published numbers here are typed in from the papers, not from sensor.py. SENSOR.md has the links."""
+import json
 import math
 import pathlib
 import re
@@ -13,6 +14,7 @@ sys.path.insert(0, str(HERE))
 import sensor
 
 FIRMWARE = HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino"
+BODY = HERE.parent / "real_body" / "body.json"
 STATUS = {"RangeValid": 0, "SigmaFail": 1, "SignalFail": 2, "RangeValidMinRangeClipped": 3, "OutOfBoundsFail": 4, "HardwareFail": 5,
           "RangeValidNoWrapCheckFail": 6, "WrapTargetFail": 7, "XtalkSignalFail": 9, "MinRangeFail": 13, "None": 255}
 ST_LIMIT = 1000.0
@@ -214,6 +216,22 @@ def test_a_near_thing_hides_what_is_behind_it_and_nothing_behind_her_counts():
     assert alone[1] == pytest.approx(1.0, abs=0.03)
     for boxes in ([shelf, sofa], [sofa, shelf], [shelf, behind], [behind, shelf]):
         np.testing.assert_allclose(nose(boxes=boxes), alone)
+
+
+@pytest.mark.parametrize(("way", "on_her_left"), [(0.0, (3.2, 2.3, 3.5, 2.6)), (math.pi / 2, (1.9, 2.7, 2.2, 3.0))])
+def test_the_second_sensor_will_look_to_her_left_when_it_is_wired(way, on_her_left):
+    assert "TOF_ANGLED_SIDE = -1;" in FIRMWARE.read_text(encoding="utf-8")
+    aim = math.radians(json.loads(BODY.read_text(encoding="utf-8"))["sensor2_left_deg"]["value"])
+    second, nose_only, wrong_side = (nose(way=way + turn, boxes=[on_her_left])[1] - nose(way=way + turn)[1] for turn in (aim, 0.0, -aim))
+    assert second < -0.3
+    assert nose_only == wrong_side == 0
+
+
+def test_her_chip_still_looks_as_long_and_as_far_as_the_lab_chip_did():
+    code = FIRMWARE.read_text(encoding="utf-8")
+    assert re.findall(r"setDistanceMode\(VL53L1X::(\w+)\)", code) == ["Medium"]
+    assert re.findall(r"setMeasurementTimingBudget\((\d+)\)", code) == ["33000"]
+    assert re.findall(r"startContinuous\((\d+)\)", code) == ["40"]
 
 
 def test_the_walls_are_one_paint_and_everything_else_has_its_own():

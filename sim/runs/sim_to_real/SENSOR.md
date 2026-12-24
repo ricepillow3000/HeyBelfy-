@@ -1,12 +1,18 @@
 # What her distance sensor really says
 
-`sensor.py` is a small pretend VL53L1X, set up the way her Pico sets the real one: Medium mode, 33 ms a look, Pololu's library 1.3.1. Her nose isn't wired into it yet. Nobody has measured her own sensor for this, so every number below comes from other people's tests, from sums, or from a guess.
+`sensor.py` is a small pretend VL53L1X, set up the way her Pico sets the real one: Medium mode, 33 ms a look, Pololu's library 1.3.1. Her nose isn't wired into it yet. Nobody has measured her own sensor for this, so every number below comes from other people's tests, from sums, or from a guess:
+
+- **Measured** means somebody else measured it on this kind of chip, ST's own sheet included. Nobody measured hers.
+- **Worked out** means sums or pretend flights with `sensor.py`. It's only as true as the guesses inside.
+- **Guess** means nobody knows yet.
+
+She has one working sensor today, on her nose. The second one is bought but isn't wired, so she hears nothing from it. The plan is to point it 28 degrees to her left, read off a drawing (guess). Every flight in this note used her nose sensor only.
 
 ## An arm at the edge of her view
 
 The chip doesn't report the nearest thing. ST, who makes it, says it [averages all the light that comes back](https://cdn.sparkfun.com/assets/learn_tutorials/7/8/4/an5231-cover-window-guidelines-for-the-vl53l1x-longdistance-ranging-timeofflight-sensor-stmicroelectronics.pdf) (AN5231 Rev 1, section 5.3), and near or shiny things count for more. A lab hung a dark square 1 m in front of a wall and [got the same thing](https://lucask07.github.io/pdf/JSEN2971595.pdf) (Fig. 10c): with the square at 1.5 m, the chip said 2.44 m, almost the wall.
 
-So for an arm 33 cm from her nose, with a wall behind it, she hears this (worked out, typical chip, office light):
+So for an arm 33 cm from her nose, with a wall behind it, she hears this (worked out, with a typical chip in office light, an arm that sends back 50% of the light and a wall that sends back 70%):
 
 | How much of her view the arm fills | Wall at 1 m | Wall at 2 m | Wall at 3.35 m |
 |---|---|---|---|
@@ -15,11 +21,11 @@ So for an arm 33 cm from her nose, with a wall behind it, she hears this (worked
 | 10% | 0.72 m | 0.76 m | 0.66 m |
 | 30% | 0.51 m | 0.47 m | 0.42 m |
 
-She slows down under 0.9 m and backs off under 0.45 m. The arm has to fill about 3 to 7% of her view before she slows, and 25 to 41% before she backs off.
+She slows down under 0.9 m and backs off under 0.45 m. The arm has to fill about 3 to 7% of her view before she slows, and 25 to 41% before she backs off (worked out). The two distances are settings in her program.
 
 Her view is a square, [27 degrees corner to corner](https://www.st.com/resource/en/application_note/an5191-using-the-programmable-region-of-interest-roi-with-the-vl53l1x-timeofflight-sensor-stmicroelectronics.pdf) (AN5191 section 2) and so about 19 side to side. SparkFun's [board file](https://github.com/sparkfun/Qwiic_Distance_VL53L1X) has the chip straight on the board, so a level board gives a level square.
 
-I tried it on one saved home day in full 3D (home 10018, 63 moments, 200 different chips, colors and lights each):
+I tried it on one saved home day in full 3D (worked out, home 10018, 63 moments, 200 different chips, colors and lights each):
 
 | | Sensor level | Turned 45 degrees |
 |---|---|---|
@@ -63,6 +69,8 @@ The chip and the room's light are picked again each trip from the ranges. Each l
 
 ## Does it match the published tests?
 
+The published side is measured. Mine is worked out. I ran the first four rows again on 24 December and got the same numbers.
+
 | Test | Off by, on average | Worst |
 |---|---|---|
 | ST's reach, 3 greys in 3 lights, Table 18 | 7% | 12% |
@@ -73,7 +81,7 @@ The chip and the room's light are picked again each trip from the ranges. Each l
 
 The wobble and the sunny rows of Table 18 were used to fit it, so those only show the fit is good. The dark rows, the dark square and the full sun weren't. The lab's dark board was sold as 8%, but their own signal says it sends back about 6%, so I used that.
 
-The 162 mm miss matters. With the square half a metre away and filling about half her view, the lab's chip said 1.13 m and mine says 0.97 m. So mine may hear near things a bit too well.
+The 162 mm miss matters. With the square half a metre away and filling about half her view, the lab's chip said 1.13 m and mine says 0.97 m. So mine may hear near things a bit too well (guess).
 
 ## Where the sources disagree
 
@@ -84,6 +92,8 @@ The 162 mm miss matters. With the square half a metre away and filling about hal
 - **Best source.** Jans, a reviewed paper in her exact mode and speed, with 500 readings a spot, but one chip. ST's tables are for Long and Short mode at 100 ms. Forum and hobby tests are one person each.
 
 ## Against today's sensor, and level against turned
+
+All of this is worked out: pretend flights, never the real Belfy. "Today's sensor" is the race code's at 5284f84. On 24 December I counted every table here again from the saved flights and got the same numbers. I didn't recount the 18% below or the 3D home day above.
 
 I wrote this rule before any flight. Homes 31000 to 31499, each empty (level 0) and furnished (level 9), are 1,000 trips of 180 s. The pilot flies them with her front sensor only, in the judge's "as she is" round.
 
@@ -106,7 +116,7 @@ Nothing moved past chance, so there's no step for John. The practice homes are f
 
 ### Today's sensor against this one
 
-A second helper flew it again on 600 new trips each, homes 34000 to 34299.
+A second helper flew it again on 600 new trips each, homes 34000 to 34299, and was a bit stricter about what counts as a false stop.
 
 | | Today's | This one | Change |
 |---|---|---|---|
@@ -117,7 +127,7 @@ A second helper flew it again on 600 new trips each, homes 34000 to 34299.
 | Hard hits, first 200 trips | 0 | 4 | +0.020 a trip, +-0.019 |
 | Hard hits, 600 new trips | 1 | 7 | +0.010 a trip, +-0.009 |
 
-What held up: she stops for nothing far less. I first said she sees more floor too. She doesn't: on new homes that's a tie. Hard hits went up a little both times, but the counts are tiny. Over the 1,000 level trips above she had 20, about 1 in 50.
+What held up: she stops for nothing far less. I first said she sees more floor too, and I take that back. In 300 new homes it was 7.25 against 7.30 m2, a tie. Hard hits went up a little both times, but the counts are tiny. Over the 1,000 level trips above she had 20, about 1 in 50.
 
 | 1,000 looks, 10 in each of the 100 furnished homes | Today's | This one |
 |---|---|---|
@@ -128,11 +138,15 @@ What held up: she stops for nothing far less. I first said she sees more floor t
 
 What today's sensor gets wrong, worst first:
 
-1. **It sees too far.** Something was inside 3 m and the new one heard nothing in 326 of 1,000 looks. Past 2 m she's mostly deaf. Part of that is my guesses about shiny things and weak chips. With a typical chip, office light and light walls it's still 18%.
+1. **It sees too far.** Something was inside 3 m and the new one heard nothing in 326 of 1,000 looks. Part of that is my guesses about shiny things and weak chips. With a typical chip, office light and light walls it's still 18%.
 2. **It reports the nearest thing.** The real chip averages, so near things at the edge get lost.
-3. **Its view is too wide.** It uses a round 27 degree cone. In 156 looks that cone met something over 10 cm nearer than her real square view does. That's likely why it stops for nothing so often.
+3. **Its view is too wide.** It uses a round 27 degree cone. In 156 looks that cone met something over 10 cm nearer than her real square view does. That may be why it stops for nothing so often (guess). The race code fixed the width after these flights, in 3ac3a73.
 4. **It loses 1 look in 20 at random.** The real chip doesn't, if there's enough light.
 5. **It shakes too much.** 20 mm against about 4.
+
+## Glass, mirrors and strong sun
+
+At a window she'd probably fly into the glass (guess): our simulator has no glass or mirrors, I found no measured readings for either, and an ST engineer says [clear glass lets about 95% of the light through](https://community.st.com/imaging-sensors-49/strange-behavior-with-vl53l1x-between-transparent-and-reflective-objects-48279), so she'd hear what's behind it, or nothing. In strong sun ST measured Medium mode reaching 0.76 m, not 2.90 m (Table 5, white card), and our simulator never puts the sun straight on her sensor.
 
 ## One bench session, most useful first
 
@@ -142,11 +156,20 @@ Her real sensor, a tape measure, and a log of the reading, the status, the signa
 2. **The dark sofa and black cloth.** Walk her back from each until it's gone. This settles how far she really sees with Pololu's settings.
 3. **A plain wall** at 0.5, 1, 1.5, 2, 2.5 and 3 m, 500 looks each. One go gives her own error, her wobble, where Medium mode ends, and if one look's error follows the last one.
 4. **The sunny window spot.** The same wall at 1 m, sun on and off.
-5. **Window glass and a mirror**, straight on and turned 30 degrees. I found no numbers for either.
+5. **Window glass and a mirror**, with the motors off. This one only needs the `front` number.
+   1. Hold her 1 m from a plain wall and write down `front`.
+   2. Hold her 1 m from a window, straight on and then turned a little. Write down both.
+   3. Do the same with a mirror. About 1000 means she notices it. 9999, or a lot more than 1000, means she'd fly into it.
+
+## Do the tests catch mistakes?
+
+`plant_mistakes.py` breaks a throwaway copy 43 ways, in her reach, view, second sensor, noise, sun, failed readings, timing and units. On 24 December the 54 tests caught all 43 (measured). It takes about 7 minutes on a busy PC.
 
 ## How to plug it in
 
-This is for the race code (`john/race-ground` at 5284f84). It only changes flights with `like_chip` on. With it off, the flights behind the videos still come out the same. With it on, `fast.py` and `real_body.py` still fly alike: all 42 checks in `test_fast.py` pass. In the wider tests, 95 of 96 pass.
+This was made for the race code at 5284f84. It no longer fits today's (`john/race-ground` at 04bb912): two spots in `fast.py` changed, so those have to go in by hand and every flight number above has to be flown again. The left sensor in it is the one that isn't wired yet.
+
+At 5284f84, it only changes flights with `like_chip` on. With it off, the flights behind the videos still come out the same. With it on, `fast.py` and `real_body.py` still fly alike: all 42 checks in `test_fast.py` pass. In the wider tests, 95 of 96 pass.
 
 Two of the judge's rounds change meaning. "Weak echoes" now means a black thing, not a see-through one. "Lost readings" now does nothing, and that's the one test that fails, because the real chip doesn't lose looks at random. A sunny home would be a truer round, with `env.eye = env.eye._replace(light=50.0)` in `start()`. I haven't tried that line.
 
