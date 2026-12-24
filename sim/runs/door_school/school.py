@@ -7,6 +7,7 @@ Run: python school.py learn told 0        (told: she knows everything. nose: onl
 
 Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the tries are gone, the next ones start farther away. One lesson in four is an old one.
 Whatever she knows, the part that only judges her in practice is told everything. It never flies.
+Every brain is also saved early, after 30% of its tries. That's when a copying one has just let go of the pilot.
 With --copy it first copies the hand made wall pilot, looking at its own flights, then lets go and learns from its own pay.
 Every brain gets the same number of tries, not minutes, so a busy PC doesn't make a worse brain.
 A brain picks a move once every 4 looks, 1.2 s, from those 4 looks and its memory."""
@@ -37,7 +38,7 @@ import cross_house
 HERE = pathlib.Path(__file__).resolve().parent
 torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
-SIZE, MOVES = 128, 5
+SIZE, MOVES, EARLY = 128, 5, 0.3
 STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
 HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0}
 
@@ -172,10 +173,12 @@ def learn(senses, seed, tries, seeds, doors, how, out):
         good = len(passed) == how["window"] and np.mean(passed) > how["pass_mark"]
         if stage < len(LESSONS) - 1 and (good or decisions - since > tries / 7):
             stage, since, passed, counted[:] = stage + 1, decisions, [], False
-    text = json.dumps({"layers": net.layers(), "settings": settings, "log": log}).encode()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    put(out, text)
-    print(f"saved {out}, fingerprint {hashlib.sha256(text).hexdigest()[:16]}", flush=True)
+        for at, path in ((EARLY * tries, out.parent / "early" / out.name), (tries, out)):
+            if decisions - n * length < at <= decisions:
+                text = json.dumps({"layers": net.layers(), "settings": settings, "log": [*log, [round(spent / 60, 1), decisions, stage]]}).encode()
+                path.parent.mkdir(parents=True, exist_ok=True)
+                put(path, text)
+                print(f"saved {path}, fingerprint {hashlib.sha256(text).hexdigest()[:16]}", flush=True)
 
 
 class Random:
@@ -241,12 +244,13 @@ PLAYERS = {"random": Random, "random held": lambda: Random(True), "forward": For
 
 
 class Trips(NamedTuple):
-    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, and the wind then."""
+    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, the wind then, and the share of her moves that the wall pilot would make too."""
     rooms: np.ndarray
     hits: np.ndarray
     ended: np.ndarray
     met: np.ndarray
     wind: str
+    alike: float
 
 
 def wind(crew):
@@ -264,13 +268,17 @@ def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0):
     met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.knobs, crew.draft))).hexdigest()[:8] for e in range(n)])
     blows = wind(crew)
     rooms, hits, flying = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
+    pilot, same, tries = Wall(), 0, 0
     who.reset(n)
+    pilot.reset(n)
     while flying.any():
-        crew.step(who.pick(sight(crew, senses)[0].clip(-5, 5)))
+        moves = who.pick(sight(crew, senses)[0].clip(-5, 5))
+        same, tries = same + ((np.reshape(moves, (n, -1))[:, 0] == pilot.pick(crew.looks)) & flying).sum(), tries + flying.sum()
+        crew.step(moves)
         rooms += crew.news * flying
         hits += crew.hits * flying
         flying &= ~crew.over
-    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows)
+    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, same / tries)
 
 
 def spread(values):
@@ -294,8 +302,8 @@ def score(out, names, powers, doors, seeds, airs, kinds, middle):
                 if (met != done.met).any() and senses != "both":
                     raise RuntimeError(f"{name} didn't get the same trips as {names[0]}")
                 rows.append({"door": door, "power": f"{power:g}" + ", drawn body" * (not middle), "air": air, "kind": kind, "player": pathlib.Path(name).stem, "homes": f"{seeds[0]}-{seeds[-1]}",
-                             "hits": int(done.hits.sum()), "wind": done.wind, "rooms": "".join(map(str, done.rooms))})
-                print(door, power, air, kind, rows[-1]["player"], "{:.2f} +-{:.2f}".format(*spread(done.rooms)), "got out {:.0%} +-{:.0%}".format(*spread(done.rooms > 0)), flush=True)
+                             "hits": int(done.hits.sum()), "alike": round(float(done.alike), 3), "wind": done.wind, "rooms": "".join(map(str, done.rooms))})
+                print(door, power, air, kind, rows[-1]["player"], "{:.2f} +-{:.2f}".format(*spread(done.rooms)), "got out {:.0%} +-{:.0%}".format(*spread(done.rooms > 0)), f"hits {done.hits.sum()}, like the pilot {done.alike:.0%}", flush=True)
     text = io.StringIO()
     table = csv.DictWriter(text, rows[0], lineterminator="\n")
     table.writeheader()
@@ -317,18 +325,19 @@ def rooms(rows):
 
 
 def table(files):
-    """Downwind and upwind say how the air blew at the start. The last gap is each run alone against the rival it beats by the least."""
-    cells, gap = flights(files), lambda values: "{:+.2f} +-{:.2f}".format(*spread(values))
+    """Downwind and upwind say how the air blew at the start. A kind of brain gets a line for all its runs together, then one for each."""
+    cells = flights(files)
     rivals = [name for name in PLAYERS if name != "still" and any(name in got for got in cells.values())]
-    head = ["door m", "speed m/s or power", "air m/s", "trip", "player", "runs", "got to a new room", "started downwind", "started upwind", "new rooms a trip", *(f"over {name}" for name in rivals), "each run alone, over its best rival", "hard hits"]
+    head = ["door m", "speed m/s or power", "air m/s", "trip", "player", "trips", "got to a new room", "started downwind", "started upwind", "new rooms a trip", *(f"over {name}" for name in rivals), "hard hits", "moves like the wall pilot"]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for cell, got in cells.items():
         for name, rows in got.items():
-            runs, blows = rooms(rows), np.array(list(rows[0]["wind"]))
-            over = [gap(runs.mean(0) - rooms(got[r])[0]) if r in got and r != name else "" for r in rivals]
-            alone = [min((run - rooms(got[r])[0] for r in rivals if r in got), key=lambda d: np.subtract(*spread(d))) for run in runs] if name not in PLAYERS and rivals else []
-            lines.append("| " + " | ".join([*cell, name, str(len(runs)), "{:.0%} +-{:.0%}".format(*spread((runs > 0).mean(0))), *("{:.0%}".format((runs[:, blows == way] > 0).mean()) for way in "du"),
-                                            "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, ", ".join(map(gap, alone)), str(sum(int(row["hits"]) for row in rows))]) + " |")
+            for label, some in [(f"all {len(rows)} {name}", rows)] * (len(rows) > 1) + [(row["player"], [row]) for row in rows]:
+                runs, blows = rooms(some), np.array(list(some[0]["wind"]))
+                over = ["{:+.2f} +-{:.2f}".format(*spread(runs.mean(0) - rooms(got[r])[0])) if r in got and r != name else "" for r in rivals]
+                alike = f"{np.mean([float(row['alike']) for row in some]):.0%}" if "alike" in some[0] else ""
+                lines.append("| " + " | ".join([*cell, label, str(runs.size), "{:.0%} +-{:.0%}".format(*spread((runs > 0).mean(0))), *("{:.0%}".format((runs[:, blows == way] > 0).mean()) for way in "du"),
+                                                "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, str(sum(int(row["hits"]) for row in some)), alike]) + " |")
     return "\n".join(lines)
 
 

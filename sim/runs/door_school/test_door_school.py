@@ -220,6 +220,13 @@ def test_practice_stops_after_so_many_tries_not_minutes(tmp_path, place):
     saved = json.loads(out.read_text())
     assert saved["log"][-1][1] == 96 and saved["settings"]["tries"] == 96
     S.trips(place, S.Brain(saved["layers"]), "nose", 0.6, S.LESSONS[0]._replace(seconds=5))
+    early = json.loads((tmp_path / "early" / "nose_0.json").read_text())
+    assert early["layers"] != saved["layers"] and early["log"][-1][1] == 32
+
+
+def test_only_the_wall_pilot_always_moves_like_the_wall_pilot(place):
+    alike = {name: S.trips(place, S.PLAYERS[name](), "nose", 0.6, S.LESSONS[-1]._replace(seconds=120)).alike for name in ("wall", "forward", "still")}
+    assert alike["wall"] == 1 and 0 < alike["forward"] < 0.9 and alike["still"] < 0.9
 
 
 def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
@@ -230,11 +237,13 @@ def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
     assert S.half([saved]).splitlines()[2:] == ["| told | 5 | 5.5 | 5.0, over 6 | 4: 0%, 6: 67% |", "| told | 10 | over 4 | over 4 | 4: 0% |"]
 
 
-def test_the_table_compares_trip_by_trip_and_averages_the_runs(tmp_path):
-    rows = ["door,speed,air,kind,player,homes,hits,wind,rooms", "0.9,0.04,0.05,whole house,random,1-2,0,dddsuu,000111", "0.9,0.04,0.05,whole house,forward,1-2,0,dddsuu,000222", "0.9,0.04,0.05,whole house,still,1-2,0,dddsuu,222222",
-            "0.9,0.04,0.05,whole house,told_0,1-2,0,dddsuu,111222", "0.9,0.04,0.05,whole house,told_1,1-2,3,dddsuu,111000"]
+def test_the_table_compares_trip_by_trip_and_shows_each_brain(tmp_path):
+    rows = ["door,speed,air,kind,player,homes,hits,alike,wind,rooms", "0.9,0.04,0.05,whole house,random,1-2,0,0.2,dddsuu,000111", "0.9,0.04,0.05,whole house,forward,1-2,0,0.6,dddsuu,000222", "0.9,0.04,0.05,whole house,still,1-2,0,0,dddsuu,222222",
+            "0.9,0.04,0.05,whole house,told_0,1-2,0,0.7,dddsuu,111222", "0.9,0.04,0.05,whole house,told_1,1-2,3,0.5,dddsuu,111000"]
     saved = tmp_path / "a.csv"
     saved.write_text("\n".join(rows))
     lines = S.table([saved]).splitlines()
-    assert "| random | forward |" in lines[0].replace("over ", "")
-    assert "| told | 2 | 75% +-49% | 100% | 50% | 1.00 +-0.00 | +0.50 +-0.98 | +0.00 +-1.96 | +0.50 +-0.98, -0.50 +-2.94 | 3 |" in lines[-1]
+    assert "| over random | over forward |" in lines[0]
+    assert "| all 2 told | 12 | 75% +-49% | 100% | 50% | 1.00 +-0.00 | +0.50 +-0.98 | +0.00 +-1.96 | 3 | 60% |" in lines[-3]
+    assert "| told_0 | 6 | 100% +-0% | 100% | 100% | 1.50 +-0.98 | +1.00 +-0.00 | +0.50 +-0.98 | 0 | 70% |" in lines[-2]
+    assert "| told_1 | 6 | 50% +-98% | 100% | 0% | 0.50 +-0.98 | +0.00 +-1.96 | -0.50 +-2.94 | 3 | 50% |" in lines[-1]

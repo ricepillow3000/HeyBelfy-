@@ -77,6 +77,7 @@ Written again on 24 December, before any step 3 brain was scored. New: the paddl
 - **Still air.** Nothing can carry her, so every new room is her own work. Never moving must score exactly 0. I check that first.
 - **What she knows.** Only her nose sensor: the 40 numbers her brain gets today, and its own memory.
 - **Two ways to start**, always shown apart. **From nothing**, or **copied**: it copies the hand made wall pilot from `sim_to_real/cross_house.py` and lets go of it over the first 30% of the tries.
+- **Did the copying work?** Another helper's copying looked fine and did nothing. So every brain is also saved after 30% of its tries, when a copied one has just let go. On practice homes 47100 to 47199, which no brain practised in, I count how often it makes the pilot's move. If the copied one isn't at least 10 points above the one from nothing, I stop, fix the copying and start again.
 - **Practice.** 30 million tries a run, 3 runs each (seeds 0, 1 and 2), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
 - **Scores.** Homes 48200 to 48599, 1,200 trips for each mix, 0.90 m doors, the middle body at 60% power and at full power. Whole house trips decide. At a door trips are only shown.
 - **On the same trips:** never moves, random, random held for 1.2 s, always forward, and the wall pilot with her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
