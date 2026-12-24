@@ -1,0 +1,2 @@
+made by: sim/blender/her_eyes.py, called by sim/python/home_day.py --real-eyes
+from: C:/Users/john4/Claude/Projects/HeyBelfy-film-day/sim/runs/home_day/film_day/a10018.json
