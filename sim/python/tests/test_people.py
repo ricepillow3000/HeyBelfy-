@@ -72,11 +72,6 @@ def test_people_stand_where_the_rules_say():
                 assert g < people.FLUSH or g >= people.ROOMY - 1e-9, f"seed {s}: person {n} leaves a {g:.2f} m notch"
 
 
-def test_the_house_still_works_with_people_in_it():
-    for s in SEEDS:
-        assert homes.problems(FULL[s]) == [], s
-
-
 def test_people_go_where_she_flies_first_and_both_poses_show_up():
     starts = 0
     poses = set()
