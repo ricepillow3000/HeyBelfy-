@@ -43,3 +43,20 @@ def wind(x, y, r, clock, speed, waves, room, boxes):
     """The air something this wide feels, in m/s: r is half its width. speed is the home's average."""
     size, now = STRENGTH * speed / (2 * r), (clock, waves, room, boxes)
     return size * (height(x, y + r, *now) - height(x, y - r, *now)), size * (height(x - r, y, *now) - height(x + r, y, *now))
+
+
+@njit(cache=True)
+def carry(x, y, r, clock, speed, waves, room, boxes):
+    """The wind averaged over all of her in m/s, then how fast the air she's in speeds up in m/s2, which carries her along. AIR.md has the rule.
+    Both are added up from 8 points on her edge."""
+    size, step, now = STRENGTH * speed, 1e-4, (waves, room, boxes)
+    wind_x = wind_y = push_x = push_y = 0.0
+    for k in range(8):
+        out_x, out_y = math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)
+        at_x, at_y = x + r * out_x, y + r * out_y
+        here = height(at_x, at_y, clock, *now)
+        u, v = size * (height(at_x, at_y + step, clock, *now) - here) / step, size * (here - height(at_x + step, at_y, clock, *now)) / step
+        grows, leaves = size * (height(at_x, at_y, clock + step, *now) - here) / step, u * out_x + v * out_y
+        wind_x, wind_y = wind_x + size * here * out_y, wind_y - size * here * out_x
+        push_x, push_y = push_x + grows * out_y + leaves * u, push_y - grows * out_x + leaves * v
+    return wind_x / (4 * r), wind_y / (4 * r), push_x / (4 * r), push_y / (4 * r)

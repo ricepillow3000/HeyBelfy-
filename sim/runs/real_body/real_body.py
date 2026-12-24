@@ -70,6 +70,7 @@ from typing import NamedTuple
 
 import belfy_env as E
 import body
+import home_air
 import homes
 import people
 import numpy as np
@@ -187,15 +188,15 @@ class Firmware:
 
 
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False):
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False, real_air=False):
         """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
-        body_path flies a copy of body.json instead of the one next to this file. like_chip is at the top of this file."""
+        body_path flies a copy of body.json instead of the one next to this file. like_chip and real_air are at the top of this file."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
-        self.like_chip, self.chip, self.quiet_s = like_chip, Chip(), self.body["quiet_ms"] / 1000
+        self.real_air, self.like_chip, self.chip, self.quiet_s = real_air, like_chip, Chip(), self.body["quiet_ms"] / 1000
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
@@ -216,6 +217,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
+        self.waves = home_air.draw(rng.spawn(1)[0]) if self.real_air else None
         self.chip = chip(self.body, rng if self.shake else None, self.physics.thrust) if self.like_chip else Chip()
         self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
         self.flat_at, self.quiet, self.on, self.heard = np.inf, 0, E.IDLE, 0.0
@@ -227,6 +229,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
         go, late, wait = move, self.chip.late_s, self.chip.late_s % DT
         lands = np.inf if self.like_chip and self.np_random.random() < self.chip.missed else late - 1e-9
+        if self.real_air:
+            self.around = np.mean([home_air.carry(*spot, self.radius, self.clock, self.draft[0], self.waves, self.room, self.boxes) for spot in self._balloons(self.pos, self.heading)], axis=0)
         for k in range(SUBSTEPS):
             if self.like_chip and (self.quiet * DT > self.quiet_s - 1e-9 or self.clock >= self.flat_at):
                 go = self.on = E.IDLE
@@ -294,7 +298,8 @@ class RealBodyEnv(E.BlankRoomEnv):
         p, prev, facing = self.physics, self.pos.copy(), self.heading
         speed, start, periods, phases = self.draft
         angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
-        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
+        blow, carried = np.split(self.around, 2) if self.real_air else (speed * np.array([np.cos(angle), np.sin(angle)]), 0.0)
+        through_air = self.vel - blow
         if self.like_chip:
             wind, swing = through_air @ [np.cos(facing), np.sin(facing)], self.spin * FLAP_ARM
             power = np.array([row(power[0], wind + swing, self.chip.fold), row(power[1], wind - swing, self.chip.fold)])
@@ -303,7 +308,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self.spin += (wind * turn - wind / p.spin_top ** 2 * self.spin * abs(self.spin)) * DT
         self.heading -= self.spin * DT
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
-        self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air) * DT
+        self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air + carried) * DT
         self.clock += DT
         self.pos = self.pos + self.vel * DT
         return self._collide(prev, facing)

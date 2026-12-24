@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 import belfy_env as E
 import body
+import home_air
 import numpy as np
 from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
 
@@ -68,13 +69,15 @@ class FastEnv(RealBodyEnv):
         if "air" in on:
             self.draft = (rng.uniform(0, TOP_AIR), *self.draft[1:])
         speed, start, periods, phases = self.draft
-        self.air_now = np.array([speed, start, *periods, *phases], float)
+        self.air_now = np.zeros(4) if self.real_air else np.array([speed, start, *periods, *phases], float)
         self.now = np.array([*self.pos, *self.vel, self.heading, self.spin, 0, 0, 0, 0, 0, E.IDLE, 0, self.quiet, *self.close, *self.read], float)
         self.obs = np.array(obs, np.float32)
         self.weak = np.zeros(4 + len(self.boxes), bool)
         return self.obs.copy(), info
 
     def step(self, action):
+        if self.real_air:
+            self.air_now[:] = home_air.carry(*self.pos, self.radius, self.now[10], self.draft[0], self.waves, self.room, self.boxes)
         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
                                  np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip)
         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]
@@ -195,8 +198,12 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             right_flap += min(max(want_r - right_flap, -ramp * spell), ramp * spell)
         escape -= 1 if like_chip else DT
         pull, shove = math.copysign(abs(left_flap) ** curve, left_flap) * left_push, math.copysign(abs(right_flap) ** curve, right_flap) * right_push
-        angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
-        ax, ay = vx - draft[0] * math.cos(angle), vy - draft[0] * math.sin(angle)
+        if len(draft) == 6:
+            angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
+            wind_x, wind_y, carry_x, carry_y = draft[0] * math.cos(angle), draft[0] * math.sin(angle), 0.0, 0.0
+        else:
+            wind_x, wind_y, carry_x, carry_y = draft
+        ax, ay = vx - wind_x, vy - wind_y
         if like_chip:
             ahead, swing = ax * math.cos(heading) + ay * math.sin(heading), spin * FLAP_ARM
             pull, shove = row(pull, ahead + swing, fold), row(shove, ahead - swing, fold)
@@ -205,8 +212,8 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
         spin += (wind * turn - wind / spin_top ** 2 * spin * abs(spin)) * DT
         heading -= spin * DT
         speed = math.sqrt(ax * ax + ay * ay)
-        vx += (thrust * push * math.cos(heading) - drag * speed * ax) * DT
-        vy += (thrust * push * math.sin(heading) - drag * speed * ay) * DT
+        vx += (thrust * push * math.cos(heading) - drag * speed * ax + carry_x) * DT
+        vy += (thrust * push * math.sin(heading) - drag * speed * ay + carry_y) * DT
         clock += DT
         px += vx * DT
         py += vy * DT

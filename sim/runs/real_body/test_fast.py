@@ -12,6 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import belfy_env as E
+import home_air
 from fast import GAPS, TOP_AIR, FastEnv, Trouble
 from lidar import lidar
 from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
@@ -61,13 +62,13 @@ class Normal(RealBodyEnv):
         return np.where(seen > self.trouble.sees_m, 9.999, seen)
 
 
-def same_flight(folder, k, looks=600, gaps=(), like_chip=False, trouble={}):
+def same_flight(folder, k, looks=600, gaps=(), like_chip=False, trouble={}, real_air=False):
     """Flies trip k in both sims with the same moves and gaps, and gives which body it was, her hard hits and her contacts."""
     rng = np.random.default_rng(k)
     kind = (*EYES, "random")[k % 4]
     path = body_file(folder, **(EYES[kind] if kind in EYES else random_body(rng)))
     home, room = pool([12_000 + k], [int(rng.choice((0, 5, 9)))])[0], ({"shake": True}, {"air": 0.05}, {"air": 0.15}, {})[k // 4 % 4]
-    room["like_chip"] = like_chip
+    room |= {"like_chip": like_chip, "real_air": real_air}
     real, fast = Normal(homes=[home], body_path=path, **room), FastEnv(homes=[home], body_path=path, gaps=gaps, **room)
     first, _ = fast.reset(seed=k)
     real.trouble = fast.trouble._replace(broken=0.0)
@@ -106,6 +107,64 @@ def test_with_a_gap_on_it_still_flies_like_the_normal_one(tmp_path, gaps, like_c
 def test_like_the_chip_both_sims_still_fly_the_same(tmp_path, trouble):
     for k in range(8):
         same_flight(tmp_path, k, looks=300, like_chip=True, trouble=trouble)
+
+
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+def test_in_home_air_both_sims_still_fly_the_same(tmp_path, like_chip):
+    flights = [same_flight(tmp_path, k, looks=300, like_chip=like_chip, real_air=True, gaps=("air",) * (k % 2)) for k in range(16)]
+    assert sum(touches for *_, touches in flights) > 0
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_home_air_that_stands_still_changes_no_number(Env):
+    flown = []
+    for real_air in (False, True):
+        env, dice = Env(homes=pool([12_009], [9]), like_chip=True, shake=True, real_air=real_air), np.random.default_rng(1)
+        env.reset(seed=1)
+        env.draft = (0.0, *env.draft[1:])
+        if Env is FastEnv and not real_air:
+            env.air_now[0] = 0
+        flown.append([np.append(env.step(int(dice.integers(5)))[0], [*env.pos, *env.vel]) for _ in range(300)])
+    np.testing.assert_array_equal(*flown)
+
+
+def light_env(Env, monkeypatch, height, vel=(0.0, 0.0)):
+    """No drag and flaps still, in a 40 m room with made-up air: height is the map home_air.py makes its wind from, x and y from the middle."""
+    monkeypatch.setattr(home_air, "height", lambda x, y, clock, *_: height(x - 20, y - 20, clock))
+    monkeypatch.setattr(home_air, "STRENGTH", 1.0)
+    monkeypatch.setattr(home_air, "carry", getattr(home_air.carry, "py_func", home_air.carry))
+    env = Env(homes=pool([10_030], [0]), air=1.0, real_air=True)
+    env.reset(seed=10_030)
+    env.physics = env.physics._replace(drag=0.0)
+    env.pos, env.vel, env.room, env.boxes = np.array([20.5, 20.3]), np.array(vel), np.array([40.0, 40.0]), np.empty((0, 4))
+    if Env is FastEnv:
+        env.now[:4] = [*env.pos, *env.vel]
+    return env
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_speeds_up_everywhere_takes_a_weightless_her_along_exactly(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: 0.002 * clock * (0.6 * y - 0.8 * x))
+    for looks in range(1, 101):
+        env.step(E.IDLE)
+        assert env.vel == pytest.approx(0.002 * 0.3 * looks * np.array([0.6, 0.8]), abs=1e-9)
+    assert env.pos - [20.5, 20.3] == pytest.approx(0.002 * 30 ** 2 / 2 * np.array([0.6, 0.8]), rel=0.01)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_flows_at_a_wall_and_turns_aside_pushes_a_still_her_away_from_there(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: 0.1 * x * y)
+    for _ in range(50):
+        env.step(E.IDLE)
+    assert env.pos - 20 == pytest.approx(np.array([0.5, 0.3]) * math.cosh(0.1 * 15), rel=0.03)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_spins_like_a_plate_takes_her_round_in_the_same_circle(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: -0.1 * (x * x + y * y) / 2, vel=(-0.03, 0.05))
+    way = [env.step(E.IDLE) and env.pos - 20 for _ in range(105)]
+    assert way[-1] == pytest.approx([-0.5, -0.3], abs=0.04)
+    assert np.hypot(*np.transpose(way)) == pytest.approx(np.hypot(0.5, 0.3), rel=0.06)
 
 
 def chip_env(Env=RealBodyEnv, **values):

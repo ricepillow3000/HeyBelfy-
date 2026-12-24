@@ -115,3 +115,16 @@ def test_a_belfy_who_never_moves_rarely_leaves_her_room_through_real_doors():
     homes = map(narrower, pool(range(43_100, 43_140), [9]))
     left = [rooms_reached(HomeAir(homes=[home], air=AIR), home, E.IDLE) > 0 for home in homes]
     assert np.mean(left) <= 0.1
+
+
+@FOUR
+def test_her_wind_and_its_push_are_the_average_over_all_of_her(house):
+    grid = [spot for spot in BODY_R * np.stack(np.meshgrid(*[np.linspace(-0.95, 0.95, 20)] * 2), -1).reshape(-1, 2) if np.hypot(*spot) < BODY_R]
+    got, true, soon = [], [], 0.01
+    for spot in house.spots(8):
+        winds = np.array([house.wind(spot + part, 60.0) for part in grid])
+        later = np.array([house.wind(spot + part + wind * soon, 60.0 + soon) for part, wind in zip(grid, winds)])
+        true.append([*winds.mean(0), *((later - winds) / soon).mean(0)])
+        got.append(home_air.carry(*spot, BODY_R, 60.0, AIR, house.waves, house.room, house.boxes))
+    off, size = (np.sqrt((np.square(v).reshape(-1, 2, 2)).sum(2).mean(0)) for v in (np.subtract(got, true), np.array(true)))
+    assert (off < size * [0.02, 0.15]).all()
