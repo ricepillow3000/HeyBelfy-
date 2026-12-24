@@ -25,7 +25,7 @@ test('every link in the bar points at a part of the page that exists', () => {
 test('the join in the bar is a pill like every other button, and the page has exactly these pill kinds', () => {
   assert.match(header, /<a class="glossy nav-join" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join<\/a>/);
   const kinds = new Set([...html.matchAll(/class="glossy ([^"]*)"/g)].map((m) => m[1].split(/\s+/).filter((c) => c !== 'button').join(' ')));
-  assert.deepEqual([...kinds].sort(), ['button-main', 'join-now', 'nav-join', 'ring-btn', 'song', 'start']);
+  assert.deepEqual([...kinds].sort(), ['button-main', 'join-now', 'nav-join', 'play', 'ring-btn', 'song', 'start']);
 });
 
 test('John 2026-12-23, "make the logo more prominent": the bar uses the bubble letter wordmark as a navy, white and blue sticker with a pink shine, with no seal on it, and the page keeps one Belfy', () => {

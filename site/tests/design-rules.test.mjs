@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rulesIn, strays, declared } from './css.mjs';
 import { ratio, resolve } from './colour.mjs';
+import { frame } from './source.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
 const css = read('style.css');
 const js = read('app.js');
-const page = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ');
+const page = frame.replace(/<svg[\s\S]*?<\/svg>/g, ' ');
 const words = (part) => part.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 const text = words(page);
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';

@@ -4,6 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tidyDesk } from './tidy-desk.e2e.mjs';
 import { calmDesk } from './calm-desk.e2e.mjs';
+import { updateGallery } from './update-gallery.e2e.mjs';
 import { movedPhotos, notesManners, properties } from './properties.e2e.mjs';
 
 const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
@@ -1889,6 +1890,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 
 await tidyDesk({ browser, base, check, scrolled, settled });
 await calmDesk({ browser, base, check, settled });
+await updateGallery({ browser, base, check, settled });
 await movedPhotos({ browser, base, check });
 await notesManners({ browser, base, check });
 await properties({ browser, base, check });

@@ -69,7 +69,7 @@ test('John 2026-12-23: every window on every page is either a notepad window wit
   assert.deepEqual(names, ['the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'the ask'], 'each one has a name on its bar and its page under it');
   assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
-  assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
+  assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
   for (const f of ['privacy.html', 'terms.html']) assert.match(page(f), /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">[\s\S]*?<div class="window-body">/, `${f} is one notepad window`);
   assert.doesNotMatch(css, /\.photo[^{}]*::after\{[^}]*data:image/, 'the pop-ups stay plain');
 });

@@ -98,7 +98,42 @@ for (const part of [start, menu]) {
 }
 const founder = document.querySelector('.win-founder');
 const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+const gallery = document.querySelector('#updates');
+const showGallery = () => {
+  if (gallery.open) return;
+  if (!menu.hidden) open(false, true);
+  const cut = matchMedia('(max-width: 47.99rem)').matches ? 'tall' : 'wide';
+  for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${cut}.webp`;
+  gallery.showModal();
+};
+gallery.addEventListener('close', () => {
+  for (const film of gallery.querySelectorAll('video')) film.pause();
+  if (location.hash === '#updates') history.replaceState(null, '', location.pathname + location.search);
+});
+gallery.addEventListener('click', async (e) => {
+  const go = e.target.closest('.play');
+  if (!go || go.ariaBusy === 'true') return;
+  const film = go.previousElementSibling;
+  const label = go.lastElementChild;
+  go.ariaBusy = 'true';
+  label.textContent = 'loading...';
+  try {
+    const res = await fetch(film.poster.replace('.webp', '.mp4'));
+    if (!res.ok) throw res;
+    film.src = URL.createObjectURL(await res.blob());
+    film.controls = true;
+    if (gallery.open) film.focus();
+    go.hidden = true;
+    if (gallery.open) await film.play();
+  } catch {
+    go.hidden = false;
+    go.ariaBusy = 'false';
+    label.textContent = 'try again';
+  }
+});
 const unfold = (target) => {
+  if (target === gallery) showGallery();
+  else if (gallery.open) gallery.close();
   if (target !== founder.parentElement && !founder.contains(target)) return target;
   if (!desk.matches) return target === founder.parentElement ? founder : target;
   founder.classList.add('open');
@@ -119,9 +154,9 @@ const jump = (e, link) => {
 };
 const arrive = (e) => {
   const target = document.getElementById(location.hash.slice(1));
-  const stop = target && unfold(target);
+  const stop = unfold(target);
   if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
-  if (stop && (stop === founder || !stop.getClientRects().length)) land(stop);
+  if (stop && (stop === founder || stop === gallery || !stop.getClientRects().length)) land(stop);
 };
 addEventListener('popstate', arrive);
 
@@ -229,9 +264,11 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
     if (folder.moved && e.detail) return;
     photo.showModal();
   });
+  photo.addEventListener('close', () => folder.focus());
+});
+document.querySelectorAll('dialog').forEach((photo) => {
   photo.querySelector('.bevel').addEventListener('click', () => photo.close());
   photo.addEventListener('click', (e) => { if (e.target === photo && e.detail < 2) photo.close(); });
-  photo.addEventListener('close', () => folder.focus());
 });
 
 const plant = () => {

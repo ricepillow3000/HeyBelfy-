@@ -9,9 +9,9 @@ const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<se
 const DESK = '@media (min-width:80rem) and (min-height:35rem)';
 const desk = blocks(css, DESK).join('\n');
 const elsewhere = blocks(css, '@media').filter((b) => !desk.includes(b)).join('\n');
-const ICONS = [['#alarm', 'my room'], ['#founder', "john's note"], ['#email', 'join']];
+const ICONS = [['#alarm', 'my room'], ['#founder', "john's note"], ['#email', 'join'], ['#updates', 'updates']];
 
-test('John 2026-12-23: three desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it, and "my room" opens her bedroom because the pitch comes first now', () => {
+test('John 2026-12-23: four desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it, and "my room" opens her bedroom because the pitch comes first now', () => {
   const nav = hero.match(/<nav class="desk-icons" aria-label="Desktop">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'the icons live in one named nav on the hero');
   const icons = [...nav[1].matchAll(/<a class="desk-icon" href="([^"]+)"><svg ([^>]*)>([\s\S]*?)<\/svg><span>([^<]+)<\/span><\/a>/g)];

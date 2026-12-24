@@ -9,10 +9,10 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders; Belfy floats in the welcome window, with no window of her own', () => {
-  assert.equal(has(html, 'window'), 5, 'the notes and the four photos');
+test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own', () => {
+  assert.equal(has(html, 'window'), 6, 'the notes, the four photos and the updates');
   const names = [...html.matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'lab day.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
+  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'lab day.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
   assert.equal(has(html, 'window-bar'), names.length, 'each window has its own title bar and no bar is spare');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame around the notes');
@@ -46,7 +46,7 @@ test('John 2026-12-23: the taskbar has one button for each part of the pitch, an
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
   assert.equal(count(bar, /class="bevel task"/g), 6, 'the problem, the fix, who it is for, so far, the ask and the notes');
-  assert.equal(count(bar, /<(a|button)\b/g), 15, 'three controls, three menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and the six tasks');
+  assert.equal(count(bar, /<(a|button)\b/g), 16, 'three controls, four menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and the six tasks');
 });
 
 test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink', () => {

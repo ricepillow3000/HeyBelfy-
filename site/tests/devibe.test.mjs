@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { html, css, motion } from './source.mjs';
+import { html, frame, css, motion } from './source.mjs';
 import { declared, keyframes, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
-const words = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
+const words = frame.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
 const gone = (name) => !existsSync(new URL(`../img/${name}`, import.meta.url));
 
 test('John, 2026-12-13: the stepped pixel curtains, the clouds and the edge strip are gone, the sky is one flat blue', () => {
