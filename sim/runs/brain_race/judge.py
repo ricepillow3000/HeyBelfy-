@@ -11,6 +11,7 @@ Every +- is the 95% range of the average over homes. 0 hits in n trips still all
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line."""
 import argparse
+import functools
 import hashlib
 import importlib.util
 import itertools
@@ -107,6 +108,20 @@ class Trip(NamedTuple):
     met: str
 
 
+@functools.cache
+def unzip(name):
+    """The brain in a saved .zip, loaded once because that takes seconds. fly() resets it before every trip."""
+    from real_body import export_brain
+    from stable_baselines3 import PPO
+    model, looks = PPO.load(name, device="cpu"), np.random.default_rng(0).uniform(-1, 1, (200, 40)).astype(np.float32)
+    with tempfile.TemporaryDirectory() as folder:
+        export_brain(model, f"{folder}/brain.json")
+        brain = Brain(f"{folder}/brain.json")
+    if [brain.pick(look) for look in looks] != model.predict(looks, deterministic=True)[0].tolist():
+        raise SystemExit(f"{name} picks other moves once export_brain has written it out, so it can't be judged from the .zip")
+    return brain
+
+
 def player(name):
     if name in PLAYERS:
         return PLAYERS[name]()
@@ -114,14 +129,7 @@ def player(name):
         check_brain(name)
         return Brain(name)
     if name.endswith(".zip"):
-        from real_body import export_brain
-        from stable_baselines3 import PPO
-        model = PPO.load(name, device="cpu")
-        if model.policy.activation_fn.__name__ != "Tanh":
-            raise SystemExit(f"{name} isn't a Tanh brain, and export_brain only writes those")
-        with tempfile.TemporaryDirectory() as folder:
-            export_brain(model, f"{folder}/brain.json")
-            return Brain(f"{folder}/brain.json")
+        return unzip(name)
     path, _, kind = name.rpartition(":")
     if not path.endswith(".py"):
         raise SystemExit(f"{name}? Say {', '.join(PLAYERS)}, a brain's .json or .zip, or file.py:Class")
@@ -230,20 +238,20 @@ def table(trips):
 
 def sha(files):
     ours = {p for p in map(pathlib.Path, files) if p.is_file() and not any(map(p.is_relative_to, (sys.prefix, sys.base_prefix)))}
-    return hashlib.sha256(b"".join(p.read_bytes() for p in sorted(ours))).hexdigest()[:16]
+    return hashlib.sha256(b"".join(sorted(p.read_bytes().replace(b"\r\n", b"\n") for p in ours))).hexdigest()[:16]
 
 
 def refuse_sealed(homes, said):
     """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise.
-    A player's fingerprint is every file it reads as it loads. The simulator's is all our code that's loaded, and body.json."""
+    A player's fingerprint is its own file and every file it opens to load and reset. The simulator's is all our code that's loaded, and body.json."""
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
         return False
     read, team = [], []
     sys.addaudithook(lambda event, args: read.append(str(args[0])) if event == "open" else None)
     for name in said.players:
         read.clear()
-        player(name)
-        team.append(f"{pathlib.Path(name).name}={sha([name.rpartition(':')[0], *(f for f in read if not f.endswith(('.py', '.pyc')))])}")
+        player(name).reset()
+        team.append(f"{pathlib.Path(name).name}={sha([name, name.rpartition(':')[0], *(f for f in read if not f.endswith('.py') and '__pycache__' not in f)])}")
     code = sha([REAL_BODY / "body.json", *(getattr(m, "__file__", None) or "" for m in list(sys.modules.values()))])
     line = (f"judge.py --homes {homes.start}-{homes.stop - 1} --levels {said.levels} --eyes {said.eyes} --rounds {said.rounds} --seconds {said.seconds} "
             f"--players {' '.join(team)} simulator={code}")

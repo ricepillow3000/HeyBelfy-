@@ -1,6 +1,7 @@
 import math
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -118,11 +119,14 @@ def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_hom
             return re.search("judge.py --homes .*", str(no))[0]
         return "homes 15100" in capsys.readouterr().out
 
-    plans, pilot, knobs = tmp_path / "PREREG.md", tmp_path / "new_pilot.py", tmp_path / "knobs.json"
+    plans, pilot, first, later, body = (tmp_path / name for name in ("PREREG.md", "new_pilot.py", "first.zip", "later.zip", "body.json"))
     monkeypatch.setattr(judge.E, "VALIDATION_SEEDS", range(15_100, 15_102))
     monkeypatch.setattr(judge, "PREREG", plans)
-    knobs.write_text("1", encoding="utf-8")
-    pilot.write_text(f"class Still:\n    def __init__(self): open({str(knobs)!r}).close()\n    def reset(self): pass\n    def observe(self, look): return look\n    def pick(self, _): return 0\n", encoding="utf-8")
+    monkeypatch.setattr(judge, "REAL_BODY", tmp_path)
+    shutil.copy(judge.HERE.parent / "real_body/body.json", body)
+    first.write_bytes(b"1")
+    later.write_bytes(b"1")
+    pilot.write_text(f"class Still:\n    def __init__(self): open({str(first)!r}).close()\n    def reset(self): open({str(later)!r}).close()\n    def observe(self, look): return look\n    def pick(self, _): return 0\n", encoding="utf-8")
     plans.write_text("an old line\n", encoding="utf-8")
     git("init", "-q", "--bare", "far")
     git("init", "-q")
@@ -139,10 +143,14 @@ def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_hom
     assert opened() is True
     for other in (["--homes", "15100-15101"], ["--levels", "9"], ["--eyes", "28"], ["--rounds", "all mixed"], ["--seconds", "6"], ["--players", "still"]):
         assert opened(*other) not in (True, line)
-    for file, was in ((knobs, "1"), (pilot, pilot.read_text(encoding="utf-8"))):
-        file.write_text(was + "\n", encoding="utf-8")
+    for file in (first, later, pilot, body):
+        was = file.read_bytes()
+        file.write_bytes(was + b"\n")
         assert opened() not in (True, line)
-        file.write_text(was, encoding="utf-8")
+        file.write_bytes(was)
+    body.write_bytes(body.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert opened() is True
+    body.write_bytes(body.read_bytes().replace(b"\r\n", b"\n"))
     assert opened() is True
 
 
@@ -162,7 +170,7 @@ def test_a_saved_brain_flies_from_its_zip_like_it_did_in_training(tmp_path):
     moves = [who.pick(look) for look in looks]
     assert moves == model.predict(looks, deterministic=True)[0].tolist() and len(set(moves)) > 1
     PPO("MlpPolicy", env, device="cpu", policy_kwargs={"activation_fn": pytest.importorskip("torch").nn.ReLU}).save(tmp_path / "relu.zip")
-    with pytest.raises(SystemExit, match="Tanh"):
+    with pytest.raises(SystemExit, match="other moves"):
         judge.player(str(tmp_path / "relu.zip"))
 
 
