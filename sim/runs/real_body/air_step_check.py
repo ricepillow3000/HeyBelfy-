@@ -39,15 +39,14 @@ def drift(x, y, dt, hold, soon, r, drag, speed, waves, room, boxes, cells, unsee
                 into = -(vx * nx + vy * ny)
                 px, py, hit = wall_x if nx else px, wall_y if ny else py, max(hit, into, 0.0)
                 vx, vy = vx + max(into, 0.0) * nx, vy + max(into, 0.0) * ny
-        for box in boxes:
-            if gap(px, py, box) < r:
-                gx, gy = px - min(max(px, box[0]), box[2]), py - min(max(py, box[1]), box[3])
-                away = math.sqrt(gx * gx + gy * gy)
-                if away:
-                    nx, ny = gx / away, gy / away
-                    into = -(vx * nx + vy * ny)
-                    px, py, hit = px + nx * (r - away), py + ny * (r - away), max(hit, into, 0.0)
-                    vx, vy = vx + max(into, 0.0) * nx, vy + max(into, 0.0) * ny
+        for box in [boxes[at] for at in range(len(boxes)) if gap(px, py, boxes[at]) < r]:
+            gx, gy = px - min(max(px, box[0]), box[2]), py - min(max(py, box[1]), box[3])
+            away = math.sqrt(gx * gx + gy * gy)
+            if away:
+                nx, ny = gx / away, gy / away
+                into = -(vx * nx + vy * ny)
+                px, py, hit = px + nx * (r - away), py + ny * (r - away), max(hit, into, 0.0)
+                vx, vy = vx + max(into, 0.0) * nx, vy + max(into, 0.0) * ny
         if not fits(px, py, room, boxes, r - 1e-9):
             (px, py), vx, vy = old, 0.0, 0.0
         way, touching, hard = way + math.hypot(px - old[0], py - old[1]), touching + dt * (hit >= 0), hard + (hit > GENTLE)

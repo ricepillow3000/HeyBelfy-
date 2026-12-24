@@ -86,6 +86,8 @@ The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_st
 
 Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14% too many hard hits.
 
+**A wrong copy flew this table, and the 60 home table above.** Rule 2 below says what was wrong with it. The miss stays a miss, and I won't fly these 400 again.
+
 **Rule 2, for the next try.** Written before flying homes 35500 to 38499, which nobody has used. The old 400 homes stay judged by the old rule: a miss. I had seen the old table when I wrote this, so every limit below comes from the race's own plan (`brain_race/PLAN.md`), not from the table.
 
 The old ranges were already widened for 12 numbers at once: +-2.87 standard errors is 95% for all 12 together. So that miss is probably real, just small. What the old rule didn't say is how small is too small to matter. This one does: an error may be at most half of the smallest gap the race can see. Then an error this size is too small to look like a real gap in the race, at least for a Belfy who drifts.
@@ -102,4 +104,21 @@ The old ranges were already widened for 12 numbers at once: +-2.87 standard erro
 - **Why 3,000:** a perfect way then passes about 9 times in 10 on the hardest number, new rooms (worked out from the spread in the old 400).
 - **Not covered:** a Belfy who flaps.
 
-To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 part1.npy`, and so on, then `python sim/runs/real_body/air_rule2.py judge part1.npy part2.npy part3.npy`. The result isn't in yet.
+To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 part1.npy`, and so on, then `python sim/runs/real_body/air_rule2.py judge part1.npy part2.npy part3.npy`.
+
+**The first try doesn't count.** It said both ways pass, but a wrong copy flew it. To go fast, these homes are flown by `drift()` in `air_step_check.py`, a quick copy of a Belfy who never moves. When she touches two things at once, `fast.py` first lists everything she touches, then pushes her off each one. My copy looked again after every push. In 200 trips next to `fast.py` itself, 8 ended somewhere else: 4 by more than 5 cm, the worst by 2.93 m. My old check looked at only 3 homes and missed it.
+
+The copy is fixed now, and `test_home_air.py` flies 4 of those trips both ways. The same 3,000 homes fly again with the same rule, limits, ways and judge. That one counts, whatever it says.
+
+What the first try said, average gap and range:
+
+| Number | Limit | Today's fix, 5 cm/s | Today's fix, 10 cm/s | Every 0.1 s, 5 cm/s | Every 0.1 s, 10 cm/s |
+|---|---|---|---|---|---|
+| New rooms | 12.5% | +1.4% +-4.0% | -0.2% +-5.4% | +1.7% +-3.9% | +3.1% +-4.8% |
+| Floor seen | 3.2% | +0.0% +-0.3% | +0.3% +-0.7% | -0.0% +-0.3% | +0.6% +-0.7% |
+| Way flown | 12.5% | +0.2% +-0.2% | +0.3% +-0.5% | +0.2% +-0.2% | +0.6% +-0.5% |
+| Distance from her start | 12.5% | +0.1% +-0.7% | +0.0% +-1.3% | +0.2% +-0.7% | +0.2% +-1.3% |
+| Share of time touching | 12.5% | +1.0% +-1.0% | +0.9% +-1.7% | +1.4% +-0.9% | +0.5% +-1.6% |
+| Hard hits | 6.5% | -1.3% +-2.2% | +0.3% +-1.9% | -1.6% +-2.3% | +0.5% +-1.8% |
+
+The second try isn't in yet.
