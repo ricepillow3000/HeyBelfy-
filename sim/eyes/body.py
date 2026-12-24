@@ -12,8 +12,6 @@ import numpy as np
 
 import eyes
 
-NANO_MODEL = "object_detection_nanodet_2022nov.onnx"
-PERSON_MODEL = "person_detection_mediapipe_2023mar.onnx"
 FLOOR = 0.05
 CUTOFFS = [round(0.05 * step, 2) for step in range(1, 20)]
 ONE_FALSE_PER = 10
@@ -75,12 +73,8 @@ def score(photos, cutoff):
 
 def pick_cutoff(photos):
     """The highest cutoff with the best face-hidden recall and at most one false find per ten photos."""
-    best = None
-    for cutoff in CUTOFFS:
-        hidden_found, _, _, _, false = score(photos, cutoff)
-        if false <= len(photos) // ONE_FALSE_PER and (best is None or hidden_found >= best[0]):
-            best = (hidden_found, cutoff)
-    return CUTOFFS[-1] if best is None else best[1]
+    allowed = [(got[0], cutoff) for cutoff in CUTOFFS if (got := score(photos, cutoff))[4] <= len(photos) // ONE_FALSE_PER]
+    return max(allowed, default=(0, CUTOFFS[-1]))[1]
 
 
 def nms(boxes, scores, iou):
@@ -91,18 +85,13 @@ def nms(boxes, scores, iou):
     return [(*boxes[i], scores[i]) for i in keep]
 
 
-def nanodet_anchors():
-    """The anchor centers of the three NanoDet strides on a 416 px input."""
-    rows = []
-    for stride in NANO_STRIDES:
-        size = NANO_SIZE // stride
-        grid = np.arange(size) * stride + 0.5 * (stride - 1)
-        xs, ys = np.meshgrid(grid, grid)
-        rows.append(np.column_stack((xs.ravel(), ys.ravel())))
-    return rows
+def stride_anchors(stride):
+    """The anchor centers of one NanoDet stride on a 416 px input."""
+    grid = np.arange(NANO_SIZE // stride) * stride + 0.5 * (stride - 1)
+    return np.stack(np.meshgrid(grid, grid), axis=-1).reshape(-1, 2)
 
 
-NANO_ANCHORS = nanodet_anchors()
+NANO_ANCHORS = [stride_anchors(stride) for stride in NANO_STRIDES]
 
 
 def decode_nanodet(outputs, width, height):
@@ -126,14 +115,20 @@ def decode_nanodet(outputs, width, height):
     return nms(boxes[keep].tolist(), scores[keep].tolist(), NANO_IOU)
 
 
-class NanoDet:
-    """NanoDet person finder (OpenCV Zoo, Apache 2.0), class 0 of its 80 classes."""
+class Finder:
+    """Loads the person model a finder names."""
 
     def __init__(self, model_dir=eyes.MODEL_DIR):
-        path = Path(model_dir) / NANO_MODEL
+        path = Path(model_dir) / self.MODEL
         if not path.exists():
             raise FileNotFoundError(f"model file missing in {model_dir}, run python fetch.py")
         self.net = cv2.dnn.readNet(str(path))
+
+
+class NanoDet(Finder):
+    """NanoDet person finder (OpenCV Zoo, Apache 2.0), class 0 of its 80 classes."""
+
+    MODEL = "object_detection_nanodet_2022nov.onnx"
 
     def find(self, image_bgr):
         """All person (x, y, w, h, score) boxes at or above 0.05, in this image's pixels."""
@@ -143,12 +138,7 @@ class NanoDet:
         return decode_nanodet(self.net.forward(self.net.getUnconnectedOutLayersNames()), width, height)
 
 
-def person_anchors():
-    """The 2254 anchor centers MediaPipe's SSD makes for 224 px: strides 8, 16, 32, 32, 32 with 2, 2 and 6 anchors a cell."""
-    return np.array([((x + 0.5) / size, (y + 0.5) / size) for size, per in ((28, 2), (14, 2), (7, 6)) for y in range(size) for x in range(size) for _ in range(per)])
-
-
-PERSON_ANCHORS = person_anchors()
+PERSON_ANCHORS = np.array([((x + 0.5) / size, (y + 0.5) / size) for size, per in ((28, 2), (14, 2), (7, 6)) for y in range(size) for x in range(size) for _ in range(per)])
 
 
 def body_box(hip, circle):
@@ -175,14 +165,10 @@ def decode_person(outputs, width, height, pad_bias):
     return nms(boxes, scores[keep].tolist(), PERSON_IOU)
 
 
-class MediaPipePerson:
+class MediaPipePerson(Finder):
     """MediaPipe person finder (OpenCV Zoo, Apache 2.0), whole body boxes from its hip and body circle keypoints."""
 
-    def __init__(self, model_dir=eyes.MODEL_DIR):
-        path = Path(model_dir) / PERSON_MODEL
-        if not path.exists():
-            raise FileNotFoundError(f"model file missing in {model_dir}, run python fetch.py")
-        self.net = cv2.dnn.readNet(str(path))
+    MODEL = "person_detection_mediapipe_2023mar.onnx"
 
     def find(self, image_bgr):
         """All person (x, y, w, h, score) boxes at or above 0.05, in this image's pixels."""
