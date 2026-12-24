@@ -4,12 +4,18 @@ Run: python judge.py                                                        (hom
      python judge.py --homes 13000-13099 --players pilot path/to/roomba.py:Roomba my_brain.json
      python judge.py --eyes 28 45 60 --rounds "as she is" --players pilot   (her second sensor at three angles)
 
-A player is a name below, a brain's .json, or file.py:Class. It needs reset(), observe(look), whose answer goes to pick(looks), which gives a move 0 to 4.
+A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It needs reset(), observe(look), whose answer goes to pick(looks), which gives a move 0 to 4.
 --eyes front is her nose sensor only. A number adds the second sensor, that many degrees to her left.
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
-Homes 2000 to 2199 are sealed. They need --sealed "the whole PREREG.md line", and that line must be pushed first."""
+Name something twice, or change a brain while it flies, and there's no table.
+"over X" is how much more floor a player saw than X, the first player you name, home by home. All of its range above 0 means it really saw more.
+Homes 50000 to 59999 judge the race, so t1 must be named first there. In the sealed homes it's brain, the repo's old one.
+Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
+They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
+Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
 import argparse
+import functools
 import hashlib
 import importlib.util
 import itertools
@@ -30,49 +36,52 @@ sys.path[:0] = [str(REAL_BODY), str(HERE.parents[1] / "python"), str(HERE.parent
 import belfy_env as E
 import numpy as np
 from brain import Brain
-from fast import KNOBS, FastEnv, Trouble
+from fast import GAPS, KNOBS, MIDDLE_AIR, TOP_AIR, FastEnv
 from simple_pilot import Pilot
-from real_body import SLOTS, TICK, TRIP_S, check_brain, pool, shaken
+from real_body import SLOTS, TICK, TRIP_S, check_brain, chip, pool, shaken
 
 BRAIN = REAL_BODY / "real_body_brain.json"
 PREREG = REAL_BODY / "PREREG.md"
 QUIET = 4
+RACE, T1 = range(50_000, 60_000), "41749211869ed5b6"
 
 
 class Round(NamedTuple):
     what: str
     trouble: dict = {}
     knobs: dict = {}
-    air: float = 0.05
+    air: float = MIDDLE_AIR
     weak: float = 0.0
     uneven: float = 0.0
     wrong_body: bool = False
+    gaps: tuple = ()
 
 
 ROUNDS = {
-    "as she is": Round("the middle body in 0.05 m/s air, like score.py's judged"),
-    "frozen 5 s a minute": Round("her front number stops changing for 5 s, once a minute", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
-    "frozen for good": Round("it stops changing 10 to 59 s into the trip and never moves again", {"freeze_every_s": math.inf}),
+    "as she is": Round(f"the middle body in {MIDDLE_AIR:.2f} m/s air, like score.py's judged"),
+    "frozen 5 s a minute": Round("her front sensor goes quiet for 5 s, once a minute, so her flaps stop", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
+    "frozen for good": Round("it goes quiet 10 to 59 s into the trip and never comes back", {"freeze_every_s": math.inf}),
     "lost readings": Round("1 reading in 5 comes back empty, not 1 in 20", knobs={"sensor_dropout": 0.2}),
     "1 wrong in 100": Round("1 reading in 100 says 0, her firmware's broken reading", {"broken": 0.01}),
     "weak echoes": Round("1 wall or box in 5 is black cloth or glass and reads as open air", weak=0.2),
-    "room air": Round("0.10 m/s air", air=0.10),
+    "room air": Round(f"{TOP_AIR:.2f} m/s air", air=TOP_AIR),
     "uneven flaps": Round("one side pushes 20% less", uneven=0.2),
-    "wrong body": Round("push, drag and turning drawn from body.json's guess ranges", wrong_body=True),
+    "wrong body": Round(f"push, drag, turning, how push grows with flap speed (a guess), how much her flaps fold, how wide she sees and Wi-Fi delay (a guess) drawn from their guess ranges, in 0 to {TOP_AIR:.2f} m/s air", wrong_body=True, gaps=("air",)),
     "reflex off": Round("her firmware never backs her away or slows her down", knobs={"stop_mm": -math.inf, "slow_mm": -math.inf}),
+    "all mixed": Round(f"push from body.json's guess range, how it grows with flap speed (a guess), how much her flaps fold, how wide she sees, Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to {TOP_AIR:.2f} m/s air", gaps=GAPS),
 }
 
 
 class Random:
     def reset(self):
-        self.dice = None
+        self.seen = 0
 
     def observe(self, look):
-        self.dice = self.dice or np.random.default_rng(zlib.crc32(look.tobytes()))
+        self.seen = zlib.crc32(look.tobytes(), self.seen)
         return look
 
     def pick(self, _):
-        return int(self.dice.integers(5))
+        return self.seen % 5
 
 
 class Always:
@@ -104,15 +113,31 @@ class Trip(NamedTuple):
     met: str
 
 
+@functools.cache
+def unzip(name):
+    """The brain in a saved .zip, loaded once because that takes seconds. fly() resets it before every trip."""
+    from real_body import export_brain
+    from stable_baselines3 import PPO
+    model, looks = PPO.load(name, device="cpu"), np.random.default_rng(0).uniform(-1, 1, (200, 40)).astype(np.float32)
+    with tempfile.TemporaryDirectory() as folder:
+        export_brain(model, f"{folder}/brain.json")
+        brain = Brain(f"{folder}/brain.json")
+    if [brain.pick(look) for look in looks] != model.predict(looks, deterministic=True)[0].tolist():
+        raise SystemExit(f"{name} picks other moves once export_brain has written it out, so it can't be judged from the .zip")
+    return brain
+
+
 def player(name):
     if name in PLAYERS:
         return PLAYERS[name]()
     if name.endswith(".json"):
         check_brain(name)
         return Brain(name)
+    if name.endswith(".zip"):
+        return unzip(name)
     path, _, kind = name.rpartition(":")
     if not path.endswith(".py"):
-        raise SystemExit(f"{name}? Say {', '.join(PLAYERS)}, a brain's .json or file.py:Class")
+        raise SystemExit(f"{name}? Say {', '.join(PLAYERS)}, a brain's .json or .zip, or file.py:Class")
     sys.path.append(str(pathlib.Path(path).resolve().parent))
     spec = importlib.util.spec_from_file_location(pathlib.Path(path).stem, path)
     module = importlib.util.module_from_spec(spec)
@@ -143,23 +168,24 @@ def freeze_at(seed):
 def start(house, trouble, body_path, sealed=False):
     """Her at the start of a trip. Everything here comes from the home's own seed, so no player can change it."""
     seed, broken = house["seed"], ROUNDS[trouble]
-    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air)
+    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps, like_chip=True)
     env.reset(seed=seed)
     for key, value in broken.knobs.items():
         env.knobs[KNOBS.index(key)] = value
     dice = np.random.default_rng([seed, 1])
     env.weak = dice.random(len(env.weak)) < broken.weak
     side = ("left_push", "right_push")[dice.integers(2)]
-    env.trouble = Trouble(**{side: 1 - broken.uneven, **broken.trouble})
+    env.trouble = env.trouble._replace(**broken.trouble, **({side: 1 - broken.uneven} if broken.uneven else {}))
     if "freeze_every_s" in broken.trouble:
         env.trouble = env.trouble._replace(freeze_at_s=freeze_at(seed))
     if broken.wrong_body:
         env.physics = shaken(dice, env.ranges)
+        env.chip = chip(env.body, dice, env.physics.thrust)
     return env
 
 
 def fingerprint(env):
-    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.knobs, env.trouble, env.weak)
+    parts = (env.room, env.boxes, env.now, env.air_now, env.physics, env.chip, env.knobs, env.trouble, env.weak)
     return hashlib.sha256(b"".join(np.asarray(p, float).tobytes() for p in parts)).hexdigest()[:16]
 
 
@@ -200,6 +226,10 @@ def margin(values):
     return 1.96 * values.std(ddof=1) / math.sqrt(len(values)) if len(values) > 1 else math.nan
 
 
+def short(name):
+    return pathlib.Path(name.rpartition(":")[2]).stem
+
+
 def table(trips):
     blocks = {}
     for t in trips:
@@ -207,22 +237,46 @@ def table(trips):
     lines = []
     for (eyes, level), rows in blocks.items():
         sight = "front sensor only" if eyes == "front" else f"second sensor {eyes} degrees left"
+        first = next(iter(rows))[1]
         lines += ["", f"{sight}, level {level} ({'empty room' if level == 0 else 'furnished home'}), {len(next(iter(rows.values())))} homes",
-                  f"{'round':<20} {'player':<12} {'floor m2':<14} {'hard hits a trip (all)':<24} {'soft touches':<14} flapping"]
+                  f"{'round':<20} {'player':<12} {'floor m2':<14} {f'over {short(first)}':<15} {'hard hits a trip (all)':<24} {'soft in 100 trips':<18} flapping"]
         for (trouble, name), got in rows.items():
             floor, hard, soft, flap = np.array(got, float).T
+            more = floor - np.array(rows[trouble, first])[:, 0]
             hits = f"{hard.mean():.3f} +-{margin(hard):.3f} ({hard.sum():.0f})"
-            lines.append(f"{trouble:<20} {pathlib.Path(name.rpartition(":")[2]).stem:<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {hits:<24} {soft.mean():5.2f} +-{margin(soft):<6.2f} {flap.mean():.0%} +-{margin(flap):.0%}")
+            lines.append(f"{trouble:<20} {short(name):<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {more.mean():+5.2f} +-{margin(more):<7.2f} {hits:<24} {100 * soft.mean():6.0f} +-{100 * margin(soft):<9.0f} {flap.mean():.0%} +-{margin(flap):.0%}")
     return "\n".join(lines)
 
 
-def refuse_sealed(homes, line):
-    """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise."""
+def sha(files):
+    ours = {p for p in map(pathlib.Path, files) if p.is_file() and not any(map(p.is_relative_to, (sys.prefix, sys.base_prefix)))}
+    return hashlib.sha256(b"".join(sorted(p.read_bytes().replace(b"\r\n", b"\n") for p in ours))).hexdigest()[:16]
+
+
+def opened(players):
+    """Every player's own file and every file it opens to load and reset."""
+    read, files = [], {}
+    sys.addaudithook(lambda event, args: read.append(str(args[0])) if event == "open" else None)
+    for name in players:
+        read.clear()
+        player(name).reset()
+        files[name] = [name, name.rpartition(":")[0], *(f for f in read if not f.endswith(".py") and "__pycache__" not in f)]
+    return files
+
+
+def refuse_sealed(homes, said, prints):
+    """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise.
+    A player's fingerprint is every file opened() lists. The simulator's is all our code that's loaded, and body.json."""
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
         return False
-    written = bool(line) and line in PREREG.read_text(encoding="utf-8").splitlines()
-    if not written or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=HERE, capture_output=True, text=True, check=True).stdout:
-        raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Push the plan line in PREREG.md first, then give the whole line with --sealed")
+    if said.players[0] != "brain":
+        raise SystemExit("this opens sealed homes, so name brain first: the repo's old brain, which the winner has to beat")
+    team = [f"{pathlib.Path(name).name}={mark}" for name, mark in prints.items()]
+    code = sha([REAL_BODY / "body.json", *(getattr(m, "__file__", None) or "" for m in list(sys.modules.values()))])
+    line = (f"judge.py --homes {homes.start}-{homes.stop - 1} --levels {said.levels} --eyes {said.eyes} --rounds {said.rounds} --seconds {said.seconds} "
+            f"--players {' '.join(team)} simulator={code}")
+    if line not in PREREG.read_text(encoding="utf-8") or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=PREREG.parent, capture_output=True, text=True, check=True).stdout:
+        raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Put this line in PREREG.md and push it first:\n{line}")
     return True
 
 
@@ -235,13 +289,17 @@ def main(argv):
     ask.add_argument("--rounds", nargs="+", choices=ROUNDS, default=list(ROUNDS))
     ask.add_argument("--seconds", type=float, default=TRIP_S)
     ask.add_argument("--jobs", type=int, default=2)
-    ask.add_argument("--sealed", metavar="PREREG_LINE")
     said = ask.parse_args(argv)
     first, _, last = said.homes.partition("-")
     homes = range(int(first), int(last or first) + 1)
-    sealed = refuse_sealed(homes, said.sealed)
-    for name in said.players:
-        player(name)
+    if any(seed in RACE for seed in homes) and sha(said.players[:1]) != T1:
+        raise SystemExit(f"homes {RACE.start} to {RACE.stop - 1} judge the race, so name t1 first: hb399b_t1.zip, fingerprint {T1}")
+    for asked in (said.levels, said.eyes, said.players, said.rounds):
+        if len(set(asked)) < len(asked):
+            raise SystemExit(f"{asked} names one twice, which would count its homes twice")
+    files = opened(said.players)
+    prints = {name: sha(files[name]) for name in files}
+    sealed = refuse_sealed(homes, said, prints)
     print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips, second sensor and levels as each block says")
     for name in said.rounds:
         print(f"  {name}: {ROUNDS[name].what}")
@@ -253,6 +311,9 @@ def main(argv):
         else:
             with multiprocessing.Pool(said.jobs) as crew:
                 done = list(crew.imap(one_home, jobs))
+    for name in files:
+        if sha(files[name]) != prints[name]:
+            raise SystemExit(f"{name} changed while it was flying, so there's no table")
     print(table([t for trips in done for t in trips]))
 
 
