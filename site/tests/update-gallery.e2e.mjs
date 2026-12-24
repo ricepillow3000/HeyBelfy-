@@ -16,7 +16,7 @@ const look = (page) => page.evaluate(() => {
 const plays = (page) => page.waitForFunction(() => document.querySelector('#updates video').currentTime > 0.3, null, { timeout: 15000 }).then(() => true, () => false);
 
 export const updateGallery = async ({ browser, base, check, settled }) => {
-  for (const [w, h, link, cut, motion] of [[1440, 900, '.desk-icon[href="#updates"]', 'wide', 'no-preference'], [1280, 720, '.desk-icon[href="#updates"]', 'wide', 'reduce'], [820, 1180, '.nav-links a[href="#updates"]', 'wide', 'no-preference'], [390, 844, '.nav-links a[href="#updates"]', 'tall', 'no-preference'], [320, 568, '.nav-links a[href="#updates"]', 'tall', 'reduce']]) {
+  for (const [w, h, link, cut, motion] of [[1440, 900, '.desk-icon[href="#updates"]', 'wide', 'no-preference'], [1280, 720, '.desk-icon[href="#updates"]', 'wide', 'reduce'], [820, 1180, '.start-menu a[href="#updates"]', 'wide', 'no-preference'], [390, 844, '.start-menu a[href="#updates"]', 'tall', 'no-preference'], [320, 568, '.start-menu a[href="#updates"]', 'tall', 'reduce']]) {
     const tag = `${w}x${h} updates:`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: motion });
     const page = await context.newPage();
@@ -28,10 +28,15 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await settled(page);
     check(`${tag} the page asks for no update file before the window opens`, asked.length === 0, asked.join());
     const way = page.locator(link);
-    const seen = await way.count() === 1 && await way.isVisible();
+    const inMenu = link.startsWith('.start-menu');
+    const home = inMenu ? 'start' : 'updates';
+    const reach = async () => { if (inMenu && !await way.isVisible()) await page.locator('.start').click(); };
+    const door = page.locator(inMenu ? '.start' : link);
+    const seen = await door.count() === 1 && await door.isVisible() && await door.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight);
     check(`${tag} the way in shows on the first screen`, seen);
     if (!seen) { await context.close(); continue; }
 
+    await reach();
     await way.focus();
     await page.keyboard.press('Enter');
     await page.waitForLoadState('networkidle');
@@ -55,8 +60,9 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !location.hash);
     const shut = await look(page);
-    check(`${tag} Escape closes it, stops the video and goes back to the link`, !shut.open && !shut.playing && shut.on === 'updates', JSON.stringify(shut));
+    check(`${tag} Escape closes it, stops the video and goes back to ${home}`, !shut.open && !shut.playing && shut.on === home, JSON.stringify(shut));
 
+    await reach();
     await way.click();
     await page.locator('#updates a[href="#email"]').click();
     const join = await look(page);
@@ -75,6 +81,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'start', JSON.stringify({ menu, start }));
 
     await page.goto(base);
+    await reach();
     await way.focus();
     await page.keyboard.press('Enter');
     let send;
@@ -87,7 +94,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await here;
     await page.waitForFunction(() => document.querySelector('#updates video').src);
     const late = await look(page);
-    check(`${tag} a slow video that arrives after the window closed stays still and leaves the focus alone`, !late.open && !late.playing && late.on === 'updates', JSON.stringify(late));
+    check(`${tag} a slow video that arrives after the window closed stays still and leaves the focus alone`, !late.open && !late.playing && late.on === home, JSON.stringify(late));
     await page.unroute('**/*.mp4');
 
     await page.goto('about:blank');

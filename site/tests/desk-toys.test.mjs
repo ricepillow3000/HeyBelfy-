@@ -34,16 +34,18 @@ test('HB-44 r8: the heyclicky-like pieces are gone from the desk: no kaomoji box
   for (const sel of ['.deco', '.kao', '.sticker', '.bin', '.react-trash', '.react-folder']) assert.deepEqual(rulesIn().filter((r) => r.sels.some((s) => s.startsWith(sel))).map((r) => r.sels.join()), [], `${sel} still has css`);
 });
 
-test('the hero keeps John\'s own pieces at its edges: the Nokia time capsule, the matterhorn ', () => {
+test('John 2026-12-23: the hero keeps his time machine at its edge, and his matterhorn stands with the stickers', () => {
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
-  for (const kept of ['class="nokia"', 'class="mountain"']) assert.ok(hero.includes(kept), kept);
+  const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
+  assert.ok(hero.includes('class="time-machine"'));
+  assert.ok(stickers.includes('class="mountain"'));
   assert.doesNotMatch(js, /svg\.float|rive\/desk\.riv/, 'no desk toy code or file until the toy ring ticket brings them back');
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('John, 2026-12-13: on a laptop the matterhorn and the Nokia are small frameless sprites that hug Belfy, with two seals and eight toys scattered around them', () => {
+test('John 2026-12-23: on a short wide screen the time machine hugs Belfy on its own, now that the matterhorn sits with the stickers, and all eight toys are still on the page', () => {
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'the sprites stand on the same line as her bottom edge');
+  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'it stands on the same line as her bottom edge');
   assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'the ball, the four photo folders, the bin, the floppy and the old computer');
   assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });

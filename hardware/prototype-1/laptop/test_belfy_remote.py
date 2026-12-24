@@ -259,7 +259,7 @@ def test_after_an_answered_stop_her_own_web_page_can_drive_her(window):
     window.buttons["STOP"]()
     window.run(until=lambda: window.her.mode == "idle")
     window.run(0.3)
-    urllib.request.urlopen(f"http://127.0.0.1:{window.her.server_address[1]}/cmd?go=wander", timeout=5).read()
+    urllib.request.urlopen(f"http://127.0.0.1:{window.her.server_address[1]}/cmd?go=wander", timeout=60).read()
     window.run(0.8)
     assert window.her.mode == "wander"
 

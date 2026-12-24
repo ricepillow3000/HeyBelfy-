@@ -2,7 +2,7 @@ import { rng, picker } from './random.mjs';
 
 const SIZES = [[1440, 900], [1280, 720], [1920, 1080], [1366, 768], [1280, 560], [1279, 800], [1024, 768], [768, 1024], [390, 844], [360, 640], [320, 568], [844, 390]];
 const KEYS = ['Tab', 'Tab', 'Shift+Tab', 'Enter', 'Escape', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', ' '];
-const HASHES = ['#notes', '#founder', '#letter-mj', '#email', '#alarm', '#nope', ''];
+const HASHES = ['#notes', '#founder', '#letter-mj', '#email', '#alarm', '#problem', '#ask', '#nope', ''];
 const EMAILS = ['a@b.co', 'bad', 'x@y', ''];
 const REPLIES = [
   (route) => route.fulfill({ json: { message: 'ok' } }),
@@ -10,7 +10,7 @@ const REPLIES = [
   (route) => route.fulfill({ status: 500, body: 'oops' }),
   (route) => route.abort(),
 ];
-const PIECES = '.stick, .gif, .toy, .mountain, .nokia, .px-seal';
+const PIECES = '.stick, .gif, .toy, .mountain, .time-machine, .px-seal';
 
 const broken = (pieces) => {
   const bad = [];
@@ -43,8 +43,7 @@ const broken = (pieces) => {
   const tabs = all('[role=tab]');
   if (tabs.filter((t) => is(t, 'aria-selected')).length !== 1) bad.push('not exactly one note tab is picked');
   if (tabs.some((t) => is(t, 'aria-selected') === one(`#${t.getAttribute('aria-controls')}`).hidden)) bad.push('a note tab and its page disagree');
-  if (all('.spot[data-reveal]').some((s) => is(s, 'aria-pressed') === one(`#${s.dataset.reveal}`).hidden)) bad.push('a room spot and its picture disagree');
-  if (is(one('.nokia'), 'aria-pressed') !== !!one('.capsule-line').textContent) bad.push('the phone and its line disagree');
+  if (is(one('.time-machine'), 'aria-pressed') !== !!one('.capsule-line').textContent) bad.push('the time machine and its line disagree');
 
   const focus = document.activeElement;
   if (focus && focus !== document.body && !shown(focus)) bad.push('the focus is on something hidden');
@@ -191,7 +190,7 @@ const photo = async ({ browser, base, check, width, height, slow }) => {
 };
 
 export const movedPhotos = async (kit) => {
-  const early = await photo({ ...kit, width: 360, height: 640, slow: true });
+  const early = await photo({ ...kit, width: 1024, height: 768, slow: true });
   await early.stick.focus();
   for (let i = 0; i < 12; i++) await early.page.keyboard.press('ArrowRight');
   await early.rule('a photo moved to the edge before its art loads never widens the page');
@@ -200,11 +199,12 @@ export const movedPhotos = async (kit) => {
   await early.rule('when the art of a moved photo loads, the photo still fits the page');
   await early.done();
 
-  const tall = await photo({ ...kit, width: 320, height: 568 });
+  const tall = await photo({ ...kit, width: 1024, height: 768 });
   await tall.stick.focus();
   await tall.page.keyboard.press('ArrowDown');
   await tall.page.evaluate(() => { document.querySelector('.stick-tr').style.top = `${document.documentElement.scrollHeight - 200}px`; });
-  await tall.page.setViewportSize({ width: 1024, height: 768 });
+  await tall.page.setViewportSize({ width: 1440, height: 900 });
+  kit.check('John 2026-12-23, phones have no taped photos now, so a tablet moves one: turning it into a laptop keeps the moved photo on screen with its notes', await tall.stick.isVisible());
   await tall.rule('a photo left at the bottom of a tall page comes along when the page gets shorter');
   await tall.done();
 

@@ -67,7 +67,6 @@ test('a saved mute means no hum at all, and turning sound on starts it', async (
   assert.equal(hums(r.ctx()).length, 2);
 });
 
-test('John 2026-12-22: the founder photos stay sharp and clear, the old-tape split is only on the stickers', () => {
-  assert.equal(declared('.founder-photo').filter, undefined);
-  assert.equal(declared('.gif img').filter, 'url(#vhs)');
+test('John 2026-12-23: the founder photos and the sticker stamps are all sharp and clear, the old film look is gone', () => {
+  for (const sel of ['.founder-photo', '.gif img', '.gif video']) assert.equal(declared(sel).filter, undefined, sel);
 });

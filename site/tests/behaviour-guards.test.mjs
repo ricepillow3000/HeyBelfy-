@@ -140,6 +140,7 @@ const riveBoot = () => {
     pause() { this.paused = true; }
     play() { this.paused = false; }
     resizeToCanvas() {}
+    drawFrame() {}
     cleanup() {}
     on(type, fn) { (this.heard[type] ??= []).push(fn); }
   }

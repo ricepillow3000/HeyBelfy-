@@ -12,12 +12,12 @@ const ago = (days) => new Date(new Date(Date.now() - days * DAY).setHours(19, 42
 
 const setup = ({ fetch, ...rest } = {}) => {
   const attrs = { 'aria-pressed': 'false' };
-  const phone = node({ getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
+  const machine = node({ getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
   const note = node({ textContent: '' });
-  return { phone, note, ...boot({ fetch, pieces: { '.nokia': phone, '.capsule-line': note }, ...rest }) };
+  return { machine, note, ...boot({ fetch, pieces: { '.time-machine': machine, '.capsule-line': note }, ...rest }) };
 };
 const reply = (body) => async () => ({ ok: true, json: async () => body });
-const press = (env) => { env.phone.fire('click'); return env.note.textContent; };
+const press = (env) => { env.machine.fire('click'); return env.note.textContent; };
 
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const post = (body, WAITLIST) => worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), { WAITLIST });

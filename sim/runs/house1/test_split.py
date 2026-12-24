@@ -19,10 +19,9 @@ def place(room, boxes, pos, heading):
 def drive(env, actions):
     hard, top = 0, 0.0
     for a in actions:
-        speed = float(np.linalg.norm(env.vel))
+        top = max(top, float(np.linalg.norm(env.vel)))
         env.step(a)
-        top = max(top, speed)
-        hard += env.bump and speed > E.GENTLE_SPEED
+        hard += bool(env.hit_hard)
     return hard, top
 
 
@@ -36,6 +35,20 @@ def test_nosing_into_a_wall_she_already_touches_she_still_slides_fast():
     env = place([8.0, 4.0], [], [0.5, E.RADIUS], np.radians(-10))
     drive(env, [E.FORWARD] * 60)
     assert np.linalg.norm(env.vel) > 0.25, "she cannot newly hit a wall she is already on"
+
+
+def test_walls_she_felt_last_trip_do_not_slow_her_in_the_next_one(monkeypatch):
+    monkeypatch.setattr(split.SafeEnv, "govern", "ahead")
+
+    def trip(env, seed):
+        env.reset(seed=seed)
+        return [env.step(a)[0] for a in ([E.FORWARD] * 8 + [E.LEFT]) * 12]
+
+    for seed in range(10_000, 10_010):
+        used, new = (split.SafeEnv(n_boxes=3, senses="v2") for _ in range(2))
+        trip(used, seed + 500)
+        used.walkers = 1
+        assert np.array_equal(trip(used, seed), trip(new, seed)), seed
 
 
 def test_driving_straight_at_a_wall_she_touches_it_gently():
@@ -108,6 +121,26 @@ def test_the_exam_switch_picks_the_unseen_exam_houses(monkeypatch):
     assert split.houses(3) == [1000, 1001, 1002]
 
 
+def test_a_trip_counts_every_hard_hit_and_every_slide(monkeypatch):
+    seen = []
+
+    class Watched(split.SafeEnv):
+        def step(self, action):
+            out = super().step(action)
+            seen.append((bool(self.hit_hard), bool(self.slid)))
+            return out
+
+    class Weaver:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return (E.FORWARD if len(seen) % 7 else E.LEFT), None
+
+    monkeypatch.setattr(split, "SafeEnv", Watched)
+    log = split.fly(Weaver(), split.homes.make_home(10_000, 7))
+    assert [log["hard"], log["slid"]] == np.sum(seen, axis=0).tolist() and min(log["hard"], log["slid"]) > 1
+
+
 def test_a_miss_says_why():
     class Still:
         observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
@@ -118,10 +151,10 @@ def test_a_miss_says_why():
     home = {"seed": 0, "size": [6.0, 4.0], "walls": [], "furniture": [], "decor": [], "start": [1.0, 1.0], "nest": [5.0, 3.0]}
     log = split.fly(Still(), home)
     assert log["end"] == "stuck" and abs(log["left"] - math.dist(home["start"], home["nest"])) < 1e-9
-    assert split.why({"landed": True, "hits": [0.3], "end": "landed"}) == "landed"
-    assert split.why({"landed": False, "hits": [0.05, 0.3], "end": "clock"}) == "hard hit"
-    assert split.why({"landed": False, "hits": [0.05], "end": "stuck"}) == "stuck"
-    assert split.why({"landed": False, "hits": [], "end": "clock"}) == "clock"
+    assert split.why({"landed": True, "hard": 1, "end": "landed"}) == "landed"
+    assert split.why({"landed": False, "hard": 1, "end": "clock"}) == "hard hit"
+    assert split.why({"landed": False, "hard": 0, "end": "stuck"}) == "stuck"
+    assert split.why({"landed": False, "hard": 0, "end": "clock"}) == "clock"
 
 
 def test_messy_sensor_knob_off_changes_nothing_and_on_stays_in_range(monkeypatch):
@@ -181,8 +214,8 @@ def test_a_trip_file_keeps_her_exact_path_her_people_and_the_printed_line(tmp_pa
 
 
 def test_without_people_the_trip_line_is_the_old_one():
-    log = {"landed": True, "hits": [], "end": "landed", "steps": 5, "clock": 9, "left": 0.2, "people": 0, "touch": 0, "person_hard": 0}
-    assert split.trip_line(7, log) == "trip seed=7 end=landed steps=5/9 hard=0 left=0.20m"
+    log = {"landed": True, "hard": 0, "slid": 2, "end": "landed", "steps": 5, "clock": 9, "left": 0.2, "people": 0, "touch": 0, "person_hard": 0}
+    assert split.trip_line(7, log) == "trip seed=7 end=landed steps=5/9 hard=0 slid=2 left=0.20m"
 
 
 class Still:

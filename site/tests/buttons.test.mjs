@@ -37,10 +37,10 @@ test('nine buttons wear the one pill class: nav join, hero join, ring the alarm,
   assert.equal((frame.match(/\bglossy\b/g) || []).length, 10);
 });
 
-test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
+test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('nokia') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
+  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('glossy') && t.cls.includes('bevel')), 'a button is a pill or a bevel, never both');
 });
@@ -49,17 +49,17 @@ const sides = (shadow) => shadow.split(/,(?![^(]*\))/).map((s) => s.trim());
 const RAISED = ['inset -1px -1px var(--ink)', 'inset 1px 1px var(--white)', 'inset -2px -2px var(--edge)', 'inset 2px 2px var(--icy)'];
 const SUNK = ['inset 1px 1px var(--ink)', 'inset -1px -1px var(--white)', 'inset 2px 2px var(--edge)', 'inset -2px -2px var(--icy)'];
 
-test('the bevel is square, flat icy, ink Tahoma text and a 2px raised edge: white top left, icy inside, ink bottom right, edge blue inside', () => {
+test('John 2026-12-23: the bevel wears the cozy colours, and is still square, flat icy, with ink words and a 2px raised edge: white top left, icy inside, ink bottom right, edge blue inside', () => {
   const b = declared('.bevel');
   assert.equal(b['border-radius'], '0');
   assert.equal(b.border, '0');
   assert.equal(b.background, 'var(--icy)');
   assert.equal(b.color, 'var(--ink)');
-  assert.match(b.font, /var\(--sans\)/, 'body sans, the Tahoma style');
+  assert.match(b.font, /var\(--sans\)/, 'body sans');
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#141C33', '--white': '#F8F8FF', '--edge': '#4956D7', '--icy': '#E9E7F3' };
+  const palette = { '--ink': '#1F2347', '--white': '#FFFAF1', '--edge': '#4A5594', '--icy': '#ECE6E6' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
@@ -122,8 +122,8 @@ test('the song pill is the plain light pill: it has no look of its own', () => {
   assert.deepEqual(Object.keys(declared('.glossy.song')).filter((k) => /background|shadow|border|color/.test(k)), []);
 });
 
-test('gradients are fenced: none on any bevel button, only windows, title bars, the taskbar, the glass lines and the three pills may shine', () => {
-  assert.deepEqual(strays(), []);
+test('John 2026-12-23: gradients are fenced: none on any bevel button, only windows, title bars and the pills may shine, plus the light and shade that put Belfy in her room', () => {
+  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background']);
   assert.doesNotMatch(JSON.stringify([declared('.bevel'), declared('.bevel::before')]), /gradient/);
   assert.doesNotMatch(css, /--bands-/);
 });
@@ -163,7 +163,7 @@ const tapReach = () => {
 
 test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
-  for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'nokia', 'mountain', 'tile', 'secret']) worn.add(c);
+  for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'time-machine', 'mountain', 'tile', 'secret']) worn.add(c);
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;
   for (const r of rulesIn()) {

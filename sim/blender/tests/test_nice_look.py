@@ -38,6 +38,14 @@ def test_the_haze_puts_no_sparkle_on_the_tank_glass(shots):
     assert dots.mean() < 0.03, f"{dots.mean():.1%} of the tank picture is loose dots"
 
 
+def test_black_hair_stays_black_in_the_warm_light(shots):
+    head = np.asarray(Image.open(shots[0] / "hair.png").convert("RGB"), float).reshape(-1, 3)
+    hair = head[head.mean(axis=1) < 95]
+    red, _, blue = np.median(hair, axis=0)
+    assert len(hair) > len(head) / 20, "the picture misses his hair"
+    assert abs(red - blue) < 18, f"his hair has a color: {red:.0f} red and {blue:.0f} blue"
+
+
 def test_the_look_moves_nothing_in_a_real_saved_flight(tmp_path):
     whole = load(WALKERS[0])
     start = write(tmp_path, {**whole, "path": whole["path"][:20], "walks": whole["walks"][:20], "radius": SMALL, "brain": "test_brain", "senses": "test senses"})

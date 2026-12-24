@@ -1,3 +1,5 @@
+import functools
+import html.parser
 import pathlib
 import re
 
@@ -17,71 +19,174 @@ SOUND = _read(ROOT / "site" / "sound.js")
 APP = _read(ROOT / "site" / "app.js")
 DOC = _read(DOC_FILE)
 LOADED = sorted(set(re.findall(r"""['"`]rive/([\w-]+)\.riv""", APP)))
-RML = {name: _read(ROOT / "rive" / name / "scene.rml") for name in LOADED}
+SCENES = {name: _read(ROOT / "rive" / name / "scene.rml") or _read(ROOT / "rive" / name / "build.mjs") for name in LOADED}
 
 NUMBER = re.compile(r"^\d+(\.\d+)?$")
 LOOP = r"animation:\s*([\w-]+)[^;}\"]*infinite"
 SECTIONS = ["Latency, laptop", "Latency, phone", "Slow machine check", "Idle loops", "Reduced motion", "What you can play with", "Sound", "Playtest sheet"]
-WHERE = {"belfy": "belfy", "clippings": "clipping", "desk": "toy", "sea": "seal|ocean"}
-SAMPLE_WHERE = {"belfy": "Belfy, always", "desk": "phone toy, held", "sea": "the ocean and seals"}
-DEMOS = {"ring-alarm": 'class="glossy button ring-btn"', "pillow": "spot-pillow", "blanket": "spot-blanket", "plant": "spot-plant", "door": "spot-door", "pixel-belfy": 'class="belfy-px"'}
+PLACES = {
+    ("belfy", "Belfy"): "the big Belfy",
+    ("clippings", "HarpPup"): "a clipping",
+    ("clippings", "Rock"): "a clipping",
+    ("clippings", "Swim"): "a clipping",
+    ("sea", "Seal"): "the pixel seals",
+    ("sea", "Ocean"): "the ocean",
+    ("room", "TimeMachine"): "the time machine",
+    ("room", "Belfy"): "the pixel Belfy",
+}
+KINDS = ["toys", "clippings", "props", "mountain", "time machine", "belfy", "demos"]
+SINGLES = {
+    "win-logo": ("belfy", "belfy"),
+    "time-machine": ("time machine", "time-machine"),
+    "mountain": ("mountain", "mountain"),
+    "gif": ("demos", "gif"),
+    "ring-btn": ("demos", "ring-alarm"),
+    "belfy-px": ("demos", "pixel-belfy"),
+    "px-seal": ("toys", "pixel-seal"),
+}
+LAPTOP = {"width": 1440, "height": 900, "hover": "hover"}
+PHONE = {"width": 375, "height": 812, "hover": "none"}
+VOID = {"br", "hr", "img", "input", "link", "meta", "source", "wbr"}
 QUESTIONS = ["poke first", "keep doing", "bugged", "too much", "1 to 5"]
 
 
-def phone_hidden_toys(css, toys):
-    """Toys that the css hides on a phone, read from the css, never typed in here."""
-    wide = re.search(r"@media \(min-width:80rem\)\{(.*?)\n\}", css, re.S)
-    only_wide = css.count(".toy{display:block}") == 1 and bool(wide) and ".toy{display:block}" in wide.group(1)
-    return set(toys) if ".toy{display:none" in css and only_wide else set()
+class Page(html.parser.HTMLParser):
+    """Keeps each element with a class, and each button, together with everything it sits inside."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.inside, self.paths = [], []
+        self.feed(text)
+
+    def handle_startendtag(self, tag, attrs):
+        path = [*self.inside, (tag, {k: v or "" for k, v in attrs})]
+        if "class" in path[-1][1] or tag == "button":
+            self.paths.append(path)
+        return path
+
+    def handle_starttag(self, tag, attrs):
+        path = self.handle_startendtag(tag, attrs)
+        if tag not in VOID:
+            self.inside = path
+
+    def handle_endtag(self, tag):
+        opened = [i for i, (name, _) in enumerate(self.inside) if name == tag]
+        if opened:
+            self.inside = self.inside[: opened[-1]]
 
 
-def hidden_on_phone(css, rule):
-    """True when the narrow-screen block of the css contains this rule."""
-    block = re.search(r"@media \(max-width:47\.99rem\)\{(.*?)\n\}", css, re.S)
-    return rule in (block.group(1) if block else "")
+def media_fits(head, screen):
+    if not head.startswith("@media"):
+        return False
+    if re.sub(r"\([^()]*\)|\band\b|\s", "", head) != "@media":
+        raise ValueError(f"I cannot read this screen rule: {head}")
+    turned = "landscape" if screen["width"] > screen["height"] else "portrait"
+    plain = {"orientation": turned, "hover": screen["hover"], "prefers-reduced-motion": "no-preference"}
+    for feature, value in re.findall(r"\(\s*([\w-]+)\s*:\s*([^()]+?)\s*\)", head):
+        edge, _, side = feature.partition("-")
+        if feature in plain:
+            fits = plain[feature] == value
+        elif edge in ("min", "max") and side in ("width", "height"):
+            size = float(value.removesuffix("rem")) * 16
+            fits = screen[side] >= size if edge == "min" else screen[side] <= size
+        else:
+            raise ValueError(f"I cannot read this screen rule: {head}")
+        if not fits:
+            return False
+    return True
 
 
-def playable(html, sound, css):
+PIECE = re.compile(r"\.([\w-]+)|\[([\w-]+)\]|:not\((\.[\w-]+|\[[\w-]+\])\)")
+
+
+@functools.cache
+def read_part(part):
+    name = re.match(r"\*|[\w-]*", part).group()
+    rest = part[len(name):]
+    return name, PIECE.findall(rest), not PIECE.sub("", rest)
+
+
+def fits_part(part, element):
+    tag, attrs = element
+    name, pieces, readable = read_part(part)
+    if not readable or name not in ("", "*", tag):
+        return False
+    classes = attrs.get("class", "").split()
+    return all(c in classes if c else a in attrs if a else not fits_part(no, element) for c, a, no in pieces)
+
+
+def fits_selector(selector, path):
+    *above, last = selector.replace(">", " ").split()
+    parents = reversed(path[:-1])
+    return fits_part(last, path[-1]) and all(any(fits_part(part, e) for e in parents) for part in reversed(above))
+
+
+def hiding_rules(css, screen):
+    """The css rules for this screen that set display or visibility, weakest first."""
+    rules, heads = [], []
+    for text, brace in re.findall(r"([^{}]*)([{}])", css):
+        if brace == "{":
+            heads.append(text.strip())
+            continue
+        head = heads.pop()
+        if head.startswith("@") or not all(media_fits(h, screen) for h in heads):
+            continue
+        for prop, value, loud in re.findall(r"(?<![\w-])(display|visibility)\s*:\s*([\w-]+)\s*(!important)?", text):
+            for selector in filter(None, (s.strip() for s in head.split(","))):
+                tags = len(re.findall(r"(?:^|[\s>])\w", selector))
+                rules.append((bool(loud), len(PIECE.findall(selector)), tags, len(rules), selector, prop, value))
+    return sorted(rules)
+
+
+def is_shown(path, rules, known):
+    """True when neither this nor anything around it is hidden. known remembers the answers for one screen."""
+    if not path:
+        return True
+    me = id(path[-1])
+    if me not in known:
+        style = {prop: value for *_, selector, prop, value in rules if fits_selector(selector, path)}
+        hidden = "hidden" in path[-1][1] or style.get("display") == "none" or style.get("visibility") == "hidden"
+        known[me] = not hidden and is_shown(path[:-1], rules, known)
+    return known[me]
+
+
+def thing(path):
+    """The (kind, row name) of something you can poke, or None."""
+    attrs = path[-1][1]
+    classes = attrs.get("class", "").split()
+    if "toy" in classes:
+        return "toys", next((c for c in classes if c.startswith("toy-")), "toy")
+    if "clip" in classes:
+        return "clippings", "clip-" + pathlib.PurePosixPath(attrs.get("src", "")).stem
+    if "prop" in classes:
+        return "props", next((c for c in classes if c != "prop"), "prop")
+    return next((SINGLES[c] for c in classes if c in SINGLES), None)
+
+
+@functools.cache
+def playable(page, sound, css):
     """What you can poke, read from the page, the css and the sound table, so the report can't drift."""
-    toys = sorted(set(re.findall(r'class="toy toy-(\w+)', html)) | set(re.findall(r"\.toy-(\w+)", sound)))
-    placed = re.findall(r'class="stick tape stick-(\w+)"[^>]*><img class="clip"[^>]*src="img/([\w-]+)\.png"', html)
-    clips = ["clip-" + n for _, n in placed]
-    phone_clips = ["clip-" + n for pos, n in placed if not (pos in ("bl", "br") and ".stick-bl{display:none}" in css)]
-    demos = [name for name, mark in DEMOS.items() if mark in html]
-    phone_toys = [t for t in toys if t not in phone_hidden_toys(css, toys)]
-    capsule_gone = hidden_on_phone(css, ".capsule{display:none")
-    nokia_gone = capsule_gone or hidden_on_phone(css, ".nokia,.nokia-note{display:none")
-    stamp_gone = not hidden_on_phone(css, ".j-piece{display:block")
-    prop_gone = bool(re.search(r"\.(cat|prop)[^{}]*\{[^{}]*display:none", css))
-    peak_gone = ".join-peak{display:none" in css
-    note_peaks_gone = ".note-peak{display:none" in css
-    mountain = html.count('class="mountain"')
-    nokia = html.count('class="nokia"')
-    props = len(re.findall(r'<svg class="prop\b', html))
-    stamps = len(re.findall(r'class="[^"]*\bj-piece\b', html))
-    belfy = int('class="win-logo"' in html)
-    cat = ["cat"] if 'class="prop cat"' in html else []
-    rows = list(dict.fromkeys(clips))
-    phone_rows = list(dict.fromkeys(phone_clips))
-    laptop = ["toy-" + t for t in toys] + rows + ["mountain"] * mountain + ["belfy"] * belfy + demos + cat
-    phone = ["toy-" + t for t in phone_toys] + phone_rows + ["mountain"] * (mountain and not capsule_gone) + ["belfy"] * belfy + demos + cat * (not prop_gone)
-    counts = {
-        "toys": (len(toys), len(phone_toys)),
-        "clippings": (len(clips), len(phone_clips)),
-        "props": (props, 0 if prop_gone else props - peak_gone - 2 * note_peaks_gone),
-        "stamps": (stamps, 0 if stamp_gone else stamps),
-        "mountain": (mountain, 0 if capsule_gone else mountain),
-        "time capsule": (nokia, 0 if nokia_gone else nokia),
-        "belfy": (belfy, belfy),
-        "demos": (len(demos), len(demos)),
-    }
-    tiles = len({m.group(1).split()[-1] for a in re.findall(r'<article class="tile .*?</article>', html, re.S) for m in re.finditer(r'<button class="([^"]*)"', a)})
-    return laptop, phone, counts, tiles, len(demos)
+    paths = Page(page).paths
+    found = [(path, thing(path)) for path in paths if thing(path)]
+    named = {name for _, (_, name) in found}
+    only_sound = [("toys", t) for t in sorted(set(re.findall(r"\.(toy-\w+)", sound)) - named)]
+    seen = []
+    for screen in (LAPTOP, PHONE):
+        rules, known = hiding_rules(css, screen), {}
+        seen.append([what for path, what in found if is_shown(path, rules, known)] + only_sound)
+    laptop, phone = ([name for _, name in dict.fromkeys(things)] for things in seen)
+    counts = {}
+    for kind in KINDS:
+        rows = [[name for k, name in things if k == kind] for things in seen]
+        counts[kind] = tuple(len(set(r) if kind in ("toys", "demos") else r) for r in rows)
+    in_tiles = [path for path in paths if path[-1][0] == "button" and any(tag == "article" and "tile" in a.get("class", "").split() for tag, a in path)]
+    unknown = sorted({path[-1][1].get("class", "no class") for path in in_tiles if not thing(path)})
+    return laptop, phone, counts, unknown
 
 
 def sections(doc):
     out = {}
-    for block in re.split(r"^## ", doc, flags=re.M)[1:]:
+    for block in re.split(r"^## ", doc, flags=re.MULTILINE)[1:]:
         title, _, body = block.partition("\n")
         out[title.strip()] = body
     return out
@@ -112,17 +217,30 @@ def label(name):
     return re.sub(r"(?<!^)(?=[A-Z])", " ", name).lower()
 
 
-def rive_loops(rml):
-    """Every endless LinearAnimation in the .rml files as (scene, name), so a new loop needs a row."""
-    out = []
-    for scene, text in sorted(rml.items()):
-        for tag in re.findall(r"<LinearAnimation\b[^>]*>", text):
-            if re.search(r'loopValue="(loop|pingPong)"', tag):
-                out.append((scene, re.search(r'name="(\w+)"', tag).group(1)))
-    return sorted(set(out))
+def scene_loops(scene, text):
+    """Every endless loop in one scene as (place, name), and True when a loop is written in a way I can't read."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    pieces = re.findall(r"<Artboard\b[^>]*>|<LinearAnimation\b[^>]*>|\bartboard\(\{[^}]*\}|\banimation\(\{[^}]*\}", text)
+    out, board = set(), ""
+    unread = len(re.findall(r"\bloop", text)) != sum(len(re.findall(r"\bloop", p)) for p in pieces)
+    for piece in pieces:
+        name = re.search(r"""\bname(?:=|:\s*)["'](\w+)["']""", piece)
+        loop = re.search(r"""\bloop(?:Value)?(?:=|:\s*)["'](loop|pingPong|oneShot)["']""", piece)
+        if not name or ("loop" in piece and not loop):
+            unread = True
+        elif "rtboard" in piece:
+            board = name.group(1)
+        elif loop and loop.group(1) != "oneShot":
+            out.add((PLACES.get((scene, board), f"{scene} {board}"), label(name.group(1))))
+    return out, unread
 
 
-def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
+def rive_loops(scenes):
+    """Every endless loop in every scene as (place, name), so a new loop needs a row."""
+    return sorted(set().union(*(scene_loops(scene, text)[0] for scene, text in scenes.items())))
+
+
+def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, scenes=SCENES):
     bad = []
     if not doc.strip():
         return ["docs/fun-proof.md is missing or empty"]
@@ -139,7 +257,7 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
     first = find(secs, "Read this first") or ""
     if "stand-in" not in first or "playtest" not in first.lower():
         bad.append("'Read this first' must say the numbers are stand-ins and the playtest is the real proof")
-    if re.search(r"opus|sonnet|haiku|fable|claude", doc, re.I):
+    if re.search(r"opus|sonnet|haiku|fable|claude", doc, re.IGNORECASE):
         bad.append("no model names in the report")
 
     loaded = sorted(set(re.findall(r"""['"`]rive/([\w-]+)\.riv""", app)))
@@ -147,17 +265,19 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
         if not re.fullmatch(r"""['"`]rive/[\w-]+\.riv""", path):
             bad.append(f"the page builds a rive path I cannot resolve ({path}): name each scene in full so its loops get checked")
     for name in loaded:
-        if not rml.get(name):
-            bad.append(f"the page loads rive/{name}.riv but rive/{name}/scene.rml was not read, so its loops are unchecked")
+        if not scenes.get(name):
+            bad.append(f"the page loads rive/{name}.riv but I found no rive/{name}/scene.rml or build.mjs, so its loops are unchecked")
+        elif scene_loops(name, scenes[name])[1]:
+            bad.append(f"rive/{name} has a loop written in a way I cannot read, so its loops are unchecked")
         if not (ROOT / "site" / "rive" / f"{name}.riv").exists() and app is APP:
             bad.append(f"the page loads rive/{name}.riv but the file is not in site/rive")
     if app is APP:
         for orphan in sorted(p.stem for p in (ROOT / "site" / "rive").glob("*.riv") if p.stem not in loaded):
             bad.append(f"site/rive/{orphan}.riv is never loaded: delete it, or load it and list its loops")
 
-    laptop, phone, counts, tiles, demos = playable(html, sound, css)
-    if tiles != demos:
-        bad.append(f"the page has {tiles} kinds of thing to press in the bento tiles but the report knows {demos} demos: a new one needs a row")
+    laptop, phone, counts, unknown = playable(html, sound, css)
+    if unknown:
+        bad.append(f"the bento tiles have buttons the report does not know ({', '.join(unknown)}): a new one needs a row")
 
     phone_title = next((t for t in secs if t.startswith("Latency, phone")), "")
     if "dpr 2" not in phone_title:
@@ -204,7 +324,7 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
             for name, top in slow:
                 if name not in first or top not in first:
                     bad.append(f"Slow machine check: {name} is {top} ms, over 100 ms, and 'Read this first' must say so by name and number")
-            if slow and re.search(r"rows over 100 ms: none", find(secs, "Slow machine check"), re.I):
+            if slow and re.search(r"rows over 100 ms: none", find(secs, "Slow machine check"), re.IGNORECASE):
                 bad.append("Slow machine check: the text says no row is over 100 ms but the table has one")
 
     for riv in sorted(set(re.findall(r"rive/[\w-]+\.riv", doc))):
@@ -214,10 +334,12 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
         bad.append("the report names a start focus control the page does not have")
 
     phone_text = find(secs, "Latency, phone") or ""
-    if counts["time capsule"][1] and re.search(r"hides(?:(?!shows)[^.])*time capsule", phone_text):
-        bad.append("Latency, phone: the text says the phone hides the time capsule, but the page shows it")
-    if not counts["toys"][1] and re.search(r"shows\s+\w+\s+toys", phone_text):
-        bad.append("Latency, phone: the text says the phone shows toys, but the page hides all of them")
+    for kind in ("time machine", "mountain"):
+        if counts[kind][1] and re.search(rf"hides(?:(?!shows)[^.])*{kind}", phone_text):
+            bad.append(f"Latency, phone: the text says the phone hides the {kind}, but the page shows it")
+    for kind in ("toys", "clippings"):
+        if not counts[kind][1] and re.search(rf"shows(?:(?!hides)[^.])*{kind}", phone_text):
+            bad.append(f"Latency, phone: the text says the phone shows {kind}, but the page hides all of them")
 
     if "Idle loops" in tabs:
         head, rows = tabs["Idle loops"]
@@ -235,12 +357,12 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
             for loop in sorted(set(re.findall(LOOP, css + html))):
                 if not any(r[0] == f"{loop} (CSS)" for r in rows):
                     bad.append(f"Idle loops: the page has an endless '{loop}' animation and the list has no '{loop} (CSS)' row")
-            for scene, anim in rive_loops(rml):
-                if not any(r[0] == label(anim) and re.search(WHERE.get(scene, scene), r[1], re.I) for r in rows):
-                    bad.append(f"Idle loops: rive/{scene} has an endless '{anim}' loop and the list has no '{label(anim)}' row for it")
+            for place, loop in rive_loops(scenes):
+                if not any(r[0] == loop and r[1].lower().startswith(place.lower()) for r in rows):
+                    bad.append(f"Idle loops: the list has no '{loop}' row whose where starts with '{place}', and that loop never ends")
             if not rows:
                 bad.append("Idle loops: the list is empty")
-            if re.search(r"no endless loop in the page's own css", doc, re.I) and any(r[0].endswith("(CSS)") for r in rows):
+            if re.search(r"no endless loop in the page's own css", doc, re.IGNORECASE) and any(r[0].endswith("(CSS)") for r in rows):
                 bad.append("Idle loops: the text says there is no endless loop in the page's own CSS, but the list has CSS loop rows")
 
     if "Reduced motion" in tabs:
@@ -261,6 +383,8 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, rml=RML):
         want = counts
         if head != ["thing", "laptop", "phone"]:
             bad.append("What you can play with: columns must be thing | laptop | phone")
+        if sorted(r[0] for r in rows) != sorted([*want, "total"]):
+            bad.append(f"What you can play with: rows must be exactly {[*want, 'total']}, got {[r[0] for r in rows]}")
         for k, v in want.items():
             if got.get(k) != v:
                 bad.append(f"What you can play with: '{k}' should be {v} (laptop, phone) from the page, got {got.get(k)}")
@@ -298,16 +422,16 @@ def test_the_fun_report_is_complete():
     assert not problems, "docs/fun-proof.md is not ready:\n- " + "\n- ".join(problems)
 
 
-def sample(html=HTML, sound=SOUND, css=CSS, rml=RML):
+def sample(html=HTML, sound=SOUND, css=CSS, scenes=SCENES):
     """A report that is fine by construction, built from the page itself. Planted breaks mutate this one."""
-    laptop, phone, counts, _, _ = playable(html, sound, css)
+    laptop, phone, counts, _ = playable(html, sound, css)
     play = "\n".join(f"| {k} | {a} | {b} |" for k, (a, b) in counts.items())
     total = (sum(a for a, _ in counts.values()), sum(b for _, b in counts.values()))
 
     def rows(names):
         return "\n".join(f"| {n} | did it | 20 | 40 |" for n in names)
 
-    loops = "\n".join([f"| {label(n)} | {SAMPLE_WHERE.get(s, s)} | 4 | 1 |" for s, n in rive_loops(rml)] + [f"| {n} (CSS) | the page | 4 | 1 |" for n in sorted(set(re.findall(LOOP, css + html)))])
+    loops = "\n".join([f"| {loop} | {place}, always | 4 | 1 |" for place, loop in rive_loops(scenes)] + [f"| {n} (CSS) | the page | 4 | 1 |" for n in sorted(set(re.findall(LOOP, css + html)))])
     slow_rows = "\n".join(f"| {n} | 20 | 40 |" for n in laptop)
     head = "| thing | what I did | p50 ms | max ms |\n|---|---|---|---|"
     H = "## "
@@ -374,18 +498,18 @@ def test_the_sample_report_passes_so_the_planted_breaks_mean_something():
 
 
 def _line(doc, prefix, first):
-    sec = next(m for m in re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.M))
+    sec = next(m for m in re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.MULTILINE))
     return next(l for l in doc[sec.end():].splitlines() if l.startswith(f"| {first} |"))
 
 
 def _first_cell(doc, prefix):
-    sec = next(m for m in re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.M))
+    sec = next(m for m in re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.MULTILINE))
     rows = [l for l in doc[sec.end():].split("\n## ")[0].splitlines() if l.startswith("|")][2:]
     return cells(rows[0])[0]
 
 
 def _in_section(doc, prefix, line, new):
-    start = next(re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.M)).end()
+    start = next(re.finditer(r"^## " + re.escape(prefix) + r".*$", doc, re.MULTILINE)).end()
     return doc[:start] + doc[start:].replace(line, new, 1)
 
 
@@ -398,6 +522,11 @@ def _swap(doc, prefix, first, cell, value):
 
 def _drop(doc, prefix, first):
     return _in_section(doc, prefix, _line(doc, prefix, first) + "\n", "")
+
+
+def _drop_loop(doc, loop, place):
+    line = next(row for row in doc.splitlines() if row.startswith(f"| {loop} | {place}"))
+    return _in_section(doc, "Idle loops", line + "\n", "")
 
 
 NL = chr(10)
@@ -420,14 +549,29 @@ BREAKS = {
     "a missing laptop row": lambda d: _drop(d, "Latency, laptop", "belfy"),
     "a missing phone row": lambda d: _drop(d, "Latency, phone", "belfy"),
     "a demo row gone": lambda d: _drop(d, "Latency, laptop", "ring-alarm"),
-    "the matterhorn row gone from the phone, where it now shows": lambda d: _drop(d, "Latency, phone", "mountain"),
+    "a missing gif row": lambda d: _drop(d, "Latency, laptop", "gif"),
+    "a missing gif row on the phone": lambda d: _drop(d, "Latency, phone", "gif"),
+    "a missing time machine row": lambda d: _drop(d, "Latency, laptop", "time-machine"),
+    "a missing time machine row on the phone": lambda d: _drop(d, "Latency, phone", "time-machine"),
+    "the matterhorn row gone from the phone": lambda d: _drop(d, "Latency, phone", "mountain"),
+    "a folder row on the phone, where the folders are hidden": lambda d: _in_section(d, "Latency, phone", "| belfy |", "| toy-folder | did it | 20 | 40 |\n| belfy |"),
+    "a clipping row on the phone, where the clippings are hidden": lambda d: _in_section(d, "Latency, phone", "| belfy |", "| clip-seal-rock | did it | 20 | 40 |\n| belfy |"),
     "a doc that says no loops while it lists CSS loops": lambda d: d + "\nThere is no endless loop in the page's own CSS.\n",
     "a row with no 'what I did'": lambda d: _swap(d, "Latency, laptop", "mountain", 1, ""),
     "an idle loop over 3 flashes a second": lambda d: _swap(d, "Idle loops", _first_cell(d, "Idle loops"), 3, 4),
     "a CSS loop row gone": lambda d: _drop(d, "Idle loops", "wave (CSS)"),
     "a CSS loop row that only has the name inside a longer one": lambda d: d.replace("| wave (CSS) |", "| fin wave |", 1),
     "the ping pong wave row gone": lambda d: _drop(d, "Idle loops", "wave"),
-    "every Rive loop row gone": lambda d: re.sub(r"^\| (blink|wave|carried) \|.*\n", "", d, flags=re.M),
+    "every Rive loop row gone": lambda d: re.sub(r"^\| (blink|wave|carried|waves back|waves front|orbit|float|seconds|breathe) \|.*\n", "", d, flags=re.MULTILINE),
+    "the big Belfy blink row gone": lambda d: _drop_loop(d, "blink", "the big Belfy"),
+    "the pixel seals blink row gone": lambda d: _drop_loop(d, "blink", "the pixel seals"),
+    "the pixel Belfy blink row gone": lambda d: _drop_loop(d, "blink", "the pixel Belfy"),
+    "the pixel Belfy breathe row gone": lambda d: _drop_loop(d, "breathe", "the pixel Belfy"),
+    "the time machine orbit row gone": lambda d: _drop_loop(d, "orbit", "the time machine"),
+    "the time machine float row gone": lambda d: _drop_loop(d, "float", "the time machine"),
+    "the time machine seconds row gone": lambda d: _drop_loop(d, "seconds", "the time machine"),
+    "the ocean waves back row gone": lambda d: _drop_loop(d, "waves back", "the ocean"),
+    "the ocean waves front row gone": lambda d: _drop_loop(d, "waves front", "the ocean"),
     "a latency of 0 for p50": lambda d: _swap(d, "Latency, laptop", "mountain", 2, 0),
     "a latency of 0 for p50 and max": lambda d: _swap(_swap(d, "Latency, phone", "belfy", 2, 0), "Latency, phone", "belfy", 3, 0),
     "a phone gate that no longer says dpr 2": lambda d: d.replace("Latency, phone (375x812, dpr 2, touch)", "Latency, phone (375x812, touch)", 1),
@@ -437,6 +581,7 @@ BREAKS = {
     "a motion that still runs under reduced motion": lambda d: _swap(d, "Reduced motion", "laptop reduced motion", 1, 3),
     "a control that never moved": lambda d: _swap(d, "Reduced motion", "phone motion on (control)", 1, 0),
     "a wrong play count": lambda d: _swap(d, "What you can play with", "toys", 1, 9),
+    "a play count row for the stamps, which are gone": lambda d: _in_section(d, "What you can play with", "| total |", "| stamps | 0 | 0 |\n| total |"),
     "a total that does not add up": lambda d: _swap(d, "What you can play with", "total", 2, 99),
     "sound that still plays when off": lambda d: _swap(d, "Sound", "sound off", 1, 4),
     "sound that never plays when on": lambda d: _swap(d, "Sound", "sound on", 1, 0),
@@ -444,8 +589,8 @@ BREAKS = {
     "a playtest question missing": lambda d: _drop(d, "Playtest sheet", _first_cell(d, "Playtest sheet")),
     "a slow machine row over 100 ms that the summary does not name": lambda d: _swap(d, "Slow machine check", "belfy", 2, 107.4),
     "a slow machine section that says no row is over 100 ms while one is": lambda d: _over(d).replace("## Slow machine check" + NL, "## Slow machine check" + NL + "Rows over 100 ms: none." + NL, 1),
-    "a phone paragraph that says the time capsule is hidden": lambda d: _phone_says(d, "The phone layout hides the ball and the time capsule."),
-    "a phone paragraph that says toys show": lambda d: _phone_says(d, "The phone layout shows two toys in the corners."),
+    "a phone paragraph that says the time machine is hidden": lambda d: _phone_says(d, "The phone layout hides the ball and the time machine."),
+    "a phone paragraph that says clippings show": lambda d: _phone_says(d, "The phone layout shows two clippings in the corners."),
     "a slow machine max that is not a number": lambda d: _swap(d, "Slow machine check", "belfy", 2, "fast"),
     "a slow machine p50 above its max": lambda d: _swap(d, "Slow machine check", "belfy", 1, 90),
     "a slow machine p50 that is not a number": lambda d: _swap(d, "Slow machine check", "belfy", 1, "n/a"),
@@ -469,7 +614,38 @@ def test_a_new_thing_on_the_page_needs_a_row_in_the_report():
     assert check(doc, html=HTML + '<button class="stick tape stick-tl" type="button"><img class="clip" src="img/seal-new.png"></button>'), "a new clipping slipped in unmeasured"
     assert check(doc, html=HTML + '<svg class="prop dog"></svg>'), "a new prop slipped in unmeasured"
     assert check(doc, html=HTML + '<article class="tile tile-new"><button class="go">go</button></article>'), "a new bento demo slipped in unmeasured"
+    assert check(doc, html=HTML + '<article class="tile tile-new"><button type="button">go</button></article>'), "a tile button with no class slipped in unmeasured"
+    assert check(doc, html=HTML.replace('class="mountain"', 'class="hill"')), "the mountain became a new kind of button and nobody noticed"
     assert check(doc, css=CSS + ".a{animation:spin 2s infinite}"), "a new endless loop slipped in unlisted"
-    assert check(doc, rml={**RML, "belfy": RML["belfy"] + '<LinearAnimation loopValue="loop" duration="10" name="Spin"/>'}), "a new endless Rive loop slipped in unlisted"
+    assert check(doc, scenes={**SCENES, "belfy": SCENES["belfy"] + '<LinearAnimation loopValue="loop" duration="10" name="Spin"/>'}), "a new endless Rive loop slipped in unlisted"
+    assert check(doc, scenes={**SCENES, "room": SCENES["room"] + "ab.animation({ name: 'spin', duration: 9, loop: 'pingPong' });"}), "a new endless loop in the room slipped in unlisted"
+    assert check(doc, scenes={**SCENES, "room": SCENES["room"] + "ab.animation({ name: 'spin', duration: 9, loop: how });"}), "a loop I cannot read slipped past the loop check"
+    assert check(doc, scenes={**SCENES, "room": ""}), "a scene with no source slipped past the loop check"
     assert check(doc, app=APP + " fetch('rive/ghost.riv');"), "a rive file the page loads that has no scene to read slipped in"
     assert check(doc, app=APP + " fetch(`rive/${name}.riv`);"), "a built rive path slipped past the loop check"
+
+
+PAGE_CHANGES = {
+    "the toys go away on a phone": lambda css: css + "@media (max-width:47.99rem){.toys{display:none}}",
+    "the time machine is invisible on a laptop": lambda css: css + "@media (min-width:80rem){.time-machine{visibility:hidden}}",
+    "the folders show on a phone": lambda css: css.replace(".desk-icons{display:none}", ""),
+    "the clippings show on a phone": lambda css: css.replace(".stick:not([popover]){display:none}", ""),
+    "the little mountains show on a laptop": lambda css: css.replace(".note-peak{visibility:hidden}", ""),
+    "the cat goes away": lambda css: css + ".cat{display:none}",
+}
+
+
+@pytest.mark.parametrize("name", PAGE_CHANGES)
+def test_the_rows_follow_what_the_css_shows(name):
+    css = PAGE_CHANGES[name](CSS)
+    assert css != CSS, "the planted css change did nothing"
+    assert check(sample(), css=css), f"the check missed: {name}"
+    assert not check(sample(css=css), css=css), "a report made for the changed page should pass"
+
+
+@pytest.mark.parametrize("section", ["Latency, laptop", "Latency, phone", "Idle loops", "What you can play with"])
+def test_losing_any_one_row_is_caught(section):
+    doc = sample()
+    lines = [row for row in find(sections(doc), section).splitlines() if row.startswith("|")][2:]
+    missed = [row for row in lines if not check(_in_section(doc, section, row + "\n", ""))]
+    assert lines and not missed, f"the check missed these lost rows: {missed}"

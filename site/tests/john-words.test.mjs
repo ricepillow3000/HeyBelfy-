@@ -22,9 +22,12 @@ test('no startup filler anywhere in the words on the page', () => {
   assert.match(words, /made by two college students/);
 });
 
-test('Belfy no longer flips: the tumble is gone', () => {
+test('Belfy never flips or spins, on screen or in words: we do not know that she can (John 2026-12-24)', () => {
   assert.doesNotMatch(css, /tumble/);
   assert.doesNotMatch(js, /tumble/);
+  const turns = [...css.matchAll(/--turn:(-?[\d.]+)deg/g)].map(([, deg]) => Math.abs(deg));
+  assert.ok(turns.length && Math.max(...turns) <= 15, `she only tilts a little: ${turns}`);
+  assert.doesNotMatch(html, /\bspin|\bflips?\b(?! [lr]")|somersault|twirl/i);
 });
 
 test('the page is honest: no made up numbers of people and no made up quotes', () => {

@@ -22,7 +22,7 @@ test('HB-95: on a phone the join buttons are 44px tall, the taskbar buttons have
 });
 
 test('HB-95: tapping outside a photo window closes it, and the backdrop is a soft tint', () => {
-  assert.match(js, /photo\.addEventListener\('click', \(e\) => \{ if \(e\.target === photo\) photo\.close\(\); \}\)/);
+  assert.match(js, /photo\.addEventListener\('click', \(e\) => \{ if \(e\.target === photo && e\.detail < 2\) photo\.close\(\); \}\)/);
   assert.match(css, /\.photo::backdrop\{background:rgba\([^)]*\)\}/);
 });
 
@@ -43,8 +43,7 @@ test('HB-95: on phones the taller 44px buttons give back their height in the row
   assert.match(css, /\n  \.join-row \.button\{min-height:2\.75rem\}\n  \.join-row\{row-gap:var\(--s2\)\}\n/);
 });
 
-test('HB-95: on a phone the time capsule label sits above the desk pieces, so no seal or toy hides its words', () => {
-  const label = Number(declaredAt('.nokia', 23.4)['z-index']);
-  assert.ok(label > Number(declaredAt('.px-seal', 23.4)['z-index']), `nokia z ${label}`);
-  assert.ok(label > Number(declaredAt('.toy', 23.4)['z-index']), `nokia z ${label}`);
+test('HB-95 and John 2026-12-23: on a phone the time machine sits next to Belfy and above every other piece, so nothing covers it', () => {
+  const top = Number(declaredAt('.time-machine', 23.4)['z-index']);
+  for (const other of ['.win-logo', '.px-seal', '.toy']) assert.ok(top > Number(declaredAt(other, 23.4)['z-index']), `time machine z ${top}, ${other} below it`);
 });

@@ -2,19 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sections, motion, js, outsideMedia, offDesk } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
-import { logo } from './colour.mjs';
+
+const palette = new Set([...Object.values(declared(':root')), '#141C33', '#FFFFFF'].map((v) => v.toLowerCase()));
 
 const note = sections().find((s) => s.cls === 'note').html;
 const rects = (s) => (s.match(/<rect/g) || []).length;
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
-const colours = (svg) => [...svg.matchAll(/fill="#([0-9A-Fa-f]{6})"/g)].map((m) => m[1].toLowerCase());
+const colours = (svg) => [...svg.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toLowerCase());
 
 test('after the note there is one small thing to find: a pixel cat sits on the edge of the note window, up high, and hops when you press it', () => {
   const cat = note.match(/<svg class="prop cat"[\s\S]*?<\/svg>/)?.[0] ?? '';
   assert.ok(cat, 'a cat on the note');
   assert.match(cat, /aria-hidden="true"/);
   assert.ok(rects(cat) >= 40, `${rects(cat)} squares`);
-  for (const c of colours(cat)) assert.ok(c in logo);
+  for (const c of colours(cat)) assert.ok(palette.has(c), `${c} is a page colour, or the dark line and white all the pixel art is drawn with`);
   assert.ok(note.indexOf('class="prop cat"') < note.indexOf('class="window-bar"'), 'it sits above the title bar, on the shelf edge');
   const d = declared('.cat');
   assert.equal(d.position, 'absolute');
@@ -25,8 +26,7 @@ test('after the note there is one small thing to find: a pixel cat sits on the e
   assert.ok(px(declared('.cat', offDesk).top) < 0, 'its feet are on the window edge, it sits above it');
   assert.ok(px(d.top) > 0 && d.left.startsWith('calc(100% + '), 'John 2026-12-22, replicate nostalgiasoup: on a laptop the notes window starts at the top of the page, so the cat waits in the right margin beside it');
   assert.equal(d['pointer-events'], undefined, 'you can press it');
-  assert.match(js, /closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\)/, 'a pressed prop hops');
+  assert.match(js, /const toy = e\.target\.closest\('\.prop, /, 'a pressed prop hops');
   assert.ok(rulesIn(motion).some((r) => r.sels.some((s) => s === '.hop')), 'with motion on');
   assert.equal(declaredAt('.cat', 23.4).display ?? 'block', 'block', 'phones get it too');
 });
-
