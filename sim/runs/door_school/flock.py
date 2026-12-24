@@ -23,7 +23,7 @@ from numba import njit
 from real_body import BODY_R, MAX_M, NOMINAL, TICK, chip, shaken
 
 PRACTICE, SCORES, LEVELS = range(46_500, 48_000), range(48_000, 50_000), (7, 8, 9)
-HOLD, LOOKS, TOLD = 4, 40, 48
+HOLD, LOOKS, TOLD, HIT = 4, 40, 48, 1.0
 CELL, FAR, SPOTS = 0.05, 1e6, (6, 16, 32)
 DOORS = (0.71, 0.80, 0.90)
 AS_BUILT = NOMINAL.thrust
@@ -254,7 +254,7 @@ def enter(rng, t, h, near, facing, now, drawn, draft, looks, fov, left_on):
 
 @njit(cache=True)
 def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs, pay, over, news, hits):
-    """One decision for everybody. pay: 1 for a new room, 0.2 for each metre closer to the next one, minus 0.05 for each hard hit."""
+    """One decision for everybody. pay: 1 for a new room, 0.2 for each metre closer to the next one, minus HIT for each hard hit."""
     none, nobody = np.zeros((0, 2)), np.zeros(0, np.bool_)
     for e in range(len(home)):
         h, n = home[e], t.n_boxes[home[e]]
@@ -271,7 +271,7 @@ def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs
                 been[e] |= 1 << here
                 news[e] += 1
         after = togo(t, h, k, now[e, 0], now[e, 1]) if k >= 0 else 0.0
-        pay[e] = news[e] + 0.2 * (before - after if k >= 0 else 0.0) - 0.05 * hits[e]
+        pay[e] = news[e] + 0.2 * (before - after if k >= 0 else 0.0) - HIT * hits[e]
         over[e] = ticks[e] >= whole[e] or been[e] == (1 << t.n_rooms[h]) - 1
 
 

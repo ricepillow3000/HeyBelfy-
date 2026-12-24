@@ -3,6 +3,7 @@
 Run: python school.py learn told 0        (told: she knows everything. nose: only her nose sensor. both: her nose and the one 28 degrees left)
      python school.py score OUT.csv random wall saved/paddles/nose_0.json saved/paddles/nose_1.json --powers 0.6 1 --doors 0.9 0.71
      python school.py table OUT.csv        (the runs of one kind averaged, and how much they beat each rival, trip by trip)
+     python school.py knows saved/paddles/nose_0.json   (what her memory knows, one thing at a time, in homes she never practised in)
      python school.py half OUT.csv         (for scores/air.csv: how fast she must be, for each air speed, to reach a new room in half of the trips)
 
 Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the tries are gone, the next ones start farther away. One lesson in four is an old one.
@@ -41,7 +42,7 @@ torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES, EARLY = 128, 5, 0.3
 STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
-HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0}
+HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0, "hit": flock.HIT}
 
 
 class Lesson(NamedTuple):
@@ -51,6 +52,9 @@ class Lesson(NamedTuple):
 
 
 TRIPS = {"at a door": Lesson(2.0, 0.5, 300), "whole house": Lesson(np.inf, np.pi, 600)}
+THINGS = ("speed ahead", "speed sideways", "spin", "left flap", "right flap", "backing off", "air ahead", "air sideways", "push", "drag", "top spin", "time to spin up", "push curve", "Wi-Fi delay", "way to go",
+          *(f"way {far}, {side}" for far in ("soon", "later", "far") for side in ("ahead", "aside")), *(f"wall at {45 * k}" for k in range(8)), *(f"last look {k}" for k in range(10)),
+          "time left", "a room left", "door ahead", "door aside", "door faces ahead", "door faces aside", "door width", "power", "fold")
 LESSONS = (Lesson(2.0, 0.5, 120), Lesson(2.5, 1.0, 180), Lesson(3.5, 2.0, 300), Lesson(5.0, np.pi, 450), Lesson(np.inf, np.pi, 600))
 
 
@@ -265,19 +269,21 @@ def wind(crew):
     return "".join("d" if p > 0.5 else "u" if p < -0.5 else "s" for p in push)
 
 
-def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0):
-    """One trip in every home of the town. Every player gets the same starts, the same body and the same air."""
+def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0, forget=None):
+    """One trip in every home of the town. Every player gets the same starts, the same body and the same air. forget wipes her memory every so many moves."""
     n = len(place.size)
     crew = flock.Flock(place, n, seed, SENSES[senses][0], power, middle, air)
     crew.begin(range(n), range(n), *lesson)
     met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.knobs, crew.draft))).hexdigest()[:8] for e in range(n)])
     blows = wind(crew)
     rooms, hits, flying = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
-    pilot, same, tries = Wall(), 0, 0
+    pilot, same, tries, moved = Wall(), 0, 0, 0
     who.reset(n)
     pilot.reset(n)
     while flying.any():
-        moves = who.pick(sight(crew, senses)[0].clip(-5, 5))
+        if forget and moved and moved % forget == 0:
+            who.reset(n)
+        moves, moved = who.pick(sight(crew, senses)[0].clip(-5, 5)), moved + 1
         same, tries = same + ((np.reshape(moves, (n, -1))[:, 0] == pilot.pick(crew.looks)) & flying).sum(), tries + flying.sum()
         crew.step(moves)
         rooms += crew.news * flying
@@ -286,13 +292,34 @@ def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0):
     return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, same / tries)
 
 
+def knows(place, who, senses, power, lesson):
+    """What her memory says about each of the THINGS, one at a time: 1 is all of it, 0 is no better than always guessing the average.
+    Straight line guesses, fitted to her memory in half of the homes and tested in the other half."""
+    n = len(place.size)
+    crew, rows = flock.Flock(place, n, 0, SENSES[senses][0], power, True), []
+    crew.begin(range(n), range(n), *lesson)
+    who.reset(n)
+    flying = np.ones(n, bool)
+    while flying.any():
+        seen, told = sight(crew, senses)
+        moves = who.pick(seen.clip(-5, 5))
+        rows.append((np.hstack([who.said, np.ones((n, 1))]), told.clip(-5, 5).astype(float), np.where(flying, np.arange(n), -1)))
+        crew.step(moves)
+        flying &= ~crew.over
+    memory, told, home = map(np.concatenate, zip(*rows))
+    fit, test = (home >= 0) & (home < n // 2), home >= n // 2
+    off = told[test] - memory[test] @ np.linalg.lstsq(memory[fit], told[fit], rcond=None)[0]
+    left = np.square(told[test] - told[fit].mean(0)).mean(0)
+    return np.where(left > 1e-9, 1 - np.square(off).mean(0) / np.maximum(left, 1e-9), np.nan)
+
+
 def spread(values):
     """The average and its 95% range. The homes built from one seed share rooms, so each seed counts once."""
     seeds = np.asarray(values, float).reshape(-1, len(flock.LEVELS)).mean(1)
     return seeds.mean(), 1.96 * seeds.std(ddof=1) / np.sqrt(len(seeds))
 
 
-def score(out, names, powers, doors, seeds, airs, kinds, middle):
+def score(out, names, powers, doors, seeds, airs, kinds, middle, forget):
     """Every player flies every kind of trip on every power, air and door width. One line for each, with every home's rooms as one digit."""
     rows = []
     for door in doors:
@@ -302,7 +329,7 @@ def score(out, names, powers, doors, seeds, airs, kinds, middle):
             for name in names:
                 saved = json.loads(pathlib.Path(name).read_text()) if name.endswith(".json") else None
                 senses = saved["settings"]["senses"] if saved else "nose"
-                done = trips(place, Brain(saved["layers"]) if saved else PLAYERS[name](), senses, power, TRIPS[kind], middle=middle, air=air)
+                done = trips(place, Brain(saved["layers"]) if saved else PLAYERS[name](), senses, power, TRIPS[kind], middle=middle, air=air, forget=forget)
                 met = done.met if met is None else met
                 if (met != done.met).any() and senses != "both":
                     raise RuntimeError(f"{name} didn't get the same trips as {names[0]}")
@@ -374,6 +401,9 @@ def main(argv=None):
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     do = ask.add_subparsers(dest="do", required=True)
     study, exam = do.add_parser("learn"), do.add_parser("score")
+    quiz = do.add_parser("knows")
+    quiz.add_argument("players", nargs="+")
+    quiz.add_argument("--homes", default="47400-47499")
     for name in ("table", "half"):
         do.add_parser(name).add_argument("files", type=pathlib.Path, nargs="+")
     study.add_argument("senses", choices=SENSES)
@@ -391,6 +421,7 @@ def main(argv=None):
     exam.add_argument("--homes", default="48000-48199")
     exam.add_argument("--air", type=float, nargs="+", default=[0.0], help="m/s")
     exam.add_argument("--drawn", action="store_true", help="a drawn body for every trip, not the middle one")
+    exam.add_argument("--forget", type=int, help="wipe her memory every so many moves. 64 moves is 77 s, one piece of practice")
     exam.add_argument("--trips", nargs="+", choices=TRIPS, default=list(TRIPS))
     said = ask.parse_args(argv)
     if said.do in ("table", "half"):
@@ -400,8 +431,15 @@ def main(argv=None):
         ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
     first, _, last = said.homes.partition("-")
     seeds = range(int(first), int(last) + 1)
-    if said.do == "score":
-        score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn)
+    if said.do == "knows":
+        place, saved = flock.town(seeds, doors=(0.9,)), [json.loads(pathlib.Path(name).read_text()) for name in said.players]
+        share = [knows(place, Brain(one["layers"]), one["settings"]["senses"], 1.0, TRIPS["whole house"]) for one in saved]
+        print("| what | " + " | ".join(pathlib.Path(name).stem for name in said.players) + " |\n|" + "---|" * (len(share) + 1))
+        for thing, *row in zip(THINGS, *share):
+            if np.isfinite(row).all():
+                print(f"| {thing} | " + " | ".join(f"{x:.2f}" for x in row) + " |")
+    elif said.do == "score":
+        score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn, said.forget)
     else:
         learn(said.senses, said.seed, int(said.tries * 1e6), seeds, said.doors, {**HOW, "copy": said.copy, "guess": said.guess}, said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json")
 

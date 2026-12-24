@@ -235,6 +235,45 @@ def test_guessing_where_things_are_teaches_her_memory_and_never_flies(tmp_path):
     assert off[1.0] < 0.7 * off[0.0]
 
 
+class Counter:
+    """Goes forward, and remembers how many moves it has made."""
+
+    def reset(self, n):
+        self.said = np.zeros((n, 1))
+
+    def pick(self, seen):
+        self.said = self.said + 1
+        self.most = max(getattr(self, "most", 0), self.said.max())
+        return np.ones(len(seen), int)
+
+
+def test_a_brain_that_forgets_starts_its_memory_again_every_so_many_moves(place):
+    who, lesson = Counter(), S.LESSONS[-1]._replace(seconds=60)
+    S.trips(place, who, "nose", 0.6, lesson)
+    assert who.most == 50
+    who.most = 0
+    S.trips(place, who, "nose", 0.6, lesson, forget=20)
+    assert who.most == 20
+
+
+def test_what_a_memory_knows_is_scored_one_thing_at_a_time(place):
+    share = S.knows(place, Counter(), "nose", 0.6, S.LESSONS[-1]._replace(seconds=60))
+    assert len(S.THINGS) == len(share) == F.TOLD
+    known = dict(zip(S.THINGS, share))
+    assert known["time left"] > 0.99 and known["way to go"] < 0.2
+
+
+def test_a_hard_hit_costs_as_much_as_a_new_room_pays():
+    crew = F.Flock(F.pack([toy()]), 1, 0, power=0.6)
+    crew.begin([0], [0])
+    crew.been[0] = 1
+    put(crew, 1.0, 0.4, -np.pi / 2)
+    crew.now[0, 2:4], before = (0, -0.12), F.togo(crew.town, 0, 1, 1.0, 0.4)
+    crew.step(np.array([0]))
+    assert crew.hits[0] == 1
+    assert crew.pay[0] == pytest.approx(-1 + 0.2 * (before - F.togo(crew.town, 0, 1, *crew.now[0, :2])))
+
+
 def test_only_the_wall_pilot_always_moves_like_the_wall_pilot(place):
     alike = {name: S.trips(place, S.PLAYERS[name](), "nose", 0.6, S.LESSONS[-1]._replace(seconds=120)).alike for name in ("wall", "forward", "still")}
     assert alike["wall"] == 1 and 0 < alike["forward"] < 0.9 and alike["still"] < 0.9

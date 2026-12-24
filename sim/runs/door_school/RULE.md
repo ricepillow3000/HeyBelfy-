@@ -78,10 +78,12 @@ Written again on 24 December, before any step 3 brain was scored. New: the paddl
 - **What she knows.** Only her nose sensor: the 40 numbers her brain gets today, and its own memory.
 - **Two ways to start**, always shown apart. **From nothing**, or **copied**: it copies the hand made wall pilot from `sim_to_real/cross_house.py` and lets go of it over the first 30% of the tries.
 - **Did the copying work?** Another helper's copying looked fine and did nothing. So every brain is also saved after 30% of its tries, when a copied one has just let go. On practice homes 47100 to 47199, which no brain practised in, I count how often it makes the pilot's move. If the copied one isn't at least 10 points above the one from nothing, I stop, fix the copying and start again.
-- **Practice.** 30 million tries a run, 3 runs each (seeds 0, 1 and 2), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
+- **A fairer price for a hard hit.** It used to cost 0.05, the same as 25 cm of progress, so one new room paid for 20 hits. The race allows about 20 hits in 1,200 trips. From the first run from nothing on, a hard hit costs 1, as much as a new room pays. The one copied run was already going, so it paid 0.05.
+- **Only one copied run for now.** Always forward beats the wall pilot in still air, so copying it teaches the wrong thing. The other copied runs wait until john/cross-a-house has a pilot that beats always forward in still air.
+- **Practice.** 30 million tries a run, 5 runs from nothing (seeds 0 to 4), homes 46500 to 47099, doors 0.71, 0.80 and 0.90 m. Half of the trips fly the middle body and half a drawn one, at 60% power up to all of it.
 - **Scores.** Homes 48200 to 48599, 1,200 trips for each mix, 0.90 m doors, the middle body at 60% power and at full power. Whole house trips decide. At a door trips are only shown.
 - **On the same trips:** never moves, random, random held for 1.2 s, always forward, and the wall pilot with her nose sensor. In my flock that pilot thinks at every look but moves once every 1.2 s, like my brains do.
-- **The bar**, for each power: on whole house trips, the whole range of its gap over both kinds of random and over always forward is above zero, for the average of the 3 runs and for each run alone.
+- **The bar**, for each power: on whole house trips, the whole range of its gap over both kinds of random and over always forward is above zero, for the average of the runs and for each run alone. Few runs can only prove a big win, so a small gap is called "not proven".
 - **The higher bar.** The same, over the wall pilot too.
 - Then the brain that knows everything practises on this body in the same way, to show what's possible. After that, the better way to start gets the second sensor, 28 degrees to her left.
 - If I change the setup after I see a score, it needs new score homes.
@@ -97,4 +99,9 @@ Written before it was flown. The weak number is new rooms with only her nose. On
 
 - **The idea.** In practice only, her memory also has to guess everything the told brain knows: how fast she's going, the way to the next room, the next doorway and the walls around her. The guesses never fly. In [this paper](https://arxiv.org/abs/2107.06011) a brain with no map went from 16.7% to 43.0% success when its memory had to guess where its target was and if it had seen it.
 - **The try.** One run from nothing with guessing (`--guess 0.25`, seed 0, 30 million tries) beside the same run without it. Whole house trips on practice homes 47200 to 47399, which no brain practised in, with never moves and always forward beside them.
-- **Keep it** if the whole range of its gap over the run without guessing is above zero at 60% power or at full power, and it isn't below zero at the other. Then it gets 2 more runs and goes into the score table as its own kind. If not, I take it out and write that down.
+- **Keep it** if the whole range of its gap over the run without guessing is above zero at 60% power or at full power, and it isn't below zero at the other. Then it gets 4 more runs, 5 in all like the kind without guessing, and goes into the score table as its own kind. If not, I take it out and write that down.
+
+### Two free looks at finished brains
+
+- **Does she use her memory for long?** I wipe a finished brain's memory every 64 moves (77 s, one piece of practice) and fly the same trips again, on practice homes 47200 to 47399. If her new rooms don't drop, she isn't using long memory. Then longer pieces of practice are the next thing to try.
+- **What does her memory know?** `school.py knows` checks each of the 48 things on its own against always guessing the average, on practice homes 47400 to 47499. It fits straight line guesses to her memory in half of those homes and tests them in the other half, so it works on brains that never practised guessing too.
