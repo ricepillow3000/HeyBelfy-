@@ -1,7 +1,6 @@
 """Does the graphics card fly her like flock.py does? This needs the graphics card. CARD_RULE.md says how far off each thing may be.
 
-Run: python -m pytest -q test_card_flock.py
-     python test_card_flock.py        (the longer look: every home of the rule, whole 10 minute trips, and 1,200 more trips for the averages)"""
+Run: python -m pytest -q test_card_flock.py"""
 import os
 import pathlib
 import sys
