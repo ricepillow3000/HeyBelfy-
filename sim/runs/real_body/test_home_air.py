@@ -144,7 +144,7 @@ def test_air_rule_2_only_passes_a_way_whose_whole_range_fits_inside_the_limits()
             assert air_rule2.judge(bad) == [True, False], (score, wrong)
 
 
-@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595), [9]), ids=lambda home: str(home["seed"]))
+@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595, 38_617), [9]), ids=lambda home: str(home["seed"]))
 def test_the_quick_copy_ends_where_fast_py_does_when_she_touches_two_things_at_once(home):
     ours, both = air_rule2.WAYS["0.3 s, for the middle (today's fix)"], 0
     for air in air_rule2.AIRS:
@@ -154,5 +154,5 @@ def test_the_quick_copy_ends_where_fast_py_does_when_she_touches_two_things_at_o
         for _ in range(600):
             env.step(E.IDLE)
             both += sum(air_step_check.gap(*env.pos, box) - env.radius < 0.001 for box in env.boxes) > 1
-        assert copy[:2] == pytest.approx(env.pos, abs=1e-5), air
+        assert list(copy[:2]) == list(env.pos), air
     assert both

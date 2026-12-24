@@ -25,19 +25,20 @@ WIDE = 2.87
 @njit
 def drift(x, y, heading, dt, hold, soon, r, fold, thrust, drag, spin_top, spin_up, speed, waves, room, boxes, cells, unseen, rooms):
     """dt is the step of her body, hold is how many of them fly in the same air, looked up for soon seconds later. Where she ends, then SCORES."""
-    px, py, vx, vy, spin, wind, been = x, y, 0.0, 0.0, 0.0, spin_top / spin_up, np.zeros(len(rooms), np.bool_)
+    px, py, vx, vy, spin, wind, clock, been = x, y, 0.0, 0.0, 0.0, spin_top / spin_up, 0.0, np.zeros(len(rooms), np.bool_)
     way = touching = hard = floor = 0.0
     for k in range(round(TRIP_S / dt)):
         if k % hold == 0:
-            wind_x, wind_y, carry_x, carry_y = home_air.carry(px + vx * soon, py + vy * soon, r, k * dt + soon, speed, waves, room, boxes)
+            wind_x, wind_y, carry_x, carry_y = home_air.carry(px + vx * soon, py + vy * soon, r, clock + soon, speed, waves, room, boxes)
         old, ax, ay, hit = (px, py), vx - wind_x, vy - wind_y, -1.0
         slow = drag * math.sqrt(ax * ax + ay * ay)
         ahead, swing = ax * math.cos(heading) + ay * math.sin(heading), spin * FLAP_ARM
         left, right = row(0.0, ahead + swing, fold), row(0.0, ahead - swing, fold)
         spin += (wind * (left - right) / 2 - wind / spin_top ** 2 * spin * abs(spin)) * dt
         heading -= spin * dt
+        clock += dt
         push = thrust * (left + right) / 2
-        vx, vy = vx + (push * math.cos(heading) + carry_x - slow * ax) * dt, vy + (push * math.sin(heading) + carry_y - slow * ay) * dt
+        vx, vy = vx + (push * math.cos(heading) - slow * ax + carry_x) * dt, vy + (push * math.sin(heading) - slow * ay + carry_y) * dt
         px, py = px + vx * dt, py + vy * dt
         for wall_x, wall_y, nx, ny in ((r, py, 1.0, 0.0), (room[0] - r, py, -1.0, 0.0), (px, r, 0.0, 1.0), (px, room[1] - r, 0.0, -1.0)):
             if (px - wall_x) * nx + (py - wall_y) * ny < 0:

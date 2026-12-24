@@ -127,7 +127,10 @@ The Belfy in the first try wasn't the race's Belfy. The race flies `like_chip`, 
 
 - **What's new:** `drift()` now flies `like_chip`, and pushes her off things in the same order as `fast.py`. The homes are new too, because I had already seen numbers from the old ones.
 - **What's the same:** the limits, the two ways, the truth with everything every 0.3/32 s, both speeds, and the judge.
-- **Before it flies,** the copy has to end within 0.01 mm of `fast.py` in 800 trips: 200 in homes 35500 to 35599 and 600 in homes 38500 to 38799. `test_home_air.py` keeps 4 trips where she touches two things at once.
+- **Before it flies,** the copy has to end exactly where `fast.py` does, to the last digit, in 800 trips: 200 in homes 35500 to 35599 and 600 in homes 38500 to 38799. `test_home_air.py` keeps 5 trips where she touches two things at once.
+- **That bar was 0.01 mm at first, and it was missed:** 799 of 800 trips made it. Home 38617 at 10 cm/s ended 0.03 mm away.
+- **The miss was only rounding.** The two first part at look 12, by 0.000000000000015 m (1.5e-14), before she touches anything. Swirling air makes that grow. I also nudged her start in `fast.py` by about 1e-15 m, 20 ways: 16 of the 20 ended at least 0.03 mm from the trip without a nudge, and the worst ended 8.3 mm away.
+- **I fixed it anyway.** The copy now adds its numbers in the same order as `fast.py`, so the bar is stricter than before.
 - **It counts, whatever it says.** All 3 parts get judged together, once.
 - **The air itself:** `like_chip` changes how she's pushed, not how the air is looked up.
 - **Still not covered:** a Belfy who flaps.
