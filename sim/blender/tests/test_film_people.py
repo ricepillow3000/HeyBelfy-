@@ -11,6 +11,7 @@ from film_check import BLENDER, ROOT
 
 TRIPS = sorted((ROOT / "sim" / "runs" / "house1").glob("walk*_trips/L10/*.json"))
 TRIP = ROOT / "sim" / "runs" / "house1" / "walk2_trips" / "L10" / "L10_seed2000.json"
+DAY = ROOT / "sim" / "runs" / "home_day" / "film_day" / "a10018.json"
 SITTER = {"pose": "sit", "at": [2.0, -3.0], "turn": math.pi / 2, "lift": people.SEAT_LIFT}
 FLIES_AT = 1.25
 CREEP = 0.003
@@ -28,6 +29,8 @@ def got(tmp_path_factory):
     trip = json.loads(TRIP.read_text())
     jobs = {name: {"look": look, "dt": E.DT, "walks": straight(speed, E.DT), "chest": FLIES_AT - E.RADIUS}
             for look, (name, speed) in zip("ab", WALKERS.items())}
+    day = json.loads(DAY.read_text(encoding="utf-8"))
+    jobs["film"] = {"look": "b", "dt": day["dt"], "walks": [w[1] for w in day["walks"][380:430]], "chest": FLIES_AT - E.RADIUS}
     jobs["turns"] = {"look": "b", "dt": E.DT, "walks": straight(1.0, E.DT, 1.0) + [[1.0, 4.0, math.pi / 2]] * 20}
     jobs["real"] = {"look": "a", "dt": trip["dt"], "walks": [w[0] for w in trip["walks"][:600]]}
     whole = {}
@@ -96,6 +99,12 @@ def test_at_the_height_she_flies_a_walker_stays_inside_the_sims_box(got, name):
     x0, z0, x1, z1 = people.FOOT["stand"]
     lo, hi = got["walks"][name]["chest"]
     assert lo[0] >= x0 - 0.02 and hi[0] <= x1 + 0.02 and -hi[1] >= z0 - 0.02 and -lo[1] <= z1 + 0.02, (lo, hi)
+
+
+@pytest.mark.parametrize("name", [*WALKERS, "film"])
+def test_the_trousers_never_poke_through_the_sweater(got, name):
+    peeks = got["walks"][name]["peeks"]
+    assert peeks < 0.03, f"trousers show {peeks * 100:.0f} cm above the hem"
 
 
 def test_someone_who_turns_on_the_spot_steps_round_instead_of_twisting_or_sliding(got):
