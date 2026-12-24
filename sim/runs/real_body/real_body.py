@@ -38,8 +38,8 @@ asked for, so every saved flight still flies the same.
   faster (the average of sin over the average of sin squared, from 10 to 90 degrees), 0.39 m/s. Stiff flaps stop pushing at 8.3 cm/s and
   drag when they're stopped. In a turn they meet the wind 0.54 m from her middle, so she can't turn faster than about 0.15 rad/s.
   fold is how much flap is left on the slow way back, from 1, stiff, to 0, folded flat. It's drawn whenever her body is. The middle body
-  is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the same both ways. Folded flat, her push
-  lasts to 56 cm/s.
+  is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the same both ways. Less drag on the way
+  back also means more push standing still, so one number moves both. Folded flat she pushes 2.2 times as hard, up to 56 cm/s.
   Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
   Each sensor sees the nearest thing in a cone, not a thin line, starting at her skin. sensor_fov_deg is corner to corner, so the cone is
   19.3 degrees side to side if the sensor is taped on level, and up to 27 if it's turned. Nobody knows how, so that's a GUESS too: the middle body is
@@ -132,12 +132,12 @@ def chip(values, rng=None):
 
 
 def row(still, wind, fold):
-    """The push of one side's flaps in air that meets her at wind m/s. still is what they'd push in still air, -1 to 1."""
+    """The push of one side's flaps in air that meets her at wind m/s. still is what stiff flaps would push in still air, -1 to 1."""
     push = 0.0
     for share, area in ((0.35, 1.0), (-0.65, fold)):
         tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
         push += abs(share) * area * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
-    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - fold / 0.65)
+    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
 
 
 def pool(seeds, levels, crowd=0):

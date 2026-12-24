@@ -158,7 +158,7 @@ def row(still, wind, fold):
     for share, area in ((0.35, 1.0), (-0.65, fold)):
         tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
         push += abs(share) * area * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
-    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - fold / 0.65)
+    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
 
 
 @njit(cache=True)
