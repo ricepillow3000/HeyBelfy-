@@ -54,7 +54,7 @@ class FastEnv(RealBodyEnv):
         rng, on, self.trouble = self.np_random, self.drawn, Trouble()
         if "push" in on:
             self.physics = self.physics._replace(thrust=shaken(rng, self.ranges).thrust)
-            self.chip = chip(self.body, rng) if self.like_chip else self.chip
+            self.chip = chip(self.body, rng, self.physics.thrust) if self.like_chip else self.chip
         if "sun" in on:
             self.trouble = self.trouble._replace(sees_m=rng.uniform(0.76, self.body["sensor_max_m"]))
             self.read, self.looks[:] = np.where(self.read > self.trouble.sees_m, self.body["sensor_far_mm"] / 1000, self.read), 0
@@ -155,9 +155,9 @@ def fits(px, py, room, boxes, r):
 @njit(cache=True)
 def row(still, wind, fold):
     push = 0.0
-    for share, area in ((0.35, 1.0), (-0.65, fold)):
+    for share in (0.35, -0.65):
         tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
-        push += abs(share) * area * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
+        push += abs(share) * (fold if tip < wind else 1.0) * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
     return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
 
 

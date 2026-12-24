@@ -115,8 +115,8 @@ def test_with_her_reflex_off_nothing_turns_her_round(bodies):
 
 def test_the_table_says_how_much_more_floor_each_player_saw_than_the_first_one_in_the_same_homes():
     floors = {"t1.zip": (1.0, 5.0, 9.0), "pilot": (1.5, 5.6, 9.4)}
-    said = judge.table([judge.Trip("front", 0, "as she is", name, saw[k], 0, 0, 1.0, "") for k in range(3) for name, saw in floors.items()])
-    assert "over t1" in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
+    said = judge.table([judge.Trip("front", 0, "as she is", name, saw[k], 0, 3, 1.0, "") for k in range(3) for name, saw in floors.items()])
+    assert "over t1" in said and "soft in 100 trips" in said and " 300 +-0 " in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
 
 
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
@@ -142,6 +142,32 @@ def test_a_race_names_t1_first_and_a_sealed_run_names_the_old_brain_first(monkey
             judge.main(["--homes", homes, "--jobs", "1", "--players", *players])
     with pytest.raises(pytest.fail.Exception, match="built the home"):
         judge.main(["--homes", "15110", "--jobs", "1", "--players", t1, "still"])
+
+
+def test_a_home_flown_twice_or_a_brain_that_changes_in_the_middle_gives_no_table(tmp_path, capsys):
+    run = ["--homes", "13000", "--seconds", "3", "--jobs", "1", "--eyes", "front"]
+    for twice in (["--levels", "0", "0"], ["--rounds", "room air", "room air"], ["--eyes", "28", "28"], ["--players", "still", "still"]):
+        with pytest.raises(SystemExit, match="twice"):
+            judge.main([*run, *twice])
+    pilot, weights = tmp_path / "shifty.py", tmp_path / "weights.npz"
+    weights.write_bytes(b"1")
+    pilot.write_text(f"import pathlib\nweights = pathlib.Path({str(weights)!r})\nclass Still:\n    n = 0\n    def __init__(self): weights.read_bytes()\n    def reset(self): pass\n    def observe(self, look): return look\n"
+                     f"    def pick(self, _):\n        weights.write_bytes(b'2' if CHANGES else b'1')\n        return 0\n", encoding="utf-8")
+    code = pilot.read_text(encoding="utf-8")
+    for changes in (False, True):
+        pilot.write_text(f"CHANGES = {changes}\n{code}", encoding="utf-8")
+        weights.write_bytes(b"1")
+        try:
+            judge.main([*run, "--levels", "0", "--rounds", "as she is", "--players", f"{pilot}:Still"])
+            assert not changes and "front sensor only" in capsys.readouterr().out
+        except SystemExit as no:
+            assert changes and "shifty.py:Still changed" in str(no) and "front sensor only" not in capsys.readouterr().out
+
+
+def test_the_wrong_body_round_flies_every_drawn_body_in_its_own_moving_air():
+    envs = [judge.start(judge.home(seed, 0), "wrong body", judge.REAL_BODY / "body.json") for seed in range(13_000, 13_040)]
+    assert len({env.physics for env in envs}) == len({env.air_now[0] for env in envs}) == 40
+    assert 0 <= min(env.air_now[0] for env in envs) < 0.01 and 0.09 < max(env.air_now[0] for env in envs) <= 0.1
 
 
 def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_home(monkeypatch, tmp_path, capsys):
