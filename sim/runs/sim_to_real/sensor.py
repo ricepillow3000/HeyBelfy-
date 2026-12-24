@@ -45,7 +45,7 @@ NUMBERS = {
     "edge": Number((0.0, 1.0), GUESS, "how much weaker a corner is than the middle. ST AN5191 section 2: the laser is a round 27 degree cone, so corners sit on its rim"),
     "jitter": Number((1.0, 3.0), OTHERS, "1 is Jans 2020 and ST Figure 6, 3 is Komarizadehasl 2022 Tables 6 and 7, which wobbled more. What's between is a guess"),
     "paint": Number((0.5, 0.9), GUESS, "walls. ST's white chart is 0.88, Jans 2020's light foam board 0.73"),
-    "things": Number((0.05, 0.9), GUESS, "furniture and clothes. Jans 2020's black board is 0.08, white cotton 0.87 (PMC10034426 Table 1)"),
+    "things": Number((0.05, 0.9), GUESS, "furniture and clothes. Jans 2020's dark board is about 0.06, white cotton 0.87 (PMC10034426 Table 1)"),
 }
 PHOTONS, FLOOR, STILL_MM, SHOT, STRAY, SPADS, TARGET, GATE_M, CORNER, WHITE, NEAR_M = [n.value for n in NUMBERS.values()][:11]
 FAR_M, NOTHING_M, RAYS = 9.999, 99.0, 27

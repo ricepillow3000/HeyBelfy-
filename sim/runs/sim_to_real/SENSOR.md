@@ -19,7 +19,7 @@ She slows down under 0.9 m and backs off under 0.45 m. The arm has to fill about
 
 Her view is a square, [27 degrees corner to corner](https://www.st.com/resource/en/application_note/an5191-using-the-programmable-region-of-interest-roi-with-the-vl53l1x-timeofflight-sensor-stmicroelectronics.pdf) (AN5191 section 2) and so about 19 side to side. SparkFun's [board file](https://github.com/sparkfun/Qwiic_Distance_VL53L1X) has the chip straight on the board, so a level board gives a level square.
 
-I tried it on one saved home day in full 3D (home 10018, 63 moments, 200 different chips, colours and lights each):
+I tried it on one saved home day in full 3D (home 10018, 63 moments, 200 different chips, colors and lights each):
 
 | | Sensor level | Turned 45 degrees |
 |---|---|---|
@@ -68,10 +68,10 @@ The chip and the room's light are picked again each trip from the ranges. Each l
 | ST's reach, 3 greys in 3 lights, Table 18 | 7% | 12% |
 | Medium mode's 2.90 m limit, ST's Table 5 | 1% | |
 | Jans's wobble, 11 spots | 4% | 8% |
-| Jans's dark square before a wall, 6 spots (nothing was fitted to these) | 45 mm | 162 mm |
+| Jans's dark square before a wall, 6 spots | 45 mm | 162 mm |
 | Full sun on the wall, PiWars saw 13 cm | 2 cm | |
 
-The wobble and the sunny rows of Table 18 were used to fit it, so those only show the fit is good. The dark rows, the dark square and the full sun weren't.
+The wobble and the sunny rows of Table 18 were used to fit it, so those only show the fit is good. The dark rows, the dark square and the full sun weren't. The lab's dark board was sold as 8%, but their own signal says it sends back about 6%, so I used that.
 
 The 162 mm miss matters. With the square half a metre away and filling about half her view, the lab's chip said 1.13 m and mine says 0.97 m. So mine may hear near things a bit too well.
 
@@ -87,18 +87,53 @@ The 162 mm miss matters. With the square half a metre away and filling about hal
 
 I wrote this rule before any flight. Homes 31000 to 31499, each empty (level 0) and furnished (level 9), are 1,000 trips of 180 s. The pilot flies them with her front sensor only, in the judge's "as she is" round.
 
-- Level against turned 45 degrees: all 1,000 trips each way. Each pair has the same home, chip, colours and light.
+- Level against turned 45 degrees: all 1,000 trips each way. Each pair has the same home, chip, colors and light.
 - Today's sensor against this one, level: the first 200 trips, homes 31000 to 31099.
 - A false stop is when she backs off though she could float 45 cm straight ahead and touch nothing.
 - I average each home's 2 trips and take the difference. I only say something moved if the 95% range leaves out 0.
 - Turning it is worth it only if hard hits go down and floor doesn't.
 - The numbers in `sensor.py` don't change after this.
 
+### Should her sensor be turned? No, leave it level
+
+| 1,000 trips each way | Level | Turned | Change |
+|---|---|---|---|
+| Hard hits | 20 | 16 | -0.004 a trip, +-0.007 |
+| Floor | 7.34 m2 | 7.33 m2 | -0.02 m2, +-0.04 |
+| False stops | 76 | 80 | +0.004 a trip, +-0.015 |
+
+Nothing moved past chance, so there's no step for John. The practice homes are flat, so this can't rule out a small gain from things above or below her. The 3D day above hints there isn't one.
+
+### Today's sensor against this one
+
+| 200 trips each | Today's | This one | Change |
+|---|---|---|---|
+| Floor | 6.97 m2 | 7.20 m2 | +0.23 m2, +-0.19 |
+| Hard hits | 0 | 4 | +0.020 a trip, +-0.019 |
+| False stops | 173 | 15 | -0.79 a trip, +-0.23 |
+
+By my rule all three moved. The hard hits only just did, and 4 against 0 is thin. Over the full 1,000 level trips she had 20, about 1 in 50.
+
+| 1,000 looks, 10 in each of the 100 furnished homes | Today's | This one |
+|---|---|---|
+| Says nothing is there | 76 | 363 |
+| Something is inside 0.9 m of her real view (397 looks) and she isn't told | 19 | 45 |
+| Something is inside 0.45 m (201 looks) and she isn't told | 10 | 33 |
+| Usual wobble | 20 mm | 4 mm |
+
+What today's sensor gets wrong, worst first:
+
+1. **It sees too far.** Something was inside 3 m and the new one heard nothing in 326 of 1,000 looks. Past 2 m she's mostly deaf. Part of that is my guesses about shiny things and weak chips. With a typical chip, office light and light walls it's still 18%.
+2. **It reports the nearest thing.** The real chip averages, so near things at the edge get lost.
+3. **Its view is too wide.** It uses a round 27 degree cone. In 156 looks that cone met something over 10 cm nearer than her real square view does. That's likely why it stops for nothing so often.
+4. **It loses 1 look in 20 at random.** The real chip doesn't, if there's enough light.
+5. **It shakes too much.** 20 mm against about 4.
+
 ## One bench session, most useful first
 
 Her real sensor, a tape measure, and a log of the reading, the status, the signal and the background light. The log needs a small test sketch, because her firmware only passes on the distance.
 
-1. **An arm at the edge.** Point her at a wall 2 m away. Slide an arm in from the side, 33 cm from her nose, 1 cm at a time. When does she say under 0.9 m, and under 0.45 m? Do it with a white sleeve and a black one. This settles if she can notice people beside her at all.
+1. **An arm at the edge.** Point her at a wall 2 m away. Slide an arm in from the side, 33 cm from her nose, 1 cm at a time. When does she say under 0.9 m, and under 0.45 m? Do it with a white sleeve and a black one, with the board level and then turned 45 degrees. This settles if she can notice people beside her at all.
 2. **The dark sofa and black cloth.** Walk her back from each until it's gone. This settles how far she really sees with Pololu's settings.
 3. **A plain wall** at 0.5, 1, 1.5, 2, 2.5 and 3 m, 500 looks each. One go gives her own error, her wobble, where Medium mode ends, and if one look's error follows the last one.
 4. **The sunny window spot.** The same wall at 1 m, sun on and off.
