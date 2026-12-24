@@ -1,21 +1,25 @@
 """How far does Belfy get through a house with only the parts on her list? The plan is in CROSS_HOUSE_RULE.md, the answer in CROSS_HOUSE.md. Trains nothing.
 
-Run: python cross_house.py --tune --senses all                                        (the same tries for every brain and idea, on homes 43100 to 43159)
-     python cross_house.py ours.csv --players all --senses today second               (her parts: one line a trip)
-     python cross_house.py ideas.csv --players look --senses all                      (every idea, on the same homes)
-     python cross_house.py told.csv --players told --senses today "small reflex" --minutes 10
-     python cross_house.py ours.csv ideas.csv --table                                 (the tables from those files)
+Run: python cross_house.py --tune --players wall door --senses today                  (the same tries for each, on homes 43100 to 43219)
+     python cross_house.py mine.csv --players all --senses today --skip 100           (one line a trip, on the rule's homes from the 100th on)
+     python cross_house.py nose.csv --table                                           (the tables from files like that)
 
-She flies fast.py's like_chip body. Her push, drag, turning, Wi-Fi delay and air are picked again every trip from body.json's guess ranges, since nobody
-has measured them. A door counts when her whole body is through it. Going back out counts again. Standing in the doorway counts nothing.
+She flies fast.py's like_chip body. Her push, drag, turning and Wi-Fi delay are picked again every trip from body.json's guess ranges, since nobody has
+measured them. The air is still: see blow(). The score is new rooms: rooms she hadn't been in yet this trip,
+once her whole body is through the door. Openings over WIDE_M are told apart, because they're no test of finding a door.
 A minute is stuck when she never gets STUCK_M from where she began it. why() says what went wrong in a trip with no door in the first WHY_MIN minutes.
+
+Wall as it was is the wall method that won on the body before b48e35c, with nothing changed. All the others know that her flaps drag now.
+Hug steers by the left sensor and never stops to peek. Door is the wall method, but when something's right in front of her she turns all the way round
+and picks a gap. With "door reflex" her reflex stops at DOOR_M, not 450, while she flies at a gap whose two sides she has seen, slower than DOOR_SPEED.
 
 The look brain: turn all the way round, remember how far each way is clear, pick a gap she fits through (not the way she came), fly to just past it,
 look again. Longest is the same but only wants the clearest way. Without a turn sensor she guesses how far she has turned from her own pushes and the
 middle body. With the 8x8 sensor she also steers for the widest gap while she flies. The wall brain keeps a wall on her left: with the second sensor it
 steers by that reading, with her nose alone it stops to peek left. The told pilot knows the map, where she is and how fast she goes, so it shows what
 her slow body could do with perfect senses.
-SENSES adds the ideas one at a time to today's nose sensor. The extra readings have their own dice. Her reflex keeps using what it uses today.
+SENSES adds the ideas one at a time to today's nose sensor. The extra readings have their own dice. Timed is no part at all: someone
+times her turning and flying once, so she knows her own body to within 10% or so. Her reflex keeps using what it uses today.
 Nothing here is cached: numba keeps the old fast.py inside a cached function when fast.py changes."""
 import argparse
 import collections
@@ -24,7 +28,9 @@ import csv
 import functools
 import json
 import math
+import os
 import pathlib
+import re
 import sys
 import tempfile
 from typing import NamedTuple
@@ -33,6 +39,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 MAIN = pathlib.Path("C:/Users/john4/Claude/Projects/HeyBelfy/sim/runs/notes-1223/models/hb399b_t1.zip")
 sys.path[:0] = [str(HERE.parent / "brain_race"), str(HERE.parent / "real_body"), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "robot")]
 
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import belfy_env as E
 import homes
 import judge
@@ -40,29 +47,34 @@ import numpy as np
 import pilot
 import real_home
 import simple_pilot
-from fast import KNOBS, FastEnv, crossing, njit, ray, sight, step
-from real_body import MAX_M, SLOTS, TICK
+from fast import KNOBS, FastEnv, crossing, njit, ray, row, sight, step
+from real_body import FLAP_ARM, MAX_M, SLOTS, TICK
 
 simple_pilot.think, pilot.think = njit(simple_pilot.think), njit(pilot.think)
-MINUTES = 50
-MARKS = (5, 10, 20, 30, 40, 50)
+MINUTES = 37
+MARKS = (5, 10, 20, 30, 37, 50)
 WHY_MIN = 10
 STUCK_M = 0.25
-PER_LEVEL = 100
+WIDE_M = 1.2
+SLOW_LOOKS = 0.1
+PER_LEVEL = 200
 IN_REAL = 50
-SKIP = 100
 HOMES = range(40_000, 43_000)
 PRACTICE = range(43_000, 44_000)
-BRAINS = ("look", "longest", "wall", "told")
-PLAYERS = {"simple": "pilot", "careful": f"{HERE.parent / 'real_body' / 'pilot.py'}:Pilot", "t1": str(MAIN), "random": "random"}
+BRAINS = ("look", "longest", "wall", "wall as it was", "hug", "door", "told")
+WALLS = ("wall", "wall as it was", "hug", "door")
+SIMPLE = ("still", "forward", "random")
+PLAYERS = {"simple": "pilot", "careful": f"{HERE.parent / 'real_body' / 'pilot.py'}:Pilot", "t1": str(MAIN), **{name: name for name in SIMPLE}}
 TUNED = HERE / "knobs.json"
-TUNE_ON, TUNE_TRIES, TUNE_MIN = range(43_100, 43_160), 40, 10
+TUNE_ON, TUNE_TRIES, TUNE_MIN = range(43_100, 43_220), 40, 37
 IDLE, FORWARD, BACK, LEFT, RIGHT = range(5)
 SCAN, AIM, GO = range(3)
-HEADING, SPIN, SPEED, PHASE, COUNT, TARGET, TURNED, CAME, LEG, FLOWN = range(10)
+HEADING, SPIN, SPEED, PHASE, COUNT, TARGET, TURNED, CAME, LEG, FLOWN, GAP, LOOKING, STOP, ME = range(14)
 BINS = 72
 BODY_R = 0.349
-MIDDLE = np.array([0.48, 11.0, 0.0053, 0.29, 2.0])
+MIDDLE = np.array([0.47, 11.4, 0.0054, 0.265, 1.5, 0.6])
+BEFORE = np.array([0.48, 11.0, 0.0053, 0.29, 2.0, math.nan])
+DOOR_M, DOOR_SPEED = 0.15, 0.045
 LEVEL = math.degrees(math.atan(math.tan(math.radians(13.5)) / math.sqrt(2)))
 KNOB_NAMES = ("bonus", "back", "wild", "near", "cruise", "tol", "past", "leg", "fit")
 START = np.array([2.0, 2.0, 0.5, 0.25, 0.045, 0.12, 0.5, 2.5, 0.36])
@@ -80,6 +92,8 @@ class Senses(NamedTuple):
     far: float = 3.0
     turn: bool = False
     reflex_mm: float = 0.0
+    door: bool = False
+    timed: bool = False
     knobs: str = ""
 
 
@@ -90,6 +104,9 @@ SENSES = {
     "narrow beam": Senses(0, own=0, half=7.1, far=2.54),
     "turn": Senses(0.6, turn=True),
     "second": Senses(2.4, "28", (0, 28), 2),
+    "door reflex": Senses(0, door=True),
+    "timed": Senses(0, timed=True),
+    "second+door reflex": Senses(2.4, "28", (0, 28), 2, door=True),
     "second+small reflex": Senses(2.4, "28", (0, 28), 2, reflex_mm=150),
     "second+turn": Senses(3.0, "28", (0, 28), 2, turn=True),
     "second+right": Senses(4.8, "28", (0, 28, -28), 2),
@@ -105,6 +122,7 @@ class Plan(NamedTuple):
     house: dict
     rooms: list
     doors: list
+    drawn: bool = True
 
 
 class Trip(NamedTuple):
@@ -141,9 +159,10 @@ def gap(at, rect):
 
 
 def count(trace, plan, r):
-    """Every room she got her whole body into, as (look, room, through a door). The first is where she began. trace is her middle at every look."""
+    """Every room she got her whole body into, as (look, room, how): > through a door, = through an opening over WIDE_M, ~ neither. The first is where
+    she began. trace is her middle at every look."""
     here = next(k for at in trace for k, room in enumerate(plan.rooms) if any(gap(at, rect) == 0 for rect in room))
-    path, door = [(0, here, False)], None
+    path, door = [(0, here, "~")], None
     for t, (at, last) in enumerate(zip(trace[1:], trace), 1):
         if math.dist(at, last) > 0.1:
             raise ValueError(f"she went from {last} to {at} in one look, through a wall")
@@ -153,7 +172,7 @@ def count(trace, plan, r):
             continue
         room = next((k for k, rects in enumerate(plan.rooms) if any(gap(at, rect) == 0 for rect in rects)), here)
         if room != here and (min(gap(at, rect) for rect in plan.rooms[here]) if door is None else gap(at, door)) >= r - 0.001:
-            path.append((t, room, door is not None))
+            path.append((t, room, "~" if door is None else "=" if max(door[2] - door[0], door[3] - door[1]) > WIDE_M else ">"))
             here, door = room, None
     return path
 
@@ -217,10 +236,10 @@ def clear_ahead(dist, offs, fit):
 
 @njit()
 def pick(ring, far, came, knobs):
-    """The way to go and how far, from how far each way is clear. A gap has something close on both sides and she fits through."""
+    """The way to go, how far, and whether it's a gap, from how far each way is clear. A gap has something close on both sides and she fits through."""
     bonus, back, wild, near, _, _, past, leg, fit = knobs
     n = len(ring)
-    turn, best, way, how_far = 2 * math.pi / n, -1e9, 0.0, 0.0
+    turn, best, way, how_far, gap = 2 * math.pi / n, -1e9, 0.0, 0.0, False
     dist = np.where(ring >= far - 0.05, 99.0, ring + BODY_R)
     for i in range(n):
         offs = np.array([wrap((j - i) * turn) for j in range(n)])
@@ -236,8 +255,8 @@ def pick(ring, far, came, knobs):
         if came < 90:
             score -= back * max(0.0, 1 - abs(wrap(i * turn - came)) / 0.8)
         if score > best:
-            best, way, how_far = score, i * turn, go
-    return way, how_far
+            best, way, how_far, gap = score, i * turn, go, gap_there
+    return way, how_far, gap
 
 
 @njit()
@@ -250,20 +269,27 @@ def steer(err, spin, wind, tol):
 
 
 @njit()
-def feel(close, front, was_front, last, measured, stop, slow, s):
+def feel(close, front, was_front, last, measured, s):
     """Her guess of her heading, spin and speed from her own pushes and her reflex, or from the turn sensor when measured isn't nan.
-    close is the nearest thing her reflex saw at the last look."""
-    spin_top, spin_up, thrust, drag, curve = MIDDLE
+    close is the nearest thing her reflex saw at the last look. s[ME:] is what she thinks her body is like, in MIDDLE's order. Its last number is how much
+    her flaps fold, nan if she doesn't know they drag."""
+    spin_top, spin_up, thrust, drag, curve, fold = s[ME:]
     turn, push = 0.6 * ((last == RIGHT) - (last == LEFT)), 0.6 * ((last == FORWARD) - (last == BACK))
-    if last > 0 and close < stop:
+    if last > 0 and close < s[STOP]:
         push, turn = -0.6, 0.0
-    elif push > 0 and close < slow:
+    elif push > 0 and close < 2 * s[STOP]:
         push, turn = push * 0.3, turn + 0.4
-    spin = s[SPIN] + spin_top / spin_up * (math.copysign(abs(turn) ** curve, turn) - s[SPIN] * abs(s[SPIN]) / spin_top ** 2) * TICK if math.isnan(measured) else measured
+    pull, shove = math.copysign(abs(push + turn) ** curve, push + turn), math.copysign(abs(push - turn) ** curve, push - turn)
+    if not math.isnan(fold):
+        pull, shove = row(pull, s[SPEED] + s[SPIN] * FLAP_ARM, fold), row(shove, s[SPEED] - s[SPIN] * FLAP_ARM, fold)
+        push, turn = (pull + shove) / 2, (pull - shove) / 2
+    else:
+        push, turn = math.copysign(abs(push) ** curve, push), math.copysign(abs(turn) ** curve, turn)
+    spin = s[SPIN] + spin_top / spin_up * (turn - s[SPIN] * abs(s[SPIN]) / spin_top ** 2) * TICK if math.isnan(measured) else measured
     s[HEADING] = wrap(s[HEADING] - (spin + s[SPIN]) / 2 * TICK)
     s[TURNED] += abs(spin) * TICK
     s[SPIN] = spin
-    s[SPEED] += (thrust * math.copysign(abs(push) ** curve, push) - drag * s[SPEED] * abs(s[SPEED])) * TICK
+    s[SPEED] += (thrust * push - drag * s[SPEED] * abs(s[SPEED])) * TICK
     if front < 3 and was_front < 3 and abs(front - was_front) < 0.1 and abs(spin) < 0.12:
         s[SPEED] += 0.15 * ((was_front - front) / TICK - s[SPEED])
     s[COUNT] += 1
@@ -271,8 +297,8 @@ def feel(close, front, was_front, last, measured, stop, slow, s):
 
 @njit()
 def go_or_turn(front, s, knobs):
-    turn = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], MIDDLE[0] / MIDDLE[1] * 0.6 ** MIDDLE[4], knobs[5])
-    return IDLE if front <= 0.5 else turn if turn != IDLE else FORWARD if s[SPEED] < knobs[4] else IDLE
+    turn = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], s[ME] / s[ME + 1] * 0.6 ** s[ME + 4], knobs[5])
+    return IDLE if front <= s[STOP] + 0.05 else turn if turn != IDLE else FORWARD if s[SPEED] < knobs[4] else IDLE
 
 
 @njit()
@@ -285,10 +311,10 @@ def look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs):
                 ring[i % len(ring)] = max(ring[i % len(ring)], see)
         if s[TURNED] < 6.5 - (aims.max() - aims.min()) and s[COUNT] < 400:
             return RIGHT
-        s[TARGET], s[LEG] = pick(ring, far, s[CAME], knobs)
+        s[TARGET], s[LEG], s[GAP] = pick(ring, far, s[CAME], knobs)
         s[PHASE], s[COUNT] = AIM, 0
     if s[PHASE] == AIM:
-        way = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], MIDDLE[0] / MIDDLE[1] * 0.6 ** MIDDLE[4], knobs[5])
+        way = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], s[ME] / s[ME + 1] * 0.6 ** s[ME + 4], knobs[5])
         if way != IDLE and s[COUNT] < 200:
             return way
         s[PHASE], s[COUNT], s[FLOWN] = GO, 0, 0.0
@@ -308,21 +334,42 @@ def look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs):
 
 
 @njit()
-def wall_brain(front, left, s, knobs):
+def wall_brain(front, left, hug, s, knobs):
     """left is nan with her nose alone. knobs in this order: turn away by, turn to peek by, nothing, wall is near, cruise, tol, how far to keep the wall,
-    fly this far between peeks, nothing."""
+    fly this far between peeks, nothing. hug never stops to turn: it curves by how far the left reading is from where she wants it."""
     s[FLOWN] += s[SPEED] * TICK
     if s[PHASE] == AIM:
-        way = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], MIDDLE[0] / MIDDLE[1] * 0.6 ** MIDDLE[4], knobs[5])
+        way = steer(wrap(s[TARGET] - s[HEADING]), s[SPIN], s[ME] / s[ME + 1] * 0.6 ** s[ME + 4], knobs[5])
         if way != IDLE and s[COUNT] < 200:
             return way
         s[PHASE], s[FLOWN], s[COUNT] = GO, 0.0, 0
-    peek = s[FLOWN] > (knobs[7] / 2 if math.isnan(left) else 0.1)
-    if front < 2 * knobs[3] or peek or s[COUNT] > 300:
-        s[TARGET] = wrap(s[HEADING] + (-knobs[0] / 2 if front < 2 * knobs[3] else knobs[1] / 2 if math.isnan(left) else max(-0.5, min(knobs[1] / 2, left - 0.5 - knobs[6]))))
-        s[PHASE], s[COUNT] = AIM, 0
-        return IDLE
-    return go_or_turn(front, s, knobs)
+    off = 0.0 if math.isnan(left) else left - 0.5 - knobs[6]
+    if front < 2 * knobs[3]:
+        s[TARGET] = wrap(s[HEADING] - knobs[0] / 2)
+    elif hug:
+        bend = s[SPIN] + max(-knobs[1] / 20, min(knobs[1] / 20, knobs[7] / 25 * off))
+        return IDLE if front <= s[STOP] + 0.05 else LEFT if bend > knobs[5] / 4 else RIGHT if bend < -knobs[5] / 4 else FORWARD if s[SPEED] < knobs[4] else IDLE
+    elif s[FLOWN] > (knobs[7] / 2 if math.isnan(left) else 0.1) or s[COUNT] > 300:
+        s[TARGET] = wrap(s[HEADING] + (knobs[1] / 2 if math.isnan(left) else max(-0.5, min(knobs[1] / 2, off))))
+    else:
+        return go_or_turn(front, s, knobs)
+    s[PHASE], s[COUNT] = AIM, 0
+    return IDLE
+
+
+@njit()
+def door_brain(beams, was_beams, aims, half, far, front, left, s, ring, knobs):
+    """The wall method until something is right in front of her. Then she turns all the way round, picks a gap, flies through it, and goes back to the wall."""
+    if not s[LOOKING]:
+        if front >= 0.5:
+            return wall_brain(front, left, False, s, knobs)
+        s[LOOKING], s[PHASE], s[COUNT], s[TURNED], s[CAME] = 1, SCAN, 0, 0.0, wrap(s[HEADING] + math.pi)
+        ring[:] = 0
+    was = s[PHASE]
+    move = look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs)
+    if was == GO and s[PHASE] == SCAN:
+        s[LOOKING], s[PHASE], s[COUNT], s[FLOWN], s[GAP] = 0, GO, 0, 0.0, 0
+    return move
 
 
 @njit()
@@ -332,23 +379,51 @@ def see(now, aims, half, room, boxes, weak, r):
 
 
 @njit()
-def trip(rng, dice, seed, ticks, wall, aims, own, half, far, turn_sensor, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak):
+def blow(air, at, clock, r, room, boxes):
+    """The one place that sets the air where she is, before every look. Still for now. The air of a real home is home_air.py on john/real-homes. Once its
+    review says so, put the speed and the way of its wind() in the first two numbers."""
+    air[:] = np.array([0.0, 0.0, math.inf, math.inf, 0.0, 0.0])
+
+
+def uneven(seed, ticks, late):
+    """Wi-Fi isn't steady. SLOW_LOOKS of her looks take twice as long, so she keeps doing what she did. And every move lands sooner or later than the last.
+    She doesn't know: her brain thinks every look took 0.3 s."""
+    dice = np.random.default_rng([seed, 9]).random((ticks, 2))
+    return dice[:, 0] < SLOW_LOOKS, 0.022 + 2 * dice[:, 1] * (late - 0.022)
+
+
+@njit()
+def trip(rng, dice, seed, slow, lands, brain, aims, own, half, far, turn_sensor, door, me, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak):
     np.random.seed(seed)
-    s, ring, was_beams, log = np.zeros(10), np.zeros(BINS), np.zeros(len(aims)), np.zeros((ticks + 1, 5))
+    s, ring, was_beams, log = np.append(np.zeros(ME), me), np.zeros(BINS), np.zeros(len(aims)), np.zeros((len(slow) + 1, 5))
     last, was_front, was_close, off = -1, MAX_M, MAX_M, dice.normal(0, math.radians(0.2))
-    s[CAME] = 99
+    s[CAME], s[STOP] = 99, body[1] / 1000
+    usual = s[STOP]
     log[0, :3] = now[0], now[1], now[4]
-    for t in range(ticks):
-        front, left = MAX_M * float(obs[-10]), MAX_M * float(obs[-9]) if len(aims) > 1 and own == 2 else math.nan
-        beams = np.append(MAX_M * obs[-10:-10 + own], see(now, aims[own:], half, room, boxes, weak, r)) if own else see(now, aims, half, room, boxes, weak, r)
-        for b in range(len(beams)):
-            if b >= own:
-                beams[b] = MAX_M if dice.random() < 0.05 else beams[b] + dice.normal(0, 0.02)
-            beams[b] = min(far, beams[b])
-        feel(was_close, front, was_front, last, now[5] + off + dice.normal(0, math.radians(0.3)) if turn_sensor else math.nan, body[1] / 1000, body[5] / 1000, s)
-        move = wall_brain(front, left, s, knobs) if wall else look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs)
-        hard = step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True)[1]
-        was_beams, last, was_front, was_close = beams, move, front, front if math.isnan(left) else min(front, left)
+    for t in range(len(slow)):
+        drawn[13] = lands[t]
+        blow(draft, now[:2], now[10], r, room, boxes)
+        if last < 0 or not slow[t]:
+            front, left = MAX_M * float(obs[-10]), MAX_M * float(obs[-9]) if len(aims) > 1 and own == 2 else math.nan
+            beams = np.append(MAX_M * obs[-10:-10 + own], see(now, aims[own:], half, room, boxes, weak, r)) if own else see(now, aims, half, room, boxes, weak, r)
+            for b in range(len(beams)):
+                if b >= own:
+                    beams[b] = MAX_M if dice.random() < 0.05 else beams[b] + dice.normal(0, 0.02)
+                beams[b] = min(far, beams[b])
+            feel(was_close, front, was_front, last, now[5] + off + dice.normal(0, math.radians(0.3)) if turn_sensor else math.nan, s)
+            if brain >= 4:
+                last = (IDLE, FORWARD, np.random.randint(0, 5))[int(brain) - 4]
+            elif brain == 3:
+                last = door_brain(beams, was_beams, aims, half, far, front, left, s, ring, knobs)
+            elif brain >= 0:
+                last = wall_brain(front, left, brain == 2, s, knobs)
+            else:
+                last = look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs)
+            if door:
+                s[STOP] = DOOR_M if s[PHASE] == GO and s[GAP] and s[SPEED] < DOOR_SPEED else usual
+                body[1], body[5] = 1000 * s[STOP], 2000 * s[STOP]
+            was_beams, was_front, was_close = beams, front, front if math.isnan(left) else min(front, left)
+        hard = step(rng, last, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True)[1]
         log[t + 1] = now[0], now[1], now[4], now[8], float(hard)
     return log
 
@@ -395,7 +470,7 @@ class Told:
 
 def start(plan, seed, senses, folder):
     eyes = SENSES[senses].eyes
-    env = FastEnv(homes=[plan.house], air=0.05, shake=True, like_chip=True, body_path=judge.bodies([eyes], folder)[eyes])
+    env = FastEnv(homes=[plan.house], air=0.05, shake=plan.drawn, like_chip=True, body_path=judge.bodies([eyes], folder)[eyes])
     env.reset(seed=seed)
     if SENSES[senses].reflex_mm:
         env.knobs[KNOBS.index("stop_mm")], env.knobs[KNOBS.index("slow_mm")] = SENSES[senses].reflex_mm, 2 * SENSES[senses].reflex_mm
@@ -404,25 +479,33 @@ def start(plan, seed, senses, folder):
 
 def tuned(name, senses):
     kept = json.loads(TUNED.read_text(encoding="utf-8")) if TUNED.exists() else {}
-    return np.array(kept.get(f"{name}, {SENSES[senses].knobs or senses}", START), float)
+    return np.array(kept.get(f"{'wall, old body' if name == 'wall as it was' else name}, {SENSES[senses].knobs or senses}", START), float)
 
 
 def fly_brain(env, seed, name, senses, minutes, knobs):
     eyes = SENSES[senses]
     if name == "longest":
         knobs = np.where(np.isin(KNOB_NAMES, ("bonus", "back")), 0.0, knobs)
-    return trip(copy.deepcopy(env.np_random), np.random.default_rng([seed, 7]), seed, round(minutes * 60 / TICK), name == "wall", np.radians(np.array(eyes.aims, float)), eyes.own,
-                math.radians(eyes.half), eyes.far, eyes.turn, knobs, env.radius, env.now.copy(), env.room, env.boxes, env._floor, env._unseen,
-                np.array((*env.physics, *env.trouble, *env.chip), float), env.air_now, env.obs.copy(), env.knobs, env.weak)
+    me = BEFORE if name == "wall as it was" else MIDDLE
+    if eyes.timed:
+        p, c = env.physics, env.chip
+        me = np.array([p.spin_top, p.spin_up, p.thrust, p.drag, c.curve, c.fold]) * np.random.default_rng([seed, 8]).normal(1, 0.1, 6)
+    return trip(copy.deepcopy(env.np_random), np.random.default_rng([seed, 7]), seed, *uneven(seed, round(minutes * 60 / TICK), env.chip.late_s), (*WALLS, *SIMPLE).index(name) if name in (*WALLS, *SIMPLE) else -1, np.radians(np.array(eyes.aims, float)), eyes.own,
+                math.radians(eyes.half), eyes.far, eyes.turn, eyes.door, me, knobs, env.radius, env.now.copy(), env.room, env.boxes, env._floor, env._unseen,
+                np.array((*env.physics, *env.trouble, *env.chip), float), env.air_now.copy(), env.obs.copy(), env.knobs.copy(), env.weak)
 
 
-def fly_other(env, plan, name, minutes):
+def fly_other(env, plan, seed, name, minutes):
     who, obs = Told(plan) if name == "told" else judge.player(PLAYERS[name]), env.obs.copy()
     if name != "told":
         who.reset()
-    log = [(*env.pos, env.heading, 0.0, 0.0)]
-    for _ in range(round(minutes * 60 / TICK)):
-        obs, _, _, _, info = env.step(who.move(env) if name == "told" else int(who.pick(who.observe(obs[-len(SLOTS):]))))
+    log, move = [(*env.pos, env.heading, 0.0, 0.0)], None
+    for slow, late in zip(*uneven(seed, round(minutes * 60 / TICK), env.chip.late_s)):
+        if move is None or not slow:
+            move = who.move(env) if name == "told" else int(who.pick(who.observe(obs[-len(SLOTS):])))
+        env.chip = env.chip._replace(late_s=late)
+        blow(env.air_now, env.now[:2], env.now[10], env.radius, env.room, env.boxes)
+        obs, _, _, _, info = env.step(move)
         log.append((*env.pos, env.heading, env.now[8], info["hard"]))
     return np.array(log)
 
@@ -430,29 +513,29 @@ def fly_other(env, plan, name, minutes):
 def fly(plan, seed, name, senses, minutes, folder):
     env = start(plan, seed, senses, folder)
     met, spot = judge.fingerprint(env), " ".join(f"{v:.4f}" for v in (*env.pos, env.heading, *env.physics))
-    log = fly_brain(env, seed, name, senses, minutes, tuned(name, senses)) if name in ("look", "longest", "wall") else fly_other(env, plan, name, minutes)
+    log = fly_brain(env, seed, name, senses, minutes, tuned(name, senses)) if name in (*BRAINS, *SIMPLE) and name != "told" else fly_other(env, plan, seed, name, minutes)
     path, first = count(log[:, :2], plan, env.radius), round(WHY_MIN * 60 / TICK)
-    lost = len(log) > first and not any(door for t, _, door in path if t <= first)
-    return Trip(plan.name, seed, name, senses, " ".join(f"{t * TICK / 60:.2f}{'>' if door else '~'}{room}" for t, room, door in path), " ".join(f"{t * TICK / 60:.2f}" for t in np.flatnonzero(log[:, 4])),
+    lost = len(log) > first and all(how == "~" for t, _, how in path if t <= first)
+    return Trip(plan.name + ("" if plan.drawn else ", middle body"), seed, name, senses, " ".join(f"{t * TICK / 60:.2f}{how}{room}" for t, room, how in path), " ".join(f"{t * TICK / 60:.2f}" for t in np.flatnonzero(log[:, 4])),
                 "".join(str(int(s)) for s in stuck_minutes(log[:, :2])), why(log[:first + 1], plan, env.radius) if lost else "", round(float(np.hypot(*np.diff(log[:, :2], axis=0).T).sum()), 1), met, spot)
 
 
 def one_home(job):
-    seed, home, players, senses, minutes, folder = job
-    plan = practice(seed, home) if type(home) is int else real(home)
+    seed, home, players, senses, minutes, folder, *middle = job
+    plan = (practice(seed, home) if type(home) is int else real(home))._replace(drawn=not any(middle))
     return [fly(plan, seed, name, sense, minutes, folder) for sense in senses for name in players if name != "told" or seed % 5 == 0 and type(home) is int]
 
 
-def tune(folder, senses):
-    """The same number of tries for every brain and idea, on homes nobody is scored on. Best is doors minus half her hard hits."""
+def tune(folder, senses, names):
+    """The same number of tries for every brain and idea, on homes nobody is scored on. Best is new rooms minus a tenth of her hard hits."""
     plans = [practice(seed, 7 + seed % 3) for seed in TUNE_ON]
-    for name, sense in [(name, s) for s in senses if not SENSES[s].knobs for name in (("look", "longest", "wall") if s in ("today", "second") else ("look",))]:
+    for name, sense in [(name, s) for s in senses if not SENSES[s].knobs for name in names]:
         dice, flights = np.random.default_rng(0), [(plan, seed, start(plan, seed, sense, folder)) for plan, seed in zip(plans, TUNE_ON)]
         best, knobs = -1e9, START
         for k in range(TUNE_TRIES):
             again = START if k == 0 else np.clip(knobs + dice.normal(0, 0.2, len(START)) * (HIGH - LOW) * (dice.random(len(START)) < 0.5), LOW, HIGH)
             logs = [(plan, env, fly_brain(env, seed, name, sense, TUNE_MIN, again)) for plan, seed, env in flights]
-            score = float(np.mean([sum(door for _, _, door in count(log[:, :2], plan, env.radius)) - log[:, 4].sum() / 2 for plan, env, log in logs]))
+            score = float(np.mean([len({room for _, room, _ in count(log[:, :2], plan, env.radius)}) - 1 - log[:, 4].sum() / 10 for plan, env, log in logs]))
             if score > best:
                 best, knobs = score, again
         kept = json.loads(TUNED.read_text(encoding="utf-8")) if TUNED.exists() else {}
@@ -461,11 +544,11 @@ def tune(folder, senses):
         print(f"{name}, {sense}: {best:.3f}", flush=True)
 
 
-def jobs(first):
+def jobs(first, skip):
     """(seed, home) for every trip in the rule, or for a small practice run on homes from first up."""
     if first is None:
-        yield from ((HOMES.start + 1000 * i + SKIP + k, level) for i, level in enumerate((7, 8, 9)) for k in range(PER_LEVEL))
-        yield from ((HOMES.start + SKIP + k, plan.stem) for plan in real_home.plans() for k in range(IN_REAL))
+        yield from ((HOMES.start + 1000 * i + skip + k, level) for i, level in enumerate((7, 8, 9)) for k in range(PER_LEVEL))
+        yield from ((HOMES.start + skip + k, plan.stem) for plan in real_home.plans() for k in range(IN_REAL))
     else:
         yield from ((first + k, 7 + k % 3) for k in range(60))
 
@@ -483,24 +566,30 @@ def mean(values):
 
 
 class Seen(NamedTuple):
-    rooms: int
-    doors: int
+    """new is the rooms she first got into through a door, wide through a wide opening."""
+    new: int
+    wide: int
     back: bool
+    doors: int
     hard: int
     stuck: int
 
 
 def by(row, minute):
     """What she'd done by this minute of the trip."""
-    path = [(spot.partition(sep)[2], sep == ">") for spot in row["path"].split() for sep in (">" if ">" in spot else "~",) if float(spot.partition(sep)[0]) <= minute]
-    return Seen(len({room for room, _ in path}), sum(door for _, door in path), path[0][0] in [room for room, _ in path[1:]], sum(float(h) <= minute for h in row["hits"].split()),
-                row["stuck"][:minute].count("1"))
+    path = [(how, room) for at, how, room in re.findall(r"([\d.]+)([~>=])(\d+)", row["path"]) if float(at) <= minute]
+    first = {}
+    for how, room in path:
+        first.setdefault(room, how)
+    how = [*first.values()][1:]
+    return Seen(how.count(">"), how.count("="), path[0][1] in [room for _, room in path[1:]], sum(h == ">" for h, _ in path), sum(float(h) <= minute for h in row["hits"].split()), row["stuck"][:minute].count("1"))
 
 
 def blocks(rows):
+    """Practice homes together, but each real apartment alone: 50 starts in one apartment are still one apartment."""
     made = collections.defaultdict(list)
     for t in rows:
-        made["practice" if t["home"].startswith("level") else "real", t["senses"], t["player"]].append(t)
+        made[re.sub(r"level \d", "practice", t["home"]), t["senses"], t["player"]].append(t)
     return sorted(made.items())
 
 
@@ -511,15 +600,14 @@ def lined(head, rows):
 def table(rows, minute):
     made = []
     for key, trips in blocks(rows):
-        rooms, doors, back, hard, stuck = np.array([by(t, minute) for t in trips], float).T
-        made.append([*key, len(trips), mean(rooms), *(share(int((doors >= k).sum()), len(trips)) for k in (1, 2, 3)), share(int(back.sum()), len(trips)), mean(doors), mean(hard), mean(stuck)])
-    return lined(["homes", "senses", "player", "trips", "rooms seen", "1+ doors", "2+ doors", "3+ doors", "came home", "doors a trip", "hard hits", "stuck minutes"], made)
+        new, wide, back, doors, hard, stuck = np.array([by(t, minute) for t in trips], float).T
+        made.append([*key, len(trips), mean(new), *(share(int((new >= k).sum()), len(trips)) for k in (1, 2, 3)), mean(wide), share(int(back.sum()), len(trips)), mean(doors), mean(hard), mean(stuck)])
+    return lined(["homes", "senses", "player", "trips", f"new rooms by {minute} min", "1+", "2+", "3+", "more through wide openings", "came home", "door crossings", "hard hits", "stuck minutes"], made)
 
 
 def minutes_table(rows):
     marks = [m for m in MARKS if m <= min(len(t["stuck"]) for t in rows)]
-    return lined(["homes", "senses", "player", *(f"1+ doors by {m} min" for m in marks), *(f"doors by {m} min" for m in marks)],
-                 [[*key, *(f"{np.mean([by(t, m).doors > 0 for t in trips]):.0%}" for m in marks), *(f"{np.mean([by(t, m).doors for t in trips]):.2f}" for m in marks)] for key, trips in blocks(rows)])
+    return lined(["homes", "senses", "player", *(f"new rooms by {m} min" for m in marks)], [[*key, *(f"{np.mean([by(t, m).new for t in trips]):.2f}" for m in marks)] for key, trips in blocks(rows)])
 
 
 def why_table(rows):
@@ -532,17 +620,17 @@ def change(gap):
     return f"{gap.mean():+.2f} ({gap.mean() - judge.margin(gap):+.2f} to {gap.mean() + judge.margin(gap):+.2f})"
 
 
-def gains(rows, minute, player, senses=None):
-    """Trip by trip on the same homes: everyone against this player with the same senses, or with senses named, this player's other senses against those."""
-    trips = {(t["player"], t["senses"], t["home"], t["seed"]): by(t, minute) for t in rows}
+def gains(rows, minute, player, senses="today"):
+    """Trip by trip on the same homes, everyone against this player with these senses."""
+    trips = {(t["home"], t["seed"]): by(t, minute) for t in rows if (t["player"], t["senses"]) == (player, senses)}
     made = []
     for (group, sense, name), mine in blocks(rows):
-        if sense != senses and (name == player) == bool(senses):
-            pairs = [(trips[name, sense, t["home"], t["seed"]], trips[player, senses or sense, t["home"], t["seed"]]) for t in mine]
-            doors, hard = (np.array([float(getattr(a, k) - getattr(b, k)) for a, b in pairs]) for k in ("doors", "hard"))
+        if (name, sense) != (player, senses):
+            pairs = [(by(t, minute), trips[t["home"], t["seed"]]) for t in mine if (t["home"], t["seed"]) in trips]
+            new, hard = (np.array([float(getattr(a, k) - getattr(b, k)) for a, b in pairs]) for k in ("new", "hard"))
             grams = SENSES[sense].grams
-            made.append([group, sense, name, change(doors), grams, f"{doors.mean() / grams:.2f}" if grams else "free", change(hard), "yes" if doors.mean() - judge.margin(doors) > 0 else "no"])
-    return lined(["homes", "senses", "player", f"doors gained over {player}{', ' + senses if senses else ''}", "grams", "doors a gram", "hard hits gained", "counts"], made)
+            made.append([group, sense, name, change(new), grams, f"{new.mean() / grams:.2f}" if grams else "free", change(hard), "yes" if new.mean() - judge.margin(new) > 0 else "no"])
+    return lined(["homes", "senses", "player", f"new rooms gained over {player}, {senses} by {minute} min", "grams", "new rooms a gram", "hard hits gained", "counts"], made)
 
 
 def main(argv):
@@ -551,28 +639,30 @@ def main(argv):
     ask.add_argument("--players", nargs="+", choices=[*PLAYERS, *BRAINS, "all"], default=["all"])
     ask.add_argument("--senses", nargs="+", choices=[*SENSES, "all"], default=["today"])
     ask.add_argument("--first", type=int, help="a small practice run on 60 homes from this one up")
+    ask.add_argument("--skip", type=int, default=0, help="start this many homes further on, so nobody flies a home twice")
     ask.add_argument("--minutes", type=int, default=MINUTES)
+    ask.add_argument("--middle", action="store_true", help="every trip on the middle body, not one drawn from the guess ranges")
     ask.add_argument("--table", action="store_true")
     ask.add_argument("--tune", action="store_true")
     said = ask.parse_args(argv)
-    senses, players = list(SENSES) if "all" in said.senses else said.senses, [*PLAYERS, *BRAINS[:3]] if "all" in said.players else said.players
+    senses, players = list(SENSES) if "all" in said.senses else said.senses, [*PLAYERS, "look", "longest", "wall"] if "all" in said.players else said.players
     if said.tune:
         with tempfile.TemporaryDirectory() as folder:
-            return tune(folder, senses)
+            return tune(folder, senses, players)
     if not said.table:
         with tempfile.TemporaryDirectory() as folder:
-            trips = [t for seed, home in jobs(said.first) for t in one_home((seed, home, players, senses, said.minutes, folder))]
+            trips = [t for seed, home in jobs(said.first, said.skip) for t in one_home((seed, home, players, senses, said.minutes, folder, said.middle))]
         half = said.files[0].with_suffix(".part")
         with half.open("w", encoding="utf-8", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([Trip._fields, *trips])
         half.replace(said.files[0])
     rows = [row for path in said.files for row in csv.DictReader(path.open(encoding="utf-8"))]
     flew = {(t["player"], t["senses"]) for t in rows}
-    print(*(table(rows, m) for m in (10, MINUTES) if m <= len(rows[0]["stuck"])), minutes_table(rows), why_table(rows), sep="\n\n")
-    if all(("random", sense) in flew for _, sense in flew):
-        print("\n" + gains(rows, WHY_MIN, "random"))
-    if ("look", "today") in flew:
-        print("\n" + gains(rows, WHY_MIN, "look", "today"))
+    marks = [m for m in (WHY_MIN, MINUTES) if m <= len(rows[0]["stuck"])]
+    print(*(table(rows, m) for m in marks), minutes_table(rows), why_table(rows), sep="\n\n")
+    for player in ("forward", "still", "wall"):
+        if (player, "today") in flew:
+            print(*("\n" + gains(rows, m, player) for m in marks), sep="\n")
 
 
 if __name__ == "__main__":

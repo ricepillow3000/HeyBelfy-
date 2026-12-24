@@ -26,21 +26,26 @@ def flown(at, way=0.0, reflex=0.0):
 
 
 def rooms(trace):
-    return [(room, door) for _, room, door in X.count(trace, TOY, 0.35)]
+    return " ".join(how + str(room) for _, room, how in X.count(trace, TOY, 0.35))
 
 
 def test_going_there_and_back_counts_every_door():
-    assert rooms(walk(1, 3)) == [(0, False), (1, True)]
-    assert rooms(walk(1, 5, 1)) == [(0, False), (1, True), (2, True), (1, True), (0, True)]
+    assert rooms(walk(1, 3)) == "~0 >1"
+    assert rooms(walk(1, 5, 1)) == "~0 >1 >2 >1 >0"
 
 
 def test_dithering_in_a_doorway_is_not_a_door():
-    assert rooms(walk(1, 2.3, 1.9, 2.3, 1.9, 2.4, 1)) == [(0, False)]
+    assert rooms(walk(1, 2.3, 1.9, 2.3, 1.9, 2.4, 1)) == "~0"
 
 
 def test_a_planted_lie_through_the_wall_is_caught():
     with pytest.raises(ValueError, match="through a wall"):
         rooms(np.array([[1.0, 1.0], [3.0, 1.0], [3.2, 1.0]]))
+
+
+def test_a_wide_opening_is_told_apart_from_a_door():
+    wide = TOY._replace(doors=[[2, 0.3, 2.1, 1.7], TOY.doors[1]], house={**TOY.house, "boxes": []})
+    assert [how for _, _, how in X.count(walk(1, 5), wide, 0.35)] == ["~", "=", ">"]
 
 
 def test_a_minute_on_one_spot_is_a_stuck_minute():
@@ -69,17 +74,37 @@ def test_a_wall_in_front_of_the_door_means_she_isnt_pointing_at_it():
 
 
 def test_the_score_at_a_minute_counts_only_what_she_had_done_by_then():
-    row = {"path": "0.00>2 3.10>1 7.90~4 9.00>2", "hits": "1.00 8.00", "stuck": "0110000001"}
-    row["path"] = row["path"].replace("0.00>", "0.00~")
-    assert X.by(row, 5) == X.Seen(2, 1, False, 1, 2)
-    assert X.by(row, 10) == X.Seen(3, 2, True, 2, 3)
+    row = {"path": "0.00~2 3.10>1 4.20>2 4.50>1 7.90=4 9.00>4", "hits": "1.00 8.00", "stuck": "0110000001"}
+    assert X.by(row, 4) == X.Seen(1, 0, False, 1, 1, 2)
+    assert X.by(row, 5) == X.Seen(1, 0, True, 3, 1, 2)
+    assert X.by(row, 10) == X.Seen(1, 1, True, 4, 2, 3)
 
 
 def test_every_player_starts_the_same_trip_and_a_trip_repeats(tmp_path):
-    job = (43_900, 8, ("random", "simple", "careful", "look", "wall"), ("today", "second"), 1, str(tmp_path))
+    job = (43_900, 8, ("random", "forward", "still", "simple", "careful", "look", "wall", "wall as it was", "hug", "door"), ("today", "second"), 1, str(tmp_path))
     first = X.one_home(job)
     assert first == X.one_home(job)
     assert len({t.start for t in first}) == 1 and len({t.met for t in first}) == 2
+
+
+def test_a_belfy_who_never_moves_goes_nowhere(tmp_path):
+    for seed, home in ((43_900, 7), (43_901, 9), (43_902, X.real_home.plans()[0].stem)):
+        still = X.one_home((seed, home, ("still",), ("today",), 37, str(tmp_path)))[0]
+        assert still.metres == 0 and X.by(still._asdict(), 37)[:4] == (0, 0, False, 0)
+
+
+def test_the_quick_players_fly_the_race_players_trip(tmp_path):
+    for drawn in (True, False):
+        for name in ("forward", "still"):
+            quick, slow = (X.start(X.practice(43_902, 9)._replace(drawn=drawn), 43_902, "today", str(tmp_path)) for _ in range(2))
+            logs = X.fly_brain(quick, 43_902, name, "today", 10, X.START), X.fly_other(slow, None, 43_902, name, 10)
+            assert np.array_equal(*logs)
+
+
+def test_the_middle_body_is_the_same_every_trip_and_a_drawn_one_is_not(tmp_path):
+    for middle, bodies in ((True, 1), (False, 3)):
+        trips = [X.one_home((seed, 7, ("still",), ("today",), 1, str(tmp_path), middle))[0] for seed in (43_901, 43_902, 43_903)]
+        assert len({tuple(t.start.split()[3:]) for t in trips}) == bodies and all(t.home.endswith("middle body") == middle for t in trips)
 
 
 def test_a_long_trip_begins_with_the_short_one(tmp_path):
@@ -116,15 +141,66 @@ def test_she_picks_the_gap_she_fits_through_and_not_the_way_she_came():
     ring[15:22] = ring[51:58] = 3.0
     knobs = X.START.copy()
     knobs[X.KNOB_NAMES.index("wild")] = 0
-    way, leg = X.pick(ring, 3.0, -np.pi / 2, knobs)
-    assert abs(X.wrap(way - np.pi / 2)) < 0.2 and leg > 1
-    way, _ = X.pick(ring, 3.0, np.pi / 2, knobs)
+    way, leg, gap = X.pick(ring, 3.0, -np.pi / 2, knobs)
+    assert abs(X.wrap(way - np.pi / 2)) < 0.2 and leg > 1 and gap
+    way, _, _ = X.pick(ring, 3.0, np.pi / 2, knobs)
     assert abs(X.wrap(way + np.pi / 2)) < 0.2
+    assert not X.pick(np.full(X.BINS, 1.2), 3.0, 99, knobs)[2]
 
 
 def test_every_idea_starts_where_today_starts_and_flies_its_own_way(tmp_path):
-    trips = X.one_home((43_901, 9, ("look",), tuple(X.SENSES), 5, str(tmp_path)))
+    trips = X.one_home((43_901, 9, ("look",), tuple(X.SENSES), 20, str(tmp_path)))
     assert len({t.start for t in trips}) == 1 and len({t.metres for t in trips}) > 7
+
+
+def half_turn_s(seed, drawn, *minds):
+    """How long half a turn takes the simulator's body, then how long each of these minds thinks it takes."""
+    env = X.start(X.practice(43_900, 7)._replace(drawn=drawn), seed, "today", None)
+    env.boxes, env.room, env.weak, env.air_now[0] = np.zeros((0, 4)), np.array([50.0, 50.0]), np.zeros(4, bool), 0
+    env.now[:2] = 25.0
+    p, c = env.physics, env.chip
+    looks, turned = 0, 0.0
+    while turned < math.pi:
+        was = env.heading
+        env.step(X.RIGHT)
+        turned, looks = turned + abs(X.wrap(env.heading - was)), looks + 1
+    took = [looks * X.TICK]
+    for mind in ([p.spin_top, p.spin_up, p.thrust, p.drag, c.curve, c.fold], *minds):
+        s, looks = np.append(np.zeros(X.ME), mind), 0
+        while s[X.TURNED] < math.pi:
+            X.feel(3.0, 3.0, 3.0, X.RIGHT if looks else -1, math.nan, s)
+            looks += 1
+        took.append(looks * X.TICK)
+    return took
+
+
+def test_the_pilot_turns_half_way_round_when_she_thinks_she_did(tmp_path, monkeypatch):
+    path = X.judge.bodies(["front"], tmp_path)
+    monkeypatch.setattr(X.judge, "bodies", lambda *_: path)
+    real, timed, new, old = half_turn_s(43_900, False, X.MIDDLE, X.BEFORE)
+    drawn = np.array([half_turn_s(seed, True) for seed in range(43_900, 43_940)])
+    assert abs(new / real - 1) < 0.15 and abs(new / np.median(drawn[:, 0]) - 1) < 0.15 and abs(timed / real - 1) < 0.05
+    assert np.abs(drawn[:, 1] / drawn[:, 0] - 1).max() < 0.1
+    assert old / real < 0.6
+
+
+def test_hug_turns_left_when_the_wall_goes_away_and_right_when_it_comes_close():
+    def move(left):
+        s = np.append(np.zeros(X.ME), X.MIDDLE)
+        s[X.PHASE], s[X.SPEED] = X.GO, 0.05
+        return X.wall_brain(3.0, left, True, s, X.START)
+
+    assert (move(3.0), move(0.5), move(1.0)) == (X.LEFT, X.RIGHT, X.IDLE)
+
+
+def test_her_reflex_only_shrinks_at_a_gap_she_has_seen(tmp_path, monkeypatch):
+    monkeypatch.setattr(X, "tuned", lambda name, senses: X.START)
+
+    def metres(player):
+        return [[t.path + t.why + str(t.metres) for t in X.one_home((seed, 8, (player,), (sense,), 37, str(tmp_path)))] for sense in ("today", "door reflex") for seed in range(43_901, 43_907)]
+
+    wall, door = metres("wall"), metres("door")
+    assert wall[:6] == wall[6:] and door[:6] != door[6:]
 
 
 def test_the_pilot_that_is_told_everything_gets_through_doors(tmp_path):
@@ -132,13 +208,21 @@ def test_the_pilot_that_is_told_everything_gets_through_doors(tmp_path):
     assert min(X.by(t._asdict(), 10).doors for t in trips) >= 2
 
 
-def test_gains_are_trip_by_trip_against_the_same_home():
-    def row(seed, senses, doors, hard=0):
-        path = "0.00~0" + "".join(f" {k + 1}.00>{k + 1}" for k in range(doors))
-        return {"home": "level 7", "seed": str(seed), "player": "look", "senses": senses, "path": path, "hits": " ".join(["1.00"] * hard), "stuck": "0" * 10}
+def test_gains_are_trip_by_trip_and_only_new_rooms_count():
+    def row(seed, senses, rooms, hard=0, home="level 7"):
+        path = "0.00~0" + "".join(f" {k + 1}.00>{room}" for k, room in enumerate(rooms))
+        return {"home": home, "seed": str(seed), "player": "wall", "senses": senses, "path": path, "hits": " ".join(["1.00"] * hard), "stuck": "0" * 10}
 
-    rows = [row(s, "today", s % 2) for s in range(20)] + [row(s, "8x8", s % 2 + 1, hard=2) for s in range(20)] + [row(s, "turn", (s + 1) % 2) for s in range(20)]
-    lines = {line.split("|")[2].strip(): line for line in X.gains(rows, 10, "look", "today").splitlines()[2:]}
-    assert "+1.00 (+1.00 to +1.00)" in lines["8x8"] and "| 2.00 |" in lines["8x8"] and "+2.00 (" in lines["8x8"] and lines["8x8"].endswith("yes |")
-    assert "+0.00 (" in lines["turn"] and lines["turn"].endswith("no |")
-    assert "today" not in lines
+    rows = [row(s, "today", [1, 0, 1, 0][:4 * (s % 2)]) for s in range(20)] + [row(s, "8x8", [1, 2][:s % 2 + 1], hard=2) for s in range(20)]
+    rows += [row(s, "turn", [1][:(s + 1) % 2]) for s in range(20)] + [row(1, senses, [], home=home) for senses in ("today", "turn") for home in ("site1", "site2")]
+    lines = {tuple(cell.strip() for cell in line.split("|")[1:3]): line for line in X.gains(rows, 10, "wall").splitlines()[2:]}
+    better = lines["practice", "8x8"]
+    assert "+1.00 (+1.00 to +1.00)" in better and "| 2.00 |" in better and "+2.00 (" in better and better.endswith("yes |")
+    assert "+0.00 (" in lines["practice", "turn"] and lines["practice", "turn"].endswith("no |")
+    assert {group for group, _ in lines} == {"practice", "site1", "site2"} and ("practice", "today") not in lines
+
+
+def test_uneven_timing_holds_a_tenth_of_her_looks_and_never_past_the_next(tmp_path):
+    slow, lands = X.uneven(5, 20_000, 0.122)
+    assert abs(slow.mean() - 0.1) < 0.01 and 0.02 < lands.min() < 0.03 and 0.2 < lands.max() < X.TICK
+    assert abs(lands.mean() - 0.122) < 0.002

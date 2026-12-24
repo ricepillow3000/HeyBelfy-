@@ -46,3 +46,41 @@ Written on 23 December, after part 1 flew and before any trip below did. Part 1 
 - **What I already saw.** Only throwaway homes, 43000 to 43219, on the old wide cone. The told pilot got through 4.7 doors a trip on 15 of them. In rough versions of the look brain on 60 of them, the 8x8 with the turn sensor did best, at 0.7 to 0.9 doors, against 0.2 for today's parts.
 
 **My pick, named before the flight:** the wall method with her nose alone. Tuning scores on her own parts, all within luck of each other: wall 0.39, longest 0.38, look 0.33 with her nose alone. With the second sensor: longest 0.29, look 0.23, wall 0.23.
+
+## Part 4: her newest body, and new rooms as the score
+
+Written on 24 December, after parts 1 and 2 flew. The wall method won part 2 with her nose alone, and the planned left sensor lost. Another helper flew the win again, got the same 200 of 200 rows, and we found 6 things to fix:
+
+1. **It's 2 real apartments, not 100.** I flew 50 starts in each. They're the only 2 on this PC. Each one gets its own row, with a range that's only about where she starts. 2 apartments can't tell us about real homes in general.
+2. **The score is new rooms.** That's rooms she hadn't been in yet this trip, once her whole body is through the door. Going back through a door counts nothing.
+3. **Wide openings are told apart.** Anything over 1.2 m isn't a test of finding a door. That's 1.75 m and 4.2 m in site210, and 1.4 m in site85.
+4. **Uneven timing.** 1 look in 10 takes twice as long, so she keeps doing what she did, and every move lands sooner or later than the last. Her brain doesn't know. Those sizes are my guess.
+5. **Still air.** In the old wind, a Belfy who never moved drifted into 0.19 new rooms a trip, and random got 0.23. So the wind did most of the work. Here the air is still, and never moving must get exactly 0. Every table has a row for it.
+6. **The pilot's idea of her body was old.** On this body half a turn takes 43 seconds on the middle body and about 40 on drawn ones. The old wall pilot thinks it takes 22, so it stops turning halfway. The new one thinks 39. A test now checks this.
+
+- **Body.** Commit 04bb912 on john/race-ground. Her flaps drag as she speeds up and fold one way. Two kinds: the middle body, and drawn bodies, picked again every trip from the guess ranges. The drawn ones give the answer. No reviewer had signed it off when I wrote this.
+- **Homes nobody has flown.** 40700 to 40899, 41700 to 41899, 42700 to 42899, and start dice 40700 to 40749 in each real apartment. That's 600 practice homes, and 2 apartments with 50 starts each. Each method flies them once, and its settings get pushed before it flies. I skipped 40200 to 40699 because other helpers have used some of them.
+- **Time.** 37 minutes, about one battery. I read the score at 10, 20 and 37 minutes. The answer is the one at 37.
+- **The one to beat is always forward.** It just flies ahead, and her own reflex turns her at walls. Never moving, random, simple, careful and the saved brain fly too.
+- **Tuning.** 40 tries for each method on homes 43100 to 43219, 37 minute trips, still air. Best is new rooms minus a tenth of the hard hits.
+
+Each gap is trip by trip on the same practice homes. It counts only if its 95% range is above zero.
+
+1. **The race.** The new wall pilot against always forward, nose alone, drawn bodies, still air. If it doesn't win, nobody copies it, and always forward stays the one to beat. The old wall pilot ("wall as it was", nothing changed since part 2), random and never moving fly the same homes.
+2. **Was the old idea of her body the problem?** The new wall pilot against the old one. If the range has zero in it, that wasn't it.
+3. **Does steering straight by the left sensor help?** "Hug" curves along the wall by what the left sensor reads and never stops to peek. Against the better of the new wall pilot and always forward with her nose alone, because the left sensor weighs 2.4 g and her nose is already there.
+4. **Does a smaller stop distance at doors help?** "Door" is the wall method until something is right in front of her. Then she turns all the way round, picks a gap, flies through it and goes back to the wall. "Door reflex" lets her get within 0.15 m, not 0.45, only while she flies at a gap whose two sides she has seen, and only slower than 4.5 cm/s by her own guess. Against the same method with her normal reflex. Her real chip can't do this today. It would take new firmware, and that's John's call.
+5. **Does timing one turn help?** "Timed" means someone times one full turn and one straight flight first, so she knows her own numbers to within 10% or so. Free, and it weighs nothing. The wall method with it, against without.
+
+With 5 questions, about 1 time in 8 one of them looks good by luck. So a yes also needs to not point the other way in both apartments, and its hard hits get said next to it.
+
+**The ideas from part 3** fly on this body and these homes too, tuned the same way. The look method flies them all, and the turn sensor flies with the wall method as well.
+
+- **A gain** is new rooms at 37 minutes minus the best way she has for free, which is always forward or the new wall pilot, whichever scores higher here. A part that only helps a weaker method isn't worth its weight.
+- **What I'll recommend.** The part with the most new rooms a gram, if its gain counts. If none does, I'll say buy nothing.
+- **The told pilot** flies 1 practice home in 5, to show how far this body could go if she knew everything.
+- **The test meant to break it.** The 8x8 with the turn sensor flies again reading only 1.1 m, with no new tuning.
+
+**What I already saw.** Only homes 43000 to 43999, to fix the code and tune. Tuning scores in still air: the new wall pilot 0.83, hug with both sensors 1.08.
+
+**After this.** The air of a real home is being built on john/real-homes. When its review passes, the same table flies again in that air, in homes 40900 to 40999, 41900 to 41999 and 42900 to 42999. Until then, nothing here says what she'd do in moving air.
