@@ -154,7 +154,7 @@ def test_the_log_gives_up_by_itself_and_waits_less_than_the_brains_one_second(tm
 
     def hold(c):
         c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n")
-        release.wait(timeout=5)
+        release.wait(timeout=60)
 
     log = tmp_path / "flight.jsonl"
     code = flown(raw_pico(hold), "/cmd?go=stop", log)

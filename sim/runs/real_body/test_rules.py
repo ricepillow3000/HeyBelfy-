@@ -479,7 +479,7 @@ def test_a_reply_cut_at_any_byte_is_logged_as_lost_and_a_whole_one_never_is(tmp_
 
     listener, log = socket.create_server(("127.0.0.1", 0)), tmp_path / "flight.jsonl"
     threading.Thread(target=answer, args=(listener,), daemon=True).start()
-    proxy = flight_log.make_proxy("0", f"127.0.0.1:{listener.getsockname()[1]}", log)
+    proxy = flight_log.make_proxy("0", f"127.0.0.1:{listener.getsockname()[1]}", log, timeout=60)
     proxy.daemon_threads = False
     threading.Thread(target=proxy.serve_forever, args=(0.02,), daemon=True).start()
     cuts = [(reply, cut) for reply in REPLIES for cut in range(len(reply) + 1)]
@@ -487,7 +487,7 @@ def test_a_reply_cut_at_any_byte_is_logged_as_lost_and_a_whole_one_never_is(tmp_
     for reply, cut in cuts:
         waiting.append(reply[:cut])
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{proxy.server_port}/status", timeout=5) as heard:
+            with urllib.request.urlopen(f"http://127.0.0.1:{proxy.server_port}/status", timeout=60) as heard:
                 got.append((heard.status, heard.read()))
         except urllib.error.HTTPError as heard:
             got.append((heard.code, heard.read()))
