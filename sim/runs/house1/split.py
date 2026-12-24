@@ -162,7 +162,7 @@ def fly(model, home):
     stack = gate.stack_of(model, "v2")
     first = look()
     looks = deque([np.zeros_like(first)] * (stack - 1) + [first], maxlen=stack)
-    bumps, hits, hard, steps, touch, person_hard = 0, [], 0, 0, 0, 0
+    bumps, hits, hard, slid, steps, touch, person_hard = 0, [], 0, 0, 0, 0, 0
     walk = people.Crowd(home.get("people", []), E.DT)
     first_person = 4 + len(env.boxes) - crowd
     path = [[*map(float, env.pos), float(env.heading), False]]
@@ -178,13 +178,14 @@ def fly(model, home):
         if env.bump:
             hits.append(env.hit_speed)
         hard += bool(env.hit_hard)
+        slid += bool(env.slid)
         touch += any(k >= first_person for k in env.in_contact)
         person_hard += any(k >= first_person for k in env.hit_hard)
         path.append([*map(float, env.pos), float(env.heading), bool(info["wall_hit"])])
         if walking:
             walks.append(walk.where())
         if landed or truncated:
-            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "hard": hard, "clock": env.max_steps,
+            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "hard": hard, "slid": slid, "clock": env.max_steps,
                     "end": "landed" if landed else "stuck" if env.stuck >= E.STUCK_LOOKS else "clock", "left": float(np.linalg.norm(env.pos - env.goal)),
                     "people": crowd, "touch": int(touch), "person_hard": int(person_hard), "path": path, "walks": walks}
 
@@ -194,7 +195,7 @@ def why(log):
 
 
 def trip_line(seed, log):
-    line = f"trip seed={seed} end={why(log)} steps={log['steps']}/{log['clock']} hard={log['hard']} left={log['left']:.2f}m"
+    line = f"trip seed={seed} end={why(log)} steps={log['steps']}/{log['clock']} hard={log['hard']} slid={log['slid']} left={log['left']:.2f}m"
     return line + (f" people={log['people']} touch={log['touch']} person_hard={log['person_hard']}" if PEOPLE or WALKERS else "")
 
 
@@ -224,7 +225,7 @@ if __name__ == "__main__":
         ends = [why(l) for l in logs]
         print(f"trips recorded {len(logs)}; miss split: " + ", ".join(f"{k} {ends.count(k)}" for k in ("landed", "hard hit", "stuck", "clock")), flush=True)
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
-              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([l['hard'] for l in logs]):.2f}, "
+              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([l['hard'] for l in logs]):.2f}, slides/trip {np.mean([l['slid'] for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
         if PEOPLE or WALKERS:
             crowd = [l["people"] for l in logs]

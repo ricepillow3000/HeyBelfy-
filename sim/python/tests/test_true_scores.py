@@ -58,7 +58,7 @@ def test_a_trip_is_the_same_alone_or_after_any_other_trip_in_any_order(monkeypat
                 assert np.array_equal(trip(env, seed + k, places[k]), alone[k]), f"seed {seed} {setup}: trip {k} changed when she flew in the order {order}"
 
 
-def test_a_touch_is_hard_only_by_the_speed_it_takes_from_her():
+def test_a_touch_is_hard_by_the_speed_it_takes_from_her_and_a_fast_one_that_is_not_hard_is_a_slide():
     air, hard, slides = E.BlankRoomEnv(), 0, 0
     air.reset(seed=FIRST)
     air.room = np.array([1000.0, 1000.0])
@@ -73,5 +73,7 @@ def test_a_touch_is_hard_only_by_the_speed_it_takes_from_her():
                 continue
             taken = np.linalg.norm(air.vel - env.vel)
             assert (info["reason"] == "hard_hit") == (taken > E.GENTLE_SPEED), f"seed {seed}: she flew {speed:.3f} m/s, the touch took {taken:.3f} m/s from her and it was called {info['reason']}. {start}"
-            hard, slides = hard + (taken > E.GENTLE_SPEED), slides + (speed > E.GENTLE_SPEED >= taken)
+            slide = np.linalg.norm(air.vel) > E.GENTLE_SPEED >= taken
+            assert bool(env.slid) == slide, f"seed {seed}: she came at {np.linalg.norm(air.vel):.3f} m/s, the touch took {taken:.3f} m/s from her and slid says {env.slid}. {start}"
+            hard, slides = hard + (taken > E.GENTLE_SPEED), slides + slide
     assert hard > 200 and slides > 30

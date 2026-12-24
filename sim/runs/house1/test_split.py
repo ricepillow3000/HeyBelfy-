@@ -121,6 +121,26 @@ def test_the_exam_switch_picks_the_unseen_exam_houses(monkeypatch):
     assert split.houses(3) == [1000, 1001, 1002]
 
 
+def test_a_trip_counts_every_hard_hit_and_every_slide(monkeypatch):
+    seen = []
+
+    class Watched(split.SafeEnv):
+        def step(self, action):
+            out = super().step(action)
+            seen.append((bool(self.hit_hard), bool(self.slid)))
+            return out
+
+    class Weaver:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return (E.FORWARD if len(seen) % 7 else E.LEFT), None
+
+    monkeypatch.setattr(split, "SafeEnv", Watched)
+    log = split.fly(Weaver(), split.homes.make_home(10_000, 7))
+    assert [log["hard"], log["slid"]] == np.sum(seen, axis=0).tolist() and log["hard"] and log["slid"]
+
+
 def test_a_miss_says_why():
     class Still:
         observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
@@ -194,8 +214,8 @@ def test_a_trip_file_keeps_her_exact_path_her_people_and_the_printed_line(tmp_pa
 
 
 def test_without_people_the_trip_line_is_the_old_one():
-    log = {"landed": True, "hard": 0, "end": "landed", "steps": 5, "clock": 9, "left": 0.2, "people": 0, "touch": 0, "person_hard": 0}
-    assert split.trip_line(7, log) == "trip seed=7 end=landed steps=5/9 hard=0 left=0.20m"
+    log = {"landed": True, "hard": 0, "slid": 2, "end": "landed", "steps": 5, "clock": 9, "left": 0.2, "people": 0, "touch": 0, "person_hard": 0}
+    assert split.trip_line(7, log) == "trip seed=7 end=landed steps=5/9 hard=0 slid=2 left=0.20m"
 
 
 class Still:

@@ -295,7 +295,7 @@ class BlankRoomEnv(gym.Env):
         self.vel, self.steps, self._last = np.zeros(2), 0, None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.bump, self.in_contact, self.touch = 0.0, set(), 0.0
-        self.box_vel, self.hit_speed, self.hit_hard = np.zeros((0, 2)), 0.0, set()
+        self.box_vel, self.hit_speed, self.hit_hard, self.slid = np.zeros((0, 2)), 0.0, set(), set()
         self.stuck, self._trail, self._hard_hits = 0, [], []
         self.person = (0.0, 0.0, 0.0)
 
@@ -427,6 +427,7 @@ class BlankRoomEnv(gym.Env):
         closing = {k: -((moving - self._drift(k)) @ contacts[k]) for k in new}
         self.hit_speed = float(max([0.0, *closing.values()]))
         self.hit_hard = {k for k in new if closing[k] > GENTLE_SPEED}
+        self.slid = {k for k in new - self.hit_hard if np.linalg.norm(moving - self._drift(k)) > GENTLE_SPEED}
         self.bump = float(self.hit_speed >= BUMP_MIN_SPEED_CHANGE)
         if new:
             k = max(new, key=closing.get)

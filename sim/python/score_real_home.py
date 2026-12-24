@@ -27,10 +27,10 @@ def main():
         _, home, _ = real_home.build(plan)
         logs = [split.fly(model, {**home, "start": s}) for s in real_home.starts(home)]
         hard = sum(log["hard"] for log in logs)
-        print(f"{plan.stem}: landed {sum(log['landed'] for log in logs)}/{len(logs)}, hard hits {hard} ({hard / len(logs):.2f}/trip), "
+        print(f"{plan.stem}: landed {sum(log['landed'] for log in logs)}/{len(logs)}, hard hits {hard} ({hard / len(logs):.2f}/trip), slides {sum(log['slid'] for log in logs)}, "
               f"bumps {sum(log['bumps'] for log in logs)}, mean steps {sum(log['steps'] for log in logs) / len(logs):.0f}  ({time.time() - t:.0f}s)", flush=True)
         for s, log in zip(real_home.starts(home), logs):
-            print(f"  start {s}: {'landed' if log['landed'] else 'not landed'}, steps {log['steps']}, bumps {log['bumps']}, hard hits {log['hard']}", flush=True)
+            print(f"  start {s}: {'landed' if log['landed'] else 'not landed'}, steps {log['steps']}, bumps {log['bumps']}, hard hits {log['hard']}, slides {log['slid']}", flush=True)
 
 
 if __name__ == "__main__":
