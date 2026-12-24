@@ -85,7 +85,7 @@ With 5 questions, about 1 time in 8 one of them looks good by luck. So a yes als
 
 **After this.** The air of a real home is being built on john/real-homes. When its review passes, the same table flies again in that air, in homes nobody has flown, named before it starts. Until then, nothing here says what she'd do in moving air.
 
-**The picture for John.** *(Dropped at 02:45. Another helper makes it.)* *(Dropped at 02:45. Another helper makes it.)* Her path for always forward, the new wall pilot and never moving, from the saved trips on drawn bodies. The home is the first practice home in the race's file where any of the 3 got into a new room. Same start, same body. I wrote this while the race was still flying, before I saw any of it.
+**The picture for John.** *(Dropped at 02:45. Another helper makes it.)* *(Dropped at 02:45. Another helper makes it.)* *(Dropped at 02:45. Another helper makes it.)* Her path for always forward, the new wall pilot and never moving, from the saved trips on drawn bodies. The home is the first practice home in the race's file where any of the 3 got into a new room. Same start, same body. I wrote this while the race was still flying, before I saw any of it.
 
 ## Part 4's answer
 
@@ -144,6 +144,7 @@ The ± is the 95% range.
 **What it means**
 
 - **It's a small win.** About 1 more new room every 6 or 7 trips, and 5 times fewer hard hits. At 10 minutes it's a tie. In site85 she found fewer rooms than always forward, with zero in the range.
+- **Most of the win is in the 3 room homes** (+0.27 ±0.15). In 2 room homes it's +0.07 ±0.07, and in 4 room homes it's +0.12 ±0.17, so on their own those two don't settle it. I split it this way after I saw the scores.
 - **She's still bad at this.** The new wall pilot got into no new room at all in 44 of 100 practice trips, a whole battery each.
 - **New wall beat old wall, just.** +0.08 at 37 minutes (+0.003 to +0.16), so don't lean on it. Two things changed at once, her idea of her body and the settings I tuned with it. I can't say which one did it, so question 2 is still open.
 - **The new wall pilot gets told the middle of the guess ranges.** If the real Belfy turns out far from the middle, expect less than this.
@@ -165,6 +166,8 @@ python sim/runs/sim_to_real/cross_house.py sim/runs/sim_to_real/race_drawn.csv -
 **Not flown:** questions 3, 4 and 5, and every idea from part 3. Two of their settings are saved: hug with both sensors, and the timed turn.
 
 ## Part 5: the left sensor, on its own homes
+
+**Waiting for the morning. Nothing in this part has flown.**
 
 **Waiting for the morning. Nothing in this part has flown.**
 
