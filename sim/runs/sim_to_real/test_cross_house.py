@@ -43,6 +43,10 @@ def test_a_planted_lie_through_the_wall_is_caught():
         rooms(np.array([[1.0, 1.0], [3.0, 1.0], [3.2, 1.0]]))
 
 
+def test_starting_in_a_doorway_is_no_new_room():
+    assert rooms(np.tile([2.04, 1.0], (50, 1))) == "~0" and rooms(walk(2.06, 3)) == rooms(walk(2.04, 3)) == "~1"
+
+
 def test_a_wide_opening_is_told_apart_from_a_door():
     wide = TOY._replace(doors=[[2, 0.3, 2.1, 1.7], TOY.doors[1]], house={**TOY.house, "boxes": []})
     assert [how for _, _, how in X.count(walk(1, 5), wide, 0.35)] == ["~", "=", ">"]
@@ -105,6 +109,18 @@ def test_the_middle_body_is_the_same_every_trip_and_a_drawn_one_is_not(tmp_path)
     for middle, bodies in ((True, 1), (False, 3)):
         trips = [X.one_home((seed, 7, ("still",), ("today",), 1, str(tmp_path), middle))[0] for seed in (43_901, 43_902, 43_903)]
         assert len({tuple(t.start.split()[3:]) for t in trips}) == bodies and all(t.home.endswith("middle body") == middle for t in trips)
+
+
+def test_the_picture_is_the_first_home_with_a_new_room_and_a_changed_trip_is_caught(tmp_path):
+    rows = [{k: str(v) for k, v in t._asdict().items()} for seed in range(43_900, 43_912) for t in X.one_home((seed, 9, ("still", "wall", "forward"), ("today",), 20, str(tmp_path)))]
+    made = X.picture(rows, str(tmp_path))
+    first = next(int(t["seed"]) for t in rows if ">" in t["path"])
+    ends = {name: path["seconds, x, y, heading"][-1] for name, path in made["paths"].items()}
+    assert made["seed"] == first and set(ends) == {"still", "wall", "forward"} and len({tuple(p["seconds, x, y, heading"][0]) for p in made["paths"].values()}) == 1
+    assert ends["still"][1:] == made["paths"]["still"]["seconds, x, y, heading"][0][1:]
+    lie = [{**t, "metres": "1.0"} if (t["seed"], t["player"]) == (str(first), "forward") else t for t in rows]
+    with pytest.raises(ValueError, match="another way than the saved trip"):
+        X.picture(lie, str(tmp_path))
 
 
 def test_a_long_trip_begins_with_the_short_one(tmp_path):

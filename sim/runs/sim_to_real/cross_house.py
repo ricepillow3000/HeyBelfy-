@@ -64,6 +64,7 @@ PRACTICE = range(43_000, 44_000)
 BRAINS = ("look", "longest", "wall", "wall as it was", "hug", "door", "told")
 WALLS = ("wall", "wall as it was", "hug", "door")
 SIMPLE = ("still", "forward", "random")
+SHOWN = ("forward", "wall", "still")
 PLAYERS = {"simple": "pilot", "careful": f"{HERE.parent / 'real_body' / 'pilot.py'}:Pilot", "t1": str(MAIN), **{name: name for name in SIMPLE}}
 TUNED = HERE / "knobs.json"
 TUNE_ON, TUNE_TRIES, TUNE_MIN = range(43_100, 43_220), 40, 37
@@ -160,8 +161,9 @@ def gap(at, rect):
 
 def count(trace, plan, r):
     """Every room she got her whole body into, as (look, room, how): > through a door, = through an opening over WIDE_M, ~ neither. The first is where
-    she began. trace is her middle at every look."""
-    here = next(k for at in trace for k, room in enumerate(plan.rooms) if any(gap(at, rect) == 0 for rect in room))
+    she began, or the first room she got into if she began in a doorway. trace is her middle at every look."""
+    near = min(range(len(plan.rooms)), key=lambda k: min(gap(trace[0], rect) for rect in plan.rooms[k]))
+    here = next((k for at in trace for k, room in enumerate(plan.rooms) if any(gap(at, rect) == 0 for rect in room)), near)
     path, door = [(0, here, "~")], None
     for t, (at, last) in enumerate(zip(trace[1:], trace), 1):
         if math.dist(at, last) > 0.1:
@@ -517,13 +519,29 @@ def fly(plan, seed, name, senses, minutes, folder):
     path, first = count(log[:, :2], plan, env.radius), round(WHY_MIN * 60 / TICK)
     lost = len(log) > first and all(how == "~" for t, _, how in path if t <= first)
     return Trip(plan.name + ("" if plan.drawn else ", middle body"), seed, name, senses, " ".join(f"{t * TICK / 60:.2f}{how}{room}" for t, room, how in path), " ".join(f"{t * TICK / 60:.2f}" for t in np.flatnonzero(log[:, 4])),
-                "".join(str(int(s)) for s in stuck_minutes(log[:, :2])), why(log[:first + 1], plan, env.radius) if lost else "", round(float(np.hypot(*np.diff(log[:, :2], axis=0).T).sum()), 1), met, spot)
+                "".join(str(int(s)) for s in stuck_minutes(log[:, :2])), why(log[:first + 1], plan, env.radius) if lost else "", round(float(np.hypot(*np.diff(log[:, :2], axis=0).T).sum()), 1), met, spot), log
 
 
 def one_home(job):
     seed, home, players, senses, minutes, folder, *middle = job
     plan = (practice(seed, home) if type(home) is int else real(home))._replace(drawn=not any(middle))
-    return [fly(plan, seed, name, sense, minutes, folder) for sense in senses for name in players if name != "told" or seed % 5 == 0 and type(home) is int]
+    return [fly(plan, seed, name, sense, minutes, folder)[0] for sense in senses for name in players if name != "told" or seed % 5 == 0 and type(home) is int]
+
+
+def picture(rows, folder):
+    """Her path in one home, for a drawing of always forward, the new wall pilot and never moving. The home is the first practice home in the file where
+    any of the 3 got into a new room. Each trip is flown again and must come out the same as its saved line."""
+    shown = [t for t in rows if t["player"] in SHOWN and t["senses"] == "today" and t["home"].startswith("level")]
+    pick = next(t for t in shown if by(t, len(t["stuck"])).new)
+    plan = practice(int(pick["seed"]), int(pick["home"].split()[1].strip(",")))._replace(drawn="middle" not in pick["home"])
+    paths = {}
+    for saved in (t for t in shown if (t["home"], t["seed"]) == (pick["home"], pick["seed"])):
+        trip, log = fly(plan, int(pick["seed"]), saved["player"], "today", len(saved["stuck"]), folder)
+        if {k: str(v) for k, v in trip._asdict().items()} != saved:
+            raise ValueError(f"{saved['player']} flew home {pick['seed']} another way than the saved trip")
+        paths[saved["player"]] = {"saved trip": saved, "seconds, x, y, heading": [[round(t * TICK, 1), *(round(float(v), 3) for v in log[t, :3])] for t in range(0, len(log), 4)]}
+    return {"why this home": " ".join(picture.__doc__.split()), "home": pick["home"], "seed": int(pick["seed"]), "her radius in m": BODY_R, "size": [float(v) for v in plan.house["size"]],
+            "boxes": plan.house["boxes"], "rooms": plan.rooms, "doors": [[float(v) for v in d] for d in plan.doors], "paths": paths}
 
 
 def tune(folder, senses, names):
@@ -642,6 +660,7 @@ def main(argv):
     ask.add_argument("--skip", type=int, default=0, help="start this many homes further on, so nobody flies a home twice")
     ask.add_argument("--minutes", type=int, default=MINUTES)
     ask.add_argument("--middle", action="store_true", help="every trip on the middle body, not one drawn from the guess ranges")
+    ask.add_argument("--picture", type=pathlib.Path, help="save her path in one home of this file, picked by the rule in picture()")
     ask.add_argument("--table", action="store_true")
     ask.add_argument("--tune", action="store_true")
     said = ask.parse_args(argv)
@@ -649,6 +668,9 @@ def main(argv):
     if said.tune:
         with tempfile.TemporaryDirectory() as folder:
             return tune(folder, senses, players)
+    if said.picture:
+        with tempfile.TemporaryDirectory() as folder:
+            return said.files[0].write_text(json.dumps(picture(list(csv.DictReader(said.picture.open(encoding="utf-8"))), folder)) + "\n", encoding="utf-8", newline="\n")
     if not said.table:
         with tempfile.TemporaryDirectory() as folder:
             trips = [t for seed, home in jobs(said.first, said.skip) for t in one_home((seed, home, players, senses, said.minutes, folder, said.middle))]

@@ -83,4 +83,17 @@ With 5 questions, about 1 time in 8 one of them looks good by luck. So a yes als
 
 **What I already saw.** Only homes 43000 to 43999, to fix the code and tune. Tuning scores in still air: the new wall pilot 0.83, hug with both sensors 1.08.
 
-**After this.** The air of a real home is being built on john/real-homes. When its review passes, the same table flies again in that air, in homes 40900 to 40999, 41900 to 41999 and 42900 to 42999. Until then, nothing here says what she'd do in moving air.
+**After this.** The air of a real home is being built on john/real-homes. When its review passes, the same table flies again in that air, in homes nobody has flown, named before it starts. Until then, nothing here says what she'd do in moving air.
+
+**The picture for John.** Her path for always forward, the new wall pilot and never moving, from the saved trips on drawn bodies. The home is the first practice home in the race's file where any of the 3 got into a new room. Same start, same body. I wrote this while the race was still flying, before I saw any of it.
+
+## Part 5: the left sensor, on its own homes
+
+Written on 24 December, while part 4's race was still flying. The second sensor is bought (2.4 g, weighed) but not wired. On the tuning homes, hug scored 1.08 and the new wall pilot 0.83. That's only a hint, because hug's settings were picked on those same homes.
+
+- **Homes nobody has flown.** 40900 to 40999, 41900 to 41999, 42900 to 42999, and start dice 40900 to 40949 in each of the 2 apartments. None of them are in the race. Flown once.
+- **Same as part 4.** Commit 04bb912, still air, uneven timing, 37 minutes, new rooms. Drawn bodies give the answer, and the middle body flies too.
+- **Who flies.** Hug with both sensors. With her nose alone: always forward, the new wall pilot and never moving. Always forward with both sensors flies too, to tell what the sensor does from what the steering does.
+- **The question.** Does hug with both sensors beat the better of always forward and the new wall pilot with her nose alone? "Better" is whichever got more new rooms in part 4's race on drawn bodies. Yes only if the 95% range of the gap, trip by trip in the practice homes at 37 minutes, is above zero. Its hard hits get said next to it.
+- **What would prove the hint wrong.** A range with zero in it. Then I'll say the second sensor isn't worth wiring for finding rooms.
+- **Also here, not in the race's homes:** part 4's questions 4 and 5, and the ideas. Their settings get pushed before they fly.
