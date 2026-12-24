@@ -4,6 +4,7 @@ Run: python school.py learn told 0        (told: she knows everything. nose: onl
      python school.py score OUT.csv random wall saved/paddles/nose_0.json saved/paddles/nose_1.json --powers 0.6 1 --doors 0.9 0.71
      python school.py table OUT.csv        (the runs of one kind averaged, and how much they beat each rival, trip by trip)
      python school.py knows saved/paddles/nose_0.json   (what her memory knows, one thing at a time, in homes she never practised in)
+     python school.py picks saved/paddles/nose_0.json   (how often she picks each move. The forward one is also how often she does the same as always forward)
      python school.py half OUT.csv         (for scores/air.csv: how fast she must be, for each air speed, to reach a new room in half of the trips)
 
 Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the tries are gone, the next ones start farther away. One lesson in four is an old one.
@@ -55,6 +56,7 @@ TRIPS = {"at a door": Lesson(2.0, 0.5, 300), "whole house": Lesson(np.inf, np.pi
 THINGS = ("speed ahead", "speed sideways", "spin", "left flap", "right flap", "backing off", "air ahead", "air sideways", "push", "drag", "top spin", "time to spin up", "push curve", "Wi-Fi delay", "way to go",
           *(f"way {far}, {side}" for far in ("soon", "later", "far") for side in ("ahead", "aside")), *(f"wall at {45 * k}" for k in range(8)), *(f"last look {k}" for k in range(10)),
           "time left", "a room left", "door ahead", "door aside", "door faces ahead", "door faces aside", "door width", "power", "fold")
+MOVE_NAMES = ("nothing", "forward", "back", "left", "right")
 LESSONS = (Lesson(2.0, 0.5, 120), Lesson(2.5, 1.0, 180), Lesson(3.5, 2.0, 300), Lesson(5.0, np.pi, 450), Lesson(np.inf, np.pi, 600))
 
 
@@ -256,13 +258,14 @@ PLAYERS = {"random": Random, "random held": lambda: Random(True), "forward": For
 
 
 class Trips(NamedTuple):
-    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, the wind then, and the share of her moves that the wall pilot would make too."""
+    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, the wind then, the share of her moves that the wall pilot would make too, and how often she picked each move until her trip was over."""
     rooms: np.ndarray
     hits: np.ndarray
     ended: np.ndarray
     met: np.ndarray
     wind: str
     alike: float
+    picks: np.ndarray
 
 
 def wind(crew):
@@ -280,19 +283,21 @@ def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0, forge
     met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.knobs, crew.draft))).hexdigest()[:8] for e in range(n)])
     blows = wind(crew)
     rooms, hits, flying = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
-    pilot, same, tries, moved = Wall(), 0, 0, 0
+    pilot, same, tries, moved, picks = Wall(), 0, 0, 0, np.zeros((n, MOVES), int)
     who.reset(n)
     pilot.reset(n)
     while flying.any():
         if forget and moved and moved % forget == 0:
             who.reset(n)
         moves, moved = who.pick(sight(crew, senses)[0].clip(-5, 5)), moved + 1
-        same, tries = same + ((np.reshape(moves, (n, -1))[:, 0] == pilot.pick(crew.looks)) & flying).sum(), tries + flying.sum()
+        first = np.reshape(moves, (n, -1))[:, 0]
+        same, tries = same + ((first == pilot.pick(crew.looks)) & flying).sum(), tries + flying.sum()
+        picks[np.arange(n), first] += flying
         crew.step(moves)
         rooms += crew.news * flying
         hits += crew.hits * flying
         flying &= ~crew.over
-    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, same / tries)
+    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, same / tries, picks)
 
 
 def knows(place, who, senses, power, lesson):
@@ -407,6 +412,9 @@ def main(argv=None):
     quiz = do.add_parser("knows")
     quiz.add_argument("players", nargs="+")
     quiz.add_argument("--homes", default="47400-47499")
+    count = do.add_parser("picks")
+    count.add_argument("players", nargs="+")
+    count.add_argument("--homes", default="47200-47399")
     for name in ("table", "half"):
         do.add_parser(name).add_argument("files", type=pathlib.Path, nargs="+")
     study.add_argument("senses", choices=SENSES)
@@ -441,6 +449,14 @@ def main(argv=None):
         for thing, *row in zip(THINGS, *share):
             if np.isfinite(row).all():
                 print(f"| {thing} | " + " | ".join(f"{x:.2f}" for x in row) + " |")
+    elif said.do == "picks":
+        place = flock.town(seeds)
+        print("| brain | power | " + " | ".join(MOVE_NAMES) + " |\n|" + "---|" * (2 + MOVES))
+        for name in said.players:
+            saved = json.loads(pathlib.Path(name).read_text())
+            for power in (0.6, 1.0):
+                picks = trips(place, Brain(saved["layers"]), saved["settings"]["senses"], power, TRIPS["whole house"]).picks.sum(0)
+                print(f"| {pathlib.Path(name).stem} | {power:g} | " + " | ".join(f"{100 * share:.1f}%" for share in picks / picks.sum()) + " |", flush=True)
     elif said.do == "score":
         score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn, said.forget)
     else:

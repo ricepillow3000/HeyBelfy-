@@ -51,15 +51,36 @@ def legal(seeds):
 
 
 @njit(cache=True)
+def space(x, y, size, boxes):
+    near = min(x, y, size[0] - x, size[1] - y)
+    for box in boxes:
+        near = min(near, fast.gap(x, y, box))
+    return near
+
+
+@njit(cache=True)
+def fits_in(x, y, size, boxes):
+    """Whether her body fits anywhere in the square around x, y. No spot is further than half a diagonal from its middle. If that can't settle it, the square is cut into smaller ones, down to 3 mm, and what's still open then counts as a yes."""
+    for parts in (1, 2, 4, 8, 16):
+        most = -np.inf
+        for a in range(parts):
+            for b in range(parts):
+                most = max(most, space(x + ((a + 0.5) / parts - 0.5) * CELL, y + ((b + 0.5) / parts - 0.5) * CELL, size, boxes))
+        if most >= BODY_R:
+            return True
+        if most < BODY_R - CELL * math.sqrt(2) / 2 / parts:
+            return False
+    return True
+
+
+@njit(cache=True)
 def clearance(nx, ny, size, boxes):
+    """How much space every square's middle has, and minus infinity where she fits nowhere in it."""
     room = np.empty((nx, ny))
     for i in range(nx):
         for j in range(ny):
             x, y = (i + 0.5) * CELL, (j + 0.5) * CELL
-            near = min(x, y, size[0] - x, size[1] - y)
-            for box in boxes:
-                near = min(near, fast.gap(x, y, box))
-            room[i, j] = near
+            room[i, j] = space(x, y, size, boxes) if fits_in(x, y, size, boxes) else -np.inf
     return room
 
 
@@ -76,7 +97,7 @@ def ways(room, goal):
                 i = a if turn < 2 else nx - 1 - a
                 for b in range(ny):
                     j = b if turn % 2 else ny - 1 - b
-                    if room[i, j] < BODY_R - 0.03 or goal[i, j]:
+                    if room[i, j] == -np.inf or goal[i, j]:
                         continue
                     pace = CELL * (1 + 2 * min(max((BODY_R + 0.15 - room[i, j]) / 0.15, 0.0), 1.2))
                     p = min(way[i - 1, j] if i else FAR, way[i + 1, j] if i < nx - 1 else FAR)
