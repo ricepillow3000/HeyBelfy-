@@ -6,7 +6,6 @@ Every pilot gets the same homes, starts and air, and only her nose sensor. A new
 """
 import argparse
 import json
-import math
 import pathlib
 import re
 import sys
@@ -22,11 +21,9 @@ from real_body import BODY, MAX_M, NOMINAL, SLOTS, TICK
 
 class Wall:
     """Keeps a wall on her left with her nose alone: she flies 1.25 m, turns left to peek, flies on, and turns right at a wall.
-    Copied from john/cross-a-house (cross_house.py) with its tuned numbers. She can't feel her turns or her speed, so she adds up her own pushes to guess them.
-    curve is how her push grows with her flap power: 1 in today's body, 2 in the truer one on john/race-ground."""
+    Copied from john/cross-a-house (cross_house.py) with its tuned numbers. She can't feel her turns or her speed, so she adds up her own pushes to guess them."""
 
-    def __init__(self, env):
-        self.curve = env.chip.curve if hasattr(env, "chip") else 1.0
+    def __init__(self):
         self.facing = self.spin = self.speed = self.flown = self.aim = 0.0
         self.turning, self.looks, self.last, self.was = False, 0, E.IDLE, MAX_M
 
@@ -42,7 +39,6 @@ class Wall:
             push, turn = -BODY["escape_power"], 0.0
         elif push > 0 and self.was < BODY["slow_mm"] / 1000:
             push, turn = push * BODY["slow_share"], turn + BODY["slow_turn"]
-        push, turn = (math.copysign(abs(v) ** self.curve, v) for v in (push, turn))
         spin = self.spin + NOMINAL.spin_top / NOMINAL.spin_up * (turn - self.spin * abs(self.spin) / NOMINAL.spin_top ** 2) * TICK
         self.facing -= (spin + self.spin) / 2 * TICK
         self.spin = spin
@@ -53,7 +49,7 @@ class Wall:
         self.looks += 1
 
     def _move(self, front):
-        brake = 2 * NOMINAL.spin_top / NOMINAL.spin_up * BODY["default_power"] ** self.curve
+        brake = 2 * NOMINAL.spin_top / NOMINAL.spin_up * BODY["default_power"]
         off = self.aim - self.facing + self.spin * abs(self.spin) / brake
         done = abs(off) <= 0.12
         turn = E.IDLE if done and abs(self.spin) < 0.05 else E.LEFT if (self.spin if done else off) > 0 else E.RIGHT
@@ -73,7 +69,7 @@ def dice(env):
     return lambda look: int(roll.integers(5))
 
 
-PILOTS = {"never moves": ("#777", lambda env: lambda look: E.IDLE), "random": ("#8e44ad", dice), "always forward": ("#1f6fd1", lambda env: lambda look: E.FORWARD), "follows the wall": ("#d3541b", Wall)}
+PILOTS = {"never moves": ("#777", lambda env: lambda look: E.IDLE), "random": ("#8e44ad", dice), "always forward": ("#1f6fd1", lambda env: lambda look: E.FORWARD), "follows the wall": ("#d3541b", lambda env: Wall())}
 
 
 def fly(home, name, minutes):
@@ -120,10 +116,11 @@ def main(argv=None):
     M.lock()
     plan = plan.read_text(encoding="utf-8")
     try:
-        homes = json.loads(flown.read_text(encoding="utf-8"))[:args.homes]
-    except ValueError:
+        homes = json.loads(flown.read_text(encoding="utf-8"))
+        homes, saved = homes[:args.homes], homes[0].get("typed")
+    except (ValueError, LookupError):
         raise SystemExit(f"{flown.name} is cut off. Run my_house.py with {args.house} again.") from None
-    if homes[0].get("typed") != M.typed(pathlib.Path(args.house)):
+    if saved != M.typed(pathlib.Path(args.house)):
         raise SystemExit(f"{args.house} changed since you last saved it. Run my_house.py with it again, then fly.")
     print(f"Each pilot flies one {args.minutes:g} minute trip in your house and one in each of {len(homes) - 1} copies.\n{'':<18}{'new rooms a trip':<20}{'hard hits a trip':<20}floor seen a trip")
     paths = {}

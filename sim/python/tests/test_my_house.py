@@ -376,11 +376,40 @@ def test_trouble_with_a_file_is_one_plain_sentence(mine, monkeypatch, run, chang
     assert wrong.strerror in str(said.value) and "run this again" in str(said.value) and len(str(said.value).splitlines()) == 1
 
 
-def test_a_half_written_file_says_to_save_the_house_again(mine):
+def test_the_table_shows_the_scores_we_know_by_hand(mine, monkeypatch, capsys):
+    """Half a minute is 100 looks. Forward takes her 410 cm, from the living room through the door into the bedroom. Every look is a touch, and every tenth one is a hard hit."""
+    mine.write_text(TINY, encoding="utf-8")
+    M.main([str(mine)])
+    home = json.loads(mine.with_name("home_homes.json").read_text(encoding="utf-8"))[0]
+    began, ended = _walk(home, (560, 145), (150, 145))[[0, -1]]
+
+    class Flight:
+        obs, radius, homes, pos, looks = np.zeros(len(F.SLOTS)), 0.35, [home], began, 0
+
+        def step(self, move):
+            self.looks += 1
+            self.pos = self.pos + (ended - began) / 100 * ((move == E.FORWARD) - (move == E.BACK))
+            return [{"hard": self.looks % 10 == 0, "contacts": 1}]
+
+        def floor_seen(self):
+            return 12.5
+
+    monkeypatch.setattr(F.judge, "start", lambda *_: Flight())
+    capsys.readouterr()
+    F.main([str(mine), "--minutes", "0.5"])
+    head, *rows = [re.split(r"\s{2,}", line.strip()) for line in capsys.readouterr().out.splitlines()[1:6]]
+    table = {name: dict(zip(head, scores, strict=True)) for name, *scores in rows}
+    still = {"new rooms a trip": "0.00", "hard hits a trip": "10.00", "floor seen a trip": "12.5 square meters"}
+    assert table["never moves"] == still
+    assert table["always forward"] == still | {"new rooms a trip": "1.00"}
+
+
+@pytest.mark.parametrize("keep", [lambda text: text[:300], lambda text: "[]", lambda text: "{}"], ids=["half", "empty list", "empty house"])
+def test_a_half_written_file_says_to_save_the_house_again(mine, keep):
     mine.write_text(TINY, encoding="utf-8")
     M.main([str(mine)])
     flown = mine.with_name("home_homes.json")
-    flown.write_text(flown.read_text(encoding="utf-8")[:300], encoding="utf-8")
+    flown.write_text(keep(flown.read_text(encoding="utf-8")), encoding="utf-8")
     with pytest.raises(SystemExit, match=r"home_homes\.json is cut off.*my_house\.py"):
         _fly(mine)
 
@@ -400,10 +429,10 @@ def test_her_path_lands_on_the_right_spot_of_the_picture():
 def test_the_wall_pilot_peeks_left_and_turns_right_at_a_wall():
     env = F.judge.start(M.build(M.read(TINY.replace("500 x 400", "1100 x 1100")), "big")[1], "as she is", None)
     env.air_now[0] = 0
-    pilot, began, moves = F.Wall(env), env.heading, []
+    pilot, began, moves = F.Wall(), env.heading, []
     while not (E.LEFT in moves and moves[-1] == E.FORWARD) and len(moves) < 400:
         moves.append(pilot(env.obs[-len(F.judge.SLOTS):]))
         env.step(moves[-1])
     assert 0.2 < env.heading - began < 1.5, f"one peek is a short look to the left, not {env.heading - began:.2f} radians"
-    at_a_wall = F.Wall(env)
+    at_a_wall = F.Wall()
     assert [at_a_wall([0.1]) for _ in range(3)] == [E.IDLE, E.RIGHT, E.RIGHT]
