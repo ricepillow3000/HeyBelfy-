@@ -12,9 +12,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import belfy_env as E
-from fast import GAPS, FastEnv, Trouble
+from fast import GAPS, TOP_AIR, FastEnv, Trouble
 from lidar import lidar
-from real_body import BODY, Firmware, RealBodyEnv, chip, pool
+from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -115,6 +115,8 @@ def chip_env(Env=RealBodyEnv, **values):
     env.reset(seed=10_030)
     env.pos, env.heading, env.room, env.boxes = np.array([20.0, 20.0]), 0.0, np.array([40.0, 40.0]), np.empty((0, 4))
     env.read = env._read()
+    if Env is FastEnv:
+        env.now[:6] = [*env.pos, *env.vel, env.heading, env.spin]
     return env
 
 
@@ -152,6 +154,55 @@ def test_she_sees_the_nearest_thing_in_her_cone_and_no_fan_of_rays_finds_a_neare
     assert min(two.min(), nine.min(), many.min()) > -1e-9 and many.max() < 0.002 < nine.max() < two.max()
 
 
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_her_flaps_row_so_her_push_fades_as_she_speeds_up_and_stopped_flaps_drag(Env):
+    def after(move, seconds, fold, vel=(0.0, 0.0), power=1.0, **physics):
+        env = chip_env(Env, default_power=power, wifi_delay_ms=0)
+        env.chip, env.physics = env.chip._replace(fold=fold), env.physics._replace(**physics)
+        env.vel = np.array(vel)
+        if Env is FastEnv:
+            env.now[:6] = [*env.pos, *env.vel, env.heading, env.spin]
+        for _ in range(round(seconds / 0.3)):
+            env.step(move)
+        return env
+    middle = after(E.IDLE, 0, 1.0).physics
+    assert after(E.FORWARD, 170, 1.0, drag=0.0).vel[0] == pytest.approx(0.083, abs=0.001)
+    worked_out_by_someone_else = {1.0: (0.061, 0.035), 0.75: (0.085, 0.050), 0.5: (0.114, 0.067), 0.25: (0.148, 0.088)}
+    for fold, speeds in worked_out_by_someone_else.items():
+        assert [after(E.FORWARD, 130, fold, power=power).vel[0] for power in (1.0, 0.6)] == pytest.approx(speeds, rel=0.12)
+    assert after(E.RIGHT, 170, 1.0, spin_top=1e6, spin_up=1e6 * middle.spin_up / middle.spin_top).spin == pytest.approx(0.153, abs=0.003)
+    slowing = [(1 / after(E.IDLE, 30, fold, vel=(0.1, 0.0)).vel[0] - 10) / 30 for fold in (1.0, 0.0)]
+    assert slowing[0] == pytest.approx(middle.drag + 0.15 * middle.thrust / 0.1 ** 2, rel=0.03) and middle.drag < slowing[1] < slowing[0]
+    folds = [chip(BODY, np.random.default_rng(seed)).fold for seed in range(300)]
+    assert chip(BODY).fold == 1 and 0 <= min(folds) < 0.02 and 0.98 < max(folds) <= 1
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_flying_into_a_wind_is_the_same_as_flying_faster_in_still_air(Env):
+    def flown(vel, wind):
+        env = chip_env(Env)
+        env.chip, env.vel, env.draft = env.chip._replace(fold=0.5), np.array([vel, 0.0]), (wind, np.pi, np.full(2, np.inf), np.zeros(2))
+        if Env is FastEnv:
+            env.now[2], env.air_now = vel, np.array([wind, np.pi, np.inf, np.inf, 0, 0])
+        for _ in range(40):
+            env.step(E.FORWARD)
+        return env.vel[0]
+    assert flown(0.1, 0.0) == pytest.approx(flown(0.0, 0.1) + 0.1, abs=1e-9)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_flaps_that_fold_one_way_push_her_ahead_when_she_backs_up_and_harder_when_she_turns(Env):
+    def speed(move, fold, looks=200):
+        env = chip_env(Env)
+        env.chip = env.chip._replace(fold=fold)
+        for _ in range(looks):
+            env.step(move)
+        return env.vel[0]
+    assert speed(E.BACK, 1.0) == pytest.approx(-speed(E.FORWARD, 1.0)) and speed(E.RIGHT, 1.0, 10) == pytest.approx(0, abs=1e-4)
+    assert speed(E.BACK, 0.75) < 0 < speed(E.BACK, 0.4) < speed(E.BACK, 0.0)
+    assert speed(E.RIGHT, 0.4, 10) > 2 * speed(E.BACK, 0.4, 10) > 0
+
+
 def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_turned_on_her_nose():
     env, turned = chip_env(), math.radians(27 / 2)
     for k, aim in enumerate(env.aims):
@@ -159,11 +210,43 @@ def test_a_thin_thing_12_degrees_to_the_side_is_only_seen_when_her_sensor_is_tur
             way = aim + math.radians(off)
             spot = env.pos + (env.radius - 0.001) * np.array([math.cos(aim), math.sin(aim)]) + [math.cos(way), math.sin(way)]
             env.boxes = np.array([[*spot - 0.002, *spot + 0.002]])
-            level, env.chip = env.gaps()[k], env.chip._replace(half_cone=turned, left_half_cone=turned)
-            assert ((level < 1.01), (env.gaps()[k] < 1.01)) == (seen_level, seen_turned), (k, off)
-            env.chip = chip(env.body)
+            for cones, seen in (({}, seen_level), ({"half_cone": turned}, seen_level if k else seen_turned), ({"left_half_cone": turned}, seen_turned if k else seen_level)):
+                env.chip = chip(BODY)._replace(**cones)
+                assert (env.gaps()[k] < 1.01) == seen, (k, off, cones)
     drawn = np.degrees([chip(BODY, np.random.default_rng(seed))[-2:] for seed in range(300)]) * 2
     assert 19.2 < drawn.min() < 19.6 and 26.7 < drawn.max() <= 27 and abs(np.corrcoef(drawn.T)[0, 1]) < 0.2
+
+
+def test_what_nobody_measured_is_drawn_from_its_whole_range_and_never_past_her_strongest_push():
+    drawn, strongest = [chip(BODY, np.random.default_rng(seed)) for seed in range(2000)], []
+    for name, low, high in (("curve", 1, 2), ("late_s", 0.022, 0.122), ("fold", 0, 1)):
+        got = [getattr(one, name) for one in drawn]
+        assert [min(got), max(got)] == pytest.approx([low, high], abs=0.01 * (high - low)) and low <= min(got) <= max(got) <= high, name
+    assert chip(BODY)[:4] == pytest.approx((2, 0.072, 2 * 0.02 ** 2, 1)) and {one.missed for one in drawn} == {chip(BODY).missed}
+    for Env, on in ((RealBodyEnv, {"shake": True}), (FastEnv, {"gaps": ("push",)})):
+        env = Env(homes=pool([12_000], [0]), like_chip=True, **on)
+        for _ in range(1000):
+            env.reset()
+            strongest.append(env.physics.thrust * row(1.0, 0.0, env.chip.fold))
+    assert 0.0155 < max(strongest) <= 0.016 + 1e-12 and env.ranges.thrust[1] == 0.016
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_one_lost_move_keeps_her_going_and_lost_moves_do_happen(Env):
+    env = chip_env(Env)
+    def flaps():
+        return env.now[6:8].copy() if Env is FastEnv else env.firmware.power.copy()
+    for _ in range(10):
+        env.step(E.FORWARD)
+    env.chip = env.chip._replace(missed=1.0)
+    env.step(E.IDLE)
+    assert flaps() == pytest.approx([0.6 - 1.5 * 0.028] * 2)
+    env.chip, went = env.chip._replace(missed=0.3), []
+    for _ in range(600):
+        for move in (E.IDLE, E.IDLE, E.IDLE, E.FORWARD):
+            env.step(move)
+        went.append(flaps().max() > 0)
+    assert np.mean(went) == pytest.approx(0.7, abs=0.05)
 
 
 @pytest.mark.parametrize("what", ["silent sensor", "lost moves", "flat battery"])
@@ -240,7 +323,7 @@ def test_she_backs_off_for_12_steps_not_13():
 
 @pytest.mark.parametrize(("gap", "ranges"), [
     ("push", {"thrust": (0.0019, 0.016)}), ("sun", {"sees_m": (0.76, 3.0)}), ("bad", {"broken": (0.01, 0.01)}),
-    ("flaps", {"left_push": (0.8, 1.0), "right_push": (0.8, 1.0)}), ("air", {"air": (0.0, 0.1)})])
+    ("flaps", {"left_push": (0.8, 1.0), "right_push": (0.8, 1.0)}), ("air", {"air": (0.0, TOP_AIR)})])
 def test_each_gap_is_drawn_fresh_every_trip_and_moves_nothing_else(gap, ranges):
     env, trips = FastEnv(homes=pool([12_000], [0]), air=0.05, gaps=(gap,)), []
     for _ in range(300):
