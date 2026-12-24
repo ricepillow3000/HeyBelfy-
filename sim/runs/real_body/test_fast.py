@@ -176,14 +176,15 @@ def test_a_thin_arm_before_a_wall_stops_the_old_nose_but_the_true_one_mixes_it_w
 
 @pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
 def test_light_paint_and_chip_are_drawn_each_trip_from_sensor_py_or_fixed_for_a_test(Env):
-    home, lights = pool([12_000], [9])[0], set()
-    walls, fixed = 4 + len(home["walls"]), {"light": 5.0, "paint": 0.7, "things": 0.3}
+    home, lights = pool([12_007], [9])[0], set()
+    walls, things, fixed = 4 + len(home["walls"]), len(home["boxes"]) - len(home["walls"]), {"light": 5.0, "paint": 0.7, "things": 0.3}
+    assert walls - 4 != things
     drawn, tested = Env(homes=[home], true_nose=True), Env(homes=[home], true_nose=True, nose_fixed=fixed)
     for seed in range(20):
         drawn.reset(seed=seed), tested.reset(seed=seed)
         lights.add(drawn.eye.light)
         assert all(low <= getattr(drawn.eye, name) <= high for name, (low, high) in sensor.RANGES.items())
-        assert len(set(drawn.shine[:walls])) == 1 and len(set(drawn.shine[walls:])) == len(home["boxes"]) - walls + 4
+        assert len(set(drawn.shine[:walls])) == 1 and len({drawn.shine[0], *drawn.shine[walls:]}) == 1 + things
         assert tested.eye == drawn.eye._replace(light=5.0) and set(tested.shine[:walls]) == {0.7} and set(tested.shine[walls:]) == {0.3}
     assert len(lights) == 20
     with pytest.raises(ValueError, match="lihgt"):
