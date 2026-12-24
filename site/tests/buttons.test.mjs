@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, motion, blocks } from './source.mjs';
+import { html, frame, css, motion, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn, strays, smooth } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
@@ -31,10 +31,10 @@ const isButton = (t) =>
   inNav(t, 'start-menu') ||
   (inNav(t, 'taskbar') && !t.cls.includes('download'));
 
-test('eight buttons wear the one pill class: nav join, hero join, ring the alarm, the join after the founder note, my profile song, taskbar start and join, and nothing else', () => {
-  const pills = everything().filter((t) => t.cls.includes('glossy'));
-  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'start', 'join']);
-  assert.equal((html.match(/\bglossy\b/g) || []).length, 9);
+test('nine buttons wear the one pill class: nav join, hero join, ring the alarm, the join after the founder note, my profile song, the join in the updates window, taskbar start and join, and nothing else but the play on each update', () => {
+  const pills = everything().filter((t) => t.cls.includes('glossy') && !t.cls.includes('play'));
+  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'join the waitlist', 'start', 'join']);
+  assert.equal((frame.match(/\bglossy\b/g) || []).length, 10);
 });
 
 test('every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {

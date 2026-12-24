@@ -29,6 +29,7 @@ test('the content policy only lets the page load its own things, and nothing can
   assert.deepEqual(policy['frame-src'], ['https://open.spotify.com']);
   assert.deepEqual(policy['img-src'], ["'self'", 'data:', 'blob:']);
   assert.deepEqual(policy['font-src'], ["'self'"]);
+  assert.deepEqual(policy['media-src'], ["'self'", 'blob:'], 'an update video is fetched whole and then played, since the host cannot send iPhones a video in parts');
   assert.deepEqual(policy['connect-src'], ["'self'"]);
   assert.deepEqual(policy['object-src'], ["'none'"]);
   assert.deepEqual(policy['base-uri'], ["'none'"]);
@@ -37,7 +38,7 @@ test('the content policy only lets the page load its own things, and nothing can
 });
 
 test('the whole content policy is pinned: Spotify gets the script and the frame for the profile song, and no other origin gets anything', () => {
-  assert.equal(sent['content-security-policy'], "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  assert.equal(sent['content-security-policy'], "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-src https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   assert.deepEqual(sent['content-security-policy'].match(/https?:\/\/[^\s;]+/g), ['https://open.spotify.com', 'https://embed-cdn.spotifycdn.com', 'https://open.spotify.com']);
 });
 

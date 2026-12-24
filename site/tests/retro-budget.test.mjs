@@ -10,8 +10,8 @@ const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) =>
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
 test('the retro lives in containers and props: one Win98 window (the note), the four photo windows that only open from their folders, and four title barred cards; Belfy has a hum bubble, not a window', () => {
-  assert.equal(has(html, 'window'), 5);
-  assert.equal(has(html, 'window-bar'), 10, 'five windows and four cards, each with its own title bar; John 2026-12-22, replicate nostalgiasoup: plus the welcome window');
+  assert.equal(has(html, 'window'), 6, 'the updates window is the sixth, and it only opens when asked');
+  assert.equal(has(html, 'window-bar'), 11, 'six windows and four cards, each with its own title bar; John 2026-12-22, replicate nostalgiasoup: plus the welcome window');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: the Explorer box is gone, and still no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame in the note section');
   assert.equal(count(by('meet'), /<article class="tile /g), 4, 'four title barred cards in the bento');
@@ -49,7 +49,7 @@ test('the taskbar is calm: start, join, the sound button and the clock, nothing 
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
-  assert.equal(count(bar, /<(a|button)\b/g), 14, 'three controls, three menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and a task for each of the five windows');
+  assert.equal(count(bar, /<(a|button)\b/g), 15, 'three controls, four menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and a task for each of the five windows');
 });
 
 test('at most three things loop on the whole page: Belfy, and one gentle bob for the pixel Belfy in the rooms', () => {

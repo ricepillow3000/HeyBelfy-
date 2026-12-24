@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, motion, outsideMedia, blocks } from './source.mjs';
+import { css, frame as html, motion, outsideMedia, blocks } from './source.mjs';
 import { declared } from './css.mjs';
 import { ratio } from './colour.mjs';
 
@@ -63,7 +63,7 @@ test('the gloss band is 12px tall, 3px down and 12px in from each side, white .9
   assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
   assert.doesNotMatch(css, /url\([^)]*gloss/);
   const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
-  assert.equal(pills.length, 9);
+  assert.equal(pills.length, 10);
   for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
 });
 
@@ -102,9 +102,9 @@ test('black text holds 4.5 to 1 on every stop of both gradients', () => {
   for (const s of stops) assert.ok(ratio([0, 0, 0], s) >= 4.5, s.join());
 });
 
-test('every pill on the page wears the one class: nine of them, and none is also a square bevel', () => {
+test('every pill on the page wears the one class: ten of them, and none is also a square bevel', () => {
   const all = [...new Set([...tag('glossy'), ...tag('nav-join'), ...tag('start'), ...tag('join-now'), ...tag('ring-btn')])];
-  assert.equal(all.length, 8, 'eight different tags: both founder notes share one join pill tag, each song pill has its own track');
+  assert.equal(all.length, 8, 'eight different tags: both founder notes and the updates window share one join pill tag, each song pill has its own track');
   for (const t of all) {
     assert.match(t, /class="[^"]*\bglossy\b/, t);
     assert.doesNotMatch(t, /\bbevel\b/, t);

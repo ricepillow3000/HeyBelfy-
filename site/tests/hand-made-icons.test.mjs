@@ -7,8 +7,8 @@ import { logo } from './colour.mjs';
 const menu = html.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0];
 const icons = [...menu.matchAll(/<svg class="px-icon"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
 
-test('the start menu icons are my own pixel art: three grids drawn square by square, never a stock icon path', () => {
-  assert.equal(icons.length, 3);
+test('the start menu icons are my own pixel art: four grids drawn square by square, never a stock icon path', () => {
+  assert.equal(icons.length, 4);
   for (const icon of icons) {
     assert.match(icon, /shape-rendering="crispEdges"/);
     assert.match(icon, /aria-hidden="true"/);
@@ -26,8 +26,8 @@ test('each start menu icon uses the logo colours only, more than just ink, so th
   }
 });
 
-test('the three icons are different pictures', () => {
-  assert.equal(new Set(icons).size, 3);
+test('the four icons are different pictures', () => {
+  assert.equal(new Set(icons).size, 4);
 });
 
 test('no stock icon set is left: the pixelarticons licence file and its credit are gone', () => {
