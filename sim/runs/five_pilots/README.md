@@ -1,6 +1,6 @@
 # Five pilots in the same home
 
-A picture and a short film of how 5 pilots explore the same made-up home with only her nose sensor. It's all the simulator. The real Belfy hasn't flown.
+A picture of how 5 pilots explore the same made-up home with only her nose sensor. It's all the simulator. The real Belfy hasn't flown.
 
 | pilot | new rooms in the home shown | average over 100 homes (95% range) | left her room |
 | --- | --- | --- | --- |
@@ -24,5 +24,6 @@ The saved paths are 20 MB, so they aren't here. Run these in this folder with th
 python fly.py trips.npz
 python recount.py trips.npz
 python draw.py trips.npz five_pilots.png
-python draw.py trips.npz five_pilots.mp4
 ```
+
+`draw.py` can also draw a film (`five_pilots.mp4`), but I stopped it before it finished, so that part is not proven. Single test frames came out right. It was too slow on a full PC because it redraws the whole page for every frame.
