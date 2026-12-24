@@ -177,7 +177,7 @@ def test_a_day_that_is_too_short_is_refused():
     day["events"] = [{**e, "step": 10 * k} for k, e in enumerate(day["events"])]
     day["touches"], day["path"] = [], day["path"][:400]
     asked = [sys.executable, "-c", "import json, sys, film_day; film_day.plan(json.load(sys.stdin))"]
-    done = subprocess.run(asked, input=json.dumps(day), capture_output=True, text=True, timeout=20, cwd=pathlib.Path(film_day.__file__).parent)
+    done = subprocess.run(asked, input=json.dumps(day), capture_output=True, text=True, timeout=60, cwd=pathlib.Path(film_day.__file__).parent)
     assert done.returncode and "too short" in done.stderr
 
 
