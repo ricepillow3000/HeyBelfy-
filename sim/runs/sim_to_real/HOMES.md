@@ -54,6 +54,36 @@ What the chart can't tell us:
 
 Always forward, 0.90 m doors: 0.420 to 0.460 at 0.05 m/s, and 0.445 to 0.585 at 0.10. At 0.10 m/s even the Belfy who never moves gets 571 hard hits in the 200 trips, against 21 in the straight wind. Some of those may not be real, see "Not proven".
 
+### How much the turning guess moves the scores (partly done)
+
+The turning time is a guess. A dozen papers didn't time it in a home. 200 other new homes, 46300 to 46499, 10 minutes, 0.05 m/s, 0.90 m doors:
+
+| One turn takes | Never moves: new rooms | Never moves: left her room | Always forward: new rooms | Always forward: hard hits |
+|---|---|---|---|---|
+| 0.5 to 1 minute | 0.005 +-0.010 | 0.5% | 0.510 +-0.125 | 6 |
+| 1 to 2 minutes | 0.065 +-0.037 | 6.0% | 0.550 +-0.121 | 44 |
+| 1 to 5 minutes | 0.130 +-0.056 | 10.5% | not flown | not flown |
+| 2 to 10 minutes, what `home_air.py` uses | 0.155 +-0.061 | 12.5% | 0.530 +-0.128 | 72 |
+| Never | not flown | not flown | not flown | not flown |
+| Old straight wind | 0.250 +-0.083 | 16.5% | 0.470 +-0.114 | 4 |
+
+So far: the faster the air turns, the less it carries a still Belfy into new rooms, and the fewer hard hits. Always forward finds about as many rooms every time. The slow end, air that never turns, hasn't been flown on the final code.
+
+To finish, copy a worktree of `john/race-ground` at 04bb912 to COPY, put `home_air.py` in its `sim/runs/real_body`, then run these from `home_air_check` (about 5 minutes of computer time on a quiet PC):
+
+```
+python plug_air.py COPY
+python still_air.py COPY 46300 200 600
+```
+
+Every row flown so far is in `home_air_check/flights.txt`.
+
+### Planted mistakes
+
+I planted 17 mistakes in `home_air.py` at 5fc0882, one at a time. The tests caught 16. The one that slipped through, "waves all go one way", only set off the wall test, which was too close to its limit and went off for things that have nothing to do with walls. That mistake turned out to change nothing real, so I deleted the code behind it. The wall test now reads 0.2 mm from the wall.
+
+**Not proven yet:** the 16 haven't been run again on the final code. It matters most for "blows through the outside walls" and "blows through one outside wall", because only the wall test catches those, and that's the test I changed. To finish, in a throwaway copy of this branch: `python plant_mistakes.py COPY`.
+
 ### How to plug it in
 
 This is for `john/race-ground`. I tried these lines on 04bb912 in a throwaway copy. With `real_air` off, its 85 tests in `test_fast.py` and `test_rules.py` still pass. With it on, the slow and the fast simulator stay within 1e-15 m of each other over 12 homes of 90 s. It costs 7% of the speed: 236,000 looks a second without it, 220,000 with it, on one core. The air range stays at the top of `fast.py`, `MIDDLE_AIR` and `TOP_AIR`, and now means the home's average. For the chart's average, `TOP_AIR` would be 0.144.

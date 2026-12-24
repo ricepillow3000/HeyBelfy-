@@ -1,0 +1,39 @@
+PARTLY DONE. Homes 46300 to 46499, 600 s trips, home_air.py at 3a088b0 on race code 04bb912. 'home air' turns once around in 2-10 min.
+still    air 0.05 straight     door 0.90 homes 200 new rooms 0.250 +-0.083 | left her room 16.5% | hard hits 0 | touching 62% | drifted 5.1 m | trips with a hard hit 0.0% | cpu 67
+forward  air 0.05 straight     door 0.90 homes 200 new rooms 0.470 +-0.114 | left her room 29.5% | hard hits 4 | touching 23% | drifted 11.6 m | trips with a hard hit 2.0% | cpu 69
+pilot    air 0.05 straight     door 0.90 homes 200 new rooms 0.350 +-0.101 | left her room 21.0% | hard hits 0 | touching 45% | drifted 7.9 m | trips with a hard hit 0.0% | cpu 104
+still    air 0.05 home air     door 0.90 homes 200 new rooms 0.155 +-0.061 | left her room 12.5% | hard hits 31 | touching 40% | drifted 8.8 m | trips with a hard hit 12.5% | cpu 107
+forward  air 0.05 home air     door 0.90 homes 200 new rooms 0.530 +-0.128 | left her room 28.5% | hard hits 72 | touching 20% | drifted 16.5 m | trips with a hard hit 28.5% | cpu 110
+pilot    air 0.05 home air     door 0.90 homes 200 new rooms 0.260 +-0.084 | left her room 18.5% | hard hits 56 | touching 27% | drifted 12.8 m | trips with a hard hit 19.0% | cpu 142
+still    air 0.05 0.5-1 min    door 0.90 homes 200 new rooms 0.005 +-0.010 | left her room 0.5% | hard hits 0 | touching 12% | drifted 3.4 m | trips with a hard hit 0.0% | cpu 62
+forward  air 0.05 0.5-1 min    door 0.90 homes 200 new rooms 0.510 +-0.125 | left her room 29.0% | hard hits 6 | touching 17% | drifted 15.1 m | trips with a hard hit 3.0% | cpu 65
+still    air 0.10 0.5-1 min    door 0.90 homes 200 new rooms 0.140 +-0.056 | left her room 12.0% | hard hits 187 | touching 30% | drifted 10.3 m | trips with a hard hit 46.0% | cpu 67
+forward  air 0.10 0.5-1 min    door 0.90 homes 200 new rooms 0.565 +-0.134 | left her room 30.5% | hard hits 378 | touching 18% | drifted 20.9 m | trips with a hard hit 74.0% | cpu 70
+still    air 0.05 1-2 min      door 0.90 homes 200 new rooms 0.065 +-0.037 | left her room 6.0% | hard hits 1 | touching 25% | drifted 5.6 m | trips with a hard hit 0.5% | cpu 72
+forward  air 0.05 1-2 min      door 0.90 homes 200 new rooms 0.550 +-0.121 | left her room 33.5% | hard hits 44 | touching 18% | drifted 16.6 m | trips with a hard hit 19.0% | cpu 75
+still    air 0.10 1-2 min      door 0.90 homes 200 new rooms 0.295 +-0.088 | left her room 21.0% | hard hits 379 | touching 36% | drifted 14.0 m | trips with a hard hit 69.0% | cpu 78
+forward  air 0.10 1-2 min      door 0.90 homes 200 new rooms 0.470 +-0.122 | left her room 26.5% | hard hits 699 | touching 23% | drifted 23.7 m | trips with a hard hit 91.0% | cpu 80
+still    air 0.05 1-5 min      door 0.90 homes 200 new rooms 0.130 +-0.056 | left her room 10.5% | hard hits 18 | touching 34% | drifted 7.8 m | trips with a hard hit 8.5% | cpu 83
+
+Homes 46100 to 46299, home_air.py at 5fc0882 (the 'turns 30' row is 0.5-1 min)
+still    air 0.05 straight     door 0.90 homes 200 new rooms 0.245 +-0.082 | left her room 16.5% | hard hits 0 | touching 63% | drifted 5.0 m | cpu 62
+still    air 0.05 home air     door 0.90 homes 200 new rooms 0.165 +-0.069 | left her room 11.0% | hard hits 27 | touching 42% | drifted 8.7 m | cpu 65
+forward  air 0.05 straight     door 0.90 homes 200 new rooms 0.420 +-0.113 | left her room 24.0% | hard hits 4 | touching 24% | drifted 11.2 m | cpu 67
+forward  air 0.05 home air     door 0.90 homes 200 new rooms 0.460 +-0.119 | left her room 25.5% | hard hits 88 | touching 19% | drifted 16.5 m | cpu 70
+still    air 0.05 straight     door 0.71 homes 200 new rooms 0.190 +-0.069 | left her room 14.5% | hard hits 0 | touching 64% | drifted 4.9 m | cpu 135
+still    air 0.05 home air     door 0.71 homes 200 new rooms 0.065 +-0.039 | left her room 5.5% | hard hits 18 | touching 41% | drifted 8.4 m | cpu 138
+still    air 0.10 straight     door 0.90 homes 200 new rooms 0.380 +-0.112 | left her room 20.0% | hard hits 21 | touching 71% | drifted 11.4 m | cpu 141
+still    air 0.10 home air     door 0.90 homes 200 new rooms 0.305 +-0.092 | left her room 21.0% | hard hits 571 | touching 47% | drifted 17.3 m | cpu 143
+forward  air 0.10 straight     door 0.90 homes 200 new rooms 0.445 +-0.122 | left her room 23.0% | hard hits 198 | touching 56% | drifted 16.1 m | cpu 146
+forward  air 0.10 home air     door 0.90 homes 200 new rooms 0.585 +-0.131 | left her room 31.5% | hard hits 839 | touching 30% | drifted 23.6 m | cpu 149
+still    air 0.10 straight     door 0.71 homes 200 new rooms 0.270 +-0.091 | left her room 16.5% | hard hits 18 | touching 72% | drifted 11.3 m | cpu 151
+still    air 0.10 home air     door 0.71 homes 200 new rooms 0.185 +-0.075 | left her room 12.5% | hard hits 521 | touching 48% | drifted 16.5 m | cpu 154
+still    air 0.05 turns 30     door 0.90 homes 200 new rooms 0.000 +-0.000 | left her room 0.0% | hard hits 0 | touching 12% | drifted 3.3 m | cpu 156
+
+Same homes, carry try 1 (her own path)
+still    air 0.05 home air     door 0.90 homes 200 new rooms 0.090 +-0.046 | left her room 7.5% | hard hits 28 | touching 15% | drifted 23.6 m | cpu 67
+forward  air 0.05 home air     door 0.90 homes 200 new rooms 0.420 +-0.120 | left her room 22.0% | hard hits 32 | touching 14% | drifted 25.6 m | cpu 70
+
+Same homes, carry try 2 (the air's path)
+still    air 0.05 home air     door 0.90 homes 200 new rooms 0.260 +-0.081 | left her room 18.5% | hard hits 165 | touching 14% | drifted 24.0 m | cpu 66
+forward  air 0.05 home air     door 0.90 homes 200 new rooms 0.405 +-0.109 | left her room 23.5% | hard hits 124 | touching 11% | drifted 25.3 m | cpu 69
