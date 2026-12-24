@@ -2,8 +2,8 @@
 
 Run: python trip.py --out FILE.json [--seed 10201]   (practice houses 10000 and up)
      python trip.py --sensors both --replace   (parts_trip.json here is the default, and a saved trip is only written over with --replace)
-     python trip.py --plan site85_10aa8e7b --sensors both --seconds 240 --brain pilot.py:Pilot --out FILE.json
-     (a real apartment, both sensors on, a longer trip, and any brain class with reset(), observe(look) and pick(looks))
+     python trip.py --plan site85_10aa8e7b --sensors both --seconds 240 --brain pilot --out FILE.json
+     (a real apartment, both sensors on, a longer trip, and any brain in PLAYERS)
 Watch: godot --path sim/godot -- --replay=FILE.json
 
 The flight is score.py's judged one: real_body_brain.json, the middle body, a 0.05 m/s draft and the firmware's reflex, at
@@ -14,13 +14,14 @@ reads is for Godot. heard is what each sensor told her: meters after noise, "los
 "empty" (nothing in reach) or "off" (the sensor isn't there). true_m beside it is the true distance, 4.0 for 4 m or more and null for
 a sensor that's off. Her firmware gets every reading, her brain every third one, starting with the first. sensors says what was on,
 where it points, how wide the real one sees (the sim flies one thin line down the middle) and if we have it working or it's planned.
-lies(trip) flies the saved moves again from the saved seed and lists what comes out different.
+lies(trip) has the brain it names fly again from the saved seed and lists what comes out different.
 """
 import argparse
 import functools
-import importlib.util
 import json
+import os
 import pathlib
+import secrets
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -33,9 +34,11 @@ import homes
 import numpy as np
 import real_home
 from brain import Brain
+from pilot import Pilot
 from real_body import DT, GENTLE, MOVES, SLOTS, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, check_brain, clean, pool
 
 BRAIN = HERE / "real_body_brain.json"
+PLAYERS = {BRAIN.name: lambda: check_brain(BRAIN) or Brain(BRAIN), "pilot": Pilot}
 KEPT = HERE / "parts_trip.json"
 LEVEL, PEOPLE, AIR = 9, 4, 0.05
 BUMP = 0.01
@@ -98,72 +101,76 @@ def sensors(flown):
             for name, left in (("front", 0), ("left", flown["sensor2_left_deg"]))]
 
 
-def load_brain(where):
-    """A brain file (.json), or FILE.py:Class for any class with reset(), observe(look) and pick(looks). Gives it and its name."""
-    file, _, name = str(where).rpartition(":")
-    if not file.endswith(".py"):
-        check_brain(where)
-        return Brain(where), pathlib.Path(where).name
-    spec = importlib.util.spec_from_file_location(pathlib.Path(file).stem, file)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return getattr(module, name)(), f"{pathlib.Path(file).name} {name}"
-
-
 @functools.cache
 def apartment(plan):
     house, home, _ = real_home.build(real_home.PLANS / f"{plan}.json")
-    return house, {**home, "boxes": homes.boxes(home).tolist()}
+    return {key: house[key] for key in house if key not in ("boxes", "near")}, {**home, "boxes": homes.boxes(home).tolist()}
 
 
-def fly(seed, plan=None, sensors_on=None, brain=BRAIN, seconds=TRIP_S, moves=None):
-    """moves, one a look, fly her instead of the brain."""
+def fly(seed, plan=None, sensors_on=None, brain=BRAIN.name, seconds=TRIP_S):
     if seed in E.VALIDATION_SEEDS or seed in E.EXAM_SEEDS:
         raise ValueError(f"house {seed} is for judging, so no trip may use it")
     house, home = apartment(plan) if plan else (None, pool([seed], [LEVEL], PEOPLE)[0])
-    env, (pilot, name) = Recorded(sensors_on, homes=[home], air=AIR), (None, brain) if moves else load_brain(brain)
+    env, player = Recorded(sensors_on, homes=[home], air=AIR), PLAYERS[brain]()
     obs, _ = env.reset(seed=seed)
-    if pilot:
-        pilot.reset()
-    for k in range(len(moves) if moves else round(seconds / TICK)):
-        obs, *_ = env.step(moves[k] if moves else pilot.pick(pilot.observe(obs[-len(SLOTS):])))
+    player.reset()
+    for _ in range(round(seconds / TICK)):
+        obs, *_ = env.step(player.pick(player.observe(obs[-len(SLOTS):])))
     rows = {key: [row[key] for row in env.rows] for key in env.rows[0]}
     log = {"seed": seed, "level": 0 if plan else LEVEL, "landed": False}
     trip = ({**log, "room": home["size"], "boxes": home["boxes"], "nest": home["nest"], "real": house} if plan else
             export_replay.replay({**log, "size": home["size"], "steps": rows["path"], "people": home["people"]}))
-    return {**trip, **rows, "brain": name, "radius": _short(env.radius)[0], "sensors": sensors(env.body), "sees_m": env.body["sensor_max_m"],
+    return {**trip, **rows, "brain": brain, "seconds": _length(rows["path"]), "radius": _short(env.radius)[0], "sensors": sensors(env.body), "sees_m": env.body["sensor_max_m"],
             "floor_seen_m2": round(env.floor_seen(), 2)}
+
+
+def _length(path):
+    return round((len(path) - 1) * DT, 1)
 
 
 def _same(said, flown):
     if isinstance(said, list) and isinstance(flown, list):
         return len(said) == len(flown) and all(map(_same, said, flown))
     if isinstance(said, dict) and isinstance(flown, dict):
-        return all(key in flown and _same(said[key], flown[key]) for key in said)
+        return said.keys() == flown.keys() and all(_same(said[key], flown[key]) for key in said)
     return said == flown or type(said) is type(flown) is float and abs(said - flown) <= SLACK
 
 
 def lies(trip):
-    """What in the file didn't happen. It flies the saved moves again, from the saved seed in the same house, and lists what comes out different.
-    So a trip from before the sim, the house or body.json changed has to be flown again. The one thing it can't check is the brain's name.
-    While the reflex hides a whole look, any flapping move flies the same."""
+    """What in the file didn't happen. The brain it names flies again, from the saved seed in the same house, and it lists what comes out different.
+    So a trip from before the sim, the brain, the house or body.json changed has to be flown again. An older file that doesn't say its
+    seconds has to last at least the judged TRIP_S."""
     try:
-        steps, modes = len(trip["path"]), trip["modes"]
-        moves = [next((MOVES.index(mode) for mode in modes[k:k + SUBSTEPS] if mode != "reflex"), E.FORWARD) for k in range(1, len(modes), SUBSTEPS)]
+        trip = {"seconds": max(TRIP_S, _length(trip["path"])), **trip}
+        if len(trip["path"]) != round(trip["seconds"] / TICK) * SUBSTEPS + 1:
+            return [f"it isn't {trip['seconds']} s long"]
         flown = json.loads(json.dumps(fly(trip["seed"], trip["real"]["name"] if "real" in trip else None,
-                                          "both" if trip["sensors"][1]["on"] else "nose", trip["brain"], moves=moves)))
+                                          "both" if trip["sensors"][1]["on"] else "nose", trip["brain"], trip["seconds"])))
+        for now, then in zip(flown["sensors"], trip["sensors"]):
+            now["status"] = "planned" if then["status"] == "planned" else now["status"]
     except Exception as why:
         return [f"she can't fly it again: {why!r}"]
-    for now, then in zip(flown["sensors"], trip["sensors"]):
-        now["status"] = "planned" if then.get("status") == "planned" else now["status"]
     found = []
     for key in {**flown, **trip}:
         said, new = trip.get(key), flown.get(key)
-        if key in PER_STEP and isinstance(said, list) and len(said) == len(new) == steps:
-            found += [f"step {k}: {PER_STEP[key]}" for k in range(steps) if not _same(said[k], new[k])][:1]
-        elif not _same(said, new):
+        if key in PER_STEP and isinstance(said, list) and len(said) == len(new):
+            found += [f"step {k}: {PER_STEP[key]}" for k in range(len(new)) if not _same(said[k], new[k])][:1]
+        elif key not in trip or key not in flown or not _same(said, new):
             found.append(f"{key} isn't what this trip gives")
     return found
+
+
+def save(trip, out, replace):
+    """Writes the whole trip to a file of its own beside out, and only then puts it there, so a stopped save can't leave half a trip."""
+    part = pathlib.Path(f"{out}.{secrets.token_hex(8)}.part")
+    try:
+        with open(part, "x", encoding="utf-8", newline="\n") as file:
+            file.write(json.dumps(trip, separators=(",", ":")) + "\n")
+            file.flush()
+            os.fsync(file.fileno())
+        (os.replace if replace else os.link)(part, out)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def told(trip):
@@ -191,15 +198,14 @@ if __name__ == "__main__":
     ap.add_argument("--out", default=str(KEPT))
     ap.add_argument("--plan")
     ap.add_argument("--sensors", choices=("nose", "both"), help="which sensors fly, or what body.json says")
-    ap.add_argument("--brain", default=str(BRAIN))
+    ap.add_argument("--brain", choices=PLAYERS, default=BRAIN.name)
     ap.add_argument("--seconds", type=float, default=TRIP_S)
     ap.add_argument("--replace", action="store_true", help="write over a trip that is already saved there")
     args = ap.parse_args()
     if pathlib.Path(args.out).exists() and not args.replace:
         ap.error(f"{args.out} is a saved trip already. Give another --out, or --replace to write over it")
     flown = fly(args.seed, args.plan, args.sensors, args.brain, args.seconds)
-    with open(args.out, "w" if args.replace else "x", encoding="utf-8", newline="\n") as file:
-        file.write(json.dumps(flown, separators=(",", ":")) + "\n")
+    save(flown, args.out, args.replace)
     print(told(flown))
     print("lies:", lies(flown) or "none")
     print("wrote", args.out)
