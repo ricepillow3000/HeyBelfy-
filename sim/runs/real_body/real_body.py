@@ -30,6 +30,16 @@ Like the chip (like_chip=True, 2026-12-23): six things her real program (belfy_p
 asked for, so every saved flight still flies the same.
   Push grows with her flap power to the power of curve. That's a GUESS, nobody has measured it: from 1, straight, to 2, squared, because a
   flap at 60% power swings 60% as fast. The middle body uses 2. It's drawn whenever her body is.
+  Her push fades as she moves, because her flaps row. That's a GUESS too, worked out, not measured. A bit of flap x of the way out moves
+  through the air at tip * x - wind and pushes like a flat plate, with the square of that. Added up along the flap it's
+  (|tip - wind|^3 - |wind|^3) / (3 tip). belfy_pico.ino swings a flap 80 degrees back in 35% of the time and forward again in 65%,
+  1.2 times a second. The tip is 18.5 cm from the hinge (layout.json), so it does 0.185 x 1.396 x 1.2 = 0.31 m/s over 0.35, then over 0.65.
+  MJ's drawing puts the motors 50 and 130 degrees around her, so a flap only meets part of her own wind. That's as if it swung 1.26 times
+  faster (the average of sin over the average of sin squared, from 10 to 90 degrees), 0.39 m/s. Stiff flaps stop pushing at 8.3 cm/s and
+  drag when they're stopped. In a turn they meet the wind 0.54 m from her middle, so she can't turn faster than about 0.15 rad/s.
+  fold is how much flap is left on the slow way back, from 1, stiff, to 0, folded flat. It's drawn whenever her body is. The middle body
+  is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the same both ways. Folded flat, her push
+  lasts to 56 cm/s.
   Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
   Each sensor sees the nearest thing in a cone, not a thin line, starting at her skin. sensor_fov_deg is corner to corner, so the cone is
   19.3 degrees side to side if the sensor is taped on level, and up to 27 if it's turned. Nobody knows how, so that's a GUESS too: the middle body is
@@ -79,6 +89,7 @@ HIT_COST = 10.0
 FLAP_COST = 0.002
 SPEED_COST = 1.0
 BODY_R = BODY["body_radius_m"]
+FLAP_SWING, FLAP_ARM = 0.39, 0.54
 GENTLE = 0.06
 DIRECTIONS = {E.IDLE: None, E.FORWARD: (1, 0), E.BACK: (-1, 0), E.LEFT: (0, -1), E.RIGHT: (0, 1)}
 
@@ -104,19 +115,29 @@ class Chip(NamedTuple):
     curve: float = 1.0
     late_s: float = 0.0
     missed: float = 0.0
+    fold: float = 1.0
     half_cone: float = 0.0
     left_half_cone: float = 0.0
 
 
 def chip(values, rng=None):
     """The middle body's Chip, or one drawn with rng."""
-    curve, wifi, corner = 2.0, values["wifi_delay_ms"] / 1000, np.radians(values["sensor_fov_deg"] / 2)
+    curve, wifi, fold, corner = 2.0, values["wifi_delay_ms"] / 1000, 1.0, np.radians(values["sensor_fov_deg"] / 2)
     cones = [float(np.arctan(np.tan(corner) / np.sqrt(2)))] * 2
     if rng is not None:
-        curve, wifi, cones = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner)
+        curve, wifi, cones, fold = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner), rng.uniform()
     if wifi + 0.022 >= TICK:
         raise ValueError(f"wifi_delay_ms {values['wifi_delay_ms']} can land a move after the next look, which like_chip can't fly")
-    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, *cones)
+    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, fold, *cones)
+
+
+def row(still, wind, fold):
+    """The push of one side's flaps in air that meets her at wind m/s. still is what they'd push in still air, -1 to 1."""
+    push = 0.0
+    for share, area in ((0.35, 1.0), (-0.65, fold)):
+        tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
+        push += abs(share) * area * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
+    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - fold / 0.65)
 
 
 def pool(seeds, levels, crowd=0):
@@ -265,14 +286,17 @@ class RealBodyEnv(E.BlankRoomEnv):
         if body.spare_g(self.body) < 0:
             return 0.0
         p, prev, facing = self.physics, self.pos.copy(), self.heading
+        speed, start, periods, phases = self.draft
+        angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
+        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
+        if self.like_chip:
+            wind, swing = through_air @ [np.cos(facing), np.sin(facing)], self.spin * FLAP_ARM
+            power = np.array([row(power[0], wind + swing, self.chip.fold), row(power[1], wind - swing, self.chip.fold)])
         push, turn = power.mean(), (power[0] - power[1]) / 2
         wind = p.spin_top / p.spin_up
         self.spin += (wind * turn - wind / p.spin_top ** 2 * self.spin * abs(self.spin)) * DT
         self.heading -= self.spin * DT
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
-        speed, start, periods, phases = self.draft
-        angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
-        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
         self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air) * DT
         self.clock += DT
         self.pos = self.pos + self.vel * DT
