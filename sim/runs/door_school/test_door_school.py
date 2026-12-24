@@ -309,3 +309,57 @@ def test_the_table_compares_trip_by_trip_and_shows_each_brain(tmp_path):
     assert "| all 2 told | 12 | 75% +-49% | 100% | 50% | 1.00 +-0.00 | +0.50 +-0.98 | +0.00 +-1.96 | 3 | 60% |" in lines[-3]
     assert "| told_0 | 6 | 100% +-0% | 100% | 100% | 1.50 +-0.98 | +1.00 +-0.00 | +0.50 +-0.98 | 0 | 70% |" in lines[-2]
     assert "| told_1 | 6 | 50% +-98% | 100% | 0% | 0.50 +-0.98 | +0.00 +-1.96 | -0.50 +-2.94 | 3 | 50% |" in lines[-1]
+
+
+def spots_she_fits(t, h, n, rng):
+    """Drawn places her body fits, most of them around the doorways, where the squares are tight."""
+    boxes, got = t.boxes[h, :t.n_boxes[h]], []
+    while len(got) < n:
+        door = t.doors[h, rng.integers(len(t.doors[h]))]
+        x, y = rng.uniform(0, t.size[h]) if rng.random() < 0.3 or door[2] == 0 else rng.uniform(door[:2] - 0.5, door[2:] + 0.5)
+        if F.fast.fits(x, y, t.size[h], boxes, BODY_R):
+            got.append((x, y))
+    return got
+
+
+def test_every_spot_she_fits_in_knows_the_way():
+    for t in (F.pack([toy()]), F.town(range(46_500, 46_503), doors=F.DOORS)):
+        rng = np.random.default_rng(0)
+        for h in range(len(t.size)):
+            for x, y in [(1.7533, 1.2533)] * (len(t.size) == 1) + spots_she_fits(t, h, 3000, rng):
+                far = [F.togo(t, h, k, x, y) for k in range(t.n_rooms[h])]
+                assert max(far) < 60, (h, x, y, far)
+
+
+def test_a_small_move_pays_no_more_than_its_length_allows(place):
+    rng = np.random.default_rng(1)
+    for h in range(len(place.size)):
+        boxes = place.boxes[h, :place.n_boxes[h]]
+        for x, y in spots_she_fits(place, h, 2000, rng):
+            a, b = x + rng.uniform(-0.1, 0.1), y + rng.uniform(-0.1, 0.1)
+            if all(F.fast.fits(x + (a - x) * s, y + (b - y) * s, place.size[h], boxes, BODY_R) for s in np.linspace(0, 1, 50)):
+                squares = abs(int(a / F.CELL) - int(x / F.CELL)) + abs(int(b / F.CELL) - int(y / F.CELL))
+                for k in range(place.n_rooms[h]):
+                    assert abs(F.togo(place, h, k, x, y) - F.togo(place, h, k, a, b)) <= squares * 3.4 * F.CELL + 0.002
+
+
+@pytest.mark.parametrize("shift", np.arange(0, 0.05, 0.01))
+def test_a_door_too_narrow_for_her_stays_shut(shift):
+    def far(width):
+        a, b = 1 + shift - width / 2, 1 + shift + width / 2
+        t = F.pack([toy(doors=((2, a, 2.1, b),), walls=((2, 0, 2.1, a), (2, b, 2.1, 2)))])
+        return F.togo(t, 0, 1, 1.0, 1.0)
+    assert far(2 * BODY_R + 0.01) < 60
+    assert far(2 * BODY_R - 0.01) > 60
+
+
+def test_her_moves_are_counted_until_her_trip_is_over(place):
+    class Turns(Counter):
+        def pick(self, seen):
+            return super().pick(seen) + 2 * (self.said[0] % 5 == 0)
+
+    done = S.trips(place, Turns(), "nose", 1.0, S.LESSONS[1])
+    flown, seen_all = done.picks.sum(1), done.rooms == place.n_rooms - 1
+    assert seen_all.any() and not seen_all.all()
+    assert (flown[~seen_all] == 150).all() and (flown[seen_all] < 150).all()
+    assert (done.picks[~seen_all] == [0, 120, 0, 30, 0]).all()

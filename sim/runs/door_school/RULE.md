@@ -115,9 +115,9 @@ Written before it was flown. The weak number is new rooms with only her nose. On
 - **Does she use her memory for long?** I wipe a finished brain's memory every 64 moves (77 s, one piece of practice) and fly the same trips again, on practice homes 47200 to 47399. If her new rooms don't drop, she isn't using long memory. Then longer pieces of practice are the next thing to try.
 - **What does her memory know?** `school.py knows` checks each of the 48 things on its own against always guessing the average, on practice homes 47400 to 47499. It fits straight line guesses to her memory in half of those homes and tests them in the other half, so it works on brains that never practised guessing too.
 
-### What the look says so far (24 December, half done)
+### What the look says (24 December)
 
-The run with guessing is still practising. This is **1 run from nothing**, on the practice homes 47200 to 47399, 600 trips a row, still air, middle body, 0.90 m doors, all in the simulator. The score homes 48200 to 48599 are still unused.
+This is **1 run from nothing without guessing, and 1 with it**, on the practice homes 47200 to 47399, 600 trips a row, still air, middle body, 0.90 m doors, all in the simulator. The score homes 48200 to 48599 are still unused.
 
 | new rooms a trip | 60% power | hard hits | full power | hard hits |
 |---|---|---|---|---|
@@ -128,7 +128,52 @@ The run with guessing is still practising. This is **1 run from nothing**, on th
 | always forward | 0.40 +-0.05 | 0 | 0.57 +-0.06 | 26 |
 | from nothing, run 0 | 0.41 +-0.05 | 0 | 0.59 +-0.06 | 26 |
 | the same brain, memory wiped every 77 s | 0.39 +-0.06 | 0 | 0.59 +-0.07 | 27 |
+| from nothing with guessing, run 0 | 0.53 +-0.06 | 0 | 0.76 +-0.07 | 34 |
+| the same brain, memory wiped every 77 s | 0.49 +-0.06 | 0 | 0.69 +-0.07 | 21 |
 
-- **It beats random and the wall pilot, but not always forward.** Its gap over always forward is +0.02 +-0.06 at 60% power and +0.01 +-0.07 at full power. So this run doesn't pass the bar, and nobody has shown yet that she finds doors on purpose with only her nose.
-- **She doesn't use long memory.** Wiping it changed her rooms by -0.02 +-0.04 and 0.00 +-0.06.
+| gap in new rooms a trip | 60% power | full power |
+|---|---|---|
+| run without guessing, over always forward | +0.02 +-0.06 | +0.01 +-0.07 |
+| run with guessing, over always forward | +0.14 +-0.08 | +0.19 +-0.09 |
+| run with guessing, over the run without | +0.12 +-0.08 | +0.18 +-0.09 |
+
+How often each brain picks each move. Always forward only picks forward, so that column is also how often she does the same as always forward:
+
+| brain | power | nothing | forward | back | left | right |
+|---|---|---|---|---|---|---|
+| without guessing | 60% | 0.1% | 91.0% | 0.0% | 0.0% | 8.9% |
+| without guessing | full | 0.2% | 80.8% | 0.0% | 0.0% | 19.0% |
+| with guessing | 60% | 0.7% | 66.4% | 0.5% | 31.4% | 1.0% |
+| with guessing | full | 3.4% | 59.7% | 3.3% | 29.0% | 4.6% |
+
+- **The run without guessing is mostly always forward.** It beats random and the wall pilot, but not always forward.
+- **The run with guessing beats always forward at both powers**, and it passes the "keep it" rule above. It isn't proven yet that guessing is the reason. It's 1 run against 1, and runs differ a lot by luck. It also had 34 hard hits against 26.
+- **Memory over minutes isn't proven for either brain.** Wiping it changed the rooms by -0.02 +-0.04 and 0.00 +-0.06 without guessing, and by -0.04 +-0.07 and -0.07 +-0.08 with it.
 - **Copying did copy.** After 30% of the tries the copied brain made the pilot's move 51 to 52% of the time, and the one from nothing 4 to 7% (300 trips each, homes 47100 to 47199). But the copied one found 0.05 and 0.07 rooms a trip, and the one from nothing 0.35 and 0.54. They also paid a different price for a hard hit, 0.05 and 1.
+
+### A bug in the practice pay, found on 24 December
+
+The map of the way to each room is made of 5 cm squares. It shut some squares at door corners where she does fit, so one small move there paid -12.8 and the next one +12.8. A new room pays 1. In homes 46500 to 46519, always forward got such a payout in 65 of 600 trips. With the fix it's 0 of 600.
+
+- **Both runs above practised with this bug.** Their scores count rooms, so the table stands. The runs in the morning start over with the fix, and none of these two goes into the final table.
+- **The old map also opened doors 1 cm too narrow for her.** Now a square is open only if her body fits somewhere in it. The map looks at smaller and smaller squares, down to 3 mm.
+- The fix moves 1 of the 600 starts in homes 47200 to 47399. For exactly the same look, use commit a2b4c9d.
+
+### Start here in the morning
+
+From `sim/runs/door_school`, one run at a time. A run took about 17 minutes. Practise the first brain again from nothing, because of the bug:
+
+    export OPENBLAS_NUM_THREADS=1
+    PY=C:/Users/john4/Claude/Projects/HeyBelfy/sim/.venv/Scripts/python.exe
+    mkdir -p saved/with_the_bug && git mv saved/paddles/nose_*.json saved/with_the_bug/
+    $PY -u school.py learn nose 0 --homes 46500-47099
+    $PY -u school.py learn nose 0 --guess 0.25 --homes 46500-47099
+    $PY -u school.py score look.csv still random forward wall saved/paddles/nose_0.json saved/paddles/nose_guess_0.json --homes 47700-47899 --trips "whole house"
+    $PY school.py table look.csv
+    $PY school.py picks saved/paddles/nose_0.json saved/paddles/nose_guess_0.json --homes 47700-47899
+
+The look moves to homes 47700 to 47899, because I've seen the scores of the old ones. If guessing passes its rule on that look, it also gets seeds 1 to 4, with `--guess 0.25`. The kind from nothing gets them either way:
+
+    for k in 1 2 3 4; do $PY -u school.py learn nose $k --homes 46500-47099; done
+    $PY -u school.py score scores/nose.csv still random "random held" forward wall saved/paddles/nose_*.json --homes 48200-48599
+    $PY school.py table scores/nose.csv
