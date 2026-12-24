@@ -108,7 +108,7 @@ To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 p
 
 **The first try doesn't count.** It said both ways pass, but a wrong copy flew it. To go fast, these homes are flown by `drift()` in `air_step_check.py`, a quick copy of a Belfy who never moves. When she touches two things at once, `fast.py` first lists everything she touches, then pushes her off each one. My copy looked again after every push. In 200 trips next to `fast.py` itself, 8 ended somewhere else: 4 by more than 5 cm, the worst by 2.93 m. My old check looked at only 3 homes and missed it.
 
-The copy is fixed now, and `test_home_air.py` flies 4 of those trips both ways. The same 3,000 homes fly again with the same rule, limits, ways and judge. That one counts, whatever it says.
+I fixed the copy and planned to fly the same 3,000 homes again. That plan was dropped before any of it flew. Rule 3 says why.
 
 What the first try said, average gap and range:
 
@@ -121,4 +121,15 @@ What the first try said, average gap and range:
 | Share of time touching | 12.5% | +1.0% +-1.0% | +0.9% +-1.7% | +1.4% +-0.9% | +0.5% +-1.6% |
 | Hard hits | 6.5% | -1.3% +-2.2% | +0.3% +-1.9% | -1.6% +-2.3% | +0.5% +-1.8% |
 
-The second try isn't in yet.
+**Rule 3, the one that counts.** Written before flying homes 26000 to 28999. I searched every copy of this project on this PC and found nobody who used them.
+
+The Belfy in the first try wasn't the race's Belfy. The race flies `like_chip`, where her still flaps catch the air like small vanes. That moves her a lot: in 200 trips she ended 14 cm away in the middle one, and up to 3.6 m. A pass for a body the race doesn't use helps nobody.
+
+- **What's new:** `drift()` now flies `like_chip`, and pushes her off things in the same order as `fast.py`. The homes are new too, because I had already seen numbers from the old ones.
+- **What's the same:** the limits, the two ways, the truth with everything every 0.3/32 s, both speeds, and the judge.
+- **Before it flies,** the copy has to end within 0.01 mm of `fast.py` in 800 trips: 200 in homes 35500 to 35599 and 600 in homes 38500 to 38799. `test_home_air.py` keeps 4 trips where she touches two things at once.
+- **It counts, whatever it says.** All 3 parts get judged together, once.
+- **The air itself:** `like_chip` changes how she's pushed, not how the air is looked up.
+- **Still not covered:** a Belfy who flaps.
+
+To run it: `python sim/runs/real_body/air_rule2.py fly 26000 26999 part1.npy`, then 27000 to 27999 and 28000 to 28999, then `judge` with all 3 parts. The result isn't in yet.
