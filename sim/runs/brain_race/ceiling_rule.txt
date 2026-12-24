@@ -57,3 +57,17 @@ How many trips, again
   0 hits in 20 trips still allows up to 0.15 a trip, so 20 trips can't say how many trips are needed.
   Seeing hits fall by half takes about 47 divided by the hits a trip. The careful pilot's 32,400 trips on the middle body are enough from 0.0015 hits a trip. The other 5,400 are enough from 0.0087.
   So the counts are not settled. When her body is final, I count hits told nothing on homes 29000 to 29149 only, set the trips with that sum, and push them here before the real flight.
+
+The counts, settled on 23 December 2026 before the real flight
+  Her final body is commit 5284f84. I counted with: python ceiling.py count 40
+  Homes 29000 to 29149, front sensor only, pilots told nothing only, 12,000 trips for each line, empty and furnished together:
+    middle body, simple pilot: 109 hits, 0.0091 a trip
+    middle body, careful pilot: 16 hits, 0.0013 a trip
+    drawn body, simple pilot: 877 hits, 0.0731 a trip
+    drawn body, careful pilot: 465 hits, 0.0388 a trip
+  Seeing half takes 47.1 divided by the hits a trip. Hits come in bunches, which makes the ranges wider, so I multiply by how much wider: 1.10, 1.15, 1.33 and 1.71 times the plain spread squared.
+  That asks for 5,714, 40,552, 855 and 2,073 trips.
+  2,700 homes, empty and furnished, with 2, 8, 1 and 1 trips each time give 10,800, 43,200, 5,400 and 5,400. All four are enough.
+  The careful pilot's 16 hits are few, so its true rate could be from 0.0006 to 0.0020. At 0.0006 it would take about twice the trips I fly.
+  It should take about 62 minutes on 2 processes. That comes from timing 40 other homes.
+  The run, once: python ceiling.py 30000 32699 FOLDER 2 8 1 1

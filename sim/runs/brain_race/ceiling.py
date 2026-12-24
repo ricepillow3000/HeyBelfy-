@@ -1,7 +1,9 @@
 """Would a memory network that guesses her speed and the walls she can't see be worth building? Tell two pilots the truth instead, and count hard hits.
 
-Run: python ceiling.py FIRST LAST TRIPS [RAW.npz]     (homes 20000 to 39999 only, RAW keeps every trip)
-The careful pilot with the middle body almost never hits, so it flies TRIPS trips in each home. Everybody else flies the first of those trips.
+Run: python ceiling.py FIRST LAST FOLDER TRIPS TRIPS TRIPS TRIPS     (homes 20000 to 39999 only)
+     python ceiling.py count TRIPS     (hits of the pilots told nothing on homes 29000 to 29149, front sensor only, to work out how many trips the run needs)
+The four TRIPS are trips a home: the simple and the careful pilot on the middle body, then the same two on the drawn one.
+FOLDER keeps every home as it lands, and a run started again picks up from there. Use a new folder when the body or this file changes.
 
 Both pilots think with the very code on main. What they are told, and nothing else, changes:
   nothing: only her own looks.
@@ -15,6 +17,7 @@ import copy
 import itertools
 import math
 import multiprocessing
+import pathlib
 import sys
 import tempfile
 
@@ -32,6 +35,7 @@ EYES, BODIES, LEVELS, AIR = ("front", "28"), ("middle", "drawn"), (0, 9), 0.05
 PILOTS, TOLD = ("simple", "careful"), ("nothing", "speed", "walls", "both")
 NEW_TRIP = 1_000_000
 CREW, ENOUGH = 2, 20
+COUNTED, HALF = range(29_000, 29_150), 47.1
 LOOKS = 2 * len(SLOTS)
 GO, BRAKE, TURN = range(3)
 simple_think, careful_think = njit()(simple_pilot.think), njit()(pilot.think)
@@ -87,7 +91,7 @@ def true_speed(now):
 
 
 @njit()
-def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak, chip):
+def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak):
     hits, mind, was_free = 0, other[0], 0.0
     luck = spare if speed or walls else dice
     moves = np.zeros(ticks, np.int8)
@@ -108,7 +112,7 @@ def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, roo
                 if mind[0] == TURN:
                     move = int(mind[2])
         moves[t] = move
-        hits += step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak, True, chip)[1]
+        hits += step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, True)[1]
     return hits, moves
 
 
@@ -124,30 +128,61 @@ def fly(env, name, told, dice, seconds=TRIP_S):
     """Floor seen, hard hits and every move of one trip, from where env stands. env stays as it was."""
     unseen = env._unseen.copy()
     hits, moves = flight(round(seconds / TICK), *minds(name), told in ("speed", "both"), told in ("walls", "both"), np.random.default_rng(dice), np.random.default_rng(0),
-                         copy.deepcopy(env.np_random), env.now.copy(), env.room, env.boxes, env._floor, unseen, np.array(env.physics, float), env.air_now, env.obs.copy(),
-                         env.knobs, np.array(env.trouble, float), env.weak, np.array(env.chip, float))
+                         copy.deepcopy(env.np_random), env.now.copy(), env.room, env.boxes, env._floor, unseen, np.array((*env.physics, *env.trouble, *env.chip), float),
+                         env.air_now, env.obs.copy(), env.knobs, env.weak)
     return (~unseen).sum() * FLOOR_CELL ** 2, hits, moves
 
 
 def fly_home(seed, trips, paths):
-    """Floor and hits of every trip in one home: trip, level, body, eyes, pilot, told."""
-    houses, got = [judge.home(seed, level) for level in LEVELS], []
-    for k, house, body, eyes in itertools.product(range(trips), houses, BODIES, EYES):
-        if k and body != BODIES[0]:
-            got += [(np.nan, np.nan)] * len(PILOTS) * len(TOLD)
-            continue
-        house["seed"] = seed + NEW_TRIP * k
-        env = start(house, body, paths[eyes])
-        got += [fly(env, name, told, [11, house["seed"]])[:2] if not k or name == "careful" else (np.nan, np.nan) for name in PILOTS for told in TOLD]
-    return np.array(got, np.float32).reshape(trips, len(LEVELS), len(BODIES), len(EYES), len(PILOTS), len(TOLD), 2)
+    """Floor and hits of every trip in one home: trip, level, body, eyes, pilot, told. trips is how many for each body and pilot."""
+    houses = [judge.home(seed, level) for level in LEVELS]
+    got = np.full((np.max(trips), len(LEVELS), len(BODIES), len(EYES), len(PILOTS), len(TOLD), 2), np.nan, np.float32)
+    for (b, body), (v, house) in itertools.product(enumerate(BODIES), enumerate(houses)):
+        for k, (e, eyes) in itertools.product(range(max(trips[b])), enumerate(EYES)):
+            house["seed"] = seed + NEW_TRIP * k
+            env = start(house, body, paths[eyes])
+            for (p, name), (t, told) in itertools.product(enumerate(PILOTS), enumerate(TOLD)):
+                if k < trips[b][p]:
+                    got[k, v, b, e, p, t] = fly(env, name, told, [11, house["seed"]])[:2]
+    return got
+
+
+def count_home(job):
+    """Hits of the pilots told nothing in one home: level, body, pilot."""
+    seed, trips, path = job
+    hits = np.zeros((len(LEVELS), len(BODIES), len(PILOTS)))
+    for (v, level), (b, body) in itertools.product(enumerate(LEVELS), enumerate(BODIES)):
+        house = judge.home(seed, level)
+        for k in range(trips):
+            house["seed"] = seed + NEW_TRIP * k
+            env = start(house, body, path)
+            hits[v, b] += [fly(env, name, "nothing", [11, house["seed"]])[1] for name in PILOTS]
+    return hits
+
+
+def count(trips, homes=COUNTED):
+    """Hits told nothing in every sum of the rule, and the trips it takes to see them fall by half, with judge's 95% range."""
+    with tempfile.TemporaryDirectory() as folder:
+        hits = np.array([count_home((seed, trips, judge.bodies(EYES[:1], folder)["front"])) for seed in homes])
+    for b, p in itertools.product(range(len(BODIES)), range(len(PILOTS))):
+        sums = hits[:, :, b, p].sum(1) / (2 * trips)
+        need = [f"{HALF / rate:,.0f}" if rate > 0 else "no end of" for rate in (sums.mean(), sums.mean() + judge.margin(sums), sums.mean() - judge.margin(sums))]
+        print(f"{BODIES[b]} body, {PILOTS[p]} pilot: {hits[:, :, b, p].sum():.0f} hits in {2 * trips * len(hits):,} trips (empty {hits[:, 0, b, p].sum():.0f}, furnished {hits[:, 1, b, p].sum():.0f}), "
+              f"{sums.mean():.5f} +-{judge.margin(sums):.5f} a trip. Seeing half takes {need[0]} trips, {need[1]} to {need[2]}")
 
 
 def try_home(job):
-    """The home's trips, or why it can't be flown."""
-    try:
-        return fly_home(*job)
-    except (RuntimeError, ValueError) as why:
-        return f"{job[0]} ({why})"
+    """The home's trips, from its file when it already flew, or why it can't be flown."""
+    seed, trips, paths, folder = job
+    file = pathlib.Path(folder) / f"{seed}.npy"
+    if not file.exists():
+        try:
+            got = fly_home(seed, trips, paths)
+        except (RuntimeError, ValueError) as why:
+            return f"{seed} ({why})"
+        np.save(file.with_suffix(".part.npy"), got)
+        file.with_suffix(".part.npy").replace(file)
+    return np.load(file)
 
 
 def clear_cut(got):
@@ -187,21 +222,22 @@ def table(got):
 
 
 def main(argv):
-    first, last, trips = map(int, argv[:3])
+    if argv[0] == "count":
+        return count(int(argv[1]))
+    first, last, trips = int(argv[0]), int(argv[1]), np.array(argv[3:], int).reshape(len(BODIES), len(PILOTS))
     if first not in HOMES or last not in HOMES:
         raise SystemExit("practice homes 20000 to 39999 only")
+    pathlib.Path(argv[2]).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         paths = judge.bodies(EYES, folder)
-        jobs = [(seed, trips, paths) for seed in range(first, last + 1)]
+        jobs = [(seed, trips, paths, argv[2]) for seed in range(first, last + 1)]
         half = len(jobs) // 2
         with multiprocessing.Pool(CREW) as crew:
             flown = list(crew.imap(try_home, jobs[:half]))
             stopped = half > 0 and clear_cut(np.array([home for home in flown if not isinstance(home, str)]))
             flown += [] if stopped else crew.imap(try_home, jobs[half:])
     done, skipped = [home for home in flown if not isinstance(home, str)], [why for why in flown if isinstance(why, str)]
-    if argv[3:]:
-        np.savez_compressed(argv[3], got=np.array(done))
-    print(f"homes {first} to {last}, {trips} trips each, flying like her chip, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}. {'Stopped half way, it was clear cut' if stopped else 'Flown to the end'}")
+    print(f"homes {first} to {last}, {trips.tolist()} trips a home, flying like her chip, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}. {'Stopped half way, it was clear cut' if stopped else 'Flown to the end'}")
     print(table(np.array(done)))
 
 

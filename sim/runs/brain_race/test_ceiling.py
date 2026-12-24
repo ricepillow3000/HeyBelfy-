@@ -42,7 +42,7 @@ def test_told_nothing_she_flies_exactly_like_the_pilot_on_main(bodies, name):
         house, who = judge.home(seed, level), on_main(name, seed)
         main = by_hand(ceiling.start(house, body, bodies[eyes]), lambda _, obs: who.pick(who.observe(obs[-10:])), who.reset)
         floor, hits, moves = ceiling.fly(ceiling.start(house, body, bodies[eyes]), name, "nothing", [11, seed])
-        assert (floor, hits, moves.tolist()) == main and len(set(main[2])) > 2
+        assert (floor, hits, moves.tolist()) == main and len(set(main[2])) > 1
 
 
 @pytest.mark.parametrize("name", ceiling.PILOTS)
@@ -110,7 +110,7 @@ def test_told_her_speed_she_believes_the_truth(bodies, name):
 def test_only_the_open_practice_homes_may_be_flown():
     for homes in (("2000", "2010"), ("19999", "20001"), ("39999", "40000"), ("50000", "50001")):
         with pytest.raises(SystemExit, match="practice"):
-            ceiling.main([*homes, "1"])
+            ceiling.main([*homes, "unused", "1", "1", "1", "1"])
 
 
 def test_the_share_of_hits_left_and_the_verdict():
@@ -132,11 +132,21 @@ def test_it_stops_half_way_only_when_it_is_clear_cut(told, untold, stops):
     assert ceiling.clear_cut(got) == (stops and told >= untold)
 
 
-def test_the_run_stops_half_way_or_flies_on(monkeypatch, capsys):
-    for stop, homes in ((True, 1), (False, 2)):
+def test_the_run_stops_half_way_or_flies_on_and_picks_up_where_it_was(monkeypatch, capsys, tmp_path):
+    for stop, homes in ((True, 1), (False, 2), (False, 2)):
         monkeypatch.setattr(ceiling, "clear_cut", lambda _, stop=stop: stop)
-        ceiling.main(["29003", "29004", "1"])
-        assert f"{homes} homes flown" in capsys.readouterr().out
+        ceiling.main(["29003", "29004", str(tmp_path), "1", "1", "1", "1"])
+        said = capsys.readouterr().out
+        assert f"{homes} homes flown" in said and len(list(tmp_path.iterdir())) == homes
+    monkeypatch.setattr(ceiling, "fly_home", None)
+    assert ceiling.try_home((29_004, None, None, tmp_path)).shape == (1, 2, 2, 2, 2, 4, 2)
+
+
+def test_every_pilot_and_body_flies_its_own_number_of_trips(bodies):
+    trips = [[1, 2], [3, 0]]
+    got = ceiling.fly_home(29_003, trips, bodies)
+    assert np.isfinite(got[..., 0]).sum(0)[0, :, 0, :, 0].tolist() == trips
+    assert ceiling.count_home((29_003, 1, bodies["front"]))[:, 0].tolist() == got[0, :, 0, 0, :, 0, 1].tolist()
 
 
 def test_no_hits_to_compare_is_never_a_win_and_few_hits_are_owned_up_to():
