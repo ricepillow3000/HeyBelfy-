@@ -2,8 +2,10 @@ import io
 import itertools
 import json
 import math
+import os
 import pathlib
 import re
+import runpy
 import socket
 import string
 import sys
@@ -26,11 +28,11 @@ import compare
 import flight_log
 import real_body
 import score
+import trip
 import wasm_pico
 from pretend_pico import INO, READ_EVERY_MS, Pico, World
 from real_body import (
     BODY,
-    DT,
     MAX_M,
     SLOTS,
     STACK,
@@ -42,7 +44,7 @@ from real_body import (
 )
 from twin_flight import HOLD_EVERY, SECONDS, TRIP, held
 
-RAW = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
+RAW = json.loads(pathlib.Path(os.environ.get("BODY", HERE / "body.json")).read_text(encoding="utf-8"))
 CALM = {"sensor_noise_m": 0.0, "sensor_dropout": 0.0, "draft_m_s": 0.0, "front_present": True, "left_present": True,
         "balloons_present": True, "flap_motors_present": True, "buzzer_present": False}
 STILL = {"sensor_broken_rate": 0.0, "sensor_wobble_deg": 0.0}
@@ -124,21 +126,86 @@ def test_she_is_never_inside_a_wall_a_box_or_a_person_at_the_start_or_after_any_
         env.reset(seed=seed)
         assert room_left(env) > -1e-6, (seed, house, env.radius, env.offsets, "start")
         for step in range(12):
-            env.vel, env.spin = rng.uniform(-0.3, 0.3, 2), float(rng.uniform(-1, 1))
-            env.step(int(rng.integers(5)))
+            env.vel, env.spin, seen, unseen = rng.uniform(-0.3, 0.3, 2), float(rng.uniform(-1, 1)), env.floor_seen(), env._unseen.copy()
+            new_floor = env.step(int(rng.integers(5)))[-1]["new_floor"]
             assert room_left(env) > -1e-6, (seed, house, env.radius, env.offsets, step)
+            assert not (env._unseen & ~unseen).any() and env.floor_seen() == pytest.approx(seen + new_floor), (seed, house, step)
+            for spot in env._floor[unseen & ~env._unseen]:
+                line = env.pos + np.linspace(0, 1, 200)[:, None] * (spot - env.pos)
+                assert np.linalg.norm(spot - env.pos) <= real_body.SEE_M + 1e-9, (seed, house, step, spot)
+                assert not any(((line > box[:2]) & (line < box[2:])).all(1).any() for box in env.boxes), (seed, house, step, spot)
 
 
-def test_a_squeeze_between_boxes_and_walls_never_leaves_her_inside_one(tmp_path):
+def nose(env):
+    return env.pos + max(env.offsets) * np.array([math.cos(env.heading), math.sin(env.heading)])
+
+
+def clear(env, spots):
+    return ((spots > 0) & (spots < env.room)).all() and not any(((spots > box[:2]) & (spots < box[2:])).all(1).any() for box in env.boxes)
+
+
+def flown(env, room, boxes, pos, heading, vel, spin, draft, power):
+    env.room, env.boxes, env.pos, env.heading, env.vel, env.spin, env.draft, env.clock = np.array(room), boxes, np.array(pos), heading, np.array(vel), spin, draft, 0.0
+    before, hit, after = nose(env), env._fly(np.array(power)), nose(env)
+    at = room, boxes, pos, heading, vel, spin
+    assert room_left(env) > -1e-6 and clear(env, before + np.linspace(0, 1, 20)[:, None] * (after - before)), at
+    for gap, aim in zip(env.gaps(), env.aims):
+        way = np.array([math.cos(env.heading + aim), math.sin(env.heading + aim)])
+        assert room_left(env) - 1e-6 <= gap <= MAX_M + 1e-9 and clear(env, after + np.linspace(0, env.radius + gap - 0.002, 60)[:, None] * way), (at, aim, gap)
+    return [*env.pos, env.heading, *env.vel, env.spin, hit, env.gaps()[0]]
+
+
+def test_any_body_stays_out_of_things_sees_through_none_never_speeds_up_by_itself_and_goes_the_same_way_turned_or_mirrored(tmp_path):
     for seed, rng in cases(150):
         env = RealBodyEnv(body_path=a_body(rng, tmp_path))
         env.reset(seed=seed)
+        body_now = env.physics = real_body.shaken(rng, env.ranges)
         for _ in range(4):
-            at = a_pose(rng, env)
+            at, flap = a_pose(rng, env), int(rng.integers(2))
+            air, start, periods, phases = float(rng.integers(2) * rng.uniform(0, 0.25)), float(rng.uniform(-3, 3)), rng.uniform(30, 120, 2), rng.uniform(-3, 3, 2)
             for step in range(12):
-                env.vel, env.spin = rng.uniform(-1, 1, 2), float(rng.uniform(-3, 3))
-                env._fly(rng.uniform(-1, 1, 2))
-                assert room_left(env) > -1e-6, (seed, at, env.radius, env.offsets, step)
+                (w, d), (x0, y0, x1, y1), boxes, (x, y), h = env.room, env.boxes.T, env.boxes, env.pos, env.heading
+                (vx, vy), spin, (left, right) = rng.uniform(-1, 1, 2), float(rng.uniform(-3, 3)), flap * rng.uniform(-1, 1, 2)
+                turned = flown(env, (d, w), np.stack([d - y1, x0, d - y0, x1], 1), (d - y, x), h + np.pi / 2, (-vy, vx), spin, (air, start + np.pi / 2, periods, phases), (left, right))
+                mirrored = flown(env, (w, d), np.stack([x0, d - y1, x1, d - y0], 1), (x, d - y), -h, (vx, -vy), -spin, (air, -start, periods, phases + np.pi), (right, left))
+                fastest = max(math.hypot(vx, vy), air + flap * math.sqrt(body_now.thrust / body_now.drag)), max(abs(spin), flap * body_now.spin_top)
+                x, y, h, vx, vy, spin, hit, ahead = flown(env, (w, d), boxes, (x, y), h, (vx, vy), spin, (air, start, periods, phases), (left, right))
+                assert turned == pytest.approx([d - y, x, h + np.pi / 2, -vy, vx, spin, hit, ahead], abs=1e-9), (seed, at, step)
+                assert mirrored == pytest.approx([x, d - y, -h, vx, -vy, -spin, hit, ahead], abs=1e-9), (seed, at, step)
+                assert math.hypot(vx, vy) <= fastest[0] + 1e-12 and abs(spin) <= fastest[1] + 1e-12, (seed, at, step)
+
+
+def test_any_body_flies_the_same_trip_from_the_same_seed_whatever_it_flew_before_and_never_reads_past_its_reach(tmp_path):
+    houses = pool([10_000, 10_001], [0, 5])
+    for seed, rng in cases(40):
+        far, moves = float(rng.uniform(1, 3)), rng.integers(0, 5, 40)
+        path = a_body(rng, tmp_path, balloon_count=1, sensor_max_m=far, sensor_noise_m=0.2, sensor_dropout=0.1, draft_m_s=0.1, left_present=bool(rng.integers(2)))
+        fresh, used = (RealBodyEnv(homes=houses, shake=True, body_path=path) for _ in range(2))
+        used.reset(seed=seed + 1)
+        used.step(1)
+        trips = []
+        for env in (fresh, used):
+            looks, rewards = [env.reset(seed=seed)[0]], []
+            for move in moves:
+                look, reward, *_ = env.step(int(move))
+                looks.append(look)
+                rewards.append(reward)
+            trips.append((np.array(looks), np.array(rewards), env.pos, env.vel, env.floor_seen()))
+        assert all(map(np.array_equal, *trips)), (seed, far)
+        readings = trips[0][0].reshape(-1, len(SLOTS))[:, :2]
+        assert all(map(env.observation_space.contains, trips[0][0])) and ((readings >= 0) & (readings <= far / MAX_M + 1e-6) | (readings == 1)).all(), (seed, far)
+
+
+BOTH_SIMS = "real_body.py and fast.py share this bug, so fix both together: "
+
+
+@pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "pushed clear of one piece, she is pulled back to the next one and stops dead")
+def test_a_wall_made_of_two_flush_pieces_flies_like_one_wall():
+    env, ways = RealBodyEnv(), []
+    env.reset(seed=10_000)
+    for pieces in ([[0, 0, 4, 1]], [[0, 0, 2, 1], [2, 0, 4, 1]], [[2, 0, 4, 1], [0, 0, 2, 1]]):
+        ways.append(flown(env, (4.0, 4.0), np.array(pieces, float), (1.99, 1 + env.radius), 0.0, (0.1, -0.01), 0.0, env.draft, (0.0, 0.0)))
+    assert ways[1] == pytest.approx(ways[0]) and ways[2] == pytest.approx(ways[0])
 
 
 def test_a_house_with_no_free_start_spot_is_refused_and_never_starts_her_stuck(tmp_path):
@@ -293,16 +360,20 @@ def test_the_pretend_picos_sensors_read_from_her_front_skin_to_the_first_thing_i
 MANUAL = {0: ("idle",), 1: ("manual", 0.6, 0.0), 2: ("manual", -0.6, 0.0), 3: ("manual", 0.0, -0.6), 4: ("manual", 0.0, 0.6)}
 
 
-def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_for_any_move_and_reading():
-    for seed, rng in cases(3000):
-        move, side, eyes = int(rng.integers(5)), float(rng.choice([-1, 1])), [bool(v) for v in rng.random(2) < 0.7]
-        mm = [int(rng.integers(0, 1500)) if fitted and rng.random() < 0.8 else 9999 for fitted in eyes]
-        values = {**BODY, "front_present": eyes[0], "left_present": eyes[1], "ramp_per_s": 1e6}
-        sim = Firmware(values).tick(move, mm[0] / 1000, mm[1] / 1000, Coin(side))
-        pico = Pico(lambda: 5000, None, Coin(side), values)
-        pico.set_mode(*MANUAL[move])
-        pico.dist = mm
-        assert sim == pytest.approx(pico.decide(5000), abs=1e-6), (seed, real_body.MOVES[move], mm, eyes, side)
+@pytest.mark.parametrize("escape_ms", (1150, pytest.param(1200, marks=pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "1.2 s of backing off takes 13 ticks, not 12"))))
+def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_all_through_any_run_of_moves_and_readings(escape_ms, monkeypatch):
+    monkeypatch.setattr("pretend_pico.ESCAPE_MS", escape_ms)
+    for seed, rng in cases(1000):
+        side, eyes, log = float(rng.choice([-1, 1])), [bool(v) for v in rng.random(2) < 0.7], []
+        values = {**BODY, "front_present": eyes[0], "left_present": eyes[1], "ramp_per_s": 1e6, "escape_ms": escape_ms}
+        sim, pico = Firmware(values), Pico(lambda: 5000, None, Coin(side), values)
+        for tick in range(40):
+            if tick == 0 or rng.random() < 0.2:
+                log.append((tick, int(rng.integers(5)), [int(rng.integers(0, 1500)) if fitted and rng.random() < 0.8 else 9999 for fitted in eyes]))
+            _, move, mm = log[-1]
+            pico.set_mode(*MANUAL[move])
+            pico.dist = mm
+            assert np.allclose(sim.tick(move, mm[0] / 1000, mm[1] / 1000, Coin(side)), pico.decide(5000 + 100 * tick), atol=1e-6), (seed, tick, log, eyes, side)
 
 
 def firmware_number(pattern):
@@ -579,17 +650,49 @@ def test_her_balloons_are_listed_front_first_evenly_around_her_middle():
         assert len(spots) == (count if layout == "side_by_side" else 1), (seed, count, layout)
 
 
-def test_no_balloon_ever_moves_its_own_radius_in_one_step_so_she_cannot_skip_a_wall(tmp_path):
-    furthest = 0.0
-    for seed, rng in cases(60):
-        env = RealBodyEnv(shake=True, body_path=a_body(rng, tmp_path, draft_m_s=0.25))
-        env.reset(seed=seed)
-        env.room, env.boxes, env.pos = np.array([200.0, 200.0]), np.zeros((0, 4)), np.array([100.0, 100.0])
-        power = rng.choice([-1.0, 1.0], 2)
-        for _ in range(200):
-            before = env._balloons(env.pos, env.heading)
-            env._fly(power)
-            moved = float(np.linalg.norm(env._balloons(env.pos, env.heading) - before, axis=1).max())
-            furthest = max(furthest, moved / env.radius)
-            assert moved < env.radius, (seed, env.physics, env.radius, env.offsets, moved)
-    assert 0 < furthest < 0.5 and pytest.approx(0.1) == DT
+def spoil(rng, thing):
+    """Changes one random number, word or list length, however deep in thing."""
+    keys = [key for key in thing if key != "brain"] if isinstance(thing, dict) else range(len(thing))
+    key = keys[int(rng.integers(len(keys)))]
+    value = thing[key]
+    if isinstance(value, dict) or isinstance(value, list) and value and rng.random() < 0.95:
+        return key, spoil(rng, value)
+    if isinstance(value, list):
+        thing[key] = value[:-1] or [0]
+    elif isinstance(value, str):
+        thing[key] = str(rng.choice([word for word in ("left", "reflex", "lost", "working", value + "?") if word != value]))
+    else:
+        thing[key] = not value if isinstance(value, bool) else 0.5 if value is None else float(rng.choice([value + 0.001, value - 1, math.nan]))
+    return key, value, thing[key]
+
+
+def test_one_thing_changed_anywhere_in_a_saved_trip_is_a_lie_and_the_true_trip_has_none():
+    text = json.dumps(trip.fly(10_212, plan="site85_10aa8e7b", sensors_on="both", seconds=30))
+    told = json.loads(text)
+    assert trip.lies(told) == [] and {"reflex", "forward"} < set(told["modes"]) and max(told["hits"]) > 0
+    for seed, rng in cases(40):
+        told = json.loads(text)
+        change = spoil(rng, told)
+        assert trip.lies(told), (seed, change)
+
+
+def test_a_saved_trip_says_she_heard_a_number_only_when_her_brain_got_one(tmp_path):
+    env = trip.Recorded("both", body_path=a_body(np.random.default_rng(0), tmp_path, balloon_count=1))
+    env.reset(seed=10_000)
+    env.room, env.boxes, env.heading, far = np.array([30.0, 30.0]), np.zeros((0, 4)), 0.0, env.body["sensor_max_m"]
+    for past in np.linspace(-1e-4, 1e-4, 41):
+        env.pos = np.array([30 - env.radius - far - past, 15.0])
+        env._read()
+        assert isinstance(env.rows[-1]["heard"][0], str) == (env.rows[-1]["reads"][0] > far), (past, env.rows[-1])
+
+
+def test_a_saved_trip_is_only_written_over_when_you_say_so(tmp_path, monkeypatch):
+    out = tmp_path / "trip.json"
+    out.write_text("an old trip", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["trip.py", "--seconds", "3", "--out", str(out)])
+    with pytest.raises(SystemExit):
+        runpy.run_path(str(HERE / "trip.py"), run_name="__main__")
+    assert out.read_text(encoding="utf-8") == "an old trip"
+    sys.argv.append("--replace")
+    runpy.run_path(str(HERE / "trip.py"), run_name="__main__")
+    assert trip.lies(json.loads(out.read_text(encoding="utf-8"))) == []
