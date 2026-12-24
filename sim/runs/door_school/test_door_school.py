@@ -187,6 +187,7 @@ def test_every_first_look_is_the_look_the_simulator_gives_from_there(place, monk
     monkeypatch.setattr(F.Flock, "body_of", lambda self, rng: [(power, (*drawn[:10], sees, *drawn[11:]), draft) for power, drawn, draft in [real(self, rng)]][0])
     crew.begin(range(900), [k % 9 for k in range(900)])
     first, read = crew.looks[:, -10:].copy(), crew.now[:, 14:18].copy()
+    assert not crew.now[:, [2, 3, *range(5, 14)]].any()
     crew.step(np.zeros(900, int))
     assert not first[:, 2:9].any() and (first[:, :2] == 1).any() and (first[:, :2] < 0.25).any()
     assert first[:, [0, 1, 9]].tolist() == crew.looks[:, [0, 1, 9]].tolist()
