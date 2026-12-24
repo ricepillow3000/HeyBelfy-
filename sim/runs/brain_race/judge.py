@@ -8,8 +8,10 @@ A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It 
 --eyes front is her nose sensor only. A number adds the second sensor, that many degrees to her left.
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
-Name something twice, or change a brain while it flies, and there's no table.
-"over X" is how much more floor a player saw than X, the first player you name, home by home. All of its range above 0 means it really saw more.
+New rooms are counted with her whole body in them. The room she starts in doesn't count, and neither does going back.
+Name something twice, even spelled two ways, or change a brain while it flies, even if you put it back, and there's no table.
+Every home checks each brain right after loading it. Only a swap that ends within that one load gets past.
+"over X" is how many more rooms or m2 a player got than X, the first player you name, home by home. All of its range above 0 means it really got more.
 Homes 50000 to 59999 judge the race, so t1 must be named first there. In the sealed homes it's brain, the repo's old one.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
@@ -58,6 +60,7 @@ class Round(NamedTuple):
 
 
 ROUNDS = {
+    "still air": Round("the middle body in air that doesn't move, so every new room is her own work", air=0.0),
     "as she is": Round(f"the middle body in {MIDDLE_AIR:.2f} m/s air, like score.py's judged"),
     "frozen 5 s a minute": Round("her front sensor goes quiet for 5 s, once a minute, so her flaps stop", {"freeze_every_s": 60.0, "freeze_for_s": 5.0}),
     "frozen for good": Round("it goes quiet 10 to 59 s into the trip and never comes back", {"freeze_every_s": math.inf}),
@@ -106,6 +109,7 @@ class Trip(NamedTuple):
     level: int
     trouble: str
     player: str
+    rooms: int
     floor: float
     hard: int
     soft: int
@@ -143,6 +147,14 @@ def player(name):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return getattr(module, kind)()
+
+
+def loaded(name, files, mark):
+    """The player, if its files still have the fingerprint they had at the start."""
+    who = player(name)
+    if sha(files) != mark:
+        raise RuntimeError(f"{name} changed while it was flying, so there's no table")
+    return who
 
 
 def bodies(eyes, folder):
@@ -199,22 +211,31 @@ def soft_touches(looks):
     return soft
 
 
+def new_rooms(trace, rooms, r):
+    """trace is her middle at every look. Two parts of a hallway that touch are one room."""
+    rooms, spots = np.array(rooms, float), np.asarray(trace)[:, None]
+    part = [next(a for a in range(len(rooms)) if (rooms[a, :2] <= rooms[b, 2:]).all() and (rooms[b, :2] <= rooms[a, 2:]).all()) for b in range(len(rooms))]
+    inside = ((rooms[:, :2] + r - 1e-6 <= spots) & (spots <= rooms[:, 2:] - r + 1e-6)).all(2).any(0)
+    return max(len({part[k] for k in np.flatnonzero(inside)}) - 1, 0)
+
+
 def fly(who, house, trouble, body_path, seconds=TRIP_S, sealed=False, label=("", 0, "", "")):
     env = start(house, trouble, body_path, sealed)
-    met, obs, looks, flaps = fingerprint(env), env.obs.copy(), [], 0
+    met, obs, looks, flaps, trace = fingerprint(env), env.obs.copy(), [], 0, [env.pos]
     who.reset()
     for _ in range(round(seconds / TICK)):
         move = int(who.pick(who.observe(obs[-len(SLOTS):])))
         obs, _, _, _, info = env.step(move)
         looks.append((info["hard"], info["contacts"]))
         flaps += move != E.IDLE
-    return Trip(*label, env.floor_seen(), sum(hard for hard, _ in looks), soft_touches(looks), flaps / len(looks), met)
+        trace.append(env.pos)
+    return Trip(*label, new_rooms(trace, house["rooms"], env.radius), env.floor_seen(), sum(hard for hard, _ in looks), soft_touches(looks), flaps / len(looks), met)
 
 
 def one_home(job):
     """Every player through every round in one home."""
-    seed, level, names, rounds, paths, seconds, sealed = job
-    house, team, trips = home(seed, level), {name: player(name) for name in names}, []
+    seed, level, files, prints, rounds, paths, seconds, sealed = job
+    house, team, trips = home(seed, level), {name: loaded(name, files[name], prints[name]) for name in files}, []
     for (eyes, path), trouble in itertools.product(paths.items(), rounds):
         trips += [fly(who, house, trouble, path, seconds, sealed, (eyes, level, trouble, name)) for name, who in team.items()]
         if len({t.met for t in trips[-len(team):]}) != 1:
@@ -233,18 +254,18 @@ def short(name):
 def table(trips):
     blocks = {}
     for t in trips:
-        blocks.setdefault((t.eyes, t.level), {}).setdefault((t.trouble, t.player), []).append((t.floor, t.hard, t.soft, t.flapping))
+        blocks.setdefault((t.eyes, t.level), {}).setdefault((t.trouble, t.player), []).append((t.rooms, t.floor, t.hard, t.soft, t.flapping))
     lines = []
     for (eyes, level), rows in blocks.items():
         sight = "front sensor only" if eyes == "front" else f"second sensor {eyes} degrees left"
         first = next(iter(rows))[1]
         lines += ["", f"{sight}, level {level} ({'empty room' if level == 0 else 'furnished home'}), {len(next(iter(rows.values())))} homes",
-                  f"{'round':<20} {'player':<12} {'floor m2':<14} {f'over {short(first)}':<15} {'hard hits a trip (all)':<24} {'soft in 100 trips':<18} flapping"]
+                  f"{'round':<20} {'player':<12} {'new rooms':<14} {f'over {short(first)}':<15} {'floor m2':<14} {f'over {short(first)}':<15} {'hard hits a trip (all)':<24} {'soft in 100 trips':<18} flapping"]
         for (trouble, name), got in rows.items():
-            floor, hard, soft, flap = np.array(got, float).T
-            more = floor - np.array(rows[trouble, first])[:, 0]
+            rooms, floor, hard, soft, flap = np.array(got, float).T
+            found, more = (np.array(got, float) - np.array(rows[trouble, first]))[:, :2].T
             hits = f"{hard.mean():.3f} +-{margin(hard):.3f} ({hard.sum():.0f})"
-            lines.append(f"{trouble:<20} {short(name):<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {more.mean():+5.2f} +-{margin(more):<7.2f} {hits:<24} {100 * soft.mean():6.0f} +-{100 * margin(soft):<9.0f} {flap.mean():.0%} +-{margin(flap):.0%}")
+            lines.append(f"{trouble:<20} {short(name):<12} {rooms.mean():5.2f} +-{margin(rooms):<6.2f} {found.mean():+5.2f} +-{margin(found):<7.2f} {floor.mean():5.2f} +-{margin(floor):<6.2f} {more.mean():+5.2f} +-{margin(more):<7.2f} {hits:<24} {100 * soft.mean():6.0f} +-{100 * margin(soft):<9.0f} {flap.mean():.0%} +-{margin(flap):.0%}")
     return "\n".join(lines)
 
 
@@ -294,10 +315,11 @@ def main(argv):
     homes = range(int(first), int(last or first) + 1)
     if any(seed in RACE for seed in homes) and sha(said.players[:1]) != T1:
         raise SystemExit(f"homes {RACE.start} to {RACE.stop - 1} judge the race, so name t1 first: hb399b_t1.zip, fingerprint {T1}")
-    for asked in (said.levels, said.eyes, said.players, said.rounds):
-        if len(set(asked)) < len(asked):
-            raise SystemExit(f"{asked} names one twice, which would count its homes twice")
     files = opened(said.players)
+    same = [(next((p.resolve() for p in map(pathlib.Path, files[name]) if p.is_file()), name), name.partition(".py:")[2]) for name in said.players]
+    for asked in (said.levels, [eye if eye == "front" else float(eye) for eye in said.eyes], same, said.rounds):
+        if len(set(asked)) < len(asked):
+            raise SystemExit(f"{[str(name) for name in asked]} names one twice, which would count its homes twice")
     prints = {name: sha(files[name]) for name in files}
     sealed = refuse_sealed(homes, said, prints)
     print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips, second sensor and levels as each block says")
@@ -305,15 +327,14 @@ def main(argv):
         print(f"  {name}: {ROUNDS[name].what}")
     with tempfile.TemporaryDirectory() as folder:
         paths = bodies(said.eyes, folder)
-        jobs = [(seed, level, said.players, said.rounds, paths, said.seconds, sealed) for level in said.levels for seed in homes]
+        jobs = [(seed, level, files, prints, said.rounds, paths, said.seconds, sealed) for level in said.levels for seed in homes]
         if said.jobs == 1:
             done = [one_home(job) for job in jobs]
         else:
             with multiprocessing.Pool(said.jobs) as crew:
                 done = list(crew.imap(one_home, jobs))
     for name in files:
-        if sha(files[name]) != prints[name]:
-            raise SystemExit(f"{name} changed while it was flying, so there's no table")
+        loaded(name, files[name], prints[name])
     print(table([t for trips in done for t in trips]))
 
 
