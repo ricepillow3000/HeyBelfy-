@@ -37,7 +37,7 @@ Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her 
 
 Left, in this order:
 
-1. **Look the air up every 0.1 s.** The cause of the big gaps is found and mostly fixed, but the fix just missed my 400 home check, see the next part. Looking every 0.1 s passed. It isn't built into the simulators yet, and nobody has timed it: that's 3 looks at the air a move, not 1. Until then, no room score in this air counts.
+1. **Check the step with a Belfy who flaps.** For one who only drifts, today's step passes rule 3, see the end. Nobody has checked one who flaps, and that's what the race does. Until then, no room score in this air counts.
 2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
 3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
 4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
@@ -135,4 +135,19 @@ The Belfy in the first try wasn't the race's Belfy. The race flies `like_chip`, 
 - **The air itself:** `like_chip` changes how she's pushed, not how the air is looked up.
 - **Still not covered:** a Belfy who flaps.
 
-To run it: `python sim/runs/real_body/air_rule2.py fly 26000 26999 part1.npy`, then 27000 to 27999 and 28000 to 28999, then `judge` with all 3 parts. The result isn't in yet.
+To run it: `python sim/runs/real_body/air_rule2.py fly 26000 26999 part1.npy`, then 27000 to 27999 and 28000 to 28999, then `judge` with all 3 parts.
+
+**What came out: both ways pass, on all 12 numbers.** The cheapest one wins, and that's today's fix, which is already in both simulators. So looking the air up every 0.1 s isn't needed. All 800 trips of the check before it matched `fast.py` to the last digit. Average gap and range, 3,000 homes, simulated:
+
+| Number | Limit | Today's fix, 5 cm/s | Today's fix, 10 cm/s | Every 0.1 s, 5 cm/s | Every 0.1 s, 10 cm/s |
+|---|---|---|---|---|---|
+| New rooms | 12.5% | -0.5% +-3.1% | -1.4% +-5.0% | -0.3% +-3.0% | +0.4% +-5.6% |
+| Floor seen | 3.2% | -0.2% +-0.3% | +0.1% +-0.7% | -0.2% +-0.3% | +0.1% +-0.7% |
+| Way flown | 12.5% | +0.1% +-0.2% | +0.1% +-0.5% | +0.1% +-0.2% | +0.3% +-0.5% |
+| Distance from her start | 12.5% | -0.0% +-0.8% | +0.5% +-1.5% | +0.1% +-0.8% | +0.2% +-1.5% |
+| Share of time touching | 12.5% | +1.8% +-1.0% | +1.5% +-1.6% | +1.9% +-1.0% | +1.3% +-1.6% |
+| Hard hits | 6.5% | +0.0% +-2.5% | +0.6% +-1.9% | +0.1% +-2.4% | -0.1% +-1.8% |
+
+- **One error is real, just small:** at 5 cm/s her share of time touching things comes out about 2% too high, both ways. The old 400 homes missed on that same number.
+- **What the fault in the first try did:** no number changed sides, but the new Belfy and the new homes changed too, so this doesn't show the fault's own size.
+- **Not proven:** a Belfy who flaps, and whether this air is like the air in a real home. Someone else still has to check this result.
