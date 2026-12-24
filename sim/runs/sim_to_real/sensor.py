@@ -1,7 +1,7 @@
 """What her VL53L1X distance sensor really says when it looks at a room: Medium mode, 33 ms a look, Pololu's library 1.3.1, like belfy_pico.ino sets it.
-It counts the light that comes back from everything in its 27 degree cone and gives one distance, the average of all of it. So a wall behind a thin arm
-mostly hides the arm. It never says "lost" at random: a look works, or there's too little light, too much sun or too much distance, and then she hears 9999.
-mix() turns what's in the cone into a status, the metres and the wobble (one sigma, m). look() does it for a flat room. A reading is metres + wobble * rng.normal().
+It counts the light that comes back from everything in its square view, 27 degrees corner to corner and 19 side to side, and gives one distance, the average
+of all of it. So a wall behind a thin arm mostly hides the arm. Chip(turned=True) is the sensor mounted like a diamond, a corner pointing to each side. It never says "lost" at random: a look works, or there's too little light, too much sun or too much distance, and then she hears 9999.
+mix() turns what's in her view into a status, the metres and the wobble (one sigma, m). look() does it for a flat room. A reading is metres + wobble * rng.normal().
 The wobble is fresh every look. The offset and gain stay the same all trip, so that part of her error never averages away.
 Every number is in NUMBERS with where it came from. A pair is a range, and draw() picks from it again each trip. SENSOR.md has the links and the tables."""
 import math
@@ -32,7 +32,7 @@ NUMBERS = {
     "spads": Number(211.0, OTHERS, "ST forum thread 163669: light catchers in use when little comes back (210.9)"),
     "target": Number(20000.0, WORKED_OUT, "Pololu library 1.3.1, TargetRate 0x0A00 / 128 = 20 Mcps: the chip turns catchers off above this"),
     "gate_m": Number(2.92, WORKED_OUT, "Medium mode's window, 0x78 against Short's 0x38, scaled from ST DS12385 Table 5 (1.36 m and 2.90 m)"),
-    "half_cone": Number(math.radians(13.5), OTHERS, "ST DS12385 Table 20: 27 degrees across with every catcher on"),
+    "corner": Number(math.radians(13.5), OTHERS, "ST DS12385 Table 20 and AN5191 section 2: 27 degrees corner to corner with every catcher on"),
     "white": Number(0.88, OTHERS, "ST DS12385 section 7.1: the white chart ST's light levels go with"),
     "near_m": Number(0.04, OTHERS, "ST DS12385 section 7.3: closer than this it sees something but the distance is wrong"),
     "least": Number(1500.0, WORKED_OUT, "Pololu library 1.3.1, MIN_COUNT_RATE_RTN_LIMIT 192 / 128 = 1.5 Mcps. ST's own drivers use 1.0"),
@@ -42,12 +42,12 @@ NUMBERS = {
     "light": Number((1.0, 50.0), GUESS, "ST DS12385 section 7.1: 5 is an office, 50 a sunny day behind a window, 200 sun on the sensor. Which rooms have which is a guess"),
     "glare": Number((0.1, 0.62), GUESS, "0.62 fits ST DS12385 Table 18, with ST's strict 15 mm limit. Pololu's is 90 mm, so hers may see farther, and noisier"),
     "smudge": Number((0.0, 0.2), GUESS, "ST AN5231 Rev 1 section 7: under 0.2 kcps/SPAD bounces off a good cover. Hers is bare, so this is dust"),
-    "edge": Number((0.0, 0.6), GUESS, "how much weaker the cone's rim is than its middle. Kolakowski 2018 Fig. 5 found the cone narrower than 27 degrees"),
+    "edge": Number((0.0, 1.0), GUESS, "how much weaker a corner is than the middle. ST AN5191 section 2: the laser is a round 27 degree cone, so corners sit on its rim"),
     "jitter": Number((1.0, 3.0), OTHERS, "1 is Jans 2020 and ST Figure 6, 3 is Komarizadehasl 2022 Tables 6 and 7, which wobbled more. What's between is a guess"),
     "paint": Number((0.5, 0.9), GUESS, "walls. ST's white chart is 0.88, Jans 2020's light foam board 0.73"),
     "things": Number((0.05, 0.9), GUESS, "furniture and clothes. Jans 2020's black board is 0.08, white cotton 0.87 (PMC10034426 Table 1)"),
 }
-PHOTONS, FLOOR, STILL_MM, SHOT, STRAY, SPADS, TARGET, GATE_M, HALF_CONE, WHITE, NEAR_M = [n.value for n in NUMBERS.values()][:11]
+PHOTONS, FLOOR, STILL_MM, SHOT, STRAY, SPADS, TARGET, GATE_M, CORNER, WHITE, NEAR_M = [n.value for n in NUMBERS.values()][:11]
 FAR_M, NOTHING_M, RAYS = 9.999, 99.0, 27
 
 
@@ -62,9 +62,10 @@ class Chip(NamedTuple):
     edge: float
     jitter: float
     least: float = NUMBERS["least"].value
+    turned: bool = False
 
 
-RANGES = {name: NUMBERS[name].value for name in Chip._fields if name != "least"}
+RANGES = {name: NUMBERS[name].value for name in Chip._fields if name in NUMBERS and name != "least"}
 TYPICAL = Chip(strength=1.0, offset=0.0, gain=0.0, light=0.0, glare=0.62, smudge=0.0, edge=0.0, jitter=1.0)
 
 
@@ -87,7 +88,7 @@ def wobble_m(signal, stray):
 
 @njit(cache=True)
 def mix(far, square, shine, share, chip):
-    """What's in the cone, one entry a piece: metres away, how square on it is (cosine), how shiny at 940 nm (0 to 1) and its share of the cone (adding up to 1).
+    """What's in her view, one entry a piece: metres away, how square on it is (cosine), how shiny at 940 nm (0 to 1) and its share of her view (adding up to 1).
     Glass is a dim piece with what's behind it as another piece. A mirror is a dim piece with the room it shows, that much farther away."""
     back = PHOTONS * chip.strength * shine * square * share / np.maximum(far, NEAR_M) ** 2
     signal, sun = back.sum() + chip.smudge, chip.light * (shine * share).sum() / WHITE
@@ -115,9 +116,11 @@ def look(px, py, way, r, room, boxes, shine, chip):
     """mix() for a sensor on her skin, r from her middle, pointing way. shine is for the 4 walls (left, right, bottom, top) and then the boxes."""
     px, py = px + (r - 0.001) * math.cos(way), py + (r - 0.001) * math.sin(way)
     far, square, shiny, share = np.full(RAYS, NOTHING_M), np.zeros(RAYS), np.zeros(RAYS), np.zeros(RAYS)
+    side = 1.0 if chip.turned else math.sqrt(0.5)
     for i in range(RAYS):
-        off = (2 * i + 1) / RAYS - 1
-        dx, dy = math.cos(way + HALF_CONE * off), math.sin(way + HALF_CONE * off)
+        off = side * ((2 * i + 1) / RAYS - 1)
+        angle = way + math.atan(off * math.tan(CORNER))
+        dx, dy = math.cos(angle), math.sin(angle)
         dx, dy = 1e-12 if abs(dx) < 1e-12 else dx, 1e-12 if abs(dy) < 1e-12 else dy
         across, along = max(-px / dx, (room[0] - px) / dx), max(-py / dy, (room[1] - py) / dy)
         far[i], square[i], seen = (across, abs(dx), int(dx > 0)) if across < along else (along, abs(dy), 2 + int(dy > 0))
@@ -126,6 +129,6 @@ def look(px, py, way, r, room, boxes, shine, chip):
             x_in, y_in = min(a, b), min(c, d)
             if max(x_in, y_in) <= min(max(a, b), max(c, d)) and 0 <= max(x_in, y_in) < far[i]:
                 far[i], square[i], seen = max(x_in, y_in), abs(dx) if x_in > y_in else abs(dy), 4 + k
-        shiny[i], tall = shine[seen], 1 - off * off
-        share[i] = math.sqrt(tall) * (1 - chip.edge * (off * off + tall / 3))
+        shiny[i], tall = shine[seen], 1 - abs(off) if chip.turned else side
+        share[i] = tall * (1 - chip.edge * (off * off + tall * tall / 3))
     return mix(far, square, shiny, share / share.sum(), chip)

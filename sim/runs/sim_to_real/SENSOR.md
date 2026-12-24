@@ -17,9 +17,20 @@ So for an arm 33 cm from her nose, with a wall behind it, she hears this (worked
 
 She slows down under 0.9 m and backs off under 0.45 m. The arm has to fill about 3 to 7% of her view before she slows, and 25 to 41% before she backs off.
 
-On one saved home day in full 3D (home 10018, 63 moments, 200 different chips, colours and lights each), something was inside 0.45 m in 14% of looks and the chip didn't say so in about half of those. The sleeve at 0.33 m filled 0.6% of her view, and the typical chip said "nothing there".
+Her view is a square, [27 degrees corner to corner](https://www.st.com/resource/en/application_note/an5191-using-the-programmable-region-of-interest-roi-with-the-vl53l1x-timeofflight-sensor-stmicroelectronics.pdf) (AN5191 section 2) and so about 19 side to side. SparkFun's [board file](https://github.com/sparkfun/Qwiic_Distance_VL53L1X) has the chip straight on the board, so a level board gives a level square.
 
-Her view is a cone, so it also reaches things above and below her. On that day a flat view and the full cone gave answers over 10 cm apart in 2% of looks. The flat view did miss how near the closest thing was, by over 10 cm in 12 of 63 moments, but those were thin slivers the chip mostly loses too. That's one day in one home, so it's a hint, not proof.
+I tried it on one saved home day in full 3D (home 10018, 63 moments, 200 different chips, colours and lights each):
+
+| | Sensor level | Turned 45 degrees |
+|---|---|---|
+| Something inside 0.9 m of her nose, in view | 17% | 25% |
+| She hears it as under 0.9 m | 13% | 13% |
+| Something inside 0.45 m, in view | 11% | 14% |
+| She hears it as under 0.45 m | 7% | 7% |
+
+Turning it puts more in view, but only as thin slivers in the corners, and the chip mostly loses those in the wall behind. At one moment a person's sleeve is 0.33 m away in a corner of the turned view. It fills 0.5% of it, and none of 2,000 chips heard it.
+
+Her view also reaches things above and below her, which the flat practice homes don't have. On that day, the flat view and the full one gave answers over 10 cm apart in 1% of looks. That's one day in one home, so it's a hint, not proof.
 
 ## Every number
 
@@ -33,7 +44,7 @@ Her view is a cone, so it also reaches things above and below her. On that day a
 | spads | 211 | measured by others | [ST forum](https://community.st.com/imaging-sensors-49/vl53l1x-spurious-readings-when-nothing-is-in-range-163669), one person's chip |
 | target | 20,000 | worked out | [Pololu's library](https://github.com/pololu/vl53l1x-arduino), TargetRate |
 | gate_m | 2.92 m | worked out | Pololu's library and [ST's datasheet](https://www.pololu.com/file/0J1506/vl53l1x.pdf) DS12385 Rev 8 Table 5 (Table 4 in this older copy) |
-| half_cone | 13.5 degrees | measured by others | ST's datasheet Table 20 |
+| corner | 13.5 degrees | measured by others | ST's datasheet Table 20 and [AN5191](https://www.st.com/resource/en/application_note/an5191-using-the-programmable-region-of-interest-roi-with-the-vl53l1x-timeofflight-sensor-stmicroelectronics.pdf) section 2 |
 | white | 0.88 | measured by others | ST's datasheet section 7.1 |
 | near_m | 0.04 m | measured by others | ST's datasheet section 7.3 |
 | least | 1,500 | worked out | Pololu's library, MIN_COUNT_RATE_RTN_LIMIT |
@@ -43,7 +54,7 @@ Her view is a cone, so it also reaches things above and below her. On that day a
 | light | 1 to 50 | guess | ST's light levels, section 7.1. Which room has which is a guess |
 | glare | 0.1 to 0.62 | guess | 0.62 fits ST's Table 18, and Pololu's looser limits may see farther |
 | smudge | 0 to 0.2 | guess | AN5231 Rev 1 section 7 |
-| edge | 0 to 0.6 | guess | [Kolakowski 2018](https://doi.org/10.1109/TELFOR.2018.8611932) Fig. 5 found a narrower cone |
+| edge | 0 to 1 | guess | how much weaker a corner is than the middle. AN5191 section 2 |
 | jitter | 1 to 3 | measured by others | Jans 2020, and [Komarizadehasl 2022](https://www.mdpi.com/2076-3417/12/6/3186) Tables 6 and 7 |
 | paint | 0.5 to 0.9 | guess | how shiny walls are to the chip |
 | things | 0.05 to 0.9 | guess | the same for furniture and clothes. White cotton was [measured at 0.87](https://pmc.ncbi.nlm.nih.gov/articles/PMC10034426/) (Table 1) |
@@ -57,21 +68,31 @@ The chip and the room's light are picked again each trip from the ranges. Each l
 | ST's reach, 3 greys in 3 lights, Table 18 | 7% | 12% |
 | Medium mode's 2.90 m limit, ST's Table 5 | 1% | |
 | Jans's wobble, 11 spots | 4% | 8% |
-| Jans's dark square before a wall, 6 spots (nothing was fitted to these) | 19 mm | 31 mm |
+| Jans's dark square before a wall, 6 spots (nothing was fitted to these) | 45 mm | 162 mm |
 | Full sun on the wall, PiWars saw 13 cm | 2 cm | |
 
 The wobble and the sunny rows of Table 18 were used to fit it, so those only show the fit is good. The dark rows, the dark square and the full sun weren't.
+
+The 162 mm miss matters. With the square half a metre away and filling about half her view, the lab's chip said 1.13 m and mine says 0.97 m. So mine may hear near things a bit too well.
 
 ## Where the sources disagree
 
 - **Wobble.** Jans has 1.6 mm at 1 m. Komarizadehasl has about 4.5 mm there and doesn't say which mode. Both are far under the 20 mm we use today.
 - **Long or short.** Jans and PiWars read 1 to 2% short. Komarizadehasl reads up to 6% long, which is more than ST allows, so I left that out.
 - **How dim is too dim.** ST's own drivers stop at 1.0, Pololu's at 1.5. Hers is Pololu's, so ST's reach table is too kind to her.
+- **How wide her view is.** ST says 27 degrees corner to corner. Kolakowski 2018 [measured it narrower](https://doi.org/10.1109/TELFOR.2018.8611932) (Fig. 5). Jans's dark square fits ST's size or up to 20% wider. I use ST's.
 - **Best source.** Jans, a reviewed paper in her exact mode and speed, with 500 readings a spot, but one chip. ST's tables are for Long and Short mode at 100 ms. Forum and hobby tests are one person each.
 
-## Against today's sensor
+## Against today's sensor, and level against turned
 
-I wrote this rule before any flight. Homes 31000 to 31099, empty (level 0) and furnished (level 9), so 200 trips of 180 s. The pilot flies them all with her front sensor only, in the judge's "as she is" round. Each trip flies once with today's sensor and once with this one. I only say floor or hard hits moved if the 95% range of the difference leaves out 0. The numbers in `sensor.py` don't change after this.
+I wrote this rule before any flight. Homes 31000 to 31499, each empty (level 0) and furnished (level 9), are 1,000 trips of 180 s. The pilot flies them with her front sensor only, in the judge's "as she is" round.
+
+- Level against turned 45 degrees: all 1,000 trips each way. Each pair has the same home, chip, colours and light.
+- Today's sensor against this one, level: the first 200 trips, homes 31000 to 31099.
+- A false stop is when she backs off though she could float 45 cm straight ahead and touch nothing.
+- I average each home's 2 trips and take the difference. I only say something moved if the 95% range leaves out 0.
+- Turning it is worth it only if hard hits go down and floor doesn't.
+- The numbers in `sensor.py` don't change after this.
 
 ## One bench session, most useful first
 

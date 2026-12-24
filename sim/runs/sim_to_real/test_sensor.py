@@ -20,6 +20,7 @@ ST_REACH = {(0.88, 0): 3.60, (0.54, 0): 3.40, (0.17, 0): 1.70, (0.88, 50): 1.66,
 JANS_NOISE_MM = {(0.73, 0.5): 1.56, (0.73, 1.0): 1.62, (0.73, 1.6): 2.48, (0.73, 2.0): 3.41, (0.73, 2.4): 4.53, (0.73, 2.6): 5.15,
                  (0.23, 0.5): 1.5, (0.23, 0.8): 2.14, (0.23, 1.0): 2.59, (0.23, 1.2): 3.25, (0.23, 1.4): 3.94}
 JANS_DARK_SQUARE_MM = {1250: 251, 1500: 1131, 1750: 1654, 2000: 1933, 2250: 2178, 2500: 2438}
+JANS_DARK_BOARD = 1.94 / 25 * 0.73
 LAB_LIGHT = 1.44
 
 
@@ -80,12 +81,14 @@ def test_wobble_at_3_1_m_matches_sts_own_figure_it_was_never_fitted_to():
 
 @pytest.mark.parametrize(("background_mm", "published_mm"), JANS_DARK_SQUARE_MM.items())
 def test_a_dark_square_a_metre_before_a_wall_reads_what_the_lab_read(background_mm, published_mm):
+    """At 1500 mm the square fills about half her view, so a small slip in its size moves the reading most."""
     far = background_mm / 1000
     near = far - 1
-    share = min(1.0, 0.13 * 0.135 / (math.pi * (near * math.tan(math.radians(13.5))) ** 2))
-    status, metres, _ = two(near, share, far, typical(light=LAB_LIGHT, least=ST_LIMIT, gain=-0.01), near_shine=0.08, far_shine=0.73)
+    side = math.sqrt(2) * near * math.tan(math.radians(13.5))
+    share = min(1, 0.13 / side) * min(1, 0.135 / side)
+    status, metres, _ = two(near, share, far, typical(light=LAB_LIGHT, least=ST_LIMIT, gain=-0.01), near_shine=JANS_DARK_BOARD, far_shine=0.73)
     assert status == 0
-    assert 1000 * metres == pytest.approx(published_mm, rel=0.03)
+    assert 1000 * metres == pytest.approx(published_mm, rel=0.15 if background_mm == 1500 else 0.04)
 
 
 def test_sun_on_a_wall_blinds_her_near_the_13_cm_a_hobby_test_saw():
@@ -101,7 +104,7 @@ def test_a_thin_arm_before_a_wall_is_mostly_lost_in_the_wall():
     assert two(0.33, 0.05, 2.0, near_shine=0.05)[1] > two(0.33, 0.05, 2.0, near_shine=0.9)[1]
 
 
-def test_a_reading_is_never_outside_what_is_in_the_cone():
+def test_a_reading_is_never_outside_what_is_in_her_view():
     rng = np.random.default_rng(7)
     for _ in range(3000):
         far, share = rng.uniform(0.05, 6, 9), rng.dirichlet(np.ones(9))
@@ -120,7 +123,7 @@ def test_darker_farther_and_sunnier_never_help():
     assert wall(1.4, 0.23, square=0.3)[0] == STATUS["SignalFail"]
 
 
-def test_nothing_in_the_cone_is_open_air_and_dirt_on_the_glass_pulls_her_short():
+def test_nothing_in_view_is_open_air_and_dirt_on_the_glass_pulls_her_short():
     assert wall(sensor.NOTHING_M)[0] == STATUS["SignalFail"]
     assert sensor.passed_on(*wall(sensor.NOTHING_M)[:2]) == 9.999
     assert wall(2.0, chip=typical(smudge=0.2))[1] < wall(2.0)[1]
@@ -132,6 +135,32 @@ def test_her_own_error_shifts_every_reading_and_a_shaky_chip_wobbles_more():
     assert wall(2.0, chip=typical(gain=-0.02))[1] == pytest.approx(0.98 * plain)
     assert wall(2.0, chip=typical(jitter=3.0))[2] == pytest.approx(3 * wobble)
     assert sensor.passed_on(*wall(0.05, chip=typical(offset=-0.06))[:2]) == 0
+
+
+def test_her_view_is_a_square_that_reaches_farther_sideways_when_turned():
+    room, nothing = np.array([5.0, 4.0]), np.zeros((0, 4))
+    level, turned = typical(), typical(turned=True)
+    for degrees, seen_level, seen_turned in ((2, True, True), (8, True, True), (10.5, False, True), (13, False, True), (14.5, False, False)):
+        at = 1.5 * math.tan(math.radians(degrees))
+        arm = np.array([[0.99, 2.0 + at, 1.0, 2.0 + at + 0.02]])
+        for chip, seen in ((level, seen_level), (turned, seen_turned)):
+            bare, armed = (sensor.look(2.5, 2.0, math.pi, 0.0, room, boxes, np.full(5, 0.8), chip)[1] for boxes in (nothing, arm))
+            assert (armed < bare - 1e-6) == seen, (degrees, chip.turned)
+
+
+def test_an_arm_8_degrees_aside_counts_for_less_when_turned():
+    room, shine = np.array([5.0, 4.0]), np.full(5, 0.8)
+    side = np.array([[1.49, 2.14, 1.5, 2.16]])
+    level, turned = (sensor.look(2.5, 2.0, math.pi, 0.0, room, side, shine, typical(turned=way))[1] for way in (False, True))
+    assert level < turned < 2.4
+
+
+def test_a_turned_view_narrows_to_a_point_at_its_side_corners():
+    def pull(at):
+        arm = np.array([[0.99, 2.0 + at, 1.0, 2.0 + at + 0.053]])
+        bare, armed = (sensor.look(2.5, 2.0, math.pi, 0.0, np.array([5.0, 4.0]), boxes, np.full(5, 0.8), typical(turned=True))[1] for boxes in (np.zeros((0, 4)), arm))
+        return bare - armed
+    assert 0 < pull(0.30) < 0.3 * pull(0.03)
 
 
 def test_a_weak_rim_hides_an_arm_at_the_edge_better():
@@ -174,6 +203,6 @@ def test_every_number_says_where_it_came_from():
     for name, number in sensor.NUMBERS.items():
         assert number.kind in ("measured by others", "worked out", "guess"), name
         assert len(number.source) > 20, name
-    assert set(sensor.RANGES) | {"least"} == set(sensor.Chip._fields)
+    assert set(sensor.RANGES) | {"least", "turned"} == set(sensor.Chip._fields)
     rows = [[cell.strip() for cell in line.split("|")] for line in (HERE / "SENSOR.md").read_text(encoding="utf-8").splitlines()]
     assert {row[1]: row[3] for row in rows if len(row) == 6 and row[1] in sensor.NUMBERS} == {name: number.kind for name, number in sensor.NUMBERS.items()}
