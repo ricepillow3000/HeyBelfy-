@@ -4,6 +4,7 @@ A room counts once her whole body is in it: her middle is in the room and every 
 She decides once every HOLD looks and keeps that move in between, so one decision lasts 1.2 s and sees all 4 looks since the last one.
 Her body: the middle one from body.json, or one drawn for each trip from its guess ranges like the race does. power is how hard she flaps, 0.6 like her chip or up to 1, all of it.
 The air blows the same everywhere, even through walls, and sways like the simulator's. Here it also turns all the way around once in 1 to 5 minutes, a guess, so nobody rides one wind all trip.
+Her sensors read like the real chip. Every trip draws its own light, paint and chip from their own dice, so they're the same whoever flies.
 way is how far she has to fly (m), around furniture and through doors, to have her whole body in a room. Squeezing along a wall counts as longer.
 Nothing here is cached: numba keeps the old fast.py inside a cached function when fast.py changes."""
 import math
@@ -21,7 +22,7 @@ import homes
 import judge
 import numpy as np
 from numba import njit
-from real_body import BODY_R, NOMINAL, TICK, chip, shaken
+from real_body import BODY_R, NOMINAL, TICK, Chip, chip, new_nose, shaken
 
 PRACTICE, SCORES, LEVELS = range(46_500, 48_000), range(48_000, 50_000), (7, 8, 9)
 HOLD, LOOKS, TOLD, HIT = 4, 40, 48, 1.0
@@ -29,6 +30,8 @@ CELL, FAR, SPOTS = 0.05, 1e6, (6, 16, 32)
 DOORS = (0.71, 0.80, 0.90)
 AS_BUILT = NOMINAL.thrust
 AROUND_S = (60, 300)
+BODY_ROW = len(NOMINAL) + len(fast.Trouble()) + len(Chip())
+ROW = BODY_ROW + len(fast.sensor.Chip._fields) + len(fast.SENSOR)
 
 
 class Town(NamedTuple):
@@ -36,6 +39,7 @@ class Town(NamedTuple):
     size: np.ndarray
     boxes: np.ndarray
     n_boxes: np.ndarray
+    n_walls: np.ndarray
     rects: np.ndarray
     rect_room: np.ndarray
     doors: np.ndarray
@@ -163,6 +167,9 @@ def pack(built):
         return out
 
     boxes, (rects, names) = [homes.boxes(h) for h in built], zip(*map(rooms_of, built))
+    for h, placed in zip(built, boxes):
+        if not np.array_equal(placed[:len(h["walls"])], np.reshape(h["walls"], (-1, 4))):
+            raise ValueError(f"home {h['seed']}: its inside walls don't come first, so they'd get the paint of a chair")
     size, doors = np.array([h["size"] for h in built], float), [np.array(h["doors"], float) for h in built]
     grid, maps = np.floor(size / CELL + 1e-6).astype(np.int64), []
     n_rooms = np.array([n.max() + 1 for n in names])
@@ -175,7 +182,7 @@ def pack(built):
             maps.append(np.minimum(way * 1000, 65535).astype(np.uint16).ravel())
             first[h, k] = at
             at += way.size
-    return Town(size, padded(boxes), np.array(list(map(len, boxes))), padded(rects), padded(list(names), -1), padded(doors), n_rooms, grid, np.concatenate(maps), first)
+    return Town(size, padded(boxes), np.array(list(map(len, boxes))), np.array([len(h["walls"]) for h in built]), padded(rects), padded(list(names), -1), padded(doors), n_rooms, grid, np.concatenate(maps), first)
 
 
 @njit()
@@ -248,17 +255,17 @@ def tell(t, h, k, now, drawn, power, draft, looks, left, out):
 
 
 @njit()
-def first_look(rng, t, h, now, drawn, draft, looks, knobs):
+def first_look(rng, t, h, now, drawn, draft, looks, knobs, shine):
     """What she reads before her first move. fast.step() takes it with a copy of her, so it follows every rule the later looks do, and she stays where she is."""
     n, copy = t.n_boxes[h], now.copy()
     looks[:] = 0
-    fast.step(rng, 0, copy, t.size[h], t.boxes[h, :n], np.zeros((0, 2)), np.zeros(0, np.bool_), drawn, draft, looks, knobs, np.zeros(4 + n, np.bool_), True)
+    fast.step(rng, 0, copy, t.size[h], t.boxes[h, :n], np.zeros((0, 2)), np.zeros(0, np.bool_), drawn, draft[:6], looks, knobs, np.zeros(4 + n, np.bool_), True, shine[:4 + n])
     looks[-8:-1] = 0
-    now[14:18] = copy[14:18]
+    now[13], now[14:18] = copy[13] > 0, copy[14:18]
 
 
 @njit()
-def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs):
+def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs, shine):
     """Puts her in a home, whole and still: within near m of the next room, facing the way there give or take facing."""
     for tries in range(4000):
         x, y = rng.uniform(BODY_R, t.size[h, 0] - BODY_R), rng.uniform(BODY_R, t.size[h, 1] - BODY_R)
@@ -275,12 +282,12 @@ def enter(rng, t, h, near, facing, now, drawn, draft, looks, knobs):
     told = np.zeros(TOLD)
     tell(t, h, k, now, drawn, 1.0, draft, looks, 1.0, told)
     now[4] = math.atan2(told[18], told[17]) + rng.uniform(-facing, facing)
-    first_look(rng, t, h, now, drawn, draft, looks, knobs)
+    first_look(rng, t, h, now, drawn, draft, looks, knobs, shine)
     return 1 << here
 
 
 @njit()
-def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs, pay, over, news, hits):
+def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs, shine, pay, over, news, hits):
     """One decision for everybody. pay: 1 for a new room, 0.2 for each metre closer to the next one, minus HIT for each hard hit."""
     none, nobody = np.zeros((0, 2)), np.zeros(0, np.bool_)
     for e in range(len(home)):
@@ -289,7 +296,7 @@ def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs
         k, before = nearest(t, h, been[e], now[e, 0], now[e, 1])
         news[e], hits[e] = 0, 0
         for look in range(HOLD):
-            _, hard, _, _ = fast.step(rng, moves[e, look], now[e], t.size[h], t.boxes[h, :n], none, nobody, drawn[e], draft[e], looks[e], knobs[e], weak, True)
+            _, hard, _, _ = fast.step(rng, moves[e, look], now[e], t.size[h], t.boxes[h, :n], none, nobody, drawn[e], draft[e, :6], looks[e], knobs[e], weak, True, shine[e, :4 + n])
             draft[e, 1] += draft[e, 6] * TICK
             hits[e] += hard
             ticks[e] += 1
@@ -306,11 +313,13 @@ class Flock:
     def __init__(self, place, n, seed, eyes="front", power=None, middle=None, air=0.0):
         """None for power draws it from her chip's 0.6 up to 1. None for middle flies the middle body on half of the trips and a drawn one on the rest. The draws are the same whatever I pick."""
         self.town, self.rng, self.power, self.middle, self.air = place, np.random.default_rng(seed), power, middle, air
+        self.light_dice = np.random.default_rng([seed, 2])
         with tempfile.TemporaryDirectory() as folder:
             self.body = body.load(judge.bodies([eyes], folder)[eyes])
         self.knobs = np.tile(np.array([self.body[k] for k in fast.KNOBS], float), (n, 1))
         self.home, self.been, self.ticks, self.whole = (np.zeros(n, np.int64) for _ in range(4))
-        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, 18)), np.zeros((n, 7)), np.zeros((n, LOOKS), np.float32)
+        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, ROW)), np.zeros((n, 7)), np.zeros((n, LOOKS), np.float32)
+        self.shine = np.zeros((n, 4 + place.boxes.shape[1]))
         self.pay, self.over, self.news, self.hits = np.zeros(n), np.zeros(n, bool), np.zeros(n, np.int64), np.zeros(n, np.int64)
 
     def body_of(self, rng):
@@ -321,16 +330,27 @@ class Flock:
         return (power if self.power is None else self.power, drawn,
                 (self.air, rng.uniform(-np.pi, np.pi), *rng.uniform(30, 120, 2), *rng.uniform(-np.pi, np.pi, 2), rng.choice((-1, 1)) * 2 * np.pi / np.exp(rng.uniform(*np.log(AROUND_S)))))
 
+    def check_rows(self):
+        """numba reads junk past the end of a short row and says nothing."""
+        for name, long in (("drawn", ROW), ("shine", 4 + self.town.n_boxes.max())):
+            if getattr(self, name).shape != (len(self.home), long):
+                raise ValueError(f"her {name} row is {getattr(self, name).shape[1]} long, and it has to be {long}")
+
     def begin(self, who, home, near=np.inf, facing=np.pi, seconds=600):
+        self.check_rows()
         for e, h in zip(who, home):
-            self.knobs[e, 0], self.drawn[e], self.draft[e] = self.body_of(self.rng)
+            self.knobs[e, 0], self.drawn[e, :BODY_ROW], self.draft[e] = self.body_of(self.rng)
+            eye, shine = new_nose(self.light_dice, self.town.n_walls[h], self.town.n_boxes[h])
+            self.drawn[e, BODY_ROW:], self.shine[e] = (*eye, *fast.SENSOR), 0
+            self.shine[e, :len(shine)] = shine
             self.home[e], self.ticks[e], self.whole[e] = h, 0, round(seconds / TICK)
-            self.been[e] = enter(self.rng, self.town, h, near, facing, self.now[e], self.drawn[e], self.draft[e], self.looks[e], self.knobs[e])
+            self.been[e] = enter(self.rng, self.town, h, near, facing, self.now[e], self.drawn[e], self.draft[e], self.looks[e], self.knobs[e], self.shine[e])
 
     def step(self, moves):
         """One move each, held for HOLD looks, or HOLD moves each."""
+        self.check_rows()
         moves = np.ascontiguousarray(np.broadcast_to(np.reshape(moves, (len(self.home), -1)), (len(self.home), HOLD)), np.int64)
-        fly(self.rng, self.town, self.home, moves, self.now, self.drawn, self.draft, self.looks, self.been, self.ticks, self.whole, self.knobs, self.pay, self.over, self.news, self.hits)
+        fly(self.rng, self.town, self.home, moves, self.now, self.drawn, self.draft, self.looks, self.been, self.ticks, self.whole, self.knobs, self.shine, self.pay, self.over, self.news, self.hits)
 
     def told(self):
         out = np.zeros((len(self.home), TOLD), np.float32)

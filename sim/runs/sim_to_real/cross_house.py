@@ -40,7 +40,7 @@ import numpy as np
 import pilot
 import real_home
 import simple_pilot
-from fast import KNOBS, FastEnv, crossing, njit, ray, sight, step
+from fast import KNOBS, SENSOR, FastEnv, crossing, njit, ray, sight, step
 from real_body import MAX_M, SLOTS, TICK
 
 simple_pilot.think, pilot.think = njit(simple_pilot.think), njit(pilot.think)
@@ -332,7 +332,7 @@ def see(now, aims, half, room, boxes, weak, r):
 
 
 @njit()
-def trip(rng, dice, seed, ticks, wall, aims, own, half, far, turn_sensor, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak):
+def trip(rng, dice, seed, ticks, wall, aims, own, half, far, turn_sensor, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, shine):
     np.random.seed(seed)
     s, ring, was_beams, log = np.zeros(10), np.zeros(BINS), np.zeros(len(aims)), np.zeros((ticks + 1, 5))
     last, was_front, was_close, off = -1, MAX_M, MAX_M, dice.normal(0, math.radians(0.2))
@@ -347,7 +347,7 @@ def trip(rng, dice, seed, ticks, wall, aims, own, half, far, turn_sensor, knobs,
             beams[b] = min(far, beams[b])
         feel(was_close, front, was_front, last, now[5] + off + dice.normal(0, math.radians(0.3)) if turn_sensor else math.nan, body[1] / 1000, body[5] / 1000, s)
         move = wall_brain(front, left, s, knobs) if wall else look_brain(beams, was_beams, aims, half, far, front, s, ring, knobs)
-        hard = step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True)[1]
+        hard = step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True, shine)[1]
         was_beams, last, was_front, was_close = beams, move, front, front if math.isnan(left) else min(front, left)
         log[t + 1] = now[0], now[1], now[4], now[8], float(hard)
     return log
@@ -413,7 +413,7 @@ def fly_brain(env, seed, name, senses, minutes, knobs):
         knobs = np.where(np.isin(KNOB_NAMES, ("bonus", "back")), 0.0, knobs)
     return trip(copy.deepcopy(env.np_random), np.random.default_rng([seed, 7]), seed, round(minutes * 60 / TICK), name == "wall", np.radians(np.array(eyes.aims, float)), eyes.own,
                 math.radians(eyes.half), eyes.far, eyes.turn, knobs, env.radius, env.now.copy(), env.room, env.boxes, env._floor, env._unseen,
-                np.array((*env.physics, *env.trouble, *env.chip), float), env.air_now, env.obs.copy(), env.knobs, env.weak)
+                np.array((*env.physics, *env.trouble, *env.chip, *((*env.eye, *SENSOR) if env.true_nose else ())), float), env.air_now, env.obs.copy(), env.knobs, env.weak, env.shine)
 
 
 def fly_other(env, plan, name, minutes):

@@ -175,6 +175,7 @@ Written on 24 December, before any of the 10 fresh runs started. The practice no
 - **On the score homes** they're drawn too, from their own fixed dice, so every player gets the same ones on the same trip. The winner is decided on that mix.
 - **Dim, office and sunny.** The table also shows the new rooms for each kind of light. It's only shown and never picks a winner. The light goes from 1 to 50 (office is 5). Dim is under 3.7, office is 3.7 to 13.6 and sunny is above that, so each kind gets about a third of the trips. Those two lines are my pick.
 - **No sun twice.** The old "sun" trouble, which made her reach shorter, stays off.
+- **How far she hears.** The new nose hears a wall straight ahead up to 2.8 m away in dim light, 2.5 m in office light and 1.4 m in sunny light (worked out, with ST's typical chip and light paint). The old one heard it up to 3 m.
 - **The notch fix.** She used to get stuck in a gap too small for her: if she couldn't be pushed clear, her turn was taken back too. Now she keeps her turn, so she can turn her nose out. All 10 brains and everybody else in the table fly with that.
 - **Still air stays.** Nothing about who wins changes.
 - **Older numbers in this file** were flown with the old nose, so don't compare them with the new table.
@@ -199,7 +200,9 @@ From `sim/runs/door_school`:
     $PY night.py practise
     $PY night.py score
 
-- `practise` runs 2 at a time at idle priority. It skips a brain that's already saved, so the same command goes on after a stop. It doesn't start a run if the code, her body, her nose or their settings changed since the first one began, or if there's code that was never committed.
+- `practise` runs 2 at a time at idle priority. It skips a brain that's already saved, so the same command goes on after a stop. First it checks that every saved brain is exactly what its run should have made: the seed, guessing or not, homes, tries, moves practised, and a log that says finished. If one is off, or another program is still practising one, nothing starts. It doesn't start a run if the code, her body, her nose or their settings changed since the first one began, or if there's code that was never committed.
+- `score` does the same check on all 10, and stops before it opens a score home if a brain, the code, her body, her nose or a setting changed. So don't change any code until the scores are in.
+- Every practice run and every scoring builds its own machine code from nothing, because an old saved copy can keep old numbers.
 - Every run has its own log in `saved/logs`. The last line says "finished", or "DIED" with the exit code and the time.
 - The two brains with the pay bug are in `saved/with_the_bug`. They have no fingerprint, so they only fly at commit 0e5675d.
 - A saved brain that's cut short, has a broken number, has a layer of the wrong size or was changed after it was saved won't load. It stops with a sentence that says why.

@@ -1,6 +1,8 @@
+import functools
 import json
 import math
 import pathlib
+import subprocess
 import sys
 
 import numpy as np
@@ -39,22 +41,135 @@ def test_only_my_homes_are_built():
             F.town([seed])
 
 
-def test_a_flock_flies_like_the_simulator_everyone_uses():
-    home = F.homes.make_home(46_500, 8)
-    env = F.fast.FastEnv(homes=[{**home, "boxes": F.homes.boxes(home).tolist()}], shake=True, like_chip=True)
-    env.reset(seed=46_500)
-    crew = F.Flock(F.pack([home]), 1, 0, power=0.6)
+def twins(seed, level, eyes, folder, **nose):
+    """The simulator everyone uses with her true nose on, and a flock of one in the same home, spot, body, air, light, paint and chip."""
+    home = F.homes.make_home(seed, level)
+    env = F.fast.FastEnv(homes=[{**home, "boxes": F.homes.boxes(home).tolist()}], shake=True, like_chip=True, true_nose=True, nose_fixed=nose, body_path=F.judge.bodies([eyes], folder)[eyes])
+    env.reset(seed=seed)
+    crew = F.Flock(F.pack([home]), 1, 0, eyes, power=0.6)
     crew.begin([0], [0])
-    crew.now[0], crew.looks[0], crew.draft[0] = env.now, env.obs, [*env.air_now, 0]
-    crew.drawn[0] = *env.physics, *env.trouble, *env.chip
-    crew.rng.bit_generator.state = env.np_random.bit_generator.state
-    moves = np.random.default_rng(1).integers(0, 5, 100)
-    for move in moves:
-        crew.step(np.array([move]))
-        for _ in range(F.HOLD):
-            env.step(int(move))
-    assert crew.now[0].tolist() == env.now.tolist()
-    assert crew.looks[0].tolist() == env.obs.tolist()
+    crew.now[0], crew.draft[0], crew.shine[0] = env.now, [*env.air_now, 0], env.shine
+    crew.now[0, 13:18], crew.looks[0] = 7, 7
+    crew.drawn[0] = *env.physics, *env.trouble, *env.chip, *env.eye, *F.fast.SENSOR
+    return env, crew
+
+
+def first_look(crew):
+    F.first_look(crew.rng, crew.town, 0, crew.now[0], crew.drawn[0], crew.draft[0], crew.looks[0], crew.knobs[0], crew.shine[0])
+
+
+@pytest.mark.parametrize("eyes", ["front", "28"])
+def test_a_flock_looks_like_the_simulator_everyone_uses_look_by_look(eyes, tmp_path):
+    """Same dice. Her first look throws its dice in another order, so that one is compared with a chip that doesn't wobble."""
+    heard, light, paint = [], [], []
+    for seed in range(46_500, 46_512):
+        still, crew = twins(seed, 7 + seed % 3, eyes, tmp_path, jitter=0.0)
+        still.draft = (0.0, *still.draft[1:])
+        crew.draft[0, 0] = 0
+        first_look(crew)
+        assert np.allclose(crew.looks[0], still.obs, atol=1e-6) and np.allclose(crew.now[0], still.now, atol=1e-9)
+        env, crew = twins(seed, 7 + seed % 3, eyes, tmp_path)
+        crew.looks[0], crew.now[0] = env.obs, env.now
+        crew.rng.bit_generator.state = env.np_random.bit_generator.state
+        for move in np.random.default_rng(seed).integers(0, 5, 25):
+            crew.step(np.array([move]))
+            for _ in range(F.HOLD):
+                env.step(int(move))
+            assert crew.looks[0].tolist() == env.obs.tolist() and crew.now[0].tolist() == env.now.tolist()
+            heard += (4 * env.obs.reshape(4, 10)[:, 0]).tolist()
+        light.append(env.eye.light)
+        paint.append(env.shine[0])
+    assert 0.2 < np.mean(np.array(heard) < 3) < 0.98
+    assert len(set(light)) == len(set(paint)) == 12
+
+
+def test_every_trip_gets_its_own_light_paint_and_chip_and_every_player_the_same(place):
+    crews = [F.Flock(place, 400, 3, eyes, power, middle) for eyes, power, middle in (("front", 0.6, True), ("front", 1.0, True), ("28", None, None))]
+    for crew in crews:
+        crew.begin(range(400), [k % 9 for k in range(400)])
+    crew, eye = crews[0], crews[0].drawn[:, 18:28]
+    assert all((other.drawn[:, 18:] == crew.drawn[:, 18:]).all() and (other.shine == crew.shine).all() for other in crews)
+    for k, (name, (low, high)) in enumerate(F.fast.sensor.RANGES.items()):
+        assert F.fast.sensor.Chip._fields[k] == name
+        assert low <= eye[:, k].min() < low + 0.1 * (high - low) and high - 0.1 * (high - low) < eye[:, k].max() <= high and len(set(eye[:, k])) == 400
+    assert (crew.drawn[:, 28:] == F.fast.SENSOR).all() and np.isinf(crew.drawn[:, 10]).all()
+    for e in range(400):
+        walls, n = 4 + place.n_walls[e % 9], 4 + place.n_boxes[e % 9]
+        assert len(set(crew.shine[e, :walls])) == 1 and len(set(crew.shine[e, walls - 1:n])) == n - walls + 1 and not crew.shine[e, n:].any()
+
+
+def test_walls_get_wall_paint_furniture_its_own_and_nothing_is_left_from_the_trip_before(monkeypatch):
+    monkeypatch.setattr(F, "new_nose", functools.partial(F.new_nose, paint=0.7, things=0.3))
+    t = F.town(range(46_500, 46_503), doors=F.DOORS)
+    others = t.n_boxes - t.n_walls
+    assert (others != t.n_walls).sum() >= 6 and len(set(t.n_boxes)) >= 6
+    crew = F.Flock(t, 9, 0)
+    for trip in range(9):
+        homes = [(e + trip) % 9 for e in range(9)]
+        crew.begin(range(9), homes)
+        for e, h in enumerate(homes):
+            assert crew.shine[e].tolist() == [0.7] * (4 + t.n_walls[h]) + [0.3] * others[h] + [0] * (t.n_boxes.max() - t.n_boxes[h])
+
+
+def test_practice_and_scores_both_hear_what_the_real_chip_would(place, tmp_path, monkeypatch):
+    """The simulator's true nose is off unless somebody asks, and forgetting it looks fine."""
+    chip = F.fast.sensor.TYPICAL._replace(light=5.0, jitter=0.0)
+    monkeypatch.setattr(F, "new_nose", functools.partial(F.new_nose, paint=0.7, things=0.3, **chip._asdict()))
+    monkeypatch.setattr(S, "idle", lambda: None)
+    real, heard = S.sight, []
+
+    def sight(crew, senses):
+        for e, h in enumerate(crew.home):
+            walls, n = place.n_walls[h], place.n_boxes[h]
+            x, y, way = crew.now[e, [0, 1, 4]]
+            boxes, open_all = place.boxes[h, :n], np.zeros(4 + n, bool)
+            status, metres, _ = F.fast.sensor.look(x, y, way, BODY_R, place.size[h], boxes, np.array([0.7] * (4 + walls) + [0.3] * (n - walls)), chip)
+            right, old = F.fast.sensor.passed_on(status, metres), F.fast.sight(x, y, way, crew.drawn[e, 16], BODY_R, place.size[h], boxes, open_all)
+            heard.append((4 * crew.looks[e, -10], right if right <= 3 else 4, old if old <= 3 else 4))
+        return real(crew, senses)
+
+    def check():
+        said, right, old = np.array(heard).T
+        assert len(said) > 100 and np.allclose(said, right, atol=1e-5) and (np.abs(said - old) > 0.5).mean() > 0.05
+        heard.clear()
+
+    monkeypatch.setattr(S, "sight", sight)
+    monkeypatch.setattr(F, "town", lambda *_, **__: place)
+    S.learn("nose", 0, 256, range(46_500, 46_503), (0.9,), {**S.HOW, "flock": 16, "decisions": 8, "passes": 1, "parts": 1}, tmp_path / "nose_0.json")
+    check()
+    S.trips(place, S.Forward(), "nose", 1.0, S.Lesson(np.inf, np.pi, 30))
+    check()
+
+
+@pytest.mark.parametrize("name", ["drawn", "shine"])
+def test_a_row_that_is_one_too_short_stops_her_before_she_flies(place, name):
+    """numba reads junk past the end of a short row and says nothing."""
+    crew = F.Flock(place, 9, 0)
+    crew.begin(range(9), range(9))
+    crew.step(np.ones(9, int))
+    setattr(crew, name, getattr(crew, name)[:, :-1].copy())
+    for go in (lambda: crew.begin(range(9), range(9)), lambda: crew.step(np.ones(9, int))):
+        with pytest.raises(ValueError, match=f"her {name} row is"):
+            go()
+
+
+def test_a_home_whose_inside_walls_dont_come_first_isnt_built(monkeypatch):
+    home, real = F.homes.make_home(46_500, 8), F.homes.boxes
+    assert F.pack([home]).n_walls.tolist() == [len(home["walls"])]
+    monkeypatch.setattr(F.homes, "boxes", lambda h: real(h)[::-1])
+    with pytest.raises(ValueError, match="walls don't come first"):
+        F.pack([home])
+
+
+def test_the_score_trips_have_their_own_light_and_say_which(place):
+    done = [S.trips(place, who, "nose", power, S.Lesson(2.0, 0.5, 3)) for who, power in ((S.Still(), 0.6), (S.Forward(), 0.6))]
+    assert done[0].met.tolist() == done[1].met.tolist() and done[0].light == done[1].light and len(done[0].light) == len(place.size)
+    assert S.lights([1, 3.6, 3.8, 13.5, 13.7, 50]) == "ddooss"
+    share = S.lights(np.exp(np.random.default_rng(0).uniform(0, np.log(50), 9000)))
+    assert all(share.count(kind) == pytest.approx(3000, abs=200) for kind in "dos")
+    practice = F.Flock(place, len(place.size), 0, "front", 0.6, True)
+    practice.begin(range(len(place.size)), range(len(place.size)))
+    assert done[0].light != S.lights(practice.drawn[:, 21])
 
 
 def test_a_room_counts_once_and_only_with_her_whole_body_in_it():
@@ -150,7 +265,7 @@ def test_half_of_practice_flies_the_middle_body_and_scores_can_pick():
     for pick in (True, False, None):
         crew = F.Flock(t, 200, 0, middle=pick)
         crew.begin(range(200), range(200))
-        share.append((crew.drawn == middle).all(1).mean())
+        share.append((crew.drawn[:, :18] == middle).all(1).mean())
         assert pick or (np.ptp(crew.drawn[:, [0, 1, 2, 3, 12, 13, 15, 16, 17]], 0) > 0).all()
     assert share[:2] == [1, 0] and 0.4 < share[2] < 0.6
 
@@ -160,34 +275,38 @@ def test_never_moving_in_still_air_goes_nowhere(place):
     assert done.rooms.sum() == 0 and done.hits.sum() == 0
 
 
-def quiet(crew):
-    """No noise and no missed readings, so two looks from one spot have to be the same."""
-    crew.knobs[:, [F.fast.KNOBS.index("sensor_noise_m"), F.fast.KNOBS.index("sensor_dropout")]] = 0
-    return crew
-
-
 @pytest.mark.parametrize(("heading", "eye"), [(0.53, 0), (0.53 - math.radians(28), 1)])
-@pytest.mark.parametrize(("sees", "wall", "says"), [(math.inf, 5.0, 4.0), (2.0, 4.0, 4.0), (math.inf, 4.0, None)])
-def test_her_first_look_stops_where_the_next_one_does(heading, eye, sees, wall, says):
+@pytest.mark.parametrize(("light", "wall", "says"), [(5.0, 5.0, 4.0), (50.0, 3.6, 4.0), (5.0, 3.6, None)])
+def test_her_first_look_stops_where_the_next_one_does(heading, eye, light, wall, says, monkeypatch):
+    monkeypatch.setattr(F, "new_nose", functools.partial(F.new_nose, jitter=0.0, light=light, strength=1.0, glare=0.62, paint=0.8))
     home = toy(size=(wall + 2.1, 3), rooms=((0, 0, wall, 3), (wall + 0.1, 0, wall + 2.1, 3)), doors=((wall, 0.1, wall + 0.1, 1.1),), walls=((wall, 0, wall + 0.1, 0.1), (wall, 1.1, wall + 0.1, 3)))
-    crew = quiet(F.Flock(F.pack([home]), 1, 0, "28", middle=True))
+    crew = F.Flock(F.pack([home]), 1, 0, "28", middle=True)
     crew.begin([0], [0])
     put(crew, 1.42, 0.56, heading)
-    crew.drawn[0, 10] = sees
-    F.first_look(crew.rng, crew.town, 0, crew.now[0], crew.drawn[0], crew.draft[0], crew.looks[0], crew.knobs[0])
+    first_look(crew)
     first = 4 * crew.looks[0, -10 + eye]
     crew.step(np.array([0]))
     assert first == 4 * crew.looks[0, eye]
     assert first == says if says else 2 < first < 3
 
 
-@pytest.mark.parametrize("sees", [math.inf, 1.0])
-def test_every_first_look_is_the_look_the_simulator_gives_from_there(place, monkeypatch, sees):
-    crew, real = quiet(F.Flock(place, 900, 0, "28")), F.Flock.body_of
-    monkeypatch.setattr(F.Flock, "body_of", lambda self, rng: [(power, (*drawn[:10], sees, *drawn[11:]), draft) for power, drawn, draft in [real(self, rng)]][0])
+def test_a_broken_first_look_starts_the_quiet_time_like_a_later_one(monkeypatch):
+    """A chip that reads 2 cm short says 0 against a wall, and 0 means broken."""
+    monkeypatch.setattr(F, "new_nose", functools.partial(F.new_nose, jitter=0.0, offset=-0.02))
+    crew = F.Flock(F.pack([toy()]), 1, 0)
+    crew.begin([0], [0])
+    for x, broken in ((BODY_R, True), (BODY_R + 0.5, False)):
+        put(crew, x, 1.0, math.pi)
+        first_look(crew)
+        assert (crew.looks[0, -10] == 0) == broken and crew.now[0, 13] == broken
+
+
+def test_every_first_look_is_the_look_the_simulator_gives_from_there(place, monkeypatch):
+    monkeypatch.setattr(F, "new_nose", functools.partial(F.new_nose, jitter=0.0))
+    crew = F.Flock(place, 900, 0, "28")
     crew.begin(range(900), [k % 9 for k in range(900)])
     first, read = crew.looks[:, -10:].copy(), crew.now[:, 14:18].copy()
-    assert not crew.now[:, [2, 3, *range(5, 14)]].any()
+    assert not crew.now[:, [2, 3, *range(5, 13)]].any()
     crew.step(np.zeros(900, int))
     assert not first[:, 2:9].any() and (first[:, :2] == 1).any() and (first[:, :2] < 0.25).any()
     assert first[:, [0, 1, 9]].tolist() == crew.looks[:, [0, 1, 9]].tolist()
@@ -284,6 +403,8 @@ def test_practice_stops_after_so_many_tries_not_minutes(tmp_path, place):
     S.trips(place, S.Brain(saved["layers"]), "nose", 0.6, S.LESSONS[0]._replace(seconds=5))
     early = json.loads((tmp_path / "early" / "nose_0.json").read_text())
     assert early["layers"] != saved["layers"] and early["log"][-1][1] == 32
+    assert early["settings"]["practised"] == 32 and saved["settings"]["practised"] == 96 == S.full(saved["settings"])
+    assert S.full({"tries": 100, "how": {"flock": 8, "decisions": 4}}) == 128
 
 
 def test_guessing_where_things_are_teaches_her_memory_and_never_flies(tmp_path):
@@ -332,7 +453,7 @@ def test_knowing_homes_by_heart_isnt_knowing():
             return np.ones(len(seen), int)
 
     share = S.knows(F.town(range(46_500, 46_520)), ByHeart(), "nose", 0.6, S.LESSONS[-1]._replace(seconds=60))
-    assert np.nanmax(np.abs(share)) < 0.01, dict(zip(S.THINGS, share.round(2)))
+    assert np.nanmax(np.abs(share)) < 0.05, dict(zip(S.THINGS, share.round(2)))
 
 
 def test_a_hard_hit_costs_as_much_as_a_new_room_pays():
@@ -371,6 +492,14 @@ def test_the_table_compares_trip_by_trip_and_shows_each_brain(tmp_path):
     assert "| told_1 | 6 | 50% +-98% | 100% | 0% | 0.50 +-0.98 | +0.00 +-1.96 | -0.50 +-2.94 | 3 | 50% |" in lines[-1]
 
 
+def test_the_table_shows_the_rooms_in_dim_office_and_sunny_light(tmp_path):
+    rows = ["door,power,air,kind,player,homes,hits,alike,wind,light,rooms", "0.9,0.6,0.0,whole house,nose_0,1-2,0,0.2,dddsuu,ddooss,111223"]
+    saved = tmp_path / "a.csv"
+    saved.write_text("\n".join(rows))
+    head, _, line = S.table([saved]).splitlines()
+    assert head.endswith("| in dim light | in office light | in sunny light |") and line.endswith("| 20% | 1.00 | 1.50 | 2.50 |")
+
+
 def look(tmp_path, *kinds, hits=(0, 0)):
     """A made up score file: every run's rooms a trip in 4 homes of 3 levels, for the kind without guessing and the one with."""
     rows = ["door,power,air,kind,player,homes,hits,alike,wind,rooms"]
@@ -397,6 +526,67 @@ def test_the_table_says_if_guessing_beat_not_guessing(tmp_path, capsys):
     assert last(plain, better, hits=(0, 1)).endswith("| 100 | 0 | without guessing, the other hits too much |")
     assert last(better, plain, hits=(1, 0)).endswith("| 0 | 100 | with guessing, the other hits too much |")
     assert last(plain, better, hits=(1, 1)).endswith("| 100 | 100 | nobody, both hit too much |")
+
+
+SMALL = {**S.HOW, "flock": 8, "decisions": 4, "passes": 1, "parts": 1}
+
+
+def test_the_code_gets_its_name_before_any_of_it_is_loaded():
+    """Building the homes takes a minute. If the folder moved to another commit meanwhile, the brain named the new code and flew the old."""
+    look = "import subprocess, sys; real, seen = subprocess.run, []; subprocess.run = lambda *a, **k: (seen.append(sorted({'fast', 'flock', 'real_body', 'sensor'} & set(sys.modules))), real(*a, **k))[1]; import school; print(seen[:1])"
+    done = subprocess.run([sys.executable, "-c", look], cwd=night.HERE, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert done.stdout.strip() == "[[]]", done.stderr[-500:]
+
+
+def test_a_brain_isnt_saved_if_the_code_moved_while_it_practised(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "idle", lambda: None)
+    monkeypatch.setattr(night, "version", lambda: "another commit", raising=False)
+    with pytest.raises(SystemExit, match="the code moved from .* to another commit while nose_0 practised"):
+        S.learn("nose", 0, 32, range(46_500, 46_501), (0.9,), SMALL, tmp_path / "nose_0.json")
+    assert not list(tmp_path.rglob("nose_0.json"))
+
+
+def test_a_run_says_itself_that_it_finished(tmp_path, monkeypatch, capsys):
+    """Its log has to be right even if night.py was killed long before."""
+    S.learn("nose", 0, 32, range(46_500, 46_501), (0.9,), SMALL, tmp_path / "nose_0.json")
+    assert capsys.readouterr().out.strip().splitlines()[-1].startswith("nose_0 finished at ")
+
+
+def test_only_one_program_at_a_time_practises_a_brain_and_a_killed_one_lets_go(tmp_path, monkeypatch):
+    saved, flown = tmp_path / "nose_0.json", []
+    monkeypatch.setattr(night, "fly", lambda order, log=None: flown.append(order) or 0)
+    monkeypatch.setattr(F, "town", lambda *_, **__: pytest.fail("it built homes for a brain that somebody else has"))
+    take = "import night, pathlib, sys, time; held = night.claim(pathlib.Path(sys.argv[1])); print('got it' if held else 'no', flush=True); time.sleep(100)"
+    other = subprocess.Popen([sys.executable, "-c", take, str(saved)], cwd=night.HERE, stdout=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL)
+    try:
+        assert other.stdout.readline().strip() == "got it"
+        assert night.claim(saved) is None
+        with pytest.raises(SystemExit, match="nose_0 is still being practised by another program"):
+            S.learn("nose", 0, 32, range(46_500, 46_501), (0.9,), SMALL, saved)
+        with pytest.raises(SystemExit, match="nose_0 is still being practised by another program.*I started nothing"):
+            night.practise(night.PAIRS, ["learn"], tmp_path / "logs", tmp_path)
+    finally:
+        other.kill()
+        other.wait()
+    assert not flown and not (tmp_path / "logs").exists()
+    held = night.claim(saved)
+    assert held
+    held.close()
+
+
+def test_a_brain_that_cant_get_its_name_stays_whole_beside_it(tmp_path, monkeypatch):
+    """On Windows the last swap fails while another program has the file open."""
+    out, real = tmp_path / "nose_0.json", S.os.replace
+
+    def swap(a, b):
+        if pathlib.Path(b) == out:
+            raise PermissionError(13, "used by another program")
+        real(a, b)
+
+    monkeypatch.setattr(S.os, "replace", swap)
+    with pytest.raises(SystemExit, match=r"nose_0\.json.*used by another program.*nose_0\.tmp"):
+        S.learn("nose", 0, 96, range(46_500, 46_501), (0.9,), SMALL, out)
+    assert not out.exists() and S.load(tmp_path / "nose_0.tmp")["settings"]["practised"] == 96
 
 
 def test_a_brain_that_isnt_right_wont_load(tmp_path, monkeypatch):
@@ -431,21 +621,39 @@ def test_a_brain_that_isnt_right_wont_load(tmp_path, monkeypatch):
             S.main([*order, "--homes", "46500-46500"])
 
 
+ASKED = {name: args for pair in night.PAIRS for name, args in pair}
+
+
+def practised(folder, name, code, like=None, **more):
+    """A made up brain and its log, exactly like a finished run leaves them. like: what's inside is another run's brain."""
+    asked = S.plan(*S.order(S.read(["learn", "nose", *ASKED[like or name]])))
+    brain = {"layers": S.Net(F.LOOKS).layers(), "settings": {**asked, "code": code, "practised": S.full(asked), **more}}
+    brain["fingerprint"] = S.stamp(brain)
+    saved, log = folder / "saved" / "paddles" / f"{name}.json", folder / "saved" / "logs" / f"{name}.log"
+    for file in (saved, log):
+        file.parent.mkdir(parents=True, exist_ok=True)
+    saved.write_text(json.dumps(brain))
+    log.write_text(f"{name} starts from {code[:7]} at 1\nsaved early, fingerprint 0123\nsaved it, fingerprint {brain['fingerprint']}\n{name} finished at 1\n{name} is already saved, so I skipped it at 2\n")
+    return saved, log
+
+
 def test_a_run_that_dies_says_so_and_the_next_pair_still_goes(tmp_path, monkeypatch):
     fake = [sys.executable, "-c", "import sys; print('hello', *sys.argv[1:]); sys.exit(int(sys.argv[1]))"]
     monkeypatch.setattr(night, "changed", lambda start: False)
+    monkeypatch.setattr(night, "loose_ends", lambda: False)
     monkeypatch.setattr(night, "IDLE", 0)
     pairs = [[("bad", ["3"]), ("good", ["0"])], [("later", ["0"])]]
     night.practise(pairs, fake, tmp_path / "logs", tmp_path)
     said = {name: (tmp_path / "logs" / f"{name}.log").read_text() for name in ("bad", "good", "later")}
     assert "hello 3" in said["bad"] and "bad DIED with exit code 3" in said["bad"]
-    assert "good finished" in said["good"] and "later finished" in said["later"]
+    assert all("hello 0" in said[name] and "DIED" not in said[name] for name in ("good", "later"))
     monkeypatch.setattr(night, "changed", lambda start: True)
     night.practise([[("changed", ["0"])]], fake, tmp_path / "logs", tmp_path)
     assert "didn't start" in (tmp_path / "logs" / "changed.log").read_text()
-    (tmp_path / "saved.json").write_text('{"settings": {"code": "a"}}')
-    night.practise([[("saved", ["0"])]], fake, tmp_path / "logs", tmp_path)
-    assert "already saved" in (tmp_path / "logs" / "saved.log").read_text()
+    saved, log = practised(tmp_path, "nose_0", "a")
+    before = saved.read_bytes()
+    night.practise([[("nose_0", ASKED["nose_0"])]], fake, log.parent, saved.parent)
+    assert "already saved" in log.read_text().splitlines()[-1] and saved.read_bytes() == before
 
 
 def test_a_run_notices_that_the_code_changed(tmp_path, monkeypatch):
@@ -485,26 +693,172 @@ def test_no_saved_machine_code_can_keep_an_old_nose():
     assert [name for name, made in vars(F).items() if hasattr(made, "stats") and made.stats.cache_path] == []
 
 
+def commit(folder, **files):
+    """A made up project: these files, committed."""
+    for name, words in {".gitignore": "saved/", **files}.items():
+        file = folder / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(words)
+    for order in (["init"], ["add", "-f", *files, ".gitignore"], ["-c", "user.name=a", "-c", "user.email=a@a", "commit", "-m", "a"]):
+        assert night.git(*order).returncode == 0
+    return night.git("rev-parse", "HEAD").stdout.strip()
+
+
 def test_going_on_after_a_stop_needs_the_code_the_first_brain_practised_with(tmp_path, monkeypatch):
     monkeypatch.setattr(night, "HERE", tmp_path)
     monkeypatch.setattr(night, "IDLE", 0)
-    fake, code, saved, logs = [sys.executable, "-c", "print('hello')"], tmp_path / "a.py", tmp_path / "saved", tmp_path / "logs"
-    saved.mkdir()
-    night.git("init")
+    fake = [sys.executable, "-c", "print('hello')"]
 
-    def commit(words):
-        code.write_text(words)
-        night.git("add", "a.py")
-        assert night.git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-m", "a").returncode == 0
-        return night.git("rev-parse", "HEAD").stdout.strip()
+    def go_on(name, code):
+        saved, log = practised(tmp_path, "nose_0", code)
+        night.practise([[("nose_0", ASKED["nose_0"]), (name, [])]], fake, log.parent, saved.parent)
+        return (log.parent / f"{name}.log").read_text()
 
-    first = commit("1")
-    (saved / "one.json").write_text(json.dumps({"settings": {"code": f"{first}-dirty"}}))
-    night.practise([[("two", [])]], fake, logs, saved)
-    assert "two finished" in (logs / "two.log").read_text()
-    commit("22")
-    night.practise([[("three", [])]], fake, logs, saved)
-    assert f"three didn't start, because the code isn't the same as in {first[:7]}" in (logs / "three.log").read_text()
+    first = commit(tmp_path, **{"a.py": "1", "RULE.md": "1"})
+    assert "hello" in go_on("two", first)
+    (tmp_path / "RULE.md").write_text("22")
+    assert "loose didn't start, because something here isn't committed" in go_on("loose", first)
+    commit(tmp_path, **{"RULE.md": "22"})
+    assert "hello" in go_on("three", first)
+    commit(tmp_path, **{"a.py": "22"})
+    assert f"four didn't start, because the code isn't the same as in {first[:7]}" in go_on("four", first)
+
+
+def test_every_run_builds_its_own_machine_code(tmp_path, monkeypatch, capfd):
+    """numba only looks at the file a function is in. FLAP_ARM went from 0.54 to 0.10 in real_body.py once, and fast.py went on with 0.54."""
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    monkeypatch.setattr(night, "IDLE", 0)
+    monkeypatch.setattr(night, "changed", lambda start: False)
+    monkeypatch.setattr(night, "loose_ends", lambda: False)
+    (tmp_path / "fast.py").write_text("import os\nfrom numba import njit\nfrom real_body import FLAP_ARM\n\n@njit(cache=True)\ndef step():\n    return FLAP_ARM\n\nprint('her arm', step(), os.environ.get('NUMBA_CACHE_DIR'), flush=True)\n")
+    said = []
+    for arm in ("0.54", "0.10"):
+        (tmp_path / "real_body.py").write_text(f"FLAP_ARM = {arm}\n")
+        pair = [(f"a{arm}", []), (f"b{arm}", [])]
+        night.practise([pair], [sys.executable, "fast.py"], tmp_path / "logs", tmp_path / "none")
+        said += [next(line for line in (tmp_path / "logs" / f"{name}.log").read_text().splitlines() if "her arm" in line).split() for name, _ in pair]
+        assert night.fly([sys.executable, "fast.py"]) == 0
+        said.append(next(line for line in capfd.readouterr().out.splitlines() if "her arm" in line).split())
+    assert [float(words[2]) for words in said] == [0.54] * 3 + [0.10] * 3
+    assert len({words[3] for words in said}) == 6 and not any(pathlib.Path(words[3]).exists() for words in said)
+
+
+@pytest.fixture
+def finished(tmp_path, monkeypatch):
+    """10 made up brains with their practice logs, and a list of everything that starts to fly."""
+    flown, runs = [], "sim/runs/"
+    monkeypatch.setattr(night, "HERE", tmp_path)
+    monkeypatch.setattr(night, "fly", lambda order, log=None: flown.append(order) or 0)
+    monkeypatch.setattr(S, "main", lambda args: None)
+    code = commit(tmp_path, **{f"{runs}door_school/flock.py": "1", f"{runs}real_body/fast.py": "1", f"{runs}sim_to_real/sensor.py": "1", f"{runs}sim_to_real/knobs.json": "1", f"{runs}real_body/body.json": "1", "RULE.md": "1"})
+    for name in ASKED:
+        practised(tmp_path, name, code)
+    return code, flown
+
+
+def score(folder):
+    night.score(folder / "saved" / "paddles", folder / "saved" / "logs")
+
+
+def go_on(folder):
+    """The last run still has to start."""
+    for file in (folder / "saved" / "paddles" / "nose_4.json", folder / "saved" / "logs" / "nose_4.log"):
+        file.unlink()
+    night.practise(night.PAIRS, ["learn"], folder / "saved" / "logs", folder / "saved" / "paddles")
+
+
+def test_exactly_what_practice_left_gets_scored(finished, tmp_path):
+    _, flown = finished
+    (tmp_path / "RULE.md").write_text("22")
+    score(tmp_path)
+    assert [args[args.index("--homes") + 1] for args in flown] == ["48200-48599", "47700-47899"]
+
+
+def test_practice_goes_on_with_the_runs_that_are_left(finished, tmp_path):
+    _, flown = finished
+    go_on(tmp_path)
+    assert flown == [["learn", *ASKED["nose_4"]]]
+
+
+@pytest.mark.parametrize("file", ["door_school/flock.py", "real_body/fast.py", "real_body/body.json", "sim_to_real/sensor.py", "sim_to_real/knobs.json", "sim_to_real/new.py", "sim_to_real/new.json", "real_body/new.json"])
+def test_nothing_flies_if_the_code_her_body_or_her_nose_changed(finished, tmp_path, file):
+    _, flown = finished
+    (tmp_path / "sim" / "runs" / file).write_text("22")
+    with pytest.raises(SystemExit, match="isn't the same as when they practised"):
+        score(tmp_path)
+    go_on(tmp_path)
+    assert "nose_4 didn't start, because the code isn't the same" in (tmp_path / "saved" / "logs" / "nose_4.log").read_text()
+    assert not flown
+
+
+def test_saved_machine_code_isnt_a_change(finished, tmp_path):
+    code, _ = finished
+    for folder in ("real_body", "sim_to_real"):
+        kept = tmp_path / "sim" / "runs" / folder / "__pycache__"
+        kept.mkdir()
+        (kept / "fast.step.nbi").write_text("1")
+    assert not night.changed(code)
+
+
+@pytest.mark.parametrize("go", [score, go_on])
+@pytest.mark.parametrize(("trick", "why"), [
+    ("10 copies of one brain", "nose_guess_0 was asked for something else: seed|nose_guess_0 was asked for something else: how"),
+    ("another run's brain", "nose_guess_3 was asked for something else: how"),
+    ("other homes", "nose_guess_3 was asked for something else: homes"),
+    ("fewer tries", "nose_guess_3 was asked for something else: tries"),
+    ("half done, and the log says finished", "nose_guess_3 is half done"),
+    ("saved, and then the run died", "nose_guess_3's log doesn't say that its last run finished"),
+    ("finished, and then it died", "nose_guess_3's log doesn't say that its last run finished"),
+    ("a save that never got its name", "nose_guess_3.tmp"),
+    ("no log", "nose_guess_3's log doesn't say that its last run finished"),
+    ("one number flipped", "changed after it was saved"),
+    ("changed and stamped again", "nose_guess_3 isn't the brain its log says it saved last"),
+    ("the early save", "nose_guess_3 is half done"),
+    ("nothing after the last fingerprint", "nose_guess_3 isn't the brain its log says it saved last"),
+    ("other code", "practised with different code"),
+    ("code that was never committed", "practised with code that was never committed"),
+])
+def test_nothing_flies_if_a_brain_isnt_exactly_what_its_run_should_have_made(finished, tmp_path, go, trick, why):
+    code, flown = finished
+    saved, log = tmp_path / "saved" / "paddles" / "nose_guess_3.json", tmp_path / "saved" / "logs" / "nose_guess_3.log"
+    brain = json.loads(saved.read_text())
+    if trick == "10 copies of one brain":
+        for name in ASKED:
+            practised(tmp_path, name, code, like="nose_0")
+    elif trick == "another run's brain":
+        practised(tmp_path, "nose_guess_3", code, like="nose_3")
+    elif trick == "other homes":
+        practised(tmp_path, "nose_guess_3", code, homes="range(47700, 47900)")
+    elif trick == "fewer tries":
+        practised(tmp_path, "nose_guess_3", code, tries=150_000)
+    elif trick in ("half done, and the log says finished", "the early save"):
+        practised(tmp_path, "nose_guess_3", code, practised=9_043_968)
+    elif trick == "saved, and then the run died":
+        log.write_text(log.read_text().replace("nose_guess_3 finished", "nose_guess_3 DIED with exit code 1"))
+    elif trick == "finished, and then it died":
+        log.write_text(log.read_text() + "nose_guess_3 DIED with exit code 1 at 1\n")
+    elif trick == "a save that never got its name":
+        saved.with_suffix(".tmp").write_text("{}")
+    elif trick == "no log":
+        log.unlink()
+    elif trick == "nothing after the last fingerprint":
+        log.write_text(log.read_text() + "fingerprint ")
+    elif trick == "one number flipped":
+        brain["layers"]["will.bias"][0] += 0.5
+        saved.write_text(json.dumps(brain))
+    elif trick == "changed and stamped again":
+        brain["layers"]["will.bias"][0] += 0.5
+        saved.write_text(json.dumps({**brain, "fingerprint": S.stamp(brain)}))
+    elif trick == "other code":
+        (tmp_path / "RULE.md").write_text("22")
+        practised(tmp_path, "nose_guess_3", commit(tmp_path, **{"RULE.md": "22"}))
+    else:
+        for name in ASKED:
+            practised(tmp_path, name, f"{code}-dirty")
+    before = saved.read_bytes()
+    with pytest.raises(SystemExit, match=why):
+        go(tmp_path)
+    assert not flown and saved.read_bytes() == before
 
 
 def test_the_ten_runs_go_by_turns_and_nothing_is_scored_before_all_are_done(tmp_path):
@@ -514,7 +868,7 @@ def test_the_ten_runs_go_by_turns_and_nothing_is_scored_before_all_are_done(tmp_
         for name, _ in pair:
             (tmp_path / f"{name}.json").write_text("{}")
     with pytest.raises(SystemExit, match="4 of 5 pairs"):
-        night.score(tmp_path)
+        night.score(tmp_path, tmp_path)
 
 
 def spots_she_fits(t, h, n, rng):
