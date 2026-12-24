@@ -1,0 +1,87 @@
+# How moving air pushes a floating Belfy
+
+I wrote this rule and its known answers on 24 December 2026, before the code.
+
+## The rule
+
+Her speed-up = the air's own speed-up + drag + her flaps.
+
+- **The air's own speed-up** means: follow the air around her for a moment, and see how much its speed changes. It's averaged over her whole body, because the air pushes on all of her.
+- It's 1 to 1. She floats, so she weighs the same as the air she pushes aside. The extra air she drags along counts the same on both sides, so her size and weight cancel out.
+- **Drag** stays as it is now, but it uses the wind averaged over her body.
+
+This is worked out from papers, not measured on her. The rule is equation 1.4 in [Calzavarini and others, 2009](https://ar5iv.labs.arxiv.org/html/0811.4410), for something as heavy as the air it moves. They follow the air, not the floating thing, because of [Auton, Hunt and Prud'homme, 1988](https://doi.org/10.1017/S0022112088003246). I could only read the short summary of that one. [Later simulations of a solid ball](https://www.ideals.illinois.edu/items/120554) say this part holds in thicker, stickier flows too.
+
+Today's simulator only has the drag. At 1,200 places where she fits, in 5 cm/s air, the missing push is about 6 mm/s2 and the drag on a standing Belfy is about 1.
+
+Is the wind at her middle good enough? No. It gets the wind wrong by 22% and the push by 55%. Eight points around her edge get them to 0.4% and 9%, because the push on a whole body can be added up from its edge (Gauss). Nobody has measured her pillow shape, and that alone changes the push by 8%.
+
+## Known answers
+
+1. No drag, and air that speeds up evenly everywhere: she keeps up with it exactly.
+2. Still air: every number stays the same.
+3. No drag, air that flows at a wall and turns aside, and she starts standing still. The air slows down as it gets near the wall, so it pushes her away from there: her distance from the middle line grows like cosh(k t), where k is how fast the flow spreads. A rule that follows her, not the air, gives no push at all.
+4. No drag, air that spins like a plate, and she starts at the air's speed: she goes round in the same circle.
+5. The slow and the fast simulator fly the same with the new air on.
+6. The new air off: every old flight is the same, number for number.
+
+## Left out
+
+- **Sideways lift** in air that's faster on one side of her. For a solid ball it's small, and it even changes direction at higher speeds, so I can't defend a number.
+- **How she changes the air.** She's nearly as wide as a door, so in a doorway she blocks the air that should carry her. Close to a wall the rule is a guess.
+- **Being turned round** by air that swirls, and air that moves up or down.
+
+## Half done, what's left (24 December 2026, 3 in the morning)
+
+Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her with the rule above. It's off unless asked for. The known answers above hold in both simulators, both fly the same in this air on 32 trips of 90 s, and with it off, 0 of 1,200 old flights changed. A move takes about 17 microseconds, not 14.
+
+Left, in this order:
+
+1. **Look the air up every 0.1 s.** The cause of the big gaps is found and mostly fixed, but the fix just missed my 400 home check, see the next part. Looking every 0.1 s passed. It isn't built into the simulators yet, and nobody has timed it: that's 3 looks at the air a move, not 1. Until then, no room score in this air counts.
+2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
+3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
+4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
+5. **The old straight wind stays for now.** `judge.py`, `trip.py`, `practice.py`, `pilot_race.py` and `pretend_pico.py` still fly it.
+
+To go on: `python -m pytest sim/runs/real_body/test_fast.py sim/runs/real_body/test_home_air.py` (about 6 minutes on a busy PC).
+
+## Why two step sizes ended apart (24 December 2026, afternoon)
+
+Everything here is simulated, in level 9 homes, with a Belfy who never moves for 3 minutes.
+
+The air was looked up at the start of each 0.3 s look and then held. So the air she felt was 0.1 s old on average, and old air pushes her out of every swirl. That's the step's fault, not a wall or door bug: homes where she never touched anything had it too. Turning air then makes a small miss grow, and that part is real. Two trips that start 1 cm apart can end meters apart.
+
+The fix: look the air up for where she'll be 0.1 s later, the middle of the look (`SOON` in `real_body.py`). It's still one look. Working out where she'll be costs a little: 18.9 microseconds a move, not 17.2 (timed in turns, 6 times).
+
+How far from the finest step (0.0047 s) she ends, typical of 60 homes at 5 cm/s:
+
+| Way | Off by |
+|---|---|
+| 0.3 s, air from the start of the look (before) | 75 mm |
+| 0.3 s, air for the middle of the look (now) | 18 mm |
+| air looked up every 0.1 s | 19 mm |
+| finest step, but she starts 1 cm away | 38 mm |
+
+- A different way to add up the steps (RK4) lands where the smallest steps do. In 4 homes where she touches nothing, the old way was 0.03 to 2.4 m off, the new way 0.3 to 10 cm.
+- Air that spins like a plate should carry her round in a circle. The old way ended 19 mm off after 63 s, the new one 0.15 mm. That's the test in `test_fast.py`.
+- Swirls that move are known to mix things this way: [Aref, 1984](https://doi.org/10.1017/S0022112084001233). I read only the short summary.
+
+**The 400 home check.** I wrote its bar before flying homes 49000 to 49399, at 5 and 10 cm/s. A step passes when both of these hold at both speeds:
+
+1. Its middle trip ends closer to the finest one than the trip that starts 1 cm away does.
+2. For new rooms, floor seen, way flown, distance from her start, share of time touching and hard hits, the average difference is 0 within 2.87 standard errors. For floor, way flown and distance, that range is also narrower than 10% of the average.
+
+The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_step_check.py 49000 49399`.
+
+**What came out: ours missed, by 1 number of the 12.** In 5 cm/s air she touches things 0.4 points too much of the time (0.40 +-0.34, and 0 has to be inside). The other 11 are fine.
+
+| Way | Middle trip off by, 5 and 10 cm/s | Numbers that are off | Passes? |
+|---|---|---|---|
+| 0.3 s, air from the start of the look (before) | 9.4 and 39.5 cm | 4 of 12: way flown at both speeds, floor and hard hits at 10 cm/s | no |
+| 0.3 s, air for the middle of the look (now) | 1.1 and 4.4 cm | 1 of 12: touching at 5 cm/s | no |
+| air looked up every 0.1 s | 1.2 and 4.2 cm | none | **yes, the cheapest** |
+| everything every 0.05 s | 0.6 and 1.9 cm | 1 of 12: touching at 5 cm/s | no |
+| everything every 0.025 s | 0.3 and 0.9 cm | none | yes |
+| finest step, but she starts 1 cm away | 3.9 and 6.0 cm | none | the bar for the middle trip |
+
+Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14% too many hard hits.

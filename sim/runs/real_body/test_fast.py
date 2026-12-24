@@ -9,12 +9,15 @@ import numpy as np
 import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parent / "sim_to_real")]
 
 import belfy_env as E
+import fast
+import home_air
+import sensor
 from fast import GAPS, TOP_AIR, FastEnv, Trouble
 from lidar import lidar
-from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
+from real_body import BODY, BODY_R, Firmware, RealBodyEnv, chip, pool, row
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -61,13 +64,13 @@ class Normal(RealBodyEnv):
         return np.where(seen > self.trouble.sees_m, 9.999, seen)
 
 
-def same_flight(folder, k, looks=600, gaps=(), like_chip=False, trouble={}):
+def same_flight(folder, k, looks=600, gaps=(), like_chip=False, trouble={}, real_air=False, true_nose=False):
     """Flies trip k in both sims with the same moves and gaps, and gives which body it was, her hard hits and her contacts."""
     rng = np.random.default_rng(k)
     kind = (*EYES, "random")[k % 4]
     path = body_file(folder, **(EYES[kind] if kind in EYES else random_body(rng)))
     home, room = pool([12_000 + k], [int(rng.choice((0, 5, 9)))])[0], ({"shake": True}, {"air": 0.05}, {"air": 0.15}, {})[k // 4 % 4]
-    room["like_chip"] = like_chip
+    room |= {"like_chip": like_chip, "real_air": real_air, "true_nose": true_nose}
     real, fast = Normal(homes=[home], body_path=path, **room), FastEnv(homes=[home], body_path=path, gaps=gaps, **room)
     first, _ = fast.reset(seed=k)
     real.trouble = fast.trouble._replace(broken=0.0)
@@ -106,6 +109,166 @@ def test_with_a_gap_on_it_still_flies_like_the_normal_one(tmp_path, gaps, like_c
 def test_like_the_chip_both_sims_still_fly_the_same(tmp_path, trouble):
     for k in range(8):
         same_flight(tmp_path, k, looks=300, like_chip=True, trouble=trouble)
+
+
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+def test_in_home_air_both_sims_still_fly_the_same(tmp_path, like_chip):
+    flights = [same_flight(tmp_path, k, looks=300, like_chip=like_chip, real_air=True, gaps=("air",) * (k % 2)) for k in range(16)]
+    assert sum(touches for *_, touches in flights) > 0
+
+
+@pytest.mark.parametrize("trouble", [{}, {"freeze_at_s": 7.0, "freeze_every_s": 20.0, "freeze_for_s": 5.0}, {"broken": 0.3}], ids=str)
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+def test_with_the_true_nose_both_sims_still_fly_the_same(tmp_path, like_chip, trouble):
+    for k in range(8):
+        same_flight(tmp_path, k, looks=300, like_chip=like_chip, trouble=trouble, true_nose=True, real_air=k > 3)
+
+
+def hard_spots(home, dice, n):
+    """n places she fits, looking at or just past a doorway, a corner or a thin thing, or with her nose on a wall."""
+    boxes, room = np.array(home["boxes"], float), np.array(home["size"], float)
+    doors = np.array(home["doors"], float).reshape(-1, 4)
+    thin = np.concatenate([[x, y, x + 0.02, y + 0.02] for x, y in dice.uniform(0.3, room - 0.3, (40, 2))]).reshape(-1, 4)
+    boxes = np.vstack([boxes, thin])
+    kinds = {"doorway": doors, "corner": boxes[:-len(thin)], "thin thing": thin, "wall": np.array([[0.0, y, 0.0, y] for y in dice.uniform(0.4, room[1] - 0.4, 40)])}
+    while n:
+        kind = str(dice.choice([k for k, v in kinds.items() if len(v)]))
+        x0, y0, x1, y1 = kinds[kind][dice.integers(len(kinds[kind]))]
+        aim = np.array([dice.choice((x0, x1)), dice.choice((y0, y1))])
+        away, turn = (dice.choice((0.3491, 3.4)), np.pi) if kind == "wall" else (dice.uniform(0.36, 3.5), dice.uniform(-np.pi, np.pi))
+        spot = aim - away * np.array([np.cos(turn), np.sin(turn)])
+        if min(*spot, *(room - spot)) > 0.349 and E._gaps(boxes, spot).min() > 0.349:
+            n -= 1
+            yield kind, spot, turn + dice.uniform(-0.3, 0.3), boxes, room
+
+
+def test_the_fast_nose_hears_what_sensor_py_says_beside_doorways_corners_thin_things_and_walls():
+    dice, seen, sunny = np.random.default_rng(6), [], 0
+    for home in pool(range(49_400, 49_412), [9]):
+        for kind, spot, way, boxes, room in hard_spots(home, dice, 100):
+            eye, shine = (sensor.TYPICAL if dice.random() < 0.3 else sensor.draw(dice))._replace(turned=bool(dice.integers(2))), sensor.shines(dice, len(home["walls"]), len(boxes) - len(home["walls"]))
+            eye = eye._replace(light=200.0) if dice.random() < 0.2 else eye
+            weak, r = dice.random(4 + len(boxes)) < dice.choice((0, 0.2)), 0.349 - dice.choice((0, 0.04))
+            status, metres, wobble = sensor.look(*spot, way, r, room, boxes, np.where(weak, 0.0, shine), eye)
+            heard = fast.nose(*spot, way, r, room, boxes, weak, shine, np.array((*eye, *fast.SENSOR), float))
+            assert heard == pytest.approx((sensor.passed_on(status, metres), wobble), abs=1e-9), (home["seed"], kind, spot, way)
+            seen.append((kind, status))
+            sunny += eye.light == 200 and status == 0
+    assert {kind for kind, status in seen if status == 0} == {"doorway", "corner", "thin thing", "wall"} and {status for _, status in seen} == {0, 1, 2, 3, 4} and sunny > 9
+
+
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_a_thin_arm_before_a_wall_stops_the_old_nose_but_the_true_one_mixes_it_with_the_wall(Env, like_chip):
+    """2 of her 27 lines hit the arm, 0.331 m away, and 25 hit the wall, 2 m away. Light fades with distance squared, so that's the sum below."""
+    heard = {}
+    for true_nose in (False, True):
+        env = Env(homes=pool([10_030], [0]), like_chip=like_chip, true_nose=true_nose)
+        env.reset(seed=1)
+        env.pos, env.heading, env.room, env.boxes = np.array([3.0, 5.0]), 0.0, np.array([5.349, 10.0]), np.array([[3.679, 5.0, 3.70, 5.006]])
+        env.eye, env.shine, env.weak = sensor.TYPICAL, np.full(5, 0.7), np.zeros(5, bool)
+        if Env is FastEnv:
+            env.now[:6] = [*env.pos, 0, 0, 0, 0]
+        looks = [env.step(E.IDLE) and (env.now[-2] if Env is FastEnv else env.read[0]) for _ in range(60)]
+        heard[true_nose] = np.median(looks)
+    assert heard == {False: pytest.approx(0.331, abs=0.02), True: pytest.approx((2 / 0.331 + 25 / 2) / (2 / 0.331 ** 2 + 25 / 2 ** 2), abs=0.02)}
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_light_paint_and_chip_are_drawn_each_trip_from_sensor_py_or_fixed_for_a_test(Env):
+    home, lights = pool([12_000], [9])[0], set()
+    walls, fixed = 4 + len(home["walls"]), {"light": 5.0, "paint": 0.7, "things": 0.3}
+    drawn, tested = Env(homes=[home], true_nose=True), Env(homes=[home], true_nose=True, nose_fixed=fixed)
+    for seed in range(20):
+        drawn.reset(seed=seed), tested.reset(seed=seed)
+        lights.add(drawn.eye.light)
+        assert all(low <= getattr(drawn.eye, name) <= high for name, (low, high) in sensor.RANGES.items())
+        assert len(set(drawn.shine[:walls])) == 1 and len(set(drawn.shine[walls:])) == len(home["boxes"]) - walls + 4
+        assert tested.eye == drawn.eye._replace(light=5.0) and set(tested.shine[:walls]) == {0.7} and set(tested.shine[walls:]) == {0.3}
+    assert len(lights) == 20
+    with pytest.raises(ValueError, match="lihgt"):
+        Env(homes=[home], true_nose=True, nose_fixed={"lihgt": 5.0})
+    with pytest.raises(ValueError, match="true_nose"):
+        Env(homes=[home], nose_fixed=fixed)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_her_first_look_and_every_later_one_go_by_the_same_light(Env):
+    heard = {}
+    for light in (1.0, 200.0):
+        env = Env(homes=pool([12_000], [9]), like_chip=True, true_nose=True, nose_fixed={"light": light})
+        for seed in range(12):
+            env.reset(seed=seed)
+            for look in range(4):
+                read = env.now[-2] if look and Env is FastEnv else env.read[0]
+                status, metres, wobble = sensor.look(*env.pos, env.heading, env.radius, env.room, env.boxes, env.shine, env.eye)
+                assert read == pytest.approx(sensor.passed_on(status, metres), abs=5 * wobble + 1e-9), (light, seed, look)
+                heard.setdefault((light, look > 0), []).append(read)
+                env.step(E.IDLE)
+    assert all(np.mean(np.array(heard[200.0, later]) > 9) > np.mean(np.array(heard[1.0, later]) > 9) + 0.3 for later in (False, True))
+
+
+def test_only_the_light_makes_sun_for_the_true_nose_and_only_sees_m_for_the_old_one(tmp_path):
+    for k in range(4):
+        same_flight(tmp_path, k, looks=300, gaps=GAPS, like_chip=True, true_nose=True)
+    old, true = (FastEnv(homes=pool([12_000], [9]), gaps=("sun",), like_chip=True, true_nose=on) for on in (False, True))
+    old.reset(seed=1), true.reset(seed=1)
+    assert old.trouble.sees_m <= 3 and not old.eye and true.trouble.sees_m == math.inf and 1 <= true.eye.light <= 50
+    true.trouble = true.trouble._replace(sees_m=1.0)
+    with pytest.raises(ValueError, match="sun twice"):
+        true.step(E.IDLE)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_home_air_that_stands_still_changes_no_number(Env):
+    flown = []
+    for real_air in (False, True):
+        env, dice = Env(homes=pool([12_009], [9]), like_chip=True, shake=True, real_air=real_air), np.random.default_rng(1)
+        env.reset(seed=1)
+        env.draft = (0.0, *env.draft[1:])
+        if Env is FastEnv and not real_air:
+            env.air_now[0] = 0
+        flown.append([np.append(env.step(int(dice.integers(5)))[0], [*env.pos, *env.vel]) for _ in range(300)])
+    np.testing.assert_array_equal(*flown)
+
+
+def light_env(Env, monkeypatch, height, vel=(0.0, 0.0)):
+    """No drag and flaps still, in a 40 m room with made-up air: height is the map home_air.py makes its wind from, x and y from the middle."""
+    monkeypatch.setattr(home_air, "height", lambda x, y, clock, *_: height(x - 20, y - 20, clock))
+    monkeypatch.setattr(home_air, "STRENGTH", 1.0)
+    monkeypatch.setattr(home_air, "carry", getattr(home_air.carry, "py_func", home_air.carry))
+    env = Env(homes=pool([10_030], [0]), air=1.0, real_air=True)
+    env.reset(seed=10_030)
+    env.physics = env.physics._replace(drag=0.0)
+    env.pos, env.vel, env.room, env.boxes = np.array([20.5, 20.3]), np.array(vel), np.array([40.0, 40.0]), np.empty((0, 4))
+    if Env is FastEnv:
+        env.now[:4] = [*env.pos, *env.vel]
+    return env
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_speeds_up_everywhere_takes_a_weightless_her_along_exactly(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: 0.002 * clock * (0.6 * y - 0.8 * x))
+    for looks in range(1, 101):
+        env.step(E.IDLE)
+        assert env.vel == pytest.approx(0.002 * 0.3 * looks * np.array([0.6, 0.8]), abs=1e-9)
+    assert env.pos - [20.5, 20.3] == pytest.approx(0.002 * 30 ** 2 / 2 * np.array([0.6, 0.8]), rel=0.01)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_flows_at_a_wall_and_turns_aside_pushes_a_still_her_away_from_there(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: 0.1 * x * y)
+    for _ in range(50):
+        env.step(E.IDLE)
+    assert env.pos - 20 == pytest.approx(np.array([0.5, 0.3]) * math.cosh(0.1 * 15), rel=0.03)
+
+
+@pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
+def test_air_that_spins_like_a_plate_takes_her_once_round_and_back_to_within_3_mm(Env, monkeypatch):
+    env = light_env(Env, monkeypatch, lambda x, y, clock: -0.1 * (x * x + y * y) / 2, vel=(-0.03, 0.05))
+    way, turned = [env.step(E.IDLE) and env.pos - 20 for _ in range(210)], 0.1 * 63
+    assert 1000 * way[-1] == pytest.approx([500 * math.cos(turned) - 300 * math.sin(turned), 500 * math.sin(turned) + 300 * math.cos(turned)], abs=3)
+    assert 1000 * np.hypot(*np.transpose(way)) == pytest.approx(1000 * np.hypot(0.5, 0.3), abs=3)
 
 
 def chip_env(Env=RealBodyEnv, **values):
@@ -345,6 +508,22 @@ def test_the_fast_sim_says_no_to_a_gap_it_does_not_know():
 def test_the_fast_sim_says_no_to_a_body_it_cannot_fly(tmp_path):
     with pytest.raises(ValueError, match="one balloon"):
         FastEnv(homes=[], body_path=body_file(tmp_path, balloon_count=2))
+
+
+@pytest.mark.parametrize("env", (FastEnv, RealBodyEnv))
+def test_she_can_turn_her_nose_out_of_a_notch(env):
+    """A box leans over the wall behind her and her nose is 30 cm from another one, so every move backs her into the notch.
+    Turning on the spot is a choice of this round model and a guess about the real Belfy, whose flaps stick out and could catch."""
+    lean = 1.0 - math.sqrt(BODY_R ** 2 - (BODY_R - 0.4) ** 2)
+    her = env(homes=pool([12_000], [0]), like_chip=True)
+    her.reset(seed=0)
+    her.room, her.boxes = np.array([3.0, 3.0]), np.array([[0.2, 0.4, lean, 0.9], [1.3 + BODY_R, 0.0, 1.4 + BODY_R, 3.0]])
+    her.pos, her.vel, her.heading, her.spin = np.array([1.0, BODY_R]), np.zeros(2), 0.0, 0.0
+    if env is FastEnv:
+        her.now[:6], her.weak = [*her.pos, 0, 0, 0, 0], np.zeros(6, bool)
+    for _ in range(400):
+        her.step(E.RIGHT)
+    assert abs(her.heading) > 0.5, (her.pos, her.heading)
 
 
 if __name__ == "__main__":

@@ -7,15 +7,17 @@ It can also break her on purpose, which real_body.py can't. Set env.trouble (and
   sees_m: a reading farther than this comes back as nothing there, for her brain and her reflex. flat_at_s: like the chip, her battery is
   too low from then on and her flaps stop. Like the chip, a frozen front sensor is a silent one: her flaps stop and her brain reads 0.
 FastEnv(gaps=GAPS), or any of them, draws these again at every reset. shake can stay on beside them:
-  push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay, how wide each sensor sees and how much her flaps fold. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. bad: 1 reading in 100 comes back 0.
+  push: her push, from thrust_range_m_s2, and like the chip its curve, the Wi-Fi delay, how wide each sensor sees and how much her flaps fold. sun: sees_m, from 0.76 (strong sun) to sensor_max_m. That's the old nose's sun.
+  With true_nose=True the sun is the light in env.eye, drawn every trip, so sun leaves sees_m alone, and a sees_m you set yourself is an error. bad: 1 reading in 100 comes back 0.
   flaps: one side, left or right, pushes up to 20% less. air: room air from 0 to TOP_AIR m/s. The scoreboard's air is MIDDLE_AIR and TOP_AIR too, so change them only here."""
 import math
 from typing import NamedTuple
 
 import belfy_env as E
 import body
+import home_air
 import numpy as np
-from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
+from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SOON, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, sensor, shaken
 
 try:
     from numba import njit
@@ -27,6 +29,9 @@ GAPS = ("push", "sun", "bad", "flaps", "air")
 MIDDLE_AIR, TOP_AIR = 0.05, 0.10
 KNOBS = ("default_power", "stop_mm", "escape_ms", "escape_power", "escape_turn", "slow_mm", "slow_share", "slow_turn", "ramp_per_s",
          "sensor_dropout", "sensor_noise_m", "sensor_max_m", "body_radius_m", "sensor2_left_deg", "front_present", "left_present", "sensor_far_mm", "quiet_ms")
+
+
+SENSOR = (*[number.value for number in sensor.NUMBERS.values()][:11], sensor.RAYS)
 
 
 class Trouble(NamedTuple):
@@ -56,7 +61,7 @@ class FastEnv(RealBodyEnv):
         if "push" in on:
             self.physics = self.physics._replace(thrust=shaken(rng, self.ranges).thrust)
             self.chip = chip(self.body, rng, self.physics.thrust) if self.like_chip else self.chip
-        if "sun" in on:
+        if "sun" in on and not self.true_nose:
             self.trouble = self.trouble._replace(sees_m=rng.uniform(0.76, self.body["sensor_max_m"]))
             self.read, self.looks[:] = np.where(self.read > self.trouble.sees_m, self.body["sensor_far_mm"] / 1000, self.read), 0
             self.close = np.where(self.close > self.trouble.sees_m, self.body["sensor_far_mm"] / 1000, self.close)
@@ -68,15 +73,17 @@ class FastEnv(RealBodyEnv):
         if "air" in on:
             self.draft = (rng.uniform(0, TOP_AIR), *self.draft[1:])
         speed, start, periods, phases = self.draft
-        self.air_now = np.array([speed, start, *periods, *phases], float)
+        self.air_now = np.zeros(4) if self.real_air else np.array([speed, start, *periods, *phases], float)
         self.now = np.array([*self.pos, *self.vel, self.heading, self.spin, 0, 0, 0, 0, 0, E.IDLE, 0, self.quiet, *self.close, *self.read], float)
         self.obs = np.array(obs, np.float32)
         self.weak = np.zeros(4 + len(self.boxes), bool)
         return self.obs.copy(), info
 
     def step(self, action):
+        if self.real_air:
+            self.air_now[:] = home_air.carry(*self.pos + self.vel * SOON, self.radius, self.now[10] + SOON, self.draft[0], self.waves, self.room, self.boxes)
         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
-                                 np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip)
+                                 np.array((*self.physics, *self.trouble, *self.chip, *((*self.eye, *SENSOR) if self.true_nose else ())), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip, self.shine)
         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]
         self.ticks += 1
         new = cells * E.FLOOR_CELL ** 2
@@ -123,6 +130,40 @@ def sight(px, py, way, half, r, room, boxes, weak):
 
 
 @njit(cache=True)
+def nose(px, py, way, r, room, boxes, weak, shine, eye):
+    """sensor.look() by hand and all in one go: the metres she hears (9.999 for nothing there, 0 for a broken look) and the wobble.
+    A weak wall or box is a black one here: no light comes back from it, but it still hides what's behind it."""
+    strength, offset, gain, light, glare, smudge, edge, jitter, least, turned, photons, floor, still_mm, shot, stray, spads, target, gate_m, corner, white, near_m, rays = eye
+    px, py, side, slant = px + (r - 0.001) * math.cos(way), py + (r - 0.001) * math.sin(way), 1.0 if turned else math.sqrt(0.5), math.tan(corner)
+    view = signal = pull = glow = 0.0
+    right, left = way - math.atan(side * slant), way + math.atan(side * slant)
+    rx, ry, lx, ly = math.cos(right), math.sin(right), math.cos(left), math.sin(left)
+    ahead = [k for k in range(len(boxes)) if max(ry * (px - boxes[k, 0]), ry * (px - boxes[k, 2])) + max(rx * (boxes[k, 1] - py), rx * (boxes[k, 3] - py)) >= 0
+             and min(ly * (px - boxes[k, 0]), ly * (px - boxes[k, 2])) + min(lx * (boxes[k, 1] - py), lx * (boxes[k, 3] - py)) <= 0]
+    for i in range(int(rays)):
+        off = side * ((2 * i + 1) / rays - 1)
+        angle = way + math.atan(off * slant)
+        dx, dy = math.cos(angle), math.sin(angle)
+        dx, dy = 1e-12 if abs(dx) < 1e-12 else dx, 1e-12 if abs(dy) < 1e-12 else dy
+        across, along = max(-px / dx, (room[0] - px) / dx), max(-py / dy, (room[1] - py) / dy)
+        far, square, seen = (across, abs(dx), int(dx > 0)) if across < along else (along, abs(dy), 2 + int(dy > 0))
+        for k in ahead:
+            a, b, c, d = (boxes[k, 0] - px) / dx, (boxes[k, 2] - px) / dx, (boxes[k, 1] - py) / dy, (boxes[k, 3] - py) / dy
+            x_in, y_in = min(a, b), min(c, d)
+            if max(x_in, y_in) <= min(max(a, b), max(c, d)) and 0 <= max(x_in, y_in) < far:
+                far, square, seen = max(x_in, y_in), abs(dx) if x_in > y_in else abs(dy), 4 + k
+        tall, shiny = 1 - abs(off) if turned else side, 0.0 if weak[seen] else shine[seen]
+        share = tall * (1 - edge * (off * off + tall * tall / 3))
+        back = photons * strength * shiny * square * share / max(far, near_m) ** 2
+        view, signal, pull, glow = view + share, signal + back, pull + back * far, glow + shiny * share
+    pull, signal, sun = pull / view, signal / view + smudge, light * glow / view / white
+    if signal * min(spads, target / (signal + floor + sun)) < least or signal < least / spads + glare * sun or pull / signal > gate_m:
+        return 9.999, 0.0
+    metres = pull / signal * (1 + gain) + offset
+    return (metres, jitter * math.sqrt(still_mm ** 2 + shot * (signal + stray * (floor + sun)) / signal ** 2) / 1000) if metres > 0 else (0.0, 0.0)
+
+
+@njit(cache=True)
 def see(px, py, cells, unseen, boxes):
     new = 0
     for i in np.flatnonzero(unseen & (np.hypot(cells[:, 0] - px, cells[:, 1] - py) <= SEE_M)):
@@ -163,9 +204,12 @@ def row(still, wind, fold):
 
 
 @njit(cache=True)
-def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip):
+def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip, shine):
     power, stop, escape_ms, escape_power, escape_turn, slow, slow_share, slow_turn, ramp, dropout, noise, far, r, aim, front_ok, left_ok, nothing, quiet_ms = knobs
-    thrust, drag, spin_top, spin_up, freeze_at, freeze_every, freeze_for, broken, left_push, right_push, sees, flat_at, curve, late, missed, fold, half, left_half = drawn
+    thrust, drag, spin_top, spin_up, freeze_at, freeze_every, freeze_for, broken, left_push, right_push, old_nose_sees, flat_at, curve, late, missed, fold, half, left_half = drawn[:18]
+    eye = drawn[18:]
+    if len(eye) and old_nose_sees < math.inf:
+        raise ValueError("sees_m is the old nose's sun and light is the true nose's, so this would count the sun twice")
     px, py, vx, vy, heading, spin, left_flap, right_flap, escape, side, clock, on, heard, quiet, close_front, close_left, front, left = now
     was_front, was_left, wind, hard, rush, contacts = front, left, spin_top / spin_up, 0, 0.0, 0
     go, wait, quiet_s = float(move), late % DT, quiet_ms / 1000 - 1e-9
@@ -195,18 +239,22 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             right_flap += min(max(want_r - right_flap, -ramp * spell), ramp * spell)
         escape -= 1 if like_chip else DT
         pull, shove = math.copysign(abs(left_flap) ** curve, left_flap) * left_push, math.copysign(abs(right_flap) ** curve, right_flap) * right_push
-        angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
-        ax, ay = vx - draft[0] * math.cos(angle), vy - draft[0] * math.sin(angle)
+        if len(draft) == 6:
+            angle = draft[1] + math.sin(2 * math.pi * clock / draft[2] + draft[4]) + math.sin(2 * math.pi * clock / draft[3] + draft[5])
+            wind_x, wind_y, carry_x, carry_y = draft[0] * math.cos(angle), draft[0] * math.sin(angle), 0.0, 0.0
+        else:
+            wind_x, wind_y, carry_x, carry_y = draft
+        ax, ay = vx - wind_x, vy - wind_y
         if like_chip:
             ahead, swing = ax * math.cos(heading) + ay * math.sin(heading), spin * FLAP_ARM
             pull, shove = row(pull, ahead + swing, fold), row(shove, ahead - swing, fold)
         push, turn = (pull + shove) / 2, (pull - shove) / 2
-        old, facing = (px, py), heading
+        old = px, py
         spin += (wind * turn - wind / spin_top ** 2 * spin * abs(spin)) * DT
         heading -= spin * DT
         speed = math.sqrt(ax * ax + ay * ay)
-        vx += (thrust * push * math.cos(heading) - drag * speed * ax) * DT
-        vy += (thrust * push * math.sin(heading) - drag * speed * ay) * DT
+        vx += (thrust * push * math.cos(heading) - drag * speed * ax + carry_x) * DT
+        vy += (thrust * push * math.sin(heading) - drag * speed * ay + carry_y) * DT
         clock += DT
         px += vx * DT
         py += vy * DT
@@ -233,20 +281,27 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             if into > 0:
                 vx, vy = vx + into * nx, vy + into * ny
         if not fits(px, py, room, boxes, r - 1e-9):
-            (px, py), heading, vx, vy, spin = old, facing, 0.0, 0.0, 0.0
+            (px, py), vx, vy = old, 0.0, 0.0
         hard += hit > GENTLE
         contacts += hit > 0
         rush += max(math.sqrt(vx * vx + vy * vy) - GENTLE, 0.0) / SUBSTEPS
         was_read, close_front, close_left, answered = front, math.inf, math.inf, False
-        true_front = sight(px, py, heading, half, r, room, boxes, weak) if front_ok else MAX_M
-        true_left = sight(px, py, heading + math.radians(aim), left_half, r, room, boxes, weak) if left_ok else MAX_M
+        if len(eye):
+            saw_front = nose(px, py, heading, r, room, boxes, weak, shine, eye) if front_ok else (0.0, 0.0)
+            saw_left = nose(px, py, heading + math.radians(aim), r, room, boxes, weak, shine, eye) if left_ok else (0.0, 0.0)
+        else:
+            true_front = sight(px, py, heading, half, r, room, boxes, weak) if front_ok else MAX_M
+            true_left = sight(px, py, heading + math.radians(aim), left_half, r, room, boxes, weak) if left_ok else MAX_M
         for _ in range(3 - round(clock / DT) % 2 if like_chip else 1):
-            lost_front, lost_left = rng.random() < dropout, rng.random() < dropout
-            front, left = true_front + rng.normal(0.0, noise), true_left + rng.normal(0.0, noise)
-            front, left = MAX_M if lost_front or true_front > MAX_M - 1e-9 else front, MAX_M if lost_left or true_left > MAX_M - 1e-9 else left
+            if len(eye):
+                front, left = max(saw_front[0] + saw_front[1] * rng.normal(), 0.0), max(saw_left[0] + saw_left[1] * rng.normal(), 0.0)
+            else:
+                lost_front, lost_left = rng.random() < dropout, rng.random() < dropout
+                front, left = true_front + rng.normal(0.0, noise), true_left + rng.normal(0.0, noise)
+                front, left = MAX_M if lost_front or true_front > MAX_M - 1e-9 else front, MAX_M if lost_left or true_left > MAX_M - 1e-9 else left
             if broken:
                 front, left = 0.0 if rng.random() < broken else front, 0.0 if rng.random() < broken else left
-            front, left = front if front_ok and front <= sees else nothing / 1000, left if left_ok and left <= sees else nothing / 1000
+            front, left = front if front_ok and front <= old_nose_sees else nothing / 1000, left if left_ok and left <= old_nose_sees else nothing / 1000
             close_front, close_left, answered = min(close_front, front), min(close_left, left), answered or front != 0
         if front_ok and clock >= freeze_at and (clock - freeze_at) % freeze_every < freeze_for:
             front, close_front, answered = was_read, was_read, False
