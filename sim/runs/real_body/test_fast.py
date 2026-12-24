@@ -160,11 +160,11 @@ def test_air_that_flows_at_a_wall_and_turns_aside_pushes_a_still_her_away_from_t
 
 
 @pytest.mark.parametrize("Env", [RealBodyEnv, FastEnv])
-def test_air_that_spins_like_a_plate_takes_her_round_in_the_same_circle(Env, monkeypatch):
+def test_air_that_spins_like_a_plate_takes_her_once_round_and_back_to_within_3_mm(Env, monkeypatch):
     env = light_env(Env, monkeypatch, lambda x, y, clock: -0.1 * (x * x + y * y) / 2, vel=(-0.03, 0.05))
-    way = [env.step(E.IDLE) and env.pos - 20 for _ in range(105)]
-    assert way[-1] == pytest.approx([-0.5, -0.3], abs=0.04)
-    assert np.hypot(*np.transpose(way)) == pytest.approx(np.hypot(0.5, 0.3), rel=0.06)
+    way, turned = [env.step(E.IDLE) and env.pos - 20 for _ in range(210)], 0.1 * 63
+    assert 1000 * way[-1] == pytest.approx([500 * math.cos(turned) - 300 * math.sin(turned), 500 * math.sin(turned) + 300 * math.cos(turned)], abs=3)
+    assert 1000 * np.hypot(*np.transpose(way)) == pytest.approx(1000 * np.hypot(0.5, 0.3), abs=3)
 
 
 def chip_env(Env=RealBodyEnv, **values):

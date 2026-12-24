@@ -16,7 +16,7 @@ import belfy_env as E
 import body
 import home_air
 import numpy as np
-from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
+from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_ARM, FLAP_COST, FLAP_SWING, GENTLE, HIT_COST, MAX_M, SEE_M, SOON, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
 
 try:
     from numba import njit
@@ -77,7 +77,7 @@ class FastEnv(RealBodyEnv):
 
     def step(self, action):
         if self.real_air:
-            self.air_now[:] = home_air.carry(*self.pos, self.radius, self.now[10], self.draft[0], self.waves, self.room, self.boxes)
+            self.air_now[:] = home_air.carry(*self.pos + self.vel * SOON, self.radius, self.now[10] + SOON, self.draft[0], self.waves, self.room, self.boxes)
         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
                                  np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip)
         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]

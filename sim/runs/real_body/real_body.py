@@ -21,6 +21,8 @@ circle of one balloon's radius sitting where body.py's body_offsets_m puts it al
 long and her back balloon swings when she turns (flaps left out). Training draws each trip's body from the body's ranges.
 Judging uses its middle numbers.
 Room air (PR 189's idea): a draft of up to draft_m_s whose direction wanders slowly, and drag works on her speed through the air.
+Home air (real_air=True): home_air.py's air instead, which goes round walls and carries her. AIR.md has the rule. It's looked up once a TICK, for
+where she'll be SOON, the middle of its steps. Looked up at the start, the air she feels is 0.1 s old on average, and she spirals out of every swirl.
 
 Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no reflex). Under 0.45 m she reverses at
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
@@ -90,6 +92,7 @@ SEE_M = 1.0
 DT = E.DT
 SUBSTEPS = 3
 TICK = SUBSTEPS * DT
+SOON = (SUBSTEPS - 1) / 2 * DT
 TRIP_S = 180
 HIT_COST = 10.0
 FLAP_COST = 0.002
@@ -230,7 +233,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         go, late, wait = move, self.chip.late_s, self.chip.late_s % DT
         lands = np.inf if self.like_chip and self.np_random.random() < self.chip.missed else late - 1e-9
         if self.real_air:
-            self.around = np.mean([home_air.carry(*spot, self.radius, self.clock, self.draft[0], self.waves, self.room, self.boxes) for spot in self._balloons(self.pos, self.heading)], axis=0)
+            self.around = np.mean([home_air.carry(*spot, self.radius, self.clock + SOON, self.draft[0], self.waves, self.room, self.boxes) for spot in self._balloons(self.pos + self.vel * SOON, self.heading)], axis=0)
         for k in range(SUBSTEPS):
             if self.like_chip and (self.quiet * DT > self.quiet_s - 1e-9 or self.clock >= self.flat_at):
                 go = self.on = E.IDLE

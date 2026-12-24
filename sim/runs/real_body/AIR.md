@@ -37,10 +37,38 @@ Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her 
 
 Left, in this order:
 
-1. **Why do two step sizes end apart?** The air is looked up once every 0.3 s. Looking every 0.1 s, a Belfy who never moves for 3 minutes ended under 3 cm away in 5 of 12 homes, but 0.26 to 3.2 m away in the other 7. It could be real (tiny changes grow in turning air) or a step that's too long. Until we know, no room score in this air counts. `python sim/runs/real_body/air_step_check.py` prints it. Next: compare the averages over a few hundred homes, not trip by trip.
+1. **Is the new look at the air good enough on average?** Still open. The cause of the big gaps is found and fixed, see the next part. No room score in this air counts until the 400 home check below has passed.
 2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
 3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
 4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
 5. **The old straight wind stays for now.** `judge.py`, `trip.py`, `practice.py`, `pilot_race.py` and `pretend_pico.py` still fly it.
 
 To go on: `python -m pytest sim/runs/real_body/test_fast.py sim/runs/real_body/test_home_air.py` (about 6 minutes on a busy PC).
+
+## Why two step sizes ended apart (24 December 2026, afternoon)
+
+Everything here is simulated, in level 9 homes, with a Belfy who never moves for 3 minutes.
+
+The air was looked up at the start of each 0.3 s look and then held. So the air she felt was 0.1 s old on average, and old air pushes her out of every swirl. That's the step's fault, not a wall or door bug: homes where she never touched anything had it too. Turning air then makes a small miss grow, and that part is real. Two trips that start 1 cm apart can end meters apart.
+
+The fix: look the air up for where she'll be 0.1 s later, the middle of the look (`SOON` in `real_body.py`). It's still one look, so it should cost no speed.
+
+How far from the finest step (0.0047 s) she ends, typical of 60 homes at 5 cm/s:
+
+| Way | Off by |
+|---|---|
+| 0.3 s, air from the start of the look (before) | 75 mm |
+| 0.3 s, air for the middle of the look (now) | 18 mm |
+| air looked up every 0.1 s | 19 mm |
+| finest step, but she starts 1 cm away | 38 mm |
+
+- A different way to add up the steps (RK4) lands where the smallest steps do. In 4 homes where she touches nothing, the old way was 0.03 to 2.4 m off, the new way 0.3 to 10 cm.
+- Air that spins like a plate should carry her round in a circle. The old way ended 19 mm off after 63 s, the new one 0.15 mm. That's the test in `test_fast.py`.
+- Swirls that move are known to mix things this way: [Aref, 1984](https://doi.org/10.1017/S0022112084001233). I read only the short summary.
+
+**The 400 home check.** I wrote its bar before flying homes 49000 to 49399, at 5 and 10 cm/s. A step passes when both of these hold at both speeds:
+
+1. Its middle trip ends closer to the finest one than the trip that starts 1 cm away does.
+2. For new rooms, floor seen, way flown, distance from her start, share of time touching and hard hits, the average difference is 0 within 2.87 standard errors. For floor, way flown and distance, that range is also narrower than 10% of the average.
+
+The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_step_check.py 49000 49399`. The result isn't in yet.
