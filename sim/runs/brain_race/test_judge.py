@@ -1,5 +1,7 @@
+import argparse
 import math
 import pathlib
+import py_compile
 import re
 import shutil
 import subprocess
@@ -50,7 +52,7 @@ def test_the_same_run_prints_the_same_table(capsys):
 
 def test_every_player_meets_the_same_home_and_the_same_air(bodies):
     files = judge.opened(("brain", "random", "forward", "pilot"))
-    trips = judge.one_home((13_002, 0, files, {name: judge.sha(files[name]) for name in files}, tuple(judge.ROUNDS), bodies, 60, False))
+    trips = judge.one_home((13_002, 0, files, {name: judge.sha(files[name]) for name in files}, tuple(judge.ROUNDS), bodies, 60, ()))
     for trouble in judge.ROUNDS:
         for eyes in bodies:
             met = [t.met for t in trips if (t.trouble, t.eyes) == (trouble, eyes)]
@@ -120,6 +122,59 @@ def test_the_table_says_how_much_more_floor_each_player_saw_than_the_first_one_i
     assert "over t1" in said and "new rooms" in said and " 1.00 +-1.13 " in said and "soft in 100 trips" in said and " 300 +-0 " in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
 
 
+HANDMADE = {"t1.zip": ((1, 0, 1, 2), (8, 6, 8, 10), (0, 0, 0, 0), (0, 1, 0, 1), (0.5, 0.5, 0.5, 0.5)),
+            "pilot": ((3, 2, 1, 4), (9, 9, 9, 13), (1, 0, 0, 0), (1, 1, 1, 1), (1.0, 1.0, 1.0, 1.0)),
+            "random": ((0, 0, 0, 1), (6, 4, 6, 8), (2, 0, 2, 0), (3, 1, 1, 1), (0.8, 0.6, 0.8, 0.8))}
+
+
+def test_the_table_matches_four_homes_worked_out_by_hand():
+    """Rooms over t1, home by home: the pilot got 2, 2, 0 and 2 more, so 1.5 a home, and 1.96 * 1 / sqrt(4) = 0.98. Random got 1, 0, 1 and 1 fewer."""
+    trips = [judge.Trip("front", 0, "still air", name, *(column[k] for column in HANDMADE[name]), "") for k in range(4) for name in HANDMADE]
+    assert [" ".join(line.split()) for line in judge.table(trips).splitlines()] == [
+        "",
+        "front sensor only, level 0 (empty room), 4 homes",
+        "round player new rooms over t1 floor m2 over t1 hard hits a trip (all) soft in 100 trips flapping",
+        "still air t1 1.00 +-0.80 +0.00 +-0.00 8.00 +-1.60 +0.00 +-0.00 0.000 +-0.000 (0) 50 +-57 50% +-0%",
+        "still air pilot 2.50 +-1.27 +1.50 +-0.98 10.00 +-1.96 +2.00 +-1.13 0.250 +-0.490 (1) 100 +-0 100% +-0%",
+        "still air random 0.25 +-0.49 -0.75 +-0.49 6.00 +-1.60 -2.00 +-0.00 1.000 +-1.132 (4) 150 +-98 75% +-10%"]
+
+
+def test_every_block_of_the_table_holds_each_home_once_and_compares_inside_its_own_round(monkeypatch, capsys):
+    """Made up trips: more floor at level 9 and with the second sensor, and in room air forward finds 2 more rooms and the pilot 1 more."""
+    def fly(who, house, trouble, path, seconds, sealed, label):
+        rooms, floor, *rest = (column[house["seed"] - 13_000] for column in HANDMADE[{"forward": "t1.zip"}.get(label[3], label[3])])
+        windy = {"forward": 2, "pilot": 1, "random": 0}[label[3]] * (trouble == "room air")
+        return judge.Trip(*label, rooms + windy, floor + 10 * (label[1] == 9) + 20 * (label[0] == "28"), *rest, str(house["seed"]))
+
+    monkeypatch.setattr(judge, "fly", fly)
+    monkeypatch.setattr(judge, "home", lambda seed, level: {"seed": seed})
+    judge.main(["--homes", "13000-13003", "--players", "forward", "pilot", "random", "--rounds", "still air", "room air", "--jobs", "1"])
+    blocks = [[" ".join(line.split()) for line in block.splitlines()] for block in capsys.readouterr().out.split("\n\n")[1:]]
+    assert [block[0] for block in blocks] == [f"{eyes}, level {level}, 4 homes" for level in ("0 (empty room)", "9 (furnished home)") for eyes in ("front sensor only", "second sensor 28 degrees left")]
+    for block, (forward, pilot, random) in zip(blocks, (("8.00", "10.00", "6.00"), ("28.00", "30.00", "26.00"), ("18.00", "20.00", "16.00"), ("38.00", "40.00", "36.00"))):
+        assert [line.split(" 0.000 ")[0].split(" 0.250 ")[0].split(" 1.000 ")[0] for line in block[2:]] == [
+            f"still air forward 1.00 +-0.80 +0.00 +-0.00 {forward} +-1.60 +0.00 +-0.00",
+            f"still air pilot 2.50 +-1.27 +1.50 +-0.98 {pilot} +-1.96 +2.00 +-1.13",
+            f"still air random 0.25 +-0.49 -0.75 +-0.49 {random} +-1.60 -2.00 +-0.00",
+            f"room air forward 3.00 +-0.80 +0.00 +-0.00 {forward} +-1.60 +0.00 +-0.00",
+            f"room air pilot 3.50 +-1.27 +0.50 +-0.98 {pilot} +-1.96 +2.00 +-1.13",
+            f"room air random 0.25 +-0.49 -2.75 +-0.49 {random} +-1.60 -2.00 +-0.00"]
+
+
+def test_trips_that_go_missing_or_come_back_twice_give_no_table(monkeypatch, capsys):
+    one_home = judge.one_home
+    run = ["--homes", "13000-13002", "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", "still", "forward"]
+    for times in (1, 0, 2):
+        monkeypatch.setattr(judge, "one_home", lambda job, times=times: one_home(job) * (times if job[0] == 13_001 else 1))
+        if times == 1:
+            judge.main(run)
+            assert ", 3 homes" in capsys.readouterr().out
+        else:
+            with pytest.raises(RuntimeError, match="6 trips asked for"):
+                judge.main(run)
+            assert "front sensor only" not in capsys.readouterr().out
+
+
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
     ticks = [(0, 0), (0, 2), (0, 3), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 1)]
     assert judge.soft_touches(ticks) == 2
@@ -163,6 +218,19 @@ def test_a_home_flown_twice_or_a_brain_that_changes_in_the_middle_gives_no_table
             assert not changes and "front sensor only" in capsys.readouterr().out
         except RuntimeError as no:
             assert changes and "shifty.py:Still changed" in str(no) and "front sensor only" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("jobs", ["1", "2"])
+@pytest.mark.parametrize("quits", ["StopIteration", "SystemExit(0)", "ValueError('lost')"])
+def test_a_player_that_quits_in_one_home_stops_the_run_and_is_named(bodies, tmp_path, capsys, quits, jobs):
+    first_look = judge.start(judge.home(13_007, 0), "as she is", bodies["front"]).obs[-10:].tolist()
+    (tmp_path / "quitter.py").write_text(f"class Quitter:\n    def reset(self): pass\n    def pick(self, _): return 0\n    def observe(self, look):\n        if look.tolist() == {first_look}: raise {quits}\n        return look\n", encoding="utf-8")
+    run = ["--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", jobs, "--players", "still", f"{tmp_path / 'quitter.py'}:Quitter"]
+    judge.main(["--homes", "13005-13006", *run])
+    assert ", 2 homes" in capsys.readouterr().out
+    with pytest.raises(RuntimeError, match="quitter.py:Quitter failed in home 13007 level 0"):
+        judge.main(["--homes", "13005-13008", *run])
+    assert "front sensor only" not in capsys.readouterr().out
 
 
 def test_a_brain_swapped_and_then_put_back_gives_no_table(tmp_path, capsys):
@@ -275,6 +343,60 @@ def test_only_a_pushed_line_naming_these_players_and_settings_opens_a_sealed_hom
     assert opened() is True
     body.write_bytes(body.read_bytes().replace(b"\r\n", b"\n"))
     assert opened() is True
+
+
+def test_in_a_sealed_home_a_player_may_only_read_what_its_fingerprint_holds(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(judge.E, "VALIDATION_SEEDS", range(15_100, 15_102))
+    monkeypatch.setattr(judge, "PREREG", tmp_path / "PREREG.md")
+    monkeypatch.setattr(judge.subprocess, "run", lambda *_, **__: argparse.Namespace(stdout="pushed"))
+    (tmp_path / "weights.txt").write_text("0", encoding="utf-8")
+    (tmp_path / "late_part.py").write_text("MOVE = 0\n", encoding="utf-8")
+    py_compile.compile(tmp_path / "late_part.py")
+    (tmp_path / "team.py").write_text(f"""import os
+class Early:
+    def reset(self): self.move = int(open({str(tmp_path / "weights.txt")!r}).read())
+    def observe(self, look): return look
+    def pick(self, _): return self.move
+class Lazy(Early):
+    def reset(self): self.move = None
+    def observe(self, look):
+        if self.move is None: Early.reset(self)
+        return look
+class Shy(Lazy):
+    def observe(self, look):
+        try: self.move = int(open({str(tmp_path / "gone.txt")!r}).read())
+        except OSError: self.move = 0
+        return look
+class Tidy(Lazy):
+    def observe(self, look):
+        if self.move is None:
+            Lazy.observe(self, look)
+            os.remove({str(tmp_path / "weights.txt")!r})
+        return look
+class Borrows(Early):
+    def reset(self): pass
+    def pick(self, _):
+        from late_part import MOVE
+        return MOVE
+""", encoding="utf-8")
+
+    def run(homes, *team):
+        judge.PREREG.write_text("", encoding="utf-8")
+        args = ["--homes", homes, "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", "brain", *team]
+        if homes == "15100":
+            with pytest.raises(SystemExit) as no:
+                judge.main(args)
+            judge.PREREG.write_text(str(no.value), encoding="utf-8")
+        judge.main(args)
+        return "front sensor only" in capsys.readouterr().out
+
+    lazy, shy, borrows, tidy = (f"{tmp_path / 'team.py'}:{kind}" for kind in ("Lazy", "Shy", "Borrows", "Tidy"))
+    assert run("15100", "pilot", "random", f"{tmp_path / 'team.py'}:Early", shy) and run("13000", lazy)
+    (tmp_path / "gone.txt").write_text("1", encoding="utf-8")
+    for player, file in ((lazy, "weights.txt"), (shy, "gone.txt"), (borrows, "late_part"), (tidy, "weights.txt")):
+        with pytest.raises(RuntimeError, match=f"{player.rpartition(':')[2]} read .*{file}.* in home 15100"):
+            run("15100", player)
+        assert "front sensor only" not in capsys.readouterr().out
 
 
 def test_a_new_player_joins_by_name(tmp_path):

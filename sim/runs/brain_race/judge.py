@@ -15,15 +15,18 @@ Every home checks each brain right after loading it. Only a swap that ends withi
 Homes 50000 to 59999 judge the race, so t1 must be named first there. In the sealed homes it's brain, the repo's old one.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
+In them a player that opens a file its fingerprint doesn't hold gets no table, so load everything in __init__ or reset(). A file opened without Python's own open isn't seen.
+A player that fails, or a trip that goes missing, stops the run with no table.
 Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
 import argparse
+import concurrent.futures
 import functools
 import hashlib
 import importlib.util
 import itertools
 import json
 import math
-import multiprocessing
+import os
 import pathlib
 import subprocess
 import sys
@@ -46,6 +49,8 @@ BRAIN = REAL_BODY / "real_body_brain.json"
 PREREG = REAL_BODY / "PREREG.md"
 QUIET = 4
 RACE, T1 = range(50_000, 60_000), "41749211869ed5b6"
+READ = []
+sys.addaudithook(lambda event, args: READ.append((str(args[0]), os.path.isfile(args[0]))) if event == "open" and not isinstance(args[0], int) else None)
 
 
 class Round(NamedTuple):
@@ -126,6 +131,7 @@ def unzip(name):
     with tempfile.TemporaryDirectory() as folder:
         export_brain(model, f"{folder}/brain.json")
         brain = Brain(f"{folder}/brain.json")
+        READ[:] = [(file, there) for file, there in READ if not pathlib.Path(file).is_relative_to(folder)]
     if [brain.pick(look) for look in looks] != model.predict(looks, deterministic=True)[0].tolist():
         raise SystemExit(f"{name} picks other moves once export_brain has written it out, so it can't be judged from the .zip")
     return brain
@@ -232,12 +238,38 @@ def fly(who, house, trouble, body_path, seconds=TRIP_S, sealed=False, label=("",
     return Trip(*label, new_rooms(trace, house["rooms"], env.radius), env.floor_seen(), sum(hard for hard, _ in looks), soft_touches(looks), flaps / len(looks), met)
 
 
+def installed(path):
+    return any(map(path.is_relative_to, (sys.prefix, sys.base_prefix)))
+
+
+def held(file, locked):
+    """A file Python or numba saved in __pycache__ counts as the .py it was made from."""
+    path = pathlib.Path(file).resolve()
+    if path.parent.name == "__pycache__":
+        path = path.parent.parent / f"{path.name.partition('.')[0]}.py"
+    return path in locked or installed(path)
+
+
 def one_home(job):
-    """Every player through every round in one home."""
+    """Every player through every round in one home. sealed is every file the pushed line holds, or nothing in an open home."""
     seed, level, files, prints, rounds, paths, seconds, sealed = job
-    house, team, trips = home(seed, level), {name: loaded(name, files[name], prints[name]) for name in files}, []
+    house, trips, locked = home(seed, level), [], {pathlib.Path(file).resolve() for file in (*sealed, *paths.values())}
+    READ.clear()
+
+    def let(name, do, *args):
+        try:
+            done = do(*args)
+        except (Exception, SystemExit) as no:
+            raise RuntimeError(f"{name} failed in home {seed} level {level}: {no!r}") from no
+        late = [file for file, there in READ if sealed and there and not held(file, locked)]
+        READ.clear()
+        if late:
+            raise RuntimeError(f"{name} read {late[0]} in home {seed} level {level}, which its fingerprint doesn't hold, so there's no table")
+        return done
+
+    team = {name: let(name, loaded, name, files[name], prints[name]) for name in files}
     for (eyes, path), trouble in itertools.product(paths.items(), rounds):
-        trips += [fly(who, house, trouble, path, seconds, sealed, (eyes, level, trouble, name)) for name, who in team.items()]
+        trips += [let(name, fly, who, house, trouble, path, seconds, bool(sealed), (eyes, level, trouble, name)) for name, who in team.items()]
         if len({t.met for t in trips[-len(team):]}) != 1:
             raise RuntimeError(f"unfair: home {seed} level {level}, {trouble}, was not the same for every player")
     return trips
@@ -270,35 +302,35 @@ def table(trips):
 
 
 def sha(files):
-    ours = {p for p in map(pathlib.Path, files) if p.is_file() and not any(map(p.is_relative_to, (sys.prefix, sys.base_prefix)))}
+    ours = {p for p in map(pathlib.Path, files) if p.is_file() and not installed(p)}
     return hashlib.sha256(b"".join(sorted(p.read_bytes().replace(b"\r\n", b"\n") for p in ours))).hexdigest()[:16]
 
 
 def opened(players):
     """Every player's own file and every file it opens to load and reset."""
-    read, files = [], {}
-    sys.addaudithook(lambda event, args: read.append(str(args[0])) if event == "open" else None)
+    files = {}
     for name in players:
-        read.clear()
+        READ.clear()
         player(name).reset()
-        files[name] = [name, name.rpartition(":")[0], *(f for f in read if not f.endswith(".py") and "__pycache__" not in f)]
+        files[name] = [name, name.rpartition(":")[0], *(f for f, _ in READ if not f.endswith(".py") and "__pycache__" not in f)]
     return files
 
 
-def refuse_sealed(homes, said, prints):
-    """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise.
+def refuse_sealed(homes, said, files, prints):
+    """Every file the pushed line holds when the sealed homes may be opened, nothing when none was asked for. Stops the run otherwise.
     A player's fingerprint is every file opened() lists. The simulator's is all our code that's loaded, and body.json."""
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
-        return False
+        return ()
     if said.players[0] != "brain":
         raise SystemExit("this opens sealed homes, so name brain first: the repo's old brain, which the winner has to beat")
     team = [f"{pathlib.Path(name).name}={mark}" for name, mark in prints.items()]
-    code = sha([REAL_BODY / "body.json", *(getattr(m, "__file__", None) or "" for m in list(sys.modules.values()))])
+    ours = [REAL_BODY / "body.json", *(getattr(m, "__file__", None) or "" for m in list(sys.modules.values()))]
+    code = sha(ours)
     line = (f"judge.py --homes {homes.start}-{homes.stop - 1} --levels {said.levels} --eyes {said.eyes} --rounds {said.rounds} --seconds {said.seconds} "
             f"--players {' '.join(team)} simulator={code}")
     if line not in PREREG.read_text(encoding="utf-8") or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=PREREG.parent, capture_output=True, text=True, check=True).stdout:
         raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Put this line in PREREG.md and push it first:\n{line}")
-    return True
+    return [file for file in map(str, (*ours, *itertools.chain(*files.values()))) if file and not installed(pathlib.Path(file))]
 
 
 def main(argv):
@@ -321,7 +353,7 @@ def main(argv):
         if len(set(asked)) < len(asked):
             raise SystemExit(f"{[str(name) for name in asked]} names one twice, which would count its homes twice")
     prints = {name: sha(files[name]) for name in files}
-    sealed = refuse_sealed(homes, said, prints)
+    sealed = refuse_sealed(homes, said, files, prints)
     print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips, second sensor and levels as each block says")
     for name in said.rounds:
         print(f"  {name}: {ROUNDS[name].what}")
@@ -331,11 +363,14 @@ def main(argv):
         if said.jobs == 1:
             done = [one_home(job) for job in jobs]
         else:
-            with multiprocessing.Pool(said.jobs) as crew:
-                done = list(crew.imap(one_home, jobs))
+            with concurrent.futures.ProcessPoolExecutor(said.jobs) as crew:
+                done = list(crew.map(one_home, jobs))
     for name in files:
         loaded(name, files[name], prints[name])
-    print(table([t for trips in done for t in trips]))
+    trips, asked = list(itertools.chain(*done)), len(homes) * len(said.levels) * len(paths) * len(said.rounds) * len(files)
+    if len(trips) != asked:
+        raise RuntimeError(f"{len(trips)} trips came back, not the {asked} trips asked for, so there's no table")
+    print(table(trips))
 
 
 if __name__ == "__main__":
