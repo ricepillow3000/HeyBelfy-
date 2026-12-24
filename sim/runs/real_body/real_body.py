@@ -319,7 +319,8 @@ class RealBodyEnv(E.BlankRoomEnv):
     def _collide(self, prev, facing):
         """Push her out of walls and boxes, stop her into them, and give the fastest speed any balloon hit anything with.
         A balloon away from her middle also moves with her spin, and a swing into something stops the spin.
-        If she can't be pushed clear, she goes back to where and how she was, and stops."""
+        If she can't be pushed clear, she goes back to where she was and stops, but she keeps her turn if she fits there turned.
+        So a round balloon can always turn on the spot. That's a choice of this round model and a guess about the real one: her flaps stick out past the balloon and could catch."""
         hit, r = 0.0, self.radius
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
         for d in self.offsets:
@@ -352,7 +353,9 @@ class RealBodyEnv(E.BlankRoomEnv):
                     if swing @ normal < 0:
                         self.spin = 0.0
         if self._inside(self.pos, self.heading):
-            self.pos, self.heading, self.vel, self.spin = prev, facing, np.zeros(2), 0.0
+            self.pos, self.vel = prev, np.zeros(2)
+            if self._inside(prev, self.heading):
+                self.heading, self.spin = facing, 0.0
         return hit
 
 

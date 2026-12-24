@@ -208,7 +208,7 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             ahead, swing = ax * math.cos(heading) + ay * math.sin(heading), spin * FLAP_ARM
             pull, shove = row(pull, ahead + swing, fold), row(shove, ahead - swing, fold)
         push, turn = (pull + shove) / 2, (pull - shove) / 2
-        old, facing = (px, py), heading
+        old = px, py
         spin += (wind * turn - wind / spin_top ** 2 * spin * abs(spin)) * DT
         heading -= spin * DT
         speed = math.sqrt(ax * ax + ay * ay)
@@ -240,7 +240,7 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
             if into > 0:
                 vx, vy = vx + into * nx, vy + into * ny
         if not fits(px, py, room, boxes, r - 1e-9):
-            (px, py), heading, vx, vy, spin = old, facing, 0.0, 0.0, 0.0
+            (px, py), vx, vy = old, 0.0, 0.0
         hard += hit > GENTLE
         contacts += hit > 0
         rush += max(math.sqrt(vx * vx + vy * vy) - GENTLE, 0.0) / SUBSTEPS

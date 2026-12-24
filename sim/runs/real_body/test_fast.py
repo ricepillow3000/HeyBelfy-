@@ -15,7 +15,7 @@ import belfy_env as E
 import home_air
 from fast import GAPS, TOP_AIR, FastEnv, Trouble
 from lidar import lidar
-from real_body import BODY, Firmware, RealBodyEnv, chip, pool, row
+from real_body import BODY, BODY_R, Firmware, RealBodyEnv, chip, pool, row
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -404,6 +404,22 @@ def test_the_fast_sim_says_no_to_a_gap_it_does_not_know():
 def test_the_fast_sim_says_no_to_a_body_it_cannot_fly(tmp_path):
     with pytest.raises(ValueError, match="one balloon"):
         FastEnv(homes=[], body_path=body_file(tmp_path, balloon_count=2))
+
+
+@pytest.mark.parametrize("env", (FastEnv, RealBodyEnv))
+def test_she_can_turn_her_nose_out_of_a_notch(env):
+    """A box leans over the wall behind her and her nose is 30 cm from another one, so every move backs her into the notch.
+    Turning on the spot is a choice of this round model and a guess about the real Belfy, whose flaps stick out and could catch."""
+    lean = 1.0 - math.sqrt(BODY_R ** 2 - (BODY_R - 0.4) ** 2)
+    her = env(homes=pool([12_000], [0]), like_chip=True)
+    her.reset(seed=0)
+    her.room, her.boxes = np.array([3.0, 3.0]), np.array([[0.2, 0.4, lean, 0.9], [1.3 + BODY_R, 0.0, 1.4 + BODY_R, 3.0]])
+    her.pos, her.vel, her.heading, her.spin = np.array([1.0, BODY_R]), np.zeros(2), 0.0, 0.0
+    if env is FastEnv:
+        her.now[:6], her.weak = [*her.pos, 0, 0, 0, 0], np.zeros(6, bool)
+    for _ in range(400):
+        her.step(E.RIGHT)
+    assert abs(her.heading) > 0.5, (her.pos, her.heading)
 
 
 if __name__ == "__main__":
