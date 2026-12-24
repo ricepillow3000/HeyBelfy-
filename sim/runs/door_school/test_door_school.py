@@ -44,7 +44,7 @@ def test_a_flock_flies_like_the_simulator_everyone_uses():
     env.reset(seed=46_500)
     crew = F.Flock(F.pack([home]), 1, 0)
     crew.begin([0], [0])
-    crew.now[0], crew.looks[0], crew.draft[0] = env.now, env.obs, env.air_now
+    crew.now[0], crew.looks[0], crew.draft[0] = env.now, env.obs, [*env.air_now, 0]
     crew.drawn[0] = *env.physics, *env.trouble, *env.chip
     crew.rng.bit_generator.state = env.np_random.bit_generator.state
     moves = np.random.default_rng(1).integers(0, 5, 100)
@@ -163,6 +163,34 @@ def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path):
     assert np.array(mine).tolist() == theirs[1:, :3].tolist()
 
 
+def test_the_air_turns_slowly_all_the_way_around():
+    crew = F.Flock(F.pack([toy()] * 200), 200, 0, speed=0.08)
+    crew.begin(range(200), range(200))
+    began, turn = crew.draft[:, 1].copy(), crew.draft[:, 6]
+    around = 2 * np.pi / np.abs(turn)
+    assert 60 <= around.min() < 70 and 270 < around.max() <= 300 and 0.4 < (turn > 0).mean() < 0.6
+    for _ in range(25):
+        crew.step(np.zeros(200, int))
+    assert np.allclose(crew.draft[:, 1] - began, turn * 25 * F.HOLD * TICK)
+
+
+def test_downwind_means_the_air_blows_the_way_she_has_to_go():
+    crew = F.Flock(F.pack([toy()] * 3), 3, 0, speed=0.08)
+    crew.begin(range(3), range(3))
+    crew.been[:] = 1
+    crew.now[:, [0, 1, 4]] = [[1, 1, 0], [1, 1, 2], [1, 1, -1]]
+    crew.draft[:, 1] = 0, np.pi, np.pi / 2
+    assert S.wind(crew) == "dus"
+
+
+def test_practice_stops_after_so_many_tries_not_minutes(tmp_path, place):
+    out, how = tmp_path / "nose_0.json", {**S.HOW, "flock": 8, "decisions": 4, "passes": 1, "parts": 1, "copy": 0.5}
+    S.learn("nose", 0, 96, range(46_500, 46_501), (0.9,), how, out)
+    saved = json.loads(out.read_text())
+    assert saved["log"][-1][1] == 96 and saved["settings"]["tries"] == 96
+    S.trips(place, S.Brain(saved["layers"]), "nose", 0.08, S.LESSONS[0]._replace(seconds=5))
+
+
 def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
     rows = ["door,speed,air,kind,player,homes,hits,rooms", "0.9,0.04,0.05,whole house,told_0,1-2,0,000000", "0.9,0.06,0.05,whole house,told_0,1-2,0,111122", "0.9,0.04,0.05,whole house,told_1,1-2,0,000000", "0.9,0.06,0.05,whole house,told_1,1-2,0,110000",
             "0.9,0.04,0.1,whole house,told_0,1-2,0,000000", "0.9,0.04,0.1,whole house,random,1-2,0,222222"]
@@ -172,9 +200,10 @@ def test_the_half_table_finds_the_speed_where_half_get_out(tmp_path):
 
 
 def test_the_table_compares_trip_by_trip_and_averages_the_runs(tmp_path):
-    rows = ["door,speed,air,kind,player,homes,hits,rooms", "0.9,0.04,0.05,whole house,random,1-2,0,000111", "0.9,0.04,0.05,whole house,told_0,1-2,0,111222", "0.9,0.04,0.05,whole house,told_1,1-2,0,111000"]
+    rows = ["door,speed,air,kind,player,homes,hits,wind,rooms", "0.9,0.04,0.05,whole house,random,1-2,0,dddsuu,000111", "0.9,0.04,0.05,whole house,forward,1-2,0,dddsuu,000222", "0.9,0.04,0.05,whole house,still,1-2,0,dddsuu,222222",
+            "0.9,0.04,0.05,whole house,told_0,1-2,0,dddsuu,111222", "0.9,0.04,0.05,whole house,told_1,1-2,3,dddsuu,111000"]
     saved = tmp_path / "a.csv"
     saved.write_text("\n".join(rows))
-    told = S.table([saved]).splitlines()[-1]
-    assert "| told | 2 | 75% +-49% | 1.00 +-0.00 | +0.50 +-0.98 |" in told
-    assert "+1.00 +-0.00, +0.00 +-1.96" in told
+    lines = S.table([saved]).splitlines()
+    assert "| random | forward |" in lines[0].replace("over ", "")
+    assert "| told | 2 | 75% +-49% | 100% | 50% | 1.00 +-0.00 | +0.50 +-0.98 | +0.00 +-1.96 | +0.50 +-0.98, -0.50 +-2.94 | 3 |" in lines[-1]

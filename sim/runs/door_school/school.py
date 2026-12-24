@@ -1,16 +1,18 @@
 """Door school: a small memory network learns to go from room to room. RULE.md says what is trained and scored, and was written first.
 
-Run: python school.py learn told 0 --minutes 30        (told: she knows everything. nose: only her nose sensor. both: her nose and the one 28 degrees left)
+Run: python school.py learn told 0        (told: she knows everything. nose: only her nose sensor. both: her nose and the one 28 degrees left)
      python school.py score OUT.csv random saved/told_0.json saved/told_1.json saved/told_2.json --speeds 0.035 0.06 0.08 --doors 0.9 0.8 0.71
      python school.py table OUT.csv        (the runs of one kind averaged, and how much they beat each rival, trip by trip)
      python school.py half OUT.csv         (how fast she must be, for each air speed, to reach a new room in half of the trips)
 
-Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the time is gone, the next ones start farther away. One lesson in four is an old one.
+Lessons start close to a door and facing it. When 60% of the last 2,000 lessons end in a new room, or a seventh of the tries are gone, the next ones start farther away. One lesson in four is an old one.
 Whatever she knows, the part that only judges her in practice is told everything. It never flies.
 With --copy it first copies the hand made wall pilot, looking at its own flights, then lets go and learns from its own pay.
+Every brain gets the same number of tries, not minutes, so a busy PC doesn't make a worse brain.
 A brain picks a move once every 4 looks, 1.2 s, from those 4 looks and its memory."""
 import argparse
 import csv
+import ctypes
 import hashlib
 import io
 import itertools
@@ -88,14 +90,14 @@ def sight(crew, senses):
     return (told if senses == "told" else crew.looks.copy()), told
 
 
-def learn(senses, seed, minutes, seeds, doors, how, out):
+def learn(senses, seed, tries, seeds, doors, how, out):
     torch.manual_seed(seed)
     dice, device = np.random.default_rng([seed, 1]), "cuda" if torch.cuda.is_available() else "cpu"
     n, length = how["flock"], how["decisions"]
     place = flock.town(seeds, doors=doors)
     crew, net = flock.Flock(place, n, seed, SENSES[senses][0]), Net(SENSES[senses][1]).to(device)
     teacher = torch.optim.Adam(net.parameters(), how["lr"], eps=1e-5)
-    stage, since, passed, which = 0, 0.0, [], np.zeros(n, int)
+    stage, since, passed, which = 0, 0, [], np.zeros(n, int)
 
     def begin(who):
         which[who] = np.where(dice.random(len(who)) < 0.25, dice.integers(0, stage + 1, len(who)), stage)
@@ -107,13 +109,13 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
     counted = np.zeros(n, bool)
     memory, fresh = [torch.zeros(n, SIZE, device=device) for _ in range(2)], torch.ones(n, device=device)
     got, began, told_when, decisions = np.zeros(n), time.monotonic(), 0.0, 0
-    wall, pull = Wall(), lambda: max(1 - spent / 60 / minutes / how["copy"], 0) if how["copy"] else 0
+    wall, pull = Wall(), lambda: max(1 - decisions / tries / how["copy"], 0) if how["copy"] else 0
     wall.reset(n)
-    settings = {"senses": senses, "seed": seed, "minutes": minutes, "homes": str(seeds), "doors": doors, "how": how, "lessons": [list(map(float, x)) for x in LESSONS], "code": version()}
+    settings = {"senses": senses, "seed": seed, "tries": tries, "homes": str(seeds), "doors": doors, "how": how, "lessons": [list(map(float, x)) for x in LESSONS], "code": version()}
     log = []
-    while (spent := time.monotonic() - began) < 60 * minutes:
+    while decisions < tries:
         for group in teacher.param_groups:
-            group["lr"] = how["lr"] * max(1 - spent / 60 / minutes, 0.1)
+            group["lr"] = how["lr"] * max(1 - decisions / tries, 0.1)
         start, rows = [m.clone() for m in memory], []
         for _ in range(length):
             seen, told = (torch.as_tensor(x, device=device).clamp(-5, 5) for x in sight(crew, senses))
@@ -132,7 +134,6 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
             got[done], counted[done] = 0, True
             begin(done)
             wall.forget(done)
-        decisions += n * length
         seen, told, begun, taught, moves, said, worth, pay, over = map(torch.stack, zip(*rows))
         with torch.no_grad():
             last = net(*(torch.as_tensor(x, device=device).clamp(-5, 5) for x in sight(crew, senses)), [m * (1 - fresh)[:, None] for m in memory])[1]
@@ -161,14 +162,14 @@ def learn(senses, seed, minutes, seeds, doors, how, out):
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
                 teacher.step()
-        passed = passed[-how["window"]:]
-        if spent - told_when > 60 or not log:
+        passed, spent, decisions = passed[-how["window"]:], time.monotonic() - began, decisions + n * length
+        if spent - told_when > 60 or not log or decisions >= tries:
             told_when = spent
             log.append([round(spent / 60, 1), decisions, stage, round(float(np.mean(passed or [0])), 3), len(passed), round(will.entropy().mean().item(), 2)])
             print("min {}, decisions {}, lesson {}, passed {} of {}, entropy {}".format(*log[-1]), flush=True)
         good = len(passed) == how["window"] and np.mean(passed) > how["pass_mark"]
-        if stage < len(LESSONS) - 1 and (good or spent - since > 60 * minutes / 7):
-            stage, since, passed, counted[:] = stage + 1, spent, [], False
+        if stage < len(LESSONS) - 1 and (good or decisions - since > tries / 7):
+            stage, since, passed, counted[:] = stage + 1, decisions, [], False
     text = json.dumps({"layers": net.layers(), "settings": settings, "log": log}).encode()
     out.parent.mkdir(parents=True, exist_ok=True)
     put(out, text)
@@ -186,6 +187,14 @@ class Random:
 
     def pick(self, _):
         return self.dice.integers(0, MOVES, (self.n, 1 if self.held else flock.HOLD))
+
+
+class Forward:
+    def reset(self, n):
+        self.n = n
+
+    def pick(self, _):
+        return np.ones(self.n, int)
 
 
 class Still:
@@ -226,15 +235,23 @@ class Wall:
         return moves
 
 
-PLAYERS = {"random": Random, "random held": lambda: Random(True), "still": Still, "wall": Wall}
+PLAYERS = {"random": Random, "random held": lambda: Random(True), "forward": Forward, "wall": Wall, "still": Still}
 
 
 class Trips(NamedTuple):
-    """One line a home: new rooms, hard hits, where she ended, and a fingerprint of where and how she began."""
+    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, and the wind then."""
     rooms: np.ndarray
     hits: np.ndarray
     ended: np.ndarray
     met: np.ndarray
+    wind: str
+
+
+def wind(crew):
+    """One letter for each trip: d if the air blows her the way to the next room, u if it blows the other way, s if it blows sideways."""
+    told = crew.told()
+    push = np.cos(crew.draft[:, 1] - crew.now[:, 4] - np.arctan2(told[:, 20], told[:, 19]))
+    return "".join("d" if p > 0.5 else "u" if p < -0.5 else "s" for p in push)
 
 
 def trips(place, who, senses, speed, lesson, seed=0, air=None):
@@ -243,6 +260,7 @@ def trips(place, who, senses, speed, lesson, seed=0, air=None):
     crew = flock.Flock(place, n, seed, SENSES[senses][0], speed, air)
     crew.begin(range(n), range(n), *lesson)
     met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.draft))).hexdigest()[:8] for e in range(n)])
+    blows = wind(crew)
     rooms, hits, flying = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
     who.reset(n)
     while flying.any():
@@ -250,7 +268,7 @@ def trips(place, who, senses, speed, lesson, seed=0, air=None):
         rooms += crew.news * flying
         hits += crew.hits * flying
         flying &= ~crew.over
-    return Trips(rooms, hits, crew.now[:, :2].copy(), met)
+    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows)
 
 
 def spread(values):
@@ -274,7 +292,7 @@ def score(out, names, speeds, doors, seeds, airs, kinds):
                 if (met != done.met).any() and senses != "both":
                     raise RuntimeError(f"{name} didn't get the same trips as {names[0]}")
                 rows.append({"door": door, "speed": speed or "drawn", "air": air, "kind": kind, "player": pathlib.Path(name).stem, "homes": f"{seeds[0]}-{seeds[-1]}",
-                             "hits": int(done.hits.sum()), "rooms": "".join(map(str, done.rooms))})
+                             "hits": int(done.hits.sum()), "wind": done.wind, "rooms": "".join(map(str, done.rooms))})
                 print(door, speed, air, kind, rows[-1]["player"], "{:.2f} +-{:.2f}".format(*spread(done.rooms)), "got out {:.0%} +-{:.0%}".format(*spread(done.rooms > 0)), flush=True)
     text = io.StringIO()
     table = csv.DictWriter(text, rows[0], lineterminator="\n")
@@ -284,22 +302,31 @@ def score(out, names, speeds, doors, seeds, airs, kinds):
 
 
 def flights(files):
-    """{(kind of trip, speed, air, door): {player: new rooms in every home}}, with the runs of one kind of brain side by side."""
+    """{(kind of trip, speed, air, door): {player: its rows}}, with the runs of one kind of brain side by side."""
     cells = {}
     for row in itertools.chain.from_iterable(csv.DictReader(io.StringIO(f.read_text(encoding="utf-8"))) for f in files):
         name, _, run = row["player"].rpartition("_")
-        cells.setdefault((row["kind"], row["speed"], row["air"], row["door"]), {}).setdefault(name if run.isdigit() else row["player"], []).append(list(map(int, row["rooms"])))
-    return {cell: {name: np.array(runs) for name, runs in got.items()} for cell, got in cells.items()}
+        cells.setdefault((row["kind"], row["speed"], row["air"], row["door"]), {}).setdefault(name if run.isdigit() else row["player"], []).append(row)
+    return cells
+
+
+def rooms(rows):
+    return np.array([list(map(int, row["rooms"])) for row in rows])
 
 
 def table(files):
-    lines = ["| trip | speed m/s | air m/s | door m | player | runs | got to a new room | new rooms a trip | over random | over random held | over wall | each run alone, over its best rival |", "|" + "---|" * 12]
-    for cell, got in flights(files).items():
-        rivals = {name: runs[0] for name, runs in got.items() if name in PLAYERS and name != "still"}
-        for name, runs in got.items():
-            over = ["{:+.2f} +-{:.2f}".format(*spread(runs.mean(0) - rivals[r])) if r in rivals and r != name else "" for r in ("random", "random held", "wall")]
-            alone = ", ".join(min("{:+.2f} +-{:.2f}".format(*spread(run - rival)) for rival in rivals.values()) for run in runs) if rivals and name not in PLAYERS else ""
-            lines.append("| " + " | ".join([*cell, name, str(len(runs)), "{:.0%} +-{:.0%}".format(*spread((runs > 0).mean(0))), "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, alone]) + " |")
+    """Downwind and upwind say how the air blew at the start. The last gap is each run alone against the rival it beats by the least."""
+    cells, gap = flights(files), lambda values: "{:+.2f} +-{:.2f}".format(*spread(values))
+    rivals = [name for name in PLAYERS if name != "still" and any(name in got for got in cells.values())]
+    head = ["trip", "speed m/s", "air m/s", "door m", "player", "runs", "got to a new room", "started downwind", "started upwind", "new rooms a trip", *(f"over {name}" for name in rivals), "each run alone, over its best rival", "hard hits"]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for cell, got in cells.items():
+        for name, rows in got.items():
+            runs, blows = rooms(rows), np.array(list(rows[0]["wind"]))
+            over = [gap(runs.mean(0) - rooms(got[r])[0]) if r in got and r != name else "" for r in rivals]
+            alone = [min((run - rooms(got[r])[0] for r in rivals if r in got), key=lambda d: np.subtract(*spread(d))) for run in runs] if name not in PLAYERS and rivals else []
+            lines.append("| " + " | ".join([*cell, name, str(len(runs)), "{:.0%} +-{:.0%}".format(*spread((runs > 0).mean(0))), *("{:.0%}".format((runs[:, blows == way] > 0).mean()) for way in "du"),
+                                            "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, ", ".join(map(gap, alone)), str(sum(int(row["hits"]) for row in rows))]) + " |")
     return "\n".join(lines)
 
 
@@ -318,9 +345,9 @@ def half(files):
     lines = ["| player | air cm/s | speed for half of the trips, cm/s | each run alone | share of trips at each speed |", "|---|---|---|---|---|"]
     share = {}
     for (_, speed, air, _), got in flights(files).items():
-        for name, runs in got.items():
+        for name, rows in got.items():
             if name not in PLAYERS:
-                share.setdefault((name, float(air)), {})[float(speed)] = (runs > 0).mean(1)
+                share.setdefault((name, float(air)), {})[float(speed)] = (rooms(rows) > 0).mean(1)
     for (name, air), got in sorted(share.items()):
         alone = ", ".join(slowest({v: runs[r] for v, runs in got.items()}) for r in range(len(next(iter(got.values())))))
         lines.append(f"| {name} | {air * 100:g} | {slowest({v: runs.mean() for v, runs in got.items()})} | {alone} | " + ", ".join(f"{v * 100:g}: {runs.mean():.0%}" for v, runs in sorted(got.items())) + " |")
@@ -335,10 +362,10 @@ def main(argv=None):
         do.add_parser(name).add_argument("files", type=pathlib.Path, nargs="+")
     study.add_argument("senses", choices=SENSES)
     study.add_argument("seed", type=int)
-    study.add_argument("--minutes", type=float, default=20)
+    study.add_argument("--tries", type=float, default=30, help="how many million moves it practises")
     study.add_argument("--homes", default="46500-46799")
     study.add_argument("--doors", type=float, nargs="+", default=list(flock.DOORS))
-    study.add_argument("--copy", type=float, default=0.0, help="copy the wall pilot at first, and let go of it bit by bit over this share of the time")
+    study.add_argument("--copy", type=float, default=0.0, help="copy the wall pilot at first, and let go of it bit by bit over this share of the tries")
     study.add_argument("--out", type=pathlib.Path)
     exam.add_argument("out", type=pathlib.Path)
     exam.add_argument("players", nargs="+")
@@ -351,12 +378,14 @@ def main(argv=None):
     if said.do in ("table", "half"):
         print({"table": table, "half": half}[said.do](said.files))
         return
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
     first, _, last = said.homes.partition("-")
     seeds = range(int(first), int(last) + 1)
     if said.do == "score":
         score(said.out, said.players, [speed or None for speed in said.speeds], said.doors, seeds, said.air, said.trips)
     else:
-        learn(said.senses, said.seed, said.minutes, seeds, said.doors, {**HOW, "copy": said.copy}, said.out or HERE / "saved" / f"{said.senses}{'_copy' * (said.copy > 0)}_{said.seed}.json")
+        learn(said.senses, said.seed, int(said.tries * 1e6), seeds, said.doors, {**HOW, "copy": said.copy}, said.out or HERE / "saved" / f"{said.senses}{'_copy' * (said.copy > 0)}_{said.seed}.json")
 
 
 if __name__ == "__main__":

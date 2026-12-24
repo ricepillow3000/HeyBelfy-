@@ -4,6 +4,7 @@ A room counts once her whole body is in it: her middle is in the room and every 
 She decides once every HOLD looks and keeps that move in between, so one decision lasts 1.2 s and sees all 4 looks since the last one.
 Her body: speed is how fast she would end up flying straight ahead in still air (m/s). Her flaps push less when she is slower, so her turning slows down with it.
 A drawn body also draws her drag, how push grows with flap speed, her Wi-Fi delay, how wide her sensor sees and the room's air from body.json's guess ranges.
+The air blows the same everywhere, even through walls, and sways like the simulator's. Here it also turns all the way around once in 1 to 5 minutes, a guess, so nobody rides one wind all trip.
 way is how far she has to fly (m), around furniture and through doors, to have her whole body in a room. Squeezing along a wall counts as longer."""
 import math
 import pathlib
@@ -28,6 +29,7 @@ CELL, FAR, SPOTS = 0.05, 1e6, (6, 16, 32)
 DOORS = (0.71, 0.80, 0.90)
 AS_BUILT = NOMINAL.thrust
 SLOWEST, FASTEST = 0.03, 0.14
+AROUND_S = (60, 300)
 
 
 class Town(NamedTuple):
@@ -263,6 +265,7 @@ def fly(rng, t, home, moves, now, drawn, draft, looks, been, ticks, whole, knobs
         news[e], hits[e] = 0, 0
         for look in range(HOLD):
             _, hard, _, _ = fast.step(rng, moves[e, look], now[e], t.size[h], t.boxes[h, :n], none, nobody, drawn[e], draft[e], looks[e], knobs, weak, True)
+            draft[e, 1] += draft[e, 6] * TICK
             hits[e] += hard
             ticks[e] += 1
             here = whole_in(now[e, 0], now[e, 1], t.rects[h], t.rect_room[h], t.doors[h], BODY_R)
@@ -283,7 +286,7 @@ class Flock:
         self.air = 0.05 if air is None else air
         self.knobs = np.array([self.body[k] for k in fast.KNOBS], float)
         self.home, self.been, self.ticks, self.whole = (np.zeros(n, np.int64) for _ in range(4))
-        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, 17)), np.zeros((n, 6)), np.zeros((n, LOOKS), np.float32)
+        self.now, self.drawn, self.draft, self.looks = np.zeros((n, 18)), np.zeros((n, 17)), np.zeros((n, 7)), np.zeros((n, LOOKS), np.float32)
         self.pay, self.over, self.news, self.hits = np.zeros(n), np.zeros(n, bool), np.zeros(n, np.int64), np.zeros(n, np.int64)
 
     def body_of(self, rng):
@@ -295,7 +298,7 @@ class Flock:
         flaps = math.sqrt(thrust / AS_BUILT) * (float(np.exp(rng.uniform(-0.3, 0.3))) if draws else 1.0)
         air = rng.uniform(0, self.body["draft_m_s"]) if draws else self.air
         return ((thrust, drag, NOMINAL.spin_top * flaps, NOMINAL.spin_up / flaps, *fast.Trouble(), *c),
-                (air, rng.uniform(-np.pi, np.pi), *rng.uniform(30, 120, 2), *rng.uniform(-np.pi, np.pi, 2)))
+                (air, rng.uniform(-np.pi, np.pi), *rng.uniform(30, 120, 2), *rng.uniform(-np.pi, np.pi, 2), rng.choice((-1, 1)) * 2 * np.pi / np.exp(rng.uniform(*np.log(AROUND_S)))))
 
     def begin(self, who, home, near=np.inf, facing=np.pi, seconds=600):
         for e, h in zip(who, home):

@@ -11,9 +11,12 @@
 - **A new room** counts when her whole body is in it. Each room counts once. The room she starts in doesn't count.
 - **Whole house trips** last 10 minutes and start anywhere, facing any way. **At a door trips** last 5 minutes and start close to a doorway, facing it, give or take 29 degrees.
 - **Same start for everybody.** In one home every player gets the same start, body and air.
+- **The air turns.** The simulator's air blows one way all trip, even through walls. A checker found that slow trips were mostly a ride downwind. So from 24 December the air also turns all the way around once in 1 to 5 minutes, one way or the other. That's a guess: I looked for a source and found none. Step 2 below flew in one steady wind.
+- **Downwind and upwind** say how the air blew at the start: toward the next room, or away from it. Every table shows both.
+- **Same number of tries.** Every brain practises the same number of moves, not minutes, so a busy PC can't make one worse.
 - **Ranges** are 95%. The 3 homes built from one seed share rooms, so they count as one.
 
-## Step 2: the brain that knows everything
+## Step 2: the brain that knows everything, in one steady wind
 
 - It knows her speed, her spin, the air, the walls, the way to the nearest new room, and where the doorway is. No real Belfy can know this. It only shows what's possible.
 - It practises on 300 seeds (46500 to 46799), all 3 levels, doors 0.71, 0.80 and 0.90 m, and speeds from 3 to 14 cm/s. 20 minutes a run, 3 runs (seeds 0, 1 and 2). The lessons are the list called LESSONS in `school.py`.
@@ -23,17 +26,37 @@
 - **Almost never** means under 10% of at a door trips get through. **Mostly** means over 50%.
 - If it can't learn doors at any speed with 0.90 m doors, I stop.
 
-**Fly step 2 again** with the saved brains, from `sim/runs/door_school`. The numbers should come out exactly the same:
+**What came out**, whole house trips with 0.90 m doors, share that reached a new room. One steady wind of 5 cm/s, 600 trips each:
+
+| top speed | the 3 brains, and each alone | started downwind | started upwind | random |
+|---|---|---|---|---|
+| 3.5 cm/s | 22% (24, 20, 21) | 58, 50, 51% | 2, 2, 2% | 12% |
+| 6 cm/s | 78% (96, 68, 70) | 96% (brain 2 only) | 38% (brain 2 only) | 13% |
+| 8 cm/s | 99% (100, 98, 99) | 100, 100, 100% | 99, 97, 98% | 14% |
+
+The 3 brains at 6 cm/s are far apart. They practised the same minutes but not the same tries: 32, 22 and 26 million. That may be why, nobody tested it.
+
+**Fly step 2 again** with the saved brains, from `sim/runs/door_school`. Go to commit 79da2ae first, because the air and the tables changed after it. The numbers should come out exactly the same:
 
     python school.py score mine.csv random "random held" still saved/told_0.json saved/told_1.json saved/told_2.json --speeds 0.035 0.06 0.08 0.14 --doors 0.9 0.8 0.71
     python school.py table mine.csv
 
 The saved flights are in `scores/told.csv`. `scores/told_runs_0_1.csv` is the first look, before the 3rd run was done.
 
-**Speed against air**, for the flap design. No new practice, and no bar, it's only a map. Whole house trips with 0.90 m doors on homes 48000 to 48099: 300 trips for each run, speed and air. The brains practised with 0 to 5 cm/s of air and speeds of 3 cm/s and up, so 10 cm/s of air and 2 cm/s of speed are new to them.
+**Speed against one steady wind**, for the flap design (`scores/air.csv`). No new practice, and no bar, it's only a map. Whole house trips with 0.90 m doors on homes 48000 to 48099: 300 trips for each run, speed and air. The brains practised with 0 to 5 cm/s of air and speeds of 3 cm/s and up, so 10 cm/s of air and 2 cm/s of speed are new to them.
 
     python school.py score mine.csv saved/told_0.json saved/told_1.json saved/told_2.json --trips "whole house" --speeds 0.02 0.03 0.04 0.05 0.06 0.08 0.1 0.12 0.14 --air 0 0.025 0.05 0.1 --homes 48000-48099
     python school.py half mine.csv
+
+## Speed against turning air, for the flap design
+
+Written before it was flown. The same 3 saved brains and no new practice, so it's still only a map. They practised in steady wind.
+
+- Fresh homes 48700 to 48799, 0.90 m doors, whole house trips: 300 trips for each brain, speed and air. Random flies the same trips.
+- The number John needs: how fast she must be to reach a new room in half of the trips, for each air speed.
+
+    python school.py score scores/turning.csv random saved/told_0.json saved/told_1.json saved/told_2.json --trips "whole house" --speeds 0.02 0.03 0.04 0.05 0.06 0.08 0.1 0.12 0.14 --air 0 0.025 0.05 0.1 --homes 48700-48799
+    python school.py half scores/turning.csv
 
 ## Step 3: her real senses
 
