@@ -100,6 +100,18 @@ def test_too_few_recordings_is_not_enough_data(simulator):
 def test_pretend_files_are_called_practice(simulator, tmp_path, capsys):
     for k, (notes, lines) in enumerate(side(2000, J.SPOTS)):
         record_nose.save(tmp_path / f"pretend_{k}.jsonl", notes, lines)
-    J.main([str(f) for f in sorted(tmp_path.iterdir())])
+    J.main([str(tmp_path / "pretend_*.jsonl")])
     said = capsys.readouterr().out
-    assert "PRACTICE" in said and "50% means it can't tell" in said
+    assert "PRACTICE" in said and "10 recordings, 100 clips" in said and "50% means it can't tell" in said
+
+
+def test_a_recording_too_short_for_one_clip_is_refused(simulator, tmp_path):
+    notes, lines = simulator[0]
+    record_nose.save(tmp_path / "pretend_short.jsonl", notes, lines[:50])
+    with pytest.raises(SystemExit, match="pretend_short"):
+        J.main([str(tmp_path / "pretend_short.jsonl")])
+
+
+def test_a_dead_nose_counts_as_broken_like_her_brain_takes_it(simulator):
+    notes, lines = edited(simulator[0], lambda k, line: {"body": line["body"].replace('"tof_ok":[1,0]', '"tof_ok":[0,0]')})
+    assert (J.clues(notes, lines)[:, list(J.CLUES).index("broken")] == 1).all()

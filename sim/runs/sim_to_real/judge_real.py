@@ -1,7 +1,7 @@
 """Can a judge tell Belfy's simulator from the real Belfy? 50% right means it can't tell, 100% means the simulator gives itself away.
 
-    python judge_real.py recordings/real_*.jsonl      real recordings against the simulator at the same spots
-    python judge_real.py --prove                      how small a change it finds, simulator against simulator
+    python judge_real.py ~/Belfy-recordings/real_*.jsonl      real recordings against the simulator at the same spots
+    python judge_real.py --prove                              how small a change it finds, simulator against simulator
 
 It hears clips of CLIP readings (about 6 seconds) and turns each into the CLUES below. Every real recording is paired with
 a simulator copy of the same spot, tape distance, length and pace. Both of a pair are always kept out of learning together,
@@ -15,6 +15,7 @@ The rule for --prove, written before the first run: a change is found at a size 
 CAN_TELL and name the right clue.
 """
 import argparse
+import glob
 import json
 import math
 import pathlib
@@ -95,7 +96,7 @@ def pretend(spot, seed, **changes):
 def clues(notes, lines):
     """One row per clip, one column per clue. A clue that can't be worked out is nan."""
     n = len(lines) // CLIP
-    got = [(json.loads(r["body"])["forward_mm"], r["rtt_ms"]) if r["status_code"] == 200 else (np.nan, np.nan) for r in lines[:n * CLIP]]
+    got = [(s["forward_mm"] * s["tof_ok"][0], r["rtt_ms"]) if (s := r["status_code"] == 200 and json.loads(r["body"])) else (np.nan, np.nan) for r in lines[:n * CLIP]]
     mm, rtt = np.array(got, float).reshape(n, CLIP, 2).transpose(2, 0, 1)
     seen = np.where((mm > 0) & (mm < 9999), mm, np.nan)
     step, none = np.diff(seen), np.where(np.isnan(mm), np.nan, mm == 9999)
@@ -208,7 +209,10 @@ def prove(sets):
 
 
 def report(files):
+    files = [f for name in files for f in sorted(glob.glob(str(pathlib.Path(name).expanduser()))) or [name]]
     real = [record_nose.load(f) for f in files]
+    if short := [str(f) for f, (_, lines) in zip(files, real) if len(lines) < CLIP]:
+        raise SystemExit(f"Too short to judge, under {CLIP} readings: {', '.join(short)}")
     sim = [pretend({k: notes[k] for k in ("true_mm", "box", "seconds", "every_s")}, 7000 + k) for k, (notes, _) in enumerate(real)]
     found = judge([clues(*r) for r in real], [clues(*s) for s in sim])
     if any(notes["kind"] != "real" for notes, _ in real):

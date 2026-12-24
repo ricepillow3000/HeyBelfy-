@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -58,6 +59,50 @@ def test_a_whole_session_saves_ten_pretend_spots_and_only_ever_reads(pretend, tm
         assert all(r["body"].startswith('{"mode":"idle","forward_mm":1500,"angled_mm":9999,') for r in lines)
     assert set(map(str, asked)) == {str(("/status", {}))}
     assert pico.mode == "idle" and max(map(abs, pico.power)) == 0
+
+
+def obeying(words):
+    return re.search(r"about (\d+)|$", words)[1] or ""
+
+
+def test_a_nose_that_goes_quiet_means_doing_the_spot_again(pretend, tmp_path, monkeypatch, capsys):
+    real_ask, calls = record_nose.ask_pico, []
+
+    def ask(url, timeout):
+        calls.append(url)
+        frozen = 200, "application/json", b'{"forward_mm":812,"tof_ok":[0,0]}'
+        return frozen if 6 <= len(calls) < 20 else (0, "text/plain", b"") if 20 <= len(calls) < 30 else real_ask(url, timeout)
+    monkeypatch.setattr(record_nose, "ask_pico", ask)
+    monkeypatch.setattr(record_nose, "QUIET_S", 0.2)
+    monkeypatch.setattr("builtins.input", obeying)
+    record_nose.main(["--to", pretend[0], "--out", str(tmp_path), "--seconds", "0.5"])
+    assert "do this spot again" in capsys.readouterr().out
+    loaded = [record_nose.load(f) for f in sorted(tmp_path.iterdir())]
+    assert len(loaded) == 10 and all(len(lines) == 5 for _, lines in loaded)
+    assert all(json.loads(r["body"])["tof_ok"][0] for _, lines in loaded for r in lines)
+
+
+def test_an_address_pasted_with_a_command_still_only_reads(pretend, tmp_path, monkeypatch):
+    address, asked, _ = pretend
+    monkeypatch.setattr("builtins.input", obeying)
+    record_nose.main(["--to", f"http://{address}/cmd?go=wander&x=", "--out", str(tmp_path), "--seconds", "0.1"])
+    assert {path for path, _ in asked} == {"/status"} and len(list(tmp_path.iterdir())) == 10
+
+
+def test_inches_are_asked_again(monkeypatch):
+    typed(monkeypatch, "31.5", "80,5", "80.5")
+    assert record_nose.typed_cm("about 80 cm", 80) == 80.5
+
+
+def test_enter_pressed_too_early_does_not_start_the_next_spot(monkeypatch):
+    keys = ["\r", "\r"]
+
+    class Keyboard:
+        kbhit = staticmethod(lambda: bool(keys))
+        getwch = staticmethod(lambda: keys.pop())
+    monkeypatch.setattr(record_nose, "msvcrt", Keyboard)
+    typed(monkeypatch, "now")
+    assert record_nose.asked("Press Enter: ") == "now" and not keys
 
 
 def test_a_board_that_is_not_python_is_the_real_one(tmp_path, monkeypatch):
