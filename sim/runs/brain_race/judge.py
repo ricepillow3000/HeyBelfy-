@@ -4,12 +4,14 @@ Run: python judge.py                                                        (hom
      python judge.py --homes 13000-13099 --players pilot path/to/roomba.py:Roomba my_brain.json
      python judge.py --eyes 28 45 60 --rounds "as she is" --players pilot   (her second sensor at three angles)
 
-A player is a name below, a brain's .json, or file.py:Class. It needs reset(), observe(look), whose answer goes to pick(looks), which gives a move 0 to 4.
+A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It needs reset(), observe(look), whose answer goes to pick(looks), which gives a move 0 to 4.
 --eyes front is her nose sensor only. A number adds the second sensor, that many degrees to her left.
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
-Homes 2000 to 2199 are sealed. They need --sealed "the whole PREREG.md line", and that line must be pushed first."""
+Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
+They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line."""
 import argparse
+import functools
 import hashlib
 import importlib.util
 import itertools
@@ -30,7 +32,7 @@ sys.path[:0] = [str(REAL_BODY), str(HERE.parents[1] / "python"), str(HERE.parent
 import belfy_env as E
 import numpy as np
 from brain import Brain
-from fast import KNOBS, FastEnv, Trouble
+from fast import GAPS, KNOBS, FastEnv
 from simple_pilot import Pilot
 from real_body import SLOTS, TICK, TRIP_S, check_brain, pool, shaken
 
@@ -47,6 +49,7 @@ class Round(NamedTuple):
     weak: float = 0.0
     uneven: float = 0.0
     wrong_body: bool = False
+    gaps: tuple = ()
 
 
 ROUNDS = {
@@ -60,6 +63,7 @@ ROUNDS = {
     "uneven flaps": Round("one side pushes 20% less", uneven=0.2),
     "wrong body": Round("push, drag and turning drawn from body.json's guess ranges", wrong_body=True),
     "reflex off": Round("her firmware never backs her away or slows her down", knobs={"stop_mm": -math.inf, "slow_mm": -math.inf}),
+    "all mixed": Round("push from body.json's guess range, sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to 0.10 m/s air", gaps=GAPS),
 }
 
 
@@ -104,15 +108,31 @@ class Trip(NamedTuple):
     met: str
 
 
+@functools.cache
+def unzip(name):
+    """The brain in a saved .zip, loaded once because that takes seconds. fly() resets it before every trip."""
+    from real_body import export_brain
+    from stable_baselines3 import PPO
+    model, looks = PPO.load(name, device="cpu"), np.random.default_rng(0).uniform(-1, 1, (200, 40)).astype(np.float32)
+    with tempfile.TemporaryDirectory() as folder:
+        export_brain(model, f"{folder}/brain.json")
+        brain = Brain(f"{folder}/brain.json")
+    if [brain.pick(look) for look in looks] != model.predict(looks, deterministic=True)[0].tolist():
+        raise SystemExit(f"{name} picks other moves once export_brain has written it out, so it can't be judged from the .zip")
+    return brain
+
+
 def player(name):
     if name in PLAYERS:
         return PLAYERS[name]()
     if name.endswith(".json"):
         check_brain(name)
         return Brain(name)
+    if name.endswith(".zip"):
+        return unzip(name)
     path, _, kind = name.rpartition(":")
     if not path.endswith(".py"):
-        raise SystemExit(f"{name}? Say {', '.join(PLAYERS)}, a brain's .json or file.py:Class")
+        raise SystemExit(f"{name}? Say {', '.join(PLAYERS)}, a brain's .json or .zip, or file.py:Class")
     sys.path.append(str(pathlib.Path(path).resolve().parent))
     spec = importlib.util.spec_from_file_location(pathlib.Path(path).stem, path)
     module = importlib.util.module_from_spec(spec)
@@ -143,14 +163,14 @@ def freeze_at(seed):
 def start(house, trouble, body_path, sealed=False):
     """Her at the start of a trip. Everything here comes from the home's own seed, so no player can change it."""
     seed, broken = house["seed"], ROUNDS[trouble]
-    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air)
+    env = FastEnv(homes=[house], held_out=sealed, body_path=body_path, air=broken.air, gaps=broken.gaps)
     env.reset(seed=seed)
     for key, value in broken.knobs.items():
         env.knobs[KNOBS.index(key)] = value
     dice = np.random.default_rng([seed, 1])
     env.weak = dice.random(len(env.weak)) < broken.weak
     side = ("left_push", "right_push")[dice.integers(2)]
-    env.trouble = Trouble(**{side: 1 - broken.uneven, **broken.trouble})
+    env.trouble = env.trouble._replace(**broken.trouble, **({side: 1 - broken.uneven} if broken.uneven else {}))
     if "freeze_every_s" in broken.trouble:
         env.trouble = env.trouble._replace(freeze_at_s=freeze_at(seed))
     if broken.wrong_body:
@@ -216,13 +236,27 @@ def table(trips):
     return "\n".join(lines)
 
 
-def refuse_sealed(homes, line):
-    """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise."""
+def sha(files):
+    ours = {p for p in map(pathlib.Path, files) if p.is_file() and not any(map(p.is_relative_to, (sys.prefix, sys.base_prefix)))}
+    return hashlib.sha256(b"".join(sorted(p.read_bytes().replace(b"\r\n", b"\n") for p in ours))).hexdigest()[:16]
+
+
+def refuse_sealed(homes, said):
+    """True when the sealed homes may be opened, False when none was asked for. Stops the run otherwise.
+    A player's fingerprint is its own file and every file it opens to load and reset. The simulator's is all our code that's loaded, and body.json."""
     if not any(seed in homes for seed in (*E.VALIDATION_SEEDS, *E.EXAM_SEEDS)):
         return False
-    written = bool(line) and line in PREREG.read_text(encoding="utf-8").splitlines()
-    if not written or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=HERE, capture_output=True, text=True, check=True).stdout:
-        raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Push the plan line in PREREG.md first, then give the whole line with --sealed")
+    read, team = [], []
+    sys.addaudithook(lambda event, args: read.append(str(args[0])) if event == "open" else None)
+    for name in said.players:
+        read.clear()
+        player(name).reset()
+        team.append(f"{pathlib.Path(name).name}={sha([name, name.rpartition(':')[0], *(f for f in read if not f.endswith('.py') and '__pycache__' not in f)])}")
+    code = sha([REAL_BODY / "body.json", *(getattr(m, "__file__", None) or "" for m in list(sys.modules.values()))])
+    line = (f"judge.py --homes {homes.start}-{homes.stop - 1} --levels {said.levels} --eyes {said.eyes} --rounds {said.rounds} --seconds {said.seconds} "
+            f"--players {' '.join(team)} simulator={code}")
+    if line not in PREREG.read_text(encoding="utf-8") or not subprocess.run(["git", "log", "--remotes", "--oneline", f"-S{line}", "--", str(PREREG)], cwd=PREREG.parent, capture_output=True, text=True, check=True).stdout:
+        raise SystemExit(f"homes {homes.start} to {homes.stop - 1} hold sealed ones. Put this line in PREREG.md and push it first:\n{line}")
     return True
 
 
@@ -235,11 +269,10 @@ def main(argv):
     ask.add_argument("--rounds", nargs="+", choices=ROUNDS, default=list(ROUNDS))
     ask.add_argument("--seconds", type=float, default=TRIP_S)
     ask.add_argument("--jobs", type=int, default=2)
-    ask.add_argument("--sealed", metavar="PREREG_LINE")
     said = ask.parse_args(argv)
     first, _, last = said.homes.partition("-")
     homes = range(int(first), int(last or first) + 1)
-    sealed = refuse_sealed(homes, said.sealed)
+    sealed = refuse_sealed(homes, said)
     for name in said.players:
         player(name)
     print(f"homes {homes.start} to {homes.stop - 1}, {said.seconds:.0f} s trips, second sensor and levels as each block says")

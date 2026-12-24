@@ -1,5 +1,6 @@
-"""Does fast.py fly like the normal sim? Run: python test_fast.py 300   (300 random trips, every position of every look checked)"""
+"""Does fast.py fly like the normal sim? Run: python test_fast.py 300   (300 random trips with no gap, with each gap and with all of them, then the same like the chip, every position of every look checked)"""
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -11,8 +12,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import belfy_env as E
-from fast import FastEnv
-from real_body import RealBodyEnv, pool
+from fast import GAPS, FastEnv, Trouble
+from lidar import lidar
+from real_body import Firmware, RealBodyEnv, pool
 
 EYES = {"front only": {"left_present": False}, "both": {"left_present": True}, "none": {"front_present": False, "left_present": False}}
 
@@ -37,22 +39,44 @@ def body_file(folder, **values):
 
 
 class Normal(RealBodyEnv):
-    contacts = 0
+    contacts, trouble = 0, Trouble()
 
     def _fly(self, power):
-        hit = super()._fly(power)
+        hit = super()._fly(power * [self.trouble.left_push, self.trouble.right_push])
         self.contacts += hit > 0
         return hit
 
+    def _read(self):
+        held, quiet, t = getattr(self, "read", None), self.quiet, self.trouble
+        read = super()._read()
+        if self.fitted[0] and self.clock >= t.freeze_at_s and (self.clock - t.freeze_at_s) % t.freeze_every_s < t.freeze_for_s:
+            read[0] = self.close[0] = held[0]
+            self.quiet = quiet + 1
+        return read
 
-def same_flight(folder, k, looks=600):
-    """Flies trip k in both sims with the same moves, and gives which body it was, her hard hits and her contacts."""
+    def _look(self):
+        seen = super()._look()
+        if self.trouble.broken:
+            seen = np.where(self.fitted & (self.np_random.random(2) < self.trouble.broken), 0.0, seen)
+        return np.where(seen > self.trouble.sees_m, 9.999, seen)
+
+
+def same_flight(folder, k, looks=600, gaps=(), like_chip=False, trouble={}):
+    """Flies trip k in both sims with the same moves and gaps, and gives which body it was, her hard hits and her contacts."""
     rng = np.random.default_rng(k)
     kind = (*EYES, "random")[k % 4]
     path = body_file(folder, **(EYES[kind] if kind in EYES else random_body(rng)))
     home, room = pool([12_000 + k], [int(rng.choice((0, 5, 9)))])[0], ({"shake": True}, {"air": 0.05}, {"air": 0.15}, {})[k // 4 % 4]
-    real, fast = (Env(homes=[home], body_path=path, **room) for Env in (Normal, FastEnv))
-    np.testing.assert_array_equal(real.reset(seed=k)[0], fast.reset(seed=k)[0])
+    room["like_chip"] = like_chip
+    real, fast = Normal(homes=[home], body_path=path, **room), FastEnv(homes=[home], body_path=path, gaps=gaps, **room)
+    first, _ = fast.reset(seed=k)
+    real.trouble = fast.trouble._replace(broken=0.0)
+    np.testing.assert_array_equal(real.reset(seed=k)[0], first)
+    fast.trouble = fast.trouble._replace(**trouble)
+    real.flat_at = fast.trouble.flat_at_s
+    if gaps or trouble:
+        real.trouble, real.physics, real.draft, real.chip = fast.trouble, fast.physics, fast.draft, fast.chip
+        real.np_random.bit_generator.state = fast.np_random.bit_generator.state
     hits = touches = 0
     for t in range(looks):
         move = int(rng.integers(5)) if t % 40 < 10 else E.FORWARD
@@ -72,6 +96,117 @@ def test_the_fast_sim_flies_step_by_step_like_the_normal_one(tmp_path):
     assert {kind for kind, *_ in flights} == {*EYES, "random"} and sum(touches for *_, touches in flights) > 0
 
 
+@pytest.mark.parametrize("like_chip", [False, True], ids=["old body", "like the chip"])
+@pytest.mark.parametrize("gaps", [*((gap,) for gap in GAPS), GAPS], ids=" ".join)
+def test_with_a_gap_on_it_still_flies_like_the_normal_one(tmp_path, gaps, like_chip):
+    assert {same_flight(tmp_path, k, looks=300, gaps=gaps, like_chip=like_chip)[0] for k in range(4)} == {*EYES, "random"}
+
+
+@pytest.mark.parametrize("trouble", [{}, {"freeze_at_s": 7.0, "freeze_every_s": 20.0, "freeze_for_s": 5.0}, {"flat_at_s": 31.0}, {"broken": 0.3}], ids=str)
+def test_like_the_chip_both_sims_still_fly_the_same(tmp_path, trouble):
+    for k in range(8):
+        same_flight(tmp_path, k, looks=300, like_chip=True, trouble=trouble)
+
+
+def chip_env(Env=RealBodyEnv, **values):
+    """In the middle of an empty 40 m room, in still air, with perfect sensors, like the chip."""
+    with tempfile.TemporaryDirectory() as folder:
+        env = Env(body_path=body_file(folder, **{"sensor_noise_m": 0.0, "sensor_dropout": 0.0, "wifi_loss_rate": 0.0, **values}), like_chip=True)
+    env.reset(seed=10_030)
+    env.pos, env.heading, env.room, env.boxes = np.array([20.0, 20.0]), 0.0, np.array([40.0, 40.0]), np.empty((0, 4))
+    env.read = env._read()
+    return env
+
+
+def test_her_push_grows_with_the_square_of_her_flap_power():
+    pushes, env = [], chip_env()
+    env._fly = lambda push: pushes.append(push.copy()) or 0.0
+    for _ in range(5):
+        env.step(E.FORWARD)
+    assert pushes[-1] == pytest.approx([0.36, 0.36])
+
+
+def test_one_bad_look_in_100_backs_her_off_as_often_as_on_her_board():
+    env, backing = FastEnv(homes=pool([12_000], [0]), like_chip=True), 0
+    env.reset(seed=1)
+    env.room, env.boxes, env.trouble = np.array([400.0, 400.0]), np.empty((0, 4)), env.trouble._replace(broken=0.01)
+    for _ in range(12_000):
+        env.now[:2] = 200.0
+        env.step(E.FORWARD)
+        backing += env.now[8] > 0
+    assert backing / 12_000 == pytest.approx(0.224, abs=0.02)
+
+
+def test_she_sees_the_nearest_thing_in_her_cone_and_no_fan_of_rays_finds_a_nearer_one():
+    rng, eyes = np.random.default_rng(4), []
+    for home in pool(range(12_000, 12_040), [9]):
+        env = RealBodyEnv(homes=[home], like_chip=True)
+        env.reset(seed=home["seed"])
+        env.heading = rng.uniform(-np.pi, np.pi)
+        for aim, seen in zip(env.aims, env.gaps()):
+            way = env.heading + aim
+            eye = env.pos + (env.radius - 0.001) * np.array([math.cos(way), math.sin(way)])
+            fans = [min(lidar(eye, a, env.room, env.boxes, 1, 4.0)[0] * 4 for a in way + np.radians(np.linspace(-13.5, 13.5, n))) - 0.001 for n in (2, 9, 501)]
+            eyes.append([fan - seen for fan in fans])
+    two, nine, many = np.array(eyes).T
+    assert min(two.min(), nine.min(), many.min()) > -1e-9 and many.max() < 0.002 < nine.max() < two.max()
+
+
+@pytest.mark.parametrize("what", ["silent sensor", "lost moves", "flat battery"])
+def test_her_board_stops_her_flaps_after(what):
+    env = chip_env()
+    for _ in range(10):
+        env.step(E.FORWARD)
+    assert env.firmware.power == pytest.approx([0.6, 0.6])
+    if what == "silent sensor":
+        env._look = lambda: np.array([0.0, 4.0])
+    if what == "lost moves":
+        env.chip = env.chip._replace(missed=1.0)
+    if what == "flat battery":
+        env.flat_at = env.clock
+    for _ in range(5):
+        env.step(E.FORWARD)
+    assert env.firmware.power.tolist() == [0, 0]
+
+
+def test_a_move_lands_72_ms_late():
+    env, powers = chip_env(), []
+    env._fly = lambda _: powers.append(env.firmware.power[0]) or 0.0
+    env.step(E.FORWARD)
+    assert powers == pytest.approx([1.5 * 0.028, 1.5 * 0.128, 1.5 * 0.228])
+
+
+def test_she_backs_off_for_12_steps_not_13():
+    for like_chip, steps in ((False, 13), (True, 12)):
+        firmware, backing = Firmware(like_chip=like_chip), 1
+        firmware.tick(E.FORWARD, 0.3, 4.0, np.random.default_rng(0))
+        while firmware.escape > 0:
+            firmware.tick(E.FORWARD, 4.0, 4.0, None)
+            backing += 1
+        assert backing == steps
+
+
+@pytest.mark.parametrize(("gap", "ranges"), [
+    ("push", {"thrust": (0.0019, 0.016)}), ("sun", {"sees_m": (0.76, 3.0)}), ("bad", {"broken": (0.01, 0.01)}),
+    ("flaps", {"left_push": (0.8, 1.0), "right_push": (0.8, 1.0)}), ("air", {"air": (0.0, 0.1)})])
+def test_each_gap_is_drawn_fresh_every_trip_and_moves_nothing_else(gap, ranges):
+    env, trips = FastEnv(homes=pool([12_000], [0]), air=0.05, gaps=(gap,)), []
+    for _ in range(300):
+        env.reset()
+        trips.append({**env.trouble._asdict(), **env.physics._asdict(), "air": env.air_now[0]})
+        assert max(env.trouble.left_push, env.trouble.right_push) == 1
+    usual = {**Trouble()._asdict(), **env.nominal._asdict(), "air": 0.05}
+    for name in usual:
+        low, high = ranges.get(name, (usual[name], usual[name]))
+        drawn = [trip[name] for trip in trips]
+        assert low <= min(drawn) and max(drawn) <= high and (low == high or np.ptp(drawn) > 0.9 * (high - low)), name
+
+
+def test_the_fast_sim_says_no_to_a_gap_it_does_not_know():
+    with pytest.raises(ValueError, match="sunny"):
+        FastEnv(homes=[], gaps=("sunny",))
+
+
 def test_the_fast_sim_says_no_to_a_body_it_cannot_fly(tmp_path):
     with pytest.raises(ValueError, match="one balloon"):
         FastEnv(homes=[], body_path=body_file(tmp_path, balloon_count=2))
@@ -79,7 +214,6 @@ def test_the_fast_sim_says_no_to_a_body_it_cannot_fly(tmp_path):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
-        flights = [same_flight(folder, k) for k in range(int(sys.argv[1]))]
-    for body in (*EYES, "random"):
-        ours = [f for f in flights if f[0] == body]
-        print(f"{body}: {len(ours)} trips the same at every look, {sum(f[1] for f in ours)} hard hits, {sum(f[2] for f in ours)} contacts")
+        for like_chip, gaps in ((on, gaps) for on in (False, True) for gaps in ((), *((gap,) for gap in GAPS), GAPS)):
+            flights = [same_flight(folder, k, gaps=gaps, like_chip=like_chip) for k in range(*map(int, sys.argv[1:]))]
+            print(f"{'like the chip' if like_chip else 'old body'}, {' '.join(gaps) or 'no gap'}: {len(flights)} trips the same at every look, {sum(f[1] for f in flights)} hard hits, {sum(f[2] for f in flights)} contacts", flush=True)
