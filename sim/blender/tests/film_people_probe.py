@@ -61,12 +61,29 @@ def looks():
     return out
 
 
+def peeks(rig):
+    """How far above the hem of the sweater the trousers show from outside, in meters. The sweater is the outer one, so they never should."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    top, pants = (next(o for o in F.meshes(rig) if o.name.startswith(part)) for part in ("Top", "Pants"))
+    hem = min(v.co.z for v in top.data.vertices)
+    worn, legs, high = BVHTree.FromObject(top, depsgraph), pants.evaluated_get(depsgraph).data.vertices, 0.0
+    waist = [(rest.co.z - hem, now.co) for rest, now in zip(pants.data.vertices, legs, strict=True) if rest.co.z > hem]
+    middle = sum((spot for _, spot in waist), Vector()) / len(waist)
+    for up, spot in waist:
+        out = Vector((spot.x - middle.x, spot.y - middle.y, 0))
+        if up > high and out.length > 0.05 and worn.ray_cast(spot, out)[0] is None:
+            high = up
+    return high
+
+
 def walk(job):
     rig = F.load(job["look"])
     walks, dt = job["walks"], job["dt"]
     frames = [round(k * dt * FPS) for k in range(len(walks))]
     F.walk(rig, frames, walks, dt)
-    scene, down, slides, both_up, off, chest, lows, tops, landings = bpy.context.scene, {}, [], 0, [], [], [], [], 0
+    scene, down, slides, both_up, off, chest, lows, tops, landings, peeked = bpy.context.scene, {}, [], 0, [], [], [], [], 0, 0.0
     for f in range(frames[0], frames[-1] + 1):
         scene.frame_set(f)
         shoes = {side: seen(rig, "Shoe" + side) for side in "LR"}
@@ -85,12 +102,13 @@ def walk(job):
             at = rig.matrix_world
             off.append([at.translation.x - x, at.translation.y - y, float(np.arctan2(np.sin(at.to_euler().z - turn), np.cos(at.to_euler().z - turn)))])
             if job.get("chest"):
+                peeked = max(peeked, peeks(rig))
                 body = local(seen(rig), x, y, turn)
                 tops.append(float(body[:, 2].max()))
                 high = body[body[:, 2] > job["chest"]]
                 chest.append(box(high))
     x, y, turn = walks[-1]
-    out = {"shoes_at_end": box(local(seen(rig, "Shoe"), x, y, turn)), "slides": slides, "both_up": both_up, "off": np.abs(off).max(0).tolist(), "landings": landings, "stride_m": rig["stride_m"], "lowest": min(lows)}
+    out = {"shoes_at_end": box(local(seen(rig, "Shoe"), x, y, turn)), "slides": slides, "both_up": both_up, "off": np.abs(off).max(0).tolist(), "landings": landings, "stride_m": rig["stride_m"], "lowest": min(lows), "peeks": peeked}
     if chest:
         out["dip"] = tops[0] - min(tops)
         out["chest"] = [np.min([c[0] for c in chest], 0).tolist(), np.max([c[1] for c in chest], 0).tolist()]
