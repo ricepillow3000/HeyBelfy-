@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Rules from bugs we fixed: many random cases each, and the first case that breaks a rule is printed.
 # Run: godot --headless --path sim/godot -s res://tests/test_rules.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -12,21 +12,8 @@ const NEEDED := ["Body", "FinL", "FinR"]
 const FACE := ["EyeL", "EyeR", "CheekL", "CheekR"]
 const BRAIN_FILE := "user://rules_brain.json"
 
-var fails := 0
-var checks := 0
 var dice := RandomNumberGenerator.new()
 var no_decor := GDScript.new()
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
-
-
-func rule(what: String, tried: int, broken: Array) -> void:
-	check(tried > 0 and broken.is_empty(), "%s (%d cases%s)" % [what, tried, "" if broken.is_empty() else ", %d broke it, first: %s" % [broken.size(), broken[0]]])
 
 
 func _initialize() -> void:
@@ -42,11 +29,7 @@ func _initialize() -> void:
 		step.call()
 		await process_frame
 	DirAccess.remove_absolute(BelfySave.path)
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _moves(cases: Array) -> void:

@@ -38,10 +38,8 @@ except ImportError:
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
-from lidar import lidar
-
 import body
-from real_body import GENTLE, MAX_M, RealBodyEnv, pool
+from real_body import GENTLE, RealBodyEnv, pool
 from twin_room import Room
 
 INO = re.sub("//.*", "", (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8"))

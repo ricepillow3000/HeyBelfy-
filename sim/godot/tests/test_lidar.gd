@@ -1,14 +1,6 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 
 const TOLERANCE := 0.000001
-
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _init() -> void:
@@ -28,5 +20,4 @@ func _init() -> void:
 	check(cases.size() >= 50, "there are at least 50 cases (%d)" % cases.size())
 	check(kinds.size() == 4, "the cases cover 8 and 36 rays at 2 and 4 m (%s)" % ", ".join(kinds.keys()))
 	check(worst < TOLERANCE, "every ray matches Python, worst gap %.9f" % worst)
-	print("ALL PASS" if fails == 0 else "FAIL")
-	quit(1 if fails else 0)
+	finish()
