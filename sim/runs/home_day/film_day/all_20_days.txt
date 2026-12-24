@@ -21,4 +21,5 @@ day    faces read right  nudges  bumps  rooms  docked  can be filmed
 10019   2 of 4            1       0      4      yes     yes
 
 All 20 days: 39 faces read right, 28 read wrong, 0 not read, out of 67 looks.
+Sad faces: 11 of 31 read right.
 The rule picked day 10018. Its rank is (10, 4, 0, -10018).

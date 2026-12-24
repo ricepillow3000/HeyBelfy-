@@ -13,7 +13,6 @@ Walkers face the quarter turn the sim saved for them, the one nearest to the way
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
 import argparse
-import hashlib
 import json
 import math
 import pathlib
@@ -762,7 +761,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=str(pathlib.Path(a.save).resolve()), compress=True)
         pathlib.Path(f"{a.save}.proof.txt").write_text(proof, encoding="utf-8")
         if a.view == "inside":
-            pathlib.Path(a.save).with_name("who.json").write_text(json.dumps({"kept": kept, "day": hashlib.sha256(pathlib.Path(a.trip).read_bytes()).hexdigest(), **film_camera.on_screen(trip, frames, shots)}), encoding="utf-8")
+            pathlib.Path(a.save).with_name("who.json").write_text(json.dumps({"kept": kept, **film_camera.on_screen(trip, frames, shots)}), encoding="utf-8")
     if not a.out:
         return None
     out = pathlib.Path(a.out).resolve()

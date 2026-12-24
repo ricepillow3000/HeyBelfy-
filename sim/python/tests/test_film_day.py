@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import types
@@ -104,15 +105,21 @@ def the_day():
 def test_the_end_card_says_the_day_was_picked_and_how_well_she_read_on_all_of_them():
     said = " ".join(film_day.plan(the_day(), TABLE)["card"])
     assert "picked from 20" in said and "4 of 4 faces right that day" in said and "39 of 67 over all 20 days" in said
-    assert "has not flown yet" in said
+    assert "She read 11 of 31 sad faces right over those days." in said and "The real Belfy has no camera and hasn't flown yet." in said
+
+
+def test_the_end_card_tells_how_she_does_on_sad_faces_of_real_people():
+    measured = (FILM_DAY.parents[2] / "eyes" / "README.md").read_text(encoding="utf-8").partition("Photos where the true face is sad:")[2]
+    counts = [int(n) for n in re.search(r"^\| straight \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", measured, re.MULTILINE).groups()]
+    assert f"On straight-on photos of real people she got only {counts[1]} of {sum(counts)} sad faces." in film_day.card(make_day(10000), "")
 
 
 def test_a_day_nobody_picked_does_not_say_it_was_picked():
     said = " ".join(film_day.plan(make_day(10000))["card"])
-    assert "picked" not in said and "over all" not in said and "has not flown yet" in said
+    assert "picked" not in said and "over all" not in said and "hasn't flown yet" in said
 
 
-@pytest.mark.parametrize(("old", "new"), [("10018   4 of 4", "10018   3 of 4"), ("The rule picked day 10018", "The rule picked day 10011"), ("39 faces read right, 28", "59 faces read right, 8"), ("10000   2 of 4", "10000   4 of 4"), ("All 20 days", "All 90 days")])
+@pytest.mark.parametrize(("old", "new"), [("10018   4 of 4", "10018   3 of 4"), ("The rule picked day 10018", "The rule picked day 10011"), ("39 faces read right, 28", "59 faces read right, 8"), ("10000   2 of 4", "10000   4 of 4"), ("All 20 days", "All 90 days"), ("Sad faces: 11", "Sad faces: many")])
 def test_a_table_that_disagrees_with_the_day_stops_the_film(old, new):
     assert old in TABLE
     with pytest.raises(SystemExit, match="table"):
@@ -141,9 +148,9 @@ def test_the_end_card_says_the_simulator_flatters_her_and_that_is_still_true():
     assert "| SparkFun VL53L1X distance sensor | 2 |" in " ".join(parts) and "camera" not in " ".join(parts).lower()
 
 
-def test_the_end_card_is_five_short_lines_and_a_thank_you_with_time_to_read():
+def test_the_end_card_is_seven_short_lines_and_a_thank_you_with_time_to_read():
     card = film_day.plan(the_day(), TABLE)["card"]
-    assert len(card) == 6 and max(map(len, card[:-1])) <= 72 and film_day.CARD >= 4
+    assert len(card) == 8 and max(map(len, card[:-1])) <= 72 and film_day.CARD >= 4
     assert "simulator" in card[0]
 
 

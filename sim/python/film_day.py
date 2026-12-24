@@ -44,6 +44,7 @@ TOPS = tuple(("high", across, 30) for across in (0.5, 0.4, 0.6, 0.3, 0.7, 0.24, 
 LETTER, LINE, STAY_PUT, BIG, FOOTER = 1 / 27, 1.5, 0.05, 2.25, 0.9
 TABLE = "all_20_days.txt"
 FLAT, LIST = 40, "drawn.txt"
+REAL_SAD = "On straight-on photos of real people she got only 3 of 39 sad faces."
 
 
 def tell(e):
@@ -99,16 +100,17 @@ def card(day, table):
     right = [e["data"]["right"] for e in day["events"] if e["what"] == "look"]
     lines = ["This is one saved simulator day."]
     if table:
+        sad = re.search(r"^Sad faces: (\d+ of \d+) read right\.$", table, re.MULTILINE)
         row, whole = re.search(rf"^{day['seed']} +(\d+) of (\d+) ", table, re.MULTILINE), re.search(r"^All (\d+) days: (\d+) faces read right.* out of (\d+) looks", table, re.MULTILINE)
-        if not (row and whole) or [int(n) for n in row.groups()] != [sum(right), len(right)] or f"The rule picked day {day['seed']}." not in table:
+        if not (row and whole and sad) or [int(n) for n in row.groups()] != [sum(right), len(right)] or f"The rule picked day {day['seed']}." not in table:
             raise SystemExit(f"the table of all days doesn't match day {day['seed']}")
         days, good, looks = whole.groups()
         rows = re.findall(r"^\d+ +(\d+) of (\d+) ", table, re.MULTILINE)
         if [len(rows), *(sum(map(int, counts)) for counts in zip(*rows))] != [int(days), int(good), int(looks)]:
             raise SystemExit("the days in the table don't add up to its total")
-        lines = [f"This is one saved simulator day, picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days."]
+        lines = [f"This is one saved simulator day, picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days.", f"She read {sad[1]} sad faces right over those days."]
     times, fast = day["bumps"], f", at up to {100 * day['bump_top_speed']:.0f} cm a second"
-    return [*lines, f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.", "Her simulator senses and speed are better than the real Belfy's today.", "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
+    return [*lines, f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.", REAL_SAD, "Her simulator senses and speed are better than the real Belfy's today.", "The real Belfy has no camera and hasn't flown yet.", *filter(None, [floor_plan_credit(day)])]
 
 
 def arrival(day, decide):
@@ -355,7 +357,7 @@ def check_pictures(file, film, folder):
     try:
         recipe, drawn = json.loads((folder / "recipe.json").read_text(encoding="utf-8")), listed(folder)
     except OSError as e:
-        raise SystemExit(f"{folder} has no list of the pictures draw_film.py drew. For an older folder, run draw_film.py with --prove") from e
+        raise SystemExit(f"{folder} has no list of the pictures draw_film.py drew") from e
     if recipe["frames"] != frames(film, film["dt"]) or recipe["made_from"] != made_from(file, code_in_git(recipe["commit"])):
         raise SystemExit(f"the pictures in {folder} show a different day or other shots than {file}, or the code that drew them isn't in git")
     wanted = ["who.json", "film.proof.txt", *(f"{frame:04d}.png" for frame in numbers(film))]
@@ -388,8 +390,12 @@ def make(file, folder, out):
         if ffmpeg.returncode:
             raise SystemExit("ffmpeg could not make the film")
         said.write_text(f"{note(day, film, folder, file, out)}sha256: {stamp(new)}\n", encoding="utf-8")
-        said.rename(proof)
-        new.rename(out)
+        proof.hardlink_to(said)
+        try:
+            out.hardlink_to(new)
+        except OSError:
+            proof.unlink()
+            raise
 
 
 def load(file):

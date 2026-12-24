@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "blender"))
 import draw_film
 
 FAKE = r"""
-import hashlib, json, pathlib, sys
+import json, pathlib, sys
 args, here = sys.argv[1:], pathlib.Path(__file__).parent
 with (here / "calls.txt").open("a") as f:
     f.write(" ".join(args) + "\n")
@@ -27,7 +27,7 @@ if "--save" in args:
     home = pathlib.Path(args[args.index("--save") + 1])
     home.write_text("home")
     pathlib.Path(f"{home}.proof.txt").write_text("from: the day\nshows: Simulator, one saved day.")
-    home.with_name("who.json").write_text(json.dumps({"kept": True, "day": hashlib.sha256(pathlib.Path(args[args.index("--trip") + 1]).read_bytes()).hexdigest()}))
+    home.with_name("who.json").write_text(json.dumps({"kept": True}))
     sys.exit()
 assert pathlib.Path(args[args.index("-b") + 1]).read_text() == "home"
 out, first = pathlib.Path(args[args.index("-o") + 1]).parent, 0
@@ -223,7 +223,7 @@ def drawn_day(tmp_path_factory):
         patch.setattr(draw_film, "BLENDER", [sys.executable, str(folder / "blender.py")])
         patch.setattr(draw_film, "LOOK_AGAIN", 0.05)
         patch.setattr(film_day, "FPS", 10)
-        patch.setattr(draw_film, "code_here", lambda _: film_day.code_in_git("HEAD"))
+        patch.setattr(draw_film, "code_here", lambda: film_day.code_in_git("HEAD"))
         draw(folder, "day/a10018.json")
     return folder
 
@@ -240,7 +240,7 @@ def studio(drawn_day, tmp_path, monkeypatch):
     monkeypatch.setattr(draw_film, "BLENDER", [sys.executable, str(folder / "blender.py")])
     monkeypatch.setattr(draw_film, "LOOK_AGAIN", 0.05)
     monkeypatch.setattr(film_day, "FPS", 10)
-    monkeypatch.setattr(draw_film, "code_here", lambda _: film_day.code_in_git("HEAD"))
+    monkeypatch.setattr(draw_film, "code_here", lambda: film_day.code_in_git("HEAD"))
     monkeypatch.setitem(sys.modules, "PIL", pillow())
     monkeypatch.setitem(sys.modules, "home_day", SimpleNamespace(lies=lambda _: []))
     return folder
@@ -258,7 +258,7 @@ def test_every_picture_of_the_film_is_the_right_one_with_the_right_words(studio)
     looks = {e["step"]: e["data"]["picture"] for e in day["events"] if e["what"] == "look"}
     shown, wanted = make(studio), [*range(247, 657), *range(2697, 2811)]
     assert [line.split()[0] for line in shown[:len(wanted)]] == [f"{frame:04d}.png" for frame in wanted]
-    assert len(shown) == len(wanted) + 90 and all("The real Belfy has not flown yet." in line and "picked from 20" in line for line in shown[len(wanted):])
+    assert len(shown) == len(wanted) + 90 and all("The real Belfy has no camera and hasn't flown yet." in line and "picked from 20" in line for line in shown[len(wanted):])
     assert {frame for frame, line in zip(wanted, shown) if "3 minutes later" in line} == set(range(2697, 2712))
     corners = {frame: line.partition("<")[2].partition(">")[0] for frame, line in zip(wanted, shown) if "<" in line}
     assert {looks[294], looks[378]} == set(corners.values())
@@ -345,8 +345,29 @@ def test_a_film_ffmpeg_could_not_finish_leaves_nothing_behind(studio):
     assert not any((studio / "out").iterdir())
 
 
+def test_a_film_that_turns_up_halfway_is_kept_and_no_note_is_left(studio, monkeypatch):
+    film = studio / "out" / "film.mp4"
+    monkeypatch.setattr(film_day, "note", lambda *_: film.write_text("John's own") and "a note\n")
+    with pytest.raises(FileExistsError):
+        make(studio)
+    assert [file.name for file in (studio / "out").iterdir()] == ["film.mp4"] and film.read_text() == "John's own"
+
+
+def test_no_blender_is_left_running_when_one_crashes(tmp_path):
+    (tmp_path / "log").write_text("out of memory")
+    running = [(subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE), tmp_path / "log") for code in ("input()", "raise SystemExit(1)")]
+    running[1][0].wait()
+    with pytest.raises(SystemExit, match="out of memory"):
+        draw_film.finish(running, lambda: None)
+    left = [blender.poll() is None for blender, _ in running]
+    for blender, _ in running:
+        blender.kill()
+        blender.communicate()
+    assert left == [False, False]
+
+
 def test_pictures_drawn_by_code_that_is_not_in_git_are_refused(studio, monkeypatch):
-    monkeypatch.setattr(draw_film, "code_here", lambda _: [b"my own code"])
+    monkeypatch.setattr(draw_film, "code_here", lambda: [b"my own code"])
     redraw(studio, "")
     with pytest.raises(SystemExit, match="isn't in git"):
         make(studio)
@@ -355,53 +376,6 @@ def test_pictures_drawn_by_code_that_is_not_in_git_are_refused(studio, monkeypat
 def test_the_drawing_code_in_git_is_read_whole():
     names = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", "."], cwd=draw_film.HERE, check=True, capture_output=True, text=True).stdout.split()
     assert len(film_day.code_in_git("HEAD")) == sum(name.endswith(".py") for name in names) - 1 and film_day.code_in_git("no such commit") == []
-
-
-def older(folder):
-    """Makes the folder look like one from before the list of pictures. The code that drew it is in CODE."""
-    forget(folder)
-    (folder / "code").mkdir()
-    (folder / "code" / "film.py").write_bytes(b"draws it\r\n")
-    change("pictures/recipe.json", made_from=hashlib.sha256((folder / "day" / "a10018.json").read_bytes() + b"draws it\r\n").hexdigest())(folder)
-
-
-def prove(folder, monkeypatch):
-    monkeypatch.setattr(draw_film, "apart", lambda one, other: 99 * (one.read_bytes() != other.read_bytes()))
-    monkeypatch.setattr(film_day, "code_in_git", lambda _: [b"draws it\n"])
-    monkeypatch.setattr(draw_film, "newest_commit", lambda _: "the commit of CODE")
-    monkeypatch.setattr(draw_film, "code_here", lambda code: [(code / "film.py").read_bytes()])
-    draw_film.prove(folder / "day" / "a10018.json", folder / "pictures", folder / "code")
-
-
-def test_an_older_folder_is_trusted_once_5_of_its_pictures_are_drawn_again(studio, monkeypatch):
-    older(studio)
-    (studio / "calls.txt").unlink()
-    prove(studio, monkeypatch)
-    home, again = calls(studio)
-    assert str(studio / "code" / "film.py") in home and again.count("-a") <= 5 and make(studio)
-    with pytest.raises(SystemExit, match="already"):
-        prove(studio, monkeypatch)
-
-
-@pytest.mark.parametrize("wrong", [lambda folder: [f.write_bytes(b"red") for f in (folder / "pictures").glob("*.png")], change("pictures/who.json", kept=False), replace("pictures/film.proof.txt", b"one saved", b"a real"),
-                                   lambda folder: (folder / "pictures" / "0500.png").unlink(), lambda folder: (folder / "code" / "film.py").write_bytes(b"other code")])
-def test_an_older_folder_that_does_not_match_is_never_trusted(studio, monkeypatch, wrong):
-    older(studio)
-    wrong(studio)
-    with pytest.raises(SystemExit):
-        prove(studio, monkeypatch)
-    assert not (studio / "pictures" / "drawn.txt").exists()
-
-
-def test_two_pictures_are_apart_when_one_corner_is_and_when_their_sizes_differ(tmp_path):
-    Image = pytest.importorskip("PIL.Image")
-    one = Image.fromarray(np.random.default_rng(0).integers(0, 200, (180, 320, 3), np.uint8))
-    one.save(tmp_path / "one.png")
-    one.paste((255, 0, 0), (0, 0, 20, 20))
-    one.save(tmp_path / "other.png")
-    assert draw_film.apart(tmp_path / "one.png", tmp_path / "one.png") == 0 and draw_film.apart(tmp_path / "one.png", tmp_path / "other.png") > 50
-    one.resize((160, 90)).save(tmp_path / "small.png")
-    assert draw_film.apart(tmp_path / "one.png", tmp_path / "small.png") == 255
 
 
 @pytest.mark.parametrize("kept", [True, False])
