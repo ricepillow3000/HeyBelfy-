@@ -136,7 +136,7 @@ def test_she_never_practises_on_a_picking_home_or_picks_on_a_practice_one(tmp_pa
             trainer.race("pilot", 0, "front", tmp_path, SMALL._replace(**swapped), True)
 
 
-READY = {"practice": {"like_chip": True, "shake": True, "gaps": ("sun",)}, "picking": {"like_chip": True, "air": 0.05}}
+READY = {"practice": {"like_chip": True, "shake": True, "gaps": ("push", "sun", "bad")}, "picking": {"like_chip": True, "air": 0.05}}
 
 
 def without(where, name, value=None):
@@ -147,8 +147,9 @@ def without(where, name, value=None):
 @pytest.mark.parametrize("rooms, code, rules", [
     (without("practice", "like_chip"), "abc", trainer.Rules()), (without("picking", "like_chip"), "abc", trainer.Rules()),
     (without("practice", "like_chip", False), "abc", trainer.Rules()), (without("picking", "like_chip", False), "abc", trainer.Rules()),
-    (without("practice", "gaps", ()), "abc", trainer.Rules()), (READY, "abc-dirty", trainer.Rules()), (READY, "abc", SMALL),
-], ids=["no chip", "no chip in picking", "chip off", "chip off in picking", "no gaps", "code not committed", "other rules"])
+    (without("practice", "gaps"), "abc", trainer.Rules()), *((without("practice", "gaps", two), "abc", trainer.Rules()) for two in (("sun", "bad"), ("push", "bad"), ("push", "sun"))),
+    (READY, "abc-dirty", trainer.Rules()), (READY, "abc", SMALL),
+], ids=["no chip", "no chip in picking", "chip off", "chip off in picking", "no gaps", "no push gap", "no sun gap", "no bad readings gap", "code not committed", "other rules"])
 def test_a_race_run_refuses_to_start_but_a_trial_may(tmp_path, monkeypatch, rooms, code, rules):
     class Began(Exception):
         pass
@@ -169,8 +170,14 @@ def test_a_race_run_refuses_to_start_but_a_trial_may(tmp_path, monkeypatch, room
         trainer.race("pilot", 0, "front", tmp_path)
 
 
-def test_a_setting_the_simulator_does_not_know_never_counts_as_on():
-    assert trainer.known({"shake": True, "no_such_setting": True}) == {"shake": True}
+def test_she_practises_and_is_picked_like_the_chip_with_everything_drawn_fresh_each_trip(tmp_path):
+    env = trainer.Practice(trainer.Meter(), homes=[judge.home(10_000, 0)], **trainer.ROOMS["practice"])
+    trips = []
+    for seed in range(70_000, 70_006):
+        env.reset(seed=seed)
+        trips.append((env.physics.thrust, env.trouble.sees_m, env.chip.curve, env.chip.late_s, env.air_now[0], env.trouble.left_push * env.trouble.right_push))
+    assert env.like_chip and env.trouble.broken == 0.01 and all(len(set(drawn)) == len(trips) for drawn in zip(*trips))
+    assert trainer.Practice(trainer.Meter(), homes=env.homes, **trainer.ROOMS["picking"]).like_chip
 
 
 def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_path):
@@ -183,9 +190,9 @@ def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_pat
 
 
 @pytest.mark.parametrize("sensors", trainer.SENSORS)
-def test_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
+def test_on_the_old_body_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
     body, home = judge.bodies((trainer.SENSORS[sensors],), tmp_path)[trainer.SENSORS[sensors]], judge.home(10_001, 9)
-    env = trainer.Practice(trainer.Meter(), homes=[home], body_path=body, **trainer.ROOMS["picking"])
+    env = trainer.Practice(trainer.Meter(), homes=[home], body_path=body, **{**trainer.ROOMS["picking"], "like_chip": False})
     ours, scored = trainer.fly(trainer.Simple(), env, home["seed"]), judge.fly(trainer.Simple(), home, "as she is", body)
     assert ours[1:] == (scored.floor, scored.hard) and env.meter.moves == trainer.TRIP
 

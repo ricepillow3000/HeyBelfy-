@@ -9,7 +9,6 @@ Every move she flies counts for the budget, in practice, in a search and when pi
 judge.py flies a finished brain by this name: trainer.py:runs/leash-0-front"""
 import argparse
 import hashlib
-import inspect
 import io
 import json
 import math
@@ -31,7 +30,7 @@ import torch
 from gymnasium import spaces
 from pilot import Knobs
 from pilot import Pilot as Careful
-from real_body import HIT_COST, SLOTS, STACK, TICK, TRIP_S, RealBodyEnv, pool
+from real_body import HIT_COST, SLOTS, STACK, TICK, TRIP_S, pool
 from sb3_contrib import RecurrentPPO
 from sb3_contrib.common.recurrent.policies import RecurrentActorCriticPolicy
 from simple_pilot import KNOBS, START
@@ -42,15 +41,9 @@ from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 PRACTICE, PICKING, LEVELS = range(10_000, 10_200), range(60_000, 60_400), (0, 9)
 SENSORS = {"front": "front", "both": "28"}
 LOOK, SAID, TRIP = len(SLOTS), 5, round(TRIP_S / TICK)
+ROOMS = {"practice": {"like_chip": True, "shake": True, "gaps": fast.GAPS}, "picking": {"like_chip": True, "air": 0.05}}
+NEEDED = {"push", "sun", "bad"}
 clock = time.monotonic
-
-
-def known(room):
-    """Only the settings this simulator has."""
-    return {name: value for name, value in room.items() if any(name in inspect.signature(env).parameters for env in (fast.FastEnv, RealBodyEnv))}
-
-
-ROOMS = {"practice": known({"like_chip": True, "shake": True, "gaps": getattr(fast, "GAPS", ())}), "picking": known({"like_chip": True, "air": 0.05})}
 
 
 class Rules(NamedTuple):
@@ -266,9 +259,9 @@ def put(path, data):
 
 
 def race(method, seed, sensors, out, rules=Rules(), trial=False):
-    ready = all(room.get("like_chip") for room in ROOMS.values()) and ROOMS["practice"].get("gaps") and rules == Rules()
+    ready = all(room.get("like_chip") for room in ROOMS.values()) and NEEDED <= set(ROOMS["practice"].get("gaps", ())) and rules == Rules()
     if not trial and (not ready or version().endswith("-dirty")):
-        raise SystemExit("a race run needs the race rules, a simulator that flies like the chip with all its gaps, and code that is all committed. For a quick look add --trial 2")
+        raise SystemExit("a race run needs the race rules, a body like the chip, the push, sun and bad reading gaps, and code that is all committed. For a quick look add --trial 2")
     out.mkdir(parents=True, exist_ok=True)
     body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
     numbers = {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}
