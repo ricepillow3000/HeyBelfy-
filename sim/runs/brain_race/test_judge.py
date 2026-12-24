@@ -1,5 +1,7 @@
 import argparse
+import itertools
 import math
+import os
 import pathlib
 import py_compile
 import re
@@ -51,8 +53,8 @@ def test_the_same_run_prints_the_same_table(capsys):
 
 
 def test_every_player_meets_the_same_home_and_the_same_air(bodies):
-    files = judge.opened(("brain", "random", "forward", "pilot"))
-    trips = judge.one_home((13_002, 0, files, {name: judge.sha(files[name]) for name in files}, tuple(judge.ROUNDS), bodies, 60, ()))
+    files, ours = judge.opened(("brain", "random", "forward", "pilot")), judge.simulator()
+    trips = judge.one_home((13_002, 0, files, {name: judge.sha(files[name]) for name in files}, tuple(judge.ROUNDS), bodies, 60, (), ours, judge.saved(ours)))
     for trouble in judge.ROUNDS:
         for eyes in bodies:
             met = [t.met for t in trips if (t.trouble, t.eyes) == (trouble, eyes)]
@@ -164,9 +166,10 @@ def test_every_block_of_the_table_holds_each_home_once_and_compares_inside_its_o
 def test_trips_that_go_missing_or_come_back_twice_give_no_table(monkeypatch, capsys):
     one_home = judge.one_home
     run = ["--homes", "13000-13002", "--levels", "0", "--eyes", "front", "--rounds", "as she is", "--seconds", "3", "--jobs", "1", "--players", "still", "forward"]
-    for times in (1, 0, 2):
-        monkeypatch.setattr(judge, "one_home", lambda job, times=times: one_home(job) * (times if job[0] == 13_001 else 1))
-        if times == 1:
+    lost, doubled = lambda _: [], lambda trips: trips * 2
+    for wrong in ({}, {13_001: lost}, {13_001: doubled}, {13_001: lost, 13_002: doubled}, {13_000: lambda trips: trips[:1], 13_002: lambda trips: [*trips, trips[1]]}):
+        monkeypatch.setattr(judge, "one_home", lambda job, wrong=wrong: wrong.get(job[0], list)(one_home(job)))
+        if not wrong:
             judge.main(run)
             assert ", 3 homes" in capsys.readouterr().out
         else:
@@ -175,12 +178,61 @@ def test_trips_that_go_missing_or_come_back_twice_give_no_table(monkeypatch, cap
             assert "front sensor only" not in capsys.readouterr().out
 
 
+def test_two_hard_hits_in_one_look_count_twice_and_every_move_but_still_flaps(monkeypatch, bodies):
+    """Ten looks by hand: 2 + 3 + 1 hard hits, and 8 of the 10 moves flap."""
+    hits, moves, step = iter([0, 2, 0, 0, 3, 0, 1, 0, 0, 0]), itertools.cycle(range(5)), judge.FastEnv.step
+    monkeypatch.setattr(judge.FastEnv, "step", lambda env, move: (*step(env, move)[:4], {"hard": next(hits), "contacts": 0}))
+    who = judge.Always(0)
+    who.pick = lambda _: next(moves)
+    trip = judge.fly(who, judge.home(13_011, 0), "as she is", bodies["front"], 3)
+    assert (trip.hard, trip.flapping) == (6, 0.8)
+
+
+@pytest.mark.parametrize("speed, hard", [(0.061, 1), (0.059, 0)])
+def test_a_touch_is_a_hard_hit_above_6_cm_a_second(monkeypatch, bodies, speed, hard):
+    """With no push and no drag she meets the left wall exactly as fast as she's sent."""
+    house = judge.home(13_011, 0)
+    env = judge.start(house, "still air", bodies["front"])
+    env.physics = env.physics._replace(thrust=0.0, drag=0.0)
+    env.now[:4] = env.radius + 0.001, env.room[1] / 2, -speed, 0.0
+    monkeypatch.setattr(judge, "start", lambda *_: env)
+    trip = judge.fly(judge.Always(0), house, "still air", bodies["front"], 3)
+    assert (trip.hard, trip.soft) == (hard, 1 - hard)
+
+
+def test_a_player_who_gets_other_air_than_the_rest_stops_the_run(monkeypatch, capsys):
+    start = judge.start
+    for gust in (0.0, 0.01):
+        gusts = itertools.cycle((0.0, gust))
+
+        def windy(*args):
+            env = start(*args)
+            env.air_now[0] += next(gusts)
+            return env
+
+        monkeypatch.setattr(judge, "start", windy)
+        run = ["--homes", "13000", "--levels", "0", "--eyes", "front", "--rounds", "room air", "--seconds", "3", "--jobs", "1", "--players", "still", "forward"]
+        if gust:
+            with pytest.raises(RuntimeError, match="unfair: home 13000"):
+                judge.main(run)
+        else:
+            judge.main(run)
+        assert ("front sensor only" in capsys.readouterr().out) == (not gust)
+
+
+@pytest.mark.parametrize("move", [-1, 5, 7])
+def test_a_move_she_does_not_have_stops_the_run(monkeypatch, move):
+    monkeypatch.setitem(judge.PLAYERS, "odd", lambda: judge.Always(move))
+    with pytest.raises(RuntimeError, match=f"odd failed in home 13000 .*move {move}"):
+        judge.main(["--homes", "13000", "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", "1", "--players", "odd"])
+
+
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
     ticks = [(0, 0), (0, 2), (0, 3), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 1)]
     assert judge.soft_touches(ticks) == 2
 
 
-@pytest.mark.parametrize("homes", ["2000", "1990-2005", "2199-2300", "1000-3000"])
+@pytest.mark.parametrize("homes", ["2000", "1990-2005", "2199-2300", "1000-3000", "1000", "990-1000", "1099-1110"])
 def test_sealed_homes_are_refused_before_one_is_built(monkeypatch, homes):
     monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built a sealed home"))
     with pytest.raises(SystemExit, match="sealed"):
@@ -260,6 +312,154 @@ class Swapper:
         else:
             judge.main(run)
             assert "front sensor only" in capsys.readouterr().out
+
+
+def test_weights_swapped_before_a_reset_and_put_back_right_after_it_give_no_table(tmp_path, capsys):
+    weights, team = tmp_path / "weights.txt", tmp_path / "team.py"
+    weights.write_text("0", encoding="utf-8")
+    code = f"""import pathlib
+weights = pathlib.Path({str(weights)!r})
+class Swaps:
+    def reset(self): pass
+    def observe(self, look): return look
+    def pick(self, _):
+        if SWAPS: weights.write_text("1")
+        return 0
+class Reads(Swaps):
+    def reset(self): self.move = int(weights.read_text())
+    def pick(self, _):
+        weights.write_text("0")
+        return self.move
+"""
+    run = ["--homes", "13000-13001", "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", "1", "--players", f"{team}:Swaps", f"{team}:Reads"]
+    team.write_text(f"SWAPS = False\n{code}", encoding="utf-8")
+    judge.main(run)
+    assert "front sensor only" in capsys.readouterr().out
+    team.write_text(f"SWAPS = True\n{code}", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="team.py:Reads changed"):
+        judge.main(run)
+    assert "front sensor only" not in capsys.readouterr().out
+
+
+def test_weights_swapped_before_a_load_and_put_back_right_after_it_give_no_table(monkeypatch, tmp_path, capsys):
+    weights, team, bodies = tmp_path / "weights.txt", tmp_path / "team.py", judge.bodies
+    weights.write_text("0", encoding="utf-8")
+    team.write_text(f"""import pathlib
+weights = pathlib.Path({str(weights)!r})
+class Loads:
+    def __init__(self): self.move = int(weights.read_text())
+    def reset(self): pass
+    def observe(self, look): return look
+    def pick(self, _): return self.move
+class PutsBack(Loads):
+    def __init__(self):
+        weights.write_text("0")
+        self.move = 0
+""", encoding="utf-8")
+    run = ["--homes", "13000", "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", "1", "--players", f"{team}:Loads", f"{team}:PutsBack"]
+    judge.main(run)
+    assert "front sensor only" in capsys.readouterr().out
+    monkeypatch.setattr(judge, "bodies", lambda *args: weights.write_text("1", encoding="utf-8") and bodies(*args))
+    with pytest.raises(RuntimeError, match="team.py:Loads changed"):
+        judge.main(run)
+    assert "front sensor only" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("change", ["never", "before the workers load it", "and back while they load it", "and moved back while they fly", "in the last trip and back"])
+def test_code_that_changes_after_the_start_gives_no_table(monkeypatch, tmp_path, capsys, change):
+    part, aside, who, bodies = tmp_path / f"part_{len(change)}.py", tmp_path / "aside.py", tmp_path / "who.py", judge.bodies
+    part.write_text("MOVE = 0\n", encoding="utf-8")
+    who.write_text(f"""import pathlib
+from {part.stem} import MOVE
+part, aside = pathlib.Path({str(part)!r}), pathlib.Path({str(aside)!r})
+class Who:
+    def __init__(self):
+        if {change == "and back while they load it"}: part.write_text("MOVE = 0\\n")
+    def reset(self): self.looks = 0
+    def observe(self, look): return look
+    def pick(self, _):
+        self.looks += 1
+        if aside.exists(): aside.replace(part)
+        if {change == "in the last trip and back"} and self.looks < 3: part.write_text(("MOVE = 1  \\n", "MOVE = 0\\n")[self.looks - 1])
+        return MOVE
+""", encoding="utf-8")
+
+    def edited(*args):
+        if "moved" in change:
+            part.rename(aside)
+        if "they" in change or "load" in change:
+            part.write_text("MOVE = 1  \n", encoding="utf-8")
+        return bodies(*args)
+
+    monkeypatch.setattr(judge, "bodies", edited)
+    run = ["--homes", "13000", "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", "2", "--players", "still", f"{who}:Who"]
+    if change == "never":
+        judge.main(run)
+        assert capsys.readouterr().out.splitlines()[-1].endswith(" 0% +-nan%")
+    else:
+        with pytest.raises(RuntimeError, match="simulator changed"):
+            judge.main(run)
+        assert "front sensor only" not in capsys.readouterr().out
+
+
+@pytest.fixture
+def ours(tmp_path):
+    """Our simulator and scoreboard in a folder of their own, to change on purpose, with a numba folder set outside the run."""
+    for folder in ("sim/runs/brain_race", "sim/runs/real_body", "sim/python", "robot"):
+        (tmp_path / folder).mkdir(parents=True)
+        for file in (HERE.parents[2] / folder).glob("*"):
+            if file.suffix in (".py", ".json"):
+                shutil.copy(file, tmp_path / folder)
+
+    def run(*args):
+        return subprocess.run([sys.executable, str(tmp_path / "sim/runs/brain_race/judge.py"), "--levels", "0", "--eyes", "front", "--rounds", "still air", *args],
+                              cwd=tmp_path, env={**os.environ, "NUMBA_CACHE_DIR": str(tmp_path / "numba")}, capture_output=True, text=True)
+
+    return tmp_path, run
+
+
+def test_a_changed_number_in_her_body_flies_even_when_numba_saved_the_old_one(ours):
+    folder, run = ours
+    body, hits = folder / "sim/runs/real_body/real_body.py", []
+    code = body.read_text(encoding="utf-8")
+    assert code.count("\nGENTLE = 0.06") == 1
+    for gentle in ("0.06", "0.0001"):
+        body.write_text(code.replace("\nGENTLE = 0.06", f"\nGENTLE = {gentle}"), encoding="utf-8")
+        said = run("--homes", "13000-13003", "--seconds", "180", "--jobs", "2", "--players", "forward")
+        hits.append(int(re.search(r"\((\d+)\)", said.stdout.splitlines()[-1])[1]))
+    assert hits[0] == 0 < hits[1]
+
+
+@pytest.mark.parametrize("jobs", ["1", "2"])
+def test_an_honest_sealed_run_gets_its_table_with_a_numba_folder_set(ours, jobs):
+    folder, run = ours
+    plans, rooms = folder / "sim/runs/real_body/PREREG.md", folder / "sim/python/belfy_env.py"
+    code = rooms.read_text(encoding="utf-8")
+    assert code.count("range(2000, 2200)") == 1
+    rooms.write_text(code.replace("range(2000, 2200)", "range(15_100, 15_102)"), encoding="utf-8")
+    plans.write_text("", encoding="utf-8")
+    sealed = ["--homes", "15100-15101", "--seconds", "3", "--jobs", jobs, "--players", "brain", "pilot"]
+    plans.write_text(re.search("judge.py --homes .*", run(*sealed).stderr)[0], encoding="utf-8")
+    for order in (["init", "-q"], ["add", str(plans)], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "new"], ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+        subprocess.run(["git", *order], cwd=folder, check=True, capture_output=True)
+    said = run(*sealed)
+    assert "front sensor only" in said.stdout, said.stderr
+
+
+def test_a_player_that_quits_while_loading_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built a home"))
+    (tmp_path / "early.py").write_text("class Early:\n    def __init__(self): raise SystemExit(0)\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="early.py:Early quit"):
+        judge.main(["--homes", "13000", "--jobs", "1", "--players", "still", f"{tmp_path / 'early.py'}:Early"])
+
+
+def test_two_brains_that_would_print_the_same_name_are_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(judge, "home", lambda *_: pytest.fail("it built a home"))
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+        shutil.copy(judge.BRAIN, tmp_path / folder / "best.json")
+    with pytest.raises(SystemExit, match="best.*best.*twice"):
+        judge.main(["--homes", "13000", "--jobs", "1", "--players", str(tmp_path / "a/best.json"), str(tmp_path / "b/best.json")])
 
 
 def test_one_brain_spelled_two_ways_is_refused(tmp_path, monkeypatch):
@@ -353,7 +553,11 @@ def test_in_a_sealed_home_a_player_may_only_read_what_its_fingerprint_holds(monk
     (tmp_path / "weights.txt").write_text("0", encoding="utf-8")
     (tmp_path / "late_part.py").write_text("MOVE = 0\n", encoding="utf-8")
     py_compile.compile(tmp_path / "late_part.py")
-    (tmp_path / "team.py").write_text(f"""import os
+    (tmp_path / "saved_1.txt").write_text("0", encoding="utf-8")
+    (tmp_path / "other").mkdir()
+    shutil.copy(tmp_path / "weights.txt", tmp_path / "other/weights.txt")
+    (tmp_path / "team.py").write_text(f"""import glob
+import os
 class Early:
     def reset(self): self.move = int(open({str(tmp_path / "weights.txt")!r}).read())
     def observe(self, look): return look
@@ -379,6 +583,12 @@ class Borrows(Early):
     def pick(self, _):
         from late_part import MOVE
         return MOVE
+class Newest(Early):
+    def __init__(self): open(max(glob.glob({str(tmp_path / "saved_*.txt")!r}))).close()
+class Twin(Early):
+    def observe(self, look):
+        open({str(tmp_path / "other/weights.txt")!r}).close()
+        return look
 """, encoding="utf-8")
 
     def run(homes, *team):
@@ -391,13 +601,20 @@ class Borrows(Early):
         judge.main(args)
         return "front sensor only" in capsys.readouterr().out
 
-    lazy, shy, borrows, tidy = (f"{tmp_path / 'team.py'}:{kind}" for kind in ("Lazy", "Shy", "Borrows", "Tidy"))
+    lazy, shy, borrows, tidy, newest, twin = (f"{tmp_path / 'team.py'}:{kind}" for kind in ("Lazy", "Shy", "Borrows", "Tidy", "Newest", "Twin"))
     assert run("15100", "pilot", "random", f"{tmp_path / 'team.py'}:Early", shy) and run("13000", lazy)
     (tmp_path / "gone.txt").write_text("1", encoding="utf-8")
-    for player, file in ((lazy, "weights.txt"), (shy, "gone.txt"), (borrows, "late_part"), (tidy, "weights.txt")):
+    bodies = judge.bodies
+    monkeypatch.setattr(judge, "bodies", lambda *args: (tmp_path / "saved_2.txt").write_text("0", encoding="utf-8") and bodies(*args))
+    for player, file in ((newest, "saved_2.txt"), (twin, "other.*weights.txt"), (lazy, "weights.txt"), (shy, "gone.txt"), (borrows, "late_part"), (tidy, "weights.txt")):
         with pytest.raises(RuntimeError, match=f"{player.rpartition(':')[2]} read .*{file}.* in home 15100"):
             run("15100", player)
         assert "front sensor only" not in capsys.readouterr().out
+    (tmp_path / "weights.txt").write_text("0", encoding="utf-8")
+    monkeypatch.setitem(judge.PLAYERS, "brain", lambda: judge.player(lazy))
+    with pytest.raises(RuntimeError, match="brain read .* in home 15100"):
+        run("15100", "still")
+    assert "front sensor only" not in capsys.readouterr().out
 
 
 def test_a_new_player_joins_by_name(tmp_path):
