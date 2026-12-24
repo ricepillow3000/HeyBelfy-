@@ -12,16 +12,16 @@ judge.py flies a finished brain by this name: trainer.py:leash-0-front"""
 import argparse
 import contextlib
 import hashlib
-import io
 import json
 import math
 import os
 import pathlib
+import pickle
 import sqlite3
 import subprocess
 import sys
 import time
-import zipfile
+import zlib
 from importlib import metadata
 from typing import NamedTuple
 
@@ -261,6 +261,11 @@ def version():
     return subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=40", "--exclude=*"], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
 
 
+def simulator():
+    """A fingerprint of every file of ours that's loaded, and body.json. version() can't tell two unsaved changes apart, this can."""
+    return judge.sha([judge.REAL_BODY / "body.json", *(getattr(module, "__file__", None) or "" for module in list(sys.modules.values()))])
+
+
 def rank(save):
     """The smallest is kept: the most earned with at most FEW hard hits. If no save has that few, the fewest hits, then the most earned."""
     return max(save["hits"] - FEW, 0), -save["earned"]
@@ -271,6 +276,17 @@ def put(path, data):
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
+
+
+def keep(path, what):
+    data = zlib.compress(pickle.dumps(what), 1)
+    put(path, hashlib.sha256(data).digest() + data)
+
+
+def kept(path):
+    """What keep() put there, or None if it's missing, cut off or damaged: the file starts with its own checksum."""
+    data = path.read_bytes() if path.is_file() else b""
+    return pickle.loads(zlib.decompress(data[32:])) if hashlib.sha256(data[32:]).digest() == data[:32] else None
 
 
 @contextlib.contextmanager
@@ -294,20 +310,21 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
 
 
 def run(method, seed, sensors, out, rules, trial):
-    """Every save is a new file, so nobody who has an old one open can stop the run. A file cut off by a crash is no whole zip, so the one before it counts."""
+    """Every save is a new file, so nobody who has an old one open can stop the run. If a crash cuts one off, the one before it counts. Only the very first has none before it."""
     body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
     numbers = {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}
     kind, how = METHODS[method]
     settings = {"method": method, "seed": seed, "sensors": sensors, "trial": trial, "how": how,
                 **{name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()},
                 "body": json.loads(json.dumps({"rooms": ROOMS, "numbers": numbers})),
-                "code": version(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
+                "code": version(), "simulator": simulator(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
     state = {"settings": settings, "saved": 0, "lessons": 0, "moves": 0, "seconds": 0.0, "over": False, "saves": [], "best": None}
-    whole = [path for path in sorted(out.glob("state-*.pt")) if zipfile.is_zipfile(path)]
-    if whole:
-        state = torch.load(whole[-1])
-        if state["settings"] != settings:
-            raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
+    saved = sorted(out.glob("state-*.save"), reverse=True)
+    state = next(filter(None, map(kept, saved)), state)
+    if saved and not state["saved"] and saved[0].name != "state-00001.save":
+        raise SystemExit(f"every save in {out} is damaged. Use another folder with --out")
+    if state["settings"] != settings:
+        raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
     practice, picking = houses(rules)
     meter = Meter()
     learner = kind(seed, rules, {"meter": meter, "homes": practice, "body_path": body, **ROOMS["practice"]}, **how)
@@ -336,9 +353,8 @@ def run(method, seed, sensors, out, rules, trial):
         except TimeUp:
             state["over"] = True
         state.update(saved=state["saved"] + 1, moves=meter.moves, seconds=clock() - began, learner=learner.state())
-        torch.save(state, held := io.BytesIO())
-        put(new := out / f"state-{state['saved']:05}.pt", held.getvalue())
-        for old in set(out.glob("state-*.pt")) - {new}:
+        keep(new := out / f"state-{state['saved']:05}.save", state)
+        for old in set(out.glob("state-*.save")) - {new}:
             with contextlib.suppress(PermissionError):
                 old.unlink()
     if not state["best"]:
@@ -353,10 +369,13 @@ def run(method, seed, sensors, out, rules, trial):
 
 def __getattr__(name):
     """judge.py asks for a player by name. Here the name is a run's folder."""
-    brain = (RUNS / name / "brain.json").resolve()
-    if not brain.is_file():
+    out = (RUNS / name).resolve()
+    if not (out / "run.json").is_file():
         raise AttributeError(name)
-    return lambda: player(json.loads(brain.read_text(encoding="utf-8")))
+    brain, note = (out / "brain.json").read_bytes(), json.loads((out / "run.json").read_bytes())
+    if hashlib.sha256(brain).hexdigest() != note["brain_sha256"]:
+        raise SystemExit(f"the brain in {out} changed after its run wrote it")
+    return lambda: player(json.loads(brain))
 
 
 def main(argv):

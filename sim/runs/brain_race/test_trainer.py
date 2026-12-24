@@ -90,6 +90,16 @@ def test_a_run_stops_at_its_last_minute_with_a_brain_that_was_picked_in_time(tmp
     assert told(tmp_path)["minutes"] <= 10.1 and told(tmp_path)["saves"] and (tmp_path / "brain.json").exists()
 
 
+def test_time_used_before_a_crash_still_counts(tmp_path, monkeypatch, steps):
+    monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 10)
+    timed = SMALL._replace(moves=10_000_000, minutes=10)
+    steps["crash_at"] = 3_000
+    with pytest.raises(Crash):
+        trainer.race("pilot", 1, "front", tmp_path, timed, True)
+    trainer.race("pilot", 1, "front", tmp_path, timed, True)
+    assert steps["flown"] <= 3_000 + 6_000 - LESSON + 1
+
+
 def test_when_the_pc_suddenly_crawls_the_run_still_stops_and_keeps_the_brain_it_had(tmp_path, monkeypatch, steps):
     late = WHOLE // 2 + 100
     monkeypatch.setattr(trainer, "clock", lambda: steps["flown"] / 10 + 10 * max(steps["flown"] - late, 0))
@@ -140,16 +150,40 @@ def test_a_run_carries_on_while_somebody_reads_every_save_as_it_is_written(tmp_p
     assert readers and (tmp_path / "brain.json").read_bytes() == (whole("pilot") / "brain.json").read_bytes()
 
 
-def test_a_save_cut_off_halfway_is_skipped_for_the_one_before(tmp_path, steps, whole):
+def flipped(data, at):
+    return data[:at] + bytes([data[at] ^ 1]) + data[at + 1:]
+
+
+@pytest.mark.parametrize("harm", [lambda data: data[:-100], lambda data: b"", *(lambda data, part=part: flipped(data, len(data) * part // 8) for part in range(8))], ids=["cut off", "empty", *(f"one bit wrong at {part} eighths" for part in range(8))])
+def test_a_save_cut_off_or_damaged_is_skipped_for_the_one_before(tmp_path, steps, whole, harm):
     steps["crash_at"] = LESSON + 100
     with pytest.raises(Crash):
         trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
     [good] = tmp_path.glob("state*")
-    good.with_name("state-00002.pt").write_bytes(good.read_bytes()[:-100])
+    good.with_name("state-00002.save").write_bytes(harm(good.read_bytes()))
     steps["flown"] = 0
     trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
-    assert good.name == "state-00001.pt" and len(list(tmp_path.glob("state*"))) == 1
+    assert good.name == "state-00001.save" and len(list(tmp_path.glob("state*"))) == 1
     assert steps["flown"] == WHOLE - LESSON and (tmp_path / "brain.json").read_bytes() == (whole("pilot") / "brain.json").read_bytes()
+
+
+def test_a_run_with_nothing_but_a_damaged_save_stops_and_says_so(tmp_path, steps, whole):
+    [good] = whole("pilot").glob("state*")
+    (tmp_path / good.name).write_bytes(flipped(good.read_bytes(), good.stat().st_size // 2))
+    steps["flown"] = 0
+    with pytest.raises(SystemExit, match="damaged"):
+        trainer.race("pilot", 3, "front", tmp_path, SMALL, True)
+    assert steps["flown"] == 0
+
+
+def test_a_brain_that_changed_after_its_run_wrote_it_is_never_flown(tmp_path, monkeypatch, whole):
+    monkeypatch.setattr(trainer, "RUNS", tmp_path)
+    for file in ("brain.json", "run.json"):
+        (tmp_path / file).write_bytes((whole("pilot") / file).read_bytes())
+    assert trainer.__getattr__(".")()
+    (tmp_path / "brain.json").write_bytes(flipped((tmp_path / "brain.json").read_bytes(), 40))
+    with pytest.raises(SystemExit, match="changed"):
+        trainer.__getattr__(".")
 
 
 def test_a_finished_run_flies_nothing_more(whole, steps):
@@ -163,6 +197,23 @@ def test_a_finished_run_flies_nothing_more(whole, steps):
 def test_a_run_never_carries_on_with_other_settings(whole, seed, changed):
     with pytest.raises(SystemExit, match="other settings"):
         trainer.race("pilot", seed, "front", whole("pilot"), SMALL._replace(**changed), True)
+
+
+@pytest.mark.parametrize("stamp", ["version", "simulator"])
+def test_a_run_never_carries_on_with_other_code(monkeypatch, whole, stamp):
+    whole("pilot")
+    monkeypatch.setattr(trainer, stamp, lambda: "other")
+    with pytest.raises(SystemExit, match="other code"):
+        trainer.race("pilot", 3, "front", whole("pilot"), SMALL, True)
+
+
+def test_the_simulators_fingerprint_changes_with_any_file_of_ours(tmp_path, monkeypatch):
+    (tmp_path / "some_part.py").write_text("SPEED = 1", encoding="utf-8")
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setitem(sys.modules, "some_part", __import__("some_part"))
+    before = trainer.simulator()
+    (tmp_path / "some_part.py").write_text("SPEED = 2", encoding="utf-8")
+    assert before != trainer.simulator()
 
 
 def test_trip_length_kind_of_home_and_pay_are_three_settings(tmp_path, monkeypatch, steps):
@@ -202,6 +253,21 @@ def test_she_gets_her_own_looks_and_the_pilots_move_and_nothing_else(pilot):
         said = np.eye(5)[who.pick(who.observe(looks[-trainer.LOOK:]))] if pilot else np.zeros(5)
         assert told_her.tolist() == [*looks.tolist(), *said.tolist()]
         told_her, looks = env.step(move)[0], plain.step(move)[0]
+
+
+@pytest.mark.parametrize("method", ("leash", "memory"))
+def test_no_two_practice_trips_in_a_run_are_the_same(tmp_path, monkeypatch, method):
+    met, real = [], FastEnv.reset
+
+    def reset(env, **how):
+        told_her = real(env, **how)
+        if env.homes[0]["seed"] < 60_000:
+            met.append(judge.fingerprint(env))
+        return told_her
+
+    monkeypatch.setattr(FastEnv, "reset", reset)
+    trainer.race(method, 3, "front", tmp_path, SMALL, True)
+    assert len(set(met)) == len(met) >= 4 * SMALL.trips
 
 
 def test_the_settings_the_code_and_the_fingerprint_lie_beside_the_brain(whole):
