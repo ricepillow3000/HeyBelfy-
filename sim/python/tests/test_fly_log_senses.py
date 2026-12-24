@@ -16,5 +16,5 @@ class StillBrain:
 
 
 def test_a_v2_brain_flies_a_home_with_its_own_senses():
-    log = fly_log.fly(StillBrain("v2", 4), homes.make_home(2000, 7))
+    log = fly_log.fly(StillBrain("v2", 4), homes.make_home(10_000, 7))
     assert len(log["steps"]) > 1
