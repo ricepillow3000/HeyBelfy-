@@ -1,7 +1,6 @@
 """Would a memory network that guesses her speed and the walls she can't see be worth building? Tell two pilots the truth instead, and count hard hits.
 
-Run: python ceiling.py FIRST LAST TRIPS [RAW.npz] [NAME=VALUE ...]     (homes 20000 to 39999 only, RAW keeps every trip)
-NAME=VALUE changes a value of body.json for this run, so the same command can fly another body.
+Run: python ceiling.py FIRST LAST TRIPS [RAW.npz]     (homes 20000 to 39999 only, RAW keeps every trip)
 The careful pilot with the middle body almost never hits, so it flies TRIPS trips in each home. Everybody else flies the first of those trips.
 
 Both pilots think with the very code on main. What they are told, and nothing else, changes:
@@ -10,14 +9,12 @@ Both pilots think with the very code on main. What they are told, and nothing el
   walls: how far her whole width can really fly ahead, as her front reading, and which side has more room 45 degrees off her nose when she picks a side to turn to.
          Her left reading stays her own.
   both: speed and walls.
-The bodies are the middle of body.json, and one drawn from its guess ranges for every trip. The air is 0.05 m/s.
+Her body flies like her real chip (like_chip in real_body.py). It's the middle of body.json, or one drawn from its guess ranges for every trip. The air is 0.05 m/s.
 ceiling_rule.txt says what counts as a win, and when the run may stop half way."""
 import copy
 import itertools
-import json
 import math
 import multiprocessing
-import pathlib
 import sys
 import tempfile
 
@@ -26,12 +23,12 @@ import numpy as np
 import pilot
 import simple_pilot
 from belfy_env import FLOOR_CELL
-from fast import njit, ray, step
+from fast import FastEnv, njit, ray, step
 from real_body import MAX_M, SLOTS, TICK, TRIP_S
 
 HOMES = range(20_000, 40_000)
 SIDE = math.radians(45)
-EYES, BODIES, LEVELS = ("front", "28"), ("as she is", "wrong body"), (0, 9)
+EYES, BODIES, LEVELS, AIR = ("front", "28"), ("middle", "drawn"), (0, 9), 0.05
 PILOTS, TOLD = ("simple", "careful"), ("nothing", "speed", "walls", "both")
 NEW_TRIP = 1_000_000
 CREW, ENOUGH = 2, 20
@@ -90,7 +87,7 @@ def true_speed(now):
 
 
 @njit()
-def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak):
+def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak, chip):
     hits, mind, was_free = 0, other[0], 0.0
     luck = spare if speed or walls else dice
     moves = np.zeros(ticks, np.int8)
@@ -111,8 +108,16 @@ def flight(ticks, pick, at, own, other, speed, walls, dice, spare, rng, now, roo
                 if mind[0] == TURN:
                     move = int(mind[2])
         moves[t] = move
-        hits += step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak)[1]
+        hits += step(rng, move, now, room, boxes, cells, unseen, physics, draft, obs, knobs, trouble, weak, True, chip)[1]
     return hits, moves
+
+
+def start(house, body, path):
+    """Her at the start of a trip, flying like her chip. The drawn body is her push, drag, turning, push curve and Wi-Fi delay."""
+    env = FastEnv(homes=[house], body_path=path, air=AIR, shake=body == "drawn", like_chip=True)
+    env.reset(seed=house["seed"])
+    env.air_now[0] = AIR
+    return env
 
 
 def fly(env, name, told, dice, seconds=TRIP_S):
@@ -120,7 +125,7 @@ def fly(env, name, told, dice, seconds=TRIP_S):
     unseen = env._unseen.copy()
     hits, moves = flight(round(seconds / TICK), *minds(name), told in ("speed", "both"), told in ("walls", "both"), np.random.default_rng(dice), np.random.default_rng(0),
                          copy.deepcopy(env.np_random), env.now.copy(), env.room, env.boxes, env._floor, unseen, np.array(env.physics, float), env.air_now, env.obs.copy(),
-                         env.knobs, np.array(env.trouble, float), env.weak)
+                         env.knobs, np.array(env.trouble, float), env.weak, np.array(env.chip, float))
     return (~unseen).sum() * FLOOR_CELL ** 2, hits, moves
 
 
@@ -132,7 +137,7 @@ def fly_home(seed, trips, paths):
             got += [(np.nan, np.nan)] * len(PILOTS) * len(TOLD)
             continue
         house["seed"] = seed + NEW_TRIP * k
-        env = judge.start(house, body, paths[eyes])
+        env = start(house, body, paths[eyes])
         got += [fly(env, name, told, [11, house["seed"]])[:2] if not k or name == "careful" else (np.nan, np.nan) for name in PILOTS for told in TOLD]
     return np.array(got, np.float32).reshape(trips, len(LEVELS), len(BODIES), len(EYES), len(PILOTS), len(TOLD), 2)
 
@@ -153,11 +158,13 @@ def clear_cut(got):
 
 
 def fall(told, untold):
-    """Hits told as a share of hits untold, with its 95% range from drawing the homes again 4,000 times."""
+    """Hits told as a share of hits untold, with its 95% range from drawing the homes again 4,000 times. No hits untold means nothing can fall."""
+    if not untold.sum():
+        return math.nan, math.nan, math.nan
     dice = np.random.default_rng(0)
     draws = np.array([[told[i].sum(), untold[i].sum()] for i in dice.integers(len(told), size=(4000, len(told)))])
     low, high = np.percentile(draws[:, 0] / np.maximum(draws[:, 1], 1), (2.5, 97.5))
-    return told.sum() / max(untold.sum(), 1), low, high
+    return told.sum() / untold.sum(), low, high
 
 
 def table(got):
@@ -172,31 +179,19 @@ def table(got):
             for v in range(len(LEVELS)):
                 floor, hard = by_home[:, v, b, e, p, t].T
                 cells += [f"{1000 * hard.mean():.2f} +-{1000 * judge.margin(hard):.2f} ({np.nansum(got[:, :, v, b, e, p, t, 1]):.0f})".ljust(32), f"{floor.mean():.2f} +-{judge.margin(floor):.2f}".ljust(15)]
-            share = "" if not t else "{:.0%} ({:.0%} to {:.0%})".format(*fall(hits[:, b, e, p, t], hits[:, b, e, p, 0]))
+            share = "" if not t else "{:.0%} ({:.0%} to {:.0%})".format(*fall(hits[:, b, e, p, t], hits[:, b, e, p, 0])).replace("nan% (nan% to nan%)", "no hits to compare")
             lines.append(f"{told:<9}{''.join(cells)}{share}")
     shares = [fall(hits[:, b, 0, p, 3], hits[:, b, 0, p, 0])[0] for b in range(len(BODIES)) for p in range(len(PILOTS))]
-    return "\n".join([*lines, "", "BUILD THE GUESSER" if max(shares) <= 0.5 else "DROP IT"])
-
-
-def change(path, settings):
-    """Her body file with these values changed. A name it doesn't have stops the run, or she would quietly fly the old body."""
-    raw = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-    for name, value in settings.items():
-        if name not in raw:
-            raise SystemExit(f"body.json has no {name}")
-        raw[name]["value"] = json.loads(value)
-    pathlib.Path(path).write_text(json.dumps(raw), encoding="utf-8")
+    few = "" if hits[:, :, 0, :, 0].sum(0).min() >= ENOUGH else f", but one of the four sums has under {ENOUGH} hits told nothing, too few to be sure"
+    return "\n".join([*lines, "", ("BUILD THE GUESSER" if all(share <= 0.5 for share in shares) else "DROP IT") + few])
 
 
 def main(argv):
     first, last, trips = map(int, argv[:3])
-    settings, out = dict(a.split("=", 1) for a in argv[3:] if "=" in a), [a for a in argv[3:] if "=" not in a]
     if first not in HOMES or last not in HOMES:
         raise SystemExit("practice homes 20000 to 39999 only")
     with tempfile.TemporaryDirectory() as folder:
         paths = judge.bodies(EYES, folder)
-        for path in paths.values():
-            change(path, settings)
         jobs = [(seed, trips, paths) for seed in range(first, last + 1)]
         half = len(jobs) // 2
         with multiprocessing.Pool(CREW) as crew:
@@ -204,9 +199,9 @@ def main(argv):
             stopped = half > 0 and clear_cut(np.array([home for home in flown if not isinstance(home, str)]))
             flown += [] if stopped else crew.imap(try_home, jobs[half:])
     done, skipped = [home for home in flown if not isinstance(home, str)], [why for why in flown if isinstance(why, str)]
-    if out:
-        np.savez_compressed(out[0], got=np.array(done))
-    print(f"homes {first} to {last}, {trips} trips each, body.json {settings or 'as it is'}, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}. {'Stopped half way, it was clear cut' if stopped else 'Flown to the end'}")
+    if argv[3:]:
+        np.savez_compressed(argv[3], got=np.array(done))
+    print(f"homes {first} to {last}, {trips} trips each, flying like her chip, {len(done)} homes flown, {len(skipped)} can't be built and are skipped for everyone: {', '.join(skipped) or 'none'}. {'Stopped half way, it was clear cut' if stopped else 'Flown to the end'}")
     print(table(np.array(done)))
 
 

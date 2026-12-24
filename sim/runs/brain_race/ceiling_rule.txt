@@ -44,3 +44,16 @@ A look half way, written before the new body flies
   With four sums that is at most 1.5% and 0.3%. Wrong means a full run would have said the other thing.
   If the careful pilot has under 20 hits half way, it can't stop with BUILD.
   A run that stops early has half the trips, so its ranges are about 1.4 times as wide.
+
+Her new body, written before the real flight on it
+  Both bodies now fly like her real chip (like_chip in real_body.py). The middle body has the middle values. The drawn one gets a new push, drag, turning, push curve and Wi-Fi delay every trip.
+  The air stays at 0.05 m/s. Told her true speed still means her speed at the moment she decides, before her late move lands.
+  If a pilot told nothing never hits, there is nothing to fall, so that sum is a miss.
+  If one of the four sums has under 20 hits told nothing, the answer comes with "too few to be sure".
+
+How many trips, again
+  The counts above came from the old body, which hit more. A smoke run on 10 practice homes, 29000 to 29009, only shows that the program works.
+  Told nothing, front sensor only, each pilot flew 20 trips on each body. The simple pilot hit 0 times on the middle body and 1 time on the drawn one. The careful pilot hit 0 times on both.
+  0 hits in 20 trips still allows up to 0.15 a trip, so 20 trips can't say how many trips are needed.
+  Seeing hits fall by half takes about 47 divided by the hits a trip. The careful pilot's 32,400 trips on the middle body are enough from 0.0015 hits a trip. The other 5,400 are enough from 0.0087.
+  So the counts are not settled. When her body is final, I count hits told nothing on homes 29000 to 29149 only, set the trips with that sum, and push them here before the real flight.
