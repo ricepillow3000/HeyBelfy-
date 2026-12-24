@@ -33,7 +33,7 @@ Don't compare these with `valid_28in.txt` or `valid_twin28.txt` (other balloons)
 
 ## 3. The methods, in the order I'd bet
 
-Nobody passes every line in part 4 today, and t1 comes closest. So this order is a bet.
+Nobody passes every line in part 4b today, and t1 comes closest. So this order is a bet.
 
 | Method | Why it fits her | What others measured | To build, and time a run |
 |---|---|---|---|
@@ -48,7 +48,32 @@ Sounds good, doesn't fit:
 - Big networks or camera brains. She gets two numbers a look.
 - Learning from zero on the real Belfy. 10 million moves is 35 days in the air.
 
-## 4. The rules, fixed before any training
+## 4. Race rule 2 (a draft)
+
+Written 23 December 2026, before any race run. Only test runs of the trainer had flown.
+
+Rule 1 paid almost nothing for doors. Half its homes were one empty room, and a pilot only flew about 3.9 m in 3 minutes. Perfect routes that long see 7.1 m2 with doors and 6.9 without. Another helper worked that out.
+
+- **Homes.** Furnished ones with doors, nothing else.
+- **Trips.** 10 minutes.
+- **Main score.** New rooms entered in a trip, with her whole body. The room she starts in doesn't count, and neither does going back.
+- **Second score.** Floor seen.
+- **To win.** More rooms than random, than always forward and than t1, in the same homes. Each gap, home by home, needs its whole 95% range above zero.
+- **Safety.** At most 20 hard hits in 1,200 trips. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
+- **Picking each run's best save**, the same for every method, on 400 homes. Of the saves with at most 6 hard hits (the same rate), keep the one that enters the most rooms. If none has 6 or fewer, keep the fewest hits, then the most rooms. Fewest hits first was a bad rule: it kept a slow pilot with 0 hits and 5.30 m2 over one with 1 hit and 6.90.
+- **Ties.** A gap between two methods that's smaller than twice the run-to-run spread is a tie. 5 runs catch a gap of one spread only 27% of the time ([Colas and others](https://ar5iv.labs.arxiv.org/html/1904.06979)).
+- **Sealed homes 2000 to 2199 stay closed.** Zero hard hits there is still John's rule.
+- **Floor numbers to beat.** None yet. We set them once a brain can learn doors at all, and another helper tests that first. `judge.py` changes after that test too.
+
+How many trips? Random got through 0.17 doors a trip (33 doors in 200 trips of 10 minutes). For rare things like that, the spread of a gap squared is about the two averages added up. That fits those 200 trips: 0.60 worked out, 0.54 to 0.61 counted.
+
+- To see twice as many doors as random 4 times in 5: (1.96 + 0.84)^2 x (0.17 + 0.34) / 0.17^2 = 138 trips.
+- 1,200 trips see a gap of 0.05 doors, so a brain 30% better than random.
+
+Fly random again before this is final. Those 200 trips used the body from before her flaps dragged, and she's about half as fast now. If random's doors halve too, 1,200 trips only see a brain about 45% better.
+
+## 4b. Race rule 1 (replaced before any training)
+
 
 - **Same budget.** 10 million moves or 60 minutes a run, whichever ends first. Test flights in a search count too. 5 runs a method, front only and then both sensors: 40 runs, at most 4 at once, about one night (guess).
 - **Same homes, empty and furnished.** Practise on 10000 to 10199. Pick each run's best save on 60000 to 60399: fewest hits, then most floor. Judge on the first 1,200 that build from 50000 up.
@@ -58,10 +83,21 @@ Sounds good, doesn't fit:
   1. At most 6 hard hits in 1,200 trips.
   2. The same with her body drawn from our guess ranges.
   3. With gaps 3, 4 and 6 on, air up to 0.10 m/s and flaps up to 20% uneven: at most 6 more hits than floating still.
-  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 8.0 and 4.7 m2, about what always forward sees. Until 23 December 2026 this said 9.1 and 5.1 m2, from the old body. The new numbers are the same test on the same homes, with the body that flies like her chip (`saved/passline.txt`). No race training had started.
+  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 8.0 and 4.7 m2, about what always forward sees. Until 23 December 2026 this said 9.1 and 5.1 m2, from the old body. It's the same test on the same homes. The numbers went down because the new body is slower, not because the rule got softer (table below).
 - **Winner.** Of the methods with a brain that passes, the one whose 5 brains see the most floor on average.
 - **Stop rule.** No extra time and no tuning once judging starts. Only a crash gets a restart. If nobody passes, nobody wins, and the next race needs new judging homes. If only line 2 fails, wait for her real push and score again.
 - **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and more floor than the repo's old brain (`real_body_brain.json`), which flies in the same sealed run: same homes, same body with `like_chip` on, same sensors. The whole 95% range of the gap, home by home, must be above zero, in empty and in furnished homes. 6.43 and 3.83 m2 with the front sensor only, 7.59 and 4.30 with both: old body, no longer the bar. I changed this on 23 December 2026, before any race training, and nobody opened a sealed home to make the rule.
+
+Old and new pass line, floor in m2, empty then furnished. Same homes, 40000 to 40599 (`saved/passline.txt`):
+
+| | Old body | Wrong cone, 27 degrees side to side | Right cone |
+|---|---|---|---|
+| Always forward, both sensors (the pass line) | 9.13, 5.14 | 7.98, 4.71 | 8.01, 4.67 |
+| Always forward, front only | 9.44, 5.53 | 8.26, 4.94 | 8.25, 4.91 |
+| t1, both sensors | 8.15, 4.74 | 6.25, 3.70 | 6.27, 3.75 |
+| t1, front only | 7.11, 4.52 | 6.38, 4.00 | 6.37, 4.00 |
+
+It went down because of her push. At 0.6 power she gets 36% of her full push now, not 60%. That's a guess, nobody has measured it. With the old push back, always forward sees 9.25 and 5.06 m2. Moves that land late and the wider view change it by less than 0.1. None of these flights had flaps that drag, so today's body sees less.
 
 The sums (`sums.txt`):
 
