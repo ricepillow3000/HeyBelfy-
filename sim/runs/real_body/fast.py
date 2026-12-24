@@ -181,8 +181,8 @@ def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, w
         for held, spell in ((was, wait), (new, DT - wait)):
             want_l = want_r = 0.0
             if held != E.IDLE:
-                fwd = power * ((held == E.FORWARD) - (held == E.BACK))
-                turn = power * ((held == E.RIGHT) - (held == E.LEFT))
+                fwd = power * (int(held == E.FORWARD) - int(held == E.BACK))
+                turn = power * (int(held == E.RIGHT) - int(held == E.LEFT))
                 if escape > 0:
                     fwd, turn = -escape_power, escape_turn * side
                 elif fwd > 0 and min(front, left) < slow / 1000:
