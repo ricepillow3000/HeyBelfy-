@@ -3,6 +3,7 @@ import copy
 import functools
 import json
 import math
+import operator
 import pathlib
 
 import numpy as np
@@ -173,7 +174,7 @@ def _drawn(rng, seed, top, check=True):
     """Furnished rooms from this stream, one after another, as (room, its reserved door as a cm rect): the bedroom (top 5) or a guest room (top 6, 8 or 9). Each has passed problems(), unless check is False."""
     guest = top in (GUEST, BOTH, THIRD, WING)
     pieces, items, levels = (tuple((name, top, *rest) for name, _, *rest in GUEST_PIECES), GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
-    for _ in range(TRIES):
+    for _ in range(5 * TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
         door = _door(rng, w, h)
         keep = _keepout(door, 30)
@@ -463,7 +464,7 @@ def make_home(seed, level):
     """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9, the bedroom at the end of a long hallway lined with rooms 10), as a plain dict that json can write."""
     if level not in range(LEVELS + 1):
         raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    full = _room(seed, level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
+    full = _room(operator.index(seed), level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
     return copy.deepcopy(_at_level(full, level))
 
 
