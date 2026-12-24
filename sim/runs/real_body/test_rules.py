@@ -647,10 +647,12 @@ def test_her_balloons_are_listed_front_first_evenly_around_her_middle():
 
 
 def spoil(rng, thing):
-    """Changes one random number, word or list length, however deep in thing."""
-    keys = [key for key in thing if key != "brain"] if isinstance(thing, dict) else range(len(thing))
+    """Changes one random number, word or list length, or drops one label, however deep in thing."""
+    keys = [*thing] if isinstance(thing, dict) else range(len(thing))
     key = keys[int(rng.integers(len(keys)))]
     value = thing[key]
+    if isinstance(thing, dict) and rng.random() < 0.3:
+        return key, "dropped", thing.pop(key)
     if isinstance(value, dict) or isinstance(value, list) and value and rng.random() < 0.95:
         return key, spoil(rng, value)
     if isinstance(value, list):
@@ -662,14 +664,41 @@ def spoil(rng, thing):
     return key, value, thing[key]
 
 
-def test_one_thing_changed_anywhere_in_a_saved_trip_is_a_lie_and_the_true_trip_has_none():
-    text = json.dumps(trip.fly(10_212, plan="site85_10aa8e7b", sensors_on="both", seconds=30))
-    told = json.loads(text)
+@pytest.fixture(scope="module")
+def flight():
+    return json.dumps(trip.fly(10_212, plan="site85_10aa8e7b", sensors_on="both", seconds=30))
+
+
+def test_one_thing_changed_or_dropped_anywhere_in_a_saved_trip_is_a_lie_and_the_true_trip_has_none(flight):
+    told = json.loads(flight)
     assert trip.lies(told) == [] and {"reflex", "forward"} < set(told["modes"]) and max(told["hits"]) > 0
     for seed, rng in cases(40):
-        told = json.loads(text)
+        told = json.loads(flight)
         change = spoil(rng, told)
         assert trip.lies(told), (seed, change)
+
+
+def test_a_saved_trip_cut_short_is_a_lie_even_without_its_length(flight):
+    short = trip.fly(10_212, plan="site85_10aa8e7b", sensors_on="both", seconds=15)
+    cut = {**json.loads(flight), **{key: json.loads(flight)[key][:len(short[key])] for key in trip.PER_STEP}, "floor_seen_m2": short["floor_seen_m2"]}
+    assert trip.lies(cut) and trip.lies({key: value for key, value in cut.items() if key != "seconds"})
+
+
+@pytest.mark.parametrize("name", ("pilot", "super_brain.json", "{folder}/code.py:Player"))
+def test_a_saved_trip_cant_name_another_brain_or_pick_code_to_run(name, flight, tmp_path):
+    (tmp_path / "code.py").write_text(f"open({str(tmp_path / 'ran')!r}, 'w')\nclass Player:\n    reset = lambda self: None\n", encoding="utf-8")
+    told = {**json.loads(flight), "brain": name.format(folder=tmp_path)}
+    one_step = {**told, **{key: told[key][:1] for key in trip.PER_STEP}}
+    found = trip.lies(one_step), trip.lies(told)
+    assert not (tmp_path / "ran").exists() and all(found)
+
+
+def test_the_flights_kept_for_the_film_are_true_and_whole():
+    folder = HERE / "beam_film"
+    seconds = json.loads((folder / "table.json").read_text(encoding="utf-8"))["seconds"]
+    for name in ("both", "nose"):
+        told = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+        assert trip.lies(told) == [] and len(told["path"]) == round(seconds / real_body.DT) + 1
 
 
 def test_a_saved_trip_says_she_heard_a_number_only_when_her_brain_got_one(tmp_path):
@@ -682,13 +711,23 @@ def test_a_saved_trip_says_she_heard_a_number_only_when_her_brain_got_one(tmp_pa
         assert isinstance(env.rows[-1]["heard"][0], str) == (env.rows[-1]["reads"][0] > far), (past, env.rows[-1])
 
 
-def test_a_saved_trip_is_only_written_over_when_you_say_so(tmp_path, monkeypatch):
-    out = tmp_path / "trip.json"
+def test_a_saved_trip_is_only_written_over_when_you_say_so_and_a_stopped_save_leaves_it_whole(tmp_path, monkeypatch):
+    out, real = tmp_path / "trip.json", open
     out.write_text("an old trip", encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["trip.py", "--seconds", "3", "--out", str(out)])
-    with pytest.raises(SystemExit):
-        runpy.run_path(str(HERE / "trip.py"), run_name="__main__")
-    assert out.read_text(encoding="utf-8") == "an old trip"
-    sys.argv.append("--replace")
+
+    def full_disk(file, mode="r", *args, **kwargs):
+        if mode[0] in "wx":
+            with real(file, mode, *args, **kwargs) as half:
+                half.write("half a trip")
+            raise OSError("the disk is full")
+        return real(file, mode, *args, **kwargs)
+
+    for flags, opens, stop in ([], real, SystemExit), (["--replace"], full_disk, OSError):
+        monkeypatch.setattr(sys, "argv", ["trip.py", "--seconds", "3", "--out", str(out), *flags])
+        monkeypatch.setattr("builtins.open", opens)
+        with pytest.raises(stop):
+            runpy.run_path(str(HERE / "trip.py"), run_name="__main__")
+        assert out.read_text(encoding="utf-8") == "an old trip" and [*tmp_path.iterdir()] == [out]
+    monkeypatch.setattr("builtins.open", real)
     runpy.run_path(str(HERE / "trip.py"), run_name="__main__")
-    assert trip.lies(json.loads(out.read_text(encoding="utf-8"))) == []
+    assert trip.lies(json.loads(out.read_text(encoding="utf-8"))) == [] and [*tmp_path.iterdir()] == [out]
