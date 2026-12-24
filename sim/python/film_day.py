@@ -31,11 +31,12 @@ GAP = "In the simulator people are boxes, so a gap shows."
 FISH = "A fish from a friend. We sent this one as a test."
 SLOWER = {OPENING: 3.0, GAP: 3.0, FISH: 3.0}
 SPOTS = ("low", 0.5, 62), ("low", 0.24, 30), ("low", 0.76, 30), ("high", 0.5, 62), ("high", 0.24, 30), ("high", 0.76, 30)
-LETTER, LINE, STAY_PUT = 1 / 27, 1.5, 0.05
+LETTER, LINE, STAY_PUT, BIG, FOOTER = 1 / 27, 1.5, 0.05, 3, 0.9
 TABLE = "all_20_days.txt"
 
 
 def tell(e):
+    """What the film says about one saved event, or nothing where the wait for a full battery only begins."""
     what, d = e["what"], e["data"]
     if what == "room":
         return f"She flies into the {d['name']}."
@@ -52,10 +53,14 @@ def tell(e):
     if what == "chirp":
         return "She chirps."
     if what == "dock":
-        return f"She's back above her dock. Battery {d['battery']:.0%}."
-    if "minutes" in d:
-        return f"We skip the wait, about {d['minutes']:.0f} minutes. That's a guess."
-    return "Battery full."
+        return f"She's back above her dock. Battery {d['battery']:.0%}, our guess. No charging dock is built yet."
+    return "" if "minutes" in d else "We skip the wait here. Battery full, our guess."
+
+
+def later(gap):
+    """How much of the day a cut jumps over, in words."""
+    much, unit = (round(gap / 60), "minute") if gap >= 59.5 else (round(gap), "second")
+    return f"{much} {unit}{'s' * (much != 1)} later"
 
 
 def felt(t):
@@ -81,17 +86,17 @@ def moments(day):
 def card(day, table):
     """The lines of the end card, all worked out from the saved day and the table of every day it was picked from."""
     right = [e["data"]["right"] for e in day["events"] if e["what"] == "look"]
-    lines = ["Every moment here is from one saved practice day in a simulator."]
+    lines = ["This is one saved simulator day."]
     if table:
         row, whole = re.search(rf"^{day['seed']} +(\d+) of (\d+) ", table, re.MULTILINE), re.search(r"^All (\d+) days: (\d+) faces read right.* out of (\d+) looks", table, re.MULTILINE)
         if not (row and whole) or [int(n) for n in row.groups()] != [sum(right), len(right)] or f"The rule picked day {day['seed']}." not in table:
             raise SystemExit(f"the table of all days doesn't match day {day['seed']}")
         days, good, looks = whole.groups()
-        lines += [f"This day was picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days."]
+        lines = [f"This is one saved simulator day, picked from {days}.", f"She read {sum(right)} of {len(right)} faces right that day, and {good} of {looks} over all {days} days."]
     if "bumps" in day:
         times, fast = day["bumps"], f", at up to {100 * day['bump_top_speed']:.0f} cm a second"
         lines.append(f"Outside her nudges, she bumped into people {times} time{'s' * (times != 1)}{fast * bool(times)}.")
-    return [*lines, "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
+    return [*lines, "Her simulator senses and speed are better than the real Belfy's today.", "The real Belfy has not flown yet.", *filter(None, [floor_plan_credit(day)])]
 
 
 def arrival(day, decide):
@@ -124,7 +129,7 @@ def plan(day, table=""):
     skip = round(SKIP / dt)
     keys, wider = moments(day), 0
     told = {}
-    for e in day["events"]:
+    for e in filter(tell, day["events"]):
         told.setdefault(e["step"], []).append((tell(e), e["data"].get("eyes", {}).get("picture")))
     for t in day["touches"]:
         if t["hard"] or t.get("fastest", t["speed"]) > GENTLE_SPEED:
@@ -157,7 +162,8 @@ def plan(day, table=""):
             still = [(born, *line) for born, *line in still if k - born < SLOWER.get(line[0], READ) / dt] + [(k, *line) for line in told[k]]
             sees = [picture for _, _, picture in still if picture]
             words.append({"from": k, "until": min(k + round(SHOW / dt), after, b), "text": " ".join(text for _, text, _ in still), **({"sees": sees[-1]} if sees else {})})
-    return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words, "card": card(day, table)}
+    jumps = [{"from": b, "until": min(b + read, end), "text": later((b - a) * dt), "big": True} for (_, a), (b, end) in itertools.pairwise(shots)]
+    return {"seed": day.get("seed"), "dt": dt, "shots": shots, "words": words, "later": jumps, "card": card(day, table)}
 
 
 def when(film, step, dt):
@@ -213,10 +219,10 @@ def hidden(box, them):
     return max(across, 0) * max(down, 0) / max((them[2] - them[0]) * (them[3] - them[1]), 1e-6)
 
 
-def place(word, who, each, wide, tall):
-    """Where the words and the picture of what she saw go: the spot that covers her, her dock, a face or a body the least while they are up. The words stay at the bottom unless that is clearly worse."""
+def place(word, who, each, wide, tall, up=()):
+    """Where the words and the picture of what she saw go: the spot that covers her, her dock, a face, a body or the words already up the least. The words stay at the bottom unless that is clearly worse."""
     now = [who[str(f)] for f in range(word["from"] * each, word["until"] * each, each) if str(f) in who]
-    taken, out = [], {}
+    taken, out = [*up], {}
 
     def cost(box):
         crowd = sum(3 * sum(hidden(box, them) for them in (seen["her"], seen.get("dock"), *seen["faces"]) if them) + 0.3 * sum(hidden(box, them) for them in seen["bodies"]) for seen in now)
@@ -227,10 +233,10 @@ def place(word, who, each, wide, tall):
         spots = [(left, (left / wide, edge / tall, (left + across) / wide, (edge + high + tall / 12) / tall)) for left in (wide - across - edge, edge)]
         out["picture"] = min(spots, key=lambda spot: cost(spot[1]))
         taken.append(out["picture"][1])
-    size, found = round(tall * LETTER), []
+    size, found = round(tall * LETTER * (BIG if "big" in word else 1)), []
     for k, (where, across, width) in enumerate(SPOTS):
         lines = textwrap.wrap(word["text"], width)
-        middle = tall * (0.88 - LINE * LETTER * (len(lines) - 1)) if where == "low" else tall * 0.07
+        middle = tall * FOOTER - size * (1 + LINE * (len(lines) - 1)) if where == "low" else 1.9 * size
         x, plate = lines_box(lines, size, middle, across * wide, (wide, tall))
         box = (plate[0] / wide, plate[1] / tall, plate[2] / wide, plate[3] / tall)
         found.append((cost(box) + STAY_PUT * (k > 0), k, (lines, size, middle, x), box))
@@ -264,9 +270,11 @@ def pictures(film, folder, seen):
     for a, b in film["shots"]:
         for frame in range(a * each, b * each):
             picture = Image.open(folder / f"{frame:04d}.png").convert("RGB")
-            for w in film["words"]:
+            for w in (*film["later"], *film["words"]):
                 if w["from"] * each <= frame < w["until"] * each:
-                    spots = places[w["from"]] = places.get(w["from"]) or place(w, who, each, *picture.size)
+                    known = w["from"], w["text"]
+                    up = [places[j["from"], j["text"]]["words"][1] for j in film["later"] if j is not w and j["from"] <= w["from"] < j["until"]]
+                    spots = places[known] = places.get(known) or place(w, who, each, *picture.size, up)
                     if "sees" in w:
                         corner(picture, pathlib.Path(seen) / w["sees"], spots["picture"][0])
                     write_on(picture, *spots["words"][0])

@@ -3,12 +3,12 @@
 Run: blender -b --factory-startup --python-exit-code 1 -P sim/blender/film.py -- --trip TRIP.json --results RESULTS.txt --out DIR [--frames 0-299,900] [--speed X] [--samples N] [--look plain|home] [--view inside|above] [--save HOME.blend] [--body seal|parts] [--parts FILE.glb]
 It writes DIR/0000.png and up, 30 a second. Run python sim/blender/fetch_textures.py once first for the nice wood, cloth and light.
 --results is the printout the trip was scored in. It names the brain and senses for the caption. A trip that holds its own "brain" and "senses" words doesn't need it.
-The title only says "one saved flight" when git's last commit holds the trip and the printout just as they are on the disk.
+The title only says "one saved flight", or "one saved day" for a home day, when git's last commit holds the trip and the printout just as they are on the disk.
 --body parts is prototype 1 at true size. The trip then needs "power", her saved left and right flap power at every step.
 The trip has no height, so she flies at 1.25 m, the height homes.py picks solid furniture for. A trip through a real apartment (film_trip.py --plan) is put in the same words by plan_house.py. A trip without "radius" gets it from how close she came to things: the sim always stops her middle exactly one radius away. A saved home day (home_day.py) is a trip too.
 --view inside, the usual one for --look home, films from her own height inside the rooms. film_camera.py picks each spot, lens and cut by points. --save writes who.json next to the home then: where she and everyone else are in the picture. --view above looks down over walls cut low.
 A shot is refused when she shows in under 90% of its frames, whichever the view.
-The picture has one small line. It says the simulator helps her. Everything else it owes you goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save.
+The picture has one line at the bottom, big enough for a phone. It says this is a simulator and where on the simulator's clock we are. Everything else it owes you, such as her brain and what the simulator tells her, goes in a proof card next to the pictures: DIR/film.proof.txt, and HOME.blend.proof.txt with --save.
 Walkers face the quarter turn the sim saved for them, the one nearest to the way they walk.
 --check F,F,... prints where everything is at those frames, for tests/film_check.py.
 """
@@ -45,13 +45,12 @@ INWARD = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}
 CAM_SMOOTH = 3.0
 AIM_Z, CAM_AWAY, CAM_TILT = 0.6, 6.8, math.radians(45)
 CAM_TURNS = [math.radians(a) for a in (-12, 12, -8, 8, -4, 4, 0)]
-CAPTION_FAR = 0.2
+CAPTION_FAR, FOOTER = 0.2, 0.104
 FLAP_HZ, POWER_SHARE, REAR_LAG, SWING = 1.2, 0.35, 0.25, math.radians(40)
 FLAPS = {"flap_front_left": (1, 0, 0), "flap_front_right": (-1, 1, 0), "flap_back_left": (1, 0, REAR_LAG), "flap_back_right": (-1, 1, REAR_LAG)}
 FRONT = ("EyeL", "EyeR", "sensor1")
 SHELVED = ("books", "figures")
 CORD, SWAY = 0.0035, 0.012
-BRAIN_ENDS = r"\.zip|\. | with \{"
 SHOWN, MOST_SHOTS, LOOK_EVERY = 0.5, 0.9, 15
 
 
@@ -562,25 +561,23 @@ def inside(trip, belfy, frames, asked):
 
 
 def add_caption(cam, trip, who, speed):
-    """One small line. Every second of the trip has its own words, keyed to show only then, so a saved home tells the true time too."""
+    """One line at the bottom. Every second of the trip has its own words, keyed to show only then, so a saved home tells the true time too."""
     white, dark = material("CaptionWhite", (1, 1, 1), glow=1.5), material("CaptionPlate", (0.02, 0.02, 0.025))
     dark.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.6
     rig, half = cam.children[0], CAPTION_FAR
     low = -half * 9 / 16
     plate = add("CaptionPlate", bpy.data.meshes.new("CaptionPlate"), rig)
-    plate.data.from_pydata([(x, y, -1.001 * CAPTION_FAR) for x, y in ((-1.1 * half, 1.1 * low), (1.1 * half, 1.1 * low), (1.1 * half, low + 0.052 * half), (-1.1 * half, low + 0.052 * half))], [], [(0, 1, 2, 3)])
+    plate.data.from_pydata([(x, y, -1.001 * CAPTION_FAR) for x, y in ((-1.1 * half, 1.1 * low), (1.1 * half, 1.1 * low), (1.1 * half, low + FOOTER * half), (-1.1 * half, low + FOOTER * half))], [], [(0, 1, 2, 3)])
     plate.data.materials.append(dark)
     font = bpy.data.fonts.load(bpy.utils.system_resource("DATAFILES", path="fonts") + "/Inter.woff2")
 
     def write(name, words, side):
         line = add(name, bpy.data.curves.new(name, "FONT"), rig)
-        line.location, line.data.align_x = ((0.97 if side == "RIGHT" else -0.97) * half, low + 0.016 * half, -CAPTION_FAR), side
-        line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, 0.026 * half, font, 3
+        line.location, line.data.align_x = ((0.97 if side == "RIGHT" else -0.97) * half, low + 0.3 * FOOTER * half, -CAPTION_FAR), side
+        line.data.body, line.data.size, line.data.font, line.data.resolution_u = words, FOOTER / 2 * half, font, 3
         line.data.materials.append(white)
         return line
-    title, brain, _ = who
-    eyes = "Her eyes are pretend.  " * any("NOT REAL" in said for said in read_by(trip))
-    lines = [plate, write("Caption", f"{title}.  The simulator tells her where she is.  {eyes}Brain {re.split(BRAIN_ENDS, brain)[0]}", "LEFT")]
+    lines = [plate, write("Caption", who[0] + ", pretend eyes" * any("NOT REAL" in said for said in read_by(trip)), "LEFT")]
     said = [told(trip, frame * speed / FPS, speed) for frame in range(math.ceil((len(trip["path"]) - 1) * STEP * FPS / speed) + 1)]
     starts = [0, *(k for k in range(1, len(said)) if said[k] != said[k - 1])]
     for start, end in zip(starts, [*starts[1:], 1e6], strict=True):
@@ -596,18 +593,12 @@ def read_by(trip):
     return sorted({e["data"]["eyes"]["from"] for e in trip.get("events", []) if e["what"] == "look"})
 
 
-def cut_waits(trip):
-    """The waits a saved day leaves out, as (first step, last step, minutes). The gap sits between landing on the dock and a full battery."""
-    said = [e for e in trip.get("events", []) if e["what"] == "charging"]
-    return [(e["step"], next((full["step"] for full in said if full["step"] > e["step"]), len(trip["path"])), e["data"]["minutes"]) for e in said if "minutes" in e["data"]]
-
-
 def card(trip, who, a):
     """Everything the picture owes whoever watches, for the proof card next to it."""
     title, brain, senses = who
     home = f"Home: {trip['real']['name']}, a real floor plan" if "real" in trip else f"Practice house {trip['seed']}, level {trip['level']}"
     said = [title, home, f"Brain: {brain}", f"Senses: {senses}", *(f"Her face reading is {eyes}" for eyes in read_by(trip))]
-    said += [f"A wait of about {minutes:.0f} minutes at her dock is cut out between {clock(first * STEP)} and {clock(last * STEP)} on the clock, so that part isn't real speed. The minutes are a guess" for first, last, minutes in cut_waits(trip)]
+    said += [f"The wait for a full battery is left out at {clock(e['step'] * STEP)} on the clock, and no charging dock is built yet" for e in trip.get("events", []) if e["what"] == "charging" and "battery" in e["data"]]
     said += [f"The simulator is flat and saves no height, so her {HIGH:g} m height is made up for the film", "The simulator feels her as a circle, so a fin tip can go a few centimeters into a wall"]
     kinds = {p["type"] for p in trip["furniture"]}
     extras = ["the soft light in the rooms", "the light on her edges"] * (a.look == "home") + ["the cord on a hanging lamp"] * ("hanging_lamp" in kinds and a.view == "inside") + ["the sway of the fish"] * ("fish_tank" in kinds)
@@ -624,10 +615,10 @@ def clock(seconds):
 
 def told(trip, seconds, speed):
     whole = (len(trip["path"]) - 1) * STEP
-    pace = "real speed" if speed == 1 else f"{speed:g}x real speed"
-    pace = next((f"about {minutes:.0f} minutes are cut out here" for first, last, minutes in cut_waits(trip) if first * STEP - 1e-6 <= seconds < last * STEP - 1e-6), pace)
-    ending = ("  She made it to her nest" if trip["landed"] else "  She did not reach her nest") if seconds >= whole - 1e-6 else ""
-    return f"{clock(min(seconds, whole))} of {clock(whole)}, {pace}.{ending}"
+    now = f"{clock(min(seconds, whole))} of {clock(whole)}"
+    if seconds >= whole - 1e-6:
+        return f"{now}. {'She made it to her nest' if trip['landed'] else 'She did not reach her nest'}"
+    return f"{now}, simulator time" + f" at {speed:g}x" * (speed != 1)
 
 
 def drop_unused_pictures():
@@ -737,7 +728,7 @@ def look(belfy, flaps, trip):
     spilled = [said for said, spot in words.items() if spot.min() < 0 or spot[:, 1].max() > top or spot[:, 0].max() > (1 if spot[:, 0].min() == clock_at else clock_at)]
     tank = next((o for o in scene.objects if o.name.endswith("_fish_tank")), None)
     fish = [list(tank.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices[v].co) for v in fish_points(tank)[::40]] if tank else []
-    return {"objects": objects, "fish": fish, "camera": list(eye), "aim": scene.camera.matrix_world.to_euler().z, "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled,
+    return {"objects": objects, "fish": fish, "camera": list(eye), "aim": scene.camera.matrix_world.to_euler().z, "sees_her": her and 0 < x < 1 and 0 < y < 1, "sees_nest": nest, "caption": list(words), "spilled": spilled, "letters": min(float(np.ptp(spot[:, 1])) for spot in words.values()),
             "flaps": {name: (rest.inverted() @ obj.matrix_local).to_euler().z for name, (obj, rest) in flaps.items()}}
 
 
@@ -746,7 +737,7 @@ def main():
     trip = json.loads(pathlib.Path(a.trip).read_text(encoding="utf-8"))
     check_body(trip, a.body)
     kept = all(in_git(file) for file in (a.trip, a.results) if file)
-    who = "Simulator, one saved flight" if kept else "Simulator, not a committed flight", *flown_by(trip, a.results)
+    who = f"Simulator, {'one saved' if kept else 'not a committed'} {'day' if 'events' in trip else 'flight'}", *flown_by(trip, a.results)
     trip = as_home(trip, a.view)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()

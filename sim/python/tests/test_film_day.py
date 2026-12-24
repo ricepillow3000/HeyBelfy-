@@ -116,6 +116,22 @@ def test_the_end_card_counts_her_bumps(bumps, top, words):
     assert any(line.endswith(words) for line in film_day.plan({**the_day(), "bumps": bumps, "bump_top_speed": top}, TABLE)["card"])
 
 
+def test_the_end_card_says_the_simulator_flatters_her_and_that_is_still_true():
+    day, body = the_day(), json.loads((FILM_DAY.parents[1] / "real_body" / "body.json").read_text(encoding="utf-8"))
+    card = film_day.plan(day, TABLE)["card"]
+    assert "Her simulator senses and speed are better than the real Belfy's today." in card
+    fastest = max(np.hypot(b[0] - a[0], b[1] - a[1]) / day["dt"] for a, b in pairwise(day["path"]))
+    assert fastest > body["top_speed_m_s"]["value"] and "36 distance rays" in day["senses"]
+    parts = [line for line in (FILM_DAY.parents[3] / "hardware" / "prototype-1" / "parts-and-weight.md").read_text(encoding="utf-8").splitlines() if line.startswith("|")]
+    assert "| SparkFun VL53L1X distance sensor | 2 |" in " ".join(parts) and "camera" not in " ".join(parts).lower()
+
+
+def test_the_end_card_is_five_short_lines_and_a_thank_you_with_time_to_read():
+    card = film_day.plan(the_day(), TABLE)["card"]
+    assert len(card) == 6 and max(map(len, card[:-1])) <= 72 and film_day.CARD >= 4
+    assert "simulator" in card[0]
+
+
 def test_the_end_card_thanks_who_drew_the_floor_plan():
     assert film_day.plan(the_day(), TABLE)["card"][-1] == "Floor plan: Swiss Dwellings v3.0.0 by Archilyse AG, CC BY 4.0, changed by us"
 
@@ -145,7 +161,7 @@ def test_captions_never_overlap_and_can_be_read():
 
 def told(day):
     nudge = next(e["step"] for e in day["events"] if e["what"] == "nudge")
-    return [(0, film_day.OPENING), (nudge, film_day.GAP)] + [(e["step"], film_day.tell(e)) for e in day["events"]] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
+    return [(0, film_day.OPENING), (nudge, film_day.GAP)] + [(e["step"], film_day.tell(e)) for e in day["events"] if film_day.tell(e)] + [(t["step"], film_day.felt(t)) for t in day["touches"] if t["hard"] or t["speed"] > 0.15]
 
 
 def test_a_wrong_read_is_owned_up_to():
@@ -234,8 +250,60 @@ def test_a_slow_touch_that_turns_into_a_fast_slide_is_told_when_it_is_fast():
         assert any("person 2 touched at 30 cm a second, faster than gentle" in w["text"] and w["from"] == nudge + 9 for w in words)
 
 
-def test_the_dock_words_say_she_is_above_it():
-    assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back above her dock. Battery 18%."
+def test_the_dock_words_say_what_is_a_guess_and_what_is_not_built():
+    assert film_day.tell(event(9, "dock", battery=0.18)) == "She's back above her dock. Battery 18%, our guess. No charging dock is built yet."
+
+
+def test_the_charging_wait_is_only_told_where_the_film_really_skips_it():
+    for day in [the_day(), *DAYS]:
+        film, full = film_day.plan(day), next(e["step"] for e in day["events"] if e["what"] == "charging" and "battery" in e["data"])
+        told = [w for w in film["words"] if "skip" in w["text"]]
+        assert bool(told) == any(a <= full < b for a, b in film["shots"]) and all(w["from"] >= full for w in told)
+        assert "minutes" not in " ".join(w["text"] for w in film["words"])
+
+
+def test_a_time_cut_over_ten_seconds_says_how_much_later_it_is():
+    for day in [the_day(), *DAYS]:
+        film = film_day.plan(day)
+        for (_, end), (start, _) in pairwise(film["shots"]):
+            if (start - end) * day["dt"] > 10:
+                up = [w for w in film["later"] if w["from"] == start]
+                assert up and up[0]["until"] - start >= 15, f"day {day['seed']} jumps {(start - end) * day['dt']:.0f} seconds with no words"
+
+
+@pytest.mark.parametrize(("gap", "words"), [(8, "8 seconds later"), (59.4, "59 seconds later"), (60, "1 minute later"), (89, "1 minute later"), (100, "2 minutes later"), (204.1, "3 minutes later")])
+def test_how_much_later_is_said_in_plain_words(gap, words):
+    assert film_day.later(gap) == words
+
+
+def test_the_real_day_says_three_minutes_later_big_and_away_from_her(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    film = film_day.plan(the_day(), TABLE)
+    (_, _), (start, _) = film["shots"]
+    assert film["later"] == [{"from": start, "until": start + 15, "text": "3 minutes later", "big": True}]
+    film["shots"], her = [[start, start + 20]], [0.4, 0.6, 0.6, 0.95]
+    (tmp_path / "who.json").write_text(json.dumps({str(f): {"her": her, "faces": [], "bodies": []} for f in range(start * 3, start * 3 + 60)}))
+    for frame in range(start * 3, start * 3 + 60):
+        Image.new("RGB", (960, 540), (90, 120, 90)).save(tmp_path / f"{frame:04d}.png")
+    white = [np.asarray(p).min(axis=2) > 200 for p in film_day.pictures(film, tmp_path, tmp_path)][:60]
+    assert [bool(w.any()) for w in white] == [True] * 45 + [False] * 15
+    rows = np.flatnonzero(white[0].any(axis=1))
+    assert rows[-1] - rows[0] > 0.06 * 540, "too small to read on a phone"
+    assert not white[0][int(0.6 * 540):, int(0.4 * 960):int(0.6 * 960)].any()
+
+
+def test_small_words_make_room_for_the_big_ones():
+    pytest.importorskip("PIL")
+    who = {str(f): {"her": None, "faces": [], "bodies": []} for f in range(300, 420, 3)}
+    big = film_day.place({"from": 100, "until": 115, "text": "3 minutes later", "big": True}, who, 3, 960, 540)["words"][1]
+    small = film_day.place({"from": 105, "until": 140, "text": "She bumped person 2 too hard."}, who, 3, 960, 540, [big])["words"][1]
+    assert not covered(big, small)
+
+
+def test_nothing_the_film_says_calls_the_simulator_speed_real():
+    for day in [the_day(), *DAYS]:
+        film = film_day.plan(day)
+        assert "real speed" not in " ".join([*(w["text"] for w in film["words"]), *film["card"]]).lower()
 
 
 def test_a_reader_that_finds_no_face_says_so():
@@ -329,7 +397,7 @@ def test_the_words_about_the_fish_stay_long_enough_to_read():
 
 def test_the_words_never_cover_the_dock_she_lands_on():
     pytest.importorskip("PIL")
-    dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": "She's back above her dock. Battery 18%. We skip the wait, about 84 minutes. That's a guess."}
+    dock, word = [0.6, 0.7, 0.8, 0.88], {"from": 100, "until": 140, "text": film_day.tell(event(9, "dock", battery=0.18))}
     seen = {"her": [0.55, 0.05, 0.75, 0.3], "faces": [], "bodies": [], "dock": dock}
     assert not covered(film_day.place(word, {str(f): seen for f in range(300, 420, 3)}, 3, 960, 540)["words"][1], dock)
 

@@ -27,6 +27,7 @@ FACES = {"plain": "neutral", "tired": "calm"}
 SAMPLES, UNDER = 20, 1.65
 CORD, STIFF = 0.0035, 0.02
 ENDINGS = "She made it to her nest", "She did not reach her nest"
+READABLE = 0.02
 HELP = "The simulator also tells her exactly where she is, how fast she goes", "which way she faces"
 
 
@@ -85,7 +86,8 @@ def in_git(file):
 
 def owed(trip_file, results=None):
     """The words the picture owes whoever watches: is the flight in git, and what the simulator did for her."""
-    words = ["Simulator, one saved flight" if all(map(in_git, filter(None, (trip_file, results)))) else "Simulator, not a committed flight"]
+    kind = "day" if "events" in json.loads(pathlib.Path(trip_file).read_text(encoding="utf-8")) else "flight"
+    words = [f"Simulator, one saved {kind}" if all(map(in_git, filter(None, (trip_file, results)))) else f"Simulator, not a committed {kind}"]
     if results:
         told = dict(re.findall(r"(\w+)=(\S*)", pathlib.Path(results).read_text(encoding="utf-8").splitlines()[0]))
         words += [f"Brain: {pathlib.Path(told['brain']).stem}", "Hand-written code picks her next stop"]
@@ -114,9 +116,9 @@ def cords(trip):
 
 
 def waits(trip):
-    """Each wait the day file leaves out, as its first step, its last step and its minutes."""
+    """The step at which each wait the day file leaves out is over."""
     said = [e for e in trip.get("events", []) if e["what"] == "charging"]
-    return [(a["step"], b["step"], a["data"]["minutes"]) for a, b in itertools.pairwise(said) if "minutes" in a["data"]]
+    return [b["step"] for a, b in itertools.pairwise(said) if "minutes" in a["data"]]
 
 
 def pretend(trip):
@@ -273,33 +275,22 @@ def stiff_mistakes(frames, trip, speed):
     return wrong
 
 
-def brain_of(trip, words):
-    said = trip["brain"] if "brain" in trip else next((w[7:] for w in words if w.startswith("Brain: ")), "")
-    return re.split(r"\.zip| with \{|\. ", said)[0]
-
-
 def caption_mistakes(frame, now, trip, speed, words):
-    said, whole = " ".join(now["caption"]), (len(trip["path"]) - 1) * STEP
+    said, whole = "  ".join(now["caption"]), (len(trip["path"]) - 1) * STEP
     seconds = min(frame * speed / FPS, whole)
-    pace, wait = "real speed" if speed == 1 else f"{speed:g}x real speed", next((m for a, b, m in waits(trip) if a - 1e-6 <= seconds / STEP < b - 1e-6), None)
-    must = [*words[:1], "The simulator tells her where she is", f"Brain {brain_of(trip, words)}", f"{int(seconds + 1e-6) // 60}:{int(seconds + 1e-6) % 60:02d} of", *["Her eyes are pretend"] * pretend(trip),
-            pace if wait is None else f"about {wait:.0f} minutes are cut out here"]
-    must += [ENDINGS[not trip["landed"]]] * (seconds >= whole - 1e-6)
-    lies = re.findall(r"[\d.]+x real speed", said) if speed == 1 else []
-    lies += ["real speed"] * (wait is not None and "real speed" in said) + [x for x in ENDINGS if x in said and x not in must]
-    line = next((x for x in now["caption"] if "Brain " in x), "")
-    if brain_of(trip, words) and not line.endswith(f"Brain {brain_of(trip, words)}"):
-        lies.append(line[line.find("Brain "):])
+    must = [*words[:1], f"{int(seconds + 1e-6) // 60}:{int(seconds + 1e-6) % 60:02d} of", *["pretend eyes"] * pretend(trip)]
+    must += [ENDINGS[not trip["landed"]]] if seconds >= whole - 1e-6 else ["simulator time" if speed == 1 else f"simulator time at {speed:g}x"]
+    lies = [x for x in (*ENDINGS, "real speed", *["simulator time at"] * (speed == 1)) if x in said and x not in must]
     return [f"frame {frame}: the caption doesn't say '{m}'" for m in must if m not in said] + [f"frame {frame}: the caption says {x}" for x in lies] \
-        + [f"frame {frame}: '{x}' runs off its plate" for x in now["spilled"]]
+        + [f"frame {frame}: '{x}' runs off its plate" for x in now["spilled"]] + [f"frame {frame}: the letters are too small for a phone"] * (now["letters"] < READABLE)
 
 
 def card_mistakes(card, trip, words, lamps):
     must = [*words, *HELP, f"her {HIGH} m height is made up for the film", "Brain: ", "Senses: ", *(trip[k].rstrip(".") for k in ("brain", "senses", "rules", "left_out") if k in trip)]
     must += [f"Home: {trip['real']['name']}", trip["real"]["credits"]] if "real" in trip else [f"Practice house {trip['seed']}", f"level {trip['level']}"]
     must += ["Her face reading is NOT REAL: pretend eyes"] * pretend(trip) + ["the soft light in the rooms"] * lamps
-    must += [f"about {m:.0f} minutes" for *_, m in waits(trip)] + [f"cut out between {int(a * STEP) // 60}:{int(a * STEP) % 60:02d} and {int(b * STEP) // 60}:{int(b * STEP) % 60:02d}" for a, b, _ in waits(trip)]
-    return [f"the proof card doesn't say '{m}'" for m in must if m not in card]
+    must += [f"The wait for a full battery is left out at {int(k * STEP) // 60}:{int(k * STEP) % 60:02d} on the clock, and no charging dock is built yet" for k in waits(trip)]
+    return [f"the proof card doesn't say '{m}'" for m in must if m not in card] + ["the proof card calls the simulator's speed real"] * ("real speed" in card)
 
 
 def mistakes(got, trip, speed=1, radius=0.30, words=()):
