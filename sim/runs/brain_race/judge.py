@@ -8,6 +8,7 @@ A player is a name below, a brain's .json, its saved .zip, or file.py:Class. It 
 --eyes front is her nose sensor only. A number adds the second sensor, that many degrees to her left.
 Hard hits and flapping are counted like score.py does. A soft touch is a new one, after 1 s of touching nothing, that isn't a hard hit.
 Every +- is the 95% range of the average over homes. 0 hits in n trips still allows up to 3/n a trip.
+"over X" is how much more floor a player saw than X, the first player you name, home by home. All of its range above 0 means it really saw more.
 Homes 2000 to 2199 are sealed. Ask for them and it prints one line naming every player's fingerprint and every setting of that run.
 They open only once that line is in PREREG.md and pushed. Change a brain, a setting, the simulator or her body and it's another line.
 Every trip flies like_chip, the top of real_body.py. Tables made before 23 December 2026 flew the old body, so don't compare them with new ones."""
@@ -221,6 +222,10 @@ def margin(values):
     return 1.96 * values.std(ddof=1) / math.sqrt(len(values)) if len(values) > 1 else math.nan
 
 
+def short(name):
+    return pathlib.Path(name.rpartition(":")[2]).stem
+
+
 def table(trips):
     blocks = {}
     for t in trips:
@@ -228,12 +233,14 @@ def table(trips):
     lines = []
     for (eyes, level), rows in blocks.items():
         sight = "front sensor only" if eyes == "front" else f"second sensor {eyes} degrees left"
+        first = next(iter(rows))[1]
         lines += ["", f"{sight}, level {level} ({'empty room' if level == 0 else 'furnished home'}), {len(next(iter(rows.values())))} homes",
-                  f"{'round':<20} {'player':<12} {'floor m2':<14} {'hard hits a trip (all)':<24} {'soft touches':<14} flapping"]
+                  f"{'round':<20} {'player':<12} {'floor m2':<14} {f'over {short(first)}':<15} {'hard hits a trip (all)':<24} {'soft touches':<14} flapping"]
         for (trouble, name), got in rows.items():
             floor, hard, soft, flap = np.array(got, float).T
+            more = floor - np.array(rows[trouble, first])[:, 0]
             hits = f"{hard.mean():.3f} +-{margin(hard):.3f} ({hard.sum():.0f})"
-            lines.append(f"{trouble:<20} {pathlib.Path(name.rpartition(":")[2]).stem:<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {hits:<24} {soft.mean():5.2f} +-{margin(soft):<6.2f} {flap.mean():.0%} +-{margin(flap):.0%}")
+            lines.append(f"{trouble:<20} {short(name):<12} {floor.mean():5.2f} +-{margin(floor):<6.2f} {more.mean():+5.2f} +-{margin(more):<7.2f} {hits:<24} {soft.mean():5.2f} +-{margin(soft):<6.2f} {flap.mean():.0%} +-{margin(flap):.0%}")
     return "\n".join(lines)
 
 

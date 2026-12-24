@@ -113,6 +113,12 @@ def test_with_her_reflex_off_nothing_turns_her_round(bodies):
     assert flap_power("as she is") < 0 <= flap_power("reflex off")
 
 
+def test_the_table_says_how_much_more_floor_each_player_saw_than_the_first_one_in_the_same_homes():
+    floors = {"t1.zip": (1.0, 5.0, 9.0), "pilot": (1.5, 5.6, 9.4)}
+    said = judge.table([judge.Trip("front", 0, "as she is", name, saw[k], 0, 0, 1.0, "") for k in range(3) for name, saw in floors.items()])
+    assert "over t1" in said and "+0.50 +-0.11" in said.splitlines()[-1] and "+0.00 +-0.00" in said.splitlines()[-2]
+
+
 def test_a_touch_counts_once_and_a_hard_one_is_not_soft():
     ticks = [(0, 0), (0, 2), (0, 3), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 1)]
     assert judge.soft_touches(ticks) == 2

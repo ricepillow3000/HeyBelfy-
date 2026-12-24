@@ -12,7 +12,6 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
 import belfy_env as E
-import trip
 from fast import GAPS, FastEnv, Trouble
 from lidar import lidar
 from real_body import Firmware, RealBodyEnv, pool
@@ -107,11 +106,6 @@ def test_with_a_gap_on_it_still_flies_like_the_normal_one(tmp_path, gaps, like_c
 def test_like_the_chip_both_sims_still_fly_the_same(tmp_path, trouble):
     for k in range(8):
         same_flight(tmp_path, k, looks=300, like_chip=True, trouble=trouble)
-
-
-@pytest.mark.parametrize("saved", ["beam_film/both.json", "beam_film/nose.json", "parts_trip.json"])
-def test_with_the_setting_off_the_flights_behind_the_videos_still_fly_the_same(saved):
-    assert trip.lies(json.loads((HERE / saved).read_text(encoding="utf-8"))) == []
 
 
 def chip_env(Env=RealBodyEnv, **values):

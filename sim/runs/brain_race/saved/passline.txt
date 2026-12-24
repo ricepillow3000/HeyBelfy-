@@ -1,0 +1,37 @@
+Where the pass line's floor numbers in PLAN.md part 4 come from. Flown 23 December 2026, before any race training.
+Homes 40000 to 40599, 3 minute trips, 0.05 m/s air, the middle body. Home 40374 can't be built furnished, so that's 599 homes.
+hb399b_t1 is t1. The new tables: python judge.py --homes 40000-40599 --eyes front 28 --rounds "as she is" --players forward hb399b_t1.zip
+(that command stops at home 40374, so I called judge.one_home for every other home.) The old table: the same with judge.py from 9c7742e.
+
+NEW BODY, like_chip on
+front sensor only, level 0 (empty room), 600 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       8.26 +-0.15   0.122 +-0.027 (73)        1.12 +-0.07   100% +-0%
+as she is            hb399b_t1     6.38 +-0.14   0.000 +-0.000 (0)         0.46 +-0.10   64% +-0%
+
+second sensor 28 degrees left, level 0 (empty room), 600 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       7.98 +-0.15   0.048 +-0.017 (29)        0.86 +-0.07   100% +-0%
+as she is            hb399b_t1     6.25 +-0.14   0.000 +-0.000 (0)         1.31 +-0.20   54% +-0%
+
+NEW BODY, like_chip on
+front sensor only, level 9 (furnished home), 599 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       4.94 +-0.15   +0.00 +-0.00    0.068 +-0.020 (41)        2.22 +-0.14   100% +-0%
+as she is            hb399b_t1     4.00 +-0.12   -0.94 +-0.13    0.000 +-0.000 (0)         1.91 +-0.16   69% +-0%
+
+second sensor 28 degrees left, level 9 (furnished home), 599 homes
+round                player       floor m2       over forward    hard hits a trip (all)   soft touches   flapping
+as she is            forward       4.71 +-0.15   +0.00 +-0.00    0.013 +-0.009 (8)         1.65 +-0.15   100% +-0%
+as she is            hb399b_t1     3.70 +-0.12   -1.01 +-0.12    0.000 +-0.000 (0)         3.45 +-0.23   54% +-0%
+
+OLD BODY, to check I get the old 9.1 back
+front sensor only, level 0 (empty room), 600 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       9.44 +-0.18   0.698 +-0.058 (419)       1.19 +-0.07   100% +-0%
+as she is            hb399b_t1     7.11 +-0.12   0.002 +-0.003 (1)         0.16 +-0.04   61% +-0%
+
+second sensor 28 degrees left, level 0 (empty room), 600 homes
+round                player       floor m2       hard hits a trip (all)   soft touches   flapping
+as she is            forward       9.13 +-0.17   0.368 +-0.041 (221)       1.01 +-0.07   100% +-0%
+as she is            hb399b_t1     8.15 +-0.12   0.000 +-0.000 (0)         0.72 +-0.07   55% +-0%
