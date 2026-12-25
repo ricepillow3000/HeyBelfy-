@@ -8,7 +8,7 @@ import { resolve, ratio } from './colour.mjs';
 const read = (f) => (existsSync(new URL(`../${f}`, import.meta.url)) ? readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n') : '');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
-const worker = read('worker.js');
+const worker = read('worker.js') + read('email-link.js');
 const sound = read('sound.js');
 const headers = read('_headers');
 const wrangler = read('wrangler.toml');
@@ -70,29 +70,44 @@ test('the pages say who makes the site the same way the footer does, and never c
 });
 
 test('both pages say when they were last updated', () => {
-  assert.match(privacy, /<time datetime="2026-12-24">December 24, 2026<\/time>/);
-  assert.match(terms, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-25">December 25, 2026<\/time>/);
+  assert.match(terms, /<time datetime="2026-12-25">December 25, 2026<\/time>/);
 });
 
-test('the privacy page tells the truth about what the worker saves: the email and the join date and time, nothing else, with no end date', () => {
-  const saved = worker.match(/WAITLIST\.put\(\w+, JSON\.stringify\(\{([^}]*)\}\)/)[1].split(',').map((k) => k.trim().split(':')[0]);
-  assert.deepEqual(saved, ['email', 'createdAt'], 'the worker saves a new field: say so on the privacy page, then update this check');
-  assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 1);
-  assert.deepEqual([...worker.matchAll(/\.put\(/g)].length, 1, 'any other put is a new thing we save');
+test('the privacy page tells the truth about what the worker saves: the email, when they asked and when they said yes, nothing else on the list, and a scrambled code for a day', () => {
+  const names = (shape) => shape.split(',').map((k) => k.trim().split(':')[0]);
+  const saved = [...names(worker.match(/const entry = \{([^}]*), \.\.\.readEntry\(saved\[at\]\) \}/)[1]), ...names(worker.match(/WAITLIST\.put\(spots\[at\], JSON\.stringify\(\{ \.\.\.entry,([^}]*)\}\)/)[1])];
+  assert.deepEqual(saved, ['email', 'createdAt', 'confirmedAt'], 'the worker saves a new field: say so on the privacy page, then update this check');
+  assert.match(worker, /WAITLIST\.put\(marker, '1', \{ expirationTtl: 86400 \}\)/, 'the code holds nothing but its own name, for a day');
+  assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 2);
+  assert.deepEqual([...worker.matchAll(/\.put\(/g)].length, 2, 'any other put is a new thing we save');
   const calls = [...worker.matchAll(/env\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort();
-  assert.deepEqual(calls, ['SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
+  assert.deepEqual(calls, ['EMAIL_LIMITER.limit', 'SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.put', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
   assert.doesNotMatch(worker, /\bmetadata\b/, 'KV metadata is a second place we save things');
   const text = words(privacy);
   assert.match(text, /your email/i);
   assert.match(text, /the date and time you joined/i);
-  assert.match(worker, /createdAt: new Date\(\)\.toISOString\(\)/);
+  assert.match(text, /we email you a link first\. You're on the waitlist only after you open it and say yes\. Then we save your email, when you asked and when you said yes\./);
+  assert.match(worker, /createdAt: new Date\(asked\.at\)\.toISOString\(\)/);
+  assert.match(worker, /confirmedAt: new Date\(\)\.toISOString\(\)/);
   assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
-  assert.doesNotMatch(worker, /expirationTtl/, 'the worker now deletes on a timer: say how long on the privacy page');
+  assert.equal(worker.split('expirationTtl').length - 1, 1, 'the worker deletes one more thing on a timer: say how long on the privacy page');
+  assert.match(text, /we keep a scrambled code of your inbox for a day/);
   assert.match(text, /until you ask us to remove it/i);
   assert.match(worker, /cf-connecting-ip/);
   assert.match(text, /IP address/);
   assert.match(text, /rate limit|tries per minute/i);
   assert.match(text, /we don't save (?:IP addresses|it) on the list|IP address[^.]* (?:is|are) not saved/i);
+});
+
+test('both pages say a link comes first, who sends the email, and that a link you did not ask for can be ignored', () => {
+  assert.deepEqual([...new Set([...worker.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]))].sort(), ['api.resend.com', 'cloudflare-dns.com', 'heybelfy.com'], 'the worker talks to someone new: name them on the privacy page');
+  assert.match(words(privacy), /Resend , a company in the United States, sends our emails\. It gets your email address and the message\./);
+  for (const page of [privacy, terms]) {
+    assert.match(words(page), /we email you a link first/);
+    assert.match(words(page), /every news email will have a way to unsubscribe/);
+    assert.match(words(page), /Got a link you didn't ask for\? You can ignore it\./);
+  }
 });
 
 test('every browser storage key the scripts use is listed on the privacy page, and the site sets no cookies', () => {
@@ -106,7 +121,7 @@ test('every browser storage key the scripts use is listed on the privacy page, a
   }
   assert.ok(found.size >= 2, [...found].join());
   for (const key of found) assert.ok(privacy.includes(`<code>${key}</code>`), `${key} is saved in the browser but the privacy page does not list it`);
-  for (const text of [js, sound, worker]) assert.doesNotMatch(text, /document\.cookie|sessionStorage|indexedDB|cookieStore|set-cookie/i, 'a new way to save things: list it on the privacy page, then update this check');
+  for (const text of [js, sound, worker, read('confirm.js')]) assert.doesNotMatch(text, /document\.cookie|sessionStorage|indexedDB|cookieStore|set-cookie/i, 'a new way to save things: list it on the privacy page, then update this check');
   assert.match(words(privacy), /We don't set any cookies/);
   assert.doesNotMatch(headers, /set-cookie/i, 'a header that sets cookies: list it on the privacy page');
   assert.match(words(privacy), /We clear it on your first visit after 30 days/);

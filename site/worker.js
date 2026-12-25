@@ -1,4 +1,6 @@
-const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,63}$/;
+import { checkEmail } from './email-check.js';
+import { makeToken, markerFor, readToken, sendLink } from './email-link.js';
+
 const MAX_BODY = 4096;
 
 const json = (body, status = 200) =>
@@ -28,26 +30,82 @@ const capped = async (request, type) => {
   return new Response(new Blob(parts), { headers: { 'content-type': type } });
 };
 
-const getsMail = async (domain) => {
+const askMailServers = async (domain) => {
   try {
     const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${domain}&type=MX`, {
       headers: { accept: 'application/dns-json' },
       signal: AbortSignal.timeout(3000),
     });
     const { Status, Answer = [] } = await res.json();
-    if (!res.ok || ![0, 3].includes(Status)) return true;
-    return Answer.some(({ type, data }) => type === 15 && !data.endsWith(' .'));
+    if (!res.ok || ![0, 3].includes(Status)) return null;
+    return Answer.filter(({ type }) => type === 15).flatMap(({ data }) => data.toLowerCase().match(/[^\s.]+(\.[^\s.]+)*\.[a-z][^\s.]*/)?.[0] ?? []);
   } catch {
-    return true;
+    return null;
   }
 };
 
+const findMailServers = async (domain) => (await askMailServers(domain)) ?? askMailServers(domain);
+
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
+
+const STUCK = { error: "Hmm, something's stuck on our side. Give it a minute and try again?", code: 'stuck' };
+const SOON = { error: "Hmm, we just tried that one. Give it a minute and try again?", code: 'soon' };
+const QUOTA = { error: "We're all out of emails today. Try again another day?", code: 'quota' };
+
+const complain = ({ name }) => console.error('waitlist', name);
+
+const readEntry = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    complain(error);
+    return null;
+  }
+};
+
+const join = async ({ body, env, form, refuse }) => {
+  const ok = () => (form ? redirect('/?sent=1#sent') : json({ message: 'Check your inbox!' }));
+  if (body.website) return ok();
+
+  const { email, inbox, ...no } = checkEmail(body.email);
+  if (no.error) return refuse(no);
+
+  const servers = await findMailServers(email.split('@')[1]);
+  if (!servers) return refuse({ error: "Hmm, we couldn't check that email just now. Give it a minute and try again?", code: 'check' }, 503);
+  if (!servers.length) return refuse({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?", code: 'domain' });
+
+  const again = checkEmail(email, servers);
+  if (again.error) return refuse(again);
+
+  const token = await makeToken(email, env.RESEND_API_KEY);
+  const marker = await markerFor(inbox);
+  if (await env.WAITLIST.get(marker)) return ok();
+  if (env.EMAIL_LIMITER && !(await env.EMAIL_LIMITER.limit({ key: marker })).success) return refuse(SOON, 429);
+  await sendLink(email, token, env.RESEND_API_KEY);
+  await env.WAITLIST.put(marker, '1', { expirationTtl: 86400 }).catch(complain);
+  return ok();
+};
+
+const confirm = async ({ body, env }) => {
+  const asked = await readToken(body.token, env.RESEND_API_KEY);
+  const { email, key } = checkEmail(asked?.email);
+  if (!key) return json({ error: "This link ran out or doesn't look right. Pop your email in again?" }, 400);
+
+  const spots = [key, email];
+  const saved = await Promise.all(spots.map((spot) => env.WAITLIST.get(spot)));
+  const at = Math.max(saved.findIndex(Boolean), 0);
+  const entry = { email, createdAt: new Date(asked.at).toISOString(), ...readEntry(saved[at]) };
+  if (!entry.confirmedAt) await env.WAITLIST.put(spots[at], JSON.stringify({ ...entry, confirmedAt: new Date().toISOString() }));
+  return json({ message: "You're on the list!" });
+};
+
+const actions = { '/api/waitlist': join, '/api/confirm': confirm };
 
 const routes = {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api/waitlist') return new Response('Not found', { status: 404 });
+    const action = actions[url.pathname];
+    if (!action) return new Response('Not found', { status: 404 });
     if (request.method !== 'POST') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
     }
@@ -56,8 +114,9 @@ const routes = {
     }
     const type = request.headers.get('content-type') || '';
     const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type);
+    const refuse = ({ error, code }, status = 400) => (form ? redirect(`/?error=${code}#error`) : json({ error }, status));
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
-      return form ? redirect('/?error=busy') : json({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }, 429);
+      return refuse({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
@@ -77,22 +136,12 @@ const routes = {
     }
     if (!body || typeof body !== 'object') return json({ error: 'Please send an email.' }, 400);
 
-    const ok = () => (form ? redirect('/?joined=1') : json({ message: "You're on the list!" }));
-    if (body.website) return ok();
-
-    const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
-    if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
-      return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
+    try {
+      return await action({ body, env, form, refuse });
+    } catch (error) {
+      complain(error);
+      return refuse(/quota_exceeded$/.test(error.name) ? QUOTA : STUCK, 503);
     }
-
-    if (!(await getsMail(email.split('@')[1]))) {
-      return form ? redirect('/?error=domain') : json({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?" }, 400);
-    }
-
-    if (!(await env.WAITLIST.get(email))) {
-      await env.WAITLIST.put(email, JSON.stringify({ email, createdAt: new Date().toISOString() }));
-    }
-    return ok();
   },
 };
 

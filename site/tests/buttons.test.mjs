@@ -173,7 +173,7 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
       const px = side(r.decls[k] ?? '');
       if (px === null || (px === 0 && k.startsWith('min'))) continue;
       looked++;
-      const reach = mine.includes('.glossy') && k === 'height' ? tapReach() : 0;
+      const reach = mine.some((s) => last(s) === '.glossy') && k.endsWith('height') ? tapReach() : 0;
       assert.ok(px + reach >= 44, `${mine.join()} sets ${k}:${r.decls[k]}, under 44px to tap`);
     }
   }

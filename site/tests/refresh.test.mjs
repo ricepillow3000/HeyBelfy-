@@ -36,8 +36,8 @@ test('the headline sells a companion, not just an alarm', () => {
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('John 2026-12-23: the page names what she does: hums hi, cheers you on, watches over the room', () => {
-  for (const word of [/hums hi/i, /cheers? you on/i, /watch over the room/i]) assert.match(text, word);
+test('John 2026-12-23: the page names what she will do: hum hi, cheer you on, watches over the room', () => {
+  for (const word of [/hum hi/i, /cheers? you on/i, /watch over the room/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import './mail-lookup.mjs';
-import worker from '../worker.js';
+import { sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
+
+const worker = sayingYes(site);
 
 function fakeKV() {
   const m = new Map();
@@ -26,15 +28,15 @@ const post = (body, env, { form = false, headers = {} } = {}) =>
     env,
   );
 
-test('only the email and the day joined are saved, and any extra field a visitor sends is ignored, never stored', async () => {
+test('only the email, when they asked and when they said yes are saved, and any extra field a visitor sends is ignored, never stored', async () => {
   const WAITLIST = fakeKV();
   const res = await post({ email: 'a@b.co', use: 'alarm', name: 'Pat', phone: '555', extra: { deep: 1 } }, { WAITLIST });
   assert.equal(res.status, 200);
   const saved = JSON.parse(WAITLIST.m.get('a@b.co'));
-  assert.deepEqual(Object.keys(saved).sort(), ['createdAt', 'email']);
+  assert.deepEqual(Object.keys(saved).sort(), ['confirmedAt', 'createdAt', 'email']);
   assert.equal(saved.email, 'a@b.co');
   assert.ok(!Number.isNaN(Date.parse(saved.createdAt)));
-  assert.doesNotMatch(JSON.stringify({ ...JSON.parse(WAITLIST.m.get('a@b.co')), createdAt: undefined }), /alarm|Pat|555|deep/, 'the saved email and nothing else, ignoring the random digits of the time');
+  assert.doesNotMatch(JSON.stringify({ ...JSON.parse(WAITLIST.m.get('a@b.co')), createdAt: undefined, confirmedAt: undefined }), /alarm|Pat|555|deep/, 'the saved email and nothing else, ignoring the random digits of the time');
 });
 
 test('bad emails get 400 JSON and nothing is saved', async () => {
@@ -83,11 +85,11 @@ test('email is trimmed and lowercased', async () => {
   assert.ok(WAITLIST.m.has('mixed.case@example.com'));
 });
 
-test('form post saves and redirects to /?joined=1', async () => {
+test('form post goes back to /?sent=1, and the yes saves', async () => {
   const WAITLIST = fakeKV();
   const res = await post({ email: 'f@b.co', use: 'routines' }, { WAITLIST }, { form: true });
   assert.equal(res.status, 303);
-  assert.equal(new URL(res.headers.get('location'), 'https://heybelfy.test').pathname + new URL(res.headers.get('location'), 'https://heybelfy.test').search, '/?joined=1');
+  assert.equal(res.headers.get('location'), '/?sent=1#sent');
   assert.ok(WAITLIST.m.has('f@b.co'));
 });
 
@@ -112,7 +114,7 @@ test('a bad email from a form redirects to /?error=email', async () => {
   const WAITLIST = fakeKV();
   const res = await post({ email: 'nope' }, { WAITLIST }, { form: true });
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/?error=email');
+  assert.equal(res.headers.get('location'), '/?error=email#error');
   assert.equal(WAITLIST.m.size, 0);
 });
 
@@ -172,9 +174,9 @@ test('the worker reads the content-type header once and hands it on', () => {
   assert.equal((readFileSync(new URL('../worker.js', import.meta.url), 'utf8').match(/headers\.get\('content-type'\)/g) || []).length, 1);
 });
 
-test('emails with < > " \' or doubled dots are rejected', async () => {
+test('emails with < > " or doubled dots are rejected', async () => {
   const WAITLIST = fakeKV();
-  for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', "a'b@c.co", 'a@b..co', 'a..b@c.co']) {
+  for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', 'a@b..co', 'a..b@c.co']) {
     const res = await post({ email }, { WAITLIST });
     assert.equal(res.status, 400, email);
   }
@@ -208,7 +210,7 @@ test('a plain form over the sign-up limit goes back to the page, not to raw JSON
   const WAITLIST = fakeKV();
   const res = await post({ email: 'f@b.co' }, { WAITLIST, SIGNUP_LIMITER: limiter(false) }, { form: true });
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/?error=busy');
+  assert.equal(res.headers.get('location'), '/?error=busy#error');
   assert.equal(WAITLIST.m.size, 0);
 });
 

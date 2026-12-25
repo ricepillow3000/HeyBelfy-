@@ -15,7 +15,7 @@ test('the pitch ends on a question that pulls you down into the notes (John 2026
 test('John 2026-12-23: after the notes, the last window is the ask: one honest pitch, one button up to the email box, no rush', () => {
   const ask = part('note').match(/<div class="tile tile-ask reveal">[\s\S]*?<div class="tile-body">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>$/);
   assert.ok(ask, 'the last thing in the notes section is the ask');
-  assert.equal(plain(ask[1]), "all we need is your email joining is free. belfy is still a concept, so she has no price yet, and you'll see it before anyone pays. every email tells us somebody wants her. join the waitlist");
+  assert.equal(plain(ask[1]), "all we need is your email it's free. she's still a concept, so there's no price yet. every email tells us somebody wants her. join the waitlist");
   assert.deepEqual(ask[1].match(/<a [^>]*>[^<]*<\/a>/g), ['<a class="bevel" href="#email">join the waitlist</a>'], 'one ask, a Win98 button that goes up to the email box');
   assert.doesNotMatch(plain(ask[1]), /\d|soon|spots|limited|weekly|every week/i, 'no counts, no rush, no promise past news');
 });

@@ -50,9 +50,9 @@ test('John 2026-12-23: title bars are bold Figtree, not pixels, so they are easy
   }
 });
 
-test('John 2026-12-23: the stickers lost their file names, so the mono face sets only the alarm digits, the time machine line, the taskbar clock, the status lines and the version line', () => {
+test('John 2026-12-23: the stickers lost their file names, so the mono face sets only the alarm digits, the time machine line, the taskbar clock and the status lines', () => {
   const mono = rulesIn().filter((r) => /var\(--mono\)/.test((r.decls['font-family'] ?? '') + (r.decls.font ?? ''))).flatMap((r) => r.sels).sort();
-  assert.deepEqual(mono, ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock']);
+  assert.deepEqual(mono, ['.capsule-line', '.clock', '.status', '.tray-clock']);
   assert.equal(face('.clock', LAPTOP).size, 48);
   assert.equal(face('.clock', PHONE).size, 40);
 });

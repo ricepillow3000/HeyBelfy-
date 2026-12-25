@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeyBelfy: a floating companion, not a chatbot</title>
-<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">
+<meta name="description" content="A tiny seal who'll cheer you on and hum back when you say hi. She's not out yet, so join the list and you'll hear first.">
 <meta name="theme-color" content="#3D4677">
 <link rel="preload" href="fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HeyBelfy: a floating companion, not a chatbot">
-<meta property="og:description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">
+<meta property="og:description" content="A tiny seal who'll cheer you on and hum back when you say hi. She's not out yet, so join the list and you'll hear first.">
 <meta property="og:image" content="https://heybelfy.com/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -41,7 +41,7 @@
     <div class="welcome-page">
     <div class="hero-copy">
       <h1 id="hero-title">a floating companion, not a chatbot</h1>
-      <p class="lede">Belfy is a little robot seal who floats around your room. She hums hi, wakes you up, and cheers you on through good days and bad ones, even when nobody's around. She's not out yet, so join the list and you'll hear first.</p>
+      <p class="lede">Belfy is a little robot seal we're building to float around your room. She'll hum hi, wake you up and cheer you on. She's not out yet, so join the list and you'll hear first.</p>
       <form class="waitlist" action="/api/waitlist" method="post" novalidate>
         <div class="join-row">
           <label class="sr" for="email">Email</label>
@@ -51,8 +51,9 @@
         </div>
         <p class="form-note" id="note-hero" role="status" aria-live="polite"></p>
         <p class="made-by"><img class="founder-photo" src="img/john.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img/mj.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj</p>
+        <noscript><p class="form-note" id="sent" data-state="ok">almost there, tap the link in your inbox or spam. if there&#39;s none, try tomorrow.</p><p class="form-note" id="error" data-state="error">Hmm, that didn&#39;t go through. Check your email for typos, or try again a bit later?</p></noscript>
         <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-        <p class="privacy">By joining you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy</a> page and confirm you&#39;re 13 or older. We&#39;ll only email you when she has news, and people on the list hear first. Want off the list? Email <a href="mailto:hello@heybelfy.com">hello@heybelfy.com</a>.</p>
+        <p class="privacy">By joining you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy</a> page and confirm you&#39;re 13 or older. First we email a link to check it&#39;s you. After that, only her news. To leave, email <a href="mailto:hello@heybelfy.com">hello@heybelfy.com</a>.</p>
         <p class="capsule-line" id="capsule-note" role="status"></p>
       </form>
     </div>
@@ -86,7 +87,7 @@
       <div class="tile-body">
         <div class="say">
           <h2 id="meet-title">good day or bad day, nobody&#39;s around</h2>
-          <p>you still have great days and heavy days, just nobody there for them. nobody means to lose touch. researchers followed students for 18 months as they left high school, and friendships faded less when people kept putting in the effort (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4626528/" target="_blank" rel="noopener" aria-label="Roberts and Dunbar, 2015 (opens in a new tab)">study</a>).</p>
+          <p>nobody means to lose touch. but friendships fade less when people keep putting in the effort (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4626528/" target="_blank" rel="noopener" aria-label="Roberts and Dunbar, 2015 (opens in a new tab)">study</a>).</p>
         </div>
         <dl class="chat" aria-label="a made-up chat: a good day and a bad day, texted to a friend far away">
           <div><dt><time>aug</time> them:</dt><dd>call me every night ok</dd></div>
@@ -104,8 +105,9 @@
         <div class="tile-body">
           <div class="say">
             <h2 id="far-title">belfy&#39;s there for both</h2>
-            <p>when you get the job, she&#39;d float up and hum along. when it&#39;s a bad day, she&#39;d come over and stay close. and when you miss someone, tap hello in our app and their belfy hums: best friends, couples, your mom.</p>
-            <p class="soon">this is what we&#39;re building toward. it doesn&#39;t work yet.</p>
+            <p>when you get the job, she&#39;d float up and hum along. on a bad day, she&#39;d stay close.</p>
+            <p>miss your best friend or your partner? tap hello in our app and their belfy hums.</p>
+            <p class="soon">it doesn&#39;t work yet. we&#39;re building it.</p>
           </div>
           <div class="days"><div class="place" style="--act:cheer;--bx:44;--by:62;--floor:84"><img class="room" src="img/place-good.webp" width="560" height="672" alt="" loading="lazy" decoding="async"><b class="label">good day</b><button class="belfy-px" type="button" aria-label="Belfy floating up on a good day: tap to give her a squish"><img src="img/belfy-pixel.svg" width="32" height="32" alt="" decoding="async"></button></div><div class="place" style="--act:near;--bx:46;--by:64;--floor:86"><img class="room" src="img/place-bad.webp" width="560" height="672" alt="" loading="lazy" decoding="async"><b class="label">bad day</b><button class="belfy-px" type="button" aria-label="Belfy staying close on a bad day: tap to give her a squish"><img src="img/belfy-pixel.svg" width="32" height="32" alt="" decoding="async"></button></div></div>
         </div>
@@ -116,7 +118,7 @@
         <div class="tile-body ring-scene">
           <div class="say">
             <h2>a reason to get out of bed</h2>
-            <p>she'd float by your bed and hum till you get up and find her. she can't do this yet, but ring it to hear her hum.</p>
+            <p>she can't do this yet, but ring it to hear her hum.</p>
           </div>
           <div class="place" style="--bx:109;--by:62;--px:94;--py:44;--floor:82"><img class="room" src="img/place-bed.webp" width="1120" height="672" alt="" loading="lazy" decoding="async"><button class="belfy-px" type="button" aria-label="Belfy hiding behind the door: tap to give her a squish"><img src="img/belfy-pixel.svg" width="32" height="32" alt="" decoding="async"></button></div>
           <div class="try">
@@ -153,8 +155,8 @@
         <div class="tile-body">
           <div class="say">
             <h2 id="who-title">people whose days go up and down</h2>
-            <p>students like us first. some weeks feel great, some feel heavy, and one small hello can make your day.</p>
-            <p>then anyone who comes home to an empty place. 39.7 million US homes have just one person in them (<a href="https://www.census.gov/newsroom/press-releases/2025/families-and-living-arrangements.html" target="_blank" rel="noopener" aria-label="US Census Bureau, 2025 (opens in a new tab)">US Census</a>).</p>
+            <p>students like us first.</p>
+            <p>then anyone who comes home to an empty place. 39.7 million US homes have just one person (<a href="https://www.census.gov/newsroom/press-releases/2025/families-and-living-arrangements.html" target="_blank" rel="noopener" aria-label="US Census Bureau, 2025 (opens in a new tab)">US Census</a>).</p>
           </div>
         </div>
       </article>
@@ -162,10 +164,10 @@
         <div class="window-bar" id="so-far"><span class="window-name">so far</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
         <div class="tile-body">
           <div class="say">
-            <h2 id="sofar-title">she already answers back</h2>
+            <h2 id="sofar-title">so far, she&#39;s just a beep</h2>
             <ul>
               <li><b>works now:</b> her first board beeps when a hand comes close.</li>
-              <li><b>learning:</b> she practices flying in a simulator.</li>
+              <li><b>learning:</b> she practices flying in a simulator. <a href="#updates">watch her</a></li>
               <li><b>next:</b> her flaps, a battery and her first float.</li>
             </ul>
           </div>
@@ -264,7 +266,7 @@
       <div class="window-bar" id="ask"><span class="window-name">the ask</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
       <div class="tile-body">
         <h2>all we need is your email</h2>
-        <p>joining is free. belfy is still a concept, so she has no price yet, and you&#39;ll see it before anyone pays. every email tells us somebody wants her.</p>
+        <p>it&#39;s free. she&#39;s still a concept, so there&#39;s no price yet. every email tells us somebody wants her.</p>
         <a class="bevel" href="#email">join the waitlist</a>
       </div>
     </div>
@@ -273,7 +275,6 @@
 </main>
 <footer class="foot" aria-label="credits">
   <p>HeyBelfy is made by two college students. Belfy is a concept and doesn't exist yet.</p>
-  <p class="meta">v0.1, made by hand on my desk, 2026</p>
   <div class="foot-links">
   <a class="bevel" href="privacy.html">privacy</a>
   <a class="bevel" href="terms.html">terms</a>
@@ -291,16 +292,15 @@
   <div class="window-bar"><span class="window-name" id="updates-name">updates</span><button class="bevel" type="button" aria-label="Close updates">×</button></div>
   <div class="window-body">
     <article class="update">
-      <h3 id="update-2026-12-23">her nose sensor sees what&#39;s ahead</h3>
-      <p class="caption"><time datetime="2026-12-23">23 December 2026</time></p>
-      <div class="reel"><video data-film="updates/2026-12-23" aria-label="Silent video from our simulator. Belfy floats through a home with a line of light from her nose. We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn&#39;t have yet. The real Belfy hasn&#39;t flown yet." muted playsinline></video><button class="glossy button play" type="button"><i class="pill-shine" aria-hidden="true"></i><span aria-hidden="true">&#9654;</span> <span role="status">play</span></button></div>
+      <h3 id="update-2026-12-24">she explores a whole house</h3>
+      <p class="caption"><time datetime="2026-12-24">24 December 2026</time></p>
+      <div class="reel"><video data-film="updates/2026-12-24" aria-label="Silent video from our simulator, seen from above. Belfy floats through a house, goes to two people, and heads back when her battery is low. The real Belfy hasn&#39;t flown yet." muted playsinline></video><button class="glossy button play" type="button"><i class="pill-shine" aria-hidden="true"></i><span aria-hidden="true">&#9654;</span> <span role="status">play</span></button></div>
       <p class="caption">Floor plan: <a href="https://zenodo.org/records/7788422" target="_blank" rel="noopener" aria-label="Swiss Dwellings v3.0.0, on Zenodo (opens in a new tab)">Swiss Dwellings v3.0.0</a> by Matthias Standfest and others, Archilyse AG, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" aria-label="CC BY 4.0 licence (opens in a new tab)">CC BY 4.0</a>. We changed the plan.</p>
-      <p>Meet Belfy, a floating seal companion.</p>
-      <p>The line of light shows what her nose sensor tells her, moment by moment. When something gets close, it turns warm orange.</p>
-      <p>This is our simulator, shown at 3 times the speed. The real Belfy hasn&#39;t flown yet.</p>
-      <p>We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn&#39;t have yet.</p>
-      <p>Of the 20 flights with one sensor, this one saw the most floor without a hard hit, so we picked it. Its pretend sensor is simpler than our newest.</p>
-    </article>
+      <p>This is our simulator, sped up, with the charging cut out. The real Belfy hasn&#39;t flown yet.</p>
+        <p>Her real laser can&#39;t reach this far. The thin lines and her eyes are only in the simulator.</p>
+        <p>We picked a good day: she read 4 of 4 moods right. Over 20 days it was 39 of 67.</p>
+        <p>We set the moods ahead of time, and her battery is a guess.</p>
+      </article>
   </div>
   <div class="gallery-foot">want the news first? <a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"></i>join the waitlist</a></div>
 </dialog>

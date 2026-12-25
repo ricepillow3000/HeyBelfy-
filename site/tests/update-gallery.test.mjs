@@ -16,33 +16,31 @@ test('the updates window has an update, newest first, each with a title and its 
   for (const u of updates) assert.ok(words(u.match(/<h3 id="[\w-]+">[\s\S]*?<\/h3>/)[0]).length > 0);
 });
 
-test('John 2026-12-23: the first update says his words, with both credit links, and nobody has to press play to read them', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
+test('John 2026-12-25: the whole house video took the old one out, and its words sit beside it with both credit links', () => {
+  assert.equal(updates.length, 1);
+  const [u] = updates;
+  assert.match(u, /datetime="2026-12-24"/);
+  assert.doesNotMatch(html, /2026-12-23-|updates\/2026-12-23/);
   for (const line of [
-    'Meet Belfy, a floating seal companion.',
-    'The line of light shows what her nose sensor tells her, moment by moment. When something gets close, it turns warm orange.',
-    "This is our simulator, shown at 3 times the speed. The real Belfy hasn't flown yet.",
+    "This is our simulator, sped up, with the charging cut out. The real Belfy hasn't flown yet.",
+    "Her real laser can't reach this far. The thin lines and her eyes are only in the simulator.",
+    'We set the moods ahead of time, and her battery is a guess.',
     CREDIT,
   ]) assert.ok(words(u).includes(line), line);
+  assert.match(words(u.match(/<video[^>]*aria-label="([^"]*)"/)[1]), /simulator[\s\S]*The real Belfy hasn't flown yet\.$/, 'the video name says it too');
   for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(u.includes(`href="${link}"`), link);
 });
 
-test('the first update tells the flights as they went: how many, every bump, the sensor she lacks, how this one was picked, and the video name says the counts too', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
-  const { nose, both } = JSON.parse(readFileSync(at('../sim/runs/real_body/beam_film/table.json'), 'utf8'));
-  const all = [...nose.rows, ...both.rows];
-  assert.deepEqual([all.length, nose.rows.length, all.filter((r) => r.hard_hits).length], [40, 20, 1]);
-  assert.ok(all.every((r) => r.soft_touches > 0));
-  const safe = nose.rows.filter((r) => !r.hard_hits).sort((a, b) => b.floor_seen_m2 - a.floor_seen_m2);
-  assert.equal(safe[0].seed, nose.picked);
-  const counts = "We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn't have yet.";
-  assert.ok(words(u).includes(counts), counts);
-  assert.ok(words(u.match(/<video[^>]*aria-label="([^"]*)"/)[1]).includes(counts), 'the video name says it too');
-  for (const line of ['Of the 20 flights with one sensor, this one saw the most floor without a hard hit, so we picked it.', 'Its pretend sensor is simpler than our newest.']) assert.ok(words(u).includes(line), line);
+test('the mood score beside the video is the one in the saved day, with the weaker score of all 20 days next to it', () => {
+  const day = JSON.parse(readFileSync(at('../sim/runs/home_day/film_day/a10018.json'), 'utf8'));
+  const looks = day.events.filter((e) => e.what === 'look');
+  const right = looks.filter((e) => e.data.right).length;
+  const [, all, , seen] = readFileSync(at('../sim/runs/home_day/film_day/all_20_days.txt'), 'utf8').match(/All 20 days: (\d+) faces read right, (\d+) read wrong, 0 not read, out of (\d+) looks/);
+  assert.ok(words(updates[0]).includes(`We picked a good day: she read ${right} of ${looks.length} moods right. Over 20 days it was ${all} of ${seen}.`));
 });
 
 test('the floor plan credit sits right under the video, so a phone shows it without scrolling', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
+  const u = updates[0];
   assert.ok(words(u.split('<div class="reel">')[1].split('</div>')[1]).startsWith(CREDIT));
 });
 

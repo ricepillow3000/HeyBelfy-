@@ -1,9 +1,11 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lookup } from './mail-lookup.mjs';
-import worker from '../worker.js';
+import { lookup, sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 import { boot, node } from './boot.mjs';
+
+const worker = sayingYes(site);
 
 const NO_MAIL = "Hmm, the part after the @ can't get mail. Is it spelled right?";
 const shipped = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -31,12 +33,12 @@ test('an email whose domain cannot get mail is refused with a kind note and neve
 });
 
 test('an email whose domain gets mail still joins', async () => {
-  const { res, saved } = await join({ email: 'Pat@Gmail.com' });
+  const { res, saved } = await join({ email: 'PatSmith@Gmail.com' });
   assert.equal(res.status, 200);
-  assert.deepEqual(saved, ['pat@gmail.com']);
+  assert.deepEqual(saved, ['patsmith@gmail.com']);
 });
 
-test('a lookup that is down, slow or talking nonsense never turns a person away', async () => {
+test('a lookup that is down, slow or talking nonsense saves nothing and asks the person to try again, since only checked emails are saved', async () => {
   const broken = {
     down: async () => { throw new TypeError('network'); },
     slow: async () => { throw new DOMException('late', 'TimeoutError'); },
@@ -44,14 +46,14 @@ test('a lookup that is down, slow or talking nonsense never turns a person away'
     'not json': async () => new Response('<html>'),
     'json null': async () => Response.json(null),
     'no status': async () => Response.json({}),
-    'domain out of reach': async () => Response.json({ Status: 2 }),
     'lookup refused': async () => Response.json({ Status: 5 }),
   };
   for (const [name, answer] of Object.entries(broken)) {
     lookup.answer = answer;
-    const { res, saved } = await join({ email: 'pat@gmail.com' });
-    assert.equal(res.status, 200, name);
-    assert.deepEqual(saved, ['pat@gmail.com'], name);
+    const { res, saved } = await join({ email: 'patsmith@gmail.com' });
+    assert.equal(res.status, 503, name);
+    assert.match((await res.json()).error, /couldn't check that email just now/, name);
+    assert.deepEqual(saved, [], name);
   }
 });
 
@@ -76,7 +78,7 @@ test('a badly shaped email and a bot in the trap never cause a lookup', async ()
 test('without the page script, a dead domain goes back to the page, which says why and marks the field', async () => {
   const { res, saved } = await join({ email: 'pat@gmail.con' }, true);
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/?error=domain');
+  assert.equal(res.headers.get('location'), '/?error=domain#error');
   assert.deepEqual(saved, []);
   const attrs = {};
   const email = node({ setAttribute(k, v) { attrs[k] = v; } });

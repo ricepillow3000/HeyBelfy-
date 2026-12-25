@@ -4,10 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { html, css, js } from './source.mjs';
 import { declared } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
-import './mail-lookup.mjs';
-import worker from '../worker.js';
+import { sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 
-const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+const worker = sayingYes(site);
+
+const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, desk = { left: 0, right: 1440, top: 0, bottom: 800 }, moved = false } = {}) => {
   const style = {};
@@ -104,11 +106,11 @@ test('R7-7 w08: a bot that fills the trap field gets the same happy reply even w
   assert.equal(WAITLIST.m.size, 2, 'only the two real joins were saved');
 });
 
-test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the join time (the privacy page says so)', () => {
+test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the two times (the privacy page says so)', () => {
   const text = html.replace(/<[^>]+>/g, '');
-  assert.match(text, /people on the list hear first\. Want off the list\?/);
+  assert.match(text, /First we email a link to check it(?:'|&#39;)s you\. After that, only her news\. To leave, email/);
   assert.doesNotMatch(text, /your answer/);
-  assert.match(workerSource, /JSON\.stringify\(\{ email, createdAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those two things and nothing else');
+  assert.match(workerSource, /\{ email, createdAt: new Date\(asked\.at\)\.toISOString\(\), \.\.\.readEntry\(saved\[at\]\) \};\n.*JSON\.stringify\(\{ \.\.\.entry, confirmedAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those three things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');
 });
 

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, js } from './source.mjs';
 
-const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+const worker = ['worker.js', 'email-check.js', 'email-link.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('');
 
 const SERVER = "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
-const SHARE = "A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.";
+const SHARE = "A tiny seal who'll cheer you on and hum back when you say hi. She's not out yet, so join the list and you'll hear first.";
 
 test('a failed send never claims the email did not save, since it may have, and says sending twice is fine', () => {
   assert.equal(js.split(SERVER).length - 1, 2, 'both failure paths in app.js');

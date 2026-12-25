@@ -55,7 +55,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
 });
 
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
+const joined = ({ reply, search } = {}) => {
   const added = { machine: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
   const machine = toy(added.machine);
@@ -64,14 +64,12 @@ const joined = (reply = { ok: true, json: async () => ({ message: "You're on the
   const note = node({ textContent: '' });
   const email = node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} });
   const form = node({ email, website: { value: '' }, action: '/api/waitlist', reset() {}, querySelector: (sel) => (sel === '.form-note' ? note : node()) });
-  boot({ pieces: { '.time-machine': machine, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply });
+  boot({ pieces: { '.time-machine': machine, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply, search });
   return { form, note, added, bubble, mood };
 };
 
-test('John 2026-12-23: after a real success the thank you shows, the time machine hops once like the phone did, and Belfy pokes and is glad, with no words over her', async () => {
-  const r = joined();
-  r.form.fire('submit');
-  await flush();
+test('John 2026-12-23: after a real success (the yes) the thank you shows, the time machine hops once like the phone did, and Belfy pokes and is glad, with no words over her', () => {
+  const r = joined({ search: '?joined=1' });
   assert.equal(r.note.textContent, THANKS);
   assert.equal(r.note.dataset.state, 'ok');
   assert.deepEqual(r.added.machine, ['hop']);
@@ -82,7 +80,7 @@ test('John 2026-12-23: after a real success the thank you shows, the time machin
 
 test('errors stay as they are: no hop, no cheer', async () => {
   for (const reply of [{ ok: false, status: 500, json: async () => ({ error: 'nope' }) }, { ok: false, status: 400, json: async () => ({}) }]) {
-    const r = joined(reply);
+    const r = joined({ reply });
     r.form.fire('submit');
     await flush();
     assert.equal(r.note.dataset.state, 'error');
@@ -92,10 +90,9 @@ test('errors stay as they are: no hop, no cheer', async () => {
   }
 });
 
-test('her glad mood ends the next time she is touched', async () => {
-  const r = joined();
-  r.form.fire('submit');
-  await flush();
+test('her glad mood ends the next time she is touched', () => {
+  const r = joined({ search: '?joined=1' });
+  assert.equal(r.bubble.dataset.mood, 'glad');
   r.bubble.fire('pointerenter');
   assert.equal(r.bubble.dataset.mood, 'curious');
 });
@@ -107,10 +104,9 @@ test('the founder note ends on one ask: a join pill like the hero one that goes 
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
-test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
+test('the privacy line holds the age and agreement sentence, the mail promise (news only) and the way off, and leaves what we save to the privacy page', () => {
   const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We'll only email you when she has news, and people on the list hear first. Want off the list? Email hello@heybelfy.com.");
-  assert.match(line, /people on the list hear first/);
+  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. First we email a link to check it's you. After that, only her news. To leave, email hello@heybelfy.com.");
   assert.doesNotMatch(line, /we only save/i);
   assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
 });

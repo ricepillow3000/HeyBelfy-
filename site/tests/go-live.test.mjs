@@ -26,7 +26,7 @@ test('the WAITLIST save box id did not change', () => {
 
 test('private files are kept out of the served assets', () => {
   const lines = read('.assetsignore').split(/\r?\n/);
-  for (const f of ['worker.js', 'wrangler.toml', 'tests', '.assetsignore', '*.md', '.*', 'node_modules', 'package.json', 'package-lock.json']) {
+  for (const f of ['worker.js', 'email-check.js', 'email-link.js', 'wrangler.toml', 'tests', '.assetsignore', '*.md', '.*', 'node_modules', 'package.json', 'package-lock.json']) {
     assert.ok(lines.includes(f), `${f} must be in .assetsignore`);
   }
 });
