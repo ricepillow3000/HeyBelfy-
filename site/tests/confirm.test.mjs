@@ -15,7 +15,7 @@ const OLD_LINK = "This link ran out or doesn't look right. Pop your email in aga
 const DOWN = "Hmm, something's stuck on our side. Give it a minute and try again?";
 const SOON = "Hmm, we just tried that one. Give it a minute and try again?";
 const QUOTA = "We're all out of emails today. Try again another day?";
-const SENT_NOTE = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
+const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 
 let env;
 let ttl;

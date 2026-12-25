@@ -46,7 +46,7 @@ test('sending the form is never counted as a join on the client, trapped or not:
   env.form.fire('submit');
   await flush();
   assert.deepEqual(env.storage, {});
-  assert.match(env.formNote.textContent, /check your inbox/);
+  assert.match(env.formNote.textContent, /in your inbox/);
   const real = setup({ fetch: reply({ message: "You're on the list!" }) });
   real.form.fire('submit');
   await flush();

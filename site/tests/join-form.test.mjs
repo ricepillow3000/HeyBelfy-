@@ -9,7 +9,7 @@ const worker = sayingYes(site);
 
 const KEY = 'heybelfy-joined';
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const SENT = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
+const SENT = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
@@ -136,7 +136,7 @@ test('a reply with no message in it (an empty body) still says something: the no
   const good = one({ fetch: reply({}) });
   good.a.fire('submit');
   await flush();
-  assert.match(good.a.note.textContent, /check your inbox/i, 'a good ask with no message says what to do');
+  assert.match(good.a.note.textContent, /in your inbox/i, 'a good ask with no message says what to do');
   assert.equal(good.a.note.dataset.state, 'ok');
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');

@@ -13,7 +13,7 @@ const joinedDay = () => {
 const timeMachine = document.querySelector('.time-machine');
 const mountain = document.querySelector('.mountain');
 
-const SENT_NOTE = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
+const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
