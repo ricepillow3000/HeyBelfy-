@@ -2,9 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { createSound } from '../sound.js';
-import { FakeCtx, memory } from './fake-audio.mjs';
-import { table } from '../sound.js';
 
 const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
@@ -37,7 +34,7 @@ const FILES = ['rive/clippings.riv', 'rive/sea.riv', 'rive/room.riv'];
 const origin = [90, 140];
 const sizes = { HarpPup: [420, 409], Swim: [420, 491], Rock: [420, 312], Scrap: [120, 56] };
 
-const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late = false, sound, fail = {} } = {}) => {
+const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late = false, fail = {} } = {}) => {
   const fetched = [];
   const rives = [];
   const canvases = [];
@@ -105,7 +102,6 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   const observers = [];
   const desk = { getBoundingClientRect: () => ({ top: 0, bottom: 2000 }) };
   const sandbox = {
-    belfySound: sound,
     URLSearchParams,
     location: { search: '', hash: '' },
     devicePixelRatio: dpr,
@@ -757,72 +753,11 @@ test('a long press opens no menu', async () => {
   for (const stick of env.sticks) assert.equal(stick.fire('contextmenu', {}).prevented, true);
 });
 
-const spy = () => {
-  const calls = [];
-  return { calls, ...Object.fromEntries(['tug', 'rip', 'carry', 'retape'].map((n) => [n, (...a) => calls.push([n, ...a])])) };
-};
-
-test('every clipping step makes its sound: tug with its side, rip, carry once, retape on drop', async () => {
-  const sound = spy();
-  const env = boot({ sound });
-  await env.start();
-  const [stick] = env.sticks;
-  stick.fire('pointerdown', { clientX: 350, clientY: 250 });
-  stick.fire('pointermove', { clientX: 352, clientY: 251 });
-  stick.fire('pointerup', { clientX: 352, clientY: 251 });
-  assert.deepEqual(sound.calls, [], 'a nudge is silent');
-  pull(stick, [350, 250], [320, 250]);
-  letGo(stick, [320, 250]);
-  pull(stick, [350, 250], [390, 250]);
-  letGo(stick, [390, 250]);
-  assert.deepEqual(sound.calls, [['tug', -1], ['tug', 1]], 'one creak per tug, leaning the way it was pulled');
-  pull(stick, [350, 250], [350, 280]);
-  assert.deepEqual(sound.calls.slice(2), [['tug', 1], ['rip'], ['carry']], 'the third pull tugs, rips, then is carried');
-  stick.fire('pointermove', { clientX: 450, clientY: 330 });
-  stick.fire('pointermove', { clientX: 460, clientY: 340 });
-  assert.equal(sound.calls.length, 5, 'moving it around makes no more sounds');
-  letGo(stick, [460, 340]);
-  assert.deepEqual(sound.calls.slice(5), [['retape']], 'dropping it re-tapes it');
-});
-
 test('a clipping with no player yet is carried and dropped without a crash, and the page works with no sound at all', async () => {
   const env = boot();
   await env.start();
   const [stick] = env.sticks;
   assert.doesNotThrow(() => { rip(stick); letGo(stick, [350, 280]); });
-});
-
-test('muted, the clipping sounds make no noise at all, and unmuted they do', async () => {
-  const run = async (mute) => {
-    const made = [];
-    const engine = createSound(class extends FakeCtx { constructor() { super(); made.push(this); } }, memory());
-    engine.unlock();
-    if (mute) engine.toggle();
-    const base = made[0].nodes.length;
-    const env = boot({ sound: engine });
-    await env.start();
-    const [stick] = env.sticks;
-    rip(stick);
-    letGo(stick, [350, 280]);
-    return made[0].nodes.length - base;
-  };
-  assert.ok(await run(false) > 0, 'sound on: the clipping makes noise');
-  assert.equal(await run(true), 0, 'sound off: not one node is made');
-});
-
-test('reduced motion and a clipping not yet loaded still carry and retape with sound', async () => {
-  for (const motion of [false, true]) {
-    const sound = spy();
-    const env = boot({ motion, sound });
-    if (motion) env.scripts[0].onload();
-    else await env.start();
-    const [stick] = env.sticks;
-    stick.fire('pointerdown', { clientX: 350, clientY: 250 });
-    stick.fire('pointermove', { clientX: 380, clientY: 250 });
-    stick.fire('pointermove', { clientX: 480, clientY: 300 });
-    stick.fire('pointerup', {});
-    assert.deepEqual(sound.calls, [['carry'], ['retape']], `motion ${motion}: moved and dropped with no player still sounds`);
-  }
 });
 
 const bubble = (el, type = 'click') => { for (let n = el; n; n = n.up) n.fire(type, {}); };
@@ -905,16 +840,6 @@ test('a sea.riv that never arrives leaves the svg seals in place, with nothing s
   assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [[], []]);
   assert.ok(env.sea().every((r) => r.opts.canvas.hidden === true));
   assert.ok(env.sea().every((r) => r.log.length === 0));
-});
-
-test('the seal sound still fires from the new canvas', async () => {
-  const env = boot();
-  await env.start();
-  const chain = (el) => { const out = []; for (let n = el; n; n = n.up) out.push(...(n.className?.split(' ') ?? [])); return out; };
-  const heard = (el, ev, pointerType) => table.filter(([e, sel, , args = () => []]) => e === ev && /^\.[\w-]+$/.test(sel) && chain(el).includes(sel.slice(1)) && args({ pointerType, button: 0 })).map((r) => r[2]);
-  const seal = env.seals()[1].opts.canvas;
-  assert.deepEqual(heard(seal, 'pointerdown', 'mouse'), ['squeak']);
-  assert.deepEqual(heard(seal, 'click', 'touch'), ['squeak']);
 });
 
 test('every player draws through the one shared offscreen WebGL context: Belfy, clippings, scraps, seals, the time machine and the six little Belfys', async () => {

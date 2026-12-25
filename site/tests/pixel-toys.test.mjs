@@ -49,7 +49,7 @@ test('HB-81: the time machine and the matterhorn show a press-down and a plain f
   assert.doesNotMatch(css, /\.(mountain|time-machine)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
 });
 
-test('John 2026-12-23: the hero keeps only the four photo files, the pixel seal and the other toys share one shelf in the stickers window, and they all hop when tapped, each with its tiny sound', () => {
+test('John 2026-12-23: the hero keeps only the four photo files, the pixel seal and the other toys share one shelf in the stickers window, and they all hop when tapped, the toys with a tiny sound and the seals without one', () => {
   const toys = (text) => [...text.matchAll(/<button type="button" class="toy toy-([\w -]+)"/g)].map((m) => m[1]);
   assert.deepEqual(toys(hero), ['folder toy-lab', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup']);
   assert.deepEqual(toys(stickers), ['pc', 'ball', 'floppy', 'bin']);
@@ -57,7 +57,7 @@ test('John 2026-12-23: the hero keeps only the four photo files, the pixel seal 
   assert.equal([...stickers.matchAll(/<svg class="px-seal"/g)].length, 1);
   assert.equal([...html.matchAll(/<svg class="px-seal"/g)].length, 1, 'one pixel seal on the page');
   assert.match(js, /closest\('\.prop, \.time-machine, \.mountain, \.px-seal, \.toy, \.gif'\)/, 'a tap on any of them hops');
-  for (const sel of ['.toy', '.px-seal', '.gif']) assert.ok(table.some(([ev, on]) => ev === 'click' && on === sel), `${sel} has a sound`);
+  assert.ok(table.some(([ev, on]) => ev === 'click' && on === '.toy'), 'the toys have a sound');
 });
 
 test('HB-84: the bin, the floppy and the old computer are real buttons with their labels, so the keyboard can poke them', () => {

@@ -349,7 +349,6 @@ const cheer = () => {
   pulse(bubble, 'poked', 'poke');
 };
 const pressing = (e) => e.key === 'Enter' || e.key === ' ';
-const tell = (name) => bubble.dispatchEvent(new CustomEvent(name, { bubbles: true }));
 bubble.addEventListener('pointerenter', () => mark('hover', true));
 bubble.addEventListener('pointerleave', calm);
 const rubber = (d, cap) => cap * Math.tanh(d / cap);
@@ -397,13 +396,11 @@ bubble.addEventListener('keydown', (e) => {
     grip.dragged = false;
     vars({ '--px': 0, '--py': 0 });
     mark('down', true);
-    tell('belfy-press');
   }
 });
 bubble.addEventListener('keyup', (e) => {
   if (!pressing(e)) return;
   mark('down', false);
-  tell('belfy-let-go');
 });
 bubble.addEventListener('click', () => {
   if (grip.dragged) {
@@ -425,15 +422,6 @@ document.querySelector('.ring-btn').addEventListener('click', () => {
     awake = false;
     feel();
   });
-});
-let near = false;
-addEventListener('pointermove', (e) => {
-  const box = bubble.getBoundingClientRect();
-  const reach = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2);
-  if (!near && reach < box.width * 0.75) {
-    near = true;
-    globalThis.belfySound?.hum();
-  } else if (near && reach > box.width * 0.95) near = false;
 });
 
 const page = document.documentElement;
@@ -495,7 +483,6 @@ const grab = (stick) => {
     lay(stick, x, y);
     stick.classList.add('lifted');
     if (rig) rig.carried.value = true;
-    globalThis.belfySound?.carry();
   };
   const end = (e) => {
     if (!hold || e.pointerId !== hold.id) return;
@@ -508,7 +495,6 @@ const grab = (stick) => {
         rig.carried.value = false;
         rig.retape.trigger();
       }
-      globalThis.belfySound?.retape();
     }
     hold = null;
   };
@@ -527,7 +513,6 @@ const grab = (stick) => {
       else if (!hold.tugged) {
         hold.tugged = true;
         rig.side.value = x < hold.start[0] ? -1 : 1;
-        globalThis.belfySound?.tug(rig.side.value);
         rig.tug.trigger();
       }
     }
@@ -802,7 +787,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
               old.cleanup();
               oldCanvas.remove();
             }
-            globalThis.belfySound?.rip();
             rip();
           });
         }, [stick]);

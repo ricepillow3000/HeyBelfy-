@@ -65,7 +65,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
   return { made, nodes, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
 };
 
-export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, trapped = false, page = {}, rive, belfySound, search = '', extra = {} } = {}) => {
+export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, trapped = false, page = {}, rive, search = '', extra = {} } = {}) => {
   const observers = [];
   const media = [];
   const windowEvents = {};
@@ -79,7 +79,6 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     URLSearchParams,
     CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
     rive,
-    belfySound,
     history: { pushState() {}, replaceState() {} },
     getComputedStyle: () => ({ position: 'absolute', rotate: 'none' }),
     location: { search, hash: '' },
