@@ -74,12 +74,12 @@ test('someone already saved under the email they typed is not saved again', asyn
 
 test('a slip in a big mail name gets the right name back, with no lookup', async () => {
   const slips = {
-    'gmail.com': ['gmial.com', 'gmai.com', 'gamil.com', 'gnail.com'],
+    'gmail.com': ['gmial.com', 'gmai.com', 'gamil.com', 'gnail.com', 'gmaol.com', 'gmsil.com'],
     'hotmail.com': ['hotmial.com', 'hotmai.com'],
-    'outlook.com': ['outloo.com', 'outlook.co'],
-    'icloud.com': ['iclod.com', 'icloud.co'],
+    'outlook.com': ['outloo.com', 'outlook.co', 'outloook.com', 'outlook.cm'],
+    'icloud.com': ['iclod.com', 'icloud.co', 'iclud.com'],
   };
-  for (const [host, typos] of Object.entries(slips)) for (const typo of typos) await refused(`patsmith@${typo}`, 400, `Hmm, did you mean ${host}?`, 'other');
+  for (const [host, typos] of Object.entries(slips)) for (const typo of typos) await refused(`patsmith@${typo}`, 400, `Hmm, did you mean ${host}?`, 'domain');
   assert.equal(lookup.asked.length, 0);
 });
 
@@ -88,7 +88,7 @@ test('real mail services that look like a slip or a throwaway get in', async () 
 });
 
 test('a throwaway inbox is refused by name, under any subdomain, with no lookup', async () => {
-  for (const host of ['mailinator.com', 'anything.mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'yopmail.com', 'yopmail.fr', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', 'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com', 'tempr.email', 'emailondeck.com', 'mintemail.com', 'mail.tm']) await refused(`pat@${host}`, 400, OTHER, 'other');
+  for (const host of ['mailinator.com', 'anything.mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'yopmail.com', 'yopmail.fr', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com', 'emailfake.com', 'mailcatch.com', 'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com', 'tempr.email', 'emailondeck.com', 'mintemail.com', 'mail.tm']) await refused(`pat@${host}`, 400, OTHER, 'other');
   assert.equal(lookup.asked.length, 0);
 });
 
@@ -104,23 +104,21 @@ test('a new name for a throwaway inbox is caught by the mail server it uses, and
 });
 
 test('a name that is never a person is refused, and a small team can still use admin, info or hello', async () => {
-  for (const name of ['noreply', 'No-Reply', 'postmaster', 'mailer-daemon', 'abuse', 'noreply+x']) await refused(`${name}@b.co`, 400, OTHER, 'other');
+  for (const name of ['noreply', 'No-Reply', 'postmaster', 'mailer-daemon', 'abuse', 'noreply+x', 'no.reply', 'no_reply', 'donotreply', 'do-not-reply']) await refused(`${name}@b.co`, 400, OTHER, 'other');
   await refused('no.reply@gmail.com', 400, OTHER, 'other');
   assert.equal(lookup.asked.length, 0);
   for (const name of ['admin', 'info', 'hello', 'abuseless']) await welcomed(`${name}@b.co`);
 });
 
-test('a domain whose lookup is broken twice is refused, and one good second answer lets the person in', async () => {
-  answers(status(2));
-  await refused('pat@b.co', 400, NO_MAIL, 'domain');
+test('one good second answer lets the person in', async () => {
   for (const first of [status(2), status(5), down]) {
     answers(first, mail('10 mail.b.co.'));
     await welcomed('pat@b.co');
   }
 });
 
-test('a lookup that fails twice in any other way saves nothing and asks for another try, always at the same place', async () => {
-  for (const pair of [[down], [status(5)], [status(2), down], [down, status(2)]]) {
+test('a lookup that fails twice saves nothing, asks for another try and never blames the spelling, always at the same place', async () => {
+  for (const pair of [[down], [status(5)], [status(2)], [status(2), down]]) {
     lookup.asked.length = 0;
     answers(...pair);
     await refused('pat@b.co', 503, CHECK, 'check');
@@ -130,7 +128,7 @@ test('a lookup that fails twice in any other way saves nothing and asks for anot
 });
 
 test('a mail server with no real name cannot get mail', async () => {
-  for (const server of ['0 .', '0 localhost.', '300 ~.']) {
+  for (const server of ['0 .', '0 localhost.', '300 ~.', '10 1.2.3.4.', '10 127.0.0.1.']) {
     answers(mail(server));
     await refused('pat@b.co', 400, NO_MAIL, 'domain');
   }

@@ -1,18 +1,19 @@
 const SHAPE = /^(?=.{1,64}@)(?=[^@]*[a-z0-9])[a-z0-9_%+'&=!~\/-]+(\.[a-z0-9_%+'&=!~\/-]+)*@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9])$/;
 const GMAIL = ['gmail.com', 'googlemail.com'];
 const GMAIL_NAME = /^[a-z0-9]{6,30}$/;
-const NOBODY = ['noreply', 'no-reply', 'postmaster', 'mailer-daemon', 'abuse'];
+const NOBODY = ['noreply', 'no-reply', 'no.reply', 'no_reply', 'donotreply', 'do-not-reply', 'postmaster', 'mailer-daemon', 'abuse'];
 const TYPOS = {
-  'gmail.com': ['gmial.com', 'gmai.com', 'gamil.com', 'gnail.com', 'gmil.com', 'ggmail.com', 'gemail.com', 'gimail.com'],
+  'gmail.com': ['gmial.com', 'gmai.com', 'gamil.com', 'gnail.com', 'gmil.com', 'ggmail.com', 'gemail.com', 'gimail.com', 'gmaol.com', 'gmsil.com'],
   'hotmail.com': ['hotmial.com', 'hotmai.com', 'hotmil.com', 'htmail.com'],
-  'outlook.com': ['outloo.com', 'outlook.co', 'outllok.com', 'oulook.com'],
-  'icloud.com': ['iclod.com', 'icloud.co', 'icloud.cm', 'iclould.com', 'icluod.com'],
+  'outlook.com': ['outloo.com', 'outlook.co', 'outllok.com', 'oulook.com', 'outloook.com', 'outlook.cm'],
+  'icloud.com': ['iclod.com', 'icloud.co', 'icloud.cm', 'iclould.com', 'icluod.com', 'iclud.com'],
 };
 const THROWAWAY = [
   'mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'yopmail.com', 'yopmail.fr',
   'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com',
   'tempr.email', 'discard.email', 'emailondeck.com', 'mintemail.com', 'mail.tm', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org',
-  'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com',
+  'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com',
+  'emailfake.com', 'mailcatch.com',
 ];
 const BAD = { error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?", code: 'email' };
 const OTHER = { error: "Hmm, we can't use that one. Got another email you check?", code: 'other' };
@@ -24,7 +25,7 @@ export const checkEmail = (typed, mailServers = []) => {
   if (email.length > 254 || !SHAPE.test(email)) return BAD;
   const [name, domain] = email.split('@');
   const meant = Object.keys(TYPOS).find((host) => TYPOS[host].includes(domain));
-  if (meant) return { error: `Hmm, did you mean ${meant}?`, code: 'other' };
+  if (meant) return { error: `Hmm, did you mean ${meant}?`, code: 'domain' };
   const gmail = GMAIL.includes(domain);
   const [untagged] = name.split('+');
   const inbox = gmail ? untagged.replaceAll('.', '') : untagged;

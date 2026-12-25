@@ -29,28 +29,21 @@ const capped = async (request, type) => {
   return new Response(new Blob(parts), { headers: { 'content-type': type } });
 };
 
-const askOnce = async (domain) => {
+const askMailServers = async (domain) => {
   try {
     const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${domain}&type=MX`, {
       headers: { accept: 'application/dns-json' },
       signal: AbortSignal.timeout(3000),
     });
     const { Status, Answer = [] } = await res.json();
-    if (!res.ok || ![0, 2, 3].includes(Status)) return { failed: 'lookup' };
-    if (Status === 2) return { failed: 'domain' };
-    return { servers: Answer.filter(({ type }) => type === 15).flatMap(({ data }) => data.toLowerCase().match(/[^\s.]+(\.[^\s.]+)+/)?.[0] ?? []) };
+    if (!res.ok || ![0, 3].includes(Status)) return null;
+    return Answer.filter(({ type }) => type === 15).flatMap(({ data }) => data.toLowerCase().match(/[^\s.]+(\.[^\s.]+)*\.[a-z][^\s.]*/)?.[0] ?? []);
   } catch {
-    return { failed: 'lookup' };
+    return null;
   }
 };
 
-const findMailServers = async (domain) => {
-  const first = await askOnce(domain);
-  if (first.servers) return first.servers;
-  const second = await askOnce(domain);
-  if (first.failed === 'domain' && second.failed === 'domain') return [];
-  return second.servers;
-};
+const findMailServers = async (domain) => (await askMailServers(domain)) ?? askMailServers(domain);
 
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
 
