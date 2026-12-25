@@ -208,7 +208,7 @@ dialog.gallery{width:clamp(22rem,calc((100svh - 32rem) * 16 / 9),52rem)}
 .win-founder{max-width:45rem;margin:0 auto}
 .tile-ask{margin-top:var(--s5)}
 .byline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s3)}
-.byline .glossy{max-width:100%;height:auto;white-space:normal}
+.byline .glossy{max-width:100%;height:auto;min-height:40px;white-space:normal}
 .founder{display:flex;align-items:center;gap:var(--s3);color:var(--ink);text-decoration:none}
 .founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
 .founder span{display:grid;color:var(--deep)}
