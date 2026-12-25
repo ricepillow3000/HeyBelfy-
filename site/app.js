@@ -13,7 +13,7 @@ const joinedDay = () => {
 const timeMachine = document.querySelector('.time-machine');
 const mountain = document.querySelector('.mountain');
 
-const SENT_NOTE = 'almost there! check your inbox and tap the link. peek in spam too.';
+const SENT_NOTE = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
@@ -23,7 +23,8 @@ const SENT_BACK = new Map([
   ['check', { text: "Hmm, we couldn't check that email just now. Give it a minute and try again?" }],
   ['busy', { text: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }],
   ['stuck', { text: "Hmm, something's stuck on our side. Give it a minute and try again?" }],
-  ['quota', { text: "We've sent all the emails we can today. Try again tomorrow?" }],
+  ['soon', { text: "Hmm, we just tried that one. Give it a minute and try again?" }],
+  ['quota', { text: "We're all out of emails today. Try again another day?" }],
 ]);
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {

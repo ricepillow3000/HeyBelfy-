@@ -41,7 +41,7 @@ export const sendLink = async (email, token, secret) => {
   const link = `https://heybelfy.com/confirm.html#${token}`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', 'user-agent': 'heybelfy-waitlist/1.0' },
     body: JSON.stringify({
       from: 'Belfy <hello@heybelfy.com>',
       to: email,

@@ -13,8 +13,9 @@ const ASKED = Date.parse('2026-12-25T12:00:00.000Z');
 const CHECK_INBOX = { message: 'Check your inbox!' };
 const OLD_LINK = "This link ran out or doesn't look right. Pop your email in again?";
 const DOWN = "Hmm, something's stuck on our side. Give it a minute and try again?";
-const QUOTA = "We've sent all the emails we can today. Try again tomorrow?";
-const SENT_NOTE = 'almost there! check your inbox and tap the link. peek in spam too.';
+const SOON = "Hmm, we just tried that one. Give it a minute and try again?";
+const QUOTA = "We're all out of emails today. Try again another day?";
+const SENT_NOTE = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
 
 let env;
 let ttl;
@@ -68,6 +69,7 @@ test('the email is short, comes from Belfy, and goes to Resend with the key and 
   assert.equal(url, 'https://api.resend.com/emails');
   assert.equal(init.method, 'POST');
   assert.equal(init.headers.authorization, `Bearer ${RESEND_API_KEY}`);
+  assert.match(init.headers['user-agent'], /heybelfy/, 'Resend turns away a call with no name on it');
   assert.ok(init.signal instanceof AbortSignal);
   assert.deepEqual(Object.keys(body).sort(), ['from', 'html', 'subject', 'text', 'to']);
   assert.deepEqual([body.from, body.to, body.subject], ['Belfy <hello@heybelfy.com>', 'pat@b.co', 'Is this your email?']);
@@ -129,6 +131,16 @@ test('someone saved before this change keeps their join time and gains the yes, 
   }
 });
 
+test('a list entry that got damaged is mended by the yes, and a good one is never lost', async () => {
+  for (const damaged of ['not json', '[]', '5', '{}']) {
+    env.WAITLIST.m.clear();
+    env.WAITLIST.m.set('pat@b.co', damaged);
+    await join('pat@b.co');
+    assert.equal((await yes(lastToken())).status, 200, damaged);
+    assert.deepEqual(people(), { 'pat@b.co': { email: 'pat@b.co', createdAt: '2026-12-25T12:00:00.000Z', confirmedAt: '2026-12-25T12:00:00.000Z' } }, damaged);
+  }
+});
+
 test('when Resend is down, says no or takes too long, nothing is saved, the person hears so, and they can try again', async () => {
   const broken = {
     500: () => Response.json({ name: 'internal_server_error', message: 'pat@b.co' }, { status: 500 }),
@@ -150,7 +162,7 @@ test('when Resend is down, says no or takes too long, nothing is saved, the pers
   assert.equal((await join('pat@b.co')).status, 200);
 });
 
-test('when the emails for the day or the month are used up, it says to try tomorrow and saves nothing', async () => {
+test('when the emails for the day or the month are used up, it says to try another day and saves nothing', async () => {
   for (const name of ['daily_quota_exceeded', 'monthly_quota_exceeded']) {
     mail.answer = () => Response.json({ name }, { status: 429 });
     assert.deepEqual(await join('pat@b.co'), { status: 503, location: null, body: JSON.stringify({ error: QUOTA }) });
@@ -180,12 +192,13 @@ test('when the list storage breaks, both routes answer kindly, and the log never
   const { m, get, put } = env.WAITLIST;
   m.clear();
   const broken = async (k) => { throw new Error(`KV failed for ${k} pat@b.co`); };
-  for (const WAITLIST of [{ get: broken, put }, { get, put: broken }]) {
-    env.WAITLIST = { m, ...WAITLIST };
-    assert.deepEqual(await join('pat@b.co'), { status: 503, location: null, body: JSON.stringify({ error: DOWN }) });
-    assert.deepEqual([(await join('pat@b.co', { form: true })).status, (await join('pat@b.co', { form: true })).location], [303, '/?error=stuck#error']);
-    assert.deepEqual(await yes(token), { status: 503, error: DOWN });
-  }
+  env.WAITLIST = { m, get: broken, put };
+  assert.deepEqual(await join('pat@b.co'), { status: 503, location: null, body: JSON.stringify({ error: DOWN }) });
+  assert.equal((await join('pat@b.co', { form: true })).location, '/?error=stuck#error');
+  assert.deepEqual(await yes(token), { status: 503, error: DOWN });
+  env.WAITLIST = { m, get, put: broken };
+  assert.deepEqual(await join('pat@b.co'), { status: 200, location: null, body: JSON.stringify(CHECK_INBOX) }, 'the email did go out, so say so');
+  assert.deepEqual(await yes(token), { status: 503, error: DOWN });
   assert.equal(m.size, 0);
   assert.doesNotMatch(logged.join(), /pat@/);
 });
@@ -207,13 +220,15 @@ test('the day marker is a scrambled code with nothing readable in it, and it goe
   assert.equal(ttl[marker], 86400);
 });
 
-test('two asks in the same minute are also caught by the inbox limit, before the marker has spread', async () => {
+test('a second ask in the same minute never claims an email that may not be there, even right after a failed one', async () => {
   const keys = [];
   env.EMAIL_LIMITER = { limit: async ({ key }) => ({ success: keys.push(key) === 1 }) };
-  const first = await join('pat@b.co');
-  env.WAITLIST.m.clear();
-  assert.deepEqual(await join('pat+x@b.co'), first);
-  assert.equal(keys[0], keys[1]);
+  mail.answer = () => Response.json({ name: 'internal_server_error' }, { status: 500 });
+  assert.equal((await join('pat@b.co')).status, 503);
+  mail.answer = null;
+  assert.deepEqual(await join('pat+x@b.co'), { status: 429, location: null, body: JSON.stringify({ error: SOON }) });
+  assert.equal((await join('pat@b.co', { form: true })).location, '/?error=soon#error');
+  assert.equal(new Set(keys).size, 1);
   assert.equal(mail.sent.length, 1);
   assert.match(read('wrangler.toml'), /\[\[ratelimits\]\]\nname = "EMAIL_LIMITER"\nnamespace_id = "1002"\nsimple = \{ limit = 1, period = 60 \}/);
 });

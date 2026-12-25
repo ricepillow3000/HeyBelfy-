@@ -9,7 +9,7 @@ const worker = sayingYes(site);
 
 const KEY = 'heybelfy-joined';
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const SENT = 'almost there! check your inbox and tap the link. peek in spam too.';
+const SENT = "almost there! check your inbox and tap the link. if it's not there, peek in spam or try again tomorrow.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 

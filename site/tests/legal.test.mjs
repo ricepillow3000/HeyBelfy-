@@ -76,7 +76,7 @@ test('both pages say when they were last updated', () => {
 
 test('the privacy page tells the truth about what the worker saves: the email, when they asked and when they said yes, nothing else on the list, and a scrambled code for a day', () => {
   const names = (shape) => shape.split(',').map((k) => k.trim().split(':')[0]);
-  const saved = [...names(worker.match(/const entry = JSON\.parse\(saved\[at\]\) \?\? \{([^}]*)\}/)[1]), ...names(worker.match(/WAITLIST\.put\(spots\[at\], JSON\.stringify\(\{ \.\.\.entry,([^}]*)\}\)/)[1])];
+  const saved = [...names(worker.match(/const entry = \{([^}]*), \.\.\.readEntry\(saved\[at\]\) \}/)[1]), ...names(worker.match(/WAITLIST\.put\(spots\[at\], JSON\.stringify\(\{ \.\.\.entry,([^}]*)\}\)/)[1])];
   assert.deepEqual(saved, ['email', 'createdAt', 'confirmedAt'], 'the worker saves a new field: say so on the privacy page, then update this check');
   assert.match(worker, /WAITLIST\.put\(marker, '1', \{ expirationTtl: 86400 \}\)/, 'the code holds nothing but its own name, for a day');
   assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 2);

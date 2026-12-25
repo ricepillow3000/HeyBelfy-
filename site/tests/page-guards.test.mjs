@@ -110,7 +110,7 @@ test('R7-2: the privacy line keeps the mail promise and the way off, and the wor
   const text = html.replace(/<[^>]+>/g, '');
   assert.match(text, /First we email a link to check it(?:'|&#39;)s you\. After that, only her news\. To leave, email/);
   assert.doesNotMatch(text, /your answer/);
-  assert.match(workerSource, /\?\? \{ email, createdAt: new Date\(asked\.at\)\.toISOString\(\) \};\n.*JSON\.stringify\(\{ \.\.\.entry, confirmedAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those three things and nothing else');
+  assert.match(workerSource, /\{ email, createdAt: new Date\(asked\.at\)\.toISOString\(\), \.\.\.readEntry\(saved\[at\]\) \};\n.*JSON\.stringify\(\{ \.\.\.entry, confirmedAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those three things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');
 });
 
