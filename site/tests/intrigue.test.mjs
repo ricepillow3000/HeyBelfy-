@@ -55,7 +55,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
 });
 
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const joined = (reply = { ok: true, json: async () => ({ message: "You're on the list!" }) }) => {
+const joined = ({ reply, search } = {}) => {
   const added = { machine: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
   const machine = toy(added.machine);
@@ -64,14 +64,12 @@ const joined = (reply = { ok: true, json: async () => ({ message: "You're on the
   const note = node({ textContent: '' });
   const email = node({ validity: { valid: true }, setAttribute() {}, removeAttribute() {}, focus() {} });
   const form = node({ email, website: { value: '' }, action: '/api/waitlist', reset() {}, querySelector: (sel) => (sel === '.form-note' ? note : node()) });
-  boot({ pieces: { '.time-machine': machine, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply });
+  boot({ pieces: { '.time-machine': machine, '.win-logo': bubble, '.mood': mood }, lists: { '.waitlist': [form] }, fetch: async () => reply, search });
   return { form, note, added, bubble, mood };
 };
 
-test('John 2026-12-23: after a real success the thank you shows, the time machine hops once like the phone did, and Belfy pokes and is glad, with no words over her', async () => {
-  const r = joined();
-  r.form.fire('submit');
-  await flush();
+test('John 2026-12-23: after a real success (the yes) the thank you shows, the time machine hops once like the phone did, and Belfy pokes and is glad, with no words over her', () => {
+  const r = joined({ search: '?joined=1' });
   assert.equal(r.note.textContent, THANKS);
   assert.equal(r.note.dataset.state, 'ok');
   assert.deepEqual(r.added.machine, ['hop']);
@@ -82,7 +80,7 @@ test('John 2026-12-23: after a real success the thank you shows, the time machin
 
 test('errors stay as they are: no hop, no cheer', async () => {
   for (const reply of [{ ok: false, status: 500, json: async () => ({ error: 'nope' }) }, { ok: false, status: 400, json: async () => ({}) }]) {
-    const r = joined(reply);
+    const r = joined({ reply });
     r.form.fire('submit');
     await flush();
     assert.equal(r.note.dataset.state, 'error');
@@ -92,10 +90,9 @@ test('errors stay as they are: no hop, no cheer', async () => {
   }
 });
 
-test('her glad mood ends the next time she is touched', async () => {
-  const r = joined();
-  r.form.fire('submit');
-  await flush();
+test('her glad mood ends the next time she is touched', () => {
+  const r = joined({ search: '?joined=1' });
+  assert.equal(r.bubble.dataset.mood, 'glad');
   r.bubble.fire('pointerenter');
   assert.equal(r.bubble.dataset.mood, 'curious');
 });

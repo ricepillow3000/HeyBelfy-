@@ -1,9 +1,11 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lookup } from './mail-lookup.mjs';
-import worker from '../worker.js';
+import { lookup, sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 import { boot, node } from './boot.mjs';
+
+const worker = sayingYes(site);
 
 const NO_MAIL = "Hmm, the part after the @ can't get mail. Is it spelled right?";
 const shipped = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -76,7 +78,7 @@ test('a badly shaped email and a bot in the trap never cause a lookup', async ()
 test('without the page script, a dead domain goes back to the page, which says why and marks the field', async () => {
   const { res, saved } = await join({ email: 'pat@gmail.con' }, true);
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/?error=domain');
+  assert.equal(res.headers.get('location'), '/?error=domain#error');
   assert.deepEqual(saved, []);
   const attrs = {};
   const email = node({ setAttribute(k, v) { attrs[k] = v; } });

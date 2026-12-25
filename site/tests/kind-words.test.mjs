@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, js } from './source.mjs';
 
-const worker = ['worker.js', 'email-check.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('');
+const worker = ['worker.js', 'email-check.js', 'email-link.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('');
 
 const SERVER = "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";

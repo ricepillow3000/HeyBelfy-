@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { html, css, js } from './source.mjs';
 import { declared, rulesIn, anim } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
-import './mail-lookup.mjs';
-import worker from '../worker.js';
+import { sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 import { table, wire } from '../sound.js';
+
+const worker = sayingYes(site);
 
 const LAYOUT = ['position', 'top', 'left', 'right', 'bottom', 'inset', 'display', 'width', 'height', 'margin', 'z-index', 'float', 'flex', 'grid-area'];
 const has = (sel, name) => new RegExp(`\\.${name}(?![\\w-])`).test(sel);
@@ -68,16 +70,18 @@ test('G1: the worker answers a honeypot hit with exactly the same reply as a rea
   assert.equal(formTrap.headers.get('location'), formReal.headers.get('location'));
 });
 
-test('G1: the page decides a join was trapped from the hidden field, so a trapped join is never saved as a join day', async () => {
+test('G1: sending the form never saves a join day, trapped or not, and the page treats both the same: the day comes only after the yes', async () => {
   const reply = async () => ({ ok: true, json: async () => ({ message: "You're on the list!" }) });
   const bot = boot({ fetch: reply, trapped: true });
   bot.form.fire('submit');
   await flush();
-  assert.deepEqual(bot.storage, {}, 'the hidden field was filled in, so no join day');
+  assert.deepEqual(bot.storage, {});
   const real = boot({ fetch: reply });
   real.form.fire('submit');
   await flush();
-  assert.ok(real.storage['heybelfy-joined']);
+  assert.deepEqual(real.storage, {}, 'nobody has joined until they say yes');
+  assert.equal(bot.formNote.textContent, real.formNote.textContent);
+  assert.ok(boot({ search: '?joined=1' }).storage['heybelfy-joined']);
   assert.doesNotMatch(js, /\.ignored/, 'the page never reads a flag from the reply');
 });
 
