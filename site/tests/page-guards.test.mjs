@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { html, css, js } from './source.mjs';
 import { declared } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
+import './mail-lookup.mjs';
 import worker from '../worker.js';
 
 const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');

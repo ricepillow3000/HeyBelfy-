@@ -15,6 +15,7 @@ const mountain = document.querySelector('.mountain');
 
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
+const NO_MAIL = "Hmm, the part after the @ can't get mail. Is it spelled right?";
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
@@ -38,6 +39,10 @@ for (const form of document.querySelectorAll('.waitlist')) {
   if (params.get('joined') === '1') show(JOINED_NOTE, true);
   if (params.get('error') === 'email') {
     show(BAD, false);
+    reject();
+  }
+  if (params.get('error') === 'domain') {
+    show(NO_MAIL, false);
     reject();
   }
   if (params.get('error') === 'busy') show("Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", false);
