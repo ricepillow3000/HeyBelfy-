@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { js } from './source.mjs';
-import { table } from '../sound.js';
 import { boot, node, fakeRive } from './boot.mjs';
 
 const bubbleNode = () => node({
@@ -13,9 +12,8 @@ const bubbleNode = () => node({
 const page = ({ motion = true, fail = false, face = 0, email = node() } = {}) => {
   const bubble = bubbleNode();
   const mood = node();
-  const hums = [];
   const fake = fakeRive({ face, fail });
-  const env = boot({ motion, rive: fake.api, fetch: async () => ({ ok: false }), belfySound: { hum: () => hums.push(1) }, pieces: { '.win-logo': bubble, '.mood': mood, '#email': email } });
+  const env = boot({ motion, rive: fake.api, fetch: async () => ({ ok: false }), pieces: { '.win-logo': bubble, '.mood': mood, '#email': email } });
   const load = () => {
     env.windowEvents.load[0]();
     env.appended[0].onload();
@@ -24,7 +22,7 @@ const page = ({ motion = true, fail = false, face = 0, email = node() } = {}) =>
     return belfy;
   };
   const move = (x, y) => { for (const fn of env.windowEvents.pointermove ?? []) fn({ clientX: x, clientY: y, pointerType: 'mouse' }); };
-  return { env, bubble, mood, hums, fake, load, move };
+  return { env, bubble, mood, fake, load, move };
 };
 
 test('without Rive (reduced motion) the bubble button still changes her mood: hover curious, hold worried, release curious, leave happy', () => {
@@ -88,31 +86,10 @@ test('a held key that repeats does not keep re-pressing her', () => {
   assert.equal(mood.textContent, 'happy', 'a repeat after the release is ignored');
 });
 
-test('a poke (a click, a tap or Enter) wiggles her, and the sound table gives every way of poking a seal noise', () => {
+test('a poke (a click, a tap or Enter) wiggles her', () => {
   const { bubble } = page({ motion: false });
   bubble.fire('click');
   assert.ok(bubble.classList.contains('poked'), 'the wiggle class is on');
-  const rows = table.filter(([, sel]) => sel === '.win-logo');
-  const pick = (ev, name) => rows.find(([e, , n]) => e === ev && n === name);
-  assert.deepEqual(pick('click', 'hum')[3]({ pointerType: 'mouse', button: 0 }), [], 'a mouse click hums');
-  assert.equal(pick('click', 'hum')[3]({ pointerType: 'touch' }), false, 'and a finger tap does not hum on top of its pout');
-  assert.deepEqual(pick('click', 'pout')[3]({ pointerType: 'touch' }), [], 'a finger tap answers with the pout call');
-  assert.equal(pick('click', 'pout')[3]({ pointerType: '' }), false, 'a click made by the keyboard is left to the key rows, so nothing doubles');
-  assert.ok(pick('belfy-let-go', 'hum'), 'letting go of Enter or Space hums, once the page script has said so');
-  const told = [];
-  const keyed = page({ motion: false });
-  for (const type of ['belfy-press', 'belfy-let-go']) keyed.bubble.addEventListener(type, () => told.push(type));
-  for (const [type, key, repeat] of [['keydown', 'Enter'], ['keyup', 'Enter'], ['keydown', ' '], ['keyup', ' '], ['keydown', 'Enter'], ['keydown', 'Enter', true], ['keyup', 'a'], ['keydown', 'a']]) keyed.bubble.fire(type, { key, repeat });
-  assert.deepEqual(told, ['belfy-press', 'belfy-let-go', 'belfy-press', 'belfy-let-go', 'belfy-press'], 'Enter and Space press and let go once each, a repeat and other keys say nothing');
-});
-
-test('holding her makes a pout noise with the mouse or with Enter and Space, and the greeting plays once as the pointer arrives', () => {
-  const holds = table.filter(([ev, sel, name]) => sel === '.win-logo' && name === 'pout' && ev !== 'click');
-  assert.deepEqual(holds.map(([ev]) => ev).sort(), ['belfy-press', 'pointerdown']);
-  const hello = table.find(([ev, sel, name]) => ev === 'pointerover' && sel === '.win-logo' && name === 'wave');
-  assert.ok(hello, 'the double bark on arriving');
-  assert.deepEqual(hello[3]({ pointerType: 'mouse', relatedTarget: null }), []);
-  assert.equal(hello[3]({ pointerType: 'mouse', relatedTarget: { closest: () => ({}) } }), false, 'moving between the parts of her does not bark again');
 });
 
 test('a poke does not claim a mood the picture does not show: the word stays one of happy, curious, worried', () => {
@@ -239,29 +216,6 @@ test('moving the pointer wakes her up again, so the eyes keep following after sh
   assert.equal(belfy.played, 2, 'the pointer wakes her');
   belfy.advance(0.016);
   assert.ok(fake.nodes.HoverBlink.x > 0, 'and the eyes move again');
-});
-
-test('she hums once when the pointer comes close, and again only after it has gone away and come back', () => {
-  const { hums, move } = page({ motion: false });
-  move(3000, 3000);
-  assert.equal(hums.length, 0, 'far away: silence');
-  move(1300, 300);
-  assert.equal(hums.length, 0, 'still outside her reach');
-  move(1150, 300);
-  assert.equal(hums.length, 1, 'close: a hum');
-  move(1100, 320);
-  move(900, 300);
-  move(1150, 320);
-  assert.equal(hums.length, 1, 'wandering close by does not repeat it, the state does the limiting, not a timer');
-  move(2400, 300);
-  move(1150, 300);
-  assert.equal(hums.length, 2, 'after leaving and coming back she hums again');
-});
-
-test('the hum works for a finger too and when the sound is not there yet it just stays quiet', () => {
-  const { env, move } = page({ motion: false });
-  env.sandbox.belfySound = undefined;
-  assert.doesNotThrow(() => move(900, 300));
 });
 
 test('if Rive cannot start (no WebGL) the page does not crash and the bubble keeps working with its still face', () => {

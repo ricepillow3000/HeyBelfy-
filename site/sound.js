@@ -4,7 +4,7 @@ const BUSY = 8;
 const HUM = 0.05;
 
 export const createSound = (Ctx, store) => {
-  let ctx, master, noise, owed = false, recent = [];
+  let ctx, master, noise, recent = [];
   const hush = () => {
     if (!noise) {
       noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
@@ -47,27 +47,6 @@ export const createSound = (Ctx, store) => {
     s.start(t, Math.random() * noise.duration);
     s.stop(t + dur + 0.02);
   };
-  const grains = (type, freq, t, offsets, width, peak, q = 1, to = freq, rise = false) => {
-    const s = ctx.createBufferSource();
-    const f = ctx.createBiquadFilter();
-    const g = ctx.createGain();
-    const end = offsets.at(-1) + width;
-    s.buffer = hush();
-    s.loop = true;
-    f.type = type;
-    f.Q.setValueAtTime(q, t);
-    f.frequency.setValueAtTime(freq, t);
-    if (to !== freq) f.frequency.exponentialRampToValueAtTime(to, t + end);
-    g.gain.setValueAtTime(0, t);
-    offsets.forEach((o, i) => {
-      const p = peak * (rise ? 0.2 + (0.8 * (i + 1)) / offsets.length : 0.7 + 0.3 * ((i * 5) % 3) / 2);
-      g.gain.linearRampToValueAtTime(p, t + o + 0.004);
-      g.gain.linearRampToValueAtTime(0, t + o + width);
-    });
-    s.connect(f).connect(g).connect(master);
-    s.start(t, Math.random() * noise.duration);
-    s.stop(t + end + 0.02);
-  };
   const buzz = () => {
     if (drone.length || !chosen || ctx?.state !== 'running') return;
     drone = [120, 120.4].map((hz) => {
@@ -89,7 +68,6 @@ export const createSound = (Ctx, store) => {
     for (const o of drone) o.stop(ctx.currentTime + 0.1);
     drone = [];
   };
-  const steps = (n, span, curve) => Array.from({ length: n }, (_, i) => span * (i / n) ** curve);
   const mm = (t, from, to, len, peak = 0.3) => {
     tone('sine', [[from, 0], [to, len]], t, len + 0.1, peak, 0.05);
     tone('sine', [[from * 2, 0], [to * 2, len]], t, len + 0.1, peak * 0.2, 0.05);
@@ -103,12 +81,6 @@ export const createSound = (Ctx, store) => {
       tone('square', [[1500, 0], [900, 0.03]], t, 0.04, 0.2);
       tone('square', [[1100, 0], [700, 0.03]], t + 0.05, 0.04, 0.14);
     }],
-    pop: [1, (t) => mm(t, 260, 340, 0.34)],
-    wave: [0.8, (t) => {
-      mm(t, 250, 290, 0.12);
-      mm(t + 0.2, 290, 350, 0.16);
-    }],
-    pout: [0.6, (t) => mm(t, 190, 140, 0.5, 0.26)],
     call: [0.8, (t) => {
       mm(t, 250, 300, 0.14);
       mm(t + 0.22, 300, 360, 0.14);
@@ -124,31 +96,19 @@ export const createSound = (Ctx, store) => {
       tone('sine', [[2094, 0], [2094, 0.4]], t + 0.13, 0.5, 0.06, 0.01);
     }],
     boop: [1, (t) => tone('sine', [[220, 0], [165, 0.18]], t, 0.22, 0.45, 0.01)],
-    squeak: [0.15, (t) => tone('triangle', [[900, 0], [1500, 0.05], [1150, 0.11]], t, 0.12, 0.32)],
-    tug: [0.2, (t, side = 1) => {
-      const k = side < 0 ? 0.88 : 1.12;
-      grains('bandpass', 1400 * k, t, [0, 0.025, 0.05, 0.085, 0.12], 0.02, 0.55, 2);
-      tone('triangle', [[140 * k, 0], [110 * k, 0.14]], t, 0.16, 0.12, 0.02);
-    }],
-    rip: [0.6, (t) => grains('bandpass', 1200, t, steps(24, 0.45, 0.7), 0.014, 0.55, 1.5, 4500, true)],
-    carry: [0.7, (t) => grains('bandpass', 1800, t, steps(11, 0.6, 1), 0.04, 0.3, 0.5)],
-    retape: [0.4, (t) => {
-      hiss('bandpass', 700, 1700, t, 0.16, 0.22, 0.04, 1.2);
-      tone('sine', [[150, 0], [70, 0.09]], t + 0.2, 0.11, 0.5, 0.005);
-    }],
   };
 
-  const play = (name, arg) => {
+  const play = (name) => {
     if (ctx?.state !== 'running' || muted) return;
     const t = ctx.currentTime;
     recent = recent.filter((s) => s > t - 1);
     if (t - (last[name] ?? -9) < sounds[name][0] || recent.length >= BUSY) return;
     last[name] = t;
     recent.push(t);
-    sounds[name][1](t + 0.005, arg);
+    sounds[name][1](t + 0.005);
   };
 
-  const engine = Object.fromEntries(Object.keys(sounds).map((name) => [name, (arg) => play(name, arg)]));
+  const engine = Object.fromEntries(Object.keys(sounds).map((name) => [name, () => play(name)]));
   engine.prepare = () => {
     if (!ctx) {
       ctx = new Ctx();
@@ -178,11 +138,6 @@ export const createSound = (Ctx, store) => {
     return !muted;
   };
   Object.defineProperty(engine, 'muted', { get: () => muted });
-  const pop = engine.pop;
-  engine.pop = () => (ctx?.state === 'running' ? pop() : (owed = true));
-  const owing = (greet) => () => (owed && ctx?.state === 'running' ? ((owed = false), pop()) : greet());
-  engine.wave = owing(engine.wave);
-  engine.pout = owing(engine.pout);
   return engine;
 };
 
@@ -195,12 +150,8 @@ export const table = [
   ['click', '.ring-btn', 'call'],
   ['click', '.time-machine', 'hum'],
   ['click', '.mountain', 'hum'],
-  ...press('.px-seal', 'squeak'),
   ['click', '.toy', 'pick'],
-  ['click', '.stick', 'pick'],
-  ['click', '.gif', 'pick'],
   ['click', '.note-tab', 'pick'],
-  ['click', '.belfy-px', 'hum'],
   ['click', '.tile .bevel', 'winbtn'],
   ['click', '.photo .bevel', 'winbtn'],
   ['click', '.task', 'winbtn'],
@@ -211,12 +162,6 @@ export const table = [
   ['focusin', 'input[type=email]', 'pick'],
   ['pointerdown', '.mountain', 'whoosh', (e) => e.button === 0 && []],
   ['pointerup', '.mountain', 'yodel', (e) => e.target.closest('.mountain').moved && []],
-  ['pointerover', '.win-logo', 'wave', (e) => e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.win-logo') && []],
-  ['pointerdown', '.win-logo', 'pout', mouse],
-  ['click', '.win-logo', 'pout', (e) => Boolean(e.pointerType) && touch(e)],
-  ['click', '.win-logo', 'hum', mouse],
-  ['belfy-press', '.win-logo', 'pout'],
-  ['belfy-let-go', '.win-logo', 'hum'],
 ];
 
 export const wire = (doc, engine, Watch) => {
@@ -249,19 +194,9 @@ export const wire = (doc, engine, Watch) => {
     if (now && !up) engine.jingle();
     up = now;
   }).observe(flag, { attributes: true, attributeFilter: ['class'] });
-  const bubble = doc.querySelector('.win-logo');
-  new Watch((_, watch) => {
-    if (!bubble.classList.contains('rive-on')) return;
-    engine.pop();
-    watch.disconnect();
-  }).observe(bubble, { attributes: true, attributeFilter: ['class'] });
 };
 
 const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 let store;
 try { store = localStorage; } catch {}
-const engine = createSound(Ctx, store);
-if (Ctx && globalThis.document?.querySelector('.speaker')) {
-  wire(document, engine, MutationObserver);
-  globalThis.belfySound = engine;
-}
+if (Ctx && globalThis.document?.querySelector('.speaker')) wire(document, createSound(Ctx, store), MutationObserver);

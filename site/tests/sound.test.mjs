@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createSound, table, wire } from '../sound.js';
 import { declared } from './css.mjs';
-import { Buf, FakeCtx, Filter, Gain, Osc, memory } from './fake-audio.mjs';
+import { Buf, FakeCtx, Gain, Osc, memory } from './fake-audio.mjs';
 
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -11,7 +11,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'pop', 'wave', 'pout', 'hum', 'chime', 'boop', 'squeak', 'tug', 'rip', 'carry', 'retape', 'whoosh', 'yodel', 'jingle', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'whoosh', 'yodel', 'jingle', 'call'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -28,10 +28,9 @@ const unlocked = (stored) => {
 const added = (r) => r.ctx().nodes.slice(r.base);
 const isSource = (n) => n instanceof Osc;
 const reaches = (n, goal, seen = new Set()) => n === goal || (!seen.has(n) && seen.add(n) && n.out.some((o) => reaches(o, goal, seen)));
-const sig = (r) => JSON.stringify(added(r).map((n) => [n.constructor.name, n.type, n.starts?.length, (n.frequency?.calls ?? []).map((c) => [c[0], c[1]]), (n.gain?.calls ?? []).map((c) => [c[0], c[1]])]));
-const play = (r, name, arg) => {
+const play = (r, name) => {
   r.base = r.ctx().nodes.length;
-  r.engine[name](arg);
+  r.engine[name]();
 };
 
 test('nothing makes a sound before the first gesture', () => {
@@ -157,54 +156,8 @@ test('many different sounds in one second are capped', () => {
   assert.ok(played > 0 && played <= 8, `at most 8 sounds start per second, got ${played}`);
 });
 
-test('Belfy: the pop waits for the first gesture, then plays on the first wave', () => {
-  const a = unlocked();
-  a.engine.pop();
-  const direct = sig(a);
-  const b = rig();
-  b.engine.pop();
-  assert.equal(b.made.length, 0, 'pop before a gesture makes no context');
-  b.engine.unlock();
-  b.base = b.ctx().nodes.length;
-  b.engine.wave();
-  assert.equal(sig(b), direct, 'the owed pop plays instead of the first wave');
-  b.ctx().currentTime += 5;
-  b.base = b.ctx().nodes.length;
-  b.engine.wave();
-  assert.notEqual(sig(b), direct, 'the next wave is the wave melody');
-});
-
-test('Belfy: waving at her before the first gesture does not use up the owed pop', () => {
-  const a = unlocked();
-  a.engine.pop();
-  const direct = sig(a);
-  const b = rig();
-  b.engine.pop();
-  b.engine.wave();
-  b.engine.unlock();
-  b.base = b.ctx().nodes.length;
-  b.engine.wave();
-  assert.equal(sig(b), direct, 'the first wave after the gesture is still the pop');
-});
-
 test('window buttons sound on press, because a dragged window captures the pointer and moves the click to its bar', () => {
   assert.equal(table.find((r) => r[1] === '.window-bar i')[0], 'pointerdown');
-});
-
-test('clipping sounds are four different sounds, and the tug leans with the side', () => {
-  const r = unlocked();
-  const sigs = [];
-  for (const n of ['tug', 'rip', 'carry', 'retape']) { play(r, n); sigs.push(sig(r)); r.ctx().currentTime += 3; }
-  assert.equal(new Set(sigs).size, 4, 'tug, rip, carry and retape are four different sounds');
-  const retapeSources = (() => { const q = unlocked(); q.engine.retape(); return added(q).filter(isSource).length; })();
-  assert.ok(retapeSources >= 2, 'retape is a stretch plus a press thup');
-  const creak = (side) => { const q = unlocked(); q.engine.tug(side); return added(q).find((n) => n.constructor === Osc).frequency.calls[0][1]; };
-  assert.ok(creak(1) > creak(-1), 'tugging right creaks higher than tugging left');
-});
-
-test('app.js reaches the engine through one global that sound.js sets', () => {
-  assert.match(src, /globalThis\.belfySound = engine/);
-  assert.doesNotMatch(src, /export const \{/, 'no unused exports');
 });
 
 const VOID = new Set(['meta', 'link', 'input', 'img', 'br']);
@@ -231,12 +184,12 @@ const one = (n, c) => {
 const hits = (n, sel) => sel.split(',').some((part) => { const [last, ...ups] = part.trim().split(/\s+/).reverse(); return one(n, last) && ups.every((u) => n.up.some((a) => one(a, u))); });
 const dom = parse();
 
-test('every interactable element in index.html is wired to a sound', () => {
-  const touchable = ['a[href]', 'button', 'input', '.window-bar i', '.win-logo'];
-  const playsItsOwnSong = '.song';
+test('every interactable element in index.html is wired to a sound, except the seals, which are silent (John 2026-12-24)', () => {
+  const touchable = ['a[href]', 'button', 'input', '.window-bar i'];
+  const playsNothingHere = '.song,.win-logo,.belfy-px,.gif,.stick';
   const missing = [];
   for (const n of dom) {
-    if (n.up.some((a) => a.classes.includes('hp')) || hits(n, playsItsOwnSong)) continue;
+    if (n.up.some((a) => a.classes.includes('hp')) || hits(n, playsNothingHere)) continue;
     for (const sel of touchable) if (hits(n, sel) && !table.some(([, s]) => hits(n, s))) missing.push(`${sel}: <${n.tag} class="${n.classes.join(' ')}">`);
   }
   assert.deepEqual(missing, [], 'add a row for these in the table in sound.js');
@@ -244,20 +197,15 @@ test('every interactable element in index.html is wired to a sound', () => {
 });
 
 test('every table row points at a real sound and a real DOM event', () => {
-  assert.ok(table.length >= 15);
+  assert.ok(table.length >= 12);
   for (const [ev, sel, name, args] of table) {
-    assert.match(ev, /^(click|change|focusin|pointerdown|pointerup|pointerover|belfy-press|belfy-let-go)$/);
+    assert.match(ev, /^(click|change|focusin|pointerdown|pointerup)$/);
     assert.ok(sel);
     assert.ok([...NAMES, 'toggle'].includes(name), `${name} is not a sound`);
     assert.ok(args === undefined || typeof args === 'function');
   }
   const used = new Set(table.map((r) => r[2]));
-  for (const n of NAMES.filter((n) => !['tug', 'rip', 'carry', 'retape', 'pop', 'chime', 'boop', 'yodel', 'jingle'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
-});
-
-test('the pixel seals and the clippings each have a tap sound', () => {
-  assert.ok(table.some(([ev, s]) => ev === 'click' && s === '.stick'));
-  assert.ok(table.some(([ev, s]) => ev === 'click' && s === '.px-seal'), '.px-seal has a sound');
+  for (const n of NAMES.filter((n) => !['chime', 'boop', 'yodel', 'jingle'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
 });
 
 const watchers = [];
@@ -272,7 +220,7 @@ const house = () => {
   let muted = false;
   watchers.length = 0;
   const notes = [{ dataset: {} }, { dataset: {} }];
-  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, '.win-logo': { classList: { has: false, contains() { return this.has; } } }, '.mountain': { classList: { contains: () => false } } };
+  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, '.mountain': { classList: { contains: () => false } } };
   const doc = { addEventListener: (t, f, c) => (on[t] ??= []).push({ f, c }), removeEventListener: (t, f, c) => { on[t] = (on[t] ?? []).filter((l) => !(l.f === f && l.c === c)); }, querySelector: (s) => els[s], querySelectorAll: (s) => (s === '.form-note' ? notes : []) };
   const engine = { prepare: () => calls.push(['prepare']), unlock: () => calls.push(['unlock']), toggle: () => { muted = !muted; calls.push(['toggle']); }, get muted() { return muted; } };
   for (const n of NAMES) engine[n] = (...a) => calls.push([n, ...a]);
@@ -319,14 +267,6 @@ test('wire: right-clicks, touch pick-ups and the window buttons do not double up
   assert.deepEqual(h.calls.filter((c) => !['unlock'].includes(c[0])), []);
 });
 
-test('wire: Belfy waves only when the pointer comes in from outside her window', () => {
-  const h = house();
-  h.fire('pointerover', hitEvent('.win-logo', { relatedTarget: { closest: (s) => (s === '.win-logo' ? {} : null) } }));
-  assert.equal(h.calls.filter((c) => c[0] === 'wave').length, 0);
-  h.fire('pointerover', hitEvent('.win-logo'));
-  assert.equal(h.calls.filter((c) => c[0] === 'wave').length, 1);
-});
-
 test('wire: the speaker button shows on, flips, and keeps aria-pressed in step', () => {
   const h = house();
   assert.equal(h.els['.speaker'].hidden, false, 'the button shows once sound can work');
@@ -347,18 +287,6 @@ test('wire: the form chimes on success and boops on error, nothing while saving'
     for (const state of ['busy', 'ok', 'error', 'error']) { note.dataset.state = state; w.fn(); }
     assert.deepEqual(h.calls.filter((c) => ['chime', 'boop'].includes(c[0])).map((c) => c[0]), ['chime', 'boop', 'boop']);
   }
-});
-
-test('wire: Belfy pops once when her Rive window turns on', () => {
-  const h = house();
-  const w = watchers.find((x) => x.el === h.els['.win-logo']);
-  assert.ok(w, 'the hero window is watched');
-  w.fn(null, w);
-  assert.equal(h.calls.filter((c) => c[0] === 'pop').length, 0, 'not before she is on');
-  h.els['.win-logo'].classList.has = true;
-  w.fn(null, w);
-  assert.equal(h.calls.filter((c) => c[0] === 'pop').length, 1);
-  assert.ok(w.cut, 'it stops watching after the first pop');
 });
 
 test('John 2026-12-23: the speaker toggle is a real labelled button in the tray, reachable by keyboard, drawn in the cozy colours', () => {
@@ -415,8 +343,8 @@ test('a plain phone scroll plays nothing: touch never sounds on pointerover, poi
   }
 });
 
-test('a touch tap sounds on click, so Belfy and the window buttons answer a tap once', () => {
-  for (const [sel, name] of [['.win-logo', 'pout'], ['.window-bar i', 'winbtn']]) {
+test('a touch tap sounds on click, so the window buttons answer a tap once', () => {
+  for (const [sel, name] of [['.window-bar i', 'winbtn']]) {
     const h = house();
     h.fire('pointerdown', hitEvent(sel, { pointerType: 'touch' }));
     h.fire('click', hitEvent(sel, { pointerType: 'touch' }));
@@ -428,32 +356,26 @@ test('a touch tap sounds on click, so Belfy and the window buttons answer a tap 
   }
 });
 
-test('Belfy only waves at a mouse', () => {
-  const h = house();
-  h.fire('pointerover', hitEvent('.win-logo', { pointerType: 'touch' }));
-  h.fire('pointerover', hitEvent('.win-logo', { pointerType: 'pen' }));
-  assert.equal(h.calls.filter((c) => c[0] === 'wave').length, 0);
-});
-
 test('the speaker button is really hidden until sound works', () => {
   assert.match(css, /\.speaker\[hidden\]\s*\{\s*display:\s*none/, 'the display:flex on .speaker would override [hidden]');
 });
 
 test('blocked storage cannot take the sounds or the toggle away', async () => {
-  const keep = ['localStorage', 'document', 'AudioContext', 'MutationObserver', 'belfySound'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
-  const button = { hidden: true, setAttribute() {} };
-  const els = { '.speaker': button, '.win-logo': { classList: { contains: () => false } }, '.mountain': { classList: { contains: () => false } } };
+  const keep = ['localStorage', 'document', 'AudioContext', 'MutationObserver'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const pressed = {};
+  const clicks = [];
+  const button = { hidden: true, setAttribute(name, value) { pressed[name] = value; } };
+  const els = { '.speaker': button, '.mountain': { classList: { contains: () => false } } };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
-  globalThis.document = { querySelector: (q) => els[q], querySelectorAll: () => [], addEventListener() {} };
+  globalThis.document = { querySelector: (q) => els[q], querySelectorAll: () => [], addEventListener: (type, fn) => type === 'click' && clicks.push(fn) };
   globalThis.AudioContext = FakeCtx;
   globalThis.MutationObserver = Watch;
   try {
     await import('../sound.js?blocked');
-    assert.equal(typeof globalThis.belfySound?.hum, 'function', 'the engine is still there');
     assert.equal(button.hidden, false, 'the speaker still shows');
-    globalThis.belfySound.unlock();
-    assert.equal(globalThis.belfySound.muted, false, 'sound defaults to on');
-    assert.equal(globalThis.belfySound.toggle(), false, 'and the toggle still mutes');
+    assert.equal(pressed['aria-pressed'], 'true', 'sound defaults to on');
+    for (const fn of clicks) fn(hitEvent('.speaker'));
+    assert.equal(pressed['aria-pressed'], 'false', 'and the toggle still mutes');
   } finally {
     for (const [k, d] of keep) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
   }
@@ -480,71 +402,18 @@ test('the fake refuses what Chromium refuses: an exponential ramp to zero', () =
   assert.throws(() => r.ctx().createOscillator().frequency.exponentialRampToValueAtTime(0, 1), RangeError);
 });
 
-const offsets = (name, arg) => {
+const offsets = (name) => {
   const r = unlocked();
-  r.engine[name](arg);
+  r.engine[name]();
   const starts = added(r).filter(isSource).map((n) => n.starts[0]);
   const first = Math.min(...starts);
   return starts.map((x) => Math.round((x - first) * 1000));
 };
 
 test('multi-part sounds start their parts at the right moments', () => {
-  assert.deepEqual(offsets('pop'), [0, 0], 'one rising hum, a fundamental and its octave');
-  assert.deepEqual(offsets('wave'), [0, 0, 200, 200], 'hm-hm');
   assert.deepEqual(offsets('call'), [0, 0, 220, 220, 440, 440], 'hm, hm, hmmm');
   assert.deepEqual(offsets('chime'), [0, 130, 130]);
-  assert.deepEqual(offsets('retape'), [0, 200]);
   assert.deepEqual(offsets('winbtn'), [0, 50]);
-  assert.deepEqual(offsets('pout'), [0, 0], 'one long low hum');
-});
-
-test('a tear brightens: the rip filter sweeps up from about 1200 to 4500 Hz while the level climbs, then cuts sharply', () => {
-  const r = unlocked();
-  r.engine.rip();
-  const [filter] = added(r).filter((n) => n instanceof Filter);
-  const [start, ramp] = [filter.frequency.calls.find((c) => c[0] === 'set'), filter.frequency.calls.find((c) => c[0] === 'exp')];
-  assert.ok(start[1] >= 1000 && start[1] <= 1400, `starts near 1200 Hz, got ${start[1]}`);
-  assert.ok(ramp[1] >= 4000 && ramp[1] <= 5000, `ends near 4500 Hz, got ${ramp[1]}`);
-  const gain = added(r).find((n) => n instanceof Gain);
-  const peaks = gain.gain.calls.filter((c) => c[0] === 'lin' && c[1] > 0).map((c) => c[1]);
-  assert.ok(peaks.at(-1) > peaks[0] * 1.8, 'the last pull of the tear is much louder than the first');
-  assert.equal(Math.max(...peaks), peaks.at(-1), 'the loudest bit is the end');
-  const [fall] = gain.gain.calls.slice(-1);
-  assert.equal(fall[1], 0, 'it ends on a hard cut');
-});
-
-test('a phone tap on Belfy pays the owed pop once, then later taps pout', () => {
-  const a = unlocked(); a.engine.pop(); const pop = sig(a);
-  const b = unlocked(); b.engine.pout(); const pout = sig(b);
-  const r = rig();
-  r.engine.pop();
-  r.engine.unlock();
-  r.base = r.ctx().nodes.length;
-  r.engine.pout();
-  assert.equal(sig(r), pop, 'the first tap is the pop');
-  r.ctx().currentTime += 5;
-  r.base = r.ctx().nodes.length;
-  r.engine.pout();
-  assert.equal(sig(r), pout, 'the next tap is the pout');
-  r.ctx().currentTime += 5;
-  r.base = r.ctx().nodes.length;
-  r.engine.pout();
-  assert.equal(sig(r), pout, 'and the pop is not owed again');
-});
-
-test('a tap while the context is not running keeps the pop owed until it runs', () => {
-  const made = [];
-  const engine = createSound(class extends FakeCtx { constructor() { super(); made.push(this); } resume() { return Promise.resolve(); } }, memory());
-  engine.pop();
-  engine.unlock();
-  const ctx = made[0];
-  const base = ctx.nodes.length;
-  engine.pout();
-  assert.equal(ctx.nodes.length, base, 'suspended: silent');
-  ctx.state = 'running';
-  engine.pout();
-  const popSources = ctx.nodes.slice(base).filter((n) => n instanceof Osc).length;
-  assert.equal(popSources, 2, 'the first running tap plays the low hum, a fundamental and its octave');
 });
 
 test('every noise source starts inside its buffer', () => {
@@ -566,18 +435,6 @@ test('John 2026-12-23: the time machine took over from the toy phone, and it hum
   }
 });
 
-test('the big seal pouts when pressed and hums when a mouse lets go, so a tap on her always answers once', () => {
-  const m = house();
-  m.fire('pointerdown', hitEvent('.win-logo'));
-  assert.deepEqual([m.calls.filter((c) => c[0] === 'pout').length, m.calls.filter((c) => c[0] === 'hum').length], [1, 0], 'the press pouts');
-  m.fire('click', hitEvent('.win-logo'));
-  assert.deepEqual([m.calls.filter((c) => c[0] === 'pout').length, m.calls.filter((c) => c[0] === 'hum').length], [1, 1], 'the release hums');
-  const t = house();
-  t.fire('pointerdown', hitEvent('.win-logo', { pointerType: 'touch' }));
-  t.fire('click', hitEvent('.win-logo', { pointerType: 'touch' }));
-  assert.deepEqual([t.calls.filter((c) => c[0] === 'pout').length, t.calls.filter((c) => c[0] === 'hum').length], [1, 0], 'a finger tap pouts once and is not doubled by a hum');
-});
-
 test('every sound keeps a gap: a second call 10 ms later adds nothing, and two seconds later it plays again', () => {
   for (const name of NAMES) {
     const r = unlocked();
@@ -594,11 +451,3 @@ test('every sound keeps a gap: a second call 10 ms later adds nothing, and two s
   }
 });
 
-test('Enter and Space on Belfy are told apart in one place: the page script, which tells the sound table with two plain events, so no global is shared between the scripts', () => {
-  assert.doesNotMatch(src, /\be\.key\b|globalThis\.pressing/, 'sound.js keeps no copy of the key check and reads no global from the page script');
-  assert.doesNotMatch(readFileSync(new URL('../app.js', import.meta.url), 'utf8'), /globalThis\.pressing/);
-  const down = table.find(([ev, sel]) => ev === 'belfy-press' && sel === '.win-logo');
-  const up = table.find(([ev, sel]) => ev === 'belfy-let-go' && sel === '.win-logo');
-  assert.deepEqual([down[2], up[2]], ['pout', 'hum']);
-  assert.equal(table.some(([ev, sel]) => (ev === 'keydown' || ev === 'keyup') && sel === '.win-logo'), false, 'the table never reads keys itself');
-});

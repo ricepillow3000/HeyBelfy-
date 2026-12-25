@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, node } from './boot.mjs';
 
-const live = ({ rotation = 0, box = { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 }, belfySound } = {}) => {
+const live = ({ rotation = 0, box = { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 } } = {}) => {
   const made = [];
   const mood = node();
   const bubble = node({ dataset: {}, getBoundingClientRect: () => box, querySelector: () => node({ after() {} }) });
   const eyes = { x: 0, y: 0 };
   const bools = {};
-  const env = boot({ pieces: { '.win-logo': bubble, '.mood': mood }, fetch: () => new Promise(() => {}), belfySound });
+  const env = boot({ pieces: { '.win-logo': bubble, '.mood': mood }, fetch: () => new Promise(() => {}) });
   class Rive {
     constructor(o) {
       this.o = o;
@@ -111,20 +111,6 @@ test('Belfy eyes with a straight face follow the cursor straight', () => {
   b.advance(0.016);
   assert.ok(Math.abs(b.eyes.x + 1) < 1e-6, `x ${b.eyes.x}`);
   assert.ok(Math.abs(b.eyes.y - 0.75) < 1e-6, `y ${b.eyes.y}`);
-});
-
-test('Belfy hums once when you come close, not on every move, and again after you leave and come back', () => {
-  const hums = [];
-  const b = live({ belfySound: { hum: () => hums.push(1) } });
-  const move = b.point;
-  move(50, 50);
-  move(60, 50);
-  move(50, 140);
-  move(50, 50);
-  assert.equal(hums.length, 1, 'one hum while you stay close, even out to the edge of the zone');
-  move(50, 200);
-  move(50, 50);
-  assert.equal(hums.length, 2, 'far away resets her, so coming back hums again');
 });
 
 test('holding Enter on Belfy pokes her once: a repeating Enter or Space is cancelled so it can never click again, but the first press and other keys are left alone', () => {

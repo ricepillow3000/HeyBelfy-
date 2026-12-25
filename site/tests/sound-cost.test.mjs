@@ -32,15 +32,7 @@ test('the first noise sound builds one half second buffer, and every later one r
   assert.equal(channels, 1);
   assert.ok(length <= rate / 2, `${length} samples, at most half a second`);
   r.ctx().currentTime += 5;
-  r.engine.wave();
   r.engine.whoosh();
   assert.equal(r.ctx().buffers.length, 1, 'still the one buffer');
 });
 
-test('the first hover sound is cheap: unlock plus the greeting builds the half second buffer and nothing bigger', () => {
-  const r = rig();
-  r.engine.unlock();
-  r.engine.wave();
-  const samples = r.ctx().buffers.reduce((n, [, length]) => n + length, 0);
-  assert.ok(samples <= 22050, `${samples} samples filled`);
-});
