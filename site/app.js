@@ -15,7 +15,13 @@ const mountain = document.querySelector('.mountain');
 
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
-const NO_MAIL = "Hmm, the part after the @ can't get mail. Is it spelled right?";
+const SENT_BACK = new Map([
+  ['email', { text: BAD, fix: true }],
+  ['domain', { text: "Hmm, the part after the @ can't get mail. Is it spelled right?", fix: true }],
+  ['other', { text: "Hmm, we can't use that one. Got another email you check?", fix: true }],
+  ['check', { text: "Hmm, we couldn't check that email just now. Give it a minute and try again?" }],
+  ['busy', { text: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }],
+]);
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
   const note = form.querySelector('.form-note');
@@ -37,15 +43,9 @@ for (const form of document.querySelectorAll('.waitlist')) {
     email.removeAttribute('aria-invalid');
   });
   if (params.get('joined') === '1') show(JOINED_NOTE, true);
-  if (params.get('error') === 'email') {
-    show(BAD, false);
-    reject();
-  }
-  if (params.get('error') === 'domain') {
-    show(NO_MAIL, false);
-    reject();
-  }
-  if (params.get('error') === 'busy') show("Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", false);
+  const sentBack = SENT_BACK.get(params.get('error'));
+  if (sentBack) show(sentBack.text, false);
+  if (sentBack?.fix) reject();
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
