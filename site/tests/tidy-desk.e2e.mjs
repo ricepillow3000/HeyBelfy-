@@ -77,11 +77,11 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const xs = d.icons.map((i) => i.x);
     const tops = d.icons.map((i) => i.t);
     const gaps = tops.slice(1).map((t, i) => t - tops[i]);
-    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 7 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
+    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 8 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
     const label = await page.evaluate(() => [...document.querySelectorAll('.desk-icon span, .desk-icons .toy-folder span')].map((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, shadow: s.textShadow, color: s.color, text: el.textContent }; }));
-    check(`${tag} the icon labels are cream text with a navy edge and no box behind them`, label.length === 7 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow !== 'none' && l.color === 'rgb(255, 250, 241)'), JSON.stringify(label));
+    check(`${tag} the icon labels are cream text with a navy edge and no box behind them`, label.length === 8 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow !== 'none' && l.color === 'rgb(255, 250, 241)'), JSON.stringify(label));
     const art = await page.evaluate(() => [...document.querySelectorAll('.desk-icon svg, .desk-icons .toy-folder svg')].map((el) => Math.round(el.getBoundingClientRect().width)));
-    check(`${tag} every desk icon picture is 32px`, art.length === 7 && art.every((a) => a === 32), art.join());
+    check(`${tag} every desk icon picture is 32px`, art.length === 8 && art.every((a) => a === 32), art.join());
     await context.close();
   }
 

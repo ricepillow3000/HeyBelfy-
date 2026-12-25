@@ -22,6 +22,7 @@ const BRANDS = {
   'creativecommons.org': 'Creative Commons',
   'pmc.ncbi.nlm.nih.gov': 'PubMed Central',
   'www.census.gov': 'US Census',
+  'zenodo.org': 'Zenodo',
 };
 
 test('the privacy and terms pages exist, are plain static pages, and need no script', () => {
@@ -69,7 +70,8 @@ test('the pages say who makes the site the same way the footer does, and never c
 });
 
 test('both pages say when they were last updated', () => {
-  for (const page of [privacy, terms]) assert.match(page, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-23">December 23, 2026<\/time>/);
+  assert.match(terms, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
 });
 
 test('the privacy page tells the truth about what the worker saves: the email and the join date and time, nothing else, with no end date', () => {
