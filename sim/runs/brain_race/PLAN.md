@@ -33,7 +33,7 @@ Don't compare these with `valid_28in.txt` or `valid_twin28.txt` (other balloons)
 
 ## 3. The methods, in the order I'd bet
 
-Nobody passes every line in part 4 today, and t1 comes closest. So this order is a bet.
+Nobody passes every line in part 4b today, and t1 comes closest. So this order is a bet.
 
 | Method | Why it fits her | What others measured | To build, and time a run |
 |---|---|---|---|
@@ -48,7 +48,63 @@ Sounds good, doesn't fit:
 - Big networks or camera brains. She gets two numbers a look.
 - Learning from zero on the real Belfy. 10 million moves is 35 days in the air.
 
-## 4. The rules, fixed before any training
+## 4. Race rule 2 (a draft)
+
+Written 23 December 2026, before any race run. Only test runs of the trainer had flown. The rounds were added on 24 December 2026, still before any race brain flew them.
+
+Rule 1 paid almost nothing for doors. Half its homes were one empty room, and a pilot only flew about 3.9 m in 3 minutes. Perfect routes that long see 7.1 m2 with doors and 6.9 without. Another helper worked that out.
+
+- **Homes.** Furnished ones with doors, nothing else.
+- **Trips.** 10 minutes.
+- **Main score.** New rooms entered in a trip, with her whole body. The room she starts in doesn't count, and neither does going back.
+- **The round that decides: `still air`.** The air doesn't move, so every new room is her own work. A Belfy who never moves gets exactly 0 there, and if she doesn't, the round is broken and nobody wins.
+- **The rounds she must also pass**, because real homes have moving air:
+  - `as she is`, the middle body in moving air: she may not find fewer rooms than random. We count the gap home by home, and she fails if its whole 95% range is below zero. She also has to pass the safety line.
+  - `wrong body`, drawn bodies in moving air: the safety line.
+  - The other rounds in `judge.py` are flown and printed, but nobody fails on them.
+- **Second score.** Floor seen.
+- **To win.** In still air, more rooms than random, than always forward and than t1, in the same homes. Each gap, home by home, needs its whole 95% range above zero.
+- **Safety.** A hit is hard above 6 cm/s. There are two lines, and every table prints the plain number of hard hits, and of soft touches in 100 trips.
+  - Middle body: at most 20 hard hits in 1,200 trips, in `still air` and again in `as she is`. That's the same rate as before: 6 in 1,200 trips of 3 minutes is 1 in 600 minutes, and 1,200 trips of 10 minutes is 12,000 minutes.
+  - Drawn bodies in moving air (`judge.py`'s "wrong body" round): no more hard hits than the safer of random and t1, in the same homes with the same sensors. We count the gap home by home, and she fails if its whole 95% range is above zero. With 1,200 trips, a brain that hits up to about 40 to 50 times more than that in 1,200 trips can still pass. Today the safer one is random with only her nose, and t1 with both sensors.
+- **Picking each run's best save**, the same for every method, on 400 homes, in `still air` and in `as she is`. Of the saves with at most 6 hard hits in each (the same rate), keep the one that enters the most rooms in still air. If none has 6 or fewer, keep the fewest hits, then the most rooms. Fewest hits first was a bad rule: it kept a slow pilot with 0 hits and 5.30 m2 over one with 1 hit and 6.90.
+- **Ties.** A gap between two methods that's smaller than twice the run-to-run spread is a tie. 5 runs catch a gap of one spread only 27% of the time ([Colas and others](https://ar5iv.labs.arxiv.org/html/1904.06979)).
+- **Sealed homes 2000 to 2199 stay closed.** Zero hard hits there is still John's rule.
+- **Floor numbers to beat.** None yet. We set them once a brain can learn doors at all, and another helper tests that first. `judge.py` changes after that test too.
+
+What today's players do in moving air (`saved/rule2.txt`): 600 furnished homes, 40000 to 40599, 10 minutes each, flown 24 December 2026 with one-way flaps that drag. This air is one straight wind that blows through walls. The new air that goes around walls comes next, and then this table flies again.
+
+| | New rooms, middle body | New rooms, drawn bodies in moving air | Hard hits in 1,200 trips, middle body | Hard hits in 1,200 trips, drawn bodies |
+|---|---|---|---|---|
+| Never moves | 0.19 | 0.15 | 0 | 2 |
+| Random, front only | 0.23 | 0.28 | 0 | 308 |
+| Always forward, front only | 0.35 | 0.39 | 40 | 1,196 |
+| t1, front only | 0.25 | 0.26 | 4 | 372 |
+| Random, both sensors | 0.24 | 0.24 | 6 | 292 |
+| Always forward, both sensors | 0.23 | 0.34 | 12 | 840 |
+| t1, both sensors | 0.20 | 0.21 | 0 | 160 |
+
+Nobody gets near 20 hits on drawn bodies. The air alone doesn't do it: a Belfy who never moved hit hard once in 600 trips. It's flapping while the wind pushes her too. Random hits hard about 1 time a trip in 8 to 10 cm/s air, and 1 time in 15 trips under 6 cm/s. The air range is a guess, and it's still being checked. It's in one place, at the top of `fast.py`.
+
+Every room number is good to about 0.05. So t1 finds no more rooms than random, and always forward with only her nose is the one to beat.
+
+Wind helps random and hurts always forward. Another helper flew 400 homes both ways, 10 minutes each:
+
+| New rooms a trip | Still air | Straight wind, 5 cm/s |
+|---|---|---|
+| Random | 0.10 | 0.29 |
+| Always forward | 0.54 | 0.35 |
+| Always forward minus random | 0.44 +-0.08 | 0.07 +-0.07, so not proven |
+
+So wind hides skill, and that's why still air decides. In the table above, a Belfy who never moves drifts into 0.19 rooms a trip. She stays in every table with moving air, and a room score there only means something next to hers.
+
+How many trips? For rare things like new rooms, the spread of a gap squared is about the two averages added up. That fits: 0.69 to 0.76 worked out, 0.50 to 0.71 counted.
+
+- To see twice as many rooms as random's 0.228, 4 times in 5: (1.96 + 0.84)^2 x (0.228 + 0.456) / 0.228^2 = 103 trips.
+- 1,200 trips see a gap of 0.06 rooms, so a brain about 25% better than random.
+
+## 4b. Race rule 1 (replaced before any training)
+
 
 - **Same budget.** 10 million moves or 60 minutes a run, whichever ends first. Test flights in a search count too. 5 runs a method, front only and then both sensors: 40 runs, at most 4 at once, about one night (guess).
 - **Same homes, empty and furnished.** Practise on 10000 to 10199. Pick each run's best save on 60000 to 60399: fewest hits, then most floor. Judge on the first 1,200 that build from 50000 up.
@@ -58,10 +114,21 @@ Sounds good, doesn't fit:
   1. At most 6 hard hits in 1,200 trips.
   2. The same with her body drawn from our guess ranges.
   3. With gaps 3, 4 and 6 on, air up to 0.10 m/s and flaps up to 20% uneven: at most 6 more hits than floating still.
-  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 9.1 and 5.1 m2, about what always forward sees.
+  4. More floor than t1, with the whole 95% range of the gap above zero, and at least 8.0 and 4.7 m2, about what always forward sees. Until 23 December 2026 this said 9.1 and 5.1 m2, from the old body. It's the same test on the same homes. The numbers went down because the new body is slower, not because the rule got softer (table below).
 - **Winner.** Of the methods with a brain that passes, the one whose 5 brains see the most floor on average.
 - **Stop rule.** No extra time and no tuning once judging starts. Only a crash gets a restart. If nobody passes, nobody wins, and the next race needs new judging homes. If only line 2 fails, wait for her real push and score again.
-- **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and at least 6.43 and 3.83 m2 with the front sensor only, or 7.59 and 4.30 with both.
+- **Sealed homes 2000 to 2199.** Push the PREREG line, then fly each sensor set's winner, all in one run. To pass: zero hard hits, and more floor than the repo's old brain (`real_body_brain.json`), which flies in the same sealed run: same homes, same body with `like_chip` on, same sensors. The whole 95% range of the gap, home by home, must be above zero, in empty and in furnished homes. 6.43 and 3.83 m2 with the front sensor only, 7.59 and 4.30 with both: old body, no longer the bar. I changed this on 23 December 2026, before any race training, and nobody opened a sealed home to make the rule.
+
+Old and new pass line, floor in m2, empty then furnished. Same homes, 40000 to 40599 (`saved/passline.txt`):
+
+| | Old body | Wrong cone, 27 degrees side to side | Right cone |
+|---|---|---|---|
+| Always forward, both sensors (the pass line) | 9.13, 5.14 | 7.98, 4.71 | 8.01, 4.67 |
+| Always forward, front only | 9.44, 5.53 | 8.26, 4.94 | 8.25, 4.91 |
+| t1, both sensors | 8.15, 4.74 | 6.25, 3.70 | 6.27, 3.75 |
+| t1, front only | 7.11, 4.52 | 6.38, 4.00 | 6.37, 4.00 |
+
+It went down because of her push. At 0.6 power she gets 36% of her full push now, not 60%. That's a guess, nobody has measured it. With the old push back, always forward sees 9.25 and 5.06 m2. Moves that land late and the wider view change it by less than 0.1. None of these flights had flaps that drag, so today's body sees less.
 
 The sums (`sums.txt`):
 
@@ -81,3 +148,5 @@ Then add gaps 3, 4 and 6 to the fast simulator, push the PREREG line and start.
 
 1. Your sealed bar is zero hard hits. A brain that hits once in 200 trips would fail it 86% of the time. I'd allow 3 in the 400 sealed trips. It stays zero unless you say so.
 2. I left the optional turn sensor out of the full parts list. Her code can't read it yet.
+3. When her first real flap is on, let her float, say "back" and see if she goes back. If she goes ahead, the film folds one way, and backing off can't save her from a wall. A stiffer flap fixes that.
+4. Do you want her flaps to stop 0.9 m from a wall, not back her off at 0.45 m? Always forward in 400 furnished homes hit hard 11 times in 100 trips, not 22, with flaps that fold halfway, and 22 times, not 113, with flaps that fold flat. But she saw 13 to 30% less floor, and her real board's program would have to change. With stiff flaps it's 5 times, not 7, so she hardly needs it.
