@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { html, css, js } from './source.mjs';
 import { declared, rulesIn, anim } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
+import './mail-lookup.mjs';
 import worker from '../worker.js';
 import { table, wire } from '../sound.js';
 

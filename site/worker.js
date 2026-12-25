@@ -1,4 +1,4 @@
-const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,63}$/;
 const MAX_BODY = 4096;
 
 const json = (body, status = 200) =>
@@ -26,6 +26,20 @@ const capped = async (request, type) => {
     parts.push(chunk);
   }
   return new Response(new Blob(parts), { headers: { 'content-type': type } });
+};
+
+const getsMail = async (domain) => {
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${domain}&type=MX`, {
+      headers: { accept: 'application/dns-json' },
+      signal: AbortSignal.timeout(3000),
+    });
+    const { Status, Answer = [] } = await res.json();
+    if (!res.ok || ![0, 3].includes(Status)) return true;
+    return Answer.some(({ type, data }) => type === 15 && !data.endsWith(' .'));
+  } catch {
+    return true;
+  }
 };
 
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
@@ -69,6 +83,10 @@ const routes = {
     const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
     if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
       return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
+    }
+
+    if (!(await getsMail(email.split('@')[1]))) {
+      return form ? redirect('/?error=domain') : json({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?" }, 400);
     }
 
     if (!(await env.WAITLIST.get(email))) {

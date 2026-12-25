@@ -70,7 +70,7 @@ test('the pages say who makes the site the same way the footer does, and never c
 });
 
 test('both pages say when they were last updated', () => {
-  assert.match(privacy, /<time datetime="2026-12-23">December 23, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-24">December 24, 2026<\/time>/);
   assert.match(terms, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
 });
 

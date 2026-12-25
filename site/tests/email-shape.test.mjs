@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import './mail-lookup.mjs';
 import worker from '../worker.js';
 
 const post = (email, WAITLIST) =>
@@ -8,7 +9,7 @@ const post = (email, WAITLIST) =>
 test('an email must end at its last domain part: trailing junk after a real looking address is refused and nothing is saved', async () => {
   const saved = [];
   const WAITLIST = { get: async () => null, put: async (k) => { saved.push(k); } };
-  for (const email of ['a@b.com1', 'a@b.co@x', 'a@b.co.', 'a@b.co-', 'a@b.co_x', 'a@b.co/x']) {
+  for (const email of ['a@b.com1', 'a@b.co@x', 'a@b.co.', 'a@b.co-', 'a@b.co_x', 'a@b.co/x', `a@${'b'.repeat(64)}.co`]) {
     const res = await post(email, WAITLIST);
     assert.equal(res.status, 400, email);
   }
