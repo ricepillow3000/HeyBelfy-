@@ -603,7 +603,7 @@ for (const w of [1024, 1100, 1180, 1280, 1440]) {
 }
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
-  for (const [query, state] of [['?joined=1', 'ok'], ['?error=email', 'error'], ['?error=domain', 'error'], ['?error=busy', 'error']]) {
+  for (const [query, state] of [['?sent=1', 'ok'], ['?joined=1', 'ok'], ['?error=email', 'error'], ['?error=domain', 'error'], ['?error=busy', 'error']]) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.goto(`${base}${query}`);
@@ -669,9 +669,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 568]]) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"saved"}' }));
-  await page.goto(base);
-  await page.fill('.hero #email', 'kid@example.com');
-  await page.click('.hero button[type=submit]');
+  await page.goto(`${base}?joined=1`);
   await page.waitForFunction(() => localStorage.getItem('heybelfy-joined'));
   await click(page, '.time-machine');
   await page.waitForFunction(() => document.querySelector('.capsule-line').textContent !== '');
@@ -1448,7 +1446,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await context.newPage();
   let reply = { status: 200, body: '{"message":"saved"}' };
   await page.route('**/api/**', (route) => route.fulfill({ status: reply.status, contentType: 'application/json', body: reply.body }));
-  await page.goto(base);
+  await page.goto(`${base}?joined=1`);
   await page.waitForFunction(() => document.fonts.status === 'loaded');
   await settled(page);
   const shown = () => page.evaluate(() => {

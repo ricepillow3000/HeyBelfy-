@@ -63,7 +63,7 @@ test('privacy line sits by the form', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around.replace(/<[^>]+>/g, ''), /We only email when she has news\. To leave, email hello@heybelfy\.com\./);
+  assert.match(around.replace(/<[^>]+>/g, ''), /First we email a link to check it(?:'|&#39;)s you\. After that, only her news\. To leave, email hello@heybelfy\.com\./);
 });
 
 test('every section shows up once (no doubled windows after a merge)', () => {
