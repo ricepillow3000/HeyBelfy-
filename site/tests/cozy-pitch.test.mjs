@@ -20,9 +20,9 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.match(lede, /robot seal who floats around your room/);
-  assert.match(lede, /hums hi, wakes you up/);
-  assert.match(lede, /good days and bad ones, even when nobody's around/);
+  assert.match(lede, /robot seal we're building to float around your room/);
+  assert.match(lede, /She'll hum hi, wake you up/);
+  assert.match(lede, /cheer you on/);
   assert.match(lede, /not out yet, so join the list/);
 });
 
@@ -41,9 +41,9 @@ test('John 2026-12-23: the problem and the fix tell one story, a good day and a 
   assert.match(windowOf('problem'), /aria-label="a made-up chat/);
   const fix = words(windowOf('fix'));
   assert.match(fix, /same two days, with belfy around/);
-  assert.match(fix, /when you get the job[\s\S]*when it's a bad day/);
+  assert.match(fix, /when you get the job[\s\S]*on a bad day/);
   assert.match(fix, /good day bad day/);
-  assert.match(fix, /our app[\s\S]*best friends, couples/);
+  assert.match(fix, /best friend or your partner[\s\S]*our app/);
   assert.match(fix, /doesn't work yet/);
   assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first/);
 });
@@ -80,7 +80,7 @@ test('John 2026-12-23: every room is its own photo, no two alike, and each maker
 });
 
 test('every number and study on the page links to where it came from', () => {
-  assert.match(windowOf('problem'), /18 months[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
+  assert.match(windowOf('problem'), /friendships fade less when people keep putting in the effort[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
   assert.match(windowOf('who'), /39\.7 million[\s\S]*href="https:\/\/www\.census\.gov\//);
 });
 
