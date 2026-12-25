@@ -71,7 +71,6 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.chat dt', '.chat', 4.5],
     ['.chat time', '.chat', 4.5],
     ['.status', '.tile', 4.5],
-    ['.meta', '.foot', 4.5],
     ['.clock', '.clock', 4.5],
     ['.taskbar', '.taskbar', 4.5],
     ['.foot', '.foot', 4.5],

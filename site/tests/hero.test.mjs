@@ -11,7 +11,7 @@ const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' 
 test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, the join pill and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
   assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
-  assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
+  assert.match(html, /<meta name="description" content="A tiny seal who'll cheer you on and hum back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
   assert.match(copy, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);

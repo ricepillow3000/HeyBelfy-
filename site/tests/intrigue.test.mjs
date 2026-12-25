@@ -107,10 +107,9 @@ test('the founder note ends on one ask: a join pill like the hero one that goes 
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
-test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
+test('the privacy line holds the age and agreement sentence, the mail promise (news only) and the way off, and leaves what we save to the privacy page', () => {
   const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We'll only email you when she has news, and people on the list hear first. Want off the list? Email hello@heybelfy.com.");
-  assert.match(line, /people on the list hear first/);
+  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We only email when she has news. To leave, email hello@heybelfy.com.");
   assert.doesNotMatch(line, /we only save/i);
   assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
 });

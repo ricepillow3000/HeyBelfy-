@@ -39,7 +39,7 @@ test('HB-355: the top-right folder now opens mj\'s mirror photo, cropped at the 
 
 test('HB-356: switching notes never changes the page height or drops the playing song: both notes share one spot and the hidden one is only made invisible', () => {
   assert.match(note, /<div class="note-pages">\s*<div class="window-body" id="letter-john"/, 'both notes sit in one box');
-  assert.match(css, /\.note-pages\{display:grid\}/);
+  assert.match(css, /\.note-pages\{display:grid;grid-template-columns:minmax\(0,1fr\)\}/);
   assert.match(css, /\.note-pages>\[role="tabpanel"\]\{grid-area:1\/1\}/, 'stacked in the same cell, so the box is as tall as the longer note');
   assert.match(css, /\[role="tabpanel"\]\{display:flex;flex-direction:column;/, 'a note is laid out even while hidden, so its song player is never torn down');
   assert.match(css, /\[role="tabpanel"\]\[hidden\]\{visibility:hidden\}/);

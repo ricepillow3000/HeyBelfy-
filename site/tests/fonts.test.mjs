@@ -33,13 +33,13 @@ test('John 2026-12-23: two roles only: sans for every word, button and title bar
   assert.equal(root['--serif'], undefined, 'no serif at all');
   assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
   assert.equal(root['--pixel'], undefined, 'no pixel face');
-  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.meta', '.status', '.tray-clock'].sort());
+  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.status', '.tray-clock'].sort());
   const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
   assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--sans)']);
 });
 
-test('micro labels, badges, the version tag, status lines and the clocks are mono and small', () => {
-  for (const sel of ['.status', '.meta', '.tray-clock', '.capsule-line']) {
+test('micro labels, badges, status lines and the clocks are mono and small', () => {
+  for (const sel of ['.status', '.tray-clock', '.capsule-line']) {
     const size = parseFloat(declaredAt(sel, 90)['font-size']) * 16;
     assert.ok(size >= 12 && size <= 18, `${sel} is ${size}px`);
   }
