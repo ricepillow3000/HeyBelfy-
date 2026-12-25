@@ -17,7 +17,7 @@ test('says clearly Belfy is a concept in the footer, and "we are building her in
 });
 
 test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says joining is free and there is no price yet, once, so nobody feels tricked', () => {
-  const honest = /joining is free\. belfy is still a concept, so she has no price yet, and you&#39;ll see it before anyone pays\./g;
+  const honest = /it&#39;s free\. she&#39;s still a concept, so there&#39;s no price yet\./g;
   assert.equal((text.match(honest) ?? []).length, 1, 'the one honest line about price');
   assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text.replace(honest, '')), 'no other price talk');
   assert.ok(!/\b(ships?|shipping|available|launch(es|ing)?)\s+(in|on|by)\b/i.test(text), 'no ship date');
@@ -52,7 +52,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 
 test('has both slogans and the three-tap alarm story', () => {
   assert.match(html, /she\'d hide and hum till you find her/);
-  assert.match(html, /cheers you on/);
+  assert.match(html, /cheer you on/);
 });
 
 test('copy stays in future/concept tense', () => {
@@ -63,7 +63,7 @@ test('privacy line sits by the form', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around.replace(/<[^>]+>/g, ''), /people on the list hear first\. Want off the list\? Email hello@heybelfy\.com\./);
+  assert.match(around.replace(/<[^>]+>/g, ''), /We only email when she has news\. To leave, email hello@heybelfy\.com\./);
 });
 
 test('every section shows up once (no doubled windows after a merge)', () => {
