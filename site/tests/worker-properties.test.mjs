@@ -4,8 +4,8 @@ import './mail-lookup.mjs';
 import worker from '../worker.js';
 import { rng, picker } from './random.mjs';
 
-const GOOD = ['a@b.co', 'Pat.Lee+tag@Mail.Example.org', 'x_1%y-z@sub.a-b.io', '  spaced@b.co  ', `${'l'.repeat(249)}@b.co`];
-const BAD = ['', ' ', 'nope', 'a@b', 'a..b@c.co', 'a@b..co', 'a@@b.co', 'a b@c.co', 'é@b.co', 'a@b.co\n<b>', '"a"@b.co', `${'l'.repeat(250)}@b.co`, 'a@b.c0m'];
+const GOOD = ['a@b.co', 'Pat.Lee+tag@Mail.Example.org', 'x_1%y-z@sub.a-b.io', '  spaced@b.co  ', `${'l'.repeat(64)}@b.co`];
+const BAD = ['', ' ', 'nope', 'a@b', 'a..b@c.co', 'a@b..co', 'a@@b.co', 'a b@c.co', 'é@b.co', 'a@b.co\n<b>', '"a"@b.co', `${'l'.repeat(65)}@b.co`, 'a@b.c0m'];
 const ODD = [null, 0, 7, true, [], ['a@b.co', 'c@d.co'], {}, { toString: 1, valueOf: 1 }, { toString: null }];
 const TYPES = ['application/json', 'Application/JSON', 'application/json; charset=utf-8', 'application/x-www-form-urlencoded', 'Application/X-WWW-Form-Urlencoded', 'text/plain', 'multipart/form-data', ''];
 const EXTRA = [{}, {}, {}, { website: 'spam' }, { name: 'Pat', email2: 'z@z.co' }, { note: 'n'.repeat(5000) }];

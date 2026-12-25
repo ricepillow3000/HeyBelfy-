@@ -12,7 +12,7 @@ const walk = (dir = '', base = root) => readdirSync(new URL(dir, base)).filter((
 });
 const sound = readFileSync(new URL('sound.js', root), 'utf8');
 const sources = html + css + js + sound + [...html.matchAll(/data-video="([^"]+)"/g)].flatMap((m) => ['webm', 'mp4'].map((ext) => `${m[1]}.${ext}`)).join() + [...html.matchAll(/data-film="([^"]+)"/g)].flatMap((m) => ['wide.mp4', 'wide.webp', 'tall.mp4', 'tall.webp'].map((end) => `${m[1]}-${end}`)).join();
-const NOT_REQUESTED = new Set(['index.html', 'worker.js', 'wrangler.toml', '.assetsignore', '_headers', 'vendor/rive/LICENSE']);
+const NOT_REQUESTED = new Set(['index.html', 'worker.js', 'email-check.js', 'wrangler.toml', '.assetsignore', '_headers', 'vendor/rive/LICENSE']);
 
 test('the site folder holds only files the page really asks for', () => {
   const idle = walk().filter((f) => !NOT_REQUESTED.has(f) && !sources.includes(f));
