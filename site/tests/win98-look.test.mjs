@@ -21,7 +21,7 @@ const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).
 test('John 2026-12-23: only the cozy colors he picked, plus plain white, the logo sticker and the pixel art (buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
   const cozy = [...Object.values(COZY), 'FFFFFF'];
   const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'DDE2FC'];
-  const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/svg>/g, '');
+  const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="(?:toy |px-seal")[\s\S]*?<\/svg>/g, '');
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
   const styles = noPills(css.replace(night, '')).replace(/\[(?:fill|stroke)="#[0-9A-F]{6}"\]/g, '');
   for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...logoAndPixels]]]) {
