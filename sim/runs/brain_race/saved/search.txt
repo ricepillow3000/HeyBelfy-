@@ -1,0 +1,21 @@
+Does the pilot's search work on real trips? Rule written 23 December 2026, before either search flew a trip for it.
+
+Tuning: one whole race run's search each, 79 lessons of 160 trips, seed 900, homes 10000 to 10199, empty and furnished, front sensor only, 3 minute trips, race pay.
+  old: the search in 7dbcfdb. It tunes two pilots by turns, so I check both.
+  new: the search in cd4df36.
+Check: homes 45000 to 45599, empty and furnished, 4 fresh trips in each, all with the practice faults on. Every pilot flies the very same trips.
+Score: pay a trip over the untuned simple pilot, averaged home by home. The +- is the 95% range over the 600 homes.
+Rule: a search is worth running only if its whole range is above zero. If neither is, the untuned pilot races as it is and the 10 tuning runs are dropped.
+Body: 3ac3a73 on john/race-ground, with the narrower nose sensor. Its reviewer hasn't passed it yet, so this may need flying again.
+
+Flown 24 December 2026, just after midnight. All 4,800 trips could start.
+pilot          pay a trip   over untuned     floor m2, empty and furnished   hard hits a trip, empty and furnished
+untuned        2.89                          7.65 and 4.75                   0.068 and 0.159
+old, simple    2.98         +0.09 +-0.12     7.72 and 4.74                   0.063 and 0.153
+old, careful   2.54         -0.36 +-0.12     7.06 and 4.43                   0.059 and 0.148
+new            3.04         +0.15 +-0.10     7.77 and 4.79                   0.060 and 0.152
+
+By the rule, the new search is worth running and the old one isn't. The win is small and comes from one search with one seed.
+The new one against the old one: +0.07 +-0.11, so that gap is not proven. In furnished homes alone, new over untuned: +0.11 +-0.16, not proven either.
+I flew both with a faster copy of the trainer's trip loop. It gave the same pay and hits as the real one on 40 of 40 trips.
+Not checked: both sensors, 10 minute trips, pay for doors, and the saves a real run would pick on the picking homes.

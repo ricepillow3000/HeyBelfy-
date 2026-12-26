@@ -1,0 +1,47 @@
+Which pilot she copies, and how well. Written 24 December 2026, before any of these flights. All of it is the simulator.
+
+Which pilot
+- The wall pilot from john/cross-a-house (4fb9c82, with the knobs it had there) or always forward. Never moves and random fly beside them.
+- 600 furnished homes, 44000 to 44599, 10 minutes a trip, on the race ground at 04bb912. Front sensor only, then both.
+- She copies the one that finds more new rooms on drawn bodies in moving air, home by home, both sensor sets added up.
+- If the 95% range of the gap has zero in it, it's a tie, and she copies always forward because it needs no code.
+
+How well
+- She keeps copying until she makes the pilot's move in at least 90 of 100 looks, in 20 homes she never practised in.
+- It has to hold twice: while the pilot flies and she only says what she would do, and while she flies herself.
+- Beside it goes the share a copy would get by always saying the pilot's favourite move, and the share a brain gets that never copied.
+
+Added on 24 December, still before she copied anything
+- Turns are counted on their own, because one move could be so common that the total hides them. Of all looks where the pilot turns left or right, she must turn the same way in at least 80 of 100, both while the pilot flies and while she does.
+- Beside it goes how often she's right on the looks where the pilot changes its mind. No bar for that one, it's only shown.
+
+What came out (24 December, 600 homes, every player on the same trips)
+
+                                 new rooms a trip   hard hits a trip   floor m2
+drawn bodies, front only
+  never moves                    0.170 +- 0.038     0.002              3.9
+  random                         0.315 +- 0.051     0.275              5.4
+  always forward                 0.518 +- 0.064     1.085              7.7
+  wall pilot                     0.382 +- 0.054     0.437              6.2
+drawn bodies, both sensors
+  never moves                    0.170 +- 0.038     0.002              3.9
+  random                         0.290 +- 0.048     0.247              5.4
+  always forward                 0.367 +- 0.055     0.710              7.0
+  wall pilot                     0.352 +- 0.053     0.442              6.7
+middle body, front only
+  never moves 0.193, random 0.277, always forward 0.398, wall pilot 0.317 rooms. Hard hits 0, 0.005, 0.023, 0.007
+middle body, both sensors
+  never moves 0.193, random 0.287, always forward 0.295, wall pilot 0.245 rooms. Hard hits 0, 0.013, 0.013, 0.002
+
+- By the rule, always forward wins: the wall pilot found 0.152 fewer rooms, give or take 0.091, both sensor sets added up.
+- But race rule 2 first throws out whoever hits hard more often than random. On drawn bodies always forward hits 3 to 4 times as often as random, and the wall pilot almost twice as often. Neither would be allowed to win.
+- So no simple pilot is worth copying today, and the leash is gone from trainer.py. The last version with it is 8eb0b85.
+- This wall pilot still thinks her flaps are stiff. The branch john/cross-a-house is flying a fixed one. If that one finds more rooms than always forward without the extra hits, copying is worth another try.
+- One steady wind blows through the walls here, so never moving finds rooms too. Fly it again in a real home's air.
+
+Why a copied brain matched so badly (practice homes only, nose sensor only, one seed)
+- My bar of 90 looks in 100 was a bad one. A brain that only repeats its last move gets 92 to 94 while the pilot flies, because the pilot changes its mind in only 6 to 9 looks of 100. Turns aren't rare, they're 73 of 100.
+- A copy that learned from the pilot's own flights matched 95 of 100 while the pilot flew, and 41 of 100 while she flew.
+- Counting the changes 5 times as much didn't help while she flew: 42.1 to 43.4 of 100 changes, a gap of 1.5 give or take 3.4.
+- Letting her fly and asking the pilot, 6 rounds: 42 to 52 of 100 looks (a gap of 9.4 give or take 4.4), changes 44 to 50 (4.7 give or take 5.4). My rule wanted both to go up for sure, so it failed.
+- A net with only her last look got 36 to 44 of 100 changes right, one with a memory got 54, so memory helps but isn't the main hole.
