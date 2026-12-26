@@ -107,6 +107,24 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
 
     await page.goto('about:blank');
     await page.goto(`${base}#updates`);
+    let release;
+    const kept = new Promise((done) => { release = done; });
+    await page.route('**/*.mp4', async (route) => { await kept; await route.continue(); });
+    const came = page.waitForEvent('requestfinished', (r) => r.url().endsWith('.mp4'));
+    await page.locator('#update-robot .play').click();
+    await page.locator('#tab-sim').click();
+    release();
+    await came;
+    await page.waitForFunction(() => document.querySelector('#update-robot video').src);
+    const hid = await page.evaluate(() => ({ still: document.querySelector('#update-robot video').paused, on: document.activeElement.id }));
+    check(`${tag} a video that arrives after you swapped tabs stays still and leaves the focus on the tab`, hid.still && hid.on === 'tab-sim', JSON.stringify(hid));
+    await page.unroute('**/*.mp4');
+    await page.evaluate(() => { document.querySelector('#updates .note-pages').scrollTop = 9999; });
+    await page.locator('#tab-robot').click();
+    const top = await page.evaluate(() => document.querySelector('#updates .note-pages').scrollTop);
+    check(`${tag} a swapped tab starts at its top`, top === 0, `scrolled ${top}px`);
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
     await page.waitForLoadState('networkidle');
     const direct = await look(page);
     check(`${tag} a shared link to #updates opens right on it`, direct.open && direct.fits, JSON.stringify(direct));

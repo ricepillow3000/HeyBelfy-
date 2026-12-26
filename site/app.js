@@ -137,9 +137,10 @@ gallery.addEventListener('click', async (e) => {
     if (!res.ok) throw res;
     film.src = URL.createObjectURL(await res.blob());
     film.controls = true;
-    if (gallery.open) film.focus();
+    const seen = () => gallery.open && !film.closest('[role="tabpanel"]').hidden;
+    if (seen()) film.focus();
     go.hidden = true;
-    if (gallery.open) await film.play();
+    if (seen()) await film.play();
   } catch {
     go.hidden = false;
     go.ariaBusy = 'false';
@@ -948,6 +949,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
     each.tabIndex = on ? 0 : -1;
     const panel = document.getElementById(each.getAttribute('aria-controls'));
     panel.hidden = !on;
+    panel.parentElement.scrollTop = 0;
     if (!on) panel.querySelector('video')?.pause();
   });
   tabs.forEach((tab, i) => {

@@ -135,7 +135,8 @@ dialog.photo{position:fixed;margin:auto;width:max-content;max-width:calc(100vw -
 .photo img{display:block;width:min(var(--w) * 1px,100vw - 4rem,(100svh - 9rem) * var(--w) / var(--h));height:auto;max-width:100%;max-height:calc(100svh - 9rem)}
 dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52rem)}
 .gallery[open]{display:flex;flex-direction:column}
-.gallery .note-pages{flex:1;min-height:0;overflow:auto}
+.gallery .note-tabs{flex-wrap:wrap}
+.gallery .note-pages{flex:1;min-height:8rem;overflow:auto}
 .gallery .bevel.note-tab{width:auto}
 .gallery-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s2);background:var(--icy)}
 .update:has([data-cut]){display:grid;grid-template:repeat(5,auto) 1fr/auto minmax(0,1fr);column-gap:var(--s4)}
