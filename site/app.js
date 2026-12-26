@@ -103,6 +103,16 @@ for (const part of [start, menu]) {
 }
 const founder = document.querySelector('.win-founder');
 const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+const modeSwitch = document.querySelector('.mode-switch');
+if (typeof setMode === 'function') {
+  setMode(document.documentElement.dataset.mode);
+  modeSwitch.hidden = false;
+  modeSwitch.addEventListener('click', () => {
+    const mode = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+    setMode(mode);
+    try { localStorage.setItem('heybelfy-mode', mode); } catch {}
+  });
+}
 const gallery = document.querySelector('#updates');
 const showGallery = () => {
   if (gallery.open) return;
@@ -963,7 +973,7 @@ const relight = () => {
 relight();
 const inView = new IntersectionObserver((entries) => {
   for (const entry of entries) {
-    const area = entry.intersectionRect.width * entry.intersectionRect.height;
+    const area = entry.isIntersecting ? Math.max(1, entry.intersectionRect.width * entry.intersectionRect.height) : 0;
     onScreen.set(entry.target, area);
     if (entry.target === picked && !area) picked = null;
     if (area && !gifsSeen && entry.target.querySelector('.gif')) {
@@ -981,6 +991,6 @@ for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   relight();
 });
 desk.addEventListener('change', () => {
-  if (onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
+  if (picked === founder || onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
   relight();
 });

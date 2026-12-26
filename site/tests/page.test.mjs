@@ -19,6 +19,7 @@ test('says clearly Belfy is a concept in the footer, and "we are building her in
 test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says joining is free and there is no price yet, once, so nobody feels tricked', () => {
   const honest = /joining is free\. belfy is still a concept, so she has no price yet, and you&#39;ll see it before anyone pays\./g;
   assert.equal((text.match(honest) ?? []).length, 1, 'the one honest line about price');
+  assert.match(text, /Belfy is a concept and doesn't exist yet\./);
   assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text.replace(honest, '')), 'no other price talk');
   assert.ok(!/\b(ships?|shipping|available|launch(es|ing)?)\s+(in|on|by)\b/i.test(text), 'no ship date');
   assert.ok(!/\b\d[\d,]*\s*\+?\s*(people|others|students|signups|sign-ups|users|on the (wait)?list)/i.test(text), 'no fake counts');

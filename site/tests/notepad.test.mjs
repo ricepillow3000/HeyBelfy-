@@ -13,8 +13,8 @@ const px = (v) => parseFloat(v) * (v.endsWith('rem') ? 16 : 1);
 
 test('John 2026-12-23: every title bar is a Win98 Notepad bar in the cozy blues, deep on the left fading to the edge blue, white words on both ends, _ and box touching and the x set apart', () => {
   const bar = declared('.window-bar');
-  assert.equal(bar.background, 'linear-gradient(90deg,var(--deep),var(--edge))');
-  for (const end of ['var(--deep)', 'var(--edge)']) assert.ok(ratio(resolve('var(--white)'), resolve(end)) >= 4.5, `white on ${end}`);
+  assert.equal(bar.background, 'linear-gradient(90deg,var(--glow),var(--glow-to))');
+  for (const end of ['var(--glow)', 'var(--glow-to)']) assert.ok(ratio(resolve('var(--name)'), resolve(end)) >= 4.5, `white on ${end}`);
   assert.equal(bar.gap, '0', 'the _ and box buttons touch');
   assert.equal(declared('.window-bar i:nth-of-type(3)')['margin-left'], '2px', 'the x stands 2px apart');
 });
@@ -54,13 +54,13 @@ test('John 2026-12-23: each notepad page is a sunken white page with a plain, em
   assert.equal(look.inset, '0 -18px -18px 0', 'over the page and its gutters');
   assert.equal(look['pointer-events'], 'none', 'taps fall through to the room and the letter');
   assert.equal(look.position, 'absolute');
-  const [grip] = pictures(look.background);
-  const [track] = pictures(look['--track']);
+  const [grip] = pictures(declared(':root')['--grip']);
+  const [track] = pictures(declared(':root')['--track']);
   assert.match(grip, /shape-rendering='crispEdges'/);
   assert.deepEqual(track.match(/fill='([^']+)'/g), [`fill='${declared(':root')['--icy']}'`], 'the track is one flat icy colour');
-  assert.match(look.background, /^url\("[^"]*"\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--track\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the track down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
-  assert.equal(declared('.letter').background, 'var(--white)');
-  assert.equal(declared('.tile-body').background, 'var(--white)', 'the pages are white like a notepad');
+  assert.match(look.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--track\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the track down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
+  assert.equal(declared('.letter').background, 'var(--page)');
+  assert.equal(declared('.tile-body').background, 'var(--page)', 'the pages are white like a notepad');
 });
 
 test('John 2026-12-23: every window on every page is either a notepad window with its page, or one of the small pop-ups, and the home page windows follow the pitch', () => {

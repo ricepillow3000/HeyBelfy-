@@ -25,13 +25,13 @@ const BRANDS = {
   'zenodo.org': 'Zenodo',
 };
 
-test('the privacy and terms pages exist, are plain static pages, and need no script', () => {
+test('the privacy and terms pages exist, are plain static pages, and need no script but the small one that reads the saved light or dark pick (John 2026-12-26)', () => {
   for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
     assert.match(page, /^<!doctype html>\n<html lang="en">/, name);
     assert.match(page, /<meta name="viewport" content="width=device-width, initial-scale=1">/, name);
     assert.match(page, /<link rel="stylesheet" href="style\.css">/, name);
     assert.match(page, /<h1[ >]/, name);
-    assert.doesNotMatch(page, /<script|<!--|\son[a-z]+=|<iframe|<form/i, `${name}: no script, comment, inline handler, frame or form`);
+    assert.doesNotMatch(page.replace('<script src="pin.js"></script>', ''), /<script|<!--|\son[a-z]+=|<iframe|<form/i, `${name}: no other script, no comment, inline handler, frame or form`);
   }
 });
 
@@ -70,7 +70,7 @@ test('the pages say who makes the site the same way the footer does, and never c
 });
 
 test('both pages say when they were last updated', () => {
-  assert.match(privacy, /<time datetime="2026-12-24">December 24, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-26">December 26, 2026<\/time>/);
   assert.match(terms, /<time datetime="2026-12-14">December 14, 2026<\/time>/);
 });
 

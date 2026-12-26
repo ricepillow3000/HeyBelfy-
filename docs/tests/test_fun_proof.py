@@ -76,12 +76,12 @@ class Page(html.parser.HTMLParser):
 
 
 def media_fits(head, screen):
-    if not head.startswith("@media"):
+    if not head.startswith("@media") or head.split() == ["@media", "print"]:
         return False
-    if re.sub(r"\([^()]*\)|\band\b|\s", "", head) != "@media":
+    if re.sub(r"\([^()]*\)|\b(?:and|screen)\b|\s", "", head) != "@media":
         raise ValueError(f"I cannot read this screen rule: {head}")
     turned = "landscape" if screen["width"] > screen["height"] else "portrait"
-    plain = {"orientation": turned, "hover": screen["hover"], "prefers-reduced-motion": "no-preference"}
+    plain = {"orientation": turned, "hover": screen["hover"], "prefers-reduced-motion": "no-preference", "forced-colors": "none"}
     for feature, value in re.findall(r"\(\s*([\w-]+)\s*:\s*([^()]+?)\s*\)", head):
         edge, _, side = feature.partition("-")
         if feature in plain:

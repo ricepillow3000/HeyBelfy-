@@ -168,7 +168,7 @@ const visit = async ({ browser, base, seed, steps }) => {
   const odds = ['click', 'click', 'click', 'click', 'click', 'key', 'key', 'drag', 'drag', 'resize', 'back', 'open', 'type'];
   for (let i = 0; i < steps && !found.length; i++) {
     await acts[pick(odds)]();
-    await page.evaluate(painted);
+    await page.evaluate(still);
     found.push(...await page.evaluate(broken, PIECES));
   }
   await context.close();
@@ -204,6 +204,7 @@ export const movedPhotos = async (kit) => {
   await tall.page.keyboard.press('ArrowDown');
   await tall.page.evaluate(() => { document.querySelector('.stick-tr').style.top = `${document.documentElement.scrollHeight - 200}px`; });
   await tall.page.setViewportSize({ width: 1440, height: 900 });
+  await tall.page.evaluate(painted);
   kit.check('John 2026-12-23, phones have no taped photos now, so a tablet moves one: turning it into a laptop keeps the moved photo on screen with its notes', await tall.stick.isVisible());
   await tall.rule('a photo left at the bottom of a tall page comes along when the page gets shorter');
   await tall.done();

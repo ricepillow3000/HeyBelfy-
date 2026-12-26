@@ -64,10 +64,10 @@ test('HB-99: the stickers play on their own, as muted looping videos that start 
   assert.doesNotMatch(html, /aria-pressed="false" aria-label="[^"]*" data-/);
 });
 
-test('John 2026-12-23: the stickers moved to their own window down the page, so the email comes first and is a few Tabs away, not a dozen', () => {
+test('John 2026-12-23: the stickers moved to their own window down the page, so the email comes first and is a few Tabs away, not a dozen (2026-12-26: the light and dark switch is one of them)', () => {
   assert.doesNotMatch(hero, /class="gif/, 'no sticker is left in the hero');
   assert.ok(html.indexOf('id="email"') < html.indexOf('class="gif"'));
   const before = html.slice(html.indexOf('<body>'), html.indexOf('id="email"')).match(/<(?:a|button|input|summary)\b/g).length - 1;
-  assert.ok(before <= 4, `${before} stops before the email box`);
+  assert.ok(before <= 5, `${before} stops before the email box`);
 });
 

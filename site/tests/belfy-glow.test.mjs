@@ -12,7 +12,7 @@ test('John 2026-12-23: her bubble looks like real glass in the room: a hair of l
   assert.ok(parseFloat(light[1]) > 0 && +light[4] > 200 && +light[7] <= 0.35, 'the light comes from above and is soft');
   assert.ok(parseFloat(shade[1]) < 0 && +shade[4] < 60 && +shade[7] <= 0.5, 'the shade sits at the bottom');
   const lights = declared('.gloss::before');
-  assert.match(lights.background, /^linear-gradient\(rgb\(255 250 241\/\.85\),rgb\(255 250 241\/\.35\)\)$/, 'a warm ceiling light');
+  assert.match(lights.background, /^linear-gradient\(rgb\(255 251 245\/\.85\),rgb\(255 251 245\/\.35\)\)$/, 'a warm ceiling light');
   assert.match(lights.filter, /^blur\(/, 'blurry, like a reflection');
   for (const sel of ['.gloss::before', '.gloss::after']) assert.ok(parseFloat(declared(sel).top) < 12, `${sel} sits at the top, under the ceiling`);
   for (const sel of ['.rim', '.gloss']) assert.equal(declared(sel)['pointer-events'], 'none', `${sel} never blocks a press`);

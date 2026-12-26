@@ -34,7 +34,7 @@ test('every window and card has one 2px navy edge with square corners, and the s
     assert.equal(d.border, '2px solid var(--deep)', `${sel} edge`);
     assert.equal(d['border-radius'], '0', `${sel} corners`);
   }
-  assert.equal(declared(':root')['--deep'].toLowerCase(), '#2d3160', 'John 2026-12-23: the cozy deep navy');
+  assert.equal(declared(':root')['--deep'].toLowerCase(), '#34387f', 'John 2026-12-23: the cozy deep navy');
   assert.deepEqual(css.match(/--bevel:[^;]*;/g).length, 1, 'one bevel, written once');
 });
 
