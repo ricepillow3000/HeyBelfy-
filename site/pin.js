@@ -1,3 +1,20 @@
+const setMode = (mode) => {
+  const bar = document.querySelector('meta[name=theme-color]');
+  bar.dataset.light ??= bar.content;
+  bar.content = bar.dataset[mode];
+  document.documentElement.dataset.mode = mode;
+  document.querySelector('.mode-switch')?.setAttribute('aria-label', mode === 'dark' ? 'light mode' : 'dark mode');
+};
+{
+  const recall = () => {
+    let saved = document.documentElement.dataset.mode;
+    try { saved = localStorage.getItem('heybelfy-mode'); } catch {}
+    setMode(saved === 'dark' ? 'dark' : 'light');
+  };
+  recall();
+  addEventListener('storage', recall);
+  addEventListener('pageshow', (e) => { if (e.persisted) recall(); });
+}
 {
   const root = document.documentElement;
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');

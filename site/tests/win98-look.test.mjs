@@ -15,15 +15,16 @@ test('John 2026-12-23: no rounded corners anywhere except the glossy pill button
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills and the round bubble Belfy lives in are round)');
 });
 
-const COZY = { sea: '5F6DAE', peri: '8C97C9', edge: '4A5594', deep: '2D3160', indigo: '120C9E', icy: 'ECE6E6', link: '3F4B8C', ink: '1F2347', pink: 'DE98A4', idle: 'C3C6DE', white: 'FFFAF1', desk: '3D4677' };
+const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '5661B6', deep: '34387F', indigo: '120C9E', icy: 'F3E9F1', link: '414CA0', ink: '1F2347', pink: 'FFA9BF', idle: 'D3D8F8', white: 'FFFBF5', desk: 'B4BFF5' };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
 test('John 2026-12-23: only the cozy colors he picked, plus plain white, the logo sticker and the pixel art (buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
   const cozy = [...Object.values(COZY), 'FFFFFF'];
-  const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'C5CCE8'];
+  const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'DDE2FC'];
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/svg>/g, '');
-  const styles = noPills(css).replace(/\[(?:fill|stroke)="#[0-9A-F]{6}"\]/g, '');
-  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page, [...cozy, ...logoAndPixels]]]) {
+  const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
+  const styles = noPills(css.replace(night, '')).replace(/\[(?:fill|stroke)="#[0-9A-F]{6}"\]/g, '');
+  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...logoAndPixels]]]) {
     const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
     assert.deepEqual([...new Set(hexes)].filter((h) => !brand.includes(h)), [], `${file}: use only the cozy colors`);
   }
@@ -32,9 +33,9 @@ test('John 2026-12-23: only the cozy colors he picked, plus plain white, the log
   assert.deepEqual([...new Set(rgbs)].filter((r) => ![...cozy.map(commas), ...glassAndShade].includes(r)), [], 'a see-through color is a cozy color, or the dark of her glass and its shadow');
   assert.doesNotMatch(page, /rgba?\(/, 'the page itself mixes no colors of its own');
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) {
-    assert.match(mix, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white)\)\)$/, `${mix}: only mix cozy colors`);
+    assert.match(mix, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|high)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white|high)\)\)$/, `${mix}: only mix cozy colors`);
   }
-  const inUrls = [...css.matchAll(/%23([0-9a-f]{6})/gi)].map((m) => m[1].toUpperCase());
+  const inUrls = [...css.replace(night, '').matchAll(/%23([0-9a-f]{6})/gi)].map((m) => m[1].toUpperCase());
   assert.deepEqual([...new Set(inUrls)].filter((h) => !cozy.includes(h) && h !== '6086F2'), [], 'data url colors are cozy colors too, plus the logo blue on the tiny notepad icon');
 });
 
@@ -46,11 +47,11 @@ test('John 2026-12-23: the palette is cozy, not bright pink: a soft sea blue, du
 test('windows are a light ice with raised edges, like a Win98 window on the teal desk', () => {
   const win = rule('.window');
   assert.match(win, /box-shadow:var\(--bevel\)/, 'give .window the raised edge');
-  assert.match(win, /background:linear-gradient\(var\(--white\),var\(--icy\)\)/);
+  assert.match(win, /background:linear-gradient\(var\(--page\),var\(--icy\)\)/);
 });
 
 test('John 2026-12-23: title bars are the cozy deep blue with the name on the left and the three buttons on the right', () => {
-  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--deep\),var\(--edge\)\)/, 'title bars fade from deep blue on the left to the edge blue, like a Win98 Notepad');
+  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--glow\),var\(--glow-to\)\)/, 'title bars fade from deep blue on the left to the edge blue, like a Win98 Notepad');
   const bars = [...html.matchAll(/<div class="window-bar"[^>]*>[\s\S]*?<\/div>/g)];
   assert.ok(bars.length >= 12, `${bars.length} title bars`);
   for (const [bar] of bars) {
@@ -75,7 +76,7 @@ test('boxes look pressed in, buttons sink when you press them', () => {
 
 test('keyboard focus is a dotted ink ring in the light windows, and white on the dark footer', () => {
   assert.doesNotMatch(rule('.button-main'), /outline/, 'draw the pink button frame with box-shadow so the focus ring can show');
-  assert.match(css, /:focus-visible\{outline:2px dotted var\(--ink\);outline-offset:2px\}/);
+  assert.match(css, /:focus-visible\{outline:2px dotted var\(--words\);outline-offset:2px\}/);
   assert.match(css, /\.foot a:focus-visible\{outline-color:var\(--white\)\}/, 'a white ring on the dark footer links only');
 });
 

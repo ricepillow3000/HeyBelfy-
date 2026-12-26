@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tidyDesk } from './tidy-desk.e2e.mjs';
+import { modes } from './modes.e2e.mjs';
 import { calmDesk } from './calm-desk.e2e.mjs';
 import { updateGallery } from './update-gallery.e2e.mjs';
 import { movedPhotos, notesManners, properties } from './properties.e2e.mjs';
@@ -852,7 +853,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
   for (const [name, p] of [['join', got.join], ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
   if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
-  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === (desk ? 'rgb(31, 35, 71)' : 'rgb(255, 250, 241)') && got.link.height >= 44, JSON.stringify(got.link));
+  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(31, 35, 71)' && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
   const a = await page.locator('.hero button[type=submit]').boundingBox();
   const b = await page.locator('.hero .see-alarm').boundingBox();
@@ -1838,7 +1839,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const seen = [];
   page.on('request', (req) => seen.push(req.url()));
   await page.addInitScript(() => { window.violations = []; addEventListener('securitypolicyviolation', (e) => window.violations.push(`${e.violatedDirective} ${e.blockedURI}`)); });
-  for (const [file, title, must] of [['privacy.html', 'Privacy', ['We never sell', 'heybelfy-joined', 'heybelfy-sound', 'Cloudflare', 'Spotify', 'inbox hosted by Google']], ['terms.html', 'Terms', ['13 or older', 'Georgia', 'as is']]]) {
+  for (const [file, title, must] of [['privacy.html', 'Privacy', ['We never sell', 'heybelfy-joined', 'heybelfy-sound', 'heybelfy-mode', 'Cloudflare', 'Spotify', 'inbox hosted by Google']], ['terms.html', 'Terms', ['13 or older', 'Georgia', 'as is']]]) {
     const tag = `${w}x${h} ${file}`;
     seen.length = 0;
     await page.goto(`${base}${file}`);
@@ -1888,6 +1889,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await context.close();
 }
 
+await modes({ browser, base, check, settled });
 await tidyDesk({ browser, base, check, scrolled, settled });
 await calmDesk({ browser, base, check, settled });
 await updateGallery({ browser, base, check, settled });

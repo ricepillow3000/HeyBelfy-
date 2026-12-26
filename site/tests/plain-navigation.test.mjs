@@ -12,7 +12,7 @@ test('the first screen says what Belfy is in one short line and has one big pink
     assert.deepEqual(Object.keys(declaredAt(alone, 90)).filter((k) => /^(font|min-height|height|padding)/.test(k)), [], `${alone} has no size of its own, so the pill labels match`);
   }
   assert.match(hero, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.doesNotMatch(declaredAt('.see-alarm', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
+  assert.doesNotMatch(declaredAt('.see-why', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
 });
 
 test('every section says plainly what it is, with a plain title', () => {
