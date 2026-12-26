@@ -119,6 +119,18 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     const hid = await page.evaluate(() => ({ still: document.querySelector('#update-robot video').paused, on: document.activeElement.id }));
     check(`${tag} a video that arrives after you swapped tabs stays still and leaves the focus on the tab`, hid.still && hid.on === 'tab-sim', JSON.stringify(hid));
     await page.unroute('**/*.mp4');
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
+    let deliver;
+    const heldBack = new Promise((done) => { deliver = done; });
+    await page.route('**/*.mp4', async (route) => { await heldBack; await route.continue(); });
+    await page.locator('#update-robot .play').click();
+    await page.locator('#tab-robot').focus();
+    deliver();
+    await page.waitForFunction(() => document.querySelector('#update-robot video').src);
+    const stayedOn = await page.evaluate(() => document.activeElement.id);
+    check(`${tag} a video that arrives after you moved to a tab leaves you there`, stayedOn === 'tab-robot', stayedOn);
+    await page.unroute('**/*.mp4');
     await page.evaluate(() => { document.querySelector('#updates .note-pages').scrollTop = 9999; });
     await page.locator('#tab-robot').click();
     const top = await page.evaluate(() => document.querySelector('#updates .note-pages').scrollTop);

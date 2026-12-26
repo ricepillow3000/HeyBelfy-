@@ -137,10 +137,9 @@ gallery.addEventListener('click', async (e) => {
     if (!res.ok) throw res;
     film.src = URL.createObjectURL(await res.blob());
     film.controls = true;
-    const seen = () => gallery.open && !film.closest('[role="tabpanel"]').hidden;
-    if (seen()) film.focus();
+    if (document.activeElement === go) film.focus();
     go.hidden = true;
-    if (seen()) await film.play();
+    if (gallery.open && !film.closest('[role="tabpanel"]').hidden) await film.play();
   } catch {
     go.hidden = false;
     go.ariaBusy = 'false';
