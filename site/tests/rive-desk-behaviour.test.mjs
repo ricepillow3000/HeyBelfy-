@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const code = readFileSync(new URL('../pin.js', import.meta.url), 'utf8') + readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.01, `${msg}: ${a} is not ${b}`);
 
@@ -11,6 +11,7 @@ const node = (extra = {}) => {
   const heard = {};
   return {
     heard,
+    dataset: {},
     style: { getPropertyValue: () => '', setProperty() {} },
     classList: { added: [], add(c) { this.added.push(c); }, remove() {}, toggle() {}, contains: () => false },
     addEventListener(type, fn) { (heard[type] ??= []).push(fn); },
@@ -175,7 +176,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     document: {
       addEventListener() {},
       readyState: 'complete',
-      documentElement: { clientWidth: 1600, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
+      documentElement: { dataset: {}, style: { setProperty() {} }, clientWidth: 1600, clientHeight: 900, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
       querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '.time-machine' ? machine : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),

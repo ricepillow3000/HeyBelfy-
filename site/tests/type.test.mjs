@@ -87,7 +87,7 @@ test('bevels say their words in 16px sans at weight 500, and the pills in 18px a
 });
 
 test('captions are 14px in the deep indigo, and the pill and bevel labels are never smaller than 15px', () => {
-  assert.equal(declared('.caption').color, 'var(--deep)', 'a grey caption (60 percent ink) measures 3.4 to 1 on the ice and is not a logo colour, so captions are the deep indigo');
+  assert.equal(declared('.caption').color, 'var(--label)', 'a grey caption (60 percent ink) measures 3.4 to 1 on the ice and is not a logo colour, so captions are the deep indigo');
   for (const r of rulesIn()) {
     if (r.sels.some((s) => /\.(bevel|glossy|tab)\b/.test(s))) {
       const size = px(r.decls['font-size']);

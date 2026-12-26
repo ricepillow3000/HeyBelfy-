@@ -112,7 +112,7 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, t
 });
 
 test('M65: a keyboard focus ring is always drawn: a dotted two pixel outline, and nothing turns it off', () => {
-  assert.equal(declared(':focus-visible').outline, '2px dotted var(--ink)');
+  assert.equal(declared(':focus-visible').outline, '2px dotted var(--words)');
   for (const r of rulesIn()) {
     if (r.sels.some((s) => /:focus/.test(s))) assert.doesNotMatch(r.decls.outline ?? '', /^(none|0)/, `${r.sels} turns the ring off`);
   }

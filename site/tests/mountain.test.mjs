@@ -25,7 +25,7 @@ test('John 2026-12-23: the matterhorn is a real labelled button and a stamp in t
 test('John 2026-12-23: the peak is flat pixel art in the cozy blues: a white snowy top, dithered shading, no gradients', () => {
   assert.ok(peak);
   const fills = new Set([...peak.matchAll(/fill="#([0-9A-F]{6})"/g)].map((m) => m[1].toLowerCase()));
-  assert.deepEqual([...fills].sort(), ['2d3160', '4a5594', '5f6dae', '8c97c9', 'ffffff']);
+  assert.deepEqual([...fills].sort(), ['34387f', '5661b6', '7f8fe0', 'a9b4ee', 'ffffff']);
   assert.match(peak, /shape-rendering="crispEdges"/);
   assert.doesNotMatch(peak, /gradient|filter|<circle/);
   assert.match(html, /<svg[^>]*class="peak"[^>]*>[\s\S]*?<use href="#peak"/);

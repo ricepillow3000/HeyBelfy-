@@ -46,7 +46,7 @@ test('the note window is the whole content column and its letter is about 640px 
 test('the letter reads in dark ink at a firm weight, never thin or grey', () => {
   const letter = declared('.letter');
   assert.equal(letter['font-weight'], '500', 'a firm 500 weight so the scanlines never thin it out');
-  assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--ink)', 'the dark ink colour');
+  assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--words)', 'ink in light mode, cream in the dark');
 });
 
 test('the footnote line wraps in balanced lines', () => {

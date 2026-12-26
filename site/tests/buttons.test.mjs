@@ -37,31 +37,31 @@ test('nine buttons wear the one pill class: nav join, hero join, ring the alarm,
   assert.equal((frame.match(/\bglossy\b/g) || []).length, 10);
 });
 
-test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the one exception is Belfy herself: the round bubble is the character, not a control', () => {
+test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the two exceptions are Belfy herself, whose round bubble is the character, and (2026-12-26) the light and dark switch, which has a knob', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
+  const wrong = all.filter((t) => !t.cls.includes('glossy') && !t.cls.includes('bevel') && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('spot') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('glossy') && t.cls.includes('bevel')), 'a button is a pill or a bevel, never both');
 });
 
 const sides = (shadow) => shadow.split(/,(?![^(]*\))/).map((s) => s.trim());
-const RAISED = ['inset -1px -1px var(--ink)', 'inset 1px 1px var(--white)', 'inset -2px -2px var(--edge)', 'inset 2px 2px var(--icy)'];
-const SUNK = ['inset 1px 1px var(--ink)', 'inset -1px -1px var(--white)', 'inset 2px 2px var(--edge)', 'inset -2px -2px var(--icy)'];
+const RAISED = ['inset -1px -1px var(--ink)', 'inset 1px 1px var(--high)', 'inset -2px -2px var(--edge)', 'inset 2px 2px var(--icy)'];
+const SUNK = ['inset 1px 1px var(--ink)', 'inset -1px -1px var(--high)', 'inset 2px 2px var(--edge)', 'inset -2px -2px var(--icy)'];
 
 test('John 2026-12-23: the bevel wears the cozy colours, and is still square, flat icy, with ink words and a 2px raised edge: white top left, icy inside, ink bottom right, edge blue inside', () => {
   const b = declared('.bevel');
   assert.equal(b['border-radius'], '0');
   assert.equal(b.border, '0');
   assert.equal(b.background, 'var(--icy)');
-  assert.equal(b.color, 'var(--ink)');
+  assert.equal(b.color, 'var(--words)');
   assert.match(b.font, /var\(--sans\)/, 'body sans');
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#1F2347', '--white': '#FFFAF1', '--edge': '#4A5594', '--icy': '#ECE6E6' };
+  const palette = { '--ink': '#1F2347', '--words': '#1F2347', '--high': '#FFFBF5', '--edge': '#5661B6', '--icy': '#F3E9F1' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
-  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
+  assert.ok(ratio(resolve(b.color), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
 });
 
@@ -79,7 +79,7 @@ test('pressed and switched on bevels are sunk: the bevel flips and the label mov
 
 test('a focused bevel shows a 1px dotted Win98 ring inside the face, and nothing turns it off', () => {
   const f = declared('.bevel:focus-visible');
-  assert.equal(f.outline, '1px dotted var(--ink)');
+  assert.equal(f.outline, '1px dotted var(--words)');
   assert.ok(parseFloat(f['outline-offset']) < 0, 'drawn inside the face');
   assert.doesNotMatch(css, /outline:\s*(none|0)/);
 });
@@ -113,7 +113,7 @@ test('the hero has one loud button: join the waitlist is the only pill in the fo
   assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
   const link = declared('.see-alarm');
   assert.equal(link['min-height'], '2.75rem', 'a 44px tap target');
-  assert.equal(link.color, 'inherit', 'white on the phone desk, navy in the laptop welcome window');
+  assert.equal(link.color, 'inherit', 'the colour of the words around it');
   assert.notEqual(link['text-decoration'], 'none', 'it reads as a link');
   for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
 });
@@ -173,7 +173,8 @@ test('every size set on a button, tab, menu link, sticker close or switch is at 
       const px = side(r.decls[k] ?? '');
       if (px === null || (px === 0 && k.startsWith('min'))) continue;
       looked++;
-      const reach = mine.includes('.glossy') && k === 'height' ? tapReach() : 0;
+      const above = parseFloat(declared(`${mine[0]}::after`).inset ?? '0');
+      const reach = k !== 'height' ? 0 : mine.includes('.glossy') ? tapReach() : mine.includes('.mode-switch') ? -2 * above : 0;
       assert.ok(px + reach >= 44, `${mine.join()} sets ${k}:${r.decls[k]}, under 44px to tap`);
     }
   }

@@ -23,8 +23,8 @@ test('John 2026-12-22, "mimic the menu bar bottom left", and John 2026-12-23, "m
   assert.doesNotMatch(offDesk, /--bar:1\.875rem/, 'phones and tablets keep their taskbar');
   assert.equal(declared('.taskbar').background, 'var(--icy)', 'a flat soft cream');
   assert.equal(declared('.taskbar', desk).background, undefined, 'the same one on a laptop');
-  assert.equal(declared('.taskbar').color, 'var(--ink)');
-  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink words read on the icy bar');
+  assert.equal(declared('.taskbar').color, 'var(--words)');
+  assert.ok(ratio(resolve('var(--words)'), resolve('var(--icy)')) >= 4.5, 'ink words read on the icy bar');
   const start = declared('.taskbar .start', desk);
   assert.equal(start['border-radius'], '0', 'a square Win98 start, not the pill');
   assert.equal(start['box-shadow'], 'var(--btn)', 'with the same raised bevel as every Win98 button');

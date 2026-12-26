@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('../pin.js', import.meta.url), 'utf8') + readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const [pin, app] = ['../pin.js', '../app.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'));
 export const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 export const node = (extra = {}) => {
@@ -65,7 +65,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
   return { made, nodes, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
 };
 
-export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, trapped = false, page = {}, rive, search = '', extra = {} } = {}) => {
+export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, lostPin = false, trapped = false, page = {}, rive, search = '', extra = {} } = {}) => {
   const observers = [];
   const media = [];
   const windowEvents = {};
@@ -109,6 +109,6 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
       createElement: () => node(),
     }),
   };
-  vm.runInNewContext(code, sandbox);
+  vm.runInNewContext(lostPin ? app : pin + app, sandbox);
   return { docEl, sandbox, observers, media, form, button, formNote, storage, windowEvents, pieces, appended };
 };

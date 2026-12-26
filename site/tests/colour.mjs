@@ -4,17 +4,18 @@ export const logo = { '120c9e': 'indigo', '23207a': 'deep', '6086f2': 'sea', '49
 export const art = ['cfe2fa'];
 
 const root = declared(':root');
+export const palette = (mode) => (mode === 'dark' ? { ...root, ...declared(':root[data-mode=dark]') } : root);
 const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-export const resolve = (value) => {
+export const resolve = (value, vars = root) => {
   const v = value.trim();
   const h = v.match(/^#([0-9a-f]{6})$/i);
   if (h) return hex(h[1]);
   const ref = v.match(/^var\(--([\w-]+)\)$/);
-  if (ref) return resolve(root[`--${ref[1]}`]);
+  if (ref) return resolve(vars[`--${ref[1]}`], vars);
   if (v.startsWith('color-mix(')) {
     const [, a, pa, b] = v.match(/^color-mix\(in srgb,(.+?) (\d+)%,(.+)\)$/);
-    const [x, y] = [resolve(a), resolve(b)];
+    const [x, y] = [resolve(a, vars), resolve(b, vars)];
     return x.map((c, i) => c * (pa / 100) + y[i] * (1 - pa / 100));
   }
   throw new Error(`cannot resolve ${v}`);
@@ -33,10 +34,10 @@ export const grey = (rgb) => {
   const s = hi === lo ? 0 : (hi - lo) / (1 - Math.abs(2 * l - 1));
   return l > 0.15 && l < 0.92 && s < 0.25;
 };
-export const rootVars = () => Object.entries(root).filter(([k]) => k.startsWith('--') && !/^--(bevel|btn|sans|serif|mono|hand|pixel|lcd|s\d+|wrap|measure|section|lead|toy-band|nav|bar|lift|spring|boot)/.test(k));
+export const rootVars = () => Object.entries(root).filter(([k]) => k.startsWith('--') && !/^--(bevel|btn|sans|serif|mono|hand|pixel|lcd|s\d+|wrap|measure|section|lead|toy-band|nav|bar|track|grip|lift|spring|boot)/.test(k));
 
-export const faces = (value) => {
+export const faces = (value, vars = root) => {
   const g = value.trim().match(/^(?:linear|radial)-gradient\((.*)\)$/);
-  if (!g) return [resolve(value)];
-  return [...g[1].matchAll(/color-mix\(in srgb,var\(--\w+\) \d+%,var\(--\w+\)\)|var\(--\w+\)|#[0-9a-fA-F]{6}/g)].map((m) => resolve(m[0]));
+  if (!g) return [resolve(value, vars)];
+  return [...g[1].matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)|#[0-9a-fA-F]{6}/g)].map((m) => resolve(m[0], vars));
 };

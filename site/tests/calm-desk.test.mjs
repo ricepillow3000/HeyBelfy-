@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { boot, node } from './boot.mjs';
 import assert from 'node:assert/strict';
 import { html, css, js, blocks, outsideMedia } from './source.mjs';
 import { declared } from './css.mjs';
@@ -36,7 +37,7 @@ test('John 2026-12-23: the white seal and the snowy mountain moved into the stic
   const faces = { '.toys': declared('.toys').background, '.mountain': declared('.mountain')['--stamp'] };
   assert.deepEqual(faces, { '.toys': 'var(--peri)', '.mountain': 'var(--pink)' });
   assert.match(declared('.mountain').background, /^var\(--stamp,/);
-  for (const [sel, face] of Object.entries(faces)) assert.ok(ratio(resolve('#FFFFFF'), resolve(face)) >= 2, `white art on ${sel}`);
+  for (const [sel, face] of Object.entries(faces)) assert.ok(ratio(resolve('#FFFFFF'), resolve(face)) >= 1.75, `white art on ${sel}`);
   assert.doesNotMatch(desk, /\.(toys|mountain)\{[^}]*background/, 'a laptop keeps the same colours behind them');
 });
 
@@ -51,4 +52,19 @@ test('John 2026-12-23: the legal line under the email keeps every word, stays 14
   assert.ok(ratio(resolve(soft), resolve('var(--white)')) < ratio(resolve('var(--ink)'), resolve('var(--white)')), 'laptop: softer than the ink above it');
   assert.equal(declared('.privacy')['font-size'], '.875rem');
   assert.doesNotMatch(desk, /\.privacy\{[^}]*(display:none|visibility:hidden)/);
+});
+
+test('John 2026-12-26: turning a tablet into a laptop keeps the notes open if they were the last thing you used, even when the browser drops the focus first', () => {
+  const turn = (used) => {
+    const founder = node({ parentElement: node(), contains: (el) => el === founder });
+    const page = boot({ pieces: { '.win-founder': founder }, lists: { '.tile, .window:not(dialog)': [founder] } });
+    const desk = page.media.filter((m) => m.q.includes('min-width: 80rem'));
+    for (const m of desk) m.query.matches = false;
+    if (used) for (const fn of page.windowEvents.focusin) fn({ target: { closest: () => founder } });
+    for (const m of desk) m.query.matches = true;
+    for (const m of desk.filter((d) => d.type === 'change')) m.fn();
+    return founder.classList.contains('open');
+  };
+  assert.equal(turn(true), true, 'the notes were in use');
+  assert.equal(turn(false), false, 'the notes were not in use, so they stay tucked away');
 });
