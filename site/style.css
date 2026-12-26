@@ -484,6 +484,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .pals .gif+.gif{display:none}
   @container (max-height:8rem){.pals .gif{display:none}}
 }
+@media (min-width:22rem) and (max-width:47.99rem){
+  :where([data-phone=short]) .hero{--belfy:clamp(5rem,calc(var(--vh,100svh) - 33.5rem),9.5rem);--toy:3.5rem}
+}
 @media (orientation:landscape) and (max-height:30rem){
   :root{--nav:3.25rem;--bar:3.5rem}
   .hero{--belfy:4.5rem;--toy:3rem;min-height:0;padding-block:0 var(--s2)}

@@ -103,3 +103,9 @@ test('John 2026-12-25: the photos at the top never slow the first look: their fi
   assert.match(js, /addEventListener\('load', /);
   assert.doesNotMatch(js, /gifsSeen/);
 });
+
+test('John 2026-12-25: on a short phone Belfy is still the star, at least one and a half times as wide as the toys beside her', () => {
+  const small = declared('.hero', blocks(css, '@media (min-width:22rem) and (max-width:47.99rem)').join('\n').replaceAll(':where([data-phone=short]) ', ''));
+  const [low, off, high] = small['--belfy'].match(/^clamp\(([\d.]+)rem,calc\(var\(--vh,100svh\) - ([\d.]+)rem\),([\d.]+)rem\)$/).slice(1).map(Number);
+  for (const px of [640, 667, 700]) assert.ok(Math.min(high, Math.max(low, px / 16 - off)) >= 1.5 * parseFloat(small['--toy']), `${px}`);
+});
