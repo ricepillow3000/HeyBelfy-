@@ -11,7 +11,7 @@ const shown = (sel, s) => (text(sel) === 'inherit' && s === 'hero' ? heroText : 
 
 const links = (part) => [...part.matchAll(/<a\b([^>]*)>/g)].map((m) => ({ cls: m[1].match(/class="([^"]*)"/)?.[1] ?? '', before: part.slice(0, m.index) }));
 
-test('every plain link in the hero takes the colour of the words around it: white on the blue desk, navy in the laptop welcome window (John 2026-12-23)', () => {
+test('every plain link in the hero takes the colour of the words around it, ink on the lavender desk (John 2026-12-25)', () => {
   assert.equal(text('.privacy a'), 'inherit');
   for (const face of FACES.hero) {
     const flat = ratio(resolve(heroText), resolve(face));

@@ -54,7 +54,7 @@ test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhe
   assert.match(html, /<p class="sr status" role="status">mood: <strong class="mood">/);
 });
 
-const PLACES = ['good', 'bad', 'bed', 'desk', 'door', 'shelf', 'ask'];
+const ROOMS = ['good', 'bad', 'bed', 'desk', 'door', 'shelf'];
 test('John 2026-12-23: the big glass Belfy shows once, at the top, and every other room has only the small pixel one', () => {
   assert.equal(html.match(/class="win-logo"/g).length, 1);
   assert.equal(html.match(/class="logo-body"/g).length, 1);
@@ -68,15 +68,12 @@ test('John 2026-12-23: the big glass Belfy shows once, at the top, and every oth
   }
 });
 
-test('John 2026-12-23: every room is its own photo, no two alike, and each maker is credited', () => {
-  const rooms = [...html.matchAll(/<div class="place"[^>]*><img class="room" src="img\/place-(\w+)\.webp"/g)].map(([, name]) => name);
-  assert.deepEqual([...rooms, 'ask'], PLACES);
-  assert.match(css, /\.tile-ask \.tile-body\{[^}]*url\(img\/place-ask\.webp\)/);
-  const photos = ['room', ...PLACES.map((name) => `place-${name}`)].map((name) => [name, fs.readFileSync(new URL(`img/${name}.webp`, site))]);
-  assert.equal(new Set(photos.map(([, photo]) => photo.toString('base64'))).size, photos.length, 'two rooms share one photo');
-  for (const [name, photo] of photos) assert.ok(photo.length < 70_000, `${name}.webp is ${photo.length} bytes`);
-  const licences = html.slice(html.indexOf('class="licences"'));
-  for (const name of PLACES) assert.match(licences, new RegExp(`data-photo="${name}"`), `no credit for place-${name}`);
+test('John 2026-12-25: every room is its own pixel drawing, no two alike, each one light to load', () => {
+  const rooms = [...html.matchAll(/<div class="place"[^>]*><img class="room" src="img\/room-(\w+)\.svg"/g)].map(([, name]) => name);
+  assert.deepEqual(rooms, ROOMS);
+  const drawings = ROOMS.map((name) => fs.readFileSync(new URL(`img/room-${name}.svg`, site), 'utf8'));
+  assert.equal(new Set(drawings).size, ROOMS.length, 'two rooms share one drawing');
+  for (const drawing of drawings) assert.ok(drawing.length < 12_000);
 });
 
 test('every number and study on the page links to where it came from', () => {
@@ -84,19 +81,13 @@ test('every number and study on the page links to where it came from', () => {
   assert.match(windowOf('who'), /39\.7 million[\s\S]*href="https:\/\/www\.census\.gov\//);
 });
 
-test('John 2026-12-23: a real empty room sits behind Belfy, with its maker credited', () => {
-  assert.match(css, /\.welcome-page::before\{[^}]*url\(img\/room\.webp\)/);
-  assert.ok(fs.statSync(new URL('img/room.webp', site)).size < 60_000);
-  const licences = html.slice(html.indexOf('class="licences"'));
-  assert.match(licences, /365_Bloor_St\._E\._Liminal_space\.jpg[\s\S]*Gary J\. Wood[\s\S]*by-sa\/2\.0/);
-});
 
-test('John 2026-12-23: her bubble is see-through glass that belongs in the room, with a shadow on the floor', () => {
+test('John 2026-12-25: her bubble is see-through glass on the light desk, with no dark shadow under it', () => {
   const base = html.match(/<linearGradient id="aKL"[\s\S]*?<\/linearGradient>/)[0];
   const seeThrough = [...base.matchAll(/stop-opacity="([\d.]+)"/g)].map(([, n]) => +n);
   assert.equal(seeThrough.length, 3);
   assert.ok(seeThrough.every((n) => n > 0 && n < 0.7), `${seeThrough}`);
-  assert.match(css, /\.stage::before\{[^}]*radial-gradient/);
+  assert.doesNotMatch(css, /\.stage::(?:before|after)/);
 });
 
 test('John 2026-12-23: the toy phone is a time machine now, and it still says when you joined', () => {

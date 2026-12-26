@@ -23,38 +23,27 @@ test('John 2026-12-22, "not a list that just goes down": on a laptop the windows
   for (const sel of ['.meet', '.bento', '.note']) assert.equal(declared(sel, desk).display, 'contents', `John 2026-12-23: the windows of ${sel} sit right on the desk grid`);
 });
 
-test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: the hero words, Belfy, her time machine and the join form live in one "welcome - notepad" window, the first window at the top', () => {
-  const win = hero.match(/<div class="welcome">\s*<div class="window-bar"><span class="window-name">welcome<\/span>(?:<i aria-hidden="true"><\/i>){3}<\/div>\s*<div class="welcome-page">([\s\S]*)<\/div>\s*<\/div>\s*<nav class="desk-icons"/);
-  assert.ok(win, 'a welcome window: the same title bar as the room windows, then its white page, then the desk icons outside it');
-  const page = win[1];
-  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="made-by"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="capsule">', 'class="time-machine"'].map((s) => page.indexOf(s));
-  assert.ok(at.every((i) => i >= 0), 'the headline, line, form, made-by, privacy, Belfy and her time machine are all inside the page');
-  assert.ok(at.every((i, n) => n === 0 || i > at[n - 1]), 'in the same order as before, so phones read them the same');
-  assert.doesNotMatch(page, /class="desk-icons"|class="gif\b|class="mountain"/, 'the icons stay on the desk and the stickers in their own window');
-  for (const strip of ['.welcome>.window-bar .window-name::after', '.welcome-page::after']) assert.ok(declared(strip).content, `${strip} draws the same notepad chrome as the other windows`);
-  const made = declared('.hero .made-by', desk);
-  assert.deepEqual([made.position, made.top, made['min-height'], declared('.welcome>.window-bar', desk)['margin-bottom']], ['absolute', '-1.75rem', '1.75rem', '1.75rem'], 'John 2026-12-23: "made by john & mj" fills the strip under the title bar, where the pretend file menu was');
-  assert.match(declared('.welcome>.window-bar .window-name::after').content, /- notepad/);
+test('John 2026-12-25: the hero is an open desk with no window: the words, the form, Belfy, her pals and then the desk icons, in the order a screen reader needs', () => {
+  assert.doesNotMatch(hero, /class="window|class="welcome/);
+  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="made-by"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="pals l">', 'class="mountain"', '<div class="pals r">', 'class="time-machine"', 'class="desk-icons"'].map((s) => hero.indexOf(s));
+  assert.ok(at.every((i) => i >= 0), 'every part is there');
+  assert.ok(at.every((i, n) => n === 0 || i > at[n - 1]), 'in the same order at every size');
 });
 
-test('John 2026-12-22, replicate nostalgiasoup: phones and tablets keep today\'s hero, only a laptop opens the welcome window', () => {
-  for (const wrap of ['.welcome', '.welcome-page']) {
-    assert.equal(declared(wrap, outsideMedia).display, 'contents', `${wrap} adds no box on a phone or tablet, so the hero grid is untouched`);
-    assert.equal(declared(wrap, otherSizes).display, undefined, `${wrap} only changes on a laptop`);
-    assert.notEqual(declared(wrap, desk).display ?? 'contents', 'contents', `${wrap} is a real box on a laptop`);
+test('John 2026-12-25: phones, tablets and laptops share one centred hero grid: words on top, Belfy in the middle row, one group of pals on each side of her and the form under her', () => {
+  const spots = { '.hero-copy h1': '1/1/2/-1', '.hero-copy .lede': '2/1/3/-1', '.stage': '3/2', '.hero-copy .waitlist': '4/1/5/-1' };
+  for (const [sel, area] of Object.entries(spots)) {
+    assert.equal(declared(sel, outsideMedia)['grid-area'], area, sel);
+    assert.equal(declared(sel, otherSizes + desk)['grid-area'], undefined, `${sel} stays there at every size`);
   }
-  assert.equal(declared('.welcome>.window-bar', outsideMedia).display, 'none', 'no title bar on a phone');
-  assert.notEqual(declared('.welcome>.window-bar', desk).display ?? 'none', 'none', 'the title bar shows on a laptop');
+  assert.deepEqual([declared('.pals')['grid-row'], declared('.pals.l')['grid-column'], declared('.pals.r')['grid-column']], ['3', '1', '3']);
 });
 
-test('John 2026-12-23: on a laptop the welcome window is one wide window across both columns, so a visitor gets it in the first seconds, and the notes window opens over the right side with its top lined up', () => {
-  assert.equal(declared('.hero', desk)['grid-template-columns'], 'subgrid', 'the hero lines up with the two window columns');
-  assert.equal(declared('.welcome', desk)['grid-column'], '2/5', 'from the left edge of the left column to the right edge of the right one');
-  assert.equal(tracks(declared('.welcome-page', desk)['grid-template-columns']).length, 2, 'words on the left, Belfy in her room on the right');
+test('John 2026-12-25: on a laptop the open hero runs across the whole desk, and the notes window opens over the right column under it, so it never covers the join button', () => {
+  assert.equal(declared('.hero', desk)['grid-area'], '1/1/2/-1', 'the hero takes the whole first row');
   const notes = declared('.note>.win-founder', desk);
-  assert.deepEqual([notes.top, notes.left, notes.width, notes.margin], ['1.25rem', 'calc(50% + .625rem)', '30rem', '0'], 'an open notes window sits on the right column');
-  assert.equal(declared('main:not(.legal)', desk)['padding-block'].split(' ')[0], notes.top, 'the welcome window starts the same gap down as the notes window');
-  assert.equal(declared('.hero', desk).padding, '0', 'and the hero adds nothing to it');
+  assert.deepEqual([notes['grid-area'], notes.top, notes.left, notes.width, notes.margin], ['2/4', '0', '0', '30rem', '0'], 'an open notes window starts level with the first windows, on the right column');
+  assert.equal(declared('.hero', desk).padding, '0 8rem', 'and keeps clear of the desk icons on both sides, so it stays centred');
   const nav = declared('.nav', desk);
   assert.equal(nav.position, 'absolute', 'the top bar takes no room, so the windows start at the top like the blog');
   assert.deepEqual([nav.background, nav['border-bottom']], ['none', '0'], 'no ice strip or line across the window tops: the wordmark and join sit right on the desk');
@@ -63,7 +52,7 @@ test('John 2026-12-23: on a laptop the welcome window is one wide window across 
   for (const kept of ['.wordmark', '.nav-join']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
 });
 
-test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then mornings, then her day, and the ask last', () => {
+test('John 2026-12-23: on a laptop the pitch windows fill both columns under the open desk with no hole and no overlap: problem beside fix, then mornings, then her day, and the ask last', () => {
   const area = (sel) => {
     const [top, left, bottom = top + 1, right = left + 1] = declared(sel, desk)['grid-area'].split('/').map(Number);
     return { top, left, bottom, right };

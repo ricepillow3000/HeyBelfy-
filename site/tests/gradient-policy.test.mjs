@@ -2,17 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, offDesk } from './source.mjs';
 import { declared, gradientRules, gradients, strays, GLASS, SCAN, PILL, looseGradients } from './css.mjs';
-import { resolve, ratio, lum } from './colour.mjs';
+import { resolve, ratio } from './colour.mjs';
 
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'pale', 'idle']);
-const WASHES = ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'];
+const WASHES = ['.gloss::before,.gloss::after background', '.belfy-px::after background'];
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)/g)].map((m) => m[0]);
 
-test('John 2026-12-23: soft gradients are allowed only on windows, title bars and the pills, plus four that put Belfy in a real room: the light on her glass, her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo', () => {
+test('John 2026-12-23: soft gradients are allowed only on windows, title bars and the pills, John 2026-12-25: plus two for Belfy, the light on her glass and the soft shadow under each little one', () => {
   assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
   assert.deepEqual(strays(), WASHES, 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.window', '.window-bar', '.inactive>.window-bar', '.gloss::before', '.gloss::after', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after'].sort(), 'the windows, the pill rules and the four washes');
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.window', '.window-bar', '.inactive>.window-bar', '.gloss::before', '.gloss::after', '.belfy-px::after'].sort(), 'the windows, the pill rules and the two washes');
   assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
   assert.deepEqual(SCAN, [], 'the tape effect is gone');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.taskbar', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
@@ -39,19 +39,12 @@ test('every gradient is linear or radial, two or three stops, in logo palette co
   assert.doesNotMatch(css, /repeating-linear-gradient/, 'no straight-repeat scanlines');
 });
 
-test('John 2026-12-23: the four washes are each one colour that only fades, so they look like light and shade, and the ask stays easy to read over the photo', () => {
+test('John 2026-12-25: the two washes are each one colour that only fades, so they look like light and shade', () => {
   const fades = (sel) => [...declared(sel).background.matchAll(/rgb\((\d+) (\d+) (\d+)\/([\d.]+)\)/g)].map(([, r, g, b, a]) => ({ colour: [+r, +g, +b], strength: +a }));
-  const [white, deep] = [resolve('var(--white)'), resolve('var(--deep)')];
-  assert.deepEqual(fades('.gloss::before').map((s) => s.colour), [white, white], 'the ceiling light is the cozy white');
-  for (const sel of ['.stage::before', '.belfy-px::after']) {
-    const [near, far] = fades(sel);
-    assert.deepEqual(near.colour, far.colour, sel);
-    assert.ok(lum(near.colour) < lum(resolve('var(--ink)')) && far.strength === 0, `${sel}: the shadow is darker than the ink and fades to nothing`);
-  }
-  const [wash] = fades('.tile-ask .tile-body');
-  assert.deepEqual(wash.colour, deep);
-  const brightest = wash.colour.map((c) => c * wash.strength + 255 * (1 - wash.strength));
-  assert.ok(ratio(resolve(declared('.tile-ask .tile-body').color), brightest) >= 4.5, 'the words read even over the brightest spot a photo can have');
+  assert.deepEqual(fades('.gloss::before').map((s) => s.colour), [resolve('var(--white)'), resolve('var(--white)')], 'the ceiling light is the cozy white');
+  const [near, far] = fades('.belfy-px::after');
+  assert.deepEqual(near.colour, resolve('var(--deep)'), 'a soft navy shadow on the light rooms');
+  assert.deepEqual([far.colour, far.strength], [near.colour, 0], 'and it fades to nothing');
 });
 
 test('John 2026-12-23: the shine is calmer for the cozy look: title bars fade from deep to dusk blue, windows tilt from white to ice, and the taskbar is one flat icy bar on phones too', () => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { css } from './source.mjs';
+import { blocks, css } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
@@ -69,7 +69,7 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
   for (const [sel, [big, small], weight, line, track] of table) {
     for (const [rem, size] of [[LAPTOP, big], [PHONE, small]]) {
       const f = face(sel, rem);
-      if (sel === 'h1' && rem === LAPTOP) assert.equal(declaredAt(sel, rem)['font-size'], 'var(--f)', 'the laptop headline is 64 to 112px by the screen');
+      if (sel === 'h1' && rem === LAPTOP) assert.equal(declared('.hero-copy h1', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n'))['font-size'], 'clamp(2.75rem,7.2svh,4.5rem)', 'John 2026-12-25: the laptop headline is 44 to 72px by the screen');
       else assert.equal(f.size, size, `${sel} at ${rem}rem wide`);
       assert.equal(f.weight, weight, `${sel} weight`);
       assert.equal(f.line, line, `${sel} line height, unitless`);

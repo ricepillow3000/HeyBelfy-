@@ -7,17 +7,17 @@ import { boot, node } from './boot.mjs';
 import { createSound, table } from '../sound.js';
 import { FakeCtx, Osc, Buf, memory } from './fake-audio.mjs';
 
-const sheet = html.match(/<div class="sheet">[\s\S]*?<\/div>/)?.[0] ?? '';
+const spot = html.match(/<div class="pals l">[\s\S]*?<\/div>/)?.[0] ?? '';
 const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)?.[0] ?? '';
 
-test('John 2026-12-23: the matterhorn is a real labelled button and a stamp in the stickers window, so it shows on phones too, and its flag stands out from the stamp', () => {
-  assert.match(sheet, /<button class="mountain" type="button" aria-pressed="false" title="matterhorn" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
-  const flag = sheet.match(/<g class="flag"[\s\S]*?<path [^>]*fill="(#[0-9A-F]{6})"/);
+test('John 2026-12-25: the matterhorn is a real labelled button and a stamp beside Belfy, and it shows on phones too, and its flag stands out from the stamp', () => {
+  assert.match(spot, /<button class="mountain" type="button" aria-pressed="false" title="matterhorn" aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
+  const flag = spot.match(/<g class="flag"[\s\S]*?<path [^>]*fill="(#[0-9A-F]{6})"/);
   assert.ok(flag, 'a flag on a pole');
   const stamp = declared('.mountain')['--stamp'];
   const seen = ratio(resolve(flag[1]), resolve(stamp));
   assert.ok(seen >= 1.5, `the flag is ${flag[1]} on a ${stamp} stamp, ${seen.toFixed(2)} to 1`);
-  assert.equal((sheet.match(/class="puff"/g) || []).length, 3, 'three snow puffs');
+  assert.equal((spot.match(/class="puff"/g) || []).length, 3, 'three snow puffs');
   assert.notEqual(declared('.mountain').display, 'none');
   assert.equal(declared('.mountain')['touch-action'], 'none', 'a finger can drag it without scrolling the page');
 });
@@ -25,7 +25,7 @@ test('John 2026-12-23: the matterhorn is a real labelled button and a stamp in t
 test('John 2026-12-23: the peak is flat pixel art in the cozy blues: a white snowy top, dithered shading, no gradients', () => {
   assert.ok(peak);
   const fills = new Set([...peak.matchAll(/fill="#([0-9A-F]{6})"/g)].map((m) => m[1].toLowerCase()));
-  assert.deepEqual([...fills].sort(), ['2d3160', '4a5594', '5f6dae', '8c97c9', 'ffffff']);
+  assert.deepEqual([...fills].sort(), ['34387f', '5661b6', '7f8fe0', 'a9b4ee', 'ffffff']);
   assert.match(peak, /shape-rendering="crispEdges"/);
   assert.doesNotMatch(peak, /gradient|filter|<circle/);
   assert.match(html, /<svg[^>]*class="peak"[^>]*>[\s\S]*?<use href="#peak"/);
@@ -163,6 +163,7 @@ test('they play at the right moments: whoosh on pick up (mouse by the table, a f
   assert.deepEqual(heard, [], 'the page makes no mountain sound itself: sound.js plays all three')
 });
 
+const WALLS = '.hero-copy > *, .stage, .time-machine, .hero .toy, .hero .gif';
 const desk = (blockers, body = { left: 0, right: 1440, top: 0, bottom: 800 }) => {
   const style = {};
   const mountain = node({
@@ -178,7 +179,7 @@ const desk = (blockers, body = { left: 0, right: 1440, top: 0, bottom: 800 }) =>
     removeEventListener() {},
   });
   mountain.setAttribute = () => {};
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.hero-copy > *, .stage, .time-machine, .hero .toy': blockers } });
+  const env = boot({ pieces: { '.mountain': mountain }, lists: { [WALLS]: blockers } });
   return { mountain, style, env };
 };
 const rect = (left, top, right, bottom) => node({ getBoundingClientRect: () => ({ left, top, right, bottom }) });
@@ -189,14 +190,14 @@ const drag = (m, ...to) => {
 };
 
 
-test('John 2026-12-23: the matterhorn lives in the stickers window, so it can be dropped anywhere in there and never on the words of the window beside it', () => {
+test('John 2026-12-25: the matterhorn can be dropped anywhere on the open desk, never past its edges and never on the words', () => {
   const body = { left: 20, right: 400, top: 0, bottom: 800 };
   const free = desk([], body);
   drag(free, [200, 240]);
-  assert.equal(free.style['--dx'], '60px', 'its own window takes it');
+  assert.equal(free.style['--dx'], '60px', 'the desk takes it');
   const right = desk([], body);
   drag(right, [200, 240], [900, 240]);
-  assert.equal(right.style['--dx'], '220px', 'it stops at the right edge of its window');
+  assert.equal(right.style['--dx'], '220px', 'it stops at the right edge');
   const left = desk([], body);
   drag(left, [20, 240]);
   assert.equal(left.style['--dx'], '-80px', 'and at the left edge');
@@ -205,8 +206,8 @@ test('John 2026-12-23: the matterhorn lives in the stickers window, so it can be
   assert.equal(text.style['--dx'], '60px', 'a jump on top of words is refused and it stays where it was');
 });
 
-test('John 2026-12-23: the matterhorn never lands on the hero words, Belfy or the time machine that took over from the toy phone, and slides along them instead of sticking', () => {
-  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], '.hero-copy > *, .stage, .time-machine, .hero .toy', 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the time machine and the photo files');
+test('John 2026-12-25: the matterhorn never lands on the hero words, Belfy, the time machine or a seal photo, and slides along them instead of sticking', () => {
+  assert.equal(js.match(/const TEXT = '([^']+)'/)[1], WALLS, 'the words one by one (the copy box itself has no box on a phone), Belfy and her stage, the time machine, the photo files and the seal photos');
   const wall = desk([rect(300, 0, 500, 150)]);
   drag(wall, [380, 120]);
   assert.equal(wall.style['--dx'], '240px', 'it slides sideways past the thing it would land on');

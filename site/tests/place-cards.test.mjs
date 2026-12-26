@@ -11,13 +11,13 @@ const cards = [...html.matchAll(/<article class="tile tile-(?:alarm|study|checki
 const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, 'x').trim().split(/\s+/).filter(Boolean).length;
 const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
 
-test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one room photo, one short line about her and one small pixel Belfy you can tap, acting out that line', () => {
+test('John 2026-12-25: mornings, then desk, hallway and shelf. Each card is one drawn room, one short line about her and one small pixel Belfy you can tap, acting out that line', () => {
   assert.equal(cards.length, 4);
   cards.forEach((body, i) => {
     assert.deepEqual(body.match(/<img\b[^>]*>/g), [
-      `<img class="room" src="img/place-${ROOMS[i]}.webp" width="1120" height="672" alt="" loading="lazy" decoding="async">`,
+      `<img class="room" src="img/room-${ROOMS[i]}.svg" width="160" height="96" alt="" loading="lazy" decoding="async">`,
       '<img src="img/belfy-pixel.svg" width="32" height="32" alt="" decoding="async">',
-    ], 'one photo and one Belfy, both keep their space while they load, and nothing else is drawn');
+    ], 'one room and one Belfy, both keep their space while they load, and nothing else is drawn');
     assert.equal((body.match(/<button class="belfy-px" type="button"/g) || []).length, 1);
     const titles = [...body.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]);
     assert.equal(titles.length, 1);
@@ -43,17 +43,17 @@ test('John 2026-12-23: ringing the alarm brightens the bedroom photo like dawn, 
   assert.doesNotMatch(plain, /\.room[^{]*\{[^}]*animation/, 'nothing moves without motion');
 });
 
-test('John 2026-12-23: with reduced motion the first press keeps the bedroom photo bright and the second press turns it back', () => {
+test('John 2026-12-23: with reduced motion the first press keeps the bedroom bright and the second press turns it back', () => {
   const scene = node();
   const ring = node();
   boot({ motion: false, pieces: { '.ring-scene': scene, '.ring-btn': ring } });
   const light = () => (scene.classList.contains('woke') ? declared('.woke .room', reduced).filter : declared('.room').filter);
   assert.equal(light(), undefined, 'the plain photo at first');
   ring.fire('click');
-  assert.equal(light(), 'brightness(1.35)');
+  assert.equal(light(), 'brightness(1.15)');
   ring.fire('click');
   assert.equal(light(), undefined, 'the plain photo again');
-  assert.match(html, /<div class="tile-body ring-scene">[\s\S]*?src="img\/place-bed\.webp"[\s\S]*?class="glossy button ring-btn"/, 'the bedroom photo and the button share one scene');
+  assert.match(html, /<div class="tile-body ring-scene">[\s\S]*?src="img\/room-bed\.svg"[\s\S]*?class="glossy button ring-btn"/, 'the bedroom and the button share one scene');
 });
 
 test('John 2026-12-23: each photo runs edge to edge in its card, with no padding around it, and the day labels stay readable on any photo', () => {
@@ -64,7 +64,7 @@ test('John 2026-12-23: each photo runs edge to edge in its card, with no padding
   assert.ok(ratio(resolve(label.color), resolve(label.background)) >= 4.5, 'each label brings its own light backing');
 });
 
-test('John 2026-12-23: every room photo shows in its own shape at any width: the frame never sets a height, and the shape in the styles is the shape the page promises', () => {
+test('John 2026-12-25: every drawn room shows in its own shape at any width: the frame never sets a height, and the shape in the styles is the shape the page promises', () => {
   for (const width of [23.4, 60, 90]) {
     for (const sel of ['.place', '.days .place', '.tile-alarm .place']) {
       const frame = declaredAt(sel, width);
@@ -73,7 +73,7 @@ test('John 2026-12-23: every room photo shows in its own shape at any width: the
     const room = declaredAt('.room', width);
     const shapes = { bed: room, desk: room, door: room, shelf: room, good: { ...room, ...declaredAt('.days .room', width) }, bad: { ...room, ...declaredAt('.days .room', width) } };
     for (const [name, look] of Object.entries(shapes)) {
-      const [w, h] = html.match(new RegExp(`src="img/place-${name}\\.webp" width="(\\d+)" height="(\\d+)"`)).slice(1).map(Number);
+      const [w, h] = html.match(new RegExp(`src="img/room-${name}\\.svg" width="(\\d+)" height="(\\d+)"`)).slice(1).map(Number);
       const [across, down] = (look['aspect-ratio'] ?? `${w}/${h}`).split('/').map(Number);
       assert.equal(look.height, 'auto', `${name} at ${width}rem`);
       assert.ok(Math.abs(across / down - w / h) < 0.01, `${name} at ${width}rem is cut to ${across}/${down}, not ${w}/${h}`);
@@ -90,7 +90,7 @@ const WIDE = {
 const wideAt = (screen, name) => WIDE[screen][{ good: 'days', bad: 'days', bed: 'bed' }[name] ?? 'day'];
 const HIGH = 96;
 const SHADOW = declared('.belfy-px::after').top;
-const places = [...html.matchAll(/<div class="place" style="([^"]*)"><img class="room" src="img\/place-(\w+)\.webp"[\s\S]*?<\/div>/g)].map(([, style, name]) => {
+const places = [...html.matchAll(/<div class="place" style="([^"]*)"><img class="room" src="img\/room-(\w+)\.svg"[\s\S]*?<\/div>/g)].map(([, style, name]) => {
   const vars = Object.fromEntries(style.split(';').filter(Boolean).map((d) => d.split(':')));
   return { name, act: vars['--act'], vars: { ...vars, '--unit': ['good', 'bad'].includes(name) ? declared('.days .place')['--unit'] : '160' }, cell: ['good', 'bad'].includes(name) ? { ...declared('.belfy-px'), ...declared('.days .belfy-px') } : declared('.belfy-px') };
 });
@@ -231,7 +231,7 @@ test('John 2026-12-23: with reduced motion she stays still, and only the alarm b
   for (const prop of ['--dx-act', '--lift', '--turn']) assert.match(css, new RegExp(`@property ${prop}\\{[^}]*initial-value:0(?:px|deg)\\}`), `${prop} rests at zero`);
   const bed = places.find((p) => p.name === 'bed');
   const woke = declared('.tile-alarm .woke .belfy-px', reduced);
-  assert.equal(woke['clip-path'], 'none', 'and she is not cut by the door any more');
+  assert.equal(woke['clip-path'], 'none', 'and she is not cut by the nightstand any more');
   const vars = { ...bed.vars, '--u': `(${bed.cell['--u']})` };
   assert.deepEqual([+vars['--bx'] + measure(woke['--dx-act'], vars), +vars['--by'] - measure(woke['--lift'], vars)], [+vars['--px'], +vars['--py']]);
 });

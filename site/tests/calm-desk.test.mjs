@@ -26,29 +26,25 @@ test('the notes title bar gets real minimize and close buttons on a laptop, and 
   assert.equal(declared('.bar-btn', desk).display, 'grid');
 });
 
-test('John 2026-12-23: the first screen has no stickers now, all eight wait in their own window further down, so the first thing you see is Belfy', () => {
+test('John 2026-12-25: four seal photos sit beside Belfy on the first screen, two on each side, and the other four stickers wait in their own window', () => {
   const stickers = [...html.matchAll(/<button class="gif"/g)].map((m) => m.index);
   assert.equal(stickers.length, 8);
-  assert.ok(stickers.every((at) => at > html.indexOf('<section class="meet"')));
+  assert.equal(stickers.filter((at) => at < html.indexOf('<section class="meet"')).length, 4);
 });
 
-test('John 2026-12-23: the white seal and the snowy mountain moved into the stickers window, where each sits on a soft colour and never on white, or only the seal\'s eyes would show', () => {
+test('John 2026-12-25: the white seal and the snowy mountain each sit on a soft colour and never on white, or only the seal\'s eyes would show', () => {
   const faces = { '.toys': declared('.toys').background, '.mountain': declared('.mountain')['--stamp'] };
-  assert.deepEqual(faces, { '.toys': 'var(--peri)', '.mountain': 'var(--pink)' });
+  assert.deepEqual(faces, { '.toys': 'var(--peri)', '.mountain': '#EE8FA9' });
   assert.match(declared('.mountain').background, /^var\(--stamp,/);
   for (const [sel, face] of Object.entries(faces)) assert.ok(ratio(resolve('#FFFFFF'), resolve(face)) >= 2, `white art on ${sel}`);
   assert.doesNotMatch(desk, /\.(toys|mountain)\{[^}]*background/, 'a laptop keeps the same colours behind them');
 });
 
-test('John 2026-12-23: the legal line under the email keeps every word, stays 14px, reads 4.5 to 1 everywhere, and is softer than the other words in the white laptop window', () => {
-  assert.equal(declared('.privacy').color, undefined, 'on a phone it sits on the blue desk, so it keeps the white of the words around it');
+test('John 2026-12-25: the legal line under the email keeps every word, stays 14px and reads 4.5 to 1 on the open desk at every size', () => {
+  assert.equal(declared('.privacy').color, undefined, 'it keeps the ink of the words around it');
   assert.equal(declared('.privacy a').color, 'inherit', 'and so do its links');
-  const soft = declared('.hero .privacy', desk).color;
-  for (const [where, colour, face] of [['phone', declared('.hero').color, 'var(--desk)'], ['laptop', soft, 'var(--white)']]) {
-    const r = ratio(resolve(colour), resolve(face));
-    assert.ok(r >= 4.5, `${where}: ${colour} on ${face} is ${r.toFixed(2)}`);
-  }
-  assert.ok(ratio(resolve(soft), resolve('var(--white)')) < ratio(resolve('var(--ink)'), resolve('var(--white)')), 'laptop: softer than the ink above it');
+  assert.equal(declared('.hero .privacy', desk).color, undefined, 'on a laptop too');
+  assert.ok(ratio(resolve(declared('.hero').color), resolve('var(--desk)')) >= 4.5);
   assert.equal(declared('.privacy')['font-size'], '.875rem');
   assert.doesNotMatch(desk, /\.privacy\{[^}]*(display:none|visibility:hidden)/);
 });

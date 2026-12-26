@@ -60,9 +60,9 @@ test('John 2026-12-23, she never talks: one big Belfy in her bubble, no words be
   assert.doesNotMatch(hero, /role="tab/);
 });
 
-test('John 2026-12-23: what she does is four rooms, each a photo with one title: the bedroom first, then desk, hallway and shelf in one row, and no stock step row', () => {
+test('John 2026-12-23: what she does is four rooms, each a pixel drawing (2026-12-25) with one title: the bedroom first, then desk, hallway and shelf in one row, and no stock step row', () => {
   const rooms = tags(by('meet'), 'article').filter((c) => /<h3 id="(?:alarm|desk|door|shelf)-title"/.test(c.body));
-  assert.deepEqual(rooms.map((c) => c.body.match(/src="img\/place-(\w+)\.webp"/)?.[1]), ['bed', 'desk', 'door', 'shelf']);
+  assert.deepEqual(rooms.map((c) => c.body.match(/src="img\/room-(\w+)\.svg"/)?.[1]), ['bed', 'desk', 'door', 'shelf']);
   for (const c of rooms) assert.equal(tags(c.body, 'h3').length, 1);
   assert.match(rooms[0].body, /class="glossy button ring-btn"/, 'the alarm card has the one thing to press');
   assert.deepEqual(rooms.map((c) => tags(c.body, 'h3')[0].text), ['she\'d hide and hum till you find her', 'she\'d nudge you, then do her own thing', 'she\'d say hi when you get home', 'she\'d watch over the room from up high']);

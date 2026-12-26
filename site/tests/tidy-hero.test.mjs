@@ -31,8 +31,8 @@ test('John 2026-12-23: the little toys are tidy: the four photo files are on the
   assert.equal(toys(html).length, 8, 'and no toy sits anywhere else');
 });
 
-test('John 2026-12-22, "more organized": the eight stickers and the matterhorn fill one tidy grid, three across, with no gap left over', () => {
+test('John 2026-12-25, and "more organized" from 2026-12-22: the four stickers that stay in their window fill one tidy grid, two across, with no gap left over', () => {
   const sheet = html.match(/<div class="sheet">[\s\S]*?<\/div>/)[0];
-  assert.equal((sheet.match(/<button class="(gif|mountain)"/g) ?? []).length, 9);
-  assert.equal(declared('.sheet')['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
+  assert.equal((sheet.match(/<button class="(gif|mountain)"/g) ?? []).length, 4);
+  assert.equal(declared('.sheet')['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
 });

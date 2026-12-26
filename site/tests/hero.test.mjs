@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, sections } from './source.mjs';
+import { blocks, html, css, sections } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const hero = sections().find((s) => s.cls === 'hero')?.html ?? '';
 const copy = hero.match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="stage">/)?.[1] ?? '';
-const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="capsule">/)?.[1] ?? '';
+const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="pals l">/)?.[1] ?? '';
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, the join pill and see the alarm', () => {
@@ -22,8 +23,8 @@ test('the hero is centred like a poster: headline, lede, field and pills in the 
   for (const rem of [23.4, 48, 90]) {
     const hero = declaredAt('.hero', rem);
     assert.equal(hero['text-align'], 'center', `${rem}rem`);
-    assert.deepEqual([hero.display, hero['flex-direction'], hero['align-items'], hero['justify-items']], ['grid', 'column', 'center', 'center'], `${rem}rem: the exact layout`);
-    assert.equal(hero['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)', `${rem}rem: the middle column holds Belfy, the side columns hold the two props`);
+    assert.deepEqual([hero.display, hero['justify-items']], ['grid', 'center'], `${rem}rem: the exact layout`);
+    assert.equal(hero['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)', `${rem}rem: the middle column holds Belfy, the side columns hold her pals`);
     assert.equal(declaredAt('.waitlist', rem).margin, '0 auto');
     assert.equal(declaredAt('.join-row', rem)['justify-content'], 'center');
   }
@@ -37,40 +38,38 @@ test('John 2026-12-23: Belfy is the live demo under the words: a bubble button s
   assert.doesNotMatch(stage, /Concept|building her in public|class="caption"/, 'John took the concept line out of her window');
 });
 
-test('John 2026-12-23: her bubble is glass that fits the room, so it is round with a thin see-through rim, not a solid indigo ring, and never a square frame', () => {
+test('John 2026-12-25: her bubble is glass, so it is round with a thin soft blue rim, not a thick indigo ring, and never a square frame', () => {
   const body = declared('.logo-body');
   assert.equal(body['border-radius'], '50%');
   assert.equal(body.background, undefined, 'the square indigo plate is gone');
   const btn = declared('.win-logo');
   assert.equal(btn['border-radius'], '50%');
-  const [, width, seen] = btn['box-shadow'].match(/^0 0 0 (\d+)px rgb\(45 40 104\/([\d.]+)\)$/);
-  assert.ok(+width <= 2 && +seen < 1, `a thin rim you can see through, not ${btn['box-shadow']}`);
+  assert.equal(btn['box-shadow'], '0 0 0 2px var(--edge)', 'a thin rim');
   assert.equal(btn['aspect-ratio'], '1');
-  assert.match(declaredAt('.stage', 90)['grid-template-columns'] ?? declaredAt('.hero', 90)['grid-template-columns'] ?? '', /\S/, 'two columns on a laptop');
 });
 
 test('the bubble button is a real button with a name, a visible focus ring that holds 3 to 1 on the sea blue, and a 44px target', () => {
   assert.match(html, /<button class="win-logo" type="button" aria-label=/);
   const ring = declared('.win-logo:focus-visible');
   assert.equal(ring.outline, '3px solid var(--ink)', 'an ink line outside a white band, so some part of the ring holds 3 to 1 on every face it crosses');
-  assert.equal(declared('.win-logo')['min-width'], '2.75rem', 'a 44px target');
+  const smallest = [...css.matchAll(/--belfy:(?:clamp\()?([\d.]+)rem/g)].map((m) => +m[1]);
+  assert.ok(smallest.length >= 4 && smallest.every((n) => n >= 2.75), `a 44px target at every size: ${smallest}`);
 });
 
 test('on a phone the bubble sits between the lede and the form, so her face is on the first screen', () => {
   const small = (sel) => declaredAt(sel, 23.4);
   assert.equal(small('.hero').display, 'grid');
   assert.equal(small('.hero-copy').display, 'contents');
-  const order = (sel) => Number(small(sel).order);
+  const order = (sel) => parseInt(small(sel)['grid-area'], 10);
   assert.ok(order('.hero-copy h1') < order('.stage'), 'headline first');
   assert.ok(order('.hero-copy .lede') < order('.stage'));
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('John 2026-12-23: the hero is calmer, it keeps five desk pieces: the time machine and the four photo folders, and the matterhorn went to the stickers', () => {
+test('John 2026-12-25: the hero keeps six desk pieces: the time machine, the matterhorn and the four photo folders', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const count = (name) => tokens.filter((t) => t === name).length;
-  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 4, 4, 0]);
-  assert.equal(declared('.capsule')['pointer-events'], 'none');
+  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 4, 4, 1]);
 });
 
 test('the old stock lines are gone and the copy is John\'s words', () => {
@@ -78,16 +77,20 @@ test('the old stock lines are gone and the copy is John\'s words', () => {
   assert.doesNotMatch(text(html), /how it works/i);
 });
 
-test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone and never one orphan word', () => {
+test('the headline is big and balanced: up to 72px on a laptop, 40px on a phone and never one orphan word', () => {
   const size = (rem) => parseFloat(declaredAt('h1', rem)['font-size']) * 16;
-  assert.equal(declaredAt('h1', 90)['font-size'], 'var(--f)', 'on a laptop it grows with the width and the height, from 64px to 112px, 96px on a 1440 by 900 screen');
+  assert.equal(declared('.hero-copy h1', desk)['font-size'], 'clamp(2.75rem,7.2svh,4.5rem)', 'on a laptop it grows with the height, from 44px to 72px');
   assert.ok(size(23.4) >= 36 && size(23.4) <= 48, `${size(23.4)}px on a phone`);
   assert.equal(declared('h1')['text-wrap'], 'balance');
 });
 
-test('John 2026-12-23: on a laptop the time machine stands level with Belfy, on its own now that the matterhorn moved', () => {
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
-  assert.equal(declaredAt('.time-machine', 90).height, '5rem');
+test('John 2026-12-25: from a tablet up the time machine and the matterhorn stand level with each other, one on each side of Belfy, with the seal photos outside them', () => {
+  for (const rem of [48, 60, 90]) {
+    assert.equal(declaredAt('.pals :is(.mountain,.time-machine)', rem)['grid-area'], '1/2/3', 'both take the middle of the row');
+    assert.equal(declaredAt('.pals', rem)['align-items'], 'center');
+    assert.equal(declaredAt('.pals.r .time-machine', rem)['grid-column'], '1', 'the side next to her');
+    assert.equal(declaredAt('.pals.r .gif', rem)['grid-column'], '2');
+  }
 });
 
 test('the phone footnote uses the full width the hero gives it', () => {
@@ -122,7 +125,7 @@ test('the hero reserves the full height of its join message so nothing moves whe
 });
 
 test('on a short screen the globe shrinks with the height so the join pills stay on the first screen', () => {
-  assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 44rem\),19rem\)\}\n/);
+  for (const rem of [23.4, 60, 90]) assert.match(declaredAt('.hero', rem)['--belfy'], /^clamp\([\d.]+rem,calc\((?:100svh|var\(--vh,100svh\)) - [\d.]+rem\),/, `${rem}rem`);
 });
 
 test('the browser tab and share title say the same thing as the big top line', () => {

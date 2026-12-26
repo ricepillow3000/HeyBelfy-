@@ -13,6 +13,6 @@ test('HB-337, John 2026-12-23: the time machine carries no label box on any scre
 
 test('John 2026-12-23: no hint moves on the first screen, so it is calm: the time machine waits for a tap', () => {
   assert.equal(css.match(/nudge/g).length, 1, 'the only nudge left is the move itself');
-  assert.deepEqual([...html.matchAll(/--act:nudge[^>]*><img class="room" src="img\/([\w-]+)\.webp"/g)].map((m) => m[1]), ['place-desk'], 'and only the little Belfy at the desk does it');
+  assert.deepEqual([...html.matchAll(/--act:nudge[^>]*><img class="room" src="img\/([\w-]+)\.svg"/g)].map((m) => m[1]), ['room-desk'], 'and only the little Belfy at the desk does it');
   assert.deepEqual(animated('.time-machine').concat(animated('.time-machine img')), [], 'the time machine waits for a tap');
 });

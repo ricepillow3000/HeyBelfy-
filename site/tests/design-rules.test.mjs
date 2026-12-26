@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rulesIn, strays, declared } from './css.mjs';
-import { ratio, resolve } from './colour.mjs';
+import { rulesIn, strays } from './css.mjs';
 import { frame } from './source.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -14,11 +13,8 @@ const words = (part) => part.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g
 const text = words(page);
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('John 2026-12-23: gradients stay on windows, title bars and the taskbar, plus the room he asked for: the ceiling light on her glass bubble, her shadow on every floor and a flat tint over the room photo', () => {
-  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'], 'use one flat brand color instead of a gradient');
-  const [, tint, share] = declared('.tile-ask .tile-body').background.match(/^linear-gradient\(rgb\(([\d ]+)\/([\d.]+)\) 0 0\),var\(--desk\) url\(img\/place-ask\.webp\)/);
-  const brightest = tint.split(' ').map((c) => c * share + 255 * (1 - share));
-  assert.ok(ratio(resolve(declared('.tile-ask .tile-body').color), brightest) >= 4.5, 'the tint is one flat colour, dark enough for its words over even a white spot in the photo');
+test('John 2026-12-25: gradients stay on windows, title bars and the taskbar, plus the ceiling light on her glass bubble and the small shadow under little Belfy; the floor shadow and the tint over the room photo are gone', () => {
+  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.belfy-px::after background'], 'use one flat brand color instead of a gradient');
 });
 
 test('titles do not end with a period', () => {
@@ -48,8 +44,8 @@ test('no banned words', () => {
   assert.equal(hit, null, `banned word on the page: "${hit?.[0]}". Say it another way`);
 });
 
-test('no two-word sentences, except the made-up chat and the name of the room photo (John 2026-12-23: the chat shows friends texting less and less)', () => {
-  const ours = page.replace(/<dl class="chat"[\s\S]*?<\/dl>/, ' ').replace('>365 Bloor St. E. Liminal space<', '><');
+test('no two-word sentences, except the made-up chat (John 2026-12-23: the chat shows friends texting less and less)', () => {
+  const ours = page.replace(/<dl class="chat"[\s\S]*?<\/dl>/, ' ');
   const short = words(ours).split(/(?<=[.!?][”"’)]?)\s+/).map((s) => s.trim())
     .filter((s) => /[.!?][”"’)]?$/.test(s) && s.split(/\s+/).length <= 2);
   assert.deepEqual(short, [], 'join these short sentences onto the one before');

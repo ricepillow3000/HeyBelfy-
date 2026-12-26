@@ -283,7 +283,7 @@ const plant = () => {
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !menu.hidden) open(false, true);
 });
-const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy';
+const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy, .hero .gif';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
   const text = el.getBoundingClientRect();
   return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
@@ -591,7 +591,7 @@ const crowded = (gif) => {
     range.selectNodeContents(el);
     return [...range.getClientRects()];
   });
-  const others = [...document.querySelectorAll('.hero .waitlist')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
+  const others = [...document.querySelectorAll('.hero .waitlist, .hero .gif, .hero .mountain')].filter((el) => el !== gif && el.offsetWidth).map((el) => el.getBoundingClientRect());
   return [...lines, ...others].some((o) => box.right > o.left && box.left < o.right && box.bottom > o.top && box.top < o.bottom);
 };
 const PIECES = '.hero .toy, .hero .time-machine, .px-seal';
@@ -626,7 +626,7 @@ const wander = (piece) => {
   });
 };
 document.querySelectorAll(PIECES).forEach(wander);
-let gifsSeen = false;
+const rolled = new WeakSet();
 const film = (video) => {
   if (!video.requestVideoFrameCallback) return;
   const screen = Object.assign(document.createElement('canvas'), { width: video.width, height: video.height });
@@ -645,12 +645,17 @@ const film = (video) => {
 const roll = () => document.querySelectorAll('.gif').forEach((gif) => {
   const frame = gif.firstElementChild;
   if (still.matches) return frame.frame && gif.replaceChildren(frame.frame);
-  if (frame.frame || !gif.offsetWidth || !gifsSeen) return;
+  if (frame.frame || !gif.offsetWidth || !rolled.has(gif.closest('.hero, .tile'))) return;
   const video = Object.assign(document.createElement('video'), { poster: frame.src, width: frame.width, height: frame.height, muted: true, loop: true, playsInline: true, autoplay: true, frame });
   for (const [type, ext] of [['video/webm', 'webm'], ['video/mp4', 'mp4']]) video.append(Object.assign(document.createElement('source'), { src: `${gif.dataset.video}.${ext}`, type }));
   frame.replaceWith(video);
   film(video);
 });
+const rollIn = (group) => {
+  if (rolled.has(group)) return;
+  rolled.add(group);
+  roll();
+};
 still.addEventListener('change', roll);
 addEventListener('resize', roll);
 addEventListener('resize', tidy);
@@ -947,35 +952,32 @@ noteTabs.forEach((tab, i) => {
     next.focus();
   });
 });
-const welcome = document.querySelector('.welcome');
-const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
+const windows = [...document.querySelectorAll('.tile, .window:not(dialog)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
 const onScreen = new Map();
-const tucked = () => (!desk.matches ? welcome : founder.classList.contains('open') ? null : founder);
-let picked = welcome;
+const tucked = () => (desk.matches && !founder.classList.contains('open') ? founder : null);
+let picked = null;
 const relight = () => {
   if (picked === tucked()) picked = null;
   const [biggest] = [...onScreen].reduce((best, next) => (next[0] !== tucked() && next[1] > best[1] ? next : best), [null, 0]);
-  const front = picked ?? (desk.matches ? biggest ?? welcome : founder);
+  const front = picked ?? (desk.matches ? biggest : founder);
   windows.forEach((w) => w.classList.toggle('inactive', w !== front));
   tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
 };
 relight();
 const inView = new IntersectionObserver((entries) => {
   for (const entry of entries) {
-    const area = entry.intersectionRect.width * entry.intersectionRect.height;
+    const area = entry.isIntersecting ? Math.max(1, entry.intersectionRect.width * entry.intersectionRect.height) : 0;
     onScreen.set(entry.target, area);
     if (entry.target === picked && !area) picked = null;
-    if (area && !gifsSeen && entry.target.querySelector('.gif')) {
-      gifsSeen = true;
-      roll();
-    }
+    if (area) rollIn(entry.target);
   }
   relight();
-}, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+}, { rootMargin: '0px 0px -10% 0px', threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
 windows.forEach((win) => inView.observe(win));
+addEventListener('load', () => rollIn(document.querySelector('.hero')));
 for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
-  const win = e.target.closest('.tile, .window, .welcome');
+  const win = e.target.closest('.tile, .window');
   if (!windows.includes(win)) return;
   picked = win;
   relight();

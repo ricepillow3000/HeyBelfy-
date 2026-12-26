@@ -24,13 +24,13 @@ test('John 2026-12-23: the page sits on one flat, soft blue desk, with no camcor
   assert.deepEqual([hero['background-color'], hero['background-image']], ['var(--desk)', undefined]);
   for (const sel of ['.meet', '.note']) assert.deepEqual([declared(sel).background, declared(sel)['background-image']], ['var(--desk)', undefined], sel);
   assert.equal(declared('.js-reveal .reveal.in::after').background, 'var(--desk)', 'the wipe cover is the same blue, so a window opens out of the desk');
-  assert.equal(declared(':root')['--sea'], '#5F6DAE', 'a soft sea blue');
-  assert.equal(declared(':root')['--icy'], '#ECE6E6', 'frames and menus are a warm light grey');
+  assert.equal(declared(':root')['--sea'], '#7F8FE0', 'a soft sea blue');
+  assert.equal(declared(':root')['--icy'], '#F3E9F1', 'frames and menus are a warm light grey');
 });
 
-test('John 2026-12-23: the desk is a cozy dusk blue, and white stays readable on it', () => {
-  assert.equal(declared(':root')['--desk'], '#3D4677');
-  assert.ok(ratio(resolve('var(--white)'), resolve('var(--desk)')) >= 4.5, 'white on the desk holds 4.5 to 1');
+test('John 2026-12-25: the desk is a soft lavender, and ink is readable on it', () => {
+  assert.equal(declared(':root')['--desk'], '#B4BFF5');
+  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--desk)')) >= 4.5, 'ink on the desk holds 4.5 to 1');
 });
 
 test('the photo stickers are never pinned: no fixed full-screen rule matches a class the stickers wear, so they stay draggable in the notes', () => {

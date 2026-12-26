@@ -5,14 +5,14 @@ import { declared } from './css.mjs';
 
 const button = html.match(/<button class="win-logo"[\s\S]*?<\/button>/)[0];
 
-test('John 2026-12-23: her bubble looks like real glass in the room: a hair of light on the rim, a soft glow at the top, shade at the bottom, and two blurry ceiling lights on it', () => {
+test('John 2026-12-25: her bubble looks like clean glass on the light desk: a hair of light on the rim, a soft glow at the top and the bottom with no dark shade, and two blurry ceiling lights on it', () => {
   assert.match(button, /<span class="rim" aria-hidden="true"><\/span><span class="gloss" aria-hidden="true"><\/span>\s*<\/button>/, 'two decoration spans after the picture, nothing else');
-  const [line, light, shade] = declared('.rim')['box-shadow'].split(/,(?=inset)/).map((layer) => layer.match(/^inset 0 (\S+) (\S+) ?(\S*) rgb\((\d+) (\d+) (\d+)\/(\.\d+)\)$/));
+  const [line, light, under] = declared('.rim')['box-shadow'].split(/,(?=inset)/).map((layer) => layer.match(/^inset 0 (\S+) (\S+) ?(\S*) rgb\((\d+) (\d+) (\d+)\/(\.\d+)\)$/));
   assert.deepEqual([line[1], line[2], line[3]], ['0', '0', '1px'], 'the rim is one thin line');
   assert.ok(parseFloat(light[1]) > 0 && +light[4] > 200 && +light[7] <= 0.35, 'the light comes from above and is soft');
-  assert.ok(parseFloat(shade[1]) < 0 && +shade[4] < 60 && +shade[7] <= 0.5, 'the shade sits at the bottom');
+  assert.ok(parseFloat(under[1]) < 0 && +under[4] > 200 && +under[7] <= 0.5, 'the light under her is soft too, nothing dark');
   const lights = declared('.gloss::before');
-  assert.match(lights.background, /^linear-gradient\(rgb\(255 250 241\/\.85\),rgb\(255 250 241\/\.35\)\)$/, 'a warm ceiling light');
+  assert.match(lights.background, /^linear-gradient\(rgb\(255 251 245\/\.85\),rgb\(255 251 245\/\.35\)\)$/, 'a warm ceiling light');
   assert.match(lights.filter, /^blur\(/, 'blurry, like a reflection');
   for (const sel of ['.gloss::before', '.gloss::after']) assert.ok(parseFloat(declared(sel).top) < 12, `${sel} sits at the top, under the ceiling`);
   for (const sel of ['.rim', '.gloss']) assert.equal(declared(sel)['pointer-events'], 'none', `${sel} never blocks a press`);

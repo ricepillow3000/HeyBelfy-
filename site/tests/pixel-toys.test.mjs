@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, js } from './source.mjs';
-import { declaredAt } from './css.mjs';
+import { blocks, html, css, js } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
 import { table } from '../sound.js';
 
 const from = html.indexOf('<article class="tile tile-stickers');
@@ -11,10 +11,10 @@ const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<se
 const SIZES = [23.4, 48, 64, 90];
 const px = (v) => parseFloat(v) * 16;
 
-test('John 2026-12-23: the toy phone is a clean time machine, a frameless picture with no box behind it, and the matterhorn is a stamp like the other stickers', () => {
+test('John 2026-12-25: beside Belfy stand a clean time machine, a frameless picture with no box behind it, and the matterhorn, a stamp like the seal photos', () => {
   assert.match(hero, /<button class="time-machine"/);
-  assert.doesNotMatch(hero, /class="mountain"/);
-  assert.match(stickers, /<button class="mountain"/);
+  assert.match(hero, /<button class="mountain"/);
+  assert.doesNotMatch(stickers, /class="mountain"/);
   assert.doesNotMatch(html + css, /mountain-label/, 'no caption box under the matterhorn');
   for (const rem of SIZES) {
     const d = declaredAt('.time-machine', rem);
@@ -23,11 +23,10 @@ test('John 2026-12-23: the toy phone is a clean time machine, a frameless pictur
   }
 });
 
-test('John 2026-12-23: the time machine is a bit bigger than the toy phone was so its clock face reads, 72px on a phone and 88px from a tablet up, and every sticker and toy is at least 44px to tap', () => {
-  for (const [rem, size] of [[23.4, 72], [48, 88], [64, 88], [90, 88]]) {
-    const art = declaredAt('.time-machine img', rem);
-    assert.deepEqual([px(art.width), px(art.height)], [size, size], `time machine art at ${rem}rem`);
-  }
+test('John 2026-12-25: the time machine is as big as the photo above it on a phone, 72px on a tablet and 88px on a laptop, and every sticker and toy is at least 44px to tap', () => {
+  for (const rem of SIZES) assert.equal(declaredAt('.time-machine img', rem).width, 'var(--toy)');
+  assert.deepEqual([23.4, 60].map((rem) => declaredAt('.hero', rem)['--toy']), ['var(--photo)', '4.5rem']);
+  assert.equal(declared('.hero', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n'))['--toy'], '5.5rem');
   const phone = declaredAt('.time-machine', 23.4);
   assert.ok(px(phone['min-width']) >= 44 && px(phone['min-height']) >= 44, 'the time machine is at least 44px');
   for (const rem of SIZES) {
@@ -35,9 +34,9 @@ test('John 2026-12-23: the time machine is a bit bigger than the toy phone was s
     assert.ok(px(toy['min-width']) >= 44 && px(toy['min-height']) >= 44, `the seal and the toys get a 44px tap at ${rem}rem, not bigger art`);
   }
   const sheet = declaredAt('.sheet', 20);
-  assert.equal(sheet['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
+  assert.equal(sheet['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
   assert.deepEqual([sheet.gap, sheet.padding, declaredAt('.gif', 20)['aspect-ratio']], ['var(--s3)', 'var(--s3)', '4/3']);
-  const stamp = (320 - 2 * 20 - 2 * 5 - 4 * 12) / 3;
+  const stamp = (320 - 2 * 20 - 2 * 5 - 3 * 12) / 2;
   assert.ok(stamp * 0.75 >= 44, 'even on a 320px phone a sticker is 44px tall');
 });
 

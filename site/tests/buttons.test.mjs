@@ -59,7 +59,7 @@ test('John 2026-12-23: the bevel wears the cozy colours, and is still square, fl
   assert.ok(parseFloat(b['min-height']) >= 2.75, 'a 44px tap target');
   assert.equal(b['box-shadow'], 'var(--btn)');
   assert.deepEqual(sides(declared(':root')['--btn']), RAISED);
-  const palette = { '--ink': '#1F2347', '--white': '#FFFAF1', '--edge': '#4A5594', '--icy': '#ECE6E6' };
+  const palette = { '--ink': '#1F2347', '--white': '#FFFBF5', '--edge': '#5661B6', '--icy': '#F3E9F1' };
   for (const [name, hex] of Object.entries(palette)) assert.deepEqual(resolve(`var(${name})`), resolve(hex), name);
   assert.ok(ratio(resolve('var(--ink)'), resolve('var(--icy)')) >= 4.5, 'ink text reads on the icy face');
   for (const bad of ['text-shadow', 'background-image', 'filter', 'backdrop-filter']) assert.equal(b[bad], undefined, bad);
@@ -113,7 +113,7 @@ test('the hero has one loud button: join the waitlist is the only pill in the fo
   assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
   const link = declared('.see-alarm');
   assert.equal(link['min-height'], '2.75rem', 'a 44px tap target');
-  assert.equal(link.color, 'inherit', 'white on the phone desk, navy in the laptop welcome window');
+  assert.equal(link.color, 'inherit', 'it reads like the words around it');
   assert.notEqual(link['text-decoration'], 'none', 'it reads as a link');
   for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
 });
@@ -123,7 +123,7 @@ test('the song pill is the plain light pill: it has no look of its own', () => {
 });
 
 test('John 2026-12-23: gradients are fenced: none on any bevel button, only windows, title bars and the pills may shine, plus the light and shade that put Belfy in her room', () => {
-  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background']);
+  assert.deepEqual(strays(), ['.gloss::before,.gloss::after background', '.belfy-px::after background']);
   assert.doesNotMatch(JSON.stringify([declared('.bevel'), declared('.bevel::before')]), /gradient/);
   assert.doesNotMatch(css, /--bands-/);
 });

@@ -5,9 +5,8 @@ import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const hero = sections().find((s) => s.cls === 'hero').html;
-const sheet = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
-const stickers = [...sheet.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const stickers = [...html.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
   const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
@@ -58,14 +57,14 @@ test('HB-99: the stickers play on their own, as muted looping videos that start 
   assert.deepEqual(readdirSync(new URL('../gif/', import.meta.url)).sort(), NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort(), 'no heavy .gif files are left');
   assert.match(js, /createElement\('video'\)/);
   for (const flag of ['muted: true', 'loop: true', 'playsInline: true', 'autoplay: true']) assert.ok(js.includes(flag), flag);
-  assert.match(js, /!gifsSeen\) return/, 'a video waits until its window is on screen, so a phone never loads eight of them at the start');
+  assert.match(js, /!rolled\.has\(gif\.closest\('\.hero, \.tile'\)\)\) return/, 'a video waits until its own group is on screen, so a phone never loads eight of them at the start');
   assert.match(js, /if \(still\.matches\)/, 'reduced motion keeps the stills');
   assert.doesNotMatch(js, /aria-pressed.{0,40}gif|dataset\.gif|toggle\(\)/, 'no tap to play left');
   assert.doesNotMatch(html, /aria-pressed="false" aria-label="[^"]*" data-/);
 });
 
-test('John 2026-12-23: the stickers moved to their own window down the page, so the email comes first and is a few Tabs away, not a dozen', () => {
-  assert.doesNotMatch(hero, /class="gif/, 'no sticker is left in the hero');
+test('John 2026-12-25: the seal photos beside Belfy come after the email in the reading order, so the email is a few Tabs away, not a dozen', () => {
+  assert.ok(hero.indexOf('id="email"') < hero.indexOf('class="gif"'));
   assert.ok(html.indexOf('id="email"') < html.indexOf('class="gif"'));
   const before = html.slice(html.indexOf('<body>'), html.indexOf('id="email"')).match(/<(?:a|button|input|summary)\b/g).length - 1;
   assert.ok(before <= 4, `${before} stops before the email box`);

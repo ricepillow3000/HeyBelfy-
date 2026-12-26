@@ -38,12 +38,12 @@ test('John 2026-12-23, "make the logo more prominent": the bar uses the bubble l
   assert.ok(px(declared('.bubble-word', offDesk).height) <= 48, 'big, but it still fits the 44px bar row on a phone');
 });
 
-test('the bar is calm: not sticky, the ice face with a crisp 1px deep line under it, and taps are 44px', () => {
+test('the bar is calm: not sticky, the color of the desk (John 2026-12-25) with a crisp deep line under it, and taps are 44px', () => {
   const nav = declared('.nav', offDesk);
   assert.notEqual(nav.position, 'fixed');
   assert.notEqual(nav.position, 'sticky');
   assert.equal(nav['border-bottom'], '2px solid var(--deep)', 'a 2px line like every window edge');
-  assert.equal(nav.background, 'var(--icy)', 'John 2026-12-22, replicate nostalgiasoup: phones, tablets and short laptops keep the bar, the laptop desk folds it away');
+  assert.equal(nav.background, 'var(--desk)', 'John 2026-12-22, replicate nostalgiasoup: phones, tablets and short laptops keep the bar, the laptop desk folds it away');
   for (const sel of ['.nav-links a', '.wordmark', '.bevel']) assert.ok(px(declared(sel)['min-height']) >= 44, `${sel} is a 44px tap`);
   assert.equal(declared('.nav-links a')['min-width'], '2.75rem');
 });
@@ -56,9 +56,9 @@ test('on a phone the links step aside and the wordmark stays, the top join waits
   assert.notEqual(declaredAt('.nav-join', 90).display, 'none');
 });
 
-test('link text meets 4.5 to 1: link blue on the light frame, and the link under the pointer is underlined', () => {
+test('link text meets 4.5 to 1: link blue on the light frame, ink on the lavender bar (John 2026-12-25), and the link under the pointer is underlined', () => {
   assert.equal(declared('a').color, 'var(--link)', 'links take the link blue');
-  assert.equal(declared('.nav-links a').color, undefined, 'the bar links add nothing of their own to it');
+  assert.equal(declared('.nav-links a').color, 'var(--ink)');
   assert.match(css, /@media \(hover:hover\)\{[^]*\.nav-links a:hover\{[^}]*text-decoration:underline/);
 });
 

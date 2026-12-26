@@ -4,8 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { html, css, js, sections } from './source.mjs';
 import { declared } from './css.mjs';
 
-const sheet = sections().find((s) => s.cls === 'meet').html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
-const stickers = [...sheet.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const stickers = [...sections().map((s) => s.html).join('').matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
 const NAMES = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup', 'alarm'];
 const SEALS = ['babyseal', 'harbor', 'sandseal', 'furpup', 'ribbonpup', 'spottedpup', 'hoodedpup'];
 const CREDITS = {
@@ -21,7 +20,7 @@ const CREDITS = {
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nameOf = (button) => button.match(/data-video="gif\/(\w+)"/)?.[1];
 
-test('John 2026-12-23: the stickers window has the eight stickers, all seals (three white pups) and the alarm clock', () => {
+test('John 2026-12-25: Belfy\'s pals and the stickers window hold the eight stickers between them, all seals (three white pups) and the alarm clock', () => {
   assert.deepEqual(stickers.map(nameOf).sort(), [...NAMES].sort());
   assert.equal(stickers.filter((b) => SEALS.includes(nameOf(b))).length, SEALS.length);
 });

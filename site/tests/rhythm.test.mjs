@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { blocks, css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const LAPTOP = 90;
 const PHONE = 23.4;
 const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : v?.endsWith('px') ? parseFloat(v) : NaN);
@@ -24,7 +25,7 @@ test('the page is one 1120px column with 640px text, and the side room grows wit
     assert.equal(declaredAt(sel, 23.4)['padding-inline'], 'max(1.25rem,calc((100% - var(--wrap)) / 2))', `${sel} keeps 20px on a phone and centres the 1120px column`);
   }
   for (const sel of ['.meet', '.note']) assert.equal(declaredAt(sel, 90)['padding-inline'], 'max(1.25rem,calc((100% - var(--wrap)) / 2))', `${sel} on a laptop`);
-  assert.equal(declaredAt('.hero', 90)['padding-inline'], 'max(7.25rem,calc((100% - var(--wrap)) / 2))', 'the hero keeps 116px at least, so the desk pieces fit the margin on a 1280px screen');
+  assert.equal(declared('.hero', desk).padding, '0 8rem', 'the hero keeps 116px at least, so the desk icons fit the margin on a 1280px screen');
   assert.equal(declared('.lede')['max-width'], 'var(--measure)', '.lede reads at 640px');
   assert.equal(declared('.waitlist')['max-width'], '36rem', 'the form is 576px at most');
 });
@@ -55,11 +56,8 @@ test('windows hold 24px of room on a laptop and 16px on a phone, under a 28px ti
   assert.equal(px(declared(':root')['--s3']), 12);
 });
 
-test('John 2026-12-23: the page is a pitch now, so cards are one column on a phone and two from a tablet up, with the desk, hallway and shelf in one row of three on a laptop; Belfy is 116px on a phone and 256px on a tablet', () => {
-  assert.equal(declaredAt('.win-logo', PHONE).width, '7.25rem');
-  assert.equal(declaredAt('.win-logo', 60).width, '16rem');
-  assert.equal(declaredAt('.win-logo', LAPTOP).width, '100%');
-  assert.equal(declaredAt('.stage', LAPTOP).width, 'var(--belfy)');
+test('John 2026-12-23: the page is a pitch now, so cards are one column on a phone and two from a tablet up, with the desk, hallway and shelf in one row of three on a laptop; John 2026-12-25: Belfy is up to 168px on a phone, 304px on a tablet and 368px on a laptop', () => {
+  assert.deepEqual([declaredAt('.hero', PHONE), declaredAt('.hero', 60), declared('.hero', desk)].map((hero) => hero['--belfy'].match(/([\d.]+)rem(?:,33vw\))?\)$/)[1] * 16), [168, 304, 368]);
   for (const rem of [60, LAPTOP]) assert.equal(declaredAt('.bento', rem)['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
   assert.equal(declared('.day', blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n'))['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
   assert.equal(declaredAt('.bento', PHONE)['grid-template-columns'], 'minmax(0,1fr)');
@@ -74,8 +72,7 @@ test('the note window is one centred column about 720px wide and no section hide
 test('John 2026-12-23: the hero fills one screen under the top bar on a phone, with an 8px band so the longer line about Belfy still fits, and is as tall as its content from a tablet up', () => {
   assert.equal(declaredAt('.hero', PHONE)['min-height'], 'max(36rem,calc(var(--vh,100svh) - var(--nav) - var(--bar)))');
   assert.equal(declaredAt('.hero', 60)['min-height'], '0');
-  assert.equal(declaredAt('.hero', PHONE)['padding-top'], 'var(--s2)', 'a phone has a short band so the join pills stay above the taskbar');
-  assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'a tablet has no band, its props stand beside the globe');
-  assert.equal(declaredAt('.hero', PHONE)['padding-bottom'], 'var(--s4)');
+  assert.equal(declaredAt('.hero', PHONE)['padding-block'], 'var(--s2) var(--s4)', 'a phone has a short band so the join pills stay above the taskbar');
+  assert.equal(declaredAt('.hero', 60)['padding-block'], 'var(--s4) var(--s5)', 'a tablet has no band, its pals stand beside the globe');
   assert.equal(declared(':root')['--toy-band'], undefined, 'no toy band is left');
 });

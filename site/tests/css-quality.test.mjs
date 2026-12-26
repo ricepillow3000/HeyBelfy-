@@ -14,7 +14,7 @@ test('hopping seals and icons: one 450 ms stepped hop that nudges 0.6rem up, mot
   assert.ok(!rulesIn(still.replace(motion, '')).some((r) => r.sels.some((s) => /\.hop\b/.test(s))), 'nothing moves without motion');
 });
 
-test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms, beeps the waves twice, lights the bedroom photo like dawn and brings Belfy out from behind the door, all once, then back to how it was', () => {
+test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms, beeps the waves twice, lights the bedroom photo like dawn and brings Belfy out from behind the nightstand, all once, then back to how it was', () => {
   const clock = anim('.ringing .clock');
   assert.deepEqual([clock.name, clock.ms, clock.steps, clock.infinite], ['flash', 600, 'steps(1)', false]);
   const flash = keyframes('flash').find((f) => f.at.includes(0) && f.at.includes(60));
@@ -26,7 +26,7 @@ test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms,
   assert.deepEqual([room.name, room.ms, room.infinite], ['dawn', 3600, false]);
   const belfy = anim('.ringing .belfy-px');
   assert.deepEqual([belfy.name, belfy.ms, belfy.infinite, belfy.fill], ['wake', 3600, false, undefined]);
-  assert.match(declared('.tile-alarm .belfy-px:not(:focus-visible)')['clip-path'], /^inset/, 'she hides behind the door frame');
+  assert.match(declared('.tile-alarm .belfy-px:not(:focus-visible)')['clip-path'], /^inset/, 'she hides behind the nightstand');
   assert.equal(keyframes('wake').find((f) => f.at.includes(22)).decls['clip-path'], 'inset(-200%)', 'and shows whole while it rings');
   const dawn = keyframes('dawn');
   assert.equal(dawn.find((f) => f.at.includes(0) && f.at.includes(100)).decls.filter, 'none');
@@ -34,7 +34,7 @@ test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms,
   assert.ok(!keyframes('flash').concat(dawn).some((f) => f.decls.animation));
 });
 
-test('John 2026-12-23: with reduced motion the bedroom photo stays bright and Belfy is simply out from behind the door, nothing moves', () => {
+test('John 2026-12-23: with reduced motion the bedroom photo stays bright and Belfy is simply out from behind the nightstand, nothing moves', () => {
   const calm = blocks(css, '@media (prefers-reduced-motion:reduce)').join('\n');
   const woke = declared('.woke .room', calm);
   assert.ok(num(woke.filter) > 1, 'brighter than the plain photo');

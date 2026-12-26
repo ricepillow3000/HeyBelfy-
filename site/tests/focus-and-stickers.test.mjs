@@ -22,18 +22,19 @@ test('the bevel ring is drawn inside an icy face, so it must be dark: never the 
   assert.ok(ratio(resolve(ring), resolve(FACES.icy)) >= 3, `${ring} on the icy bevel face`);
 });
 
-test('a white ring appears only where the face behind it is dark: footer links, the taskbar pills, the seal photos on the desk, the time machine on the dark carpet, the hero links on a phone or tablet, and John 2026-12-23: the name on the desk and the little Belfy in the room photos, who also gets a dark band so she shows on a light wall', () => {
+test('John 2026-12-25: a white ring appears only where the face behind it is dark, the footer links and the taskbar pills, and little Belfy in her room keeps an ink ring with a light band so she shows on any wall', () => {
   const white = rulesIn().filter((r) => /:focus-visible/.test(r.sels.join()) && ['var(--white)', '#FFFFFF'].includes(colourOf(r.decls)));
   assert.ok(white.length >= 1);
-  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible|\.taskbar \.glossy:focus-visible|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-alarm:focus-visible$|\.hero \.privacy a:focus-visible$|\.belfy-px:focus-visible$)/, `${sel} would put a white ring on a light face`);
-  assert.equal(declared('.belfy-px:focus-visible')['box-shadow'], '0 0 0 2px var(--ink)');
+  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.foot a:focus-visible|\.taskbar \.glossy:focus-visible)/, `${sel} would put a white ring on a light face`);
+  assert.equal(colourOf(declared('.belfy-px:focus-visible')), 'var(--ink)');
+  assert.equal(declared('.belfy-px:focus-visible')['box-shadow'], '0 0 0 2px var(--white)');
 });
 
 test('every dark footer link has a ring that holds 3 to 1 on the deep navy footer and the desk, and the start menu and the licences bevels keep the dark ring', () => {
   const foot = rulesIn().find((r) => r.sels.includes('.foot a:focus-visible'));
   assert.ok(foot, 'footer links get their own ring');
   assert.ok(ratio(resolve(colourOf(foot.decls)), resolve(FACES.deep)) >= 3);
-  for (const [sel, rems] of [['.stick', 90], ['.see-alarm', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
+  for (const [sel, rems] of [['.stick', 90], ['.see-alarm', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems)) ?? colourOf(declared(':focus-visible'))), resolve('var(--desk)')) >= 3, `${sel} needs a dark ring on the desk`);
   assert.doesNotMatch(css, /\.foot :focus-visible|\.start-menu :focus-visible/, 'no blanket white ring that reaches the bevels inside');
   assert.ok(ratio(resolve(colourOf(declared('.bevel:focus-visible'))), resolve(FACES.icy)) >= 4.5);
 });
@@ -47,22 +48,20 @@ test('the bubble ring is an ink 3px line outside a white band and the round indi
 
 const REMS = [20, 23.4, 30, 48, 64, 80, 90, 120];
 
-test('John 2026-12-23: the matterhorn is one of the nine stamps in the stickers window, cut to the same shape as the seal stamps, so it never covers Belfy or a button', () => {
-  assert.equal([...html.match(/<div class="sheet">[\s\S]*?<\/div>/)[0].matchAll(/<button class="(?:gif|mountain)"/g)].length, 9);
+test('John 2026-12-25: the matterhorn is a stamp cut to the same shape as the seal stamps, in the flow, so it never covers Belfy or a button', () => {
+  assert.equal([...html.match(/<div class="sheet">[\s\S]*?<\/div>/)[0].matchAll(/<button class="gif"/g)].length, 4);
   for (const rem of REMS) {
     const [stamp, seal] = [declaredAt('.mountain', rem), declaredAt('.gif', rem)];
-    assert.equal(stamp.position, 'relative', `in the sheet at ${rem}rem`);
+    assert.equal(stamp.position, 'relative', `in the flow at ${rem}rem`);
     for (const prop of ['aspect-ratio', 'padding', 'border', 'display']) assert.equal(stamp[prop], seal[prop], `${prop} at ${rem}rem`);
   }
 });
 
 test('John 2026-12-23: phones set the time machine beside Belfy, in the flow, so it can never cover a button', () => {
-  assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'the time machine joins her row');
   const machine = declaredAt('.time-machine', 23.4);
   assert.deepEqual([machine.display, machine.position], ['grid', 'relative']);
   assert.ok(parseFloat(machine['min-width']) * 16 >= 44 && parseFloat(machine['min-height']) * 16 >= 44, 'and is at least 44px to tap');
-  assert.equal(declaredAt('.hero', 23.4)['padding-top'], 'var(--s2)', 'a phone has a short band above the headline');
-  assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'tablets need no band at the top, the time machine stands beside the globe');
+  assert.equal(declaredAt('.hero', 23.4)['padding-block'], 'var(--s2) var(--s4)', 'a phone has a short band above the headline');
 });
 
 test('the time machine never starts over the nav', () => {

@@ -15,12 +15,12 @@ test('John 2026-12-23: no rounded corners anywhere except the glossy pill button
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills and the round bubble Belfy lives in are round)');
 });
 
-const COZY = { sea: '5F6DAE', peri: '8C97C9', edge: '4A5594', deep: '2D3160', indigo: '120C9E', icy: 'ECE6E6', link: '3F4B8C', ink: '1F2347', pink: 'DE98A4', idle: 'C3C6DE', white: 'FFFAF1', desk: '3D4677' };
+const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '5661B6', deep: '34387F', indigo: '120C9E', icy: 'F3E9F1', link: '414CA0', ink: '1F2347', pink: 'FFA9BF', idle: 'D3D8F8', white: 'FFFBF5', desk: 'B4BFF5' };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
-test('John 2026-12-23: only the cozy colors he picked, plus plain white, the logo sticker and the pixel art (buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
-  const cozy = [...Object.values(COZY), 'FFFFFF'];
-  const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'C5CCE8'];
+test('John 2026-12-25: only the lavender colors he picked, plus plain white, the rose behind the matterhorn, the logo sticker and the pixel art (buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
+  const cozy = [...Object.values(COZY), 'FFFFFF', 'EE8FA9'];
+  const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'DDE2FC'];
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/svg>/g, '');
   const styles = noPills(css).replace(/\[(?:fill|stroke)="#[0-9A-F]{6}"\]/g, '');
   for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page, [...cozy, ...logoAndPixels]]]) {

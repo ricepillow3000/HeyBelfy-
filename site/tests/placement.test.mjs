@@ -10,20 +10,19 @@ test('the J piece is gone everywhere: no element, no picture file, no style, no 
   assert.equal(existsSync(new URL('../img/john-j.png', import.meta.url)), false);
 });
 
-test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big, while the matterhorn is a stamp in the stickers', () => {
-  const machine = declaredAt('.time-machine', 90);
-  assert.deepEqual([machine.position, machine.top, machine.right], ['absolute', 'var(--my)', 'var(--mx)']);
-  assert.deepEqual([machine.width, machine.height], ['5rem', '5rem']);
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'it hugs Belfy');
-  assert.deepEqual([declaredAt('.mountain', 90).left, declaredAt('.mountain', 90).top], [undefined, undefined], 'the matterhorn sits in its stamp, not in the hero');
+test('John 2026-12-25: the time machine stands at the right of Belfy and the matterhorn at her left, each in its own spot of her row, nothing placed by hand', () => {
+  for (const sel of ['.time-machine', '.mountain']) {
+    const { position, top, right, bottom, left } = declaredAt(sel, 90);
+    assert.deepEqual([position, top, right, bottom, left], ['relative', undefined, undefined, undefined, undefined], sel);
+  }
+  assert.deepEqual([declaredAt('.pals.l', 90)['grid-column'], declaredAt('.pals.r', 90)['grid-column']], ['1', '3']);
 });
 
 test('everything sits in one content column: every window on the laptop desk starts at the same left line or ends at the same right line, so their edges line up', () => {
   const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const spans = ['.tile-problem', '.tile-far', '.tile-alarm', '.day', '.tile-who', '.tile-sofar', '.tile-stickers', '.tile-why', '.tile-ask'].map((sel) => [sel, declared(sel, desk)['grid-area'].split('/').map(Number)]);
   for (const [sel, [, from, , to = from + 1]] of spans) assert.ok(from === 2 || to === 5, `${sel} runs from line ${from} to line ${to}`);
-  assert.equal(declared('.welcome', desk)['grid-column'], '2/5', 'the welcome window fills the same column');
+  assert.equal(declared('.hero', desk)['grid-area'], '1/1/2/-1', 'John 2026-12-25: the open hero crosses the whole desk, so its middle is their middle');
   assert.equal(declared('.win-founder')['max-width'], '45rem', 'the note window is about 720px and centred');
   assert.equal(declaredAt('.tile-wide', 90)['max-width'], undefined);
 });
@@ -34,7 +33,7 @@ test('every window and card has one 2px navy edge with square corners, and the s
     assert.equal(d.border, '2px solid var(--deep)', `${sel} edge`);
     assert.equal(d['border-radius'], '0', `${sel} corners`);
   }
-  assert.equal(declared(':root')['--deep'].toLowerCase(), '#2d3160', 'John 2026-12-23: the cozy deep navy');
+  assert.equal(declared(':root')['--deep'].toLowerCase(), '#34387f', 'John 2026-12-23: the cozy deep navy');
   assert.deepEqual(css.match(/--bevel:[^;]*;/g).length, 1, 'one bevel, written once');
 });
 

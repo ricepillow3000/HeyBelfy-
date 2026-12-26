@@ -51,7 +51,7 @@ test('each card is a Win98 window: a title bar with a plain name, a matte face, 
 
 test('soft shadows live only on cards, windows and the round bubble; toys and stickers stay flat', () => {
   const soft = rulesIn().filter((r) => /var\(--lift\)|rgba\(/.test(r.decls['box-shadow'] ?? '')).flatMap((r) => r.sels).filter((s) => !/\.glossy/.test(s));
-  assert.deepEqual(soft.sort(), ['.tile', '.welcome', '.window'], 'the glass is drawn as pictures; John 2026-12-22, replicate nostalgiasoup: the welcome window lifts like the others');
+  assert.deepEqual(soft.sort(), ['.tile', '.window'], 'the glass is drawn as pictures; John 2026-12-25: the open desk has no welcome window to lift');
   for (const flat of ['.mountain', '.time-machine', '.toy', '.gif']) assert.doesNotMatch(declared(flat)['box-shadow'] ?? '', /rgba/, `${flat} is flat`);
 });
 

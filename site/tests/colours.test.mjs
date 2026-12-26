@@ -1,18 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, offDesk, blocks } from './source.mjs';
+import { css, html, offDesk } from './source.mjs';
 import { declared, noPills } from './css.mjs';
 import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
-const COZY = { sea: '#5f6dae', peri: '#8c97c9', edge: '#4a5594', deep: '#2d3160', indigo: '#120c9e', icy: '#ece6e6', link: '#3f4b8c', ink: '#1f2347', pink: '#de98a4', idle: '#c3c6de', white: '#fffaf1', desk: '#3d4677' };
+const COZY = { sea: '#7f8fe0', peri: '#a9b4ee', edge: '#5661b6', deep: '#34387f', indigo: '#120c9e', icy: '#f3e9f1', link: '#414ca0', ink: '#1f2347', pink: '#ffa9bf', idle: '#d3d8f8', white: '#fffbf5', desk: '#b4bff5' };
+const ROSE = 'ee8fa9';
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6})(?![0-9a-z])/gi)].map((m) => m[1].toLowerCase());
 const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
 
-test('John 2026-12-23: the page wears the cozy palette, not bright pink: twelve named colours, nothing else; the old logo blues stay only inside drawn pictures', () => {
+test('John 2026-12-25: the page wears the soft lavender palette: twelve named colours and a soft rose behind the matterhorn, nothing else; the old logo blues stay only inside drawn pictures', () => {
   const root = declared(':root');
   assert.deepEqual(Object.fromEntries(Object.entries(root).filter(([, v]) => /^#/.test(v)).map(([k, v]) => [k.slice(2), v.toLowerCase()])), COZY, ':root names every palette colour and no other');
-  const plain = Object.values(COZY).map((h) => h.slice(1));
-  const drawn = [...plain, ...Object.keys(logo), ...art, 'c5cce8'];
+  const plain = [...Object.values(COZY).map((h) => h.slice(1)), ROSE];
+  const drawn = [...plain, ...Object.keys(logo), ...art, 'dde2fc'];
   const pictures = /url\("data:image\/svg\+xml[^"]*"\)/g;
   const styles = css.replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '');
   const page = artExceptLogoAndMainsRiveToyFallbacks;
@@ -29,7 +30,7 @@ test('no grey anywhere: the old navy, mist and silver are gone, and every colour
   for (const [name, value] of rootVars()) if (!['--icy', '--hover'].includes(name)) assert.ok(!grey(resolve(value)), `${name}:${value} reads as grey`);
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) if (mix !== declared(':root')['--hover']) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
   const rgbs = [...noPills().matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
-  assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '222,152,164', '255,250,241', '45,49,96', '45,40,104', '36,28,72', '20,13,34'].includes(r)), [], 'see-through colours are the cream, the pink, the inks, and the dark purples of the room for her glass and its shadow');
+  assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,169,191', '255,251,245', '52,56,127', '45,40,104', '36,28,72', '20,13,34'].includes(r)), [], 'see-through colours are the cream, the pink, the inks, and the dark purples of the room for her glass and its shadow');
 });
 
 test('John 2026-12-23: title bars fade from the deep navy to the edge blue, the footer is deep navy with cream words, and the bar at the bottom is flat cream with ink words on every screen', () => {
@@ -75,10 +76,10 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.taskbar', '.taskbar', 4.5],
     ['.foot', '.foot', 4.5],
     ['.hero', '.hero', 4.5],
-    ['.meet', '.meet', 4.5],
-    ['.note', '.note', 4.5],
+    ['body', '.meet', 4.5],
+    ['body', '.note', 4.5],
     ['.caption', '.window', 4.5],
-    ['a', '.nav', 4.5],
+    ['.nav-links a', '.nav', 4.5],
     ['.founder span', '.window', 4.5],
   ];
   const own = (sel, prop) => declared(sel.split(',')[0], offDesk)[prop];
@@ -89,9 +90,4 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     const got = Math.min(...faces(back(behind)).map((face) => ratio(resolve(fore), face)));
     assert.ok(got >= min, `${text} ${fore} on ${back(behind)} is ${got.toFixed(2)}, want ${min}`);
   }
-  const ask = declared('.tile-ask .tile-body');
-  const [tint, solid] = [ask.background.match(/rgb\((\d+) (\d+) (\d+)\//).slice(1).map(Number), +ask.background.match(/\/(\.\d+)\)/)[1]];
-  assert.ok(ratio(resolve(ask.color), tint.map((v) => v * solid + 255 * (1 - solid))) >= 4.5, 'the ask reads even over the brightest spot of the room photo');
-  const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
-  assert.ok(ratio(resolve(declared('.welcome', desk).color), resolve(declared('.welcome-page').background)) >= 4.5, 'the laptop welcome window words on its white page');
 });

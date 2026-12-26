@@ -17,33 +17,34 @@ const third = (margin) => margin.split(/\s+/).at(-1);
 const SCREENS = [[375, 812], [360, 740]];
 const TASKBAR = len(declared('.taskbar').height);
 
-const stack = () => {
+const belfy = (h) => {
+  const [low, off, high] = phone('.hero')['--belfy'].match(/^clamp\(([\d.]+)rem,calc\(var\(--vh,100svh\) - ([\d.]+)rem\),([\d.]+)rem\)$/).slice(1).map((n) => n * 16);
+  return Math.min(high, Math.max(low, h - off));
+};
+const stack = (h) => {
   const lines = { h1: 3, lede: 5 };
   const h1 = len(phone('h1')['font-size']) * 1.02 * lines.h1 + len(third(phone('h1').margin));
   const lede = len(phone('.lede')['font-size']) * 1.4 * lines.lede + len(third(phone('.lede').margin));
   const [above, below] = phone('.stage')['margin-block'].split(' ');
-  const stage = len(above) + len(phone('.win-logo').width) + len(below);
+  const stage = len(above) + belfy(h) + len(below);
   const form = len(phone('input')['min-height']) + len(phone('.join-row').gap) + len(phone('.glossy').height);
-  return len(phone('.nav')['min-height']) + len(phone('.hero')['padding-top']) + h1 + lede + stage + form;
+  return len(phone('.nav')['min-height']) + len(phone('.hero')['padding-block'].split(' ')[0]) + h1 + lede + stage + form;
 };
 
 test('on a phone the email field and both join pills sit fully above the taskbar on the first screen, with 16px to spare, at 375x812 and 360x740 (John 2026-12-23: the line under the headline is longer now, so people know what Belfy is in 10 seconds)', () => {
   for (const [w, h] of SCREENS) {
-    const used = stack();
+    const used = stack(h);
     assert.ok(used <= h - TASKBAR - 16, `${w}x${h}: ${used}px of headline, line, Belfy and form against ${h - TASKBAR}px of room`);
   }
 });
 
-test('John 2026-12-23: the phone hero is one centred grid with the room photo behind one row: the time machine, and Belfy in the middle', () => {
+test('John 2026-12-25: the phone hero is one centred grid with one row for Belfy, bigger than before, and her pals on both sides', () => {
   assert.equal(phone('.capsule-line')['font-size'], '.875rem', 'HB-337: the day is a small line under the privacy note, never a bubble over the headline');
-  assert.equal(phone('.capsule').display, 'contents', 'the time machine is a grid item of the hero');
-  assert.equal(phone('.time-machine')['grid-area'], '3 / 1', 'the time machine takes the left of the row');
-  assert.equal(phone('.welcome-page::before')['grid-row'], '3', 'the room is behind that same row');
-  assert.equal(phone('.stage')['grid-area'], '3 / 2', 'Belfy sits in the middle of the row, centred');
+  assert.deepEqual([phone('.pals.l')['grid-column'], phone('.pals.r')['grid-column'], phone('.pals')['grid-row']], ['1', '3', '3']);
+  assert.equal(phone('.stage')['grid-area'], '3/2', 'Belfy sits in the middle of the row, centred');
   assert.equal(phone('.hero')['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)');
-  assert.ok(len(phone('.hero')['padding-top']) <= 64, 'a short band above the headline');
-  assert.ok(len(phone('.win-logo').width) <= 176, 'Belfy is smaller on a phone');
-  assert.notEqual(declaredAt('.capsule', 60).display, 'none', 'a tablet keeps the time machine');
+  assert.ok(len(phone('.hero')['padding-block'].split(' ')[0]) <= 64, 'a short band above the headline');
+  assert.deepEqual([740, 812, 844].map(belfy), [152, 168, 168]);
 });
 
 test('the start menu is a 2 by 2 sheet on a phone, inset 16px from the curved edge so the bend never clips it, and on a laptop it sits 56px in', () => {
@@ -76,6 +77,6 @@ test('HB-337: the day the phone remembers is one plain 14px Geist Mono line, wit
   assert.equal(d['box-shadow'], undefined);
 });
 
-test('from a tablet to 64rem the time machine is exactly 5rem square, at both ends of the range', () => {
-  for (const rem of [48, 56, 63.9]) assert.deepEqual([declaredAt('.time-machine', rem).width, declaredAt('.time-machine', rem).height], ['5rem', '5rem'], `${rem}rem`);
+test('the time machine is exactly square at every size', () => {
+  for (const rem of [23.4, 48, 56, 63.9, 90]) assert.deepEqual([declaredAt('.time-machine img', rem).width, declaredAt('.time-machine img', rem).height], ['var(--toy)', 'var(--toy)'], `${rem}rem`);
 });

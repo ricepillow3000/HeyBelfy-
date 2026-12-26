@@ -53,5 +53,5 @@ test('John 2026-12-22, "make the files of us like icon application": the four ph
     assert.match(file[1], new RegExp(`aria-controls="photo-${name}"`));
     assert.match(file[2], /width="32" height="32"/);
   }
-  assert.doesNotMatch(between('<div class="welcome-page">', '<nav class="desk-icons"'), /toy-folder/, 'the welcome window no longer carries the files');
+  assert.doesNotMatch(between('<div class="hero-copy">', '<nav class="desk-icons"'), /toy-folder/, 'the files stay out of the middle of the desk');
 });

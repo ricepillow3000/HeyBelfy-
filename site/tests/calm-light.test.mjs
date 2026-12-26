@@ -11,10 +11,10 @@ test('John 2026-12-22, teal like nostalgiasoup: the middle sections are a flat f
   }
 });
 
-test('John 2026-12-23: words on the blue desk are white, so they pass 4.5 to 1 on it', async () => {
+test('John 2026-12-25: words on the light lavender desk are ink, so they pass 4.5 to 1 on it', async () => {
   const { resolve, ratio } = await import('./colour.mjs');
-  assert.equal(declared('.hero').color, 'var(--white)', 'the hero words are white');
-  assert.ok(ratio(resolve('var(--white)'), resolve('var(--desk)')) >= 4.5, 'white on the desk');
+  assert.equal(declared('.hero').color, 'var(--ink)', 'the hero words are ink');
+  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--desk)')) >= 4.5, 'ink on the desk');
   assert.equal(declaredAt('.hero', 90)['min-height'], '0', 'from a tablet up the hero is exactly as tall as its content, so there is no empty teal under the pills');
   assert.equal(PERI.length, 6);
 });
