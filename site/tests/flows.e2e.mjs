@@ -78,7 +78,7 @@ const firstScreen = async (page, tag) => {
   check(`${tag} the hero footnote ends 8px or more above the taskbar on the first screen`, g.privacy >= 8, `${Math.round(g.privacy)}px`);
   const edge = await page.evaluate(() => { const r = document.querySelector('.hero .privacy').getBoundingClientRect(); return Math.round(Math.min(r.left, innerWidth - r.right)); });
   check(`${tag} the hero footnote keeps 20px clear of the screen edges`, edge >= 20, `${edge}px`);
-  if (page.viewportSize().width >= 700 && page.viewportSize().width < 1280) check(`${tag} John 2026-12-23, she floats in a real room photo: the time machine floats between the top and the bottom of her bubble, in the same photo`, g.level.every((d) => d >= 0), JSON.stringify(g.level));
+  if (page.viewportSize().width >= 700 && page.viewportSize().width < 1280) check(`${tag} John 2026-12-25: the time machine floats between the top and the bottom of her bubble`, g.level.every((d) => d >= 0), JSON.stringify(g.level));
   check(`${tag} the time machine can be pressed, nothing covers it`, g.reach);
 };
 
@@ -87,18 +87,18 @@ const roomCheck = async (page, tag) => {
     const ring = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
     const words = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, r]); });
     const zones = [...words, ['.hero .join-row', document.querySelector('.hero .join-row').getBoundingClientRect()]];
-    return [...document.querySelectorAll('.hero .capsule > *, .win-logo')]
+    return [...document.querySelectorAll('.pals > *, .win-logo')]
       .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 2 && e.getBoundingClientRect().height > 2)
       .map((e) => {
         const r = e.getBoundingClientRect();
         const d = e.matches('.win-logo') ? ring : 0;
         const [zone, gap] = zones.map(([q, b]) => [q, Math.hypot(Math.max(b.left - r.right - d, r.left - d - b.right, 0), Math.max(b.top - r.bottom - d, r.top - d - b.bottom, 0))]).sort((a, b) => a[1] - b[1])[0];
-        return [e.getAttribute('class'), zone, gap];
+        return [e.getAttribute('class'), zone, gap, d ? 1 : 16];
       })
-      .filter(([, , gap]) => gap < 16)
+      .filter(([, , gap, least]) => gap < least)
       .map(([name, zone, gap]) => `${name} is ${Math.round(gap)}px from ${zone}`);
   });
-  check(`${tag} no time machine or globe ring comes within 16px of the hero words or the join pills`, near.length === 0, near.join(', '));
+  check(`${tag} John 2026-12-25: her pals stay 16px clear of the hero words and the join pills, and the ring around her globe never touches them`, near.length === 0, near.join(', '));
 };
 
 const coverCheck = async (page, tag) => {
@@ -106,31 +106,22 @@ const coverCheck = async (page, tag) => {
     const words = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, r]); });
     const zones = [...words, ['.hero .join-row', document.querySelector('.hero .join-row').getBoundingClientRect()]];
     const hit = (a, b) => a.right > b.left + 0.5 && a.left < b.right - 0.5 && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
-    return [...document.querySelectorAll('.hero .capsule > *, .win-logo')]
+    return [...document.querySelectorAll('.pals > *, .win-logo')]
       .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 2 && e.getBoundingClientRect().height > 2)
       .flatMap((e) => zones.filter(([, b]) => hit(e.getBoundingClientRect(), b)).map(([q]) => `${e.getAttribute('class')} covers ${q}`));
   });
-  check(`${tag} no time machine or globe ring covers the headline, the words under it, the join pills or the small print`, over.length === 0, over.join(', '));
+  check(`${tag} none of her pals and no globe ring covers the headline, the words under it, the join pills or the small print`, over.length === 0, over.join(', '));
 };
 
 const mixCheck = async (page, tag) => {
   const desk = await page.evaluate(() => {
-    const box = document.querySelector('.welcome').getBoundingClientRect();
-    const inside = (e) => { const r = e.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom; };
-    const m = document.querySelector('.time-machine').getBoundingClientRect();
-    const b = document.querySelector('.win-logo').getBoundingClientRect();
-    const words = document.querySelector('.hero-copy').getBoundingClientRect();
-    const [cx, cy] = [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
-    return {
-      machine: inside(document.querySelector('.time-machine')),
-      belfy: inside(document.querySelector('.win-logo')),
-      apart: Math.round(Math.hypot(Math.max(m.left - cx, cx - m.right, 0), Math.max(m.top - cy, cy - m.bottom, 0)) - b.width / 2),
-      photo: Math.round(Math.min(m.left, b.left) - words.right),
-      stickers: [...document.querySelectorAll('.gif, .mountain, .meet .toy')].filter((e) => !e.closest('.tile-stickers')).map((e) => e.getAttribute('aria-label')),
-      hero: document.querySelectorAll('.hero .gif, .hero .mountain, .hero .px-seal').length,
-    };
+    const box = (e) => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, r: r.width / 2 }; };
+    const list = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth).map(box);
+    return { mid: innerWidth / 2, belfy: list('.win-logo')[0], left: list('.pals.l .gif'), right: list('.pals.r .gif'), hill: list('.pals.l .mountain')[0], machine: list('.pals.r .time-machine')[0], spare: document.querySelectorAll('.tile-stickers .gif').length };
   });
-  check(`${tag} John 2026-12-23, the page is a pitch: only Belfy and the time machine float in the room photo, right of the words and clear of each other, and every seal photo and toy waits in the stickers window`, desk.machine && desk.belfy && desk.apart >= 8 && desk.photo >= 24 && !desk.stickers.length && desk.hero === 0, JSON.stringify(desk));
+  const near = (a, b, by = 2) => Math.abs(a - b) <= by;
+  const { mid, belfy, left, right, hill, machine } = desk;
+  check(`${tag} John 2026-12-25: Belfy sits in the middle of the open desk with two seal photos and one toy on each side, tidy: the photos line up, the toys stand level, and the other four photos wait in the stickers window`, near(belfy.x, mid) && left.length === 2 && right.length === 2 && near(left[0].x, left[1].x) && near(right[0].x, right[1].x) && near(left[0].y, right[0].y) && near(left[1].y, right[1].y) && near(left[0].x + right[0].x, mid * 2) && near(hill.y, machine.y) && near(hill.y, belfy.y, 16) && near(hill.x + machine.x, mid * 2) && desk.spare === 4, JSON.stringify(desk));
 };
 
 const capsuleCheck = async (page, tag) => {
@@ -183,7 +174,7 @@ const sheetCheck = async (page, tag) => {
       over: all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.r > b.l + 0.5 && a.l < b.r - 0.5 && a.b > b.t + 0.5 && a.t < b.b - 0.5).map((b) => `${a.name} + ${b.name}`)),
     };
   });
-  check(`${tag} John 2026-12-23: the toys and seal photos moved out of the pitch into one stickers window: nine stamps and five toys, 44px or more each, inside the window and on top of nothing`, g.stamps === 9 && g.toys === 5 && !g.small.length && !g.out.length && !g.over.length, JSON.stringify(g));
+  check(`${tag} John 2026-12-25: the other seal photos and toys wait in one stickers window: four stamps and five toys, 44px or more each, inside the window and on top of nothing`, g.stamps === 4 && g.toys === 5 && !g.small.length && !g.out.length && !g.over.length, JSON.stringify(g));
 };
 
 const calmCheck = async (page, tag) => {
@@ -197,8 +188,8 @@ const calmCheck = async (page, tag) => {
     }
     return { names: pieces.map((e) => (e.className.baseVal ?? e.className).split(' ')[0]), near: [...new Set(near)] };
   });
-  check(`${tag} John 2026-12-23: a phone hero keeps one small piece, the time machine`, g.names.join() === 'time-machine', g.names.join());
-  check(`${tag} HB-337: and it stays 16px clear of the words, the join row and the footnote`, g.near.length === 0, g.near.join(', '));
+  check(`${tag} John 2026-12-25: a phone hero keeps one seal photo and one toy on each side of Belfy`, g.names.join() === 'gif,mountain,gif,time-machine', g.names.join());
+  check(`${tag} HB-337: and they stay 16px clear of the words, the join row and the footnote`, g.near.length === 0, g.near.join(', '));
 };
 
 const squashes = async (page, i, act) => {
@@ -242,14 +233,14 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelector('.win-logo').matches('.rive-on'), null, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 3320, 1024: 6030, 375: 6660, 360: 6640 }[w];
+  const limit = { 1440: 3480, 1024: 5960, 375: 6320, 360: 6360 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
   }
   await firstScreen(page, tag);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  check(`${tag} John 2026-12-23, the page tells the whole pitch now, so it is taller: page height when it opens ${height} is within ${limit}`, height <= limit);
+  check(`${tag} John 2026-12-25, the page stays short: page height when it opens ${height} is within ${limit}`, height <= limit);
 
   await centre(page, '.ring-btn');
   await settled(page);
@@ -264,7 +255,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
       const r = px.getBoundingClientRect();
       const css = getComputedStyle(px);
       const off = (x, y) => Math.round(Math.hypot((r.left + r.width / 2 - p.left) / p.width * 160 - css.getPropertyValue(x), (r.top + r.height / 2 - p.top) / p.width * 160 - css.getPropertyValue(y)));
-      return { whole: px.contains(document.elementFromPoint(r.left + r.width * 0.8, r.top + r.height / 2)), home: off('--bx', '--by'), out: off('--px', '--py'), light: getComputedStyle(room).filter, moves: moves.filter((m) => m.playState === 'running').map((m) => m.animationName), mood: document.querySelector('.status .mood').textContent };
+      return { whole: px.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.85)), home: off('--bx', '--by'), out: off('--px', '--py'), light: getComputedStyle(room).filter, moves: moves.filter((m) => m.playState === 'running').map((m) => m.animationName), mood: document.querySelector('.status .mood').textContent };
     };
   });
   const ring = async () => {
@@ -275,15 +266,15 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   };
   const rest = await page.evaluate(() => window.peek());
   const rung = await ring();
-  check(`${tag} John 2026-12-23, the rooms are photos now: ring flashes and shakes the clock and brightens the bedroom photo like dawn`, ['flash', 'shake', 'dawn'].every((n) => rung.moves.includes(n)) && rest.light === 'none' && parseFloat(rung.light.slice(11)) > 1.2, JSON.stringify([rest, rung]));
-  check(`${tag} John 2026-12-23, "she\'d hide and hum till you find her": at rest her side is tucked behind the door frame, and while it rings all of her floats out to her spot`, !rest.whole && rest.home <= 1 && rung.whole && rung.out <= 2, JSON.stringify([rest, rung]));
+  check(`${tag} John 2026-12-25, the rooms are drawings now: ring flashes and shakes the clock and brightens the bedroom like dawn`, ['flash', 'shake', 'dawn'].every((n) => rung.moves.includes(n)) && rest.light === 'none' && parseFloat(rung.light.slice(11)) > 1.1, JSON.stringify([rest, rung]));
+  check(`${tag} John 2026-12-23, "she\'d hide and hum till you find her": at rest she peeks over the nightstand, and while it rings all of her floats out to her spot`, !rest.whole && rest.home <= 1 && rung.whole && rung.out <= 2, JSON.stringify([rest, rung]));
   check(`${tag} ring: a screen reader hears that Belfy is awake`, rung.mood === 'awake', rung.mood);
   await page.evaluate(() => { for (const a of document.querySelector('.clock').getAnimations()) a.finish(); });
   const again = await ring();
   check(`${tag} ring: a second press after the clock flash is over flashes the clock again`, again.moves.includes('flash') && again.moves.includes('dawn'), again.moves.join());
   const ended = await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 }).then(() => true, () => false);
   const over = await page.evaluate(() => window.peek());
-  check(`${tag} ring: when it ends the photo is back to how it was and she slips back behind the door frame`, ended && over.light === 'none' && !over.whole && over.home <= 1, JSON.stringify(over));
+  check(`${tag} ring: when it ends the room is back to how it was and she slips back behind the nightstand`, ended && over.light === 'none' && !over.whole && over.home <= 1, JSON.stringify(over));
   const squished = await page.evaluate(() => {
     const scene = document.querySelector('.ring-scene');
     scene.querySelector('.belfy-px').click();
@@ -459,7 +450,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   posts.length = 0;
   await page.mouse.move(1, h / 2);
   await frames(page, 10);
-  const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
+  const props = () => page.evaluate(() => [...document.querySelectorAll('.pals > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
   const propsBefore = await props();
   if (w < 500) {
     await scrolled(page, 0);
@@ -658,7 +649,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 568]]) {
   const before = await look();
   await click(page, '.ring-btn');
   const on = await look();
-  check(`${w}x${h} John 2026-12-23, reduced motion: pressing the alarm keeps the bedroom photo bright, shows all of Belfy at her spot, says she is awake and moves nothing`, before.light === 'none' && before.belfy !== 'none' && on.belfy === 'none' && on.spot <= 2 && on.light === 'brightness(1.35)' && on.mood === 'awake' && on.moving === 0, JSON.stringify([before, on]));
+  check(`${w}x${h} John 2026-12-23, reduced motion: pressing the alarm keeps the bedroom photo bright, shows all of Belfy at her spot, says she is awake and moves nothing`, before.light === 'none' && before.belfy !== 'none' && on.belfy === 'none' && on.spot <= 2 && on.light === 'brightness(1.15)' && on.mood === 'awake' && on.moving === 0, JSON.stringify([before, on]));
   await click(page, '.ring-btn');
   const off = await look();
   check(`${w}x${h} John 2026-12-23, reduced motion: a second press turns the photo, her hiding place and her mood back`, JSON.stringify(off) === JSON.stringify(before), JSON.stringify([before, off]));
@@ -853,15 +844,15 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
   for (const [name, p] of [['join', got.join], ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
   if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
-  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === (desk ? 'rgb(31, 35, 71)' : 'rgb(255, 250, 241)') && got.link.height >= 44, JSON.stringify(got.link));
+  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(31, 35, 71)' && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
   const a = await page.locator('.hero button[type=submit]').boundingBox();
   const b = await page.locator('.hero .see-alarm').boundingBox();
-  const side = Math.abs(a.y - b.y) < 1;
+  const side = Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1;
   const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
-  const [made, field, title] = await Promise.all(['.hero .made-by', '#email', '.hero h1'].map((q) => page.locator(q).boundingBox()));
-  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box and join pill fill the row, see the alarm sits right under the email box, and made by john and mj sits on the window's own strip above the headline`, b.y > a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
-  else check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
+  const [made, field] = await Promise.all(['.hero .made-by', '#email'].map((q) => page.locator(q).boundingBox()));
+  if (desk) check(`${w} John 2026-12-25: the email box, the join pill and see the alarm share one row, and made by john and mj sits right under it`, field.x < a.x && side && b.x > a.x && made.y >= field.y + field.height && made.y - field.y - field.height <= 24, JSON.stringify([a, b, field, made]));
+  check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
   const move = async (sel) => {
     const el = page.locator(sel);
     await el.scrollIntoViewIfNeeded();
@@ -891,6 +882,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
     const words = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
     const [title, belfy, machine, email, join, see, row] = ['.hero h1', '.win-logo', '.time-machine', '#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .join-row'].map(box);
     const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['time machine', [machine]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
+      ...[...document.querySelectorAll('.pals .gif, .pals .mountain')].map((e) => [e.getAttribute('aria-label'), [e.getBoundingClientRect()]]),
       ...[...document.querySelectorAll('.hero .toy, .hero .desk-icon')].map((e) => [e.textContent, [e.getBoundingClientRect()]])];
     const hits = [];
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -901,22 +893,22 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
     return {
       type: parseFloat(getComputedStyle(document.querySelector('.hero h1')).fontSize), lines: words('.hero h1').length,
       belfy: belfy.width, machine: [machine.width, machine.height],
-      order: [title.top, box('.hero .lede').top, email.top, see.top, box('.hero .privacy').top],
-      left: [title.left, box('.hero .lede').left, email.left, see.left, box('.hero .privacy').left],
+      order: [title.top, box('.hero .lede').top, belfy.top, email.top, box('.hero .made-by').top, box('.hero .privacy').top],
+      mids: [title, box('.hero .lede'), belfy, row, box('.hero .made-by'), box('.hero .privacy')].map((r) => (r.left + r.right) / 2 - innerWidth / 2),
       level: middle(join) - middle(email), pills: [join.width, see.width, join.height, see.height], gap: join.left - email.right, row: row.width,
       hits,
-      above: box('.taskbar').top - box('.welcome').bottom,
+      above: box('.taskbar').top - box('.hero .privacy').bottom,
       peek: box('.taskbar').top - box('#problem').bottom,
       ledeGap: box('.hero .lede').top - title.bottom,
       sideways: document.documentElement.scrollWidth > innerWidth,
     };
   });
   const tag = `${w}x${h}`;
-  check(`${tag} John 2026-12-23, "know what Belfy is in the first 10 seconds": the whole welcome window fits above the taskbar, and the title of the problem window peeks out under it`, g.above >= 0 && g.peek >= 0, JSON.stringify([g.above, g.peek].map(Math.round)));
-  check(`${tag} the headline fills its side of the welcome window in two lines, 48px or bigger`, g.type >= 48 && g.lines === 2, `${g.type}px, ${g.lines} lines`);
-  check(`${tag} John 2026-12-23: Belfy's bubble is the same 240px in her room photo on every laptop, and the time machine is 80px square`, Math.round(g.belfy) === 240 && g.machine.every((t) => Math.round(t) === 80), JSON.stringify([g.belfy, g.machine]));
+  check(`${tag} John 2026-12-25, "know what Belfy is in the first 10 seconds": the whole open desk, small print too, fits above the taskbar, and the title of the problem window peeks out under it`, g.above >= 0 && g.peek >= 0, JSON.stringify([g.above, g.peek].map(Math.round)));
+  check(`${tag} the headline is two lines, 48px or bigger`, g.type >= 48 && g.lines === 2, `${g.type}px, ${g.lines} lines`);
+  check(`${tag} John 2026-12-25: Belfy's bubble is 192px or bigger on every laptop, and the time machine is 88px square`, g.belfy >= 192 && g.machine.every((t) => Math.round(t) === 88), JSON.stringify([g.belfy, g.machine]));
   await mixCheck(page, tag);
-  check(`${tag} the words read down one left edge: headline, lede, email box, see the alarm, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.left.every((x) => Math.abs(x - g.left[0]) <= 1), JSON.stringify([g.order.map(Math.round), g.left.map(Math.round)]));
+  check(`${tag} John 2026-12-25: everything reads down one middle line: headline, lede, Belfy, the email row, made by, small print`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.mids.every((x) => Math.abs(x) <= 1), JSON.stringify([g.order.map(Math.round), g.mids.map(Math.round)]));
   check(`${tag} the join pill keeps its natural width, 260px at most, level with the email box and right beside it, and the row is no wider than 576px`, g.pills[0] <= 260 && g.pills[1] <= 260 && Math.abs(g.level) <= 1 && g.gap >= 8 && g.gap <= 24 && g.row <= 577, JSON.stringify([g.pills, g.level, g.gap, g.row]));
   check(`${tag} the join pill is 40px tall and the see the alarm link is a 44px tap or taller`, g.pills[2] === 40 && g.pills[3] >= 44, JSON.stringify(g.pills));
   check(`${tag} the lede sits 6px or more under the headline`, g.ledeGap >= 6, `${Math.round(g.ledeGap)}px`);
@@ -987,7 +979,9 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
   const look = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed') })));
   check(`${tag} gif stickers: eight pictures with no caption or label text, a short name ending in GIF`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 4 && s.alt.length <= 20 && s.alt.endsWith(' GIF')), JSON.stringify(look.map((s) => [s.text, s.alt])));
   check(`${tag} gif stickers: no sticker is a pressed or unpressed toggle`, look.every((s) => !s.pressed));
-  for (let n = 0; n < 8; n++) {
+  const visible = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e, n) => (e.offsetWidth ? n : -1)).filter((n) => n >= 0));
+  check(`${tag} John 2026-12-25: four seal photos beside Belfy on a laptop, two on a phone, none on a short one, and four more in the stickers window`, visible.length === (w > 500 ? 8 : h > 700 ? 6 : 4), visible.join());
+  for (const n of visible) {
     const gif = page.locator('.gif').nth(n);
     const name = await gif.getAttribute('aria-label');
     const spot = await centre(page, '.gif', n);
@@ -1001,7 +995,7 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
       return did && await gif.evaluate((e) => !e.querySelector('video').paused);
     };
     check(`${tag} John 2026-12-23, "tap one, it hops": the ${name} hops at a tap and keeps playing`, await hops(() => (touch ? page.touchscreen.tap(...spot) : page.mouse.click(...spot))));
-    if (n) continue;
+    if (n !== visible[0]) continue;
     await gif.focus();
     for (const key of ['Enter', 'Space']) check(`${tag} gif stickers: ${key} makes it hop too and keeps it playing`, await hops(() => page.keyboard.press(key)));
   }
@@ -1009,22 +1003,22 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
 }
 
 for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
-  const tag = `${w}x${h} the matterhorn in the stickers window`;
+  const tag = `${w}x${h} the matterhorn beside Belfy`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w !== 1920, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
   const hill = page.locator('.mountain');
-  const inside = () => page.evaluate(() => { const m = document.querySelector('.mountain').getBoundingClientRect(); const b = document.querySelector('.tile-stickers .tile-body').getBoundingClientRect(); return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.top >= b.top - 0.5 && m.bottom <= b.bottom + 0.5; });
+  const inside = () => page.evaluate(() => { const m = document.querySelector('.mountain').getBoundingClientRect(); const b = document.querySelector('.hero').getBoundingClientRect(); return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.top >= b.top - 0.5 && m.bottom <= b.bottom + 0.5; });
   const at = await centre(page, '.mountain');
-  await page.waitForFunction(() => document.querySelector('.tile-stickers').classList.contains('in'));
+  const by = w < 500 ? [8, 24] : [-12, -60];
   if (w === 1920) await page.mouse.move(...at);
   await settled(page);
   const home = await hill.boundingBox();
-  await drag(page, at, [at[0] - 60, at[1] - 40], w !== 1920);
+  await drag(page, at, [at[0] + by[0], at[1] + by[1]], w !== 1920);
   await settled(page);
   const moved = await hill.boundingBox();
-  check(`${tag}: John 2026-12-23, it lives with the stickers now: a drag moves it to where you drop it, within 2px`, Math.abs(moved.x - home.x + 60) <= 2 && Math.abs(moved.y - home.y + 40) <= 2, JSON.stringify([home, moved]));
+  check(`${tag}: a drag moves it to where you drop it, within 2px`, Math.abs(moved.x - home.x - by[0]) <= 2 && Math.abs(moved.y - home.y - by[1]) <= 2, JSON.stringify([home, moved]));
   check(`${tag}: a drag plants no flag`, !(await hill.evaluate((e) => e.classList.contains('planted'))));
   for (const [key, dx, dy] of [['ArrowLeft', -16, 0], ['ArrowUp', 0, -16], ['ArrowRight', 16, 0], ['ArrowDown', 0, 16]]) {
     await settled(page);
@@ -1037,7 +1031,7 @@ for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
   await page.setViewportSize({ width: w - 60, height: h - 120 });
   await frames(page, 4);
   await settled(page);
-  check(`${tag}: after a resize it is still inside its window`, await inside());
+  check(`${tag}: after a resize it is still on the desk`, await inside());
   await hill.press('Enter');
   check(`${tag}: Enter plants its flag`, await page.evaluate(() => document.querySelector('.mountain').getAttribute('aria-pressed') === 'true' && getComputedStyle(document.querySelector('.mountain .flag')).display === 'block'));
   await context.close();
@@ -1086,8 +1080,8 @@ for (const [w, h] of [[320, 720], [375, 667], [360, 640], [360, 740], [360, 800]
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const g = await page.evaluate(() => ({ stickers: [...document.querySelectorAll('.gif, .stick')].filter((e) => e.offsetWidth && !e.closest('.tile-stickers')).length, sideways: document.documentElement.scrollWidth > innerWidth }));
-  check(`${w}x${h} a phone shows no photo stickers by the join button or over the notes, and never scrolls sideways`, g.stickers === 0 && !g.sideways, JSON.stringify(g));
+  const g = await page.evaluate(() => ({ stickers: [...document.querySelectorAll('.gif, .stick')].filter((e) => e.offsetWidth && !e.closest('.tile-stickers, .pals')).length, sides: ['.pals.l', '.pals.r'].map((q) => [...document.querySelectorAll(`${q} .gif`)].filter((e) => e.offsetWidth).length), sideways: document.documentElement.scrollWidth > innerWidth }));
+  check(`${w}x${h} John 2026-12-25: a phone shows one seal photo on each side of Belfy or none, never one by the join button or over the notes, and never scrolls sideways`, g.stickers === 0 && g.sides[0] === g.sides[1] && g.sides[0] <= 1 && !g.sideways, JSON.stringify(g));
   await context.close();
 }
 
@@ -1133,11 +1127,11 @@ for (const [w, h, touch] of [[1440, 900, false], [1366, 1024, true], [390, 844, 
   const machine = page.locator('.time-machine');
   const mid = (b) => [b.x + b.width / 2, b.y + b.height / 2];
   const home = await machine.boundingBox();
-  const by = w < 500 ? [12, 0] : [-40, -16];
+  const by = w < 500 ? [12, 0] : [12, -16];
   await drag(page, mid(home), [mid(home)[0] + by[0], mid(home)[1] + by[1]], touch);
   await settled(page);
   const moved = await machine.boundingBox();
-  check(`${tag}: a drag over the empty room moves it to where it was dropped, within 2px`, Math.abs(moved.x - home.x - by[0]) <= 2 && Math.abs(moved.y - home.y - by[1]) <= 2, JSON.stringify([home, moved]));
+  check(`${tag}: a drag over the empty desk moves it to where it was dropped, within 2px`, Math.abs(moved.x - home.x - by[0]) <= 2 && Math.abs(moved.y - home.y - by[1]) <= 2, JSON.stringify([home, moved]));
   for (const target of ['.hero .lede', '#email']) {
     await drag(page, mid(moved), mid(await page.locator(target).boundingBox()), touch);
     await settled(page);
@@ -1154,12 +1148,11 @@ for (const [w, h, touch] of [[1440, 900, false], [1366, 1024, true], [390, 844, 
   await page.goto(base);
   await settled(page);
   const from = await centre(page, '.mountain');
-  await page.waitForFunction(() => document.querySelector('.tile-stickers').classList.contains('in'));
   await settled(page);
   const start = await page.locator('.mountain').boundingBox();
   const cdp = await context.newCDPSession(page);
   const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-  const along = (t) => [from[0] - 80 * t, from[1] - 48 * t];
+  const along = (t) => [from[0] - 12 * t, from[1] - 60 * t];
   await touch('touchStart', [[1, ...from]]);
   for (let i = 1; i <= 4; i++) await touch('touchMove', [[1, ...along(i / 8)]]);
   const half = along(0.5);
@@ -1169,7 +1162,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1366, 1024, true], [390, 844, 
   await touch('touchEnd', [[1, ...along(1)]]);
   await settled(page);
   const dropped = await page.locator('.mountain').boundingBox();
-  check('1366x1024 a second finger tapping the matterhorn mid drag does not stop the first finger', Math.abs(dropped.x - start.x + 80) <= 2 && Math.abs(dropped.y - start.y + 48) <= 2, JSON.stringify([start, dropped]));
+  check('1366x1024 a second finger tapping the matterhorn mid drag does not stop the first finger', Math.abs(dropped.x - start.x + 12) <= 2 && Math.abs(dropped.y - start.y + 60) <= 2, JSON.stringify([start, dropped]));
   await context.close();
 }
 
@@ -1217,7 +1210,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
     return { type: getComputedStyle(document.querySelector('.hero h1')).fontSize, belfy: Math.round(box('.hero .win-logo').width), machine: [box('.time-machine').width, box('.time-machine').height].map(Math.round), email: Math.round(box('#email').width) };
   });
-  check('390 John 2026-12-23: the phone hero keeps its 40px headline and 116px Belfy, and the time machine that took over from the toy phone is 72px by 80px', g.type === '40px' && g.belfy === 116 && g.machine.join() === '72,80', JSON.stringify(g));
+  check('390 John 2026-12-25: the phone hero keeps its 40px headline, Belfy grew from 116px to 168px, and the time machine is 72px square', g.type === '40px' && g.belfy === 168 && g.machine.join() === '72,72', JSON.stringify(g));
   await context.close();
 }
 
@@ -1236,7 +1229,8 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     const folders = [...document.querySelectorAll('.hero .toy')].filter((e) => e.getClientRects().length);
     const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
     const others = ['.hero .join-row', '.win-logo', '.nav .wordmark', '.nav-join', '.taskbar'].map((q) => [q, box(document.querySelector(q))]);
-    const pieces = [['time machine', box(machine)], ...folders.map((e) => [e.textContent, box(e)])];
+    const pals = [...document.querySelectorAll('.pals .gif, .pals .mountain')].filter((e) => e.getClientRects().length);
+    const pieces = [['time machine', box(machine)], ...pals.map((e) => [e.getAttribute('aria-label'), box(e)]), ...folders.map((e) => [e.textContent, box(e)])];
     const hits = [];
     pieces.forEach(([name, a], i) => {
       for (const [other, b] of [...lines, ...others, ...pieces.filter((_, j) => j !== i)]) if (a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3]) hits.push(`${name} x ${other}`);
@@ -1245,15 +1239,15 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     return {
       framed: [style.backgroundColor, style.boxShadow, style.borderTopWidth, style.borderRadius].join(' | '),
       art: Math.round(Math.max(art.width, art.height)),
-      taps: [machine, ...folders].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
+      taps: [machine, ...pals, ...folders].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
       folders: folders.filter((e) => e.matches('.toy-folder')).length,
       hits,
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });
   check(`${tag}: the time machine has no box, shadow, border or round corners`, desk.framed === 'rgba(0, 0, 0, 0) | none | 0px | 0px', desk.framed);
-  check(`${tag}: John 2026-12-23, it replaced two small toys, so its art is one bigger piece, ${w >= 1000 ? 88 : 72}px`, desk.art === (w >= 1000 ? 88 : 72), `${desk.art}`);
-  check(`${tag}: the time machine and every folder is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
+  check(`${tag}: John 2026-12-25: the time machine is 88px on a laptop and 56 to 72px on a phone`, w >= 1000 ? desk.art === 88 : desk.art >= 56 && desk.art <= 72, `${desk.art}`);
+  check(`${tag}: the time machine, every pal and every folder is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
   check(`${tag}: the four photo folders sit together on the hero desk`, desk.folders === (w >= 1280 ? 4 : 0), `${desk.folders} folders`);
   check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);

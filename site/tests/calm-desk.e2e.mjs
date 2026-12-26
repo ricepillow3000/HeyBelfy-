@@ -33,7 +33,7 @@ export const calmDesk = async ({ browser, base, check, settled }) => {
     check(`${tag} John 2026-12-23, "bombarded with a lot of words": the notes window starts closed, so only its notes button in the taskbar shows`, !load.open, JSON.stringify(load));
     check(`${tag} the notes task button is still in the taskbar`, await page.locator('.taskbar .task[href="#notes"]').isVisible());
     const gifs = await firstScreen(page);
-    check(`${tag} John 2026-12-23, the page is a pitch now: no GIF sticker moves on the first screen, they all wait in the stickers window lower down`, gifs.length === 0, gifs.join());
+    check(`${tag} John 2026-12-25: the first screen has only the four seal photos beside Belfy, the other four wait in the stickers window lower down`, gifs.length === 4, gifs.join());
 
     await page.locator('.taskbar .task[href="#notes"]').click();
     const opened = await state(page);

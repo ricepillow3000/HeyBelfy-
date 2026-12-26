@@ -6,7 +6,7 @@ const look = (page) => page.evaluate(() => {
   const name = (el) => (el.getAttribute('aria-label') || el.className.baseVal || el.className).toString().replace(/:.*/, '').slice(0, 40);
   const list = (q) => [...document.querySelectorAll(q)].filter(shown).map((el) => ({ name: name(el), ...box(el), x: (box(el).l + box(el).r) / 2 }));
   const bar = document.querySelector('.taskbar').getBoundingClientRect();
-  return { windows: list('.welcome, .tile, .win-founder'), nav: list('.nav .wordmark, .nav-join'), icons: list('.desk-icon, .desk-icons .toy-folder'), photos: list('.stick, .cat'), stamps: list('.sheet > *'), mid: document.documentElement.clientWidth / 2, bar: { t: bar.top, h: bar.height } };
+  return { windows: list('.tile, .win-founder'), nav: list('.nav .wordmark, .nav-join'), icons: list('.desk-icon, .desk-icons .toy-folder'), photos: list('.stick, .cat'), stamps: list('.sheet > *'), mid: document.documentElement.clientWidth / 2, bar: { t: bar.top, h: bar.height } };
 });
 
 const reveal = async (page, scrolled, settled) => {
@@ -30,9 +30,9 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     await settled(page);
     const first = await page.evaluate(() => {
       const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
-      return ['.welcome', '#problem', '#fix'].map((q) => Math.round(bar - document.querySelector(q).getBoundingClientRect().bottom));
+      return ['.hero .privacy', '#problem', '#fix'].map((q) => Math.round(bar - document.querySelector(q).getBoundingClientRect().bottom));
     });
-    check(`${tag} John 2026-12-23, "know what Belfy is in the first 10 seconds": on the first screen the welcome window and the titles of the problem and the fix sit fully above the taskbar`, first.every((gap) => gap >= 0), first.join());
+    check(`${tag} John 2026-12-25, "know what Belfy is in the first 10 seconds": on the first screen the whole open desk and the titles of the problem and the fix sit fully above the taskbar`, first.every((gap) => gap >= 0), first.join());
     await reveal(page, scrolled, settled);
     const d = await look(page);
 
@@ -41,7 +41,7 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const wide = d.windows.filter((b) => b.l < d.mid && b.r > d.mid && !left.includes(b) && !right.includes(b));
     const edges = [Math.min(...d.windows.map((b) => b.l)), Math.max(...d.windows.map((b) => b.r))];
     const full = wide.filter((b) => Math.abs(b.l - edges[0]) <= 1 && Math.abs(b.r - edges[1]) <= 1);
-    check(`${tag} John 2026-12-23: welcome, mornings and the ask stretch across both columns`, full.length === 3, full.map((b) => b.name).join(', '));
+    check(`${tag} John 2026-12-25: mornings and the ask stretch across both columns`, full.length === 2, full.map((b) => b.name).join(', '));
     const ends = [Math.max(...left.map((b) => b.b)), Math.max(...right.map((b) => b.b))].map(Math.round);
     check(`${tag} both window columns end within 120px of each other`, right.length >= 2 && Math.abs(ends[0] - ends[1]) <= 120, `left ${ends[0]} right ${ends[1]} (${right.map((b) => b.name).join(', ')})`);
     const lines = [edges[0], d.mid + 10];
@@ -51,9 +51,9 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     check(`${tag} no window covers another window`, touching.length === 0, touching.join(', '));
 
     const box = d.windows.find((b) => /tile-stickers/.test(b.name));
-    const rows = [0, 3, 6].map((n) => d.stamps.slice(n, n + 3));
-    const even = rows.every((row, r) => row.length === 3 && row.every((s, c) => Math.abs(s.t - row[0].t) <= 1 && Math.abs(s.x - rows[0][c].x) <= 1 && s.l >= box.l && s.r <= box.r && (r === 0 || s.t >= rows[r - 1][c].b)));
-    check(`${tag} John 2026-12-23, the stickers got their own window: they stand in three even rows of three inside it, like a sheet of stamps`, d.stamps.length === 9 && even, JSON.stringify(d.stamps.map((s) => [s.name, Math.round(s.x), Math.round(s.t)])));
+    const rows = [0, 2].map((n) => d.stamps.slice(n, n + 2));
+    const even = rows.every((row, r) => row.length === 2 && row.every((s, c) => Math.abs(s.t - row[0].t) <= 1 && Math.abs(s.x - rows[0][c].x) <= 1 && s.l >= box.l && s.r <= box.r && (r === 0 || s.t >= rows[r - 1][c].b)));
+    check(`${tag} John 2026-12-25: the four stickers in their own window stand in two even rows of two, like a sheet of stamps`, d.stamps.length === 4 && even, JSON.stringify(d.stamps.map((s) => [s.name, Math.round(s.x), Math.round(s.t)])));
 
     await page.locator('.taskbar .task[href="#notes"]').click();
     await page.waitForFunction(() => document.querySelector('.win-founder').classList.contains('open'));
@@ -79,7 +79,7 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const gaps = tops.slice(1).map((t, i) => t - tops[i]);
     check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 8 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
     const label = await page.evaluate(() => [...document.querySelectorAll('.desk-icon span, .desk-icons .toy-folder span')].map((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, shadow: s.textShadow, color: s.color, text: el.textContent }; }));
-    check(`${tag} the icon labels are cream text with a navy edge and no box behind them`, label.length === 8 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow !== 'none' && l.color === 'rgb(255, 250, 241)'), JSON.stringify(label));
+    check(`${tag} John 2026-12-25: the icon labels are plain ink on the light desk with no box behind them`, label.length === 8 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow === 'none' && l.color === 'rgb(31, 35, 71)'), JSON.stringify(label));
     const art = await page.evaluate(() => [...document.querySelectorAll('.desk-icon svg, .desk-icons .toy-folder svg')].map((el) => Math.round(el.getBoundingClientRect().width)));
     check(`${tag} every desk icon picture is 32px`, art.length === 8 && art.every((a) => a === 32), art.join());
     await context.close();

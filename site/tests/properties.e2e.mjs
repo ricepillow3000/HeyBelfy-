@@ -12,13 +12,20 @@ const REPLIES = [
 ];
 const PIECES = '.stick, .gif, .toy, .mountain, .time-machine, .px-seal';
 
-const broken = (pieces) => {
+const broken = async (pieces) => {
   const bad = [];
   const all = (q) => [...document.querySelectorAll(q)];
   const one = (q) => document.querySelector(q);
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const is = (el, name) => el.getAttribute(name) === 'true';
   const root = document.documentElement;
+  const inSight = await new Promise((done) => {
+    const look = new IntersectionObserver((entries) => {
+      look.disconnect();
+      setTimeout(done, 0, entries.some((e) => e.isIntersecting && e.intersectionRect.height > 0));
+    }, { rootMargin: '0px 0px -10% 0px' });
+    all('.tile, .win-founder').forEach((w) => look.observe(w));
+  });
   if (root.scrollWidth > root.clientWidth + 1) bad.push(`the page scrolls sideways, ${root.scrollWidth} over ${root.clientWidth}, because of ${all('body *').filter((el) => { const was = el.style.display; el.style.display = 'none'; const cured = root.scrollWidth <= root.clientWidth; el.style.display = was; return cured; }).map((el) => el.getAttribute('class') ?? el.tagName).join(' > ')}`);
 
   const lifted = all('.stick[popover], canvas.scrap');
@@ -30,7 +37,7 @@ const broken = (pieces) => {
   if (long > own + 1) bad.push(`a moved photo makes the page ${long - own} pixels longer`);
 
   const blue = all('.window-bar').filter((b) => shown(b) && !b.closest('dialog, .inactive'));
-  if (blue.length !== 1) bad.push(`${blue.length} windows look active, not 1`);
+  if (blue.length > 1 || (!blue.length && inSight)) bad.push(`${blue.length} windows look active, not 1`);
   const pressed = all('.task[aria-current=true]');
   if (pressed.length > 1) bad.push('two task buttons are pressed');
   const task = all('.task').find((t) => shown(t) && one(t.hash) === blue[0]);
@@ -168,7 +175,7 @@ const visit = async ({ browser, base, seed, steps }) => {
   const odds = ['click', 'click', 'click', 'click', 'click', 'key', 'key', 'drag', 'drag', 'resize', 'back', 'open', 'type'];
   for (let i = 0; i < steps && !found.length; i++) {
     await acts[pick(odds)]();
-    await page.evaluate(painted);
+    await page.evaluate(still);
     found.push(...await page.evaluate(broken, PIECES));
   }
   await context.close();
