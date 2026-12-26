@@ -16,33 +16,37 @@ test('the updates window has an update, newest first, each with a title and its 
   for (const u of updates) assert.ok(words(u.match(/<h3 id="[\w-]+">[\s\S]*?<\/h3>/)[0]).length > 0);
 });
 
-test('John 2026-12-23: the first update says his words, with both credit links, and nobody has to press play to read them', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
-  for (const line of [
-    'Meet Belfy, a floating seal companion.',
-    'The line of light shows what her nose sensor tells her, moment by moment. When something gets close, it turns warm orange.',
-    "This is our simulator, shown at 3 times the speed. The real Belfy hasn't flown yet.",
-    CREDIT,
-  ]) assert.ok(words(u).includes(line), line);
-  for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(u.includes(`href="${link}"`), link);
+test('John 2026-12-26: two tabs keep it tidy, the real robot first and the simulator behind it, and only one shows at a time', () => {
+  const tabs = [...gallery.matchAll(/<button class="bevel note-tab" type="button" role="tab" id="tab-([\w-]+)" aria-controls="([\w-]+)" aria-selected="(true|false)"[^>]*>([^<]+)</g)].map((m) => m.slice(1));
+  assert.deepEqual(tabs, [['robot', 'update-robot', 'true', 'the robot'], ['sim', 'update-sim', 'false', 'the simulator']]);
+  assert.match(gallery, /id="update-robot" role="tabpanel" aria-labelledby="tab-robot">/);
+  assert.match(gallery, /id="update-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>/);
+  assert.equal(updates.length, 2);
+  assert.doesNotMatch(gallery, /2026-12-23/);
 });
 
-test('the first update tells the flights as they went: how many, every bump, the sensor she lacks, how this one was picked, and the video name says the counts too', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
-  const { nose, both } = JSON.parse(readFileSync(at('../sim/runs/real_body/beam_film/table.json'), 'utf8'));
-  const all = [...nose.rows, ...both.rows];
-  assert.deepEqual([all.length, nose.rows.length, all.filter((r) => r.hard_hits).length], [40, 20, 1]);
-  assert.ok(all.every((r) => r.soft_touches > 0));
-  const safe = nose.rows.filter((r) => !r.hard_hits).sort((a, b) => b.floor_seen_m2 - a.floor_seen_m2);
-  assert.equal(safe[0].seed, nose.picked);
-  const counts = "We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn't have yet.";
-  assert.ok(words(u).includes(counts), counts);
-  assert.ok(words(u.match(/<video[^>]*aria-label="([^"]*)"/)[1]).includes(counts), 'the video name says it too');
-  for (const line of ['Of the 20 flights with one sensor, this one saw the most floor without a hard hit, so we picked it.', 'Its pretend sensor is simpler than our newest.']) assert.ok(words(u).includes(line), line);
+test('John 2026-12-26: each update stays short and casual, and says what she can\'t do yet', () => {
+  const [robot, sim] = updates;
+  for (const u of updates) {
+    const said = words(u.replace(/<p class="caption">[\s\S]*?<\/p>/g, '').replace(/<div class="reel[\s\S]*?<\/div>/, ''));
+    assert.ok(said.split(' ').length <= 60, `${said.split(' ').length} words: ${said}`);
+  }
+  for (const line of ['our first steps', "She can't float yet."]) assert.ok(words(robot).includes(line), line);
+  for (const line of ["This is our simulator, sped up. The real Belfy hasn't flown yet.", "Her real laser can't reach this far, and her battery is a guess.", CREDIT]) assert.ok(words(sim).includes(line), line);
+  assert.match(words(sim.match(/<video[^>]*aria-label="([^"]*)"/)[1]), /simulator[\s\S]*The real Belfy hasn't flown yet\.$/);
+  for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(sim.includes(`href="${link}"`), link);
+});
+
+test('the mood score beside the simulator video is the one in the saved day, with the weaker score of all 20 days next to it', () => {
+  const day = JSON.parse(readFileSync(at('../sim/runs/home_day/film_day/a10018.json'), 'utf8'));
+  const looks = day.events.filter((e) => e.what === 'look');
+  const right = looks.filter((e) => e.data.right).length;
+  const [, all, , seen] = readFileSync(at('../sim/runs/home_day/film_day/all_20_days.txt'), 'utf8').match(/All 20 days: (\d+) faces read right, (\d+) read wrong, 0 not read, out of (\d+) looks/);
+  assert.ok(words(updates[1]).includes(`We picked a good day, with moods we set ourselves. She read ${right} of ${looks.length} right. Over 20 days it was ${all} of ${seen}.`));
 });
 
 test('the floor plan credit sits right under the video, so a phone shows it without scrolling', () => {
-  const u = updates.find((each) => each.includes('datetime="2026-12-23"')) ?? '';
+  const u = updates.find((each) => each.includes('Swiss Dwellings')) ?? '';
   assert.ok(words(u.split('<div class="reel">')[1].split('</div>')[1]).startsWith(CREDIT));
 });
 
@@ -52,12 +56,13 @@ test('the licences list thanks the people behind the floor plan, with both links
   for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(licences.includes(`href="${link}"`), link);
 });
 
-test('every update has a wide and a tall silent video that starts before it is all here, under 1.5 MB, with a still under 120 KB, and the page itself asks for none of them', () => {
+test('the simulator has a wide and a tall silent video, the robot was filmed on a phone so it has a tall one, and each starts before it is all here, under 1.5 MB, with a still under 120 KB, and the page itself asks for none of them', () => {
   assert.ok(updates.length >= 1);
   assert.doesNotMatch(gallery, /<video[^>]*\s(src|poster|autoplay)\b/);
   for (const u of updates) {
     const film = u.match(/<video [^>]*data-film="(updates\/[\w-]+)"/)[1];
-    for (const cut of ['wide', 'tall']) {
+    const only = u.match(/data-cut="(\w+)"/)?.[1];
+    for (const cut of only ? [only] : ['wide', 'tall']) {
       assert.ok(existsSync(at(`${film}-${cut}.webp`)) && statSync(at(`${film}-${cut}.webp`)).size < 120_000, `${film}-${cut}.webp`);
       const video = readFileSync(at(`${film}-${cut}.mp4`));
       assert.ok(video.length < 1_500_000, `${film}-${cut}.mp4 is ${video.length} bytes`);

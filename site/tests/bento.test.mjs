@@ -68,7 +68,7 @@ test('the cards stay readable: text is ink on white or ice at 4.5 to 1 and the m
   assert.ok(ratio(resolve(declared('.status').color), resolve('var(--icy)')) >= 4.5);
 });
 
-test('the only tabs on the page are the two founder notes, the cards replaced the old ones', () => {
-  assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
-  assert.equal((html.match(/class="bevel note-tab"/g) ?? []).length, 2);
+test('the only tabs are the two founder notes and the two updates, the cards replaced the old ones', () => {
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 4);
+  assert.equal((html.match(/class="bevel note-tab"/g) ?? []).length, 4);
 });

@@ -290,18 +290,32 @@
 </footer>
 <dialog class="window photo gallery" id="updates" aria-labelledby="updates-name">
   <div class="window-bar"><span class="window-name" id="updates-name">updates</span><button class="bevel" type="button" aria-label="Close updates">×</button></div>
-  <div class="window-body">
-    <article class="update">
-      <h3 id="update-2026-12-23">her nose sensor sees what&#39;s ahead</h3>
-      <p class="caption"><time datetime="2026-12-23">23 December 2026</time></p>
-      <div class="reel"><video data-film="updates/2026-12-23" aria-label="Silent video from our simulator. Belfy floats through a home with a line of light from her nose. We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn&#39;t have yet. The real Belfy hasn&#39;t flown yet." muted playsinline></video><button class="glossy button play" type="button"><i class="pill-shine" aria-hidden="true"></i><span aria-hidden="true">&#9654;</span> <span role="status">play</span></button></div>
-      <p class="caption">Floor plan: <a href="https://zenodo.org/records/7788422" target="_blank" rel="noopener" aria-label="Swiss Dwellings v3.0.0, on Zenodo (opens in a new tab)">Swiss Dwellings v3.0.0</a> by Matthias Standfest and others, Archilyse AG, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" aria-label="CC BY 4.0 licence (opens in a new tab)">CC BY 4.0</a>. We changed the plan.</p>
-      <p>Meet Belfy, a floating seal companion.</p>
-      <p>The line of light shows what her nose sensor tells her, moment by moment. When something gets close, it turns warm orange.</p>
-      <p>This is our simulator, shown at 3 times the speed. The real Belfy hasn&#39;t flown yet.</p>
-      <p>We flew 40 practice flights in one home. Every flight had soft bumps, and one also had a hard hit. Half used a second sensor she doesn&#39;t have yet.</p>
-      <p>Of the 20 flights with one sensor, this one saw the most floor without a hard hit, so we picked it. Its pretend sensor is simpler than our newest.</p>
-    </article>
+  <div class="note-tabs" role="tablist" aria-label="updates">
+    <button class="bevel note-tab" type="button" role="tab" id="tab-robot" aria-controls="update-robot" aria-selected="true">the robot</button>
+    <button class="bevel note-tab" type="button" role="tab" id="tab-sim" aria-controls="update-sim" aria-selected="false" tabindex="-1">the simulator</button>
+  </div>
+  <div class="note-pages">
+    <div class="window-body" id="update-robot" role="tabpanel" aria-labelledby="tab-robot">
+      <article class="update">
+        <h3 id="update-2026-12-26">our first steps</h3>
+        <p class="caption"><time datetime="2026-12-26">26 December 2026</time></p>
+        <div class="reel"><video data-film="updates/2026-12-26" data-cut="tall" aria-label="Silent phone video. John points at Belfy&#39;s first parts on the kitchen counter, a green board, a buzzer and a red sensor, then gets a fist bump." muted playsinline></video><button class="glossy button play" type="button"><i class="pill-shine" aria-hidden="true"></i><span aria-hidden="true">&#9654;</span> <span role="status">play</span></button></div>
+        <p>This is the real Belfy so far, on our kitchen counter.</p>
+        <p>The red board is her eyes and the green one is her brain. When your hand comes close, she beeps.</p>
+        <p>She can&#39;t float yet. That comes next.</p>
+      </article>
+    </div>
+    <div class="window-body" id="update-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+      <article class="update">
+        <h3 id="update-2026-12-24">she explores a whole house</h3>
+        <p class="caption"><time datetime="2026-12-24">24 December 2026</time></p>
+        <div class="reel"><video data-film="updates/2026-12-24" aria-label="Silent video from our simulator, seen from above. Belfy floats through a house, goes to two people, and heads back when her battery is low. The real Belfy hasn&#39;t flown yet." muted playsinline></video><button class="glossy button play" type="button"><i class="pill-shine" aria-hidden="true"></i><span aria-hidden="true">&#9654;</span> <span role="status">play</span></button></div>
+        <p class="caption">Floor plan: <a href="https://zenodo.org/records/7788422" target="_blank" rel="noopener" aria-label="Swiss Dwellings v3.0.0, on Zenodo (opens in a new tab)">Swiss Dwellings v3.0.0</a> by Matthias Standfest and others, Archilyse AG, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" aria-label="CC BY 4.0 licence (opens in a new tab)">CC BY 4.0</a>. We changed the plan.</p>
+        <p>This is our simulator, sped up. The real Belfy hasn&#39;t flown yet.</p>
+        <p>Her real laser can&#39;t reach this far, and her battery is a guess.</p>
+        <p>We picked a good day, with moods we set ourselves. She read 4 of 4 right. Over 20 days it was 39 of 67.</p>
+      </article>
+    </div>
   </div>
   <div class="gallery-foot">want the news first? <a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"></i>join the waitlist</a></div>
 </dialog>

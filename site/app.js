@@ -118,7 +118,7 @@ const showGallery = () => {
   if (gallery.open) return;
   if (!menu.hidden) open(false, true);
   const cut = matchMedia('(max-width: 47.99rem)').matches ? 'tall' : 'wide';
-  for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${cut}.webp`;
+  for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${film.dataset.cut ?? cut}.webp`;
   gallery.showModal();
 };
 gallery.addEventListener('close', () => {
@@ -940,23 +940,27 @@ for (const tune of tunes) tune.song.addEventListener('click', () => {
   else if (!songScript) loadSongApi(tune.song.dataset.api);
 });
 
-const noteTabs = [...document.querySelectorAll('[role="tab"]')];
-const pickNote = (tab) => noteTabs.forEach((each) => {
-  const on = each === tab;
-  each.setAttribute('aria-selected', String(on));
-  each.tabIndex = on ? 0 : -1;
-  document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
-});
-noteTabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => pickNote(tab));
-  tab.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    const next = noteTabs[(i + step + noteTabs.length) % noteTabs.length];
-    pickNote(next);
-    next.focus();
+for (const list of document.querySelectorAll('[role="tablist"]')) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const pick = (tab) => tabs.forEach((each) => {
+    const on = each === tab;
+    each.setAttribute('aria-selected', String(on));
+    each.tabIndex = on ? 0 : -1;
+    const panel = document.getElementById(each.getAttribute('aria-controls'));
+    panel.hidden = !on;
+    if (!on) panel.querySelector('video')?.pause();
   });
-});
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => pick(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      pick(next);
+      next.focus();
+    });
+  });
+}
 const welcome = document.querySelector('.welcome');
 const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
