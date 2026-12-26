@@ -1,0 +1,22 @@
+min 0.3, decisions 65536, lesson 0, passed 1.0 of 22, entropy 1.6, guesses off by 0.335
+min 0.4, decisions 327680, lesson 4, passed 0.0 of 0, entropy 1.56, guesses off by 0.454
+cores [2.79, 2.12, 2.21, 2.11] card memory 298 MB
+min 0.2, decisions 65536, lesson 0, passed 1.0 of 25, entropy 1.61, guesses off by 0.323
+min 0.3, decisions 327680, lesson 4, passed 0.0 of 0, entropy 1.57, guesses off by 0.448
+card [1.78, 1.03, 1.06, 0.99] card memory 313 MB
+min 0.2, decisions 65536, lesson 0, passed 1.0 of 21, entropy 1.6, guesses off by 0.317
+min 0.3, decisions 327680, lesson 4, passed 1.0 of 1, entropy 1.54, guesses off by 0.439
+cores [2.06, 2.28, 1.96, 1.97] card memory 297 MB
+min 0.2, decisions 65536, lesson 0, passed 1.0 of 19, entropy 1.6, guesses off by 0.312
+min 0.2, decisions 327680, lesson 4, passed 0.0 of 0, entropy 1.56, guesses off by 0.438
+card [1.52, 1.19, 0.85, 0.93] card memory 313 MB
+min 0.3, decisions 65536, lesson 0, passed 1.0 of 15, entropy 1.6, guesses off by 0.311
+min 0.5, decisions 327680, lesson 4, passed 1.0 of 2, entropy 1.59, guesses off by 0.397
+cores [2.21, 2.17, 1.95, 1.91] card memory 297 MB
+min 0.2, decisions 65536, lesson 0, passed 1.0 of 18, entropy 1.6, guesses off by 0.318
+min 0.3, decisions 327680, lesson 4, passed 0.0 of 0, entropy 1.57, guesses off by 0.405
+card [1.49, 0.99, 0.85, 0.76] card memory 313 MB
+cores middle 2.111 s, from 1.906 to 2.279 tries a second 31044 9 rounds
+card middle 0.992 s, from 0.757 to 1.185 tries a second 66088 9 rounds
+times faster 2.13
+done
