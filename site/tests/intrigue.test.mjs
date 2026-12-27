@@ -6,10 +6,10 @@ import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('John 2026-12-23: the hero line now says what Belfy is first, and 2026-12-27: in three short sentences it still ends by saying she is not out yet and that joining means you hear first', () => {
+test('John 2026-12-23: the hero line now says what Belfy is first, and 2026-12-27: in three short sentences it still ends by saying she is not out yet and that joining means we email you when she is', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
   assert.match(lede, /^We're building a little robot seal /);
-  assert.match(lede, /She's not out yet\. Join and hear first\.$/);
+  assert.match(lede, /She's not out yet\. Join and we'll email you when she is\.$/);
   assert.doesNotMatch(lede, /\u2014/);
 });
 

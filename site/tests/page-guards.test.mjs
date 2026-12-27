@@ -11,11 +11,11 @@ const worker = sayingYes(site);
 
 const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, desk = { left: 0, right: 1440, top: 0, bottom: 800 }, moved = false } = {}) => {
+const sealBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, desk = { left: 0, right: 1440, top: 0, bottom: 800 }, moved = false } = {}) => {
   const style = {};
-  const mountain = node({
+  const seal = node({
     moved,
-    style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; } },
+    style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; }, removeProperty: (k) => { delete style[k]; } },
     getAnimations: () => [],
     getBoundingClientRect: () => {
       const [dx, dy] = [parseFloat(style['--dx']) || 0, parseFloat(style['--dy']) || 0];
@@ -25,42 +25,50 @@ const mountainBoot = ({ box = { left: 100, right: 180, top: 200, bottom: 290 }, 
     setPointerCapture() {},
     removeEventListener() {},
   });
-  const env = boot({ pieces: { '.mountain': mountain } });
-  const key = (k) => mountain.fire('keydown', { key: k });
+  const env = boot({ lists: { '.hero .toy, .hero .time-machine, .px-seal': [seal] } });
+  const key = (k) => seal.fire('keydown', { key: k });
   const drag = (from, to) => {
     const down = { pointerType: 'mouse', button: 0, pointerId: 1, clientX: from[0], clientY: from[1] };
-    mountain.fire('pointerdown', down);
-    mountain.fire('pointermove', { ...down, clientX: to[0], clientY: to[1] });
-    mountain.fire('pointerup', down);
+    seal.fire('pointerdown', down);
+    seal.fire('pointermove', { ...down, clientX: to[0], clientY: to[1] });
+    seal.fire('pointerup', down);
   };
-  return { env, mountain, style, key, drag };
+  return { env, seal, style, key, drag };
 };
 
-test('R7-1: a matterhorn that starts 40px below the desk bottom still moves left, right and up by arrow keys, and never gets pushed further down', () => {
-  const m = mountainBoot({ desk: { left: 0, right: 1440, top: 0, bottom: 250 } });
+test('R7-1: the pixel seal moves 16px left, right, up and down by arrow keys, and a step sideways never shifts it up or down', () => {
+  const m = sealBoot();
   m.key('ArrowRight');
   assert.equal(m.style['--dx'], '16px', 'right');
-  assert.equal(m.style['--dy'], '0px', 'a sideways step does not snap it back up');
+  assert.equal(m.style['--dy'], '0px', 'a sideways step stays level');
   m.key('ArrowLeft');
   m.key('ArrowLeft');
   assert.equal(m.style['--dx'], '-16px', 'left');
   m.key('ArrowUp');
-  assert.equal(m.style['--dy'], '-16px', 'up moves it toward the desk');
+  assert.equal(m.style['--dy'], '-16px', 'up');
   m.key('ArrowDown');
   m.key('ArrowDown');
-  assert.equal(m.style['--dy'], '-16px', 'down goes no further out than it started: it stops at where it was, not where it is going');
+  assert.equal(m.style['--dy'], '16px', 'down');
 });
 
-test('R7-1: a 40px mouse drag moves a matterhorn that starts below the desk bottom, sideways and up', () => {
-  const m = mountainBoot({ desk: { left: 0, right: 1440, top: 0, bottom: 250 } });
+test('R7-1: a pixel seal that starts 40px below the window bottom is never pushed further down', () => {
+  const m = sealBoot({ desk: { left: 0, right: 1440, top: 0, bottom: 250 } });
+  m.key('ArrowDown');
+  assert.equal(parseFloat(m.style['--dy']) || 0, 0, 'by keys');
+  m.drag([140, 240], [140, 280]);
+  assert.equal(parseFloat(m.style['--dy']) || 0, 0, 'by mouse');
+});
+
+test('R7-1: a 40px mouse drag moves the pixel seal exactly 40px, sideways and up', () => {
+  const m = sealBoot();
   m.drag([140, 240], [180, 240]);
   assert.equal(m.style['--dx'], '40px');
   m.drag([140, 240], [140, 200]);
   assert.equal(m.style['--dy'], '-40px');
 });
 
-test('R7-8 and John 2026-12-23: the matterhorn lives in the stickers window now, so the arrow keys stop at the bottom and the left edge of it, at exactly those edges', () => {
-  const m = mountainBoot();
+test('R7-8 and John 2026-12-27: the pixel seal lives in the stickers window, so the arrow keys stop at the bottom and the left edge of it, at exactly those edges', () => {
+  const m = sealBoot();
   for (let i = 0; i < 80; i++) m.key('ArrowDown');
   assert.equal(m.style['--dy'], '510px', 'the window bottom is 800 and the box bottom 290');
   for (let i = 0; i < 80; i++) m.key('ArrowLeft');
@@ -83,9 +91,9 @@ test('R7-7 a03 a04: the join button is off while saving, back on after a join, a
 
 test('R7-7 a20: a toy that was just dragged does not hop when the drag ends, a plain press hops it', () => {
   const run = (moved) => {
-    const toy = node({ moved, getAnimations: () => [], classList: Object.assign(node().classList, { *[Symbol.iterator]() { yield 'toy'; yield 'toy-ball'; } }) });
+    const toy = node({ moved, getAnimations: () => [], classList: Object.assign(node().classList, { *[Symbol.iterator]() { yield 'toy'; yield 'toy-mine'; } }) });
     const env = boot({ lists: { '.secret': Array.from({ length: 6 }, () => node()) } });
-    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .time-machine, .mountain, .px-seal, .toy, .gif' ? toy : null) } });
+    env.windowEvents.click[0]({ target: { closest: (sel) => (sel === '.prop, .time-machine, .px-seal, .toy, .gif' ? toy : null) } });
     return toy.classList.contains('hop');
   };
   assert.equal(run(false), true, 'a press hops it');

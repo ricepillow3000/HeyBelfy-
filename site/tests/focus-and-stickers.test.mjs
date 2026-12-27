@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html } from './source.mjs';
+import { readFileSync } from 'node:fs';
+import { boot, node } from './boot.mjs';
+import { css, html, js } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { flat, resolve, ratio, lum } from './colour.mjs';
 
@@ -51,13 +53,76 @@ test('the bubble ring is an ink 3px line outside a white band and the round indi
 
 const REMS = [20, 23.4, 30, 48, 64, 80, 90, 120];
 
-test('John 2026-12-23: the matterhorn is one of the nine stamps in the stickers window, cut to the same shape as the seal stamps, so it never covers Belfy or a button', () => {
-  assert.equal([...html.match(/<div class="sheet">[\s\S]*?<\/div>/)[0].matchAll(/<button class="(?:gif|mountain)"/g)].length, 9);
+test('John 2026-12-27: nine seal and clock stickers fill the stickers window, all one shape with no frame round them, so none covers Belfy or a button', () => {
+  const sheet = html.match(/<div class="sheet">[\s\S]*?<\/div>/)[0];
+  assert.equal([...sheet.matchAll(/<button class="gif"/g)].length, 9);
+  assert.equal([...sheet.matchAll(/<button\b/g)].length, 9, 'and nothing else is in there');
   for (const rem of REMS) {
-    const [stamp, seal] = [declaredAt('.mountain', rem), declaredAt('.gif', rem)];
-    assert.equal(stamp.position, 'relative', `in the sheet at ${rem}rem`);
-    for (const prop of ['aspect-ratio', 'padding', 'border', 'display']) assert.equal(stamp[prop], seal[prop], `${prop} at ${rem}rem`);
+    const d = declaredAt('.gif', rem);
+    assert.ok(!['absolute', 'fixed'].includes(d.position), `in the sheet at ${rem}rem`);
+    assert.deepEqual([d['aspect-ratio'], d.padding, d.border, d.background, d.display], ['4/3', '0', '0', 'none', 'grid'], `at ${rem}rem`);
   }
+});
+
+test('John 2026-12-27: the matterhorn is gone everywhere: no button, no peaks, no flag, no snow, no code', () => {
+  assert.doesNotMatch(html, /matterhorn|class="(?:mountain|puff|flag|note-peak|peak)\b|#peak/);
+  assert.doesNotMatch(css, /\.(?:mountain|puff|flag|note-peak|peak|planted|dropped)\b|@keyframes (?:puff|wave-flag)/);
+  assert.doesNotMatch(js, /mountain|matterhorn|planted/);
+});
+
+test('the four toys under the stickers are flat, crisp pixel art with no gradients', () => {
+  for (const name of ['toy-pc', 'toy-mine', 'toy-floppy', 'toy-bin']) {
+    const art = readFileSync(new URL(`../img/${name}.svg`, import.meta.url), 'utf8');
+    assert.match(art, /shape-rendering="crispEdges"/, name);
+    assert.doesNotMatch(art, /gradient|filter|<circle/i, name);
+  }
+});
+
+const loose = () => {
+  const style = {};
+  const piece = node({
+    moved: false,
+    style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; }, removeProperty: (k) => { delete style[k]; } },
+    getBoundingClientRect: () => {
+      const [dx, dy] = [parseFloat(style['--dx']) || 0, parseFloat(style['--dy']) || 0];
+      return { left: 100 + dx, right: 180 + dx, top: 200 + dy, bottom: 290 + dy, width: 80, height: 90 };
+    },
+    closest: (sel) => (sel === '.hero, .tile-body' ? { getBoundingClientRect: () => ({ left: 0, right: 1440, top: 0, bottom: 800 }) } : null),
+    removeEventListener(type, fn) { this.heard[type] = (this.heard[type] ?? []).filter((f) => f !== fn); },
+  });
+  boot({ lists: { [js.match(/const PIECES = '([^']+)'/)[1]]: [piece] } });
+  return { piece, style };
+};
+
+test('arrow keys move a loose piece one step at a time, and never off the top of its window or off the screen', () => {
+  const { piece, style } = loose();
+  const key = (k) => { let stopped = false; piece.fire('keydown', { key: k, preventDefault() { stopped = true; } }); return stopped; };
+  assert.equal(key('ArrowRight'), true);
+  assert.equal(style['--dx'], '16px');
+  key('ArrowDown');
+  assert.equal(style['--dy'], '16px');
+  key('ArrowLeft');
+  key('ArrowLeft');
+  assert.equal(style['--dx'], '-16px');
+  assert.equal(key('Tab'), false, 'other keys are left alone');
+  for (let i = 0; i < 40; i++) key('ArrowUp');
+  assert.equal(style['--dy'], '-200px', 'stops at the top of its window');
+  for (let i = 0; i < 200; i++) key('ArrowRight');
+  assert.equal(style['--dx'], '1260px', 'stops at the screen edge');
+});
+
+test('a finger drags a loose piece too, and only a finger or mouse that really moved counts as a drag', () => {
+  const { piece, style } = loose();
+  const down = { pointerType: 'touch', button: 0, pointerId: 1, clientX: 140, clientY: 240 };
+  piece.fire('pointerdown', down);
+  assert.equal(piece.classList.contains('lifted'), true);
+  piece.fire('pointermove', { ...down, clientX: 142 });
+  assert.equal(piece.moved, false, 'a shaky tap is still a tap');
+  piece.fire('pointermove', { ...down, clientX: 190, clientY: 300 });
+  assert.deepEqual([style['--dx'], style['--dy']], ['50px', '60px']);
+  assert.equal(piece.moved, true);
+  piece.fire('pointerup', down);
+  assert.equal(piece.classList.contains('lifted'), false);
 });
 
 test('John 2026-12-23: phones set the time machine beside Belfy, in the flow, so it can never cover a button', () => {

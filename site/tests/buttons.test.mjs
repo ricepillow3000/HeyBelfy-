@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css, motion, blocks, offDesk, outsideMedia } from './source.mjs';
-import { declared, declaredAt, rulesIn, strays, smooth } from './css.mjs';
+import { declared, declaredAt, rulesIn, strays, smooth, gradients } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
 const clean = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<img[^>]*\salt="([^"]*)"[^>]*>/g, '$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -44,7 +44,7 @@ test('John 2026-12-23, with the time machine in place of the phone: every other 
   const rows = all.filter((t) => inNav(t, 'start-menu'));
   assert.deepEqual(rows.map((t) => [t.tag, t.cls.join(' ')]), ['', 'task', 'task', 'task', '', 'task', 'task', 'task'].map((cls) => ['a', cls]));
   for (const t of rows) assert.match(html.slice(t.at), /^<a[^>]*><img src="img\/menu-[\w-]+\.svg" width="24" height="24" alt="" decoding="async"><span>/, t.text);
-  const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
+  const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm|swimseal)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('drawn') && t.cls.includes('bevel')), 'a button is a drawing or a bevel, never both');
 });
@@ -122,15 +122,24 @@ test('the hero has one loud button: join the waitlist is the only drawn button i
   for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
 });
 
+test('John 2026-12-27, a bigger join button: on a laptop the join in the first window is wider than the one on a phone', () => {
+  const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
+  const [wide, phone] = [declared('.hero .join-row .drawn', laptop).width, declaredAt('.join-row .drawn', 23.4).width];
+  assert.deepEqual([wide, phone], ['15.5rem', '13rem']);
+  assert.ok(parseFloat(wide) > parseFloat(phone));
+});
+
 test('the song and play buttons are the plain light drawings: they get no look of their own', () => {
   const look = (sel) => Object.keys(declared(sel)).filter((k) => /background|shadow|border|filter|opacity/.test(k));
   assert.deepEqual(['.drawn.song', '.song', '.play', '.drawn-notes', '.ring-btn'].flatMap(look), []);
   assert.deepEqual(Object.keys(declared('.drawn.song')), ['width'], 'the song really is styled by this rule');
 });
 
-test('John 2026-12-23: gradients are fenced: none on any bevel button, only title bars may shine, plus the shade that puts Belfy in her room and the hard red slash on a muted sound dish', () => {
-  assert.deepEqual(strays(), ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background']);
+test('John 2026-12-23: gradients are fenced: none on any bevel button, only title bars may shine, plus the shade that puts Belfy in her room the hard red slash on a muted sound dish, and the flat black mask that cuts out the notepad scrollbars', () => {
+  const bars = '.tile-body::after,.letter::after,.legal .window-body::after,.gallery .note-pages::after,.welcome-page::after';
+  assert.deepEqual(strays(), [`${bars} mask`, '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background']);
   assert.match(declared('.speaker[aria-pressed=false]').background, /^linear-gradient\(to top right,#0000 calc\(50% - 1px\),var\(--mute\) 0 calc\(50% \+ 1px\),#0000 0\) /, 'the slash is a flat 2px line, not a fade');
+  assert.deepEqual(gradients(declared('.tile-body::after').mask).map((g) => `${g.fn} ${g.args}`), Array(4).fill('linear-gradient #000 0 0'), 'the mask is one flat colour, not a fade');
   assert.doesNotMatch(JSON.stringify([declared('.bevel'), declared('.bevel::before')]), /gradient/);
   assert.doesNotMatch(css, /--bands-/);
 });
@@ -173,7 +182,7 @@ const spill = (sel) => {
 test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": on the laptop desk only the thin bar is less, never under 24px, and the start menu rows, which are exactly 36px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['google', 'see-alarm', 'wordmark']) worn.add(c);
-  for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'mountain', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
+  for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'gif', 'toy', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
   const thin = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;

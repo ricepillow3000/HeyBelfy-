@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and hear first.");
+  assert.equal(lede, "We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and we'll email you when she is.");
 });
 
 test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {

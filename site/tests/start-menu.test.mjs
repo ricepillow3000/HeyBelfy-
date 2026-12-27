@@ -61,11 +61,11 @@ test('the menu is glued to the left edge and stands right on the bar', () => {
   assert.equal(declared('.start-menu', desk)['min-width'], '10.5rem', '168px wide like the one he likes');
 });
 
-test('rows are 44px tall with 14px words for thumbs, and 36px with 11px words on a laptop', () => {
+test('rows are 44px tall with 14px words for thumbs, and 36px with 13px words on a laptop', () => {
   const thumb = declared('.start-menu a', outsideMedia);
   assert.deepEqual([thumb['min-height'], thumb['font-size']], ['2.75rem', '.875rem']);
   const laptop = declared('.start-menu a', desk);
-  assert.deepEqual([laptop['min-height'], laptop['font-size']], ['2.25rem', '.6875rem']);
+  assert.deepEqual([laptop['min-height'], laptop['font-size']], ['2.25rem', '.8125rem']);
 });
 
 test('the row you point at or tab to turns Win98 navy with white words, and the window you are in is bold', () => {

@@ -18,6 +18,17 @@ test('John 2026-12-23: the credits say the pixel art is hand drawn and name no s
   assert.doesNotMatch(html, /pixelarticons|pixelify|figtree|geist/i);
 });
 
+test('John 2026-12-27: the credits say the Windows name and flag are Microsoft\'s and we are not connected to them', () => {
+  const credits = html.match(/<details class="licences[\s\S]*?<\/details>/)[0];
+  assert.ok(credits.includes("The Windows name and flag belong to Microsoft. We're not connected to them."));
+});
+
+test('the Rive licence ships whole, with the copyright line MIT asks us to keep', () => {
+  const licence = readFileSync(at('vendor/rive/LICENSE'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(licence, /MIT License\n\nCopyright \(c\) 2020-2021 Rive\n\nPermission is hereby granted/);
+  assert.match(licence, /The above copyright notice and this permission notice shall be included/);
+});
+
 test('every picture the page asks for is in the site folder', () => {
   for (const [, src] of html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) assert.ok(readFileSync(at(src)).length > 0, src);
 });

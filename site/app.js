@@ -11,12 +11,12 @@ const joinedDay = () => {
 };
 
 const timeMachine = document.querySelector('.time-machine');
-const mountain = document.querySelector('.mountain');
 
-const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
+const SENT_NOTE = "almost there! we just emailed you a link. tap it to join. if it's not there, check spam or try tomorrow.";
 const JOINED_NOTE = "you're in! tap the time machine to see the day you joined.";
 const AGAIN_NOTE = "you're on the list! the same email only counts once.";
 const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
+const EMPTY = 'pop your email in the box, then tap join.';
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
   ['email', { text: BAD, fix: true }],
@@ -59,7 +59,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!email.validity.valid) {
-      show(BAD, false, true);
+      show(email.validity.valueMissing ? EMPTY : BAD, false, true);
       reject();
       email.focus();
       return;
@@ -218,19 +218,16 @@ const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 const offset = (win) => [parseFloat(win.style.getPropertyValue('--dx')) || 0, parseFloat(win.style.getPropertyValue('--dy')) || 0];
 const room = (lo, hi) => [Math.min(0, lo), Math.max(0, hi)];
-const place = (win, [dx0, dy0], [ddx, ddy], box, desk, clear = () => true) => {
+const place = (win, [dx0, dy0], [ddx, ddy], box, desk) => {
   const [left, right] = room(desk.left - box.left, desk.right - box.right);
   const [up, down] = room(desk.top - box.top, desk.bottom - box.bottom);
   const dx = keep(dx0 + ddx, dx0 + left, dx0 + right);
   const dy = keep(dy0 + ddy, dy0 + up, dy0 + down);
-  const [cx, cy] = offset(win);
-  const spot = [[dx, dy], [dx, cy], [cx, dy]].find(([x, y]) => clear(box, x - dx0, y - dy0));
-  if (!spot) return;
-  win.style.setProperty('--dx', `${spot[0]}px`);
-  win.style.setProperty('--dy', `${spot[1]}px`);
+  win.style.setProperty('--dx', `${dx}px`);
+  win.style.setProperty('--dy', `${dy}px`);
 };
 
-const drag = (win, clear) => {
+const drag = (win) => {
   win.addEventListener('pointerdown', (down) => {
     if (down.button !== 0 || win.active != null) return;
     win.active = down.pointerId;
@@ -245,7 +242,7 @@ const drag = (win, clear) => {
       if (e.pointerId !== down.pointerId) return;
       const [x, y] = [e.clientX, e.clientY];
       win.moved ||= Math.hypot(x - start[0], y - start[1]) > 4;
-      place(win, from, [x - start[0], y - start[1]], box, desk, clear);
+      place(win, from, [x - start[0], y - start[1]], box, desk);
     };
     const end = (e) => {
       if (e.pointerId !== down.pointerId) return;
@@ -276,8 +273,8 @@ const pulse = (el, name, keyframes = OWNED[name]) => {
   Promise.allSettled(started.get(el).map((a) => a.finished)).then(() => el.classList.remove(name));
 };
 addEventListener('click', (e) => {
-  const toy = e.target.closest('.prop, .time-machine, .mountain, .px-seal, .toy, .gif');
-  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : toy.matches('.toy-pc') ? ['flicker', 'screen-blink'] : ['hop', 'hop']));
+  const toy = e.target.closest('.prop, .time-machine, .px-seal, .toy, .gif');
+  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : ['hop', 'hop']));
   if (toy) toy.moved = false;
   const px = e.target.closest('.belfy-px');
   if (px) {
@@ -313,46 +310,13 @@ document.querySelectorAll('dialog').forEach((photo) => {
   });
 });
 
-const plant = () => {
-  mountain.classList.add('planted');
-  mountain.setAttribute('aria-pressed', true);
-};
 addEventListener('keydown', (e) => {
   if (menu.hidden || !e.key || e.target.closest?.('.photo')) return;
   if (e.key === 'Escape') return open(false, !e.target.closest('input'));
   const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
   if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, .photo')) row.closest('a').click();
 });
-const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy';
-const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
-  const text = el.getBoundingClientRect();
-  return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
-});
-const emptyDesk = (box, sx, sy) => covers(box, sx, sy).every((el) => covers(box).includes(el));
 const STEPS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
-const movable = (piece) => {
-  drag(piece, emptyDesk);
-  piece.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      piece.click();
-      return;
-    }
-    if (!STEPS[e.key]) return;
-    e.preventDefault();
-    place(piece, offset(piece), STEPS[e.key], piece.getBoundingClientRect(), piece.closest('.hero, .tile-body').getBoundingClientRect(), emptyDesk);
-  });
-};
-movable(mountain);
-mountain.addEventListener('click', (e) => {
-  const dragged = mountain.moved && e.detail !== 0;
-  if (dragged) return;
-  plant();
-});
-mountain.addEventListener('pointerup', () => {
-  if (mountain.moved) pulse(mountain, 'dropped', 'puff');
-});
-
 const bubble = document.querySelector('.win-logo');
 const mood = document.querySelector('.mood');
 const flags = { hover: false, down: false };
@@ -476,7 +440,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -584,18 +548,7 @@ const relay = () => {
   for (const [stick] of moved) stick.style.inset = '0px auto auto 0px';
   for (const spot of moved) lay(...spot);
 };
-addEventListener('resize', () => {
-  relay();
-  for (const piece of document.querySelectorAll('.mountain')) {
-    if (!piece.getClientRects().length) continue;
-    const box = piece.getBoundingClientRect();
-    const desk = piece.closest('.hero, .tile-body').getBoundingClientRect();
-    const [dx, dy] = offset(piece);
-    piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
-    piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
-    if (covers(piece.getBoundingClientRect()).length) ['--dx', '--dy'].forEach((name) => piece.style.removeProperty(name));
-  }
-});
+addEventListener('resize', relay);
 
 const clock = document.querySelector('.tray-clock');
 const setClock = () => {
@@ -857,7 +810,6 @@ const tunes = [...document.querySelectorAll('.song')].map((song) => {
   return { song, note: byline.querySelector('.song-note'), bar: byline.querySelector('.song-bar') };
 });
 let songApi;
-let songAgreed = false;
 let songScript;
 const makeSongPlayer = (tune) => {
   tune.bar.hidden = false;
@@ -897,8 +849,8 @@ const loadSongApi = (src) => {
 };
 for (const tune of tunes) tune.song.addEventListener('click', () => {
   if (tune.player) return tune.player.togglePlay();
-  if (!songAgreed) {
-    songAgreed = true;
+  if (!tune.agreed && !songScript) {
+    tune.agreed = true;
     tune.note.textContent = SONG_NOTE;
     return;
   }

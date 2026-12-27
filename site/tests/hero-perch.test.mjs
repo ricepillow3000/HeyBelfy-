@@ -20,13 +20,13 @@ test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room
 });
 
 test('John 2026-12-27, "copy exactly that for the whole site": one Windows 98 font stack for the whole page, every button takes it too, and no rule sneaks in another font', () => {
-  assert.equal(declared(':root')['--sans'], 'W95FA,"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
+  assert.equal(declared(':root')['--sans'], 'W95FA,"W95FA stand-in","MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.equal(declared('body')['font-family'], 'var(--sans)');
   assert.match(css, /(^|\n)button\{font-family:inherit\}/, 'buttons use the page font');
-  const set = [...css.replace(/@font-face\{[^}]*\}/, '').matchAll(/[{;]font(?:-family)?:([^;}]+)/g)].map((m) => m[1]);
+  const set = [...css.replace(/@font-face\{[^}]*\}/g, '').matchAll(/[{;]font(?:-family)?:([^;}]+)/g)].map((m) => m[1]);
   assert.ok(set.length > 5, 'the font rules were read');
   assert.deepEqual(set.filter((font) => !/(^|\s)(inherit|var\(--sans\))$/.test(font)), []);
-  assert.equal(css.match(/@font-face/g).length, 1);
+  assert.equal(css.match(/@font-face/g).length, 2);
 });
 
 test('John 2026-12-23: on a tablet the hallway is a neat single card beside the desk, not a wide box with a dead middle, and captions are at least 14px', () => {

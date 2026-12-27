@@ -213,15 +213,27 @@ test('a pill tapped after Spotify is ready makes its player right away, with no 
   assert.equal(fake.made.length, 2, 'one player per pill');
 });
 
-test('the cookie note is asked once for the page: the other pill then plays on its first tap', () => {
-  const env = setup([URI, MJ]);
-  const [john, mj] = env.pills;
-  john.pill.fire('click');
-  assert.equal(john.note.textContent, NOTE);
-  mj.pill.fire('click');
-  assert.equal(mj.note.textContent, 'Loading the song...');
-  assert.equal(env.appended.length, 1);
-  assert.equal(mj.attrs['aria-busy'], 'true');
+test('a first tap on each song shows the Spotify note and loads nothing while Spotify is not here yet, and only a second tap on a song loads it', () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    const env = setup([URI, MJ]);
+    const songs = order.map((i) => env.pills[i]);
+    for (const { pill, note, bar, attrs } of songs) {
+      assert.equal(note.textContent, '', 'its own note is empty until its own tap');
+      pill.fire('click');
+      assert.equal(note.textContent, NOTE);
+      assert.equal(env.appended.length, 0, 'no script');
+      assert.equal(env.sandbox.onSpotifyIframeApiReady, undefined, 'nothing waits for Spotify');
+      assert.equal(bar.hidden, true);
+      assert.equal(attrs['aria-busy'], undefined, 'not busy: nothing is loading');
+    }
+    const last = songs[1];
+    last.pill.fire('click');
+    assert.equal(last.note.textContent, 'Loading the song...');
+    assert.equal(last.attrs['aria-busy'], 'true');
+    assert.equal(env.appended.length, 1);
+    assert.equal(env.appended[0].src, API);
+    assert.equal(songs[0].attrs['aria-busy'], undefined, 'the other song was never asked for');
+  }
 });
 
 test('starting one pill\'s song pauses the other pill\'s song if it is playing', () => {

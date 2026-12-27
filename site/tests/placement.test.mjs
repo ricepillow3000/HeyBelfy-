@@ -10,13 +10,12 @@ test('the J piece is gone everywhere: no element, no picture file, no style, no 
   assert.equal(existsSync(new URL('../img/john-j.png', import.meta.url)), false);
 });
 
-test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big, while the matterhorn is a stamp in the stickers', () => {
+test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big', () => {
   const machine = declaredAt('.time-machine', 90);
   assert.deepEqual([machine.position, machine.top, machine.right], ['absolute', 'var(--my)', 'var(--mx)']);
   assert.deepEqual([machine.width, machine.height], ['5rem', '5rem']);
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'it hugs Belfy');
-  assert.deepEqual([declaredAt('.mountain', 90).left, declaredAt('.mountain', 90).top], [undefined, undefined], 'the matterhorn sits in its stamp, not in the hero');
 });
 
 test('everything sits in one content column: every window on the laptop desk starts at the same left line or ends at the same right line, so their edges line up', () => {
@@ -52,9 +51,10 @@ test('the gap between sections is the same everywhere: 96px or less on a laptop 
   }
 });
 
-test('the laptop layout is mirrored on purpose: the two note peaks flank the window', () => {
-  const l = declaredAt('.note-peak.l', 90);
-  const r = declaredAt('.note-peak.r', 90);
-  assert.deepEqual([l.left, l.top, l.width], ['calc(50% - 31rem)', '38%', '6rem']);
-  assert.deepEqual([r.right, r.top, r.width, r.scale], ['calc(50% - 31rem)', '38%', '6rem', '-1 1'], 'the right peak faces the other way');
+test('the laptop layout is mirrored on purpose: his two top stickers flank the note window at the same height, the same distance out', () => {
+  const l = declaredAt('.win-founder .stick-tl', 90);
+  const r = declaredAt('.win-founder .stick-tr', 90);
+  assert.deepEqual([l.left, l.top, l.bottom], ['calc(-1 * var(--w) - 1.5rem)', '3.25rem', 'auto']);
+  assert.deepEqual([r.right, r.top, r.bottom], ['calc(-1 * var(--w) - 1.5rem)', '3.25rem', 'auto']);
+  assert.doesNotMatch(html + css, /note-peak/, 'John 2026-12-27: the mountain peaks beside it are gone');
 });

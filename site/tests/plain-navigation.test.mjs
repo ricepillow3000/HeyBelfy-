@@ -61,7 +61,9 @@ test('every pressable thing looks pressable: his drawn button with an ink edge t
   }
   assert.equal(declared('.drawn:active').scale, '.97');
   assert.match(declared('.drawn:not(:disabled):hover').rotate, /^-?[\d.]+deg$/);
-  assert.match(html, /aria-label="matterhorn: a mountain you can move\. press it to plant a flag"/);
+  const toys = [...html.matchAll(/<button type="button" class="toy (?!toy-folder)[^"]*" aria-label="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(toys.length >= 4);
+  for (const label of toys) assert.match(label, /^[A-Z][^:]+: tap to (hop|wobble) it$/, 'a toy says what it is and what a tap does');
   assert.match(html, /<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
 });
 
@@ -94,7 +96,6 @@ test('nothing important hides behind hover, double click, long press or typing: 
       assert.deepEqual(Object.keys(r.decls).filter((k) => hide.test(k)), [], `${sel} reveals or hides things on hover`);
     }
   }
-  for (const form of html.match(/<form[\s\S]*?<\/form>/g)) assert.doesNotMatch(form, /matterhorn/);
 });
 
 test('each join form is one email box, one big button and plain words when it goes wrong', () => {

@@ -5,7 +5,8 @@ import { declared, rulesIn, anim } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { sayingYes } from './mail-lookup.mjs';
 import site from '../worker.js';
-import { table, wire } from '../sound.js';
+import { createSound, table } from '../sound.js';
+import { FakeCtx, memory } from './fake-audio.mjs';
 
 const worker = sayingYes(site);
 
@@ -14,7 +15,7 @@ const has = (sel, name) => new RegExp(`\\.${name}(?![\\w-])`).test(sel);
 
 test('B1: one class name, one meaning: every class app.js pulses only animates and never moves a box', () => {
   const names = new Set([...js.matchAll(/pulse\([^,()]+(?:\([^)]*\))?,\s*'([\w-]+)'(?:,\s*'[\w-]+')?\)/g)].map((m) => m[1]));
-  for (const n of ['hop', 'ringing', 'dropped']) assert.ok(names.has(n), `app.js pulses ${n}`);
+  for (const n of ['hop', 'ringing', 'poked']) assert.ok(names.has(n), `app.js pulses ${n}`);
   for (const name of names) {
     for (const r of rulesIn()) {
       for (const sel of r.sels.filter((s) => has(s, name))) {
@@ -25,33 +26,24 @@ test('B1: one class name, one meaning: every class app.js pulses only animates a
   }
 });
 
-const secretsBoot = ({ storage = {}, moved = false } = {}) => {
-  const style = {};
+const machineBoot = (moved) => {
   const attrs = {};
-  const mountain = node({
-    moved,
-    style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; } },
-    getAnimations: () => [],
-    getBoundingClientRect: () => ({ left: 100, right: 180, top: 200, bottom: 290 }),
-    closest: (sel) => (sel === '.hero' ? { getBoundingClientRect: () => ({ top: 0, bottom: 800 }) } : null),
-    setPointerCapture() {},
-    removeEventListener() {},
-  });
-  mountain.setAttribute = (k, v) => { attrs[k] = String(v); };
-  const env = boot({ storage, pieces: { '.mountain': mountain } });
-  return { env, mountain, attrs };
+  const machine = node({ moved, getAttribute: (k) => attrs[k] ?? null });
+  machine.setAttribute = (k, v) => { attrs[k] = String(v); };
+  const env = boot({ pieces: { '.time-machine': machine } });
+  return { env, machine, attrs };
 };
-test('B3: Enter and Space on the mountain always act, even right after a mouse drag, and a drag never leaks into the next press', () => {
-  const k = secretsBoot({ moved: true });
-  k.mountain.fire('click', { detail: 0 });
-  assert.equal(k.mountain.classList.contains('planted'), true, 'a keyboard click after a drag plants the flag');
-  const d = secretsBoot({ moved: true });
-  d.mountain.fire('click', { detail: 1 });
-  assert.equal(d.mountain.classList.contains('planted'), false, 'the click that ends a drag plants nothing');
-  d.env.windowEvents.click[0]({ target: { closest: (sel) => (/\.mountain/.test(sel) ? d.mountain : null) }, detail: 1 });
-  assert.equal(d.mountain.moved, false, 'and the click handler for every piece clears it after looking, so the next gesture starts clean');
-  d.mountain.fire('click', { detail: 1 });
-  assert.equal(d.mountain.classList.contains('planted'), true, 'the very next press plants it');
+test('B3: Enter and Space on the time machine always act, even right after a mouse drag, and a drag never leaks into the next press', () => {
+  const k = machineBoot(true);
+  k.machine.fire('click', { detail: 0 });
+  assert.equal(k.attrs['aria-pressed'], 'true', 'a keyboard click after a drag opens it');
+  const d = machineBoot(true);
+  d.machine.fire('click', { detail: 1 });
+  assert.equal(d.attrs['aria-pressed'], undefined, 'the click that ends a drag opens nothing');
+  d.env.windowEvents.click[0]({ target: { closest: (sel) => (/\.time-machine/.test(sel) ? d.machine : null) }, detail: 1 });
+  assert.equal(d.machine.moved, false, 'and the click handler for every piece clears it after looking, so the next gesture starts clean');
+  d.machine.fire('click', { detail: 1 });
+  assert.equal(d.attrs['aria-pressed'], 'true', 'the very next press opens it');
 });
 
 test('G1: the worker answers a honeypot hit with exactly the same reply as a real join, as JSON and as a form', async () => {
@@ -193,36 +185,17 @@ test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen
   assert.equal(piece.paused, false, 'tab back');
 });
 
-test('C5: one joined key, one show, and the mountain sounds live in sound.js', () => {
+test('C5: one joined key, one show, and John 2026-12-27: the mountain took its whoosh, yodel and jingle with it', () => {
   assert.equal((js.match(/'heybelfy-joined'/g) || []).length, 1, 'the key is written once, as JOINED');
   assert.equal((js.match(/const show = /g) || []).length, 1, 'no second show hiding the first');
-  assert.doesNotMatch(js, /belfySound\??\.(whoosh|yodel|jingle)/, 'whoosh, yodel and jingle are played from sound.js');
-});
-
-test('C5: the table plays the whoosh for a mouse or a finger and the yodel after a real drag, and the flag going up plays the jingle', () => {
-  const whoosh = table.find(([ev, sel, name]) => ev === 'pointerdown' && sel === '.mountain' && name === 'whoosh');
-  assert.ok(whoosh[3]({ pointerType: 'mouse', button: 0 }));
-  assert.ok(whoosh[3]({ pointerType: 'touch', button: 0 }));
-  const yodel = table.find(([ev, sel, name]) => ev === 'pointerup' && sel === '.mountain' && name === 'yodel');
-  assert.ok(yodel[3]({ target: { closest: () => ({ moved: true }) } }));
-  assert.equal(yodel[3]({ target: { closest: () => ({ moved: false }) } }), false);
-  const watchers = [];
-  class Watch { constructor(fn) { this.fn = fn; watchers.push(this); } observe(el) { this.el = el; } disconnect() {} }
-  const flag = { classList: { up: false, contains() { return this.up; } } };
-  const els = { '.speaker': { setAttribute() {} }, '.win-logo': { classList: { contains: () => false } }, '.mountain': flag };
-  const heard = [];
-  wire({ addEventListener() {}, removeEventListener() {}, querySelector: (s) => els[s], querySelectorAll: () => [] }, new Proxy({ muted: false }, { get: (t, k) => t[k] ?? ((...a) => heard.push([k, ...a])) }), Watch);
-  const jingle = watchers.find((w) => w.el === flag);
-  assert.ok(jingle, 'the flag is watched');
-  flag.classList.up = true;
-  jingle.fn();
-  jingle.fn();
-  assert.deepEqual(heard.filter((h) => h[0] === 'jingle'), [['jingle']], 'one jingle per planting');
-  flag.classList.up = false;
-  jingle.fn();
-  flag.classList.up = true;
-  jingle.fn();
-  assert.equal(heard.filter((h) => h[0] === 'jingle').length, 2, 'planting again later plays it again');
+  assert.doesNotMatch(js, /whoosh|yodel|jingle|mountain/);
+  const engine = createSound(FakeCtx, memory());
+  engine.unlock();
+  for (const name of ['whoosh', 'yodel', 'jingle']) assert.equal(engine[name], undefined, `no ${name} left in sound.js`);
+  for (const [, sel, name] of table) {
+    assert.doesNotMatch(sel, /mountain/);
+    assert.equal(typeof engine[name], 'function', `${sel} plays ${name}, which is a real sound`);
+  }
 });
 
 test('C4: a clipping rests after its intro so its canvas draws nothing on an idle page, and wakes on a touch or a move, never from the observer or a tab change', async () => {

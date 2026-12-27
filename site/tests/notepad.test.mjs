@@ -74,8 +74,9 @@ test('John 2026-12-27: each notepad page is a sunken white page with an empty ch
   const [grip] = pictures(declared(':root')['--grip']);
   const [track] = pictures(declared(':root')['--track']);
   assert.match(grip, /shape-rendering='crispEdges'/);
-  assert.deepEqual(track.match(/fill='([^']+)'/g), ["fill='#FFFFFF'", `fill='${declared(':root')['--icy']}'`, "fill='url(#g)'"], 'the track is only white and the window gray');
-  assert.match(look.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--track\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the track down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
+  assert.deepEqual(track.match(/fill='([^']+)'/g), ["fill='#FFFFFF'", `fill='${declared(':root')['--icy']}'`], 'the track is only white and the window gray');
+  assert.equal(look.background, 'var(--grip) right 2px bottom 2px/16px 16px no-repeat,var(--track) 0 0/calc(var(--dot,1px)*2) calc(var(--dot,1px)*2)', 'grip in the corner over the little grid, with nothing else behind it');
+  assert.equal(look.mask, 'linear-gradient(#000 0 0) 100% 0/18px 100% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 18px no-repeat,linear-gradient(#000 0 0) 0 0/2px 100% no-repeat,linear-gradient(#000 0 0) 0 0/100% 2px no-repeat', 'the grid shows only down the right and along the bottom, with the 2px sunk edge all round, so it never covers the page');
   for (const sel of PAGES) assert.equal(declared(sel).background, 'var(--page)', `${sel} is white like a notepad`);
 });
 

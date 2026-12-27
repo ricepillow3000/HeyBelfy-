@@ -53,7 +53,7 @@ test('John 2026-12-22, "remove the explorer tab": no Explorer pop-up anywhere, i
 test('John 2026-12-23: the stickers live together in one stickers window under the pitch, not loose on the desk, so every screen shows all of them', () => {
   const from = html.indexOf('<article class="tile tile-stickers');
   const sheet = html.slice(from, html.indexOf('</article>', from));
-  const names = ['baby seal', 'harbor seal', 'ribbon seal pup', 'fur seal pup', 'seal on sand', 'hooded seal pup', 'spotted seal pup', 'alarm clock'];
+  const names = ['baby seal', 'harbor seal', 'ribbon seal pup', 'fur seal pup', 'seal on sand', 'hooded seal pup', 'spotted seal pup', 'alarm clock', 'swimming seal'];
   assert.deepEqual([...sheet.matchAll(/<button class="gif" type="button" aria-label="([^"]+) GIF"/g)].map((m) => m[1]), names);
   assert.equal([...html.matchAll(/class="gif\b/g)].length, names.length, 'no sticker is left anywhere else');
   const hidden = rulesIn().filter((r) => /none|hidden/.test([r.decls.display, r.decls.visibility].join(' ')) && r.sels.some((s) => /\.(gif|sheet|tile-stickers)(?![\w-])/.test(s)));

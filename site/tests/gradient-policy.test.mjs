@@ -8,19 +8,30 @@ import { flat, palette, resolve, ratio, lum } from './colour.mjs';
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'page', 'glow', 'glow-to']);
 const WASHES = ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'];
 const SLASH = '.speaker[aria-pressed=false] background';
+const GRID = ['.tile-body::after', '.letter::after', '.legal .window-body::after', '.gallery .note-pages::after', '.welcome-page::after'];
+const CUTOUT = `${GRID.join()} mask`;
 const REACH = 80;
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)/g)].map((m) => m[0]);
 
-test('John 2026-12-27: soft gradients are allowed only on title bars, plus three that put Belfy in a real room: her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo; windows are flat gray, her glass is gone, and one hard red line crosses out the sound dish when it is off', () => {
-  assert.deepEqual(strays(), [...WASHES, SLASH], 'a gradient anywhere else is a stray');
+test('John 2026-12-27: soft gradients are allowed only on title bars, plus three that put Belfy in a real room: her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo; windows are flat gray, her glass is gone, one hard red line crosses out the sound dish when it is off, and a solid cutout keeps the notepad grid on its edges', () => {
+  assert.deepEqual(strays(), [CUTOUT, ...WASHES, SLASH], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.window-bar', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after', '.speaker[aria-pressed=false]'].sort(), 'the title bars, the three washes and the line over the dish');
+  assert.deepEqual([...where].sort(), ['.window-bar', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after', '.speaker[aria-pressed=false]', ...GRID].sort(), 'the title bars, the three washes, the line over the dish and the cutout of the grid');
   assert.deepEqual(SCAN, [], 'the tape effect is gone');
   for (const sel of ['.bevel', '.button', '.window', '.tile', 'body', '.hero', '.taskbar', '.start', '.tray', '.drawn', '.google', '.mode-switch', '.meet', '.note', '.foot', 'input']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
-  assert.equal(gradients(css).length, gradientRules().length, 'no gradient hides in a keyframe, a media query or a pseudo element; every rule holds one gradient');
+  assert.deepEqual(gradientRules().map((g) => gradients(g.value).length), gradientRules().map((g) => (`${g.sels.join()} ${g.prop}` === CUTOUT ? 4 : 1)), 'every rule holds one gradient, and the cutout holds its four strips');
+  assert.equal(gradients(css).length, gradientRules().length + 3, 'no gradient hides in a keyframe, a media query or a pseudo element');
+});
+
+test('John 2026-12-27: the cutout of the notepad grid is four solid strips that never fade, so it only picks where the grid shows and paints nothing', () => {
+  for (const sel of GRID) {
+    const { mask, background } = declared(sel);
+    assert.equal(mask.replaceAll('linear-gradient(#000 0 0)', 'solid'), 'solid 100% 0/18px 100% no-repeat,solid 0 100%/100% 18px no-repeat,solid 0 0/2px 100% no-repeat,solid 0 0/100% 2px no-repeat', sel);
+    assert.doesNotMatch(background, /gradient\(/, sel);
+  }
 });
 
 test('John 2026-12-27: the line over the sound dish is a real line, not a fade: every colour change is a hard edge, and the red stands out on the white bar and on the blue one in dark mode', () => {
@@ -31,7 +42,7 @@ test('John 2026-12-27: the line over the sound dish is a real line, not a fade: 
 });
 
 test('every gradient is linear or radial, two or three stops, in palette colours only, and so gentle that neighbours stay under 2.5 to 1, apart from the navy to blue title bar John picked off the notepad (2026-12-27)', () => {
-  const plain = gradientRules().filter((r) => ![...WASHES, SLASH].includes(`${r.sels.join()} ${r.prop}`));
+  const plain = gradientRules().filter((r) => ![CUTOUT, ...WASHES, SLASH].includes(`${r.sels.join()} ${r.prop}`));
   assert.ok(plain.length >= 1);
   for (const g of plain) {
     assert.match(g.value, /^(linear|radial)-gradient\(/, `${g.sels}`);

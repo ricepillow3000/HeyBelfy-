@@ -20,11 +20,13 @@ test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for 
   assert.equal(has(by('meet'), 'tile-doodle'), 0, 'and no doodle tile');
 });
 
-test('HB-337, John 2026-12-23: the hero stays calm with the time machine and five folders, and the matterhorn and the other toys wait in the stickers window', () => {
+test('HB-337, John 2026-12-23: the hero stays calm with the time machine and five folders, the four Windows 98 toys wait in the stickers window, and John 2026-12-27: the matterhorn is gone', () => {
   const hero = by('hero');
   const later = by('meet') + by('note');
-  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy'), has(hero, 'mountain')], [1, 5, 0]);
-  assert.deepEqual([has(later, 'time-machine'), has(later, 'toy'), has(later, 'mountain')], [0, 4, 1]);
+  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy')], [1, 5]);
+  assert.deepEqual([has(later, 'time-machine'), has(later, 'toy')], [0, 4]);
+  assert.deepEqual([...later.matchAll(/class="toy (toy-[\w-]+)"[^>]*><img src="img\/([\w-]+)\.svg"/g)].map((m) => [m[1], m[2]]), ['toy-pc', 'toy-mine', 'toy-floppy', 'toy-bin'].map((name) => [name, name]), 'each toy wears its own drawing');
+  assert.doesNotMatch(html + css, /matterhorn|mountain|note-peak|#peak/);
   const centre = declaredAt('.hero-copy', 23.4);
   assert.equal(centre.display, 'contents', 'the copy has no box of its own: its words are the flex items on a phone');
   assert.equal(declared('.toy')['pointer-events'], undefined);
@@ -34,7 +36,7 @@ test('after the hero each section has at most one prop, and the whole page has a
   for (const p of parts) assert.ok(has(p.html, 'stick') <= (p.cls === 'note' ? 4 : 1), `${p.cls} has too many clippings: only the note wears four, a mirrored pair on top and a mirrored pair below`);
   assert.equal(count(html, /sparkle|<svg class="gem"|<svg class="bub"|class="px-art"/g), 0, 'no scattered stars, gems or bubbles');
   assert.equal(count(html, /class="sticky|class="note-it|class="scribble|class="polaroid/g), 0, 'no sticky notes at all');
-  assert.equal(count(by('note'), /class="prop /g), 3, 'one small cat to find by the note, and John\'s small matterhorn on each side in the bare sky on a laptop');
+  assert.equal(count(by('note'), /class="prop /g), 1, 'one small cat to find by the note');
   assert.equal(count(by('note'), /class="doodles"/g), 0, 'no doodle strip: the note is one plain window');
 });
 
@@ -102,6 +104,9 @@ test('every bevel presses in .12s and every hover fade is .2s, with motion allow
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,scale .12s ease,background .2s');
 });
 
-test('the matterhorn flag and the held toys wave a few times and stop, they never loop', () => {
-  assert.doesNotMatch(motion, /\.planted \.flag\{[^}]*infinite|\.mountain\.lifted\{[^}]*infinite/);
+test('the toys and stickers hop or wobble once when tapped and stop, they never loop', () => {
+  const moves = rulesIn(motion).filter((r) => r.decls.animation && r.sels.some((s) => /\.(?:hop|wobble|lifted|toy|gif|stick|time-machine)(?![\w-])/.test(s)));
+  const named = moves.flatMap((r) => r.sels);
+  for (const sel of ['.hop', '.toy-bin.wobble']) assert.ok(named.includes(sel), `${sel} still moves`);
+  for (const r of moves) assert.doesNotMatch(r.decls.animation, /infinite/, r.sels.join());
 });

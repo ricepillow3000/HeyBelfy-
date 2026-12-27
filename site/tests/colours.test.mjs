@@ -14,7 +14,7 @@ const barRules = /^\s*\.(?:taskbar|start|quick|speaker|grip|tray)(?!\w|-menu)[^{
 const long = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
 const NIGHT = Object.values(declared(':root[data-mode=dark]')).filter((v) => /^#/.test(v)).map((v) => v.slice(1).toLowerCase());
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z])/gi)].map((m) => (m[1].length === 6 ? m[1] : m[1].slice(0, 3).replace(/./g, '$&$&')).toLowerCase());
-const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
+const artExceptLogo = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '');
 
 test('John 2026-12-23: the page wears the cozy palette, not bright pink, and John 2026-12-27: his gray windows and navy to blue title bars: thirteen named colours, the four Win98 edge greys, and nothing else; the bar at the bottom and the start menu each have a short list of their own, small words are a darker blue so the Win98 font is easy to read, and the old logo blues stay only inside drawn pictures', () => {
   const root = declared(':root');
@@ -27,9 +27,7 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
   const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '').replace(/--(?:start|mute|bar-soft|bar-grip):[^;]*;/g, '').replace(barRules, '').replace(menuRules, '').replace(face, '');
   const bar = `${css.match(barRules).join()}${root['--start']}${Object.values(LIGHT_BAR).join()}`;
   const menu = css.match(menuRules).join().replace(/#0000(?![0-9a-f])/g, '');
-  const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
-  assert.ok(hexes(peak).includes('5661b6'), 'the mountain keeps the blue it was drawn in');
-  const page = artExceptLogoAndMainsRiveToyFallbacks.replace(peak, peak.replace(/#5661B6/g, ''));
+  const page = artExceptLogo;
   for (const [name, text, allowed] of [['style.css', styles, [...plain, ...NIGHT, ...EDGES]], ['the bar at the bottom', bar, BAR], ['the start menu', menu, MENU], ['the pictures in style.css', css.match(pictures).join(), [...drawn, ...EDGES]], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, '').replace('data-dark="#3D4677"', ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
     assert.deepEqual([...new Set(hexes(text).filter((h) => !allowed.includes(h)))], [], `${name} uses a colour that is not in the palette`);
   }

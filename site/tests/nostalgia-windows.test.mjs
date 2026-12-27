@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 import { ratio, resolve } from './colour.mjs';
@@ -37,8 +38,7 @@ test('John 2026-12-27, "I like the gray on that": windows are Win98 gray with a 
 
 test('John 2026-12-27, "a gray grid on the right and the bottom, and where they meet a darker gray with streaks": both strips are a one pixel checkerboard of white and gray, the corner is solid gray with streaks, on phones too', () => {
   const grid = art(root['--track']);
-  assert.match(grid, /<pattern id='g' width='2' height='2' patternUnits='userSpaceOnUse'>/);
-  assert.match(grid, /fill='#C0C0C0' d='M0 0h1v1H0zM1 1h1v1H1z'/);
+  assert.match(grid, /<svg [^>]*width='2' height='2' shape-rendering='crispEdges'><path fill='#FFFFFF' d='M0 0h2v2H0z'\/><path fill='#C0C0C0' d='M0 0h1v1H0zM1 1h1v1H1z'\/><\/svg>/);
   const corner = art(root['--grip']);
   assert.match(corner, /M0 0h16v16H0z' fill='#C0C0C0'/);
   assert.match(corner, /fill='#808080'/);
@@ -47,6 +47,29 @@ test('John 2026-12-27, "a gray grid on the right and the bottom, and where they 
     assert.notEqual(strip.display, 'none', `${sel} at ${rem}rem`);
     assert.match(strip.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\)/, sel);
     assert.equal(strip['pointer-events'], 'none');
+  }
+});
+
+test('John 2026-12-27: the dots of the notepad grid are whole screen pixels at every zoom, set when the page opens and again when the window changes, and the grid is painted two dots wide in light and dark', () => {
+  const pin = readFileSync(new URL('../pin.js', import.meta.url), 'utf8').replaceAll('\r', '');
+  const [, body] = pin.match(/^  const dots = \(\) => (.+);$/m);
+  assert.match(pin, /^  dots\(\);$/m, 'set as the page opens');
+  assert.match(pin, /^  addEventListener\('resize', dots\);$/m, 'and again after a zoom');
+  const dotAt = (devicePixelRatio) => {
+    const set = {};
+    const document = { documentElement: { style: { setProperty: (name, value) => { set[name] = value; } } } };
+    new Function('document', 'devicePixelRatio', body)(document, devicePixelRatio);
+    assert.deepEqual(Object.keys(set), ['--dot']);
+    assert.match(set['--dot'], /^[\d.]+px$/);
+    return parseFloat(set['--dot']);
+  };
+  for (const [zoom, pixels] of [[1, 1], [1.25, 1], [1.5, 1], [2, 2]]) assert.ok(Math.abs(dotAt(zoom) * zoom - pixels) < 1e-9, `at ${zoom} a dot is ${dotAt(zoom) * zoom} screen pixels, want ${pixels}`);
+  for (const sel of PAGES) assert.match(declared(`${sel}::after`, onScreen).background, /,var\(--track\) 0 0\/calc\(var\(--dot,1px\)\*2\) calc\(var\(--dot,1px\)\*2\)$/, sel);
+  assert.doesNotMatch(css, /\[data-mode=dark\][^{}]*::after\{[^}]*background/, 'dark mode only swaps the two colours');
+  for (const [mode, [paper, dot]] of [[':root', ['#FFFFFF', '#C0C0C0']], [':root[data-mode=dark]', ['#4A5488', '#3D4677']]]) {
+    const track = art(declared(mode)['--track']);
+    assert.match(track, / width='2' height='2' /, mode);
+    assert.deepEqual([...track.matchAll(/fill='([^']+)' d='([^']+)'/g)].map((m) => [m[1], m[2]]), [[paper, 'M0 0h2v2H0z'], [dot, 'M0 0h1v1H0zM1 1h1v1H1z']], mode);
   }
 });
 

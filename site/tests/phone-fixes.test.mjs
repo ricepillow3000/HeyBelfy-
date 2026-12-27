@@ -51,7 +51,7 @@ test('HB-95: tapping outside a photo window closes it, and the backdrop is a sof
 
 test('HB-95: with reduced motion every tap still answers with a 0.15s brightness blink', () => {
   const calm = blocks(css, '@media (prefers-reduced-motion:reduce)').join('\n');
-  for (const cls of ['hop', 'wobble', 'flicker', 'squish', 'poked']) assert.match(calm, new RegExp(`\\.${cls}[,{]`), `${cls} blinks`);
+  for (const cls of ['hop', 'wobble', 'squish', 'poked']) assert.match(calm, new RegExp(`\\.${cls}[,{]`), `${cls} blinks`);
   assert.match(calm, /animation:tap-blink \.15s/);
   assert.match(css, /@keyframes tap-blink\{[^}]*filter:brightness\(/);
 });

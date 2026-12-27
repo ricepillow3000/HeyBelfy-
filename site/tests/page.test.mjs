@@ -17,8 +17,8 @@ test('John 2026-12-27: says clearly in the footer that Belfy is a prototype that
   assert.match(text, /she can&#39;t do this yet\. we&#39;re building her\./, 'and so does the fix');
 });
 
-test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says it is free and there is no price yet, once, so nobody feels tricked (his shorter words, 2026-12-27)', () => {
-  const honest = /it&#39;s free\. no price yet\./g;
+test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says joining is free and there is no price yet, once, so nobody feels tricked (his shorter words, 2026-12-27)', () => {
+  const honest = /joining is free\. no price yet\./g;
   assert.equal((text.match(honest) ?? []).length, 1, 'the one honest line about price');
   assert.match(text, /Belfy is a prototype and can't float yet\./);
   assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text.replace(honest, '')), 'no other price talk');

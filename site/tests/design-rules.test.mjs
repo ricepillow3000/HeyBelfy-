@@ -14,8 +14,8 @@ const words = (part) => part.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g
 const text = words(page);
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('John 2026-12-23: gradients stay on title bars, plus the room he asked for: her shadow on every floor and a flat tint over the room photo, and John 2026-12-27: the hard red line over the sound dish when it is off', () => {
-  assert.deepEqual(strays(), ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background'], 'use one flat brand color instead of a gradient');
+test('John 2026-12-23: gradients stay on title bars, plus the room he asked for: her shadow on every floor and a flat tint over the room photo, and John 2026-12-27: the hard red line over the sound dish when it is off and the solid cutout that keeps the notepad grid on its edges', () => {
+  assert.deepEqual(strays(), ['.tile-body::after,.letter::after,.legal .window-body::after,.gallery .note-pages::after,.welcome-page::after mask', '.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background'], 'use one flat brand color instead of a gradient');
   const [, tint, share] = declared('.tile-ask .tile-body').background.match(/^linear-gradient\(rgb\(([\d ]+)\/([\d.]+)\) 0 0\),var\(--desk\) url\(img\/place-ask\.webp\)/);
   const brightest = tint.split(' ').map((c) => c * share + 255 * (1 - share));
   assert.ok(ratio(resolve(declared('.tile-ask .tile-body').color), brightest) >= 4.5, 'the tint is one flat colour, dark enough for its words over even a white spot in the photo');

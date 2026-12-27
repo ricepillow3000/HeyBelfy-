@@ -33,7 +33,7 @@ test('John 2026-12-27: a window row is flat gray and a full 44px on anything but
     assert.deepEqual([t.display, t['align-items'], t['min-height'], t.gap, t.padding, t['white-space']], ['flex', 'center', '2.75rem', '6px', '0 1.25rem 0 7px', 'nowrap'], `${rem}rem`);
     for (const k of ['height', 'width', 'justify-content', 'overflow', 'background', 'box-shadow', 'border']) assert.equal(t[k], undefined, `${k} at ${rem}rem`);
   }
-  assert.deepEqual(declared('.start-menu a', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n')), { 'min-height': '2.25rem', 'font-size': '.6875rem' });
+  assert.deepEqual(declared('.start-menu a', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n')), { 'min-height': '2.25rem', 'font-size': '.8125rem' });
   assert.equal(declared('.start-menu').width, undefined, 'the menu grows to fit the longest name, so no name is ever cut');
   for (const r of rulesIn()) assert.ok(!r.sels.some((s) => /\.task::before|\.start-menu a::before/.test(s)), 'its picture is the only one, no notepad beside it');
 });

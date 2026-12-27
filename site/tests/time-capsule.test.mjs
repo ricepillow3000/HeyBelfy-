@@ -110,7 +110,7 @@ test('HB-337: the day lands in one live line under the privacy paragraph, in the
   assert.match(js, /capsuleLine\.textContent = ''/, 'tapping again empties it');
 });
 
-test('John 2026-12-23: the time machine stands beside Belfy at every width, in a layer that lets every touch through to the page, and the matterhorn lives with the stickers now so the first screen is calm', () => {
+test('John 2026-12-23: the time machine stands beside Belfy at every width, in a layer that lets every touch through to the page, and the stickers live in their own window so the first screen is calm (2026-12-27: a swimming seal took the place of the matterhorn)', () => {
   const layer = declared('.capsule', outsideMedia);
   assert.equal(layer.position, 'absolute', 'on a tablet or laptop; a phone gives it a spot beside Belfy instead');
   assert.equal(layer.inset, '0');
@@ -126,8 +126,9 @@ test('John 2026-12-23: the time machine stands beside Belfy at every width, in a
   const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
   assert.deepEqual([declared('.capsule', laptop)['--my'], declared('.capsule', laptop)['--mx'], declared('.time-machine', laptop).bottom], ['auto', '.75rem', '.5rem'], 'on a laptop it stands in the bottom right corner of the room');
   const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
-  assert.match(stickers, /<button class="mountain"/);
-  for (const rem of [23.4, 48, 80]) assert.equal(declaredAt('.mountain', rem).display, 'grid', `the matterhorn shows at ${rem}rem`);
+  assert.match(stickers, /<button class="gif"[^>]* data-video="gif\/swimseal"/);
+  assert.doesNotMatch(html + css + js, /mountain|matterhorn/i, 'the matterhorn is gone for good');
+  for (const rem of [23.4, 48, 80]) assert.equal(declaredAt('.gif', rem).display, 'grid', `the stickers show at ${rem}rem`);
 });
 
 test('John 2026-12-23: the time machine stays pressed in while its line shows, like the phone did, and the line is the only place the day is written', () => {
@@ -146,7 +147,7 @@ test('HB-337, John 2026-12-23: the time machine gets no bubble and no painted la
   assert.doesNotMatch(css, /\.time-machine::(before|after)/, 'and no label is painted on it');
 });
 
-test('John 2026-12-23: from 64rem the time machine stands in the side gutter at Belfy height, 2rem in, clear of the nav; the matterhorn left for the stickers', () => {
+test('John 2026-12-23: from 64rem the time machine stands in the side gutter at Belfy height, 2rem in, clear of the nav', () => {
   for (const rem of [64, 70, 79.9]) {
     assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
     assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'it stands on the globe line');
@@ -166,7 +167,7 @@ test('HB-337: the form message and the capsule line are two separate lines, so n
   env.machine.fire('click');
   assert.equal(env.line.textContent, BEFORE);
   await send(env);
-  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! tap the link in your inbox or spam. none? try tomorrow.', 'ok']);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! we just emailed you a link. tap it to join. if it\'s not there, check spam or try tomorrow.', 'ok']);
   assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
@@ -186,14 +187,15 @@ test('a join message scrolls its slot into view, nearest, when a join is sent an
   }
 });
 
-test('tapping the matterhorn plants its flag and never writes into the capsule line', () => {
-  const mountain = node();
+test('tapping a sticker or a toy makes it hop and never writes into the capsule line', () => {
   const machine = pressable();
   const line = node({ textContent: '' });
-  boot({ pieces: { '.time-machine': machine, '.capsule-line': line, '.mountain': mountain } });
-  mountain.fire('click', { detail: 1 });
-  assert.ok(mountain.classList.contains('planted'), 'the flag is up');
-  assert.equal(line.textContent, '', 'no words in the capsule line');
-  mountain.fire('click', { detail: 1 });
-  assert.ok(mountain.classList.contains('planted'), 'a found flag stays up');
+  const env = boot({ pieces: { '.time-machine': machine, '.capsule-line': line } });
+  for (const cls of ['.gif', '.toy']) {
+    const toy = node({ matches: (sel) => sel === cls });
+    const target = { closest: (sel) => (sel.split(', ').includes(cls) ? toy : null) };
+    for (const fn of env.windowEvents.click) fn({ target, detail: 1 });
+    assert.ok(toy.classList.contains('hop'), `${cls} hops`);
+    assert.equal(line.textContent, '', 'no words in the capsule line');
+  }
 });

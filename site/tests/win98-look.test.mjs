@@ -19,15 +19,14 @@ const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '41498A', deep: '34387F', in
 const WIN98 = { icy: 'C0C0C0', glow: '000080', 'glow-to': '1084D0', shade: '808080', light: 'DFDFDF', black: '000000' };
 const BAR = { type: '000000', etch: 'FFFFFF', 'bar-face': 'FFFFFF', 'bar-line': 'DFDFDF', 'bar-soft': '5A5A5A', 'bar-grip': 'D0D0D0', mute: 'C2413B' };
 const BAR_LINES = '--start:inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0;';
-const OWN = { '.google': ['1F1F1F'], '.clock::before': ['DDE2FC'], '.start-menu>span': ['FFF', '00207C'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:is(:focus,.picked) span,.desk-icons .toy:is(:focus,.picked) span': ['FFFFFF', '000080', 'FFF'] };
+const OWN = { '.tile-body::after,.letter::after,.legal .window-body::after,.gallery .note-pages::after,.welcome-page::after': ['000'], '.google': ['1F1F1F'], '.clock::before': ['DDE2FC'], '.start-menu>span': ['FFF', '00207C'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:is(:focus,.picked) span,.desk-icons .toy:is(:focus,.picked) span': ['FFFFFF', '000080', 'FFF'] };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
 test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock, his white bottom bar, his start menu, the Google button and a picked desk icon name their few extra colors one by one', () => {
   const cozy = [...Object.values(COZY), ...Object.values(WIN98), 'FFFFFF'];
   const pixels = ['141C33', 'DDE2FC'];
   const hexIn = (text) => [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
-  const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="(?:toy |px-seal")[\s\S]*?<\/svg>/g, '');
-  const peak = page.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
+  const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '');
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
   let styles = css.replace(night, '');
   for (const line of [BAR_LINES, ...Object.entries(BAR).map(([name, hex]) => `--${name}:#${hex};`)]) {
@@ -40,7 +39,7 @@ test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Wi
     assert.deepEqual([...new Set(hexIn(body))].filter((h) => !own.includes(h)), [], `${sel}: only its own named colors`);
     styles = styles.replace(`${sel}{${body}}`, '');
   }
-  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', '').replace(peak, peak.replace(/#5661B6/g, '')), [...cozy, ...pixels]]]) {
+  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...pixels]]]) {
     assert.deepEqual([...new Set(hexIn(text))].filter((h) => !brand.includes(h)), [], `${file}: use only the cozy colors`);
   }
   const shade = ['20,28,51', '20,13,34'];
@@ -127,7 +126,7 @@ test('the retro texture is a pixel dither of two colours at each step, not a dot
 });
 
 test('nothing on the desk casts a shadow: windows, clippings, seals and toys keep their bevels and nothing else', () => {
-  for (const sel of ['.window', '.mountain', '.time-machine', '.prop', '.cat']) {
+  for (const sel of ['.window', '.toy', '.gif', '.time-machine', '.prop', '.cat']) {
     const exact = new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'gm');
     const bodies = [...css.matchAll(exact)].map((m) => m[2]);
     assert.ok(bodies.length > 0, `${sel} should still have a rule`);

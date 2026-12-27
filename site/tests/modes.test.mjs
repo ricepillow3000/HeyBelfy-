@@ -131,7 +131,7 @@ const head = ({ saved, blocked = false, later = false } = {}) => {
   const store = {};
   if (saved !== undefined) store['heybelfy-mode'] = saved;
   const on = {};
-  const world = { matchMedia: () => ({ matches: false }), addEventListener(type, fn) { on[type] = fn; }, document: { documentElement: root, querySelector: (q) => (q === '.mode-switch' ? null : meta) } };
+  const world = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }), addEventListener(type, fn) { on[type] = fn; }, document: { documentElement: root, querySelector: (q) => (q === '.mode-switch' ? null : meta) } };
   Object.defineProperty(world, 'localStorage', { get() { if (blocked) throw new Error('blocked'); return { getItem: (k) => store[k] ?? null, setItem(k, v) { store[k] = v; } }; } });
   vm.runInNewContext(read('pin.js'), world);
   return later ? { on, store, mode: () => root.dataset.mode } : { mode: root.dataset.mode, bar: meta.content };

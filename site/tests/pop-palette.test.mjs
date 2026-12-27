@@ -27,8 +27,8 @@ test('John 2026-12-27: title bars run from navy to the notepad blue with white w
   for (const under of ['var(--white)', 'var(--icy)']) assert.ok(ratio(resolve(declared('a').color), resolve(under)) >= 4.5, `a link on ${under}`);
 });
 
-test('pink is the small accent: the close box under the mouse, picked text, an error note, the mountain stamp and the ringing clock, and nothing else (John 2026-12-27: the start button is plain, like his picture, and a picked desk icon turns navy)', () => {
-  assert.deepEqual([...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim()).sort(), ['::selection', '.form-note[data-state=error]', '.mountain', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
+test('pink is the small accent: the close box under the mouse, picked text, an error note and the ringing clock, and nothing else (John 2026-12-27: the start button is plain, like his picture, and a picked desk icon turns navy)', () => {
+  assert.deepEqual([...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim()).sort(), ['::selection', '.form-note[data-state=error]', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
   assert.match(css, /@keyframes flash\{0%,60%\{--face:var\(--pink\)\}\}/);
   assert.equal(declared('.start').background, 'none');
   for (const icon of ['.desk-icon', '.desk-icons .toy']) {
@@ -39,8 +39,8 @@ test('pink is the small accent: the close box under the mouse, picked text, an e
   assert.equal(declared('::selection').background, 'var(--pink)');
 });
 
-test('John 2026-12-23, "make the logo more prominent": his drawn wordmark (2026-12-27) is 3rem on a laptop, 2.5rem on a phone and 2.125rem on the tiniest one so it clears the switch, with the dark pen line around it that keeps it clear of the light desk', () => {
-  assert.equal(declaredAt('.bubble-word', 20).height, '2.125rem');
+test('John 2026-12-23, "make the logo more prominent": his drawn wordmark (2026-12-27) is 3rem on a laptop, 2.5rem on a phone and 1.875rem on the tiniest one so it clears the switch, with the dark pen line around it that keeps it clear of the light desk', () => {
+  assert.equal(declaredAt('.bubble-word', 20).height, '1.875rem');
   assert.equal(declaredAt('.bubble-word', 23.4).height, '2.5rem');
   assert.equal(declaredAt('.bubble-word', 60).height, '3rem');
   assert.match(declared('.bubble-word', desk).height, /^min\(3rem,/, 'on the laptop desk it stays 3rem unless the side strip is too thin for it');

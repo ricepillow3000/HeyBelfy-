@@ -13,7 +13,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'whoosh', 'yodel', 'jingle', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'call'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -34,6 +34,10 @@ const play = (r, name) => {
   r.base = r.ctx().nodes.length;
   r.engine[name]();
 };
+
+test('the engine makes these sounds and no others, so no sound is left behind by a piece that is gone', () => {
+  assert.deepEqual(Object.keys(rig().engine).filter((k) => !['prepare', 'unlock', 'toggle'].includes(k)).sort(), [...NAMES].sort());
+});
 
 test('nothing makes a sound before the first gesture', () => {
   const r = rig();
@@ -156,6 +160,13 @@ test('many different sounds in one second are capped', () => {
     if (r.ctx().nodes.length > before) played++;
   }
   assert.ok(played > 0 && played <= 8, `at most 8 sounds start per second, got ${played}`);
+  assert.equal(played, 8, 'all eight fit, so the next one is the ninth');
+  r.ctx().currentTime += 0.5;
+  play(r, 'tap');
+  assert.equal(added(r).length, 0, 'the ninth in the same second is dropped, though its own gap is over');
+  r.ctx().currentTime += 1;
+  play(r, 'tap');
+  assert.ok(added(r).length > 0, 'and a second later there is room again');
 });
 
 test('window buttons sound on press, because a dragged window captures the pointer and moves the click to its bar', () => {
@@ -207,7 +218,7 @@ test('every table row points at a real sound and a real DOM event', () => {
     assert.ok(args === undefined || typeof args === 'function');
   }
   const used = new Set(table.map((r) => r[2]));
-  for (const n of NAMES.filter((n) => !['chime', 'boop', 'yodel', 'jingle'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
+  for (const n of NAMES.filter((n) => !['chime', 'boop'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
 });
 
 const watchers = [];
@@ -222,7 +233,7 @@ const house = () => {
   let muted = false;
   watchers.length = 0;
   const notes = [{ dataset: {} }, { dataset: {} }];
-  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, '.mountain': { classList: { contains: () => false } } };
+  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } } };
   const doc = { addEventListener: (t, f, c) => (on[t] ??= []).push({ f, c }), removeEventListener: (t, f, c) => { on[t] = (on[t] ?? []).filter((l) => !(l.f === f && l.c === c)); }, querySelector: (s) => els[s], querySelectorAll: (s) => (s === '.form-note' ? notes : []) };
   const engine = { prepare: () => calls.push(['prepare']), unlock: () => calls.push(['unlock']), toggle: () => { muted = !muted; calls.push(['toggle']); }, get muted() { return muted; } };
   for (const n of NAMES) engine[n] = (...a) => calls.push([n, ...a]);
@@ -237,7 +248,6 @@ test('wire: every table row fires its sound when its element is touched', () => 
     const heard = ['mouse', 'touch'].some((pointerType) => {
       const h = house();
       const e = hitEvent(sel, { pointerType, key: 'Enter' });
-      e.target.moved = true;
       h.fire(ev, e);
       return h.calls.some((c) => c[0] === name);
     });
@@ -338,8 +348,7 @@ test('there are no audio files on the site', () => {
 });
 
 test('a plain phone scroll plays nothing: touch never sounds on pointerover, pointerdown or pointerup', () => {
-  assert.equal(declared('.mountain')['touch-action'], 'none', 'the mountain is a piece a finger does not scroll with, so it may answer a touch press');
-  for (const [ev, sel, name] of table.filter((r) => ['pointerover', 'pointerdown', 'pointerup'].includes(r[0]) && r[1] !== '.mountain')) {
+  for (const [ev, sel, name] of table.filter((r) => ['pointerover', 'pointerdown', 'pointerup'].includes(r[0]))) {
     const h = house();
     h.fire(ev, hitEvent(sel, { pointerType: 'touch' }));
     h.fire('pointercancel', hitEvent(sel, { pointerType: 'touch' }));
@@ -370,7 +379,7 @@ test('blocked storage cannot take the sounds or the toggle away', async () => {
   const pressed = {};
   const clicks = [];
   const button = { hidden: true, setAttribute(name, value) { pressed[name] = value; } };
-  const els = { '.speaker': button, '.mountain': { classList: { contains: () => false } } };
+  const els = { '.speaker': button };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
   globalThis.document = { querySelector: (q) => els[q], querySelectorAll: () => [], addEventListener: (type, fn) => type === 'click' && clicks.push(fn) };
   globalThis.AudioContext = FakeCtx;

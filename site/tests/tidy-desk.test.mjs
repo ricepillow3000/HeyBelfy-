@@ -10,9 +10,9 @@ const bar = between('<nav class="taskbar"', '</nav>');
 const icons = between('<nav class="desk-icons"', '</nav>');
 const FILES = [['sandworm', 'sandworm.jpg'], ['nap', 'nap time.jpg'], ['mirror', 'mirror check.jpg'], ['meetup', 'mj.jpg'], ['build', 'where we build.jpg']];
 
-test('John 2026-12-23, still "more organized": the seal, computer, ball, floppy and bin line up on one shelf in the stickers window, so no toy is loose in the notes or on the desk', () => {
+test('John 2026-12-23, still "more organized": the seal, computer, mine, floppy and bin line up on one shelf in the stickers window, so no toy is loose in the notes or on the desk', () => {
   const shelf = between('<div class="toys">', '</article>');
-  assert.match(shelf, /class="px-seal"[\s\S]*class="toy toy-pc"[\s\S]*class="toy toy-ball"[\s\S]*class="toy toy-floppy"[\s\S]*class="toy toy-bin"/);
+  assert.match(shelf, /class="px-seal"[\s\S]*class="toy toy-pc"[\s\S]*class="toy toy-mine"[\s\S]*class="toy toy-floppy"[\s\S]*class="toy toy-bin"/);
   assert.doesNotMatch(between('<section class="note"', '</section>'), /class="toy /);
   assert.equal(declared('.toys').display, 'flex', 'side by side');
   assert.equal(declared('.toys')['flex-wrap'], undefined, 'on one line');

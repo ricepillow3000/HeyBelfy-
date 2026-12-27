@@ -17,7 +17,7 @@ test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bar
   }
   for (const sel of ['.caption']) assert.ok(px(declaredAt(sel, 23.4)['font-size']) >= 12, sel);
   const small = rulesIn().filter((r) => px(r.decls['font-size'] ?? 'x') < 12).map((r) => `${r.sels} ${r.decls['font-size']}`);
-  assert.deepEqual(small, ['.start-menu a .6875rem'], 'nothing is under 12px but the laptop menu rows');
+  assert.deepEqual(small, [], 'nothing is under 12px');
   for (const rem of [20, 23.4, 48, 60]) assert.equal(px(declaredAt('.start-menu a', rem)['font-size']), 14, `menu rows at ${rem}rem are 14px for thumbs`);
 });
 
