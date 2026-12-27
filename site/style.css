@@ -76,6 +76,8 @@ p,li{text-wrap:pretty}
 .join-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s3)}
 .join-row input{flex:1 1 100%;min-width:0}
 .join-row .glossy{flex:0 0 auto}
+.google{justify-self:center;display:inline-flex;align-items:center;gap:.625rem;min-height:2.75rem;padding:0 .75rem;border:1px solid #747775;font-weight:500;text-decoration:none;color:#1F1F1F;background:#FFF}
+.waitlist:has(.form-note[data-state=ok]) .google{display:none}
 .see-alarm{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .5rem;font-weight:500;color:inherit;text-underline-offset:.2em}
 input[aria-invalid=true]{box-shadow:var(--bevel-in),0 0 0 2px var(--words)}
 button{font-family:inherit}
@@ -648,7 +650,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .wordmark:focus-visible,.mode-switch:focus-visible,.nav-join:focus-visible{outline-color:var(--lit)}
   .hero .made-by{position:absolute;top:-1.75rem;left:.375rem;align-items:center;min-height:1.75rem;margin:0}
   .hero .form-note:not(:empty)+.made-by{display:flex}
-  .see-alarm{margin-bottom:1.25rem;padding:0}
+  .see-alarm{padding:0}
+  .google,.see-alarm{margin-bottom:.625rem}
   .taskbar .task{display:inline-flex;flex:0 1 7rem;min-width:2.75rem;min-height:0;justify-content:flex-start;gap:0;--px:.375rem;font-size:.875rem}
 }
 @media (min-width:80rem) and (max-width:89.99rem) and (min-height:35rem){

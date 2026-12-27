@@ -24,6 +24,7 @@ const SENT_BACK = new Map([
   ['busy', { text: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }],
   ['stuck', { text: "Hmm, something's stuck on our side. Give it a minute and try again?" }],
   ['soon', { text: "Hmm, we just tried that one. Give it a minute and try again?" }],
+  ['google', { text: "Hmm, Google didn't say yes. Try again, or type your email?" }],
   ['crowd', { text: "That's a lot of emails from one spot today. Try again tomorrow?" }],
   ['quota', { text: "We're all out of emails today. Try again another day?" }],
 ]);

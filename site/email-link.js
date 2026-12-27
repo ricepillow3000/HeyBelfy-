@@ -6,7 +6,7 @@ const unpack = (text) => atob(text.replaceAll('-', '+').replaceAll('_', '/'));
 const oops = (name) => Object.assign(new Error(name), { name });
 
 const signingKey = (secret) => {
-  if (!secret) throw oops('no resend key');
+  if (!secret) throw oops('no key');
   return crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 };
 

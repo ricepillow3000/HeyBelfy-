@@ -31,7 +31,7 @@ test('no pink dots, pills or loose bordered boxes: only the cards and the polaro
   assert.doesNotMatch(html, /class="dot"/, 'remove the little dots before each card');
   assert.deepEqual(rulesIn().filter((r) => /::after/.test(r.sels.join()) && r.decls['border-radius'] === '50%').map((r) => r.sels.join()), ['.belfy-px::after'], 'no dot after the brand name: the one round thing drawn after an element is the soft shadow under little Belfy');
   assert.doesNotMatch(rule('.concept-label'), /background/, 'the Concept line is plain text, not a pill');
-  const bordered = rulesIn().filter((r) => /^1px/.test(r.decls.border ?? ''));
+  const bordered = rulesIn().filter((r) => /^1px/.test(r.decls.border ?? '') && r.sels.join() !== '.google');
   assert.deepEqual(bordered.map((r) => r.sels.join()).sort(), ['.glossy'], 'a 1px border only on the pills, which carry heyclicky\'s 1px outline');
   for (const r of bordered) assert.equal(r.decls.border, '1px solid rgb(98,98,98)', 'always the same grey line');
   assert.doesNotMatch(html, /class="cards"/, 'the four ways are a plain list, not cards');

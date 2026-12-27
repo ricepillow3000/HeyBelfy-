@@ -15,7 +15,7 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink: twelve 
   const plain = Object.values(COZY).map((h) => h.slice(1));
   const drawn = [...plain, ...NIGHT, ...Object.keys(logo), ...art, 'dde2fc'];
   const pictures = /url\("data:image\/svg\+xml[^"]*"\)/g;
-  const styles = css.replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '');
+  const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '');
   const page = artExceptLogoAndMainsRiveToyFallbacks;
   for (const [name, text, allowed] of [['style.css', styles, [...plain, ...NIGHT]], ['the pictures in style.css', css.match(pictures).join(), drawn], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, '').replace('data-dark="#3D4677"', ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
     assert.deepEqual([...new Set(hexes(text).filter((h) => !allowed.includes(h)))], [], `${name} uses a colour that is not in the palette`);

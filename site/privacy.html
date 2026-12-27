@@ -24,7 +24,8 @@
       <p>This site is HeyBelfy, a personal project made by two college students. John runs the site and the waitlist. This page says what we save when you visit or join the waitlist, in plain words. Questions? Email <a href="mailto:hello@heybelfy.com">hello@heybelfy.com</a>.</p>
       <h2>What we save</h2>
       <ul>
-        <li>When you ask to join, we email you a link first. You're on the waitlist only after you open it and say yes. Then we save your email, when you asked and when you said yes. That is all we put on the list.</li>
+        <li>When you type your email to join, we email you a link first. You're on the waitlist only after you open it and say yes. Then we save your email, when you asked and when you said yes. That is all we put on the list.</li>
+        <li>If you press Continue with Google, Google tells us your email. For Google's own emails and for work or school accounts we skip the link. We save the same things.</li>
         <li>If you joined before we added the link, we have your email and the date and time you joined.</li>
         <li>To stop floods of email, we keep a scrambled code of your inbox for a day, so nobody can make us email you over and over. We also keep a scrambled code of your internet connection for up to two days, to count how many emails it asked for.</li>
         <li>To stop spam, Cloudflare's rate limit counts how many tries come from one IP address each minute. We don't save IP addresses on the list.</li>
@@ -48,6 +49,7 @@
       <ul>
         <li><strong>Cloudflare</strong> hosts the site and runs the form with Cloudflare Workers. It keeps the waitlist in Cloudflare KV, and it counts tries with a rate limit. When you ask to join, it also looks up the part after the @ to see if it can get mail. That lookup is never the whole email. Cloudflare also sees the usual visit details, like your IP address, when you load any page. Cloudflare may handle data in the United States and other countries.</li>
         <li><strong>Resend</strong>, a company in the United States, sends our emails. It gets your email address and the message.</li>
+        <li><strong>Google</strong> only hears from this site if you press Continue with Google. Then it knows you came from here, and it tells us your email. We don't ask it for anything else, and we never see your password.</li>
         <li><strong>Cloudflare Email Routing</strong> passes mail sent to hello@heybelfy.com on to an inbox hosted by Google. So Google also holds the emails you send us.</li>
         <li><strong>Spotify</strong> only loads if you tap the song button on John's note or MJ's note and then tap it again to say yes. Then Spotify may set its own cookies and see that you visited. Read the Spotify privacy policy to see what it does.</li>
         <li><strong>GitHub, Wikimedia Commons, Creative Commons, PubMed Central, the US Census and Zenodo</strong> are links on the page. They only get your visit if you click one.</li>
