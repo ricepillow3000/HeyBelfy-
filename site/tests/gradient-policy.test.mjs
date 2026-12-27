@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { css, offDesk } from './source.mjs';
 import { declared, gradientRules, gradients, strays, SCAN, looseGradients } from './css.mjs';
-import { palette, resolve, ratio, lum } from './colour.mjs';
+import { flat, palette, resolve, ratio, lum } from './colour.mjs';
 
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'page', 'glow', 'glow-to']);
 const WASHES = ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background'];
@@ -23,11 +23,11 @@ test('John 2026-12-27: soft gradients are allowed only on title bars, plus three
   assert.equal(gradients(css).length, gradientRules().length, 'no gradient hides in a keyframe, a media query or a pseudo element; every rule holds one gradient');
 });
 
-test('John 2026-12-27: the line over the sound dish is a real line, not a fade: every colour change is a hard edge, and the red stands out on the white bar', () => {
+test('John 2026-12-27: the line over the sound dish is a real line, not a fade: every colour change is a hard edge, and the red stands out on the white bar and on the blue one in dark mode', () => {
   const [, line] = declared('.speaker[aria-pressed=false]').background.match(/^linear-gradient\(to top right,(.+)\) 50%\/1\.25rem 1\.25rem no-repeat$/);
-  assert.equal(line, '#0000 calc(50% - 1px),#C2413B 0 calc(50% + 1px),#0000 0', 'clear, two pixels of red, clear, and a 0 stop means no fading in between');
-  assert.equal(declared('.taskbar').background, '#fff');
-  assert.ok(ratio(resolve('#C2413B'), resolve('#FFFFFF')) >= 3, 'easy to see');
+  assert.equal(line, '#0000 calc(50% - 1px),var(--mute) 0 calc(50% + 1px),#0000 0', 'clear, two pixels of red, clear, and a 0 stop means no fading in between');
+  assert.deepEqual(['light', 'dark'].map((mode) => [flat('var(--mute)', palette(mode)), flat(declared('.taskbar').background, palette(mode))]), [['#C2413B', '#FFFFFF'], ['#FF8A80', '#4A5488']]);
+  for (const mode of ['light', 'dark']) assert.ok(ratio(resolve('var(--mute)', palette(mode)), resolve(declared('.taskbar').background, palette(mode))) >= 3, `easy to see in ${mode} mode`);
 });
 
 test('every gradient is linear or radial, two or three stops, in palette colours only, and so gentle that neighbours stay under 2.5 to 1, apart from the navy to blue title bar John picked off the notepad (2026-12-27)', () => {
@@ -66,7 +66,7 @@ test('John 2026-12-23: the three washes are each one colour that only fades, so 
 
 test('John 2026-12-27: title bars fade from navy to the notepad blue, windows are one flat gray, and the bottom bar is one flat white on phones too', () => {
   assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--glow),var(--glow-to))');
-  assert.equal(declared('.taskbar', offDesk).background, '#fff');
+  assert.equal(flat(declared('.taskbar', offDesk).background), '#FFFFFF');
   assert.equal(declared('.window').background, 'var(--icy)');
   assert.equal(declared('.window-bar')['box-shadow'], undefined, 'a Win98 bar has no glass line over the top');
 });
@@ -87,7 +87,7 @@ test('John 2026-12-27: words on the title bars, the gray windows and the white b
     for (const s of [left, `color-mix(in srgb,${right} ${REACH}%,${left})`]) assert.ok(ratio(resolve(name.color, vars), resolve(s, vars)) >= 4.5, `title bar words on ${s}`);
     assert.ok(ratio(resolve('var(--words)', vars), resolve(declared('.window').background, vars)) >= 4.5, 'window ink text on the gray');
   }
-  assert.deepEqual([declared('.taskbar', offDesk).color, declared('.taskbar', offDesk).background], ['#000', '#fff'], 'black on white is 21 to 1');
+  assert.deepEqual([flat(declared('.taskbar', offDesk).color), flat(declared('.taskbar', offDesk).background)], ['#000000', '#FFFFFF'], 'black on white is 21 to 1');
 });
 
 test('no gradient hides outside the rules: not in a style attribute, a style element, a data picture in the css or the page, nor in the script', () => {

@@ -100,7 +100,7 @@ test('M63/M83: nothing on the page casts a drop shadow, not even the buttons, th
   for (const r of rulesIn()) {
     if (!r.decls['box-shadow']) continue;
     seen++;
-    const outer = r.decls['box-shadow'].split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
+    const outer = r.decls['box-shadow'].replace(/^var\(--start\)$/, declared(':root')['--start']).split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
     for (const o of outer) {
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);

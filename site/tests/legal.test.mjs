@@ -197,7 +197,7 @@ test('the reading text and the links on the new pages hold 4.5 to 1 on the windo
   const low = [];
   for (const mode of ['light', 'dark']) {
     const vars = palette(mode);
-    for (const face of ['var(--white)', 'var(--icy)']) {
+    for (const face of ['var(--page)', 'var(--icy)']) {
       for (const colour of [text, declared('a').color]) {
         const seen = ratio(resolve(colour, vars), resolve(face, vars));
         if (seen < 4.5) low.push(`${colour} on ${face} in ${mode} is ${seen.toFixed(2)}`);

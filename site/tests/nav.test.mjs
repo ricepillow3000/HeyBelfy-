@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css, offDesk } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
-import { palette, ratio, resolve } from './colour.mjs';
+import { flat, palette, ratio, resolve } from './colour.mjs';
 import { table } from '../sound.js';
 
 const header = html.match(/<header class="nav"[\s\S]*?<\/header>/)?.[0] ?? '';
@@ -46,8 +46,11 @@ test('the bar is calm: not sticky, the window gray with a crisp 2px line under i
   const nav = declared('.nav', offDesk);
   assert.notEqual(nav.position, 'fixed');
   assert.notEqual(nav.position, 'sticky');
-  assert.equal(nav['border-bottom'], '2px solid #808080', 'a 2px gray line like every window edge');
-  assert.equal(nav.background, 'var(--icy)', 'John 2026-12-22, replicate nostalgiasoup: phones, tablets and short laptops keep the bar, the laptop desk folds it away');
+  assert.equal(flat(nav['border-bottom']), '2px solid #808080', 'a 2px gray line like every window edge');
+  assert.equal(nav.background, 'var(--strip)');
+  assert.deepEqual(['light', 'dark'].map((mode) => flat(nav.background, palette(mode))), ['#C0C0C0', '#1F2347'], 'John 2026-12-27: in the dark the strip is night blue, so his blue logo stands out');
+  assert.ok(ratio(resolve('#6086F2'), resolve(nav.background, palette('dark'))) >= 4, 'the letters of the logo on the night blue');
+  assert.equal(declared(':root')['--strip'], 'var(--icy)', 'John 2026-12-22, replicate nostalgiasoup: phones, tablets and short laptops keep the bar, the laptop desk folds it away');
   for (const sel of ['.nav-links a', '.wordmark', '.bevel']) assert.ok(px(declared(sel)['min-height']) >= 44, `${sel} is a 44px tap`);
   assert.equal(declared('.nav-links a')['min-width'], '2.75rem');
 });

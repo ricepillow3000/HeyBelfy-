@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html, offDesk, blocks } from './source.mjs';
 import { declared } from './css.mjs';
-import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
+import { flat, faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
 const COZY = { sea: '#7f8fe0', peri: '#a9b4ee', edge: '#41498a', deep: '#34387f', indigo: '#120c9e', icy: '#c0c0c0', link: '#3c4697', ink: '#1f2347', pink: '#ffa9bf', white: '#fffbf5', desk: '#b4bff5', glow: '#000080', 'glow-to': '#1084d0' };
+const LIGHT_BAR = { low: '#808080', rule: '#808080', type: '#000000', etch: '#ffffff', 'bar-face': '#ffffff', 'bar-line': '#dfdfdf', 'bar-soft': '#5a5a5a', 'bar-grip': '#d0d0d0', mute: '#c2413b' };
 const EDGES = ['000000', 'dfdfdf', '808080', 'ffffff'];
 const BAR = [...EDGES, 'c0c0c0', 'd0d0d0', 'f0f0f0', '5a5a5a', 'c2413b'];
 const MENU = [...EDGES, '000080', '00207c'];
@@ -17,14 +18,14 @@ const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-bo
 
 test('John 2026-12-23: the page wears the cozy palette, not bright pink, and John 2026-12-27: his gray windows and navy to blue title bars: thirteen named colours, the four Win98 edge greys, and nothing else; the bar at the bottom and the start menu each have a short list of their own, small words are a darker blue so the Win98 font is easy to read, and the old logo blues stay only inside drawn pictures', () => {
   const root = declared(':root');
-  assert.deepEqual(Object.fromEntries(Object.entries(root).filter(([, v]) => /^#/.test(v)).map(([k, v]) => [k.slice(2), v.toLowerCase()])), COZY, ':root names every palette colour and no other');
+  assert.deepEqual(Object.fromEntries(Object.entries(root).filter(([, v]) => /^#/.test(v)).map(([k, v]) => [k.slice(2), v.toLowerCase()])), { ...COZY, ...LIGHT_BAR }, ':root names every palette colour and no other');
   const plain = Object.values(COZY).map((h) => h.slice(1));
   const drawn = [...plain, ...NIGHT, ...Object.keys(logo), ...art, 'dde2fc'];
   const pictures = /url\("data:image\/svg\+xml[^"]*"\)/g;
   const face = declared('.clock::before').background;
   assert.equal(face, 'var(--face,#DDE2FC)', 'the clock is filled with the light blue of his drawings');
-  const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '').replace(barRules, '').replace(menuRules, '').replace(face, '');
-  const bar = css.match(barRules).join();
+  const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '').replace(/--(?:start|mute|bar-soft|bar-grip):[^;]*;/g, '').replace(barRules, '').replace(menuRules, '').replace(face, '');
+  const bar = `${css.match(barRules).join()}${root['--start']}${Object.values(LIGHT_BAR).join()}`;
   const menu = css.match(menuRules).join().replace(/#0000(?![0-9a-f])/g, '');
   const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
   assert.ok(hexes(peak).includes('5661b6'), 'the mountain keeps the blue it was drawn in');
@@ -39,7 +40,7 @@ test('John 2026-12-27, "I like the gray on that": the window frame is the one gr
   assert.doesNotMatch(css, /var\(--(navy|mist|silver|shade|black|haze|light)\)|--(navy|mist|silver|shade|black|haze|light):/, 'the grey names are gone');
   const [r, , b] = resolve('var(--page)');
   assert.ok(r > b, 'the page to read on leans warm, never cold');
-  assert.deepEqual(rootVars().filter(([, value]) => grey(resolve(value))).map(([name]) => name), ['--icy'], 'only the window frame reads as grey');
+  assert.deepEqual(rootVars().filter(([, value]) => grey(resolve(value))).map(([name]) => name), ['--icy', '--low', '--rule', '--under', '--strip'], 'only the window frame, its lines and the strip of the top bar read as grey');
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
   const rgbs = [...css.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
   assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,169,191', '255,251,245', '52,56,127', '20,13,34'].includes(r)), [], 'see-through colours are the cream, the pink, the inks, and the dark purple of her shadow');
@@ -49,7 +50,7 @@ test('John 2026-12-27: title bars fade from the Win98 navy to the lighter blue, 
   assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--glow),var(--glow-to))');
   assert.equal(declared('.window-name').color, 'var(--name)');
   assert.deepEqual([declared('.foot', offDesk).background, declared('.foot', offDesk).color], ['var(--deep)', 'var(--white)']);
-  assert.deepEqual([declared('.taskbar').background, declared('.taskbar').color], ['#fff', '#000']);
+  assert.deepEqual([flat(declared('.taskbar').background), flat(declared('.taskbar').color)], ['#FFFFFF', '#000000']);
   assert.doesNotMatch(css.match(/^@media [\s\S]*?^\}/gm).join('\n'), /\.(?:taskbar|start|quick|tray)(?!\w|-menu)[^{}]*\{[^}]*(?:color|background)/, 'and no screen size paints it another way');
   assert.equal(declared('.credits a').color, 'var(--white)');
   assert.equal(declared('.foot a:focus-visible')['outline-color'], 'var(--white)', 'the focus ring on the dark footer links is white');

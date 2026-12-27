@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, blocks, offDesk } from './source.mjs';
 import { declared } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { flat, resolve, ratio } from './colour.mjs';
 
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const between = (head, tail) => { const a = html.indexOf(head); return html.slice(a, html.indexOf(tail, a)); };
@@ -18,7 +18,7 @@ test('John 2026-12-23, still "more organized": the seal, computer, ball, floppy 
   assert.equal(declared('.toys')['flex-wrap'], undefined, 'on one line');
 });
 
-const full = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
+const full = (v) => flat(v).replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
 
 test('John 2026-12-27, "make the bottom bar exactly like this": on a laptop the bar is a thin 28px strip, start is a square button in the left corner and the calendar and clock sit at the right, all easy to read', () => {
   assert.equal(declared(':root', desk)['--bar'], '1.75rem', 'a 28px bar on a laptop');
@@ -28,8 +28,8 @@ test('John 2026-12-27, "make the bottom bar exactly like this": on a laptop the 
   for (const words of ['.taskbar', '.start', '.tray-clock']) assert.ok(ratio(resolve(full(declared(words).color)), resolve(full(declared('.taskbar').background))) >= 4.5, `${words} reads on the bar`);
   const start = declared('.start');
   assert.equal(start['border-radius'], undefined, 'a square Win98 start, not the pill');
-  assert.match(start['box-shadow'], /^inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0$/, 'a thin raised edge');
-  assert.equal(declared('.start[aria-expanded=true]')['box-shadow'], 'inset 2px 2px #808080,inset -2px -2px #fff', 'that stays pushed in while its menu is open');
+  assert.equal(flat(start['box-shadow']), 'inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0', 'a thin raised edge');
+  assert.equal(flat(declared('.start[aria-expanded=true]')['box-shadow']), 'inset 2px 2px #808080,inset -2px -2px #FFFFFF', 'that stays pushed in while its menu is open');
   assert.match(bar, /<button class="start"[^>]*><img src="img\/bar-start\.svg" width="16" height="16" alt=""[^>]*>Start<\/button>/, 'a tiny picture in front of the word');
   assert.equal(declared('.tray')['margin-left'], 'auto', 'the tray is pushed to the right end');
   assert.equal(declared('.start-menu', offDesk).left, '0', 'and the menu is glued to the left edge, right above start');

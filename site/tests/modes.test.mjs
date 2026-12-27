@@ -104,23 +104,24 @@ for (const mode of MODES) {
   });
 }
 
-test('John 2026-12-26, "make the dark mode the dark blue like the original": every colour in dark mode is the one the site had before light mode came, and John 2026-12-27: his gray windows and blue title bars are the same in both, so links and small words are a touch darker to read on the gray', () => {
+test('John 2026-12-26, "make the dark mode the dark blue like the original": the desk and his blues are the ones the site had before light mode came, and John 2026-12-27, "what Windows 98 dark mode looked like": the windows are a dark Win98 scheme in those blues, with cream words, and the title bars are the same in both', () => {
   const [light, dark] = MODES.map(palette);
-  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#414B83', '--deep': '#2D3160', '--link': '#3D4988', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
+  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#414B83', '--deep': '#2D3160', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
   assert.deepEqual(Object.fromEntries(Object.keys(original).map((k) => [k, dark[k]])), original);
-  for (const [name, now] of [['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
-  assert.equal(dark['--page'], '#E8DDCB', 'John 2026-12-27, "a little dimmer, like maybe more warmer": the paper looks lit by a lamp');
+  for (const [name, now] of [['--page', '--deep'], ['--words', '--white'], ['--lit', '--white'], ['--type', '--white'], ['--soft', '--label'], ['--high', '--peri'], ['--low', '--ink'], ['--strip', '--ink'], ['--mat', '--sea'], ['--under', '--desk'], ['--bar-face', '--icy'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
+  assert.deepEqual(['--icy', '--field', '--label', '--link', '--mute'].map((k) => dark[k]), ['#4A5488', '#181C3C', '#C9CFEE', '#C6CEF8', '#FF8A80']);
+  assert.ok(lum(resolve(dark['--field'], dark)) < lum(resolve(dark['--page'], dark)), 'the email box is sunk: a step darker than the paper');
   assert.deepEqual(resolve(light['--page'], light), resolve(light['--white'], light), 'light mode keeps its bright paper');
-  for (const small of ['--words', '--label', '--soft', '--link']) assert.ok(ratio(resolve(dark[small], dark), resolve(dark['--page'], dark)) >= 4.5, `${small} reads on the dim paper`);
-  for (const same of ['--icy', '--glow', '--glow-to', '--bevel', '--bevel-in', '--btn', '--btn-in', '--track', '--grip']) assert.equal(dark[same], light[same], same);
-  for (const vars of [light, dark]) for (const small of ['--soft', '--link']) assert.ok(ratio(resolve(vars[small], vars), resolve(vars['--icy'], vars)) >= 4.5, `${small} is dark enough to read on the gray`);
+  for (const small of ['--words', '--label', '--soft', '--link']) assert.ok(ratio(resolve(dark[small], dark), resolve(dark['--page'], dark)) >= 4.5, `${small} reads on the dark paper`);
+  for (const same of ['--glow', '--glow-to']) assert.equal(dark[same], light[same], same);
+  for (const vars of [light, dark]) for (const small of ['--soft', '--link']) assert.ok(ratio(resolve(vars[small], vars), resolve(vars['--icy'], vars)) >= 4.5, `${small} reads on the window frame`);
   assert.ok(ratio(resolve(light['--desk'], light), resolve(dark['--desk'], dark)) >= 5, 'nobody can miss the desk changing');
 });
 
 test('John 2026-12-26: the two modes are one set of colour names with two sets of values, and form fields and scrollbars follow', () => {
   const [light, dark] = [declared(':root'), declared(':root[data-mode=dark]')];
   assert.deepEqual(Object.keys(dark).filter((k) => !(k in light)), [], 'dark only gives new values to names light already has');
-  assert.deepEqual([light['color-scheme'], dark['color-scheme']], ['light', undefined], 'the windows are gray with a white page in both modes, so fields and scrollbars stay light');
+  assert.deepEqual([light['color-scheme'], dark['color-scheme']], ['light', 'dark'], 'dark windows get dark fields and scrollbars');
   assert.doesNotMatch(css, /prefers-color-scheme/, 'everybody starts light, whatever their device says');
 });
 

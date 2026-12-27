@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declared, declaredAt, gradientRules, strays } from './css.mjs';
+import { flat } from './colour.mjs';
 
 test('John 2026-12-27, "make the bottom bar exactly like this": the bar is one flat white strip on every screen, with no shine, and start on it is flat too', () => {
   for (const rem of [23.4, 60, 90]) {
-    assert.equal(declaredAt('.taskbar', rem).background, '#fff', `${rem}rem`);
+    assert.equal(flat(declaredAt('.taskbar', rem).background), '#FFFFFF', `${rem}rem`);
     assert.equal(declaredAt('.start', rem).background, 'none', `${rem}rem`);
   }
 });

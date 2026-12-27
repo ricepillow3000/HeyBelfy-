@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { html, css, outsideMedia } from './source.mjs';
 import { declared } from './css.mjs';
 import { boot, node } from './boot.mjs';
+import { flat, palette } from './colour.mjs';
 
 const bar = html.slice(html.indexOf('<nav class="taskbar"'), html.indexOf('</nav>', html.indexOf('<nav class="taskbar"')));
 const onBar = bar.replace(/<div class="start-menu"[\s\S]*?<\/div>/, '');
@@ -15,13 +16,13 @@ test('John 2026-12-27, "make the bottom bar exactly like this": start, a divider
   assert.doesNotMatch(onBar, /class="[^"]*\btask\b/);
 });
 
-test('John 2026-12-27: the bar is plain white in light and dark, and the start button is flat with a thin edge and the one weight of the Win98 font, thickened by one pixel', () => {
+test('John 2026-12-27: the bar is plain white in light and the blue of the window frames in dark, and the start button is flat with a thin edge in light and a raised one in dark, with the one weight of the Win98 font, thickened by one pixel', () => {
   const look = declared('.taskbar');
-  assert.equal(look.background, '#fff');
+  assert.deepEqual(['light', 'dark'].map((mode) => flat(look.background, palette(mode))), ['#FFFFFF', '#4A5488']);
   assert.doesNotMatch(css, /\[data-mode=dark\][^{}]*\.(?:taskbar|start|tray)\b[^{}]*\{/);
   assert.equal(declared('.start').background, 'none');
   assert.deepEqual([declared('.start').font, declared('.start')['letter-spacing'], declared('.start')['text-shadow']], ['400 .875rem/1 var(--sans)', '1px', '1px 0']);
-  assert.equal(declared('.start')['box-shadow'], 'inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0');
+  assert.deepEqual(['light', 'dark'].map((mode) => flat(declared('.start')['box-shadow'], palette(mode))), ['inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0', palette('dark')['--btn']]);
 });
 
 test('every little icon does one real thing, says it out loud, and is big enough for a thumb on a phone', () => {

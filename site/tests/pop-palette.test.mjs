@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { css, html, offDesk, blocks } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { flat, resolve, ratio } from './colour.mjs';
 
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const rem = (v) => parseFloat(v);
@@ -16,7 +16,7 @@ test('John 2026-12-23, cozy, not bright pink: the desk is a soft lavender (2026-
   assert.equal(declared('.welcome-page', desk).background, undefined, 'and keeps its white page on the laptop');
   assert.deepEqual(resolve('var(--white)'), [255, 251, 245], 'the warm white is #FFFBF5');
   assert.deepEqual(resolve('var(--icy)'), [192, 192, 192], 'frames, menus and buttons are #C0C0C0');
-  assert.equal(declared('.taskbar').background, '#fff');
+  assert.equal(flat(declared('.taskbar').background), '#FFFFFF');
   assert.equal(declared('.taskbar', desk).background, undefined, 'the laptop bar stays the same white');
   assert.doesNotMatch(css + html, /class="film"|\.film\b|(?:warm|glow|grain|vignette)\.svg/, 'no wash or film lies over the windows');
 });
@@ -35,7 +35,7 @@ test('pink is the small accent: the close box under the mouse, picked text, an e
     assert.equal(declared(`${icon}:is(:focus,.picked) span`).background, '#000080');
     assert.ok(ratio(resolve(declared(`${icon}:is(:focus,.picked) span`).color), resolve('#000080')) >= 4.5, 'the picked label reads on navy');
   }
-  assert.match(css, /@media \(hover:hover\)\{[^@]*\.window-bar i:nth-of-type\(3\):hover\{background:var\(--pink\)\}/);
+  assert.match(css, /@media \(hover:hover\)\{[^@]*\.window-bar i:nth-of-type\(3\):hover\{color:var\(--ink\);background:var\(--pink\)\}/);
   assert.equal(declared('::selection').background, 'var(--pink)');
 });
 

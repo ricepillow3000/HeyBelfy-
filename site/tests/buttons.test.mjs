@@ -130,7 +130,7 @@ test('the song and play buttons are the plain light drawings: they get no look o
 
 test('John 2026-12-23: gradients are fenced: none on any bevel button, only title bars may shine, plus the shade that puts Belfy in her room and the hard red slash on a muted sound dish', () => {
   assert.deepEqual(strays(), ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background']);
-  assert.match(declared('.speaker[aria-pressed=false]').background, /^linear-gradient\(to top right,#0000 calc\(50% - 1px\),#[0-9A-F]{6} 0 calc\(50% \+ 1px\),#0000 0\) /, 'the slash is a flat 2px line, not a fade');
+  assert.match(declared('.speaker[aria-pressed=false]').background, /^linear-gradient\(to top right,#0000 calc\(50% - 1px\),var\(--mute\) 0 calc\(50% \+ 1px\),#0000 0\) /, 'the slash is a flat 2px line, not a fade');
   assert.doesNotMatch(JSON.stringify([declared('.bevel'), declared('.bevel::before')]), /gradient/);
   assert.doesNotMatch(css, /--bands-/);
 });

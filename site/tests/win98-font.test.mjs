@@ -11,7 +11,7 @@ const SCREENS = [20, 24.4, 48, 80, 90];
 test('John 2026-12-27, "copy exactly that for the whole site": every typed word uses the dotted Windows letters first', () => {
   assert.equal(declared(':root')['--sans'], 'W95FA,"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.equal(declared('body')['font-family'], 'var(--sans)');
-  for (const r of rulesIn()) {
+  for (const r of rulesIn().filter((rule) => !rule.sels.includes('@font-face'))) {
     const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;
     if (font) assert.match(font, /var\(--sans\)|^inherit$/, r.sels.join());
   }

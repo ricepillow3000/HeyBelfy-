@@ -17,7 +17,9 @@ test('John 2026-12-23: no rounded corners anywhere except the founder photos, th
 
 const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '41498A', deep: '34387F', indigo: '120C9E', link: '3C4697', ink: '1F2347', pink: 'FFA9BF', white: 'FFFBF5', desk: 'B4BFF5' };
 const WIN98 = { icy: 'C0C0C0', glow: '000080', 'glow-to': '1084D0', shade: '808080', light: 'DFDFDF', black: '000000' };
-const OWN = { '.google': ['1F1F1F'], '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.start[aria-expanded=true]': ['808080', 'FFF'], '.start-menu': ['000'], '.start-menu>span': ['FFF', '00207C'], '.start-menu .etched': ['808080', 'FFF'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:is(:focus,.picked) span,.desk-icons .toy:is(:focus,.picked) span': ['FFFFFF', '000080', 'FFF'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
+const BAR = { type: '000000', etch: 'FFFFFF', 'bar-face': 'FFFFFF', 'bar-line': 'DFDFDF', 'bar-soft': '5A5A5A', 'bar-grip': 'D0D0D0', mute: 'C2413B' };
+const BAR_LINES = '--start:inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0;';
+const OWN = { '.google': ['1F1F1F'], '.clock::before': ['DDE2FC'], '.start-menu>span': ['FFF', '00207C'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:is(:focus,.picked) span,.desk-icons .toy:is(:focus,.picked) span': ['FFFFFF', '000080', 'FFF'] };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
 test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock, his white bottom bar, his start menu, the Google button and a picked desk icon name their few extra colors one by one', () => {
@@ -28,6 +30,10 @@ test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Wi
   const peak = page.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
   let styles = css.replace(night, '');
+  for (const line of [BAR_LINES, ...Object.entries(BAR).map(([name, hex]) => `--${name}:#${hex};`)]) {
+    assert.ok(styles.includes(line), `${line} is the light bar as he picked it`);
+    styles = styles.replace(line, '');
+  }
   for (const [sel, own] of Object.entries(OWN)) {
     const body = rule(sel);
     assert.ok(body, `${sel} is still there`);
@@ -83,7 +89,7 @@ test('boxes look pressed in, buttons sink when you press them, and John 2026-12-
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.drawn:active'), /scale:\s*\.97/, 'a pressed drawing shrinks a little too');
   assert.match(rule('.bevel:active,.bevel[aria-pressed=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
-  assert.equal(rule('.start[aria-expanded=true]'), 'box-shadow:inset 2px 2px #808080,inset -2px -2px #fff', 'start stays sunk while its menu is open: gray on the top and left, white on the bottom and right');
+  assert.equal(rule('.start[aria-expanded=true]'), 'box-shadow:inset 2px 2px var(--low),inset -2px -2px var(--etch)', 'start stays sunk while its menu is open: gray on the top and left, white on the bottom and right');
   assert.match(rule('.quick:active img'), /translate:\s*1px 1px/, 'a pressed little icon moves in');
 });
 

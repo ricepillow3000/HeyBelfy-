@@ -67,7 +67,7 @@ test('the Win98 raised edge is one custom property and the sunk edge another, wr
   assert.match(root['--bevel'], /^inset -1px -1px .*inset 1px 1px .*inset -2px -2px .*inset 2px 2px /, 'raised edge, four layers');
   assert.match(root['--bevel-in'], /^inset 1px 1px .*inset -1px -1px .*inset 2px 2px .*inset -2px -2px /, 'sunk edge, four layers');
   const body = css.replace(/:root\{[^}]*\}/, '');
-  assert.doesNotMatch(body, /inset -1px -1px var|inset 1px 1px var/, 'no hand written edge outside the two properties');
+  assert.doesNotMatch(body.replace('.tray{display:flex;align-items:center;gap:.5rem;height:1.5rem;margin-left:auto;padding:0 .5rem 0 .25rem;box-shadow:inset 1px 1px var(--bar-line)}', ''), /inset -1px -1px var|inset 1px 1px var/, 'no hand written edge outside the two properties, only the thin line of the tray');
   assert.ok((body.match(/var\(--bevel\)/g) || []).length >= 4, 'raised things use var(--bevel)');
   assert.ok((body.match(/var\(--bevel-in\)/g) || []).length >= 4, 'sunk things use var(--bevel-in)');
 });
@@ -96,7 +96,7 @@ test('John 2026-12-27, "make it look exactly like that": the start menu rows tou
     assert.doesNotMatch(`${r.decls.margin ?? ''} ${r.decls['margin-top'] ?? ''} ${r.decls['margin-bottom'] ?? ''}`, /-/, `${sel} never slides over its neighbour`);
     for (const k of ['height', 'max-height', 'grid-auto-rows', 'position', 'translate', 'transform']) assert.equal(r.decls[k], undefined, `${sel} ${k}`);
   }
-  assert.deepEqual(declared('.start-menu .etched'), { 'margin-top': '3px', 'padding-top': '4px', 'border-top': '1px solid #808080', 'box-shadow': 'inset 0 1px #fff' }, 'only the two cut lines add room');
+  assert.deepEqual(declared('.start-menu .etched'), { 'margin-top': '3px', 'padding-top': '4px', 'border-top': '1px solid var(--low)', 'box-shadow': 'inset 0 1px var(--etch)' }, 'only the two cut lines add room');
 });
 
 test('a descendant rule never says again what the plain rule for the same thing already says, so a repeated join rule is dead weight', () => {

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
+import { ratio, resolve } from './colour.mjs';
 
 const root = declared(':root');
 const PAGES = ['.tile-body', '.letter', '.legal .window-body', '.gallery .note-pages'];
@@ -26,8 +27,12 @@ test('John 2026-12-27, "I like the gray on that": windows are Win98 gray with a 
     assert.equal(win['box-shadow'], 'var(--bevel)', sel);
     assert.ok(!win.border || win.border === '0', `${sel} has no line of its own`);
   }
-  const night = css.match(/:root\[data-mode=dark\]\{[^}]*\}/)[0];
-  assert.doesNotMatch(night, /--(icy|track|grip|glow|bevel)/, 'the windows look the same in the dark');
+  const night = declared(':root[data-mode=dark]');
+  assert.equal(night['--icy'], '#4A5488', 'John 2026-12-27, "what Windows 98 dark mode looked like": the frames are his own blue in the dark');
+  assert.equal(night['--bevel'], 'inset -1px -1px #000000,inset 1px 1px #8C97C9,inset -2px -2px #2D3160,inset 2px 2px #A9B4EE', 'the same raised edge, light top left, dark then black bottom right');
+  assert.equal(night['--bevel-in'], 'inset 1px 1px #2D3160,inset -1px -1px #A9B4EE,inset 2px 2px #000000,inset -2px -2px #8C97C9', 'the same sunk edge, dark top left, light bottom right');
+  for (const line of ['#8C97C9', '#A9B4EE']) assert.ok(ratio(resolve(line), resolve(night['--desk'])) >= 3, `the light line ${line} stands out from the dark desk`);
+  for (const same of ['--glow', '--glow-to']) assert.equal(night[same], undefined, 'the title bar keeps its navy to blue');
 });
 
 test('John 2026-12-27, "a gray grid on the right and the bottom, and where they meet a darker gray with streaks": both strips are a one pixel checkerboard of white and gray, the corner is solid gray with streaks, on phones too', () => {

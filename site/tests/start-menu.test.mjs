@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { html, css, motion, outsideMedia, blocks } from './source.mjs';
 import { declared } from './css.mjs';
 import { boot, node } from './boot.mjs';
+import { flat } from './colour.mjs';
 
 const menu = html.match(/<div class="start-menu" id="start-menu"[\s\S]*?<\/div>/)[0];
 const rows = [...menu.matchAll(/<li( class="etched")?><a( class="task")? href="#([\w-]+)"><img src="img\/(menu-[\w-]+)\.svg" width="24" height="24" alt="" decoding="async"><span>(.+?)<\/span><\/a><\/li>/g)]
@@ -76,7 +77,7 @@ test('the row you point at or tab to turns Win98 navy with white words, and the 
 });
 
 test('start stays pushed in while the menu is open: gray on the top and left, white on the bottom and right', () => {
-  assert.match(declared('.start[aria-expanded=true]')['box-shadow'], /^inset (\d)px \1px #808080,inset -\1px -\1px #fff$/);
+  assert.equal(flat(declared('.start[aria-expanded=true]')['box-shadow']), 'inset 2px 2px #808080,inset -2px -2px #FFFFFF');
 });
 
 test('the menu slides up out of the bar in 400ms and back down the same way, and not at all with reduced motion', () => {

@@ -9,7 +9,7 @@ const at = (p) => new URL(`../${p}`, import.meta.url);
 test('John 2026-12-27, "copy exactly that for the whole site": every word uses W95FA, the free copy of the dotted Windows letters, and words still show in MS Sans Serif or Arial while it loads', () => {
   assert.equal(declared(':root')['--sans'], 'W95FA,"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.match(declared('body')['font-family'] ?? declared('body').font, /var\(--sans\)/);
-  for (const r of rulesIn()) {
+  for (const r of rulesIn().filter((rule) => !rule.sels.includes('@font-face'))) {
     const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;
     if (font) assert.match(font, /var\(--sans\)|inherit/, `${r.sels.join()} uses the one font`);
   }

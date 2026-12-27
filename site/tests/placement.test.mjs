@@ -39,7 +39,7 @@ test('John 2026-12-27: every window and card has the one raised gray edge, 2px d
   assert.deepEqual([deepest.length, Math.max(...deepest)], [4, 2], 'two lines on each side, 2px in all');
   assert.equal(declared('.window').padding, '4px', 'the page inside never covers the edge');
   assert.equal(declared('.tile').padding, '4px');
-  assert.deepEqual(css.match(/--bevel:[^;]*;/g).length, 1, 'one bevel, written once');
+  assert.equal(css.match(/--bevel:[^;]*;/g).length, 2, 'one bevel, written once for light and once for dark');
 });
 
 test('the gap between sections is the same everywhere: 96px or less on a laptop and 80px or less on a phone, half above and half below each section', () => {

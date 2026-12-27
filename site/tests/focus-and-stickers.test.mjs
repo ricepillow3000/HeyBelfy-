@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
-import { resolve, ratio, lum } from './colour.mjs';
+import { flat, resolve, ratio, lum } from './colour.mjs';
 
 const colourOf = (decls) => {
   const long = decls['outline-color'];
@@ -28,8 +28,8 @@ test('a white ring appears only where the face behind it is dark: footer links a
   for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible$|\.foot summary:focus-visible$|\.photo \.window-bar \.bevel:focus-visible$|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-alarm:focus-visible$|\.hero (\.privacy a|input|\.drawn):focus-visible$|\.tile-ask \.drawn:focus-visible$|\.belfy-px:focus-visible$)/, `${sel} would put a white ring on a light face`);
   assert.equal(declared('.belfy-px:focus-visible')['box-shadow'], '0 0 0 2px var(--ink)');
   for (const end of ['--glow', '--glow-to']) assert.ok(ratio(resolve(colourOf(declared('.photo .window-bar .bevel:focus-visible'))), resolve(`var(${end})`)) >= 3, `the close ring on ${end}`);
-  assert.equal(declared('.taskbar').background, '#fff');
-  for (const sel of ['.start', '.quick']) assert.match(declared(`${sel}:focus-visible`).outline, /^1px dotted #000$/, `${sel} sits on the white bar, so its ring is black`);
+  assert.equal(flat(declared('.taskbar').background), '#FFFFFF');
+  for (const sel of ['.start', '.quick']) assert.equal(flat(declared(`${sel}:focus-visible`).outline), '1px dotted #000000', `${sel} sits on the white bar, so its ring is black`);
 });
 
 test('every dark footer link has a ring that holds 3 to 1 on the deep navy footer and the desk, the licences drawer has the same light ring, and the start menu keeps the dark ring', () => {

@@ -21,6 +21,8 @@ export const resolve = (value, vars = root) => {
   throw new Error(`cannot resolve ${v}`);
 };
 
+export const flat = (value, vars = root) => value.replace(/var\((--[\w-]+)\)/g, (whole, name) => (name in vars ? flat(vars[name], vars) : whole));
+
 const lin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const lum = (rgb) => rgb.reduce((s, c, i) => s + lin(c) * [0.2126, 0.7152, 0.0722][i], 0);
 export const ratio = (a, b) => {
@@ -34,7 +36,7 @@ export const grey = (rgb) => {
   const s = hi === lo ? 0 : (hi - lo) / (1 - Math.abs(2 * l - 1));
   return l > 0.15 && l < 0.92 && s < 0.25;
 };
-export const rootVars = () => Object.entries(root).filter(([k]) => k.startsWith('--') && !/^--(bevel|btn|sans|serif|mono|hand|pixel|lcd|s\d+|wrap|measure|section|lead|toy-band|nav|bar|track|grip|lift|spring|boot)/.test(k));
+export const rootVars = () => Object.entries(root).filter(([k]) => k.startsWith('--') && !/^--(bevel|btn|start|sans|serif|mono|hand|pixel|lcd|s\d+|wrap|measure|section|lead|toy-band|nav|bar|track|grip|lift|spring|boot)/.test(k));
 
 export const faces = (value, vars = root) => {
   const g = value.trim().match(/^(?:linear|radial)-gradient\((.*)\)$/);

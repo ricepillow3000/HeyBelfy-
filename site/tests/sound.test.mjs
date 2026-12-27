@@ -309,7 +309,7 @@ test('the page loads sound.js as a module', () => {
 
 test('you can see at a glance that the sound is off: a red line crosses the dish and the dish fades, and it is a big enough touch target', () => {
   const off = declared('.speaker[aria-pressed=false]').background;
-  const line = off.match(/^linear-gradient\(to top right,#0000 calc\(50% - 1px\),(#[0-9A-F]{6}) 0 calc\(50% \+ 1px\),#0000 0\)/)?.[1];
+  const line = off.match(/^linear-gradient\(to top right,#0000 calc\(50% - 1px\),(var\(--mute\)) 0 calc\(50% \+ 1px\),#0000 0\)/)?.[1];
   assert.ok(line, 'one hard line from corner to corner, no fade');
   assert.ok(ratio(resolve(line), resolve('#FFFFFF')) >= 3, 'the line stands out on the white bar');
   assert.ok(Number(declared('.speaker[aria-pressed=false] img').opacity) <= 0.5);
