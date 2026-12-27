@@ -9,7 +9,7 @@ const look = () => {
   });
   return {
     mode: document.documentElement.dataset.mode, named: document.querySelector('.mode-switch').getAttribute('aria-label'), says: words.map((img) => img.getAttribute('src')).join(),
-    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), want: ['var(--icy)', 'var(--desk)', 'var(--page)', 'linear-gradient(90deg,var(--glow),var(--glow-to))', 'var(--bar-face)', 'var(--icy)'].map(mix), words: mix('var(--words)'), theme: document.querySelector('meta[name=theme-color]').content, scheme: getComputedStyle(document.documentElement).colorScheme,
+    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), want: ['var(--under)', 'var(--desk)', 'var(--page)', 'linear-gradient(90deg,var(--glow),var(--glow-to))', 'var(--bar-face)', 'var(--icy)'].map(mix), words: mix('var(--words)'), theme: document.querySelector('meta[name=theme-color]').content, scheme: getComputedStyle(document.documentElement).colorScheme,
     places: places.join('|'), flip: [flip.left, flip.top, flip.right, flip.bottom].map(Math.round), wide: innerWidth, sideways: document.documentElement.scrollWidth > innerWidth,
   };
 };

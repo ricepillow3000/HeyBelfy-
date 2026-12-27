@@ -81,6 +81,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     const gone = await look(page);
     check(`${tag} the back button opens it again, then closes it`, back.open && !gone.open, JSON.stringify({ back, gone }));
     await page.goForward();
+    await page.waitForFunction(() => document.querySelector('#updates').open, null, { timeout: 5000 });
     const again = await look(page);
     await page.goBack();
     check(`${tag} the back button closes it and the forward button opens it again`, !gone.open && again.open && !(await look(page)).open, JSON.stringify({ gone, again }));

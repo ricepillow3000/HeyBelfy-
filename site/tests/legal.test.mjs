@@ -103,9 +103,9 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   assert.match(worker, /confirmedAt: new Date\(\)\.toISOString\(\)/);
   assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
   assert.equal(worker.split('expirationTtl').length - 1, 1, 'the worker deletes one more thing on a timer: say how long on the privacy page');
-  assert.match(text, /we keep a scrambled code of your inbox for a day/);
+  assert.match(text, /we keep a scrambled code of your email address for a day/);
   assert.match(text, /We also keep a scrambled code of your internet connection for up to two days, to count how many emails it asked for\./);
-  assert.match(text, /until you ask us to remove it/i);
+  assert.match(text, /until you ask us to delete it/i);
   assert.match(worker, /cf-connecting-ip/);
   assert.match(text, /IP address/);
   assert.match(text, /rate limit|tries per minute/i);
@@ -176,7 +176,7 @@ test('the privacy page covers who we are, what, why, how long, who gets it, your
 
 test('the terms cover what the site is, age, rules, money, ownership, no promises, Georgia law, copyright, contact and changes', () => {
   const text = words(terms);
-  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', 'not a promise of a product, a price or a ship date', '13 or older', 'no spam sign-ups', 'bots', 'hateful', 'we can remove', 'nothing is for sale', 'free', 'before anyone pays', 'belong to the people who make HeyBelfy', 'as is', 'liable', 'Georgia', 'copyright', 'hello@heybelfy.com', 'change or end the waitlist', 'Changes']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
+  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', "doesn't promise you a product, a price, a ship date or any feature", '13 or older', "don't send spam sign-ups", 'bots', 'hateful', 'we can remove', 'nothing is for sale', 'free', 'before anyone pays', 'belong to the people who make HeyBelfy', 'as is', 'liable', 'Georgia', 'copyright', 'hello@heybelfy.com', 'change or end the waitlist', 'Changes']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
   assert.match(text, /way to unsubscribe/);
   assert.doesNotMatch(text, /\b\d{3,5} [A-Z][a-z]+ (?:Street|St|Road|Rd|Ave|Avenue|Drive|Dr)\b/, 'no street address on the site');
 });
