@@ -8,7 +8,7 @@ import { boot, node, flush } from './boot.mjs';
 
 const KEY = 'heybelfy-joined';
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const AGAIN = "you're already on the list! each email gets one spot.";
+const AGAIN = "you're on the list! the same email only counts once.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
@@ -35,7 +35,7 @@ test('a join that works clears the form once, says thanks, and keeps the day for
   assert.match(env.storage[KEY], /^\d{4}-\d\d-\d\dT/);
 });
 
-test('John 2026-12-26 "i signed up twice, fix that": a browser that joined before hears it is already on the list, keeps its first day, and learns nothing about anybody else', async () => {
+test('John 2026-12-26 "i signed up twice, fix that": a browser that joined before hears that the same email only counts once, which is true for a second email too, keeps its first day, and learns nothing about anybody else', async () => {
   const day = new Date(Date.now() - 86_400_000).toISOString();
   const { a, env } = one({ storage: { [KEY]: day }, fetch: reply({ message: THANKS }) });
   a.fire('submit');
