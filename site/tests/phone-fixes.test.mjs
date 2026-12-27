@@ -12,12 +12,10 @@ test('HB-95: on a tall phone the message slot stays under the email row, short p
   assert.equal(declaredAt('.hero .form-note', 23.4).order, '1');
 });
 
-test('HB-95: on a phone the join buttons are 44px tall, the taskbar buttons have a 10px gap, and the top join steps aside', () => {
+test('HB-95: on a phone the join buttons are 44px tall, the taskbar buttons have a 10px gap, and the logo sits in the middle', () => {
   assert.equal(declaredAt('.join-row .button', 23.4)['min-height'], '2.75rem');
   assert.equal(declaredAt('.join-row .button', 90)['min-height'], undefined);
   assert.equal(declaredAt('.taskbar', 23.4).gap, '10px');
-  assert.equal(declaredAt('.nav-join', 23.4).display, 'none');
-  assert.notEqual(declaredAt('.nav-join', 90).display, 'none');
   assert.equal(declaredAt('.nav', 23.4)['justify-content'], 'center');
 });
 

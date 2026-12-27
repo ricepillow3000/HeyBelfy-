@@ -72,14 +72,12 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
 
     await reach();
     await way.click();
-    await page.locator('#updates a[href="#email"]').click();
-    const join = await look(page);
-    check(`${tag} its join button closes it and lands on the email box`, !join.open && join.on === 'email' && join.hash === '#email', JSON.stringify(join));
-    await page.goBack();
-    const back = await look(page);
     await page.goBack();
     const gone = await look(page);
-    check(`${tag} the back button opens it again, then closes it`, back.open && !gone.open, JSON.stringify({ back, gone }));
+    await page.goForward();
+    const again = await look(page);
+    await page.goBack();
+    check(`${tag} the back button closes it and the forward button opens it again`, !gone.open && again.open && !(await look(page)).open, JSON.stringify({ gone, again }));
 
     await page.locator('.start').click();
     await page.locator('.start-menu a[href="#updates"]').click();

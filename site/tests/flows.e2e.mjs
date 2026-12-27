@@ -782,7 +782,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   await page.goto(base);
   await settled(page);
   let seen = 0;
-  for (const sel of ['.hero button[type=submit]', '.nav-join', ...(w >= 1280 ? [] : ['.start', '.join-now']), '.ring-btn', '.glossy.song']) {
+  for (const sel of ['.hero button[type=submit]', ...(w >= 1280 ? [] : ['.start']), '.ring-btn', '.glossy.song']) {
     if (sel === '.glossy.song') await openNotes(page);
     const pill = page.locator(sel).first();
     const box = await pill.boundingBox();
@@ -816,7 +816,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
     check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
   }
-  check(`${w} the pill check saw the pills (John 2026-12-22, "mimic the menu bar": the laptop taskbar start and join are Win98 bevels instead)`, seen === (w < 768 ? 5 : 4), `${seen}`);
+  check(`${w} the pill check saw the pills (John 2026-12-22, "mimic the menu bar": the laptop taskbar start is a Win98 bevel instead)`, seen === (w < 768 ? 4 : 3), `${seen}`);
   await context.close();
 }
 
@@ -851,13 +851,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const shine = getComputedStyle(el.querySelector('.pill-shine'));
       return { height: cs.height, radius: cs.borderTopLeftRadius, padding: cs.padding, display: cs.display, justify: cs.justifyContent, size: cs.fontSize, weight: cs.fontWeight, spacing: cs.letterSpacing, color: cs.color, textShadow: cs.textShadow, shadow: cs.boxShadow, deco: cs.textDecorationLine, position: cs.position, bg: cs.backgroundImage, border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor], family: cs.fontFamily, hover: null, width: el.getBoundingClientRect().width, textW: (() => { const r = document.createRange(); r.selectNodeContents(el.lastChild); return r.getBoundingClientRect().width; })(), beforeBlend: before.mixBlendMode, beforeShadow: before.boxShadow, beforeRadius: before.borderTopLeftRadius, beforePE: before.pointerEvents, afterBlend: after.mixBlendMode, afterShadow: after.boxShadow, afterRadius: after.borderTopLeftRadius, shine: [shine.top, shine.left, shine.right, shine.height, shine.backgroundImage] };
     };
-    return { join: read('.hero button[type=submit]'), start: read('.start'), nav: read('.nav-join'), task: read('.join-now'), link: (() => { const el = document.querySelector('.hero .see-alarm'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, shadow: cs.boxShadow, deco: cs.textDecorationLine, color: cs.color, height: el.getBoundingClientRect().height }; })(), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
+    return { join: read('.hero button[type=submit]'), start: read('.start'), link: (() => { const el = document.querySelector('.hero .see-alarm'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, shadow: cs.boxShadow, deco: cs.textDecorationLine, color: cs.color, height: el.getBoundingClientRect().height }; })(), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
   });
   const near = (a, b) => Math.abs(a - b) < 0.02;
   const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
   const desk = w >= 1280;
-  if (desk) check(`${w} John 2026-12-22, "mimic the menu bar": the taskbar start and join are square Win98 bevels on the icy bar`, [got.start, got.task].every((p) => p.radius === '0px' && /inset/.test(p.shadow) && p.border[0] === '0px'), JSON.stringify([got.start, got.task].map((p) => [p.radius, p.shadow, p.border])));
-  for (const [name, p] of [['join', got.join], ...(desk ? [] : [['start', got.start]]), ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])].filter(([n, p]) => !(n === 'nav join' && p.display === 'none'))) {
+  if (desk) check(`${w} John 2026-12-22, "mimic the menu bar": the taskbar start is a square Win98 bevel on the icy bar`, got.start.radius === '0px' && /inset/.test(got.start.shadow) && got.start.border[0] === '0px', JSON.stringify([got.start.radius, got.start.shadow, got.start.border]));
+  for (const [name, p] of [['join', got.join], ...(desk ? [] : [['start', got.start]])]) {
     const tag = `${w} ${name} pill`;
     const high = w < 768 && name === 'join' ? '44px' : '40px';
     check(`${tag} is 40px tall (44px for the phone hero buttons), a 999px capsule, padding 0 20 1 16, flex centred`, p.height === high && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
@@ -870,7 +870,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   }
   const blue = ['rgb(237, 244, 255) 0%', 'rgb(214, 231, 255) 18%', 'rgb(162, 199, 255) 50%', 'rgb(153, 203, 248) 80%', 'rgb(162, 210, 247) 100%'];
   const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
-  for (const [name, p] of [['join', got.join], ['nav join', got.nav], ...(desk ? [] : [['taskbar join', got.task]])]) check(`${w} ${name} pill is the five stop blue with a 1px #221898 border`, blue.every((s) => p.bg.includes(s)) && p.border.join() === '1px,solid,rgb(34, 24, 152)', `${p.bg} ${p.border}`);
+  check(`${w} join pill is the five stop blue with a 1px #221898 border`, blue.every((s) => got.join.bg.includes(s)) && got.join.border.join() === '1px,solid,rgb(34, 24, 152)', `${got.join.bg} ${got.join.border}`);
   if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
   check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(31, 35, 71)' && got.link.height >= 44, JSON.stringify(got.link));
   check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
@@ -1254,7 +1254,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     const style = getComputedStyle(machine);
     const folders = [...document.querySelectorAll('.hero .toy')].filter((e) => e.getClientRects().length);
     const lines = ['.hero h1', '.hero .lede', '.hero .privacy'].flatMap((q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()].map((r) => [q, [r.left, r.top, r.right, r.bottom]]); });
-    const others = ['.hero .join-row', '.win-logo', '.nav .wordmark', '.nav-join', '.taskbar'].map((q) => [q, box(document.querySelector(q))]);
+    const others = ['.hero .join-row', '.win-logo', '.nav .wordmark', '.mode-switch', '.taskbar'].map((q) => [q, box(document.querySelector(q))]);
     const pieces = [['time machine', box(machine)], ...folders.map((e) => [e.textContent, box(e)])];
     const hits = [];
     pieces.forEach(([name, a], i) => {
@@ -1430,11 +1430,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   const seen = await page.evaluate(() => { const el = document.querySelector('.tile-cheer'); const style = getComputedStyle(el, '::after'); return { wipes: window.wipes.filter((c) => c.includes('tile-cheer')).length, name: style.animationName, timing: style.animationTimingFunction, opacity: getComputedStyle(el).opacity }; });
   check(`${w} a section waits unseen, then zooms open once in steps, and scrolling away and back or clicking in it and then away never wipes it again`, before === '0' && seen.wipes === 1 && seen.name === 'wipe' && /^steps\(1/.test(seen.timing) && seen.opacity === '1', JSON.stringify([before, seen]));
   await centre(page, '.foot');
-  await click(page, '.join-now');
+  await click(page, '.tile-ask [href="#email"]');
   await page.waitForFunction(() => document.activeElement.id === 'email');
   await scrolled(page);
   const field = await page.evaluate(() => { const r = document.querySelector('#email').getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight]; });
-  check(`${w} the taskbar join, pressed from the bottom of the page, lands in the one email box and shows it`, field.every(Boolean), JSON.stringify(field));
+  check(`${w} the join in the ask window, at the bottom of the page, lands in the one email box and shows it`, field.every(Boolean), JSON.stringify(field));
   await context.close();
 }
 
@@ -1560,7 +1560,7 @@ for (const w of [320, 390, 768, 1440]) {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const bar = r('#letter-john .song-bar');
     const frame = document.querySelector('#letter-john .song-bar iframe').getBoundingClientRect();
-    const others = ['#letter-john .song', '.founder', '.byline .button-main'].map((s) => ({ s, ...r(s).toJSON() }));
+    const others = ['#letter-john .song', '.founder'].map((s) => ({ s, ...r(s).toJSON() }));
     const row = r('.byline');
     const hit = others.filter((o) => bar.left < o.right && bar.right > o.left && bar.top < o.bottom && bar.bottom > o.top).map((o) => o.s);
     return { hit, under: bar.top >= r('#letter-john .song').bottom, height: Math.round(frame.height), inside: frame.left >= row.left - 1 && frame.right <= row.right + 1, wide: Math.round(frame.width), edge: frame.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth, shown: getComputedStyle(document.querySelector('#letter-john .song-bar')).visibility === 'visible' && frame.height > 0 };
@@ -1667,12 +1667,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const g = await page.evaluate(() => {
     const row = document.querySelector('.join-row');
     const h = (s) => document.querySelector(s).getBoundingClientRect().height;
-    const bar = [...document.querySelectorAll('.taskbar>.start, .taskbar>.join-now')].map((e) => e.getBoundingClientRect());
-    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .button-main'), h('.join-row .see-alarm')], navJoin: getComputedStyle(document.querySelector('.nav-join')).display, gap: bar.length === 2 ? bar[1].left - bar[0].right : -1 };
+    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .button-main'), h('.join-row .see-alarm')] };
   });
   check('390 the form message is the next thing after the email row', g.next === 'note-hero', String(g.next));
   check('390 the join buttons are 44px tall or more', g.buttons.every((v) => v >= 44), g.buttons.join());
-  check('390 the top join is hidden and the taskbar join stays', g.navJoin === 'none' && g.gap >= 10, `${g.navJoin} ${g.gap}`);
   const before = await page.evaluate(() => scrollY);
   await page.locator('.hero button[type=submit]').click();
   await page.waitForFunction(() => document.getElementById('note-hero').textContent.length > 0);

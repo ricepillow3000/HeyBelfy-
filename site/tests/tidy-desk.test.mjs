@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, blocks, outsideMedia, offDesk } from './source.mjs';
+import { html, css, blocks, offDesk } from './source.mjs';
 import { declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
@@ -18,7 +18,7 @@ test('John 2026-12-23, still "more organized": the seal, computer, ball, floppy 
   assert.equal(declared('.toys')['flex-wrap'], undefined, 'on one line');
 });
 
-test('John 2026-12-22, "mimic the menu bar bottom left", and John 2026-12-23, "my room" opens her bedroom: on a laptop the taskbar is a thin 30px Win98 bar in Belfy icy, with a square start, a quick launch row and the tray at the right', () => {
+test('John 2026-12-22, "mimic the menu bar bottom left": on a laptop the taskbar is a thin 30px Win98 bar in Belfy icy, with a square start and the tray at the right (2026-12-27: no quick launch row, it said the desk icons twice)', () => {
   assert.equal(declared(':root', desk)['--bar'], '1.875rem', 'a 30px bar on a laptop');
   assert.doesNotMatch(offDesk, /--bar:1\.875rem/, 'phones and tablets keep their taskbar');
   assert.equal(declared('.taskbar').background, 'var(--icy)', 'a flat soft cream');
@@ -29,14 +29,7 @@ test('John 2026-12-22, "mimic the menu bar bottom left", and John 2026-12-23, "m
   assert.equal(start['border-radius'], '0', 'a square Win98 start, not the pill');
   assert.equal(start['box-shadow'], 'var(--btn)', 'with the same raised bevel as every Win98 button');
   assert.match(declared('.taskbar .start', desk).background ?? '', /url\("data:image\/svg\+xml/, 'a tiny pixel seal in front of the word');
-  const quick = bar.match(/<span class="quick" role="group" aria-label="quick launch">([\s\S]*?)<\/span>/);
-  assert.ok(quick, 'a quick launch row in the taskbar');
-  const links = [...quick[1].matchAll(/<a class="bevel" href="(#[\w-]+)" aria-label="([^"]+)"><svg ([^>]*)>/g)];
-  assert.deepEqual(links.map((m) => [m[1], m[2]]), [['#top', 'show desktop'], ['#alarm', 'my room'], ['#founder', "john's note"]]);
-  for (const [, , , attrs] of links) assert.match(attrs, /width="16" height="16"[\s\S]*aria-hidden="true"/, 'tiny 16px pixel art the label speaks for');
-  assert.ok(bar.indexOf('class="quick"') < bar.indexOf('class="glossy join-now"'), 'the quick launch row sits right after start, like Win98');
-  assert.equal(declared('.quick', outsideMedia).display, 'none', 'phones keep their taskbar');
-  assert.equal(declared('.quick', desk).display, 'flex');
+  assert.doesNotMatch(bar, /quick/);
 });
 
 test('John 2026-12-22, "mimic the icons": the desk icons are 32px pictures snapped to a 70px step', () => {

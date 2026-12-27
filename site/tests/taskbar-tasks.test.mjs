@@ -14,11 +14,11 @@ const WINDOWS = ['problem', 'fix', 'who', 'so-far', 'ask', 'notes'];
 const NO_TASK = ['welcome', 'hallway'];
 const ALL = [...NO_TASK, ...WINDOWS];
 
-test('John 2026-12-23: the taskbar has one Win98 task button for each step of the pitch, in order, then the notes, after the join pill and before the tray', () => {
+test('John 2026-12-23: the taskbar has one Win98 task button for each step of the pitch, in order, then the notes, after start and before the tray', () => {
   const tasks = [...bar.matchAll(/<a class="bevel task" href="#([\w-]+)"><span>([^<]+)<\/span><\/a>/g)];
   assert.deepEqual(tasks.map((m) => m[2]), ['the problem', 'the fix', 'who it&#39;s for', 'so far', 'the ask', 'notes']);
   assert.deepEqual(tasks.map((m) => m[1]), WINDOWS, 'each one jumps to its own window');
-  assert.ok(bar.indexOf('class="glossy join-now"') < bar.indexOf('class="bevel task"'), 'the tasks come after the join pill');
+  assert.ok(bar.indexOf('class="glossy start"') < bar.indexOf('class="bevel task"'), 'the tasks come after start');
   assert.ok(bar.lastIndexOf('class="bevel task"') < bar.indexOf('class="tray"'), 'and before the tray');
   for (const [, id, name] of tasks) assert.ok(html.includes(`<div class="window-bar" id="${id}"><span class="window-name">${name}</span>`), `#${id} is the title bar of the ${name} window`);
 });
