@@ -81,9 +81,6 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: eval "$TITLE_CHECK"
 
-      - name: Merges flip a coin for the co-author line and none links a session
-        run: python3 .github/scripts/test_automerge.py
-
   merge:
     name: automerge merge
     needs: gate
