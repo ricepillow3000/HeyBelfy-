@@ -9,10 +9,10 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own, and so far comes right after the fix since 2026-12-27', () => {
-  assert.equal(has(html, 'window'), 6, 'the notes, the four photos and the updates');
+test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the five photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own, and so far comes right after the fix since 2026-12-27', () => {
+  assert.equal(has(html, 'window'), 7, 'the notes, the five photos and the updates');
   const names = [...html.matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
+  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg', 'where we build.jpg'], 'every window, in order');
   assert.equal(has(html, 'window-bar'), names.length, 'each window has its own title bar and no bar is spare');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame around the notes');
@@ -20,10 +20,10 @@ test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for 
   assert.equal(has(by('meet'), 'tile-doodle'), 0, 'and no doodle tile');
 });
 
-test('HB-337, John 2026-12-23: the hero stays calm with the time machine and four folders, and the matterhorn and the other toys wait in the stickers window', () => {
+test('HB-337, John 2026-12-23: the hero stays calm with the time machine and five folders, and the matterhorn and the other toys wait in the stickers window', () => {
   const hero = by('hero');
   const later = by('meet') + by('note');
-  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy'), has(hero, 'mountain')], [1, 4, 0]);
+  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy'), has(hero, 'mountain')], [1, 5, 0]);
   assert.deepEqual([has(later, 'time-machine'), has(later, 'toy'), has(later, 'mountain')], [0, 4, 1]);
   const centre = declaredAt('.hero-copy', 23.4);
   assert.equal(centre.display, 'contents', 'the copy has no box of its own: its words are the flex items on a phone');

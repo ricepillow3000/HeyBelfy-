@@ -49,11 +49,11 @@ test('HB-81: the time machine and the matterhorn show a press-down and a plain f
   assert.doesNotMatch(css, /\.(mountain|time-machine)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
 });
 
-test('John 2026-12-23: the hero keeps only the four photo files, the small drawn seal and the other toys share one shelf in the stickers window, and they all hop when tapped, the toys with a tiny sound and the seals without one', () => {
+test('John 2026-12-23: the hero keeps only the five photo files, the small drawn seal and the other toys share one shelf in the stickers window, and they all hop when tapped, the toys with a tiny sound and the seals without one', () => {
   const toys = (text) => [...text.matchAll(/<button type="button" class="toy toy-([\w -]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(toys(hero), ['folder toy-sandworm', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup']);
+  assert.deepEqual(toys(hero), ['folder toy-sandworm', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup', 'folder toy-build']);
   assert.deepEqual(toys(stickers), ['pc', 'ball', 'floppy', 'bin']);
-  assert.equal(toys(html).length, 8, 'and no toy anywhere else');
+  assert.equal(toys(html).length, 9, 'and no toy anywhere else');
   assert.equal([...stickers.matchAll(/<img class="px-seal"/g)].length, 1);
   assert.equal([...html.matchAll(/class="px-seal\b/g)].length, 1, 'one small seal on the shelf and none anywhere else');
   assert.match(js, /closest\('\.prop, \.time-machine, \.mountain, \.px-seal, \.toy, \.gif'\)/, 'a tap on any of them hops');

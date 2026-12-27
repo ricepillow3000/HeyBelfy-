@@ -60,7 +60,7 @@ test('captions are 14px in the deep indigo, and the pill and bevel labels are ne
   assert.equal(declared('.caption').color, 'var(--label)', 'a grey caption (60 percent ink) measures 3.4 to 1 on the ice and is not a logo colour, so captions are the deep indigo');
   const shut = '.photo .window-bar .bevel';
   const marks = [...html.matchAll(/<dialog class="window photo[^>]*>\s*<div class="window-bar">([\s\S]*?)<\/div>/g)].flatMap((m) => m[1].match(/<button[\s\S]*?<\/button>/g));
-  assert.equal(marks.length, 5);
+  assert.equal(marks.length, 6);
   for (const mark of marks) assert.match(mark, /^<button class="bevel" type="button" aria-label="Close [^"]+">×<\/button>$/);
   for (const r of rulesIn()) {
     if (r.sels.join() !== shut && r.sels.some((s) => /\.(bevel|glossy|tab)\b/.test(s))) {

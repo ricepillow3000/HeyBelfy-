@@ -10,11 +10,12 @@ const FOLDERS = [
   { name: 'nap', title: 'nap time.jpg', file: 'nap-time', alt: 'my teammate napping', size: [314, 480] },
   { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie with two seal stickers", size: [360, 480] },
   { name: 'meetup', title: 'mj.jpg', file: 'mj-mirror', alt: 'mj taking a mirror selfie', size: [407, 480] },
+  { name: 'build', title: 'where we build.jpg', file: 'where-we-build', alt: 'our desk at night, with a white computer, a keyboard and a mic', size: [480, 471] },
 ];
 
-test('HB-88: the page has four photo files on the desk, each a real button that says which photo it opens (John 2026-12-27: with a real Win98 looking picture and its name under it)', () => {
-  assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders');
-  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-343: all four folders sit together on the hero desk, up top');
+test('HB-88: the page has five photo files on the desk, each a real button that says which photo it opens (John 2026-12-27: with a real Win98 looking picture and its name under it)', () => {
+  assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 5, 'five folders');
+  assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 5, 'HB-343: all five folders sit together on the hero desk, up top');
   assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin live further down the page, not in the hero');
   for (const f of FOLDERS) {
     const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><img ([^>]*)><span>([^<]*)</span></button>`));
@@ -27,7 +28,7 @@ test('HB-88: the page has four photo files on the desk, each a real button that 
   }
 });
 
-test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the four photo files wear one same picture, the way Win98 draws one kind of file, and it is not the picture of my room, the note or updates', () => {
+test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the five photo files wear one same picture, the way Win98 draws one kind of file, and it is not the picture of my room, the note or updates', () => {
   const art = (n) => readFileSync(new URL(`../img/desk-${n}.svg`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.equal([...html.matchAll(/<img src="img\/desk-picture\.svg"/g)].length, FOLDERS.length, 'only the photo files wear it');
   assert.equal(art('picture').replace(/<path fill="#[0-9A-F]{6}" d="(?:M\d+ \d+h\d+v1h-\d+z)+"\/>/g, ''), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"></svg>\n', 'only square pixels');
@@ -51,7 +52,7 @@ test('HB-88: each folder has a window with a title bar, its photo and a close bu
   }
 });
 
-test('HB-343: the four photo files sit in the laptop desk icon column and stay hidden below a laptop (John 2026-12-22, "make the files of us like icon application")', () => {
+test('HB-343: the five photo files sit in the laptop desk icon column and stay hidden below a laptop (John 2026-12-22, "make the files of us like icon application")', () => {
   const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   assert.equal(declared('.desk-icons', offDesk).display, 'none', 'tablets and phones keep the desk icons hidden');
   assert.equal(declared('.desk-icons', laptop).display, 'grid');

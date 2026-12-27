@@ -46,7 +46,7 @@ test('John 2026-12-23: the hero keeps his time machine at its edge, and his matt
 test('John 2026-12-23: on a short wide screen the time machine hugs Belfy on its own, now that the matterhorn sits with the stickers, and all eight toys are still on the page', () => {
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'it stands on the same line as her bottom edge');
-  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'the ball, the four photo folders, the bin, the floppy and the old computer');
+  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 9, 'the ball, the five photo folders, the bin, the floppy and the old computer');
   assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });
 

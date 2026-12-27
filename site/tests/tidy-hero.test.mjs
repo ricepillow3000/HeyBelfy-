@@ -22,13 +22,13 @@ test('HB-337: the time machine writes one small live line right after the privac
   assert.match(js, /\.capsule-line/, 'app.js must write the day into .capsule-line');
 });
 
-test('John 2026-12-23: the little toys are tidy: the four photo files are on the desk, and the computer, ball, floppy and bin share one row in the stickers window', () => {
+test('John 2026-12-23: the little toys are tidy: the five photo files are on the desk, and the computer, ball, floppy and bin share one row in the stickers window', () => {
   const desk = html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0];
   const row = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0].match(/<div class="toys">[\s\S]*?<\/div>/)[0];
   const toys = (part) => [...part.matchAll(/class="toy (?:toy-folder )?toy-(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(toys(desk), ['sandworm', 'nap', 'mirror', 'meetup']);
+  assert.deepEqual(toys(desk), ['sandworm', 'nap', 'mirror', 'meetup', 'build']);
   assert.deepEqual(toys(row), ['pc', 'ball', 'floppy', 'bin']);
-  assert.equal(toys(html).length, 8, 'and no toy sits anywhere else');
+  assert.equal(toys(html).length, 9, 'and no toy sits anywhere else');
 });
 
 test('John 2026-12-22, "more organized": the eight stickers and the matterhorn fill one tidy grid, three across, with no gap left over', () => {

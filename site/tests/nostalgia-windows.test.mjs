@@ -66,7 +66,7 @@ test('John 2026-12-27: the song and play buttons are his drawings, and the updat
 
 test('John 2026-12-27, "the updates to exactly match": every pop-up has the same thin title bar with three small buttons, the last one really closes it and is still 44px to tap, and the tabs have gray edges', () => {
   const bars = [...html.matchAll(/<dialog class="window photo[^>]*>\s*<div class="window-bar">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  assert.equal(bars.length, 5);
+  assert.equal(bars.length, 6);
   for (const bar of bars) assert.match(bar, /<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><button class="bevel" type="button" aria-label="Close [^"]+">×<\/button>$/);
   assert.equal(declared('.photo .window-bar').height, undefined, 'same height as every other bar');
   const shut = declared('.photo .window-bar .bevel');

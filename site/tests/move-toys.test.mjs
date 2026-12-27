@@ -11,7 +11,7 @@ const stickers = [...sheet.matchAll(/<button class="gif"[^>]*>[\s\S]*?<\/button>
 
 test('HB-99: every toy is a real button with a name, the ball too', () => {
   const toys = [...html.matchAll(/<(\w+) [^>]*class="toy [^"]*"[^>]*>/g)];
-  assert.equal(toys.length, 8);
+  assert.equal(toys.length, 9);
   for (const [tag, name] of toys.map((m) => [m[1], m[0]])) {
     assert.equal(tag, 'button', name);
     assert.match(name, /type="button"/);

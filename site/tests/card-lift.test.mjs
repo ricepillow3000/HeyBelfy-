@@ -35,7 +35,7 @@ test('John 2026-12-24, nothing glitches: a tap never rewinds a room Belfy who is
 test('John 2026-12-24, nothing glitches: a double click opens a photo and leaves it open, and the window has its full size before the photo loads', () => {
   assert.match(js, /if \(e\.target === photo && e\.detail < 2\) photo\.close\(\);/);
   const photos = [...html.matchAll(/<dialog class="window photo"[^]*?<img ([^>]*)>/g)].map((m) => m[1]);
-  assert.equal(photos.length, 4);
+  assert.equal(photos.length, 5);
   for (const img of photos) {
     const [, w, h] = img.match(/width="(\d+)" height="(\d+)"/);
     assert.ok(img.includes(`style="--w:${w};--h:${h}"`), img);

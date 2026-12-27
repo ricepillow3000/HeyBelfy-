@@ -65,10 +65,10 @@ test('on a phone the bubble sits between the lede and the form, so her face is o
   assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
 });
 
-test('John 2026-12-23: the hero is calmer, it keeps five desk pieces: the time machine and the four photo folders, and the matterhorn went to the stickers', () => {
+test('John 2026-12-23: the hero is calmer, it keeps six desk pieces: the time machine and the five photo folders, and the matterhorn went to the stickers', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const count = (name) => tokens.filter((t) => t === name).length;
-  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 4, 4, 0]);
+  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 5, 5, 0]);
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
