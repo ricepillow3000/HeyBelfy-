@@ -419,6 +419,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .reel video{width:auto;height:42svh;aspect-ratio:9/16}
   .join-row .button{min-height:2.75rem}
   .join-row{row-gap:var(--s2)}
+  .see-alarm{padding:0}
   .taskbar{gap:10px}
   .taskbar>.start,.taskbar>.join-now{flex:0 0 auto}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;align-content:center;column-gap:var(--s3);padding-top:var(--s2);padding-bottom:var(--s4)}
