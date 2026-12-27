@@ -70,7 +70,8 @@ test('the row you point at or tab to turns Win98 navy with white words, and the 
   for (const sel of ['.start-menu a:hover', '.start-menu a:focus-visible']) {
     assert.deepEqual([declared(sel).color, declared(sel).background], ['#fff', '#000080'], sel);
   }
-  assert.equal(declared('.start-menu a[aria-current=true]')['font-weight'], '700');
+  assert.deepEqual(declared('.start-menu a[aria-current=true]', desk), { 'font-weight': '700', 'font-family': 'var(--sans)' }, 'a font with a real bold, so the letters stay crisp');
+  assert.equal(declared('.start-menu a[aria-current=true]', outsideMedia)['font-weight'], undefined, 'on a phone notes is always the front window, so bold there would only look random');
 });
 
 test('start stays pushed in while the menu is open: gray on the top and left, white on the bottom and right', () => {
@@ -130,4 +131,7 @@ test('John 2026-12-27, "make it more saturated, more darker, exactly how Nostalg
   assert.deepEqual(Object.keys(area).sort(), ['#000000', '#0049F8', '#76F23A', '#EE3D1F', '#FFF843']);
   const { '#000000': black, ...panes } = area;
   assert.ok(black > 2 * Object.values(panes).reduce((a, b) => a + b, 0), `${black} black squares`);
+  assert.ok(black >= 110, `${black} black squares, theirs has 124`);
+  const across = new Set([...drawn('bar-start').matchAll(/M(\d+) \d+h(\d+)v1/g)].flatMap(([, x, w]) => Array.from({ length: +w }, (_, i) => +x + i)));
+  assert.equal(across.size, 16, 'no empty stripe between loose dots and the flag, the streaks run right into it like theirs');
 });
