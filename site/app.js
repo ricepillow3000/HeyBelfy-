@@ -277,7 +277,7 @@ addEventListener('click', (e) => {
     for (const tune of tunes) if (tune.playing) tune.player.pause();
     history.replaceState(null, '', location.pathname + location.search);
     relight();
-    document.querySelector(`.task[href="#${shut.parentElement.id}"]`).focus();
+    start.focus();
   }
 });
 document.querySelectorAll('.toy-folder').forEach((folder) => {
@@ -578,7 +578,7 @@ const clock = document.querySelector('.tray-clock');
 const setClock = () => {
   const now = new Date();
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  clock.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 };
 const minutes = new DocumentTimeline();
 const tick = () => {
