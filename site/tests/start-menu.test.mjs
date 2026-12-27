@@ -154,3 +154,19 @@ test('Escape while typing your email closes the menu but leaves you in the box, 
   m.press('Escape', { target: { closest: (sel) => (sel.includes('input') ? {} : null) } });
   assert.deepEqual([m.panel.hidden, m.start.focused], [true, 0]);
 });
+
+test('with a photo open over the Start menu, Escape closes only the photo', () => {
+  const m = menuBoot();
+  m.start.fire('click');
+  m.press('Escape', { target: { closest: (sel) => (sel.includes('.photo') ? {} : null) } });
+  assert.equal(m.panel.hidden, false);
+  m.press('Escape');
+  assert.equal(m.panel.hidden, true);
+});
+
+test('with scripts off the Start menu still opens, and the buttons that need scripts are not shown', () => {
+  const off = blocks(css, '@media (scripting:none)').join('\n');
+  const menuRule = declared('.taskbar:focus-within .start-menu[hidden]', off);
+  assert.deepEqual([menuRule.visibility, menuRule.translate, menuRule['clip-path']], ['visible', 'none', 'inset(0)']);
+  for (const sel of ['.desk-icons .toy', '.ring-btn', '.mode-switch']) assert.equal(declared(sel, off).display, 'none', sel);
+});

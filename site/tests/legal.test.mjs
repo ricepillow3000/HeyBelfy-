@@ -23,6 +23,7 @@ const BRANDS = {
   'pmc.ncbi.nlm.nih.gov': 'PubMed Central',
   'www.census.gov': 'US Census',
   'zenodo.org': 'Zenodo',
+  'fontsarena.com': 'FontsArena',
 };
 
 test('the privacy and terms pages exist, are plain static pages, and need no script but the small one that reads the saved light or dark pick (John 2026-12-26)', () => {
@@ -159,10 +160,10 @@ test('John 2026-12-23, the pitch links to a study and to the US Census: every ou
   assert.doesNotMatch(privacy + terms, /gmail|tucker/i, 'the private inbox address and name stay off the site');
 });
 
-test('pictures, the animation player and the stickers all load from our own site and the font is already on your device, so no page loads anything from another site', () => {
+test('pictures, the animation player, the stickers and the font all load from our own site, so no page loads anything from another site', () => {
   for (const page of [html, privacy, terms]) assert.doesNotMatch(page, /<(?:script|link|img|source|iframe|video|audio)\b[^>]*\s(?:src|href)="(?:https?:)?\/\//i);
-  assert.match(words(privacy), /The pictures and animations load from this site, and the font is already on your device/);
-  assert.doesNotMatch(css, /@font-face|@import|url\(\s*["']?(?:https?:)?\/\//, 'a font or picture that has to download makes that line untrue');
+  assert.match(words(privacy), /The pictures, animations and font all load from this site/);
+  assert.doesNotMatch(css, /@import|url\(\s*["']?(?:https?:)?\/\//, 'a font or picture from another site makes that line untrue');
 });
 
 test('the privacy page covers who we are, what, why, how long, who gets it, your rights, kids and changes, in plain words', () => {

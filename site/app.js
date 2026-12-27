@@ -318,7 +318,7 @@ const plant = () => {
   mountain.setAttribute('aria-pressed', true);
 };
 addEventListener('keydown', (e) => {
-  if (menu.hidden || !e.key) return;
+  if (menu.hidden || !e.key || e.target.closest?.('.photo')) return;
   if (e.key === 'Escape') return open(false, !e.target.closest('input'));
   const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
   if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, .photo')) row.closest('a').click();

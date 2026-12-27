@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { css } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { palette, resolve, ratio } from './colour.mjs';
 
@@ -9,8 +8,8 @@ const at = (p) => new URL(`../${p}`, import.meta.url);
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
 const SCREENS = [20, 24.4, 48, 80, 90];
 
-test('John 2026-12-27, "copy exactly that for the whole site": every typed word asks for the real Windows 98 font first', () => {
-  assert.equal(declared(':root')['--sans'], '"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
+test('John 2026-12-27, "copy exactly that for the whole site": every typed word uses the dotted Windows letters first', () => {
+  assert.equal(declared(':root')['--sans'], 'W95FA,"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.equal(declared('body')['font-family'], 'var(--sans)');
   for (const r of rulesIn()) {
     const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;
@@ -29,9 +28,9 @@ test('all four pages use the one style sheet and none sets a font of its own', (
   for (const script of readdirSync(at('.')).filter((f) => f.endsWith('.js'))) assert.doesNotMatch(readFileSync(at(script), 'utf8'), /font-family|fontFamily|\.font\s*=/, script);
 });
 
-test('no copy of the Microsoft font, or any other font file, is put on the site', () => {
-  assert.doesNotMatch(css, /@font-face/);
-  assert.deepEqual(readdirSync(at('.'), { recursive: true }).filter((f) => /\.(ttf|otf|woff2?|eot)$/i.test(f) || /micross/i.test(f)), []);
+test('no copy of the Microsoft font is put on the site, only the free W95FA', () => {
+  assert.deepEqual(readdirSync(at('.'), { recursive: true }).filter((f) => /\.(ttf|otf|woff2?|eot)$/i.test(f) || /micross/i.test(f)).map((f) => f.replaceAll('\\', '/')), ['fonts/w95fa.woff']);
+  assert.doesNotMatch(readFileSync(at('fonts/w95fa.woff'), 'latin1'), /Microsoft/);
 });
 
 test('the font only has normal, and the browser thickens it once for bold, so those are the only two weights', () => {
