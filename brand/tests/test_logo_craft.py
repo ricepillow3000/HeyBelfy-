@@ -100,3 +100,13 @@ def test_nothing_is_drawn_outside_the_picture():
     x, y, w, h = (float(v) for v in _svg().get("viewBox").split())
     far = [p.get("class") or p.get("fill") for p in _all("path") if not (x <= _box(p)[0] and y <= _box(p)[1] and _box(p)[2] <= x + w and _box(p)[3] <= y + h)]
     assert not far, f"these reach outside the picture, so they get cut off or paint nothing visible: {far}"
+
+
+def test_every_logo_file_is_johns_drawing():
+    drawn = set(re.findall(r' d="([^"]+)"', LOGO.read_text()))
+    files = sorted((ROOT / "brand").glob("belfy-logo*.svg"))
+    assert [f.name for f in files] == ["belfy-logo-lavender-clear.svg", "belfy-logo-lavender.svg", "belfy-logo.svg"]
+    for f in files:
+        text = f.read_text()
+        assert set(re.findall(r' d="([^"]+)"', text)) == drawn, f"{f.name} is not his drawing"
+        assert "Gradient" not in text and "stroke" not in text, f"{f.name} still has the old glass"

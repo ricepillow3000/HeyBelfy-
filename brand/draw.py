@@ -292,13 +292,17 @@ def seal():
         + "</g></g>"
         + shape(path(thick(bub)), INK)
     )
+    whole = f'<defs><clipPath id="bubble"><path d="{clip}"/></clipPath></defs>{art}'
     pad = 8
-    svg("seal.svg", (-pad, -pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), f'<defs><clipPath id="bubble"><path d="{clip}"/></clipPath></defs>{art}')
+    svg("seal.svg", (-pad, -pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), whole)
+    svg("belfy-logo-lavender-clear.svg", (-8, -44, 608, 608), whole)
+    svg("belfy-logo-lavender.svg", (-58, -94, 708, 708), f'<rect x="-58" y="-94" width="708" height="708" fill="{PERI}"/>' + whole)
 
-    bold = lambda m: shape(path(cv2.dilate(m, disc(11)), 6, 6, 900), INK)
-    face = shape(path(fur & round_, 8, 8), WHITE) + bold(body | bub) + "".join(shape(path(c, 6, 6), PINK) for c in (cheekL, cheekR))
-    face += "".join(shape(path(e, 5, 5, 900), INK) for e in (eyeL, eyeR, nose)) + bold(mouth)
-    svg("favicon.svg", (0, 105, 430, 430), f'<rect y="105" width="430" height="430" rx="90" fill="{PERI}"/>' + face)
+    head = cv2.morphologyEx(np.pad(fur & round_, 80), cv2.MORPH_CLOSE, disc(20))[80:-80, 80:-80]
+    lines = thick((body | bub) & cv2.dilate(head, disc(7 * UP)))
+    face = shape(path(head, 5, 5), WHITE) + shape(path(lines, 4, 6, 900), INK) + "".join(shape(path(c, 6, 6), PINK) for c in (cheekL, cheekR))
+    face += "".join(shape(path(e, 5, 5, 900), INK) for e in (eyeL, eyeR, nose)) + shape(path(thick(mouth), 4, 4), INK)
+    svg("favicon.svg", (-6, 95, 464, 464), f'<rect x="-6" y="95" width="464" height="464" rx="90" fill="{BLUE}"/>' + face)
 
 
 def alarm():
