@@ -51,7 +51,7 @@ test('HB-81: the time machine and the matterhorn show a press-down and a plain f
 
 test('John 2026-12-23: the hero keeps only the four photo files, the pixel seal and the other toys share one shelf in the stickers window, and they all hop when tapped, the toys with a tiny sound and the seals without one', () => {
   const toys = (text) => [...text.matchAll(/<button type="button" class="toy toy-([\w -]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(toys(hero), ['folder toy-lab', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup']);
+  assert.deepEqual(toys(hero), ['folder toy-sandworm', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup']);
   assert.deepEqual(toys(stickers), ['pc', 'ball', 'floppy', 'bin']);
   assert.equal(toys(html).length, 8, 'and no toy anywhere else');
   assert.equal([...stickers.matchAll(/<svg class="px-seal"/g)].length, 1);

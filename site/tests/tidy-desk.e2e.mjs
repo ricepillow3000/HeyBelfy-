@@ -88,7 +88,7 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  for (const [file, dialog] of [['lab day.jpg', '#photo-lab'], ['mj.jpg', '#photo-meetup']]) {
+  for (const [file, dialog] of [['sandworm.jpg', '#photo-sandworm'], ['mj.jpg', '#photo-meetup']]) {
     await page.locator('.desk-icons .toy-folder', { hasText: file }).click();
     const open = await page.locator(dialog).evaluate((el) => el.open);
     check(`1440 tidy desk: the ${file} desk file still opens its photo window`, open);

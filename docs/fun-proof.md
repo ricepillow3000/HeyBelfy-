@@ -20,7 +20,7 @@ This is how long the page takes to show a change after I poke it. p50 is the mid
 | belfy | move the mouse onto her: she wakes up and blinks | 37.2 | 43.6 |
 | time-machine | click the time machine: it hops | 21.2 | 22.4 |
 | mountain | click the matterhorn: the flag shows | 28.8 | 30.1 |
-| toy-folder | click the lab day folder: its photo opens | 19.4 | 23.8 |
+| toy-folder | click a photo folder: its photo opens | 19.4 | 23.8 |
 | toy-pc | click the old computer: its screen blinks | 29.5 | 29.5 |
 | toy-ball | click the ball: it hops | 18.3 | 21.1 |
 | toy-floppy | click the floppy: it hops | 30.3 | 32.3 |
