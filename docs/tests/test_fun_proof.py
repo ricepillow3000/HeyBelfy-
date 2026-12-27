@@ -25,14 +25,10 @@ NUMBER = re.compile(r"^\d+(\.\d+)?$")
 LOOP = r"animation:\s*([\w-]+)[^;}\"]*infinite"
 SECTIONS = ["Latency, laptop", "Latency, phone", "Slow machine check", "Idle loops", "Reduced motion", "What you can play with", "Sound", "Playtest sheet"]
 PLACES = {
-    ("belfy", "Belfy"): "the big Belfy",
     ("clippings", "HarpPup"): "a clipping",
     ("clippings", "Rock"): "a clipping",
     ("clippings", "Swim"): "a clipping",
-    ("sea", "Seal"): "the pixel seals",
-    ("sea", "Ocean"): "the ocean",
     ("room", "TimeMachine"): "the time machine",
-    ("room", "Belfy"): "the pixel Belfy",
 }
 KINDS = ["toys", "clippings", "props", "mountain", "time machine", "belfy", "demos"]
 SINGLES = {
@@ -76,7 +72,11 @@ class Page(html.parser.HTMLParser):
 
 
 def media_fits(head, screen):
-    if not head.startswith("@media") or head.split() == ["@media", "print"]:
+    return head.startswith("@media") and any(query_fits(f"@media {part}", screen) for part in head.removeprefix("@media").split(","))
+
+
+def query_fits(head, screen):
+    if head.split() == ["@media", "print"]:
         return False
     if re.sub(r"\([^()]*\)|\b(?:and|screen)\b|\s", "", head) != "@media":
         raise ValueError(f"I cannot read this screen rule: {head}")
@@ -354,9 +354,13 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, scenes=SCENES):
                     bad.append(f"Idle loops: {r[0]} needs a period above 0 and a flash number")
                 elif flash > 3:
                     bad.append(f"Idle loops: {r[0]} flashes {flash} times a second, the limit is 3")
-            for loop in sorted(set(re.findall(LOOP, css + html))):
+            page_loops = sorted(set(re.findall(LOOP, css + html)))
+            for loop in page_loops:
                 if not any(r[0] == f"{loop} (CSS)" for r in rows):
                     bad.append(f"Idle loops: the page has an endless '{loop}' animation and the list has no '{loop} (CSS)' row")
+            for r in rows:
+                if r[0] not in [f"{loop} (CSS)" for loop in page_loops] and not any(r[0] == loop and r[1].lower().startswith(place.lower()) for place, loop in rive_loops(scenes)):
+                    bad.append(f"Idle loops: '{r[0]}' ({r[1]}) is in the list but that loop left the page")
             for place, loop in rive_loops(scenes):
                 if not any(r[0] == loop and r[1].lower().startswith(place.lower()) for r in rows):
                     bad.append(f"Idle loops: the list has no '{loop}' row whose where starts with '{place}', and that loop never ends")
@@ -559,19 +563,15 @@ BREAKS = {
     "a doc that says no loops while it lists CSS loops": lambda d: d + "\nThere is no endless loop in the page's own CSS.\n",
     "a row with no 'what I did'": lambda d: _swap(d, "Latency, laptop", "mountain", 1, ""),
     "an idle loop over 3 flashes a second": lambda d: _swap(d, "Idle loops", _first_cell(d, "Idle loops"), 3, 4),
-    "a CSS loop row gone": lambda d: _drop(d, "Idle loops", "wave (CSS)"),
-    "a CSS loop row that only has the name inside a longer one": lambda d: d.replace("| wave (CSS) |", "| fin wave |", 1),
-    "the ping pong wave row gone": lambda d: _drop(d, "Idle loops", "wave"),
-    "every Rive loop row gone": lambda d: re.sub(r"^\| (blink|wave|carried|waves back|waves front|orbit|float|seconds|breathe) \|.*\n", "", d, flags=re.MULTILINE),
-    "the big Belfy blink row gone": lambda d: _drop_loop(d, "blink", "the big Belfy"),
-    "the pixel seals blink row gone": lambda d: _drop_loop(d, "blink", "the pixel seals"),
-    "the pixel Belfy blink row gone": lambda d: _drop_loop(d, "blink", "the pixel Belfy"),
-    "the pixel Belfy breathe row gone": lambda d: _drop_loop(d, "breathe", "the pixel Belfy"),
+    "a CSS loop row gone": lambda d: _drop(d, "Idle loops", "blink (CSS)"),
+    "a CSS loop row that only has the name inside a longer one": lambda d: d.replace("| blink (CSS) |", "| quick blink |", 1),
+    "a CSS loop row for a loop that left the page": lambda d: _in_section(d, "Idle loops", "| blink (CSS) |", "| wave (CSS) | Belfy fin | 1 | 2.5 |\n| blink (CSS) |"),
+    "a Rive loop row for a drawing that left the page": lambda d: _in_section(d, "Idle loops", "| blink (CSS) |", "| waves back | the ocean | 4.8 | 0.5 |\n| blink (CSS) |"),
+    "the clipping carried row gone": lambda d: _drop_loop(d, "carried", "a clipping"),
+    "every Rive loop row gone": lambda d: re.sub(r"^\| (carried|orbit|float|seconds) \|.*\n", "", d, flags=re.MULTILINE),
     "the time machine orbit row gone": lambda d: _drop_loop(d, "orbit", "the time machine"),
     "the time machine float row gone": lambda d: _drop_loop(d, "float", "the time machine"),
     "the time machine seconds row gone": lambda d: _drop_loop(d, "seconds", "the time machine"),
-    "the ocean waves back row gone": lambda d: _drop_loop(d, "waves back", "the ocean"),
-    "the ocean waves front row gone": lambda d: _drop_loop(d, "waves front", "the ocean"),
     "a latency of 0 for p50": lambda d: _swap(d, "Latency, laptop", "mountain", 2, 0),
     "a latency of 0 for p50 and max": lambda d: _swap(_swap(d, "Latency, phone", "belfy", 2, 0), "Latency, phone", "belfy", 3, 0),
     "a phone gate that no longer says dpr 2": lambda d: d.replace("Latency, phone (375x812, dpr 2, touch)", "Latency, phone (375x812, touch)", 1),
@@ -617,7 +617,7 @@ def test_a_new_thing_on_the_page_needs_a_row_in_the_report():
     assert check(doc, html=HTML + '<article class="tile tile-new"><button type="button">go</button></article>'), "a tile button with no class slipped in unmeasured"
     assert check(doc, html=HTML.replace('class="mountain"', 'class="hill"')), "the mountain became a new kind of button and nobody noticed"
     assert check(doc, css=CSS + ".a{animation:spin 2s infinite}"), "a new endless loop slipped in unlisted"
-    assert check(doc, scenes={**SCENES, "belfy": SCENES["belfy"] + '<LinearAnimation loopValue="loop" duration="10" name="Spin"/>'}), "a new endless Rive loop slipped in unlisted"
+    assert check(doc, scenes={**SCENES, "clippings": SCENES["clippings"] + '<LinearAnimation loopValue="loop" duration="10" name="Spin"/>'}), "a new endless Rive loop slipped in unlisted"
     assert check(doc, scenes={**SCENES, "room": SCENES["room"] + "ab.animation({ name: 'spin', duration: 9, loop: 'pingPong' });"}), "a new endless loop in the room slipped in unlisted"
     assert check(doc, scenes={**SCENES, "room": SCENES["room"] + "ab.animation({ name: 'spin', duration: 9, loop: how });"}), "a loop I cannot read slipped past the loop check"
     assert check(doc, scenes={**SCENES, "room": ""}), "a scene with no source slipped past the loop check"
@@ -627,6 +627,7 @@ def test_a_new_thing_on_the_page_needs_a_row_in_the_report():
 
 PAGE_CHANGES = {
     "the toys go away on a phone": lambda css: css + "@media (max-width:47.99rem){.toys{display:none}}",
+    "the toys go away on a narrow or short screen": lambda css: css + "@media (max-width:47.99rem),(max-height:20rem){.toys{display:none}}",
     "the time machine is invisible on a laptop": lambda css: css + "@media (min-width:80rem){.time-machine{visibility:hidden}}",
     "the folders show on a phone": lambda css: css.replace(".desk-icons{display:none}", ""),
     "the clippings show on a phone": lambda css: css.replace(".stick:not([popover]){display:none}", ""),
