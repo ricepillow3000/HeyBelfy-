@@ -187,8 +187,9 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .chat div:nth-child(n+3){margin-top:var(--s3)}
 .say .soon{font-size:.9375rem;color:var(--soft)}
 .day{display:contents}
-.snap{position:relative;flex:1;aspect-ratio:5/3;overflow:hidden;border-top:2px solid #808080}
-.snap>img:first-child{position:absolute;width:100%;height:100%;object-fit:cover}
+.snap{position:relative;isolation:isolate;flex:1;aspect-ratio:5/3;overflow:hidden;border-top:2px solid #808080}
+.snap>img:first-child{position:absolute;z-index:-1;width:100%;height:100%;object-fit:cover}
+.snap:focus-visible{outline-offset:-4px}
 .snap .play{height:auto}
 .tile-why .tile-body{justify-content:center;padding:var(--s4)}
 .tile-ask .tile-body{align-items:center;padding:var(--s6,3rem) var(--s4);color:var(--white);text-align:center;background:linear-gradient(rgb(52 56 127/.76) 0 0),var(--desk) url(img/place-ask.webp) 50%/cover}
@@ -443,7 +444,6 @@ main{scroll-margin-top:var(--nav)}
   .hero .waitlist{grid-template-rows:auto auto minmax(4.25rem,auto)}
   .hero .form-note{order:1;min-height:4.25rem}
   .hero .extras{order:1;min-height:4.25rem}
-  .hero .made-by{margin-top:.25rem}
   .hero .form-note[data-state]{align-self:start;min-height:0}
   .start-menu{left:1rem;width:calc(100vw - 2rem)}
   .start-menu ul{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -455,6 +455,7 @@ main{scroll-margin-top:var(--nav)}
   :where([data-phone=tall]) .stage{margin-block:2.75rem 4.5rem}
   :where([data-phone=tall]) .hero .form-note{order:0}
   :where([data-phone=tall]) .hero .extras{order:0;align-content:flex-start}
+  :where([data-phone=tall]) .hero .made-by{margin-top:.25rem}
   :where([data-phone=tall]) .hero .capsule-line{position:static;height:auto;min-height:3.75rem;margin-top:var(--s2)}
 }
 @media (min-width:48rem){
@@ -474,6 +475,9 @@ main{scroll-margin-top:var(--nav)}
   .capsule{--my:calc(50% - 2.5rem);position:relative;inset:auto;grid-area:4 / 1 / 5 / -1;align-self:stretch;justify-self:stretch}
   .bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6)}
   .tile-wide{grid-column:span 2}
+  .tile-sofar .tile-body{display:grid;grid-template-columns:minmax(0,1fr) min(52%,31rem);align-items:center}
+  .snap{border:0;border-left:2px solid #808080}
+  .tile-stickers{grid-area:5/2/7}
   .stage{max-width:44rem;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:1.5rem;grid-area:4 / 2;margin-bottom:2rem;--fall:0rem}
   .hero-copy .lede{grid-area:3 / 1 / 4 / -1;max-width:min(46rem,calc(100vw - 4rem))}
   .hero-copy .waitlist{grid-area:5 / 1 / 6 / -1;margin-top:2.75rem}
@@ -608,8 +612,6 @@ main{scroll-margin-top:var(--nav)}
   .welcome-page::before{grid-area:1/2/-1;margin:calc(.75rem - var(--s5)) calc(.75rem - var(--s4)) calc(.75rem - var(--s5)) 0;background-position:50% 50%;background-size:cover;border:2px solid #808080}
   .tile-problem{grid-area:2/2}
   .tile-sofar{grid-area:3/2/4/5}
-  .tile-sofar .tile-body{display:grid;grid-template-columns:minmax(0,1fr) 31rem;align-items:center}
-  .snap{border:0;border-left:2px solid #808080}
   .tile-alarm{grid-area:4/2/5/5}
   .tile-alarm .tile-body{display:grid;grid-template-columns:minmax(0,1fr) 31rem;grid-template-rows:1fr auto}
   .tile-alarm .place{grid-area:1/2/3/3;margin:0;border-left:2px solid #808080}

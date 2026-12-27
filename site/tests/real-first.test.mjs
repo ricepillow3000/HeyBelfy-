@@ -56,7 +56,8 @@ test('who makes her is on the first screen, with faces big enough to see, and th
   const face = declared('.made-by .founder-photo', outsideMedia);
   assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
   assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
-  assert.equal(declaredAt('.hero .made-by', 23.4)['margin-top'], '.25rem', 'on a phone it stays clear of the Google button');
+  assert.equal(declared(':where([data-phone=tall]) .hero .made-by', css)['margin-top'], '.25rem', 'on a tall phone it stays clear of the Google button');
+  assert.equal(declaredAt('.hero .made-by', 23.4)['margin-top'], undefined, 'on a short phone the bottom bar must not cut the faces');
   assert.equal(declared('.hero .made-by', desk).top, '-2.75rem');
   assert.equal(declared('.welcome>.window-bar', desk)['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
 });
@@ -71,4 +72,22 @@ test('the last lines match the rest of the page: a prototype that cannot float y
 test('the page has fewer words than the 626 it had before', () => {
   const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
   assert.ok(words.length < 626, `${words.length} words`);
+});
+
+test('on a tablet the photo sits beside the words, so it is never stretched bigger than it is', () => {
+  const body = declaredAt('.tile-sofar .tile-body', 48);
+  assert.equal(body.display, 'grid');
+  assert.equal(body['grid-template-columns'], 'minmax(0,1fr) min(52%,31rem)');
+});
+
+test('on a tablet the stickers stand beside the shelf and who it is for, not across the whole page', () => {
+  const bento = page.slice(page.indexOf('<div class="bento">'), page.indexOf('<div class="day">'));
+  const shelf = bento.match(/tile-wide/g).length + 2;
+  assert.equal(declaredAt('.tile-stickers', 48)['grid-area'], `${shelf}/2/${shelf + 2}`, 'its top lines up with the shelf, so no hole is left');
+});
+
+test('the keyboard ring on the photo is drawn inside it, where the window cannot cut it off', () => {
+  assert.equal(declared('.snap:focus-visible', outsideMedia)['outline-offset'], '-4px');
+  assert.equal(declared('.snap', outsideMedia).isolation, 'isolate');
+  assert.equal(declared('.snap>img:first-child', outsideMedia)['z-index'], '-1', 'the photo sits under the ring');
 });
