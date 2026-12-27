@@ -83,7 +83,7 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 2);
   assert.deepEqual([...worker.matchAll(/\.put\(/g)].length, 2, 'any other put is a new thing we save');
   const calls = [...worker.matchAll(/env\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort();
-  assert.deepEqual(calls, ['EMAIL_LIMITER.limit', 'SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.put', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
+  assert.deepEqual(calls, ['EMAIL_LIMITER.limit', 'SIGNUP_LIMITER.limit', 'SPOT_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.put', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
   assert.doesNotMatch(worker, /\bmetadata\b/, 'KV metadata is a second place we save things');
   const text = words(privacy);
   assert.match(text, /your email/i);
@@ -94,7 +94,7 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
   assert.equal(worker.split('expirationTtl').length - 1, 1, 'the worker deletes one more thing on a timer: say how long on the privacy page');
   assert.match(text, /we keep a scrambled code of your inbox for a day/);
-  assert.match(text, /We also keep a scrambled code of your internet connection for a day, to count how many emails it asked for\./);
+  assert.match(text, /We also keep a scrambled code of your internet connection for up to two days, to count how many emails it asked for\./);
   assert.match(text, /until you ask us to remove it/i);
   assert.match(worker, /cf-connecting-ip/);
   assert.match(text, /IP address/);

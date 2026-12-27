@@ -231,7 +231,22 @@ test('John 2026-12-26, no trolling: one connection gets 10 emails sent a day, th
   assert.equal((await join('pat@b.co', from('5.6.7.8'))).status, 200);
   for (let i = 0; i < 10; i += 1) await join(`six${i}@b.co`, from(`2001:db8:1:2::${i}`));
   assert.equal((await join('six10@b.co', from('2001:db8:1:2:9:9:9:9'))).status, 429, 'one home on the newer kind of address counts as one');
+  assert.equal((await join('six11@b.co', from('2001:db8:1:ff::1'))).status, 429, 'a home often gets many small networks, and they all count as one');
+  assert.equal((await join('six12@b.co', from('2001:db8:1:102::1'))).status, 200, 'the neighbours are someone else');
+  mock.timers.setTime(ASKED + 13 * HOUR);
+  assert.equal((await join('pal@b.co', from('1.2.3.4'))).status, 200, 'the count starts over at midnight, when Resend starts over too');
   assert.match(read('app.js'), new RegExp(`\\['crowd', \\{ text: "${CROWD.replace(/[?.]/g, '\\$&')}" \\}\\]`));
+});
+
+test('asking many times at once does not beat the daily count: two emails a minute from one connection, then a kind wait', async () => {
+  const left = {};
+  env.SPOT_LIMITER = { limit: async ({ key }) => { left[key] = (left[key] ?? 2) - 1; return { success: left[key] >= 0 }; } };
+  const ip = { headers: { 'cf-connecting-ip': '1.2.3.4' } };
+  const all = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((name) => join(`${name}@b.co`, ip)));
+  assert.deepEqual(all.map(({ status }) => status).sort(), [200, 200, 429, 429, 429]);
+  assert.equal(mail.sent.length, 2);
+  assert.equal((await join('f@b.co', { form: true, ...ip })).location, '/?error=busy#error');
+  assert.match(read('wrangler.toml'), /\[\[ratelimits\]\]\nname = "SPOT_LIMITER"\nnamespace_id = "1003"\nsimple = \{ limit = 2, period = 60 \}/);
 });
 
 test('the count for a connection is a scrambled code nobody can work back to an address, it goes away after a day, and a failed email does not count', async () => {
@@ -240,7 +255,7 @@ test('the count for a connection is a scrambled code nobody can work back to an 
   assert.equal(env.WAITLIST.m.size, 0);
   mail.answer = null;
   await join('pat@b.co', { headers: { 'cf-connecting-ip': '1.2.3.4' } });
-  const spot = `sent:from:${createHmac('sha256', RESEND_API_KEY).update('from:1.2.3.4').digest('hex')}`;
+  const spot = `sent:from:${createHmac('sha256', RESEND_API_KEY).update('from:2026-12-25:1.2.3.4').digest('hex')}`;
   assert.equal(env.WAITLIST.m.get(spot), '1');
   assert.equal(ttl[spot], 86400);
   assert.deepEqual(people(), {});

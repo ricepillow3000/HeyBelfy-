@@ -33,7 +33,11 @@ const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toStri
 
 export const markerFor = async (inbox) => `sent:${hex(await crypto.subtle.digest('SHA-256', bytes(inbox)))}`;
 
-export const spotFor = async (ip, secret) => `sent:from:${hex(await crypto.subtle.sign('HMAC', await signingKey(secret), bytes(`from:${ip}`)))}`;
+export const spotFor = async (ip, secret) => {
+  const home = ip.includes(':') ? ip.replace(/[^:]*$/, (last) => last.padStart(4, '0').slice(0, 2)) : ip;
+  const today = new Date().toISOString().slice(0, 10);
+  return `sent:from:${hex(await crypto.subtle.sign('HMAC', await signingKey(secret), bytes(`from:${today}:${home}`)))}`;
+};
 
 const HELLO = 'Hi! Someone typed this email into the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.';
 const BYE = 'Not you? Ignore this.';

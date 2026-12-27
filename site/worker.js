@@ -51,6 +51,7 @@ const redirect = (to) => new Response(null, { status: 303, headers: { location: 
 
 const STUCK = { error: "Hmm, something's stuck on our side. Give it a minute and try again?", code: 'stuck' };
 const SOON = { error: "Hmm, we just tried that one. Give it a minute and try again?", code: 'soon' };
+const BUSY = { error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' };
 const CROWD = { error: "That's a lot of emails from one spot today. Try again tomorrow?", code: 'crowd' };
 const QUOTA = { error: "We're all out of emails today. Try again another day?", code: 'quota' };
 
@@ -85,6 +86,7 @@ const join = async ({ body, env, form, ip, refuse }) => {
   const spot = await spotFor(ip, env.RESEND_API_KEY);
   const sent = Number(await env.WAITLIST.get(spot));
   if (sent >= DAILY_EMAILS) return refuse(CROWD, 429);
+  if (env.SPOT_LIMITER && !(await env.SPOT_LIMITER.limit({ key: spot })).success) return refuse(BUSY, 429);
   if (env.EMAIL_LIMITER && !(await env.EMAIL_LIMITER.limit({ key: marker })).success) return refuse(SOON, 429);
   await sendLink(email, token, env.RESEND_API_KEY);
   await Promise.all([[marker, '1'], [spot, `${sent + 1}`]].map(([name, value]) => env.WAITLIST.put(name, value, { expirationTtl: 86400 }).catch(complain)));
@@ -122,7 +124,7 @@ const routes = {
     const refuse = ({ error, code }, status = 400) => (form ? redirect(`/?error=${code}#error`) : json({ error }, status));
     const ip = person(request.headers.get('cf-connecting-ip') ?? '');
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: ip })).success) {
-      return refuse({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' }, 429);
+      return refuse(BUSY, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);

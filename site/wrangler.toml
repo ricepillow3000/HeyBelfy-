@@ -23,3 +23,8 @@ simple = { limit = 5, period = 60 }
 name = "EMAIL_LIMITER"
 namespace_id = "1002"
 simple = { limit = 1, period = 60 }
+
+[[ratelimits]]
+name = "SPOT_LIMITER"
+namespace_id = "1003"
+simple = { limit = 2, period = 60 }
