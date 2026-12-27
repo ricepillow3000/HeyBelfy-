@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { sayingYes } from './mail-lookup.mjs';
 import site from '../worker.js';
 import { html, js } from './source.mjs';
@@ -10,6 +11,7 @@ const worker = sayingYes(site);
 const KEY = 'heybelfy-joined';
 const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const SENT = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
+const AGAIN = "you're on the list! the same email only counts once.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
 
@@ -37,6 +39,28 @@ test('a form that works is cleared once and says to check the inbox, and coming 
   const back = one({ search: '?joined=1' });
   assert.equal(back.a.note.textContent, THANKS);
   assert.match(back.env.storage[KEY], /^\d{4}-\d\d-\d\dT/);
+});
+
+test('John 2026-12-26 "i signed up twice, fix that": a browser that joined before hears that the same email only counts once when it taps a link again, keeps its first day, and typing an email always says to check the inbox', async () => {
+  const day = new Date(Date.now() - 86_400_000).toISOString();
+  const storage = { [KEY]: day };
+  const back = one({ storage: { ...storage }, search: '?joined=1' });
+  assert.equal(back.a.note.textContent, AGAIN);
+  assert.equal(back.a.note.dataset.state, 'ok');
+  assert.equal(back.env.storage[KEY], day);
+
+  const { a, env } = one({ storage: { ...storage }, fetch: reply({ message: THANKS }) });
+  a.fire('submit');
+  await flush();
+  assert.equal(a.note.textContent, SENT);
+  assert.equal(env.storage[KEY], day);
+
+  assert.match(readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'), /<code>heybelfy-joined<\/code>: the date and time you joined, so the page knows you're already in and the time machine can show the day\./);
+
+  const { a: wrong } = one({ storage: { ...storage }, fetch: reply({ error: BAD }, false) });
+  wrong.fire('submit');
+  await flush();
+  assert.equal(wrong.note.textContent, BAD);
 });
 
 test('a join the trap field caught still empties the form and says the same, and keeps no day', async () => {

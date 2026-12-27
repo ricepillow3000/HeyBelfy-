@@ -58,6 +58,14 @@ export const modes = async ({ browser, base, check, settled }) => {
     await context.close();
   }
 
+  const slow = await browser.newPage({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  await slow.route('**/Figtree.ttf', (route) => route.abort());
+  await slow.goto(base);
+  await settled(slow);
+  const tops = await slow.evaluate(() => ['.button-main', '.see-alarm'].map((q) => document.querySelector(`.hero ${q}`).getBoundingClientRect()).map((r) => Math.round(r.top + r.height / 2)));
+  check("320x568 the alarm link sits beside the join button even in the phone's own font, so it can't jump when ours arrives", tops[0] === tops[1], tops.join());
+  await slow.close();
+
   const blocked = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await blocked.addInitScript(() => { for (const name of ['getItem', 'setItem']) Storage.prototype[name] = () => { throw new DOMException('blocked', 'SecurityError'); }; });
   const shut = await blocked.newPage();

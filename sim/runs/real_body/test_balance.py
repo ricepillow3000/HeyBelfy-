@@ -49,7 +49,7 @@ def test_the_report_puts_the_clay_on_her_high_side():
     dips = re.findall(r"no clay: nose \S+ deg (down|up), (left|right) side", said)
     clay = re.findall(r"cm (back|forward) and \S+ cm (left|right) of her belly", said)
     high = {"down": "back", "up": "forward", "left": "right", "right": "left"}
-    assert clay and all(spot == (high[nose], high[side]) for (nose, side), spot in zip(dips, clay))
+    assert clay and len(dips) == len(clay) and all(spot == (high[nose], high[side]) for (nose, side), spot in zip(dips, clay))
 
 
 def test_the_places_match_mjs_drawing():
