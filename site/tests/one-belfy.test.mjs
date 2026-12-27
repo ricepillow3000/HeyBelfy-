@@ -19,7 +19,7 @@ test('the big seal in the bubble is the only big Belfy, so no photo, symbol or b
   const rest = html.replace(peek, '');
   const pictures = [...rest.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(pictures.length >= 1, 'the page still has its other pictures to check');
-  const allowed = ['john.jpg', 'mj.jpg', 'mj-mirror.webp', 'belfy-pixel.svg', 'google-g.svg', 'place-good.webp', 'place-bad.webp', 'place-bed.webp', 'place-desk.webp', 'place-door.webp', 'place-shelf.webp', 'seal-harp-pup.png', 'seal-rock.png', 'seal-swim.png', 'lab-day.webp', 'nap-time.webp', 'mirror-check.webp', 'time-machine.svg', 'first-chip.webp'];
+  const allowed = ['john.jpg', 'mj.jpg', 'mj-mirror.webp', 'belfy-pixel.svg', 'google-g.png', 'place-good.webp', 'place-bad.webp', 'place-bed.webp', 'place-desk.webp', 'place-door.webp', 'place-shelf.webp', 'seal-harp-pup.png', 'seal-rock.png', 'seal-swim.png', 'lab-day.webp', 'nap-time.webp', 'mirror-check.webp', 'time-machine.svg', 'first-chip.webp'];
   for (const img of pictures) {
     assert.ok((allowed.some((f) => img.includes(`src="img/${f}"`)) || /src="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)\.webp"/.test(img)), `${img} is one of John's photos or drawings`);
     assert.doesNotMatch(img.replace('belfy-pixel.svg', ''), /belfy|seal-art|pat\b/, 'no picture file is a Belfy except the pixel sprite John asked for');

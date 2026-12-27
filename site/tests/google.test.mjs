@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import worker from '../worker.js';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -175,8 +175,10 @@ test('the button is a plain link in the join form with the G and the words Googl
   const html = read('index.html');
   const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)[0];
   const [link] = form.match(/<a class="google" href="\/api\/google">.*?<\/a>/);
-  assert.match(link, /<img src="img\/google-g\.svg" alt="" width="20" height="20" decoding="async">Continue with Google<\/a>$/);
-  for (const colour of ['#4285F4', '#34A853', '#FBBC05', '#EA4335']) assert.ok(read('img/google-g.svg').includes(colour), colour);
+  assert.match(link, /<img src="img\/google-g\.png" alt="" width="20" height="20" decoding="async">Continue with Google<\/a>$/);
+  const g = readFileSync(new URL('../img/google-g.png', import.meta.url));
+  assert.deepEqual([g.toString('latin1', 1, 4), g.readUInt32BE(16), g.readUInt32BE(20)], ['PNG', 80, 80], "Google's own G, sharp on phones");
+  assert.equal(existsSync(new URL('../img/google-g.svg', import.meta.url)), false, 'the old flat G is outdated, Google says no');
   assert.doesNotMatch(html + read('_headers'), /accounts\.google|gstatic|googleapis/);
   assert.match(read('app.js'), /\['google', \{ text: "Hmm, Google didn't say yes\. Want to type your email instead\?" \}\]/);
 });
