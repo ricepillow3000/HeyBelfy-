@@ -14,6 +14,8 @@ const timeMachine = document.querySelector('.time-machine');
 const mountain = document.querySelector('.mountain');
 
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const AGAIN_NOTE = "you're already on the list! each email gets one spot.";
+const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
   ['email', { text: BAD, fix: true }],
@@ -42,7 +44,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     delete note.dataset.state;
     email.removeAttribute('aria-invalid');
   });
-  if (params.get('joined') === '1') show(JOINED_NOTE, true);
+  if (params.get('joined') === '1') show(thanks(), true);
   const sentBack = SENT_BACK.get(params.get('error'));
   if (sentBack) show(sentBack.text, false);
   if (sentBack?.fix) reject();
@@ -68,8 +70,8 @@ for (const form of document.querySelectorAll('.waitlist')) {
       if (res.ok) {
         const trapped = Boolean(form.website.value);
         form.reset();
+        show(thanks(), true, true);
         if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
-        show(JOINED_NOTE, true, true);
         pulse(timeMachine, 'hop', 'hop');
         cheer();
       } else {
