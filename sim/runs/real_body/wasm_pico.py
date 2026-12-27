@@ -31,11 +31,11 @@ import body
 from twin_room import Room
 
 
-def build(folder):
+def build(folder, ino=None):
     folder = pathlib.Path(folder)
     shutil.copytree(FIRMWARE / "tests" / "pretend", folder, dirs_exist_ok=True)
     shutil.copytree(HERE / "wasm", folder, dirs_exist_ok=True)
-    shutil.copy(FIRMWARE / "belfy_pico" / "belfy_pico.ino", folder)
+    shutil.copy(ino or FIRMWARE / "belfy_pico" / "belfy_pico.ino", folder / "belfy_pico.ino")
     wasm = folder / "host.wasm"
     subprocess.run([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-fno-exceptions",
                     "-I", str(folder), "-o", str(wasm), str(folder / "host.cpp")], check=True)
@@ -45,7 +45,8 @@ def build(folder):
 class Firmware:
     """Her code running in node. woke is her millis() after setup(), until(ms) runs her loop up to that millis(),
     ask() is one request, see() sets what a sensor reads next, wifi() whether her board says it's on the network,
-    and pin() her buzzer's changes since the last pin()."""
+    pin() her buzzer's changes since the last pin(), dice() the 0s and 1s her random(2) gives in turn, and flaps(ms) is until(ms)
+    that gives back her 4 servo signals after every loop, 0 for a limp motor."""
 
     def __init__(self, wasm, unplugged=(), battery_v=0.0):
         self.node = subprocess.Popen(["node", "--no-warnings", str(FIRMWARE / "tests" / "play.mjs"), str(wasm)],
@@ -76,6 +77,13 @@ class Firmware:
     def until(self, ms):
         with self.lock:
             self._say("until", ms)
+
+    def dice(self, rolls):
+        with self.lock:
+            self._say("dice", "".join(map(str, rolls)))
+
+    def flaps(self, ms):
+        return self._hear("flaps", ms)
 
     def see(self, i, mm, status):
         with self.lock:
