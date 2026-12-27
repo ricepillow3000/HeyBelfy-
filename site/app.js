@@ -15,6 +15,8 @@ const mountain = document.querySelector('.mountain');
 
 const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const AGAIN_NOTE = "you're on the list! the same email only counts once.";
+const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
   ['email', { text: BAD, fix: true }],
@@ -49,7 +51,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     email.removeAttribute('aria-invalid');
   });
   if (params.get('sent') === '1') show(SENT_NOTE, true, true);
-  if (params.get('joined') === '1') show(JOINED_NOTE, true, true);
+  if (params.get('joined') === '1') show(thanks(), true, true);
   const sentBack = SENT_BACK.get(params.get('error'));
   if (sentBack) show(sentBack.text, false, true);
   if (sentBack?.fix) reject();
