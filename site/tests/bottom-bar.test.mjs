@@ -15,12 +15,13 @@ test('John 2026-12-27, "make the bottom bar exactly like this": start, a divider
   assert.doesNotMatch(onBar, /class="[^"]*\btask\b/);
 });
 
-test('the bar is plain white in light and dark, and the start button is flat with a thin edge', () => {
+test('John 2026-12-27: the bar is plain white in light and dark, and the start button is flat with a thin edge and the one weight of the Win98 font, thickened by one pixel', () => {
   const look = declared('.taskbar');
   assert.equal(look.background, '#fff');
   assert.doesNotMatch(css, /\[data-mode=dark\][^{}]*\.(?:taskbar|start|tray)\b[^{}]*\{/);
   assert.equal(declared('.start').background, 'none');
-  assert.match(declared('.start').font, /^700 /);
+  assert.deepEqual([declared('.start').font, declared('.start')['letter-spacing'], declared('.start')['text-shadow']], ['400 .875rem/1 var(--sans)', '1px', '1px 0']);
+  assert.equal(declared('.start')['box-shadow'], 'inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0');
 });
 
 test('every little icon does one real thing, says it out loud, and is big enough for a thumb on a phone', () => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css } from './source.mjs';
-import { declared, declaredAt } from './css.mjs';
+import { html, css, blocks } from './source.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
 const menuBoot = () => {
@@ -53,26 +53,29 @@ test('picking a link closes the menu, keeps aria-expanded in step, and puts focu
   assert.equal(m.start.focused, 0, 'focus does not go back to start');
 });
 
-test('a click elsewhere closes the menu and keeps aria-expanded in step, a click inside leaves it open, other keys leave it alone', () => {
+test('John 2026-12-27, like his favorite page: a click elsewhere leaves the menu open, only start, a pick, Escape or Tab shuts it, and aria-expanded stays in step', () => {
   const m = menuBoot();
-  for (const place of ['main', 'footer', 'nav', 'body']) {
-    m.start.fire('click');
+  m.start.fire('click');
+  for (const place of ['main', 'footer', 'nav', 'body', '.start-menu', '.start']) {
     m.click(place);
-    assert.equal(m.menu.hidden, true, `a click inside ${place} closes it`);
+    assert.equal(m.menu.hidden, false, `a click inside ${place} leaves it open`);
     synced(m, `after a click inside ${place}`);
   }
-  m.start.fire('click');
   m.click();
-  assert.equal(m.menu.hidden, true);
-  synced(m, 'after an outside click');
-  m.start.fire('click');
-  m.click('.start-menu');
-  assert.equal(m.menu.hidden, false);
-  synced(m, 'after an inside click');
-  m.click('.start');
-  assert.equal(m.menu.hidden, false, 'a click on start is left to the start button, which toggles');
+  assert.equal(m.menu.hidden, false, 'so does a click on the bare page');
+  for (const from of [m.start, m.menu]) {
+    from.fire('focusout', { relatedTarget: { closest: (sel) => (sel.split(',').some((s) => s.trim() === ':active') ? {} : null) } });
+    assert.equal(m.menu.hidden, false, 'and a click that moves focus into the email box');
+  }
   m.press('a');
-  assert.equal(m.menu.hidden, false);
+  assert.equal(m.menu.hidden, false, 'other keys leave it alone');
+  m.start.fire('click');
+  assert.equal(m.menu.hidden, true, 'start shuts it');
+  synced(m, 'after start');
+  for (const place of ['main', 'body']) {
+    m.click(place);
+    assert.equal(m.menu.hidden, true, 'and a click never opens it');
+  }
 });
 
 test('tabbing out of the open menu closes it, from the menu or from start, but moving between start and the menu keeps it open', () => {
@@ -102,7 +105,10 @@ test('the menu sits right after the start button, so Tab walks straight into it 
   assert.match(html, /<button class="start" type="button" aria-expanded="false" aria-controls="start-menu">/);
 });
 
-const links = [...bar.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0].matchAll(/<a class="bevel(?: task)?" href="#([\w-]+)">(?:<svg[\s\S]*?<\/svg>)?(?:<span>)?([^<]+)(?:<\/span>)?<\/a>/g)].map((m) => [m[1], m[2]]);
+const links = [...bar.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0].matchAll(/<a(?: class="task")? href="#([\w-]+)"><img [^>]+><span>(.+?)<\/span><\/a>/g)].map((m) => [m[1], m[2].replace(/<\/?u>/g, '')]);
+const cuts = bar.match(/<li class="etched">/g).length;
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
+const at = (sel, w, h) => ({ ...declaredAt(sel, w / 16), ...(w >= 1280 && h >= 560 ? declared(sel, desk) : {}) });
 
 test('the menu lists what she does, the updates and the six windows, and each one lands on a real heading or on the title bar with the same name', () => {
   assert.equal(links.length, 8);
@@ -119,33 +125,42 @@ test('the menu lists what she does, the updates and the six windows, and each on
 
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 
-test('the whole menu can be reached on every screen, also a phone on its side: it fits above the taskbar, or it stops there and scrolls', () => {
+test('the whole menu can be reached on every screen, also a phone on its side: it fits above the taskbar, or it stops at the top of the screen and its rows scroll', () => {
+  let scrolled = 0;
   for (const [w, h] of [[320, 568], [375, 667], [390, 844], [667, 375], [844, 390], [932, 430], [768, 1024], [1024, 600], [1280, 560], [1440, 900]]) {
-    const list = declaredAt('.start-menu ul', w / 16);
-    const box = declaredAt('.start-menu', w / 16);
-    const rows = Math.ceil(links.length / (list['grid-template-columns']?.match(/repeat\((\d+)/)?.[1] ?? 1));
-    const tall = rows * px(declaredAt('.bevel', w / 16)['min-height']) + (rows - 1) * px(list.gap) + 2 * px(list.padding) + 2 * px(box.padding);
-    const room = h - px(declaredAt(':root', w / 16)['--bar']) - 4;
-    const scrolls = /^calc\(100[ds]?vh - var\(--bar\) - /.test(box['max-height'] ?? '') && /auto|scroll/.test(box['overflow-y'] ?? box.overflow ?? '');
+    const list = at('.start-menu ul', w, h);
+    const box = at('.start-menu', w, h);
+    const cut = at('.start-menu .etched', w, h);
+    const tall = links.length * px(at('.start-menu a', w, h)['min-height']) + cuts * (px(cut['margin-top']) + px(cut['padding-top']) + px(cut['border-top'].split(' ')[0])) + 2 * px(box.padding);
+    assert.equal(tall, w >= 1280 && h >= 560 ? 310 : 374, `${w}x${h}: the height measured in Chrome`);
+    const room = h - px(at(':root', w, h)['--bar']);
+    const scrolls = box['max-height'] === 'calc(100dvh - var(--bar))' && box.display === 'flex' && box['align-items'] === undefined && list['overflow-y'] === 'auto';
+    if (tall > room) scrolled++;
     assert.ok(tall <= room || scrolls, `${w}x${h}: a ${Math.round(tall)}px menu in ${room}px of room, so its first links are off the top of the screen`);
   }
+  assert.equal(scrolled, 2, 'only the two shortest phones on their side need to scroll');
 });
 
 test('on a phone the menu links are shown at full width and are not hidden by any phone rule', () => {
   const rules = [...css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{([^{}]*\bdisplay:none[^{}]*)\}/g)].map((m) => m[1]);
   for (const sels of rules) for (const sel of sels.split(',')) assert.doesNotMatch(sel.trim(), /^\.(bevel|button|button-soft|glossy|start-menu)\b|start-menu a/, `${sel.trim()} must not hide menu links`);
-  assert.match(declared('.start-menu a').width, /100%/);
+  for (const rem of [20, 23.4, 41.7]) {
+    assert.equal(declaredAt('.start-menu a', rem).display, 'flex', 'a block level row fills its line, so the whole line can be tapped');
+    assert.equal(declaredAt('.start-menu ul', rem).flex, '1', 'and the list fills the menu beside the blue strip');
+    for (const sel of ['.start-menu a', '.start-menu li', '.start-menu ul']) for (const k of ['width', 'max-width', 'float', 'columns', 'grid-template-columns']) assert.equal(declaredAt(sel, rem)[k], undefined, `${sel} ${k} at ${rem}rem`);
+  }
 });
 
-test('the menu sits above the taskbar edge and the page, never over the taskbar buttons', () => {
+test('John 2026-12-27, glued to the left on top of the bar like his favorite page: the menu stands right on the taskbar with no gap, above the page, never over the taskbar buttons', () => {
   const m = declared('.start-menu');
   assert.ok(parseFloat(m['z-index']) > parseFloat(declared('.taskbar')['z-index']), 'above the taskbar layer');
   assert.equal(declared('.taskbar').height, 'var(--bar)');
-  assert.equal(m.bottom, 'calc(var(--bar) + .25rem)', `its bottom edge (${m.bottom}) sits a quarter rem above the taskbar height (${declared('.taskbar').height})`);
+  assert.equal(m.bottom, 'var(--bar)', `its bottom edge (${m.bottom}) is the taskbar height (${declared('.taskbar').height})`);
+  for (const block of blocks(css, '@media')) assert.equal(declared('.start-menu', block).bottom, undefined, 'at every size');
 });
 
-test('the menu links are at least 44px tall and nothing squeezes them', () => {
-  const link = declared('.start-menu a');
-  assert.ok(parseFloat(link['min-height'] ?? declared('.bevel')['min-height']) >= 2.75, 'tall enough to tap');
-  assert.equal(link.width, '100%');
+test('the menu links are 44px tall on every phone and tablet, exactly 36px on the laptop desk (John 2026-12-27, "make it look exactly like that"), and nothing squeezes them', () => {
+  for (const [w, h] of [[320, 568], [390, 844], [667, 375], [768, 1024], [1279, 900], [1440, 559]]) assert.equal(at('.start-menu a', w, h)['min-height'], '2.75rem', `${w}x${h}`);
+  for (const [w, h] of [[1280, 560], [1440, 900]]) assert.equal(at('.start-menu a', w, h)['min-height'], '2.25rem', `${w}x${h}`);
+  for (const r of rulesIn()) if (r.sels.some((s) => /^\.start-menu (?:a|\.task)/.test(s))) for (const k of ['height', 'max-height', 'scale', 'zoom']) assert.equal(r.decls[k], undefined, `${r.sels.join()} ${k}`);
 });

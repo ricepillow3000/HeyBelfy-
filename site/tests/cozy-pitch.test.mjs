@@ -23,11 +23,11 @@ test('John 2026-12-23: the first lines say what Belfy is, what she does and what
   assert.equal(lede, "We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and hear first.");
 });
 
-test('John 2026-12-23: the page tells the whole pitch in order: problem, fix, who, so far, ask', () => {
-  const at = ['problem', 'fix', 'who', 'so-far', 'ask'].map((id) => html.indexOf(`class="window-bar" id="${id}"`));
+test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {
+  const at = ['problem', 'fix', 'so-far', 'who', 'ask'].map((id) => html.indexOf(`class="window-bar" id="${id}"`));
   assert.ok(at.every((place) => place > 0), `a part is missing: ${at}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
-  for (const id of ['problem', 'fix', 'who', 'so-far', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no start menu link for ${id}`);
+  for (const id of ['problem', 'fix', 'so-far', 'who', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no start menu link for ${id}`);
 });
 
 test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {

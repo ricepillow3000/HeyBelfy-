@@ -10,13 +10,15 @@ test('short headings and short paragraphs balance their lines so no lonely last 
   assert.equal(declared('p')['text-wrap'], 'pretty', 'long reading stays pretty');
 });
 
-test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bar words are bold and 13px on a phone and never under that on a laptop, and the small labels are at least 12px', () => {
-  assert.equal(px(declaredAt('.window-name', 23.4)['font-size']), 13);
-  assert.ok(px(declaredAt('.window-name', 90)['font-size']) >= 13);
-  for (const rem of [23.4, 90]) assert.equal(declaredAt('.window-name', rem)['font-weight'], '700');
+test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bar words are 13px on every screen and bold the Windows 98 way, the small labels are at least 12px, and only the Start menu rows on a laptop are 11px like the one he sent', () => {
+  for (const rem of [23.4, 90]) {
+    const name = declaredAt('.window-name', rem);
+    assert.deepEqual([px(name['font-size']), name['font-weight'], name['text-shadow'], name['letter-spacing']], [13, '400', '1px 0', '1px'], `${rem}rem wide`);
+  }
   for (const sel of ['.caption']) assert.ok(px(declaredAt(sel, 23.4)['font-size']) >= 12, sel);
   const small = rulesIn().filter((r) => px(r.decls['font-size'] ?? 'x') < 12).map((r) => `${r.sels} ${r.decls['font-size']}`);
-  assert.deepEqual(small.filter((s) => !/window-bar i/.test(s)), [], 'nothing is under 12px but the tiny window glyphs');
+  assert.deepEqual(small, ['.start-menu a .6875rem'], 'nothing is under 12px but the laptop menu rows');
+  for (const rem of [20, 23.4, 48, 60]) assert.equal(px(declaredAt('.start-menu a', rem)['font-size']), 14, `menu rows at ${rem}rem are 14px for thumbs`);
 });
 
 test('nothing in the motion block hides, blanks or shrinks a thing: motion only adds movement, so it can never leave a piece invisible', () => {

@@ -9,10 +9,10 @@ const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 const root = declared(':root');
 const len = (v) => (v.startsWith('var(') ? px(root[v.match(/var\((--[\w-]+)\)/)[1]]) : px(v));
 
-test('John 2026-12-23: the dashed hearts doodle tile is gone, nothing has a dashed border, and the pitch adds four windows, so there are eight cards', () => {
+test('John 2026-12-23: the dashed hearts doodle tile is gone, nothing has a dashed border, and the pitch adds four windows, so there are eight cards, with so far right after the fix since 2026-12-27', () => {
   assert.doesNotMatch(html, /tile-doodle|class="doodle"/);
   assert.doesNotMatch(css, /tile-doodle|\.doodle\b|dashed/);
-  assert.deepEqual(cards.map((c) => c.name), ['tile-far', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-sofar', 'tile-stickers']);
+  assert.deepEqual(cards.map((c) => c.name), ['tile-far', 'tile-sofar', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-stickers']);
   assert.doesNotMatch(meet, /<aside class="tile/, 'every grid piece is a window now');
 });
 

@@ -19,8 +19,8 @@ test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room
   assert.equal(row('.capsule', 60), row('.stage', 60), 'on a tablet it floats in the margin of the same row');
 });
 
-test('John 2026-12-27, "the fonts exactly like the Nostalgia website": one Arial stack for the whole page, every button takes it too, and no rule sneaks in another font', () => {
-  assert.equal(declared(':root')['--sans'], '"Helvetica Neue",Arial,Helvetica,sans-serif');
+test('John 2026-12-27, "copy exactly that for the whole site": one Windows 98 font stack for the whole page, every button takes it too, and no rule sneaks in another font', () => {
+  assert.equal(declared(':root')['--sans'], '"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.equal(declared('body')['font-family'], 'var(--sans)');
   assert.match(css, /(^|\n)button\{font-family:inherit\}/, 'buttons use the page font');
   const set = [...css.matchAll(/[{;]font(?:-family)?:([^;}]+)/g)].map((m) => m[1]);

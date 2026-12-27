@@ -1301,7 +1301,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt, home] of w >= 1280 ? [['sandworm', 'sandworm.jpg', 'a selfie with a big plush sandworm', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
+  for (const [name, title, alt, home] of w >= 1280 ? [['sandworm', 'sandworm.jpg', 'a selfie with a big plush sandworm', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie with two seal stickers", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
     const q = `${home} button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
     check(`${tag}: the ${name} folder is a button in ${home}`, here);

@@ -45,11 +45,12 @@ test('John 2026-12-27, "a gray grid on the right and the bottom, and where they 
   }
 });
 
-test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bars are small bold white words and no headline is squeezed', () => {
+test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bars are small white words, bold the Windows 98 way with each letter drawn twice 1px apart, and no headline is squeezed', () => {
   for (const rem of [23.4, 90]) {
     const name = declaredAt('.window-name', rem);
     assert.equal(name['font-size'], '.8125rem');
-    assert.equal(name['font-weight'], '700');
+    assert.deepEqual([name['font-weight'], name['text-shadow'], name['letter-spacing']], ['400', '1px 0', '1px'], `${rem}rem wide`);
+    assert.equal(name.color, 'var(--name)');
   }
   for (const sel of ['h1', 'h2']) assert.equal(declared(sel)['letter-spacing'], undefined, sel);
 });

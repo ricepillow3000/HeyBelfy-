@@ -21,8 +21,10 @@ test('the slanted by default tags are reset to upright, and the page does not us
   assert.doesNotMatch(html, /font-style\s*[=:]/i, 'no inline or svg italic');
 });
 
-test('no italic or serif face ships, and headlines are upright in the page font', () => {
+test('no italic or serif face ships, and headlines are upright, in the page font, and bold (John 2026-12-27: only normal and bold)', () => {
   assert.doesNotMatch(css, /Instrument|--serif|Pixelify/);
-  for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page font`);
-  assert.equal(declared('h1')['font-weight'], '600');
+  for (const sel of ['h1', 'h2', 'h3']) {
+    assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page font`);
+    assert.equal(declared(sel)['font-weight'], '700', sel);
+  }
 });

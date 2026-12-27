@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { declared } from './css.mjs';
+import { declared, declaredAt } from './css.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
@@ -25,7 +25,7 @@ test("the note says what John wrote, in his casual voice, in plain words: no bol
   assert.doesNotMatch(note, /—/, 'no em dashes');
 });
 
-test('the bottom of the window: John\'s round avatar, "john, founder" with his GitHub, and his signature in Geist Mono', () => {
+test('the bottom of the window: John\'s round avatar, "john, founder" with his GitHub, and no extra name under the note', () => {
   assert.match(note, /<img class="founder-photo" src="img\/john\.jpg" alt="" width="48" height="48"/);
   assert.match(css, /\.founder-photo\{[^}]*width:3rem;height:3rem;border-radius:50%/, 'a small round avatar');
   assert.match(note, /<a class="founder" href="https:\/\/github\.com\/ricepillow3000" target="_blank" rel="noopener" aria-label="john, founder, on GitHub \(opens in a new tab\)">/);
@@ -43,9 +43,11 @@ test('the note window is the whole content column and its letter is about 640px 
   assert.doesNotMatch(css, /\.win-founder\{[^}]*animation/);
 });
 
-test('the letter reads in dark ink at a firm weight, never thin or grey', () => {
-  const letter = declared('.letter');
-  assert.equal(letter['font-weight'], '500', 'a firm 500 weight so the scanlines never thin it out');
+test('John 2026-12-27, only normal and bold: the letter reads in dark ink at normal weight and 16px on every screen, never thin or grey', () => {
+  for (const rem of [20, 23.4, 48, 60, 80, 90]) {
+    const letter = declaredAt('.letter', rem);
+    assert.deepEqual([letter['font-weight'], letter['font-size'], letter.color, letter.opacity], ['400', '1rem', undefined, undefined], `letter at ${rem}rem`);
+  }
   assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--words)', 'ink in light mode, cream in the dark');
 });
 

@@ -93,8 +93,9 @@ test('M61: the ringing clock flashes once and not more', () => {
   assert.equal(rule.decls['animation-iteration-count'], undefined);
 });
 
-const STICKER = 'drop-shadow(3px 3px 0 var(--ink))';
-test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, the cards and the windows: every rule with a box-shadow, found by looking, not by a list', () => {
+const NAVY = 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)';
+const PICKED = '.desk-icon:focus img,.desk-icons .toy:focus img';
+test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, not even the cards, the windows or the logo: every rule with a box-shadow, found by looking, not by a list; John 2026-12-27: a picked desk icon turns navy, a tint with no offset and no blur', () => {
   const softButtons = new Set(['.glossy', '.glossy.button-main']);
   let seen = 0;
   for (const r of rulesIn()) {
@@ -103,16 +104,15 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, t
     const outer = r.decls['box-shadow'].split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
     for (const o of outer) {
       if (r.sels.every((s) => softButtons.has(s))) continue;
-      if (o === 'var(--lift)' && r.sels.every((s) => ['.window', '.tile', '.welcome'].includes(s))) continue;
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
-    if (r.sels.join() === '.bubble-word' && r.decls.filter === STICKER) continue;
-    if (r.sels.join() === '.hero .px-seal,.hero .peak' && !/drop-shadow\((?!-?[01](px)? -?[01](px)? var\(--edge\)\))/.test(r.decls.filter)) continue;
+    if (r.sels.join() === PICKED && r.decls.filter === NAVY) continue;
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);
   }
+  for (const pick of PICKED.split(',')) assert.equal(declared(pick).filter, NAVY, `${pick} turns navy`);
   assert.ok(seen >= 15, 'the check really looked at the page rules');
-  assert.doesNotMatch(css.replace(`filter:${STICKER}`, '').replace(/(\.hero \.px-seal,\.hero \.peak\{)filter:[^;}]*/, '$1'), /filter:[^;}]*drop-shadow/, 'John 2026-12-23: the wordmark alone wears a hard navy sticker edge, no blur');
+  assert.doesNotMatch(css.replace(`${PICKED}{filter:${NAVY}}`, ''), /filter:[^;}]*drop-shadow/, 'John 2026-12-27: the logo is his crayon drawing now, so its old sticker edge is gone too');
 });
 
 test('M65: a keyboard focus ring is always drawn: a dotted two pixel outline, and nothing turns it off', () => {

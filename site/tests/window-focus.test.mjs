@@ -49,17 +49,11 @@ test('clicking the desktop, outside every window, keeps the last window in front
   assert.deepEqual(front(), ['bedroom']);
 });
 
-test('a desktop icon you click or tab to is selected like Win98: a pink label and a darker icon, and its label still reads', () => {
-  const picked = declared('.desk-icon:focus span');
-  assert.equal(picked.background, 'var(--pink)', 'John 2026-12-23: the picked label is the pink accent');
-  assert.ok(ratio(resolve(picked.color), resolve(picked.background)) >= 4.5);
-  assert.match(declared('.desk-icon:focus svg').filter ?? '', /^brightness\(0?\.\d+\)$/, 'the art dims a little, like the Win98 selected tint');
-});
-
-test('each desktop icon wears the little Win98 shortcut arrow at its bottom left, in logo colours', () => {
-  const arrow = declared('.desk-icon::before');
-  assert.equal(arrow.content, '""');
-  assert.match(arrow.background ?? '', /^url\("data:image\/svg\+xml,.*shape-rendering='crispEdges'/, 'a crisp pixel arrow');
-  assert.equal(arrow['pointer-events'], 'none');
-  assert.equal(declared('.desk-icon').position, 'relative');
+test('a desktop icon you click or tab to is selected like Win98 (John 2026-12-27: picked ones turn navy): white words on a navy label with a dotted edge, a navy tint on the picture, and no pink', () => {
+  for (const icon of ['.desk-icon', '.desk-icons .toy']) {
+    const picked = declared(`${icon}:focus span`);
+    assert.deepEqual([picked.background, picked.color, picked['text-shadow'], picked.outline], ['#000080', '#FFFFFF', 'none', '1px dotted #fff'], `${icon} label`);
+    assert.ok(ratio(resolve(picked.color), resolve(picked.background)) >= 4.5);
+    assert.equal(declared(`${icon}:focus img`).filter, 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)', `${icon} picture`);
+  }
 });

@@ -79,10 +79,10 @@ test('John 2026-12-27: each notepad page is a sunken white page with an empty ch
   for (const sel of PAGES) assert.equal(declared(sel).background, 'var(--page)', `${sel} is white like a notepad`);
 });
 
-test('John 2026-12-23: every window on every page is either a notepad window with its page, or one of the small pop-ups, and the home page windows follow the pitch', () => {
+test('John 2026-12-23: every window on every page is either a notepad window with its page, or one of the small pop-ups, and the home page windows follow the pitch, with so far right after the fix since 2026-12-27', () => {
   const notepads = html.match(/<main[\s\S]*<\/main>/)[0].split(/<(?:article|header|div) class="tile /).slice(1);
   const names = notepads.map((t) => t.match(/^[^>]*>\s*<div class="window-bar"[^>]*><span class="window-name">([^<]+)<\/span>[\s\S]*?<div class="tile-body/)?.[1]);
-  assert.deepEqual(names, ['the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'the ask'], 'each one has a name on its bar and its page under it');
+  assert.deepEqual(names, ['the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'the ask'], 'each one has a name on its bar and its page under it');
   assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
   assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'photo', 'win-founder'].sort());

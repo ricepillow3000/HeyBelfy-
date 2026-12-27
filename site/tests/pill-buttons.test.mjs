@@ -15,14 +15,14 @@ const hover = blocks(css, '@media (hover:hover)').join('\n');
 const JOIN = 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)';
 const ALARM = 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)';
 
-test('every pill has the heyclicky shape: 40px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a soft white text shadow, a 0 10 24 lift', () => {
+test('every pill has the heyclicky shape: 40px tall, padding 0 20 1 16, a full capsule, 18px at normal weight with no squeezed letters (John 2026-12-27: the Windows 98 font, only normal and bold), black text with a soft white text shadow, a 0 10 24 lift', () => {
   const pill = base('.glossy');
   assert.equal(pill.height, '40px');
   assert.equal(pill.padding, '0 20px 1px 16px');
   assert.equal(pill['border-radius'], '999px');
   assert.equal(pill.position, 'relative');
-  assert.match(pill.font, /^500 (18px|1\.125rem)\//);
-  assert.equal(pill['letter-spacing'], '-.54px');
+  assert.equal(pill.font, '400 1.125rem/27px var(--sans)');
+  assert.equal(pill['letter-spacing'], undefined);
   assert.equal(pill.color, '#000');
   assert.equal(pill['text-shadow'], '0 2px 2px rgba(255,255,255,.8)');
   assert.equal(pill['box-shadow'], '0 10px 24px rgba(0,0,0,.12)');

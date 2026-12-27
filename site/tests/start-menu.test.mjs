@@ -34,8 +34,8 @@ test('John 2026-12-27, "make it look exactly like that": one row, a line, the pa
   assert.equal(menu.match(/<a /g).length, rows.length);
 });
 
-test('the blue strip up the side says HeyBelfy98 for eyes only', () => {
-  assert.match(menu, /hidden>\s*<span aria-hidden="true"><b>HeyBelfy<\/b>98<\/span>\s*<ul>/);
+test('the blue strip up the side says Windows98 for eyes only', () => {
+  assert.match(menu, /hidden>\s*<span aria-hidden="true"><b>Windows<\/b>98<\/span>\s*<ul>/);
   assert.match(declared('.start-menu>span').background, /^#00207C url\(img\/menu-strip\.svg\) 0 0\/4px /);
   assert.equal(declared('.start-menu>span').color, '#fff');
 });

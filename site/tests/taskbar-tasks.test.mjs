@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html } from './source.mjs';
+import { html, css, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 import { rng, picker } from './random.mjs';
@@ -12,36 +12,36 @@ const WINDOWS = ['problem', 'fix', 'who', 'so-far', 'ask', 'notes'];
 const NO_TASK = ['welcome', 'hallway'];
 const ALL = [...NO_TASK, ...WINDOWS];
 
-test('John 2026-12-27, "make the bottom bar exactly like this": the start menu has one Win98 button for each step of the pitch, in order, then the notes, each named like the window it opens', () => {
-  const tasks = [...menu.matchAll(/<a class="bevel task" href="#([\w-]+)"><span>([^<]+)<\/span><\/a>/g)];
-  assert.deepEqual(tasks.map((m) => m[2]), ['the problem', 'the fix', 'who it&#39;s for', 'so far', 'the ask', 'notes']);
-  assert.deepEqual(tasks.map((m) => m[1]), WINDOWS, 'each one jumps to its own window');
-  for (const [, id, name] of tasks) assert.ok(html.includes(`<div class="window-bar" id="${id}"><span class="window-name">${name}</span>`), `#${id} is the title bar of the ${name} window`);
+test('John 2026-12-27, "make it look exactly like that": the start menu has one plain row with its own little picture for each part of the page, then the notes, each named like the window it opens', () => {
+  const tasks = [...menu.matchAll(/<a class="task" href="#([\w-]+)"><img src="img\/menu-([\w-]+)\.svg" width="24" height="24" alt="" decoding="async"><span>(.+?)<\/span><\/a>/g)].map(([, id, art, label]) => [id, art, label.replace(/<\/?u>/g, '')]);
+  assert.deepEqual(tasks.map((t) => t[2]), ['so far', 'who it&#39;s for', 'the problem', 'the fix', 'the ask', 'notes']);
+  assert.deepEqual(tasks.map((t) => t[0]), ['so-far', 'who', 'problem', 'fix', 'ask', 'notes'], 'each one jumps to its own window');
+  assert.deepEqual(tasks.map((t) => t[1]), tasks.map((t) => t[0]), 'with the picture of that window');
+  assert.deepEqual(tasks.map((t) => t[0]).sort(), [...WINDOWS].sort(), 'and no window is left out');
+  for (const [id, , name] of tasks) assert.ok(html.includes(`<div class="window-bar" id="${id}"><span class="window-name">${name}</span>`), `#${id} is the title bar of the ${name} window`);
 });
 
 test('the window buttons sit in the start menu on every screen, never loose on the bar, so a phone keeps a calm bar and still reaches every window', () => {
-  assert.equal(bar.split('class="bevel task"').length - 1, menu.split('class="bevel task"').length - 1, 'none outside the menu');
+  const worn = (text) => (text.match(/class="[^"]*\btask\b[^"]*"/g) ?? []).length;
+  assert.deepEqual([worn(menu), worn(html)], [6, 6], 'all six in the menu, none anywhere else');
   for (const rem of [20, 23.4, 48, 60, 90]) for (const sel of ['.task', '.task span', '.start-menu .task', '.start-menu a', '.start-menu li', '.start-menu ul']) assert.notEqual(declaredAt(sel, rem).display, 'none', `${sel} shows at ${rem}rem`);
 });
 
-test('a window button is a 44px Win98 bevel with the notepad icon, and a long name ends in dots like Win98', () => {
-  for (const rem of [20, 23.4, 60, 90]) {
-    const t = { ...declaredAt('.bevel', rem), ...declaredAt('.task', rem), ...declaredAt('.start-menu a', rem) };
-    assert.ok(parseFloat(t['min-height']) >= 2.75, `never under 44px tall at ${rem}rem`);
-    assert.equal(t.height, undefined, 'nothing pins it shorter');
-    assert.equal(t.width, '100%', 'and it is as wide as its place in the menu');
+test('John 2026-12-27: a window row is flat gray and a full 44px on anything but the laptop desk, 36px there, with the picture and name at the left and the whole name on one line', () => {
+  for (const rem of [20, 23.4, 48, 60, 90]) {
+    const t = { ...declaredAt('.task', rem), ...declaredAt('.start-menu .task', rem), ...declaredAt('.start-menu a', rem) };
+    assert.deepEqual([t.display, t['align-items'], t['min-height'], t.gap, t.padding, t['white-space']], ['flex', 'center', '2.75rem', '6px', '0 1.25rem 0 7px', 'nowrap'], `${rem}rem`);
+    for (const k of ['height', 'width', 'justify-content', 'overflow', 'background', 'box-shadow', 'border']) assert.equal(t[k], undefined, `${k} at ${rem}rem`);
   }
-  for (const rem of [48, 60, 90]) assert.equal(declaredAt('.start-menu a', rem)['justify-content'], 'flex-start', 'icon and name sit at the left');
-  assert.equal(declared('.task::before').background, declared('.window-bar::before').background, 'the same notepad icon as the title bars');
-  const name = declared('.task span');
-  assert.equal(name.overflow, 'hidden');
-  assert.equal(name['text-overflow'], 'ellipsis');
-  assert.equal(name['white-space'], 'nowrap');
+  assert.deepEqual(declared('.start-menu a', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n')), { 'min-height': '2.25rem', 'font-size': '.6875rem' });
+  assert.equal(declared('.start-menu').width, undefined, 'the menu grows to fit the longest name, so no name is ever cut');
+  for (const r of rulesIn()) assert.ok(!r.sels.some((s) => /\.task::before|\.start-menu a::before/.test(s)), 'its picture is the only one, no notepad beside it');
 });
 
-test('the task for the window most in view looks pressed in, with the same sunk bevel as every pressed button', () => {
-  const sunk = rulesIn().find((r) => r.sels.includes('.bevel[aria-pressed=true]'));
-  assert.ok(sunk.sels.includes('.bevel[aria-current=true]'), 'the current task shares the pressed look');
+test('John 2026-12-27: the row for the window most in view is bold and nothing else, so it stays flat like the menu he likes', () => {
+  const mine = rulesIn().filter((r) => r.sels.some((s) => /\.(?:task|start-menu)\b.*aria-current/.test(s)));
+  assert.deepEqual(mine, [{ sels: ['.start-menu a[aria-current=true]'], decls: { 'font-weight': '700' } }]);
+  assert.doesNotMatch(menu, /class="[^"]*\bbevel\b/, 'no row wears the raised button look');
 });
 
 test('pressing a task button plays the window button click', () => {

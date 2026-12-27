@@ -6,7 +6,7 @@ import { declaredAt } from './css.mjs';
 const note = html.slice(html.indexOf('<section class="note"'), html.indexOf('</section>', html.indexOf('<section class="note"')));
 const panel = (id) => { const from = note.indexOf(`id="${id}"`); const next = note.indexOf('role="tabpanel"', note.indexOf('role="tabpanel"', from) + 1); return note.slice(from, next === -1 ? note.indexOf('<div class="tile tile-ask') : next); };
 
-test('HB-355: the notes window has two tabs like an old file browser, john first and mj second', () => {
+test('HB-355: the notes window has two tabs like an old file browser, john first and mj second, in bold (John 2026-12-27: only normal and bold)', () => {
   const tabs = [...note.matchAll(/<button class="bevel note-tab" type="button" role="tab" id="tab-(\w+)" aria-controls="letter-(\w+)" aria-selected="(true|false)"/g)].map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(tabs, [['john', 'john', 'true'], ['mj', 'mj', 'false']], 'two tabs in a role="tablist": john open, mj next');
   assert.match(note, /role="tablist"/);
@@ -14,7 +14,7 @@ test('HB-355: the notes window has two tabs like an old file browser, john first
   for (const rem of [23.4, 90]) {
     const tab = { ...declaredAt('.bevel', rem), ...declaredAt('.note-tab', rem) };
     assert.equal(tab['font-size'], '1rem', 'John 2026-12-27, "the updates to exactly match": the tab words are the size of the page words');
-    assert.equal(tab['font-weight'], '600');
+    assert.equal(tab['font-weight'], '700');
     assert.ok(parseFloat(tab['min-height']) * 16 >= 44, 'a tab is 44px tall, so nobody misses it');
   }
   assert.match(js, /\[role="tab"\]/, 'tapping a tab swaps the note');

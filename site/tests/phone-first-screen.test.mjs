@@ -54,11 +54,12 @@ test('John 2026-12-23: the phone hero is one centred grid with the room photo be
   assert.notEqual(declaredAt('.capsule', 60).display, 'none', 'a tablet keeps the time machine');
 });
 
-test('the start menu is three tiles across on a phone, inset 16px from both sides, and on a tablet it sits 56px in', () => {
-  assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(3,minmax(0,1fr))', 'three tiles in a row, so the eight links stay short');
-  assert.equal(phone('.start-menu').left, '1rem');
-  assert.equal(phone('.start-menu').width, 'calc(100vw - 2rem)');
-  assert.equal(declared('.start-menu', outsideMedia).left, '3.5rem', 'on a tablet the menu sits inside the edge');
+test('John 2026-12-27, glued to the left on top of the bar like his favorite page: on a phone and a tablet the start menu is one column of rows in the left corner, 200px wide, so it fits the smallest phone', () => {
+  for (const rem of [20, 23.4, 48, 60]) {
+    const [box, list] = [declaredAt('.start-menu', rem), declaredAt('.start-menu ul', rem)];
+    assert.deepEqual([box.position, box.left, box.right, box.width, box['min-width']], ['fixed', '0', undefined, undefined, '12.5rem'], `${rem}rem`);
+    assert.deepEqual([list.display, list['grid-template-columns'], list.columns], [undefined, undefined, undefined], `one column at ${rem}rem`);
+  }
   assert.equal(declared('body', outsideMedia)['padding-bottom'], 'calc(var(--bar) + 1rem)', 'the last text ends 16px above the taskbar');
 });
 
@@ -77,9 +78,9 @@ test('on a phone the footnote comes before the reserved message slot, so the foo
   assert.equal(declaredAt('.hero .form-note', 90).order, undefined);
 });
 
-test('HB-337: the day the phone remembers is one plain 14px line in the same Arial as the page (John 2026-12-27, "replace the current font"), with no box around it', () => {
+test('HB-337: the day the phone remembers is one plain 14px line in the same Arial as the page (John 2026-12-27, "replace the current font", only normal and bold), with no box around it', () => {
   const d = declared('.capsule-line');
-  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '500']);
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '400']);
   assert.equal(declared('body')['font-family'], 'var(--sans)');
   assert.equal(d.border, undefined, 'no box: it reads as part of the small print');
   assert.equal(d['box-shadow'], undefined);

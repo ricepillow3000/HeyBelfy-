@@ -49,8 +49,8 @@ test('title bars and Start are bold the way Windows 98 made bold: each letter dr
   }
 });
 
-test('every other word keeps the room the font gives it, never squeezed or spread', () => {
-  for (const r of rulesIn()) if (!['.window-name', '.start'].includes(r.sels.join())) assert.equal(r.decls['letter-spacing'], undefined, r.sels.join());
+test('every other word keeps the room the font gives it, never squeezed or spread, but for the Windows98 strip in the Start menu, tight like the picture John sent', () => {
+  assert.deepEqual(rulesIn().filter((r) => r.decls['letter-spacing']).map((r) => [r.sels.join(), r.decls['letter-spacing']]), [['.window-name', '1px'], ['.start', '1px'], ['.start-menu>span', '-.03em']]);
 });
 
 test('body words and the letters are 16px on every screen', () => {

@@ -33,7 +33,7 @@ test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: the hero wo
   assert.doesNotMatch(page, /class="desk-icons"|class="gif\b|class="mountain"/, 'the icons stay on the desk and the stickers in their own window');
   for (const strip of ['.welcome>.window-bar .window-name::after', '.welcome-page::after']) assert.ok(declared(strip).content, `${strip} draws the same notepad chrome as the other windows`);
   const made = declared('.hero .made-by', desk);
-  assert.deepEqual([made.position, made.top, made['min-height'], declared('.welcome>.window-bar', desk)['margin-bottom']], ['absolute', '-1.75rem', '1.75rem', '1.75rem'], 'John 2026-12-23: "made by john & mj" fills the strip under the title bar, where the pretend file menu was');
+  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height'], declared('.welcome>.window-bar', desk)['margin-bottom']], ['absolute', '-2.75rem', '2.75rem', '2.75rem'], 'John 2026-12-27: "made by john & mj, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
   assert.match(declared('.welcome>.window-bar .window-name::after').content, /- notepad/);
 });
 
@@ -63,7 +63,7 @@ test('John 2026-12-23: on a laptop the welcome window is one wide window across 
   for (const kept of ['.wordmark', '.mode-switch']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
 });
 
-test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then mornings, then her day, and the ask last', () => {
+test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then so far (John 2026-12-27), then mornings, then her day, and the ask last', () => {
   const area = (sel) => {
     const [top, left, bottom = top + 1, right = left + 1] = declared(sel, desk)['grid-area'].split('/').map(Number);
     return { top, left, bottom, right };
@@ -75,6 +75,7 @@ test('John 2026-12-23: on a laptop the pitch windows fill both columns under the
   });
   assert.deepEqual(cells.sort(), [2, 3, 4, 5, 6, 7, 8].flatMap((row) => [2, 4].map((column) => `${row}/${column}`)));
   assert.deepEqual([area('.tile-problem').left, area('.tile-far').left], [2, 4], 'you read the problem first, then the fix beside it');
+  assert.deepEqual(['.tile-sofar', '.tile-alarm', '.day', '.tile-who'].map((sel) => area(sel).top), [3, 4, 5, 6], 'what is real, then mornings, then her day, then who it is for');
   assert.equal(area('.tile-ask').top, 8, 'the ask is the last window');
 });
 

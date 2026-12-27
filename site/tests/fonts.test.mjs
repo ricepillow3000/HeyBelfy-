@@ -6,8 +6,8 @@ import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 
-test('John 2026-12-27, "replace the current font": every word is plain Arial, the font on the page he sent, and nothing has to download', () => {
-  assert.equal(declared(':root')['--sans'], '"Helvetica Neue",Arial,Helvetica,sans-serif');
+test('John 2026-12-27, "copy exactly that for the whole site": every word asks for MS Sans Serif, then Microsoft Sans Serif, then Arial, and nothing has to download', () => {
+  assert.equal(declared(':root')['--sans'], '"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.match(declared('body')['font-family'] ?? declared('body').font, /var\(--sans\)/);
   for (const r of rulesIn()) {
     const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;

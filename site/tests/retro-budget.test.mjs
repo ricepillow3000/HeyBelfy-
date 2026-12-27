@@ -9,10 +9,10 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own', () => {
+test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own, and so far comes right after the fix since 2026-12-27', () => {
   assert.equal(has(html, 'window'), 6, 'the notes, the four photos and the updates');
   const names = [...html.matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
+  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
   assert.equal(has(html, 'window-bar'), names.length, 'each window has its own title bar and no bar is spare');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame around the notes');
@@ -44,7 +44,9 @@ test('John 2026-12-27, "make the bottom bar exactly like this": the bar stays ca
   assert.equal(count(bar, /class="quick( speaker)?"/g), 4);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /download|progressbar|secrets/);
-  assert.equal(count(bar, /class="bevel task"/g), 6, 'the problem, the fix, who it is for, so far, the ask and the notes');
+  const tasks = [...bar.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(tasks, ['so-far', 'who', 'problem', 'fix', 'ask', 'notes']);
+  assert.equal(count(bar, /\btask\b/g), tasks.length, 'every window row is a plain flat row');
   assert.equal(count(bar, /<(a|button)\b/g), 13, 'start, the four icons and the eight menu links');
   for (const r of rulesIn(css)) if (r.sels.some((s) => /\.(taskbar|start|quick|speaker|grip|tray|tray-clock)(?![\w-])/.test(s))) assert.equal(r.decls.animation, undefined, `${r.sels.join()} stays still`);
 });

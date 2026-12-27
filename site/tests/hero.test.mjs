@@ -11,7 +11,7 @@ const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' 
 test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, his drawn join button and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
   assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
-  assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
+  assert.match(html, /<meta name="description" content="We're building a little robot seal who floats around your room and keeps you company\. She's not out yet\. Join and hear first\.">/, 'John 2026-12-27: the Google line is the welcome sentence');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
   assert.match(copy, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span>/);
@@ -93,15 +93,16 @@ test('the phone footnote uses the full width the hero gives it', () => {
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], undefined, 'the footnote adds no side padding of its own: the hero already keeps it 20px clear of the screen edge, and 20px more would push the longer line to five lines');
 });
 
-test('HB-337, John 2026-12-23: the day the time machine remembers reads at the small print size in the page font, never shrunk to fit', () => {
+test('HB-337, John 2026-12-27, only normal and bold: the day the time machine remembers reads at the small print size in the page font, never shrunk to fit', () => {
   const d = declared('.capsule-line');
-  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '500']);
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '400']);
 });
 
-test('right under the join pills the Google button (John 2026-12-26) and a small strip that says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
-  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<div class="extras">\s*<a class="google"[^\n]*<\/a>\s*<p class="made-by"><img class="founder-photo" src="img\/john\.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj<\/p>/);
+test('right under the join pills the Google button (John 2026-12-26) and, John 2026-12-27, a strip that says made by john & mj, college students, with two 40px round faces that opens the notes, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
+  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<div class="extras">\s*<a class="google"[^\n]*<\/a>\s*<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john\.jpg" alt="" width="40" height="40" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="40" height="40" decoding="async">made by john &amp; mj, college students<\/a><\/p>/);
   const photo = declared('.made-by .founder-photo');
-  assert.deepEqual([photo.width, photo.height], ['1.5rem', '1.5rem'], 'tiny 24px faces, round like the note avatar');
+  assert.deepEqual([photo.width, photo.height], ['2.5rem', '2.5rem'], '40px faces, big enough to see');
+  assert.equal(declared('.founder-photo')['border-radius'], '50%', 'round like the note avatar');
   assert.equal(declared('.hero .form-note:empty').position, 'absolute', 'an empty message slot hands its room to the strip');
   for (const rem of [23.4, 60, 90]) {
     const strip = { ...declaredAt('.extras', rem), ...declaredAt('.hero .extras', rem) };
@@ -112,10 +113,14 @@ test('right under the join pills the Google button (John 2026-12-26) and a small
   assert.match(css, /\n\.form-note:not\(:empty\)\+\.extras\{display:none\}\n/, 'a message takes its place');
 });
 
-test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {
+test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, the Google button over the made by line on a phone, held by the last grid row so the box itself hugs its words', () => {
   assert.equal(declaredAt('.hero .form-note', 90)['min-height'], '2.75rem');
-  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem');
-  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
+  const strip = [declared('.google')['min-height'], declaredAt('.hero .made-by', 23.4)['margin-top'], declared('.made-by a')['min-height']];
+  assert.deepEqual(strip, ['2.75rem', '.25rem', '2.75rem']);
+  const tall = `${strip.reduce((sum, v) => sum + parseFloat(v), 0)}rem`;
+  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], `auto auto minmax(${tall},auto)`, 'the phone row is as tall as the strip a message replaces');
+  assert.equal(declared(':where([data-phone=tall]) .hero .waitlist')['grid-template-rows'], `auto minmax(${tall},auto) minmax(4.25rem,auto)`, 'on a tall phone the message moves up a row, so that row keeps the height');
+  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], tall);
   const shown = declared('.form-note[data-state=ok]');
   assert.deepEqual([shown.padding, shown['line-height'], shown['text-wrap']], ['.625rem .75rem', '1.5rem', 'balance']);
 });

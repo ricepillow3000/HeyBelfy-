@@ -4,16 +4,18 @@ import { css, html, offDesk, blocks } from './source.mjs';
 import { declared, noPills } from './css.mjs';
 import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
-const COZY = { sea: '#7f8fe0', peri: '#a9b4ee', edge: '#5661b6', deep: '#34387f', indigo: '#120c9e', icy: '#c0c0c0', link: '#3c4697', ink: '#1f2347', pink: '#ffa9bf', white: '#fffbf5', desk: '#b4bff5', glow: '#000080', 'glow-to': '#1084d0' };
+const COZY = { sea: '#7f8fe0', peri: '#a9b4ee', edge: '#41498a', deep: '#34387f', indigo: '#120c9e', icy: '#c0c0c0', link: '#3c4697', ink: '#1f2347', pink: '#ffa9bf', white: '#fffbf5', desk: '#b4bff5', glow: '#000080', 'glow-to': '#1084d0' };
 const EDGES = ['000000', 'dfdfdf', '808080', 'ffffff'];
 const BAR = [...EDGES, 'c0c0c0', 'd0d0d0', 'f0f0f0', '5a5a5a', 'c2413b'];
+const MENU = [...EDGES, '000080', '00207c'];
+const menuRules = /^\s*\.start-menu(?![\w-])[^{}]*\{[^}]*\}/gm;
 const barRules = /^\s*\.(?:taskbar|start|quick|speaker|grip|tray)(?!\w|-menu)[^{}]*\{[^}]*\}/gm;
 const long = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
 const NIGHT = Object.values(declared(':root[data-mode=dark]')).filter((v) => /^#/.test(v)).map((v) => v.slice(1).toLowerCase());
 const hexes = (text) => [...text.matchAll(/(?:#|%23)([0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z])/gi)].map((m) => (m[1].length === 6 ? m[1] : m[1].slice(0, 3).replace(/./g, '$&$&')).toLowerCase());
 const artExceptLogoAndMainsRiveToyFallbacks = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="toy [\s\S]*?<\/(?:svg|button)>/g, '');
 
-test('John 2026-12-23: the page wears the cozy palette, not bright pink, and John 2026-12-27: his gray windows and navy to blue title bars: thirteen named colours, the four Win98 edge greys, and nothing else; the bar at the bottom has a short list of its own, and the old logo blues stay only inside drawn pictures', () => {
+test('John 2026-12-23: the page wears the cozy palette, not bright pink, and John 2026-12-27: his gray windows and navy to blue title bars: thirteen named colours, the four Win98 edge greys, and nothing else; the bar at the bottom and the start menu each have a short list of their own, small words are a darker blue so the Win98 font is easy to read, and the old logo blues stay only inside drawn pictures', () => {
   const root = declared(':root');
   assert.deepEqual(Object.fromEntries(Object.entries(root).filter(([, v]) => /^#/.test(v)).map(([k, v]) => [k.slice(2), v.toLowerCase()])), COZY, ':root names every palette colour and no other');
   const plain = Object.values(COZY).map((h) => h.slice(1));
@@ -21,10 +23,13 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
   const pictures = /url\("data:image\/svg\+xml[^"]*"\)/g;
   const face = declared('.clock::before').background;
   assert.equal(face, 'var(--face,#DDE2FC)', 'the clock is filled with the light blue of his drawings');
-  const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '').replace(barRules, '').replace(face, '');
+  const styles = css.replace(/^\.google\{[^}]*\}/m, '').replace(pictures, '').replace(/\[(?:fill|stroke)="[^"]*"\]/g, '').replace(barRules, '').replace(menuRules, '').replace(face, '');
   const bar = css.match(barRules).join();
-  const page = artExceptLogoAndMainsRiveToyFallbacks;
-  for (const [name, text, allowed] of [['style.css', styles, [...plain, ...NIGHT, ...EDGES]], ['the bar at the bottom', bar, BAR], ['the pictures in style.css', css.match(pictures).join(), [...drawn, ...EDGES]], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, '').replace('data-dark="#3D4677"', ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
+  const menu = css.match(menuRules).join().replace(/#0000(?![0-9a-f])/g, '');
+  const peak = html.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
+  assert.ok(hexes(peak).includes('5661b6'), 'the mountain keeps the blue it was drawn in');
+  const page = artExceptLogoAndMainsRiveToyFallbacks.replace(peak, peak.replace(/#5661B6/g, ''));
+  for (const [name, text, allowed] of [['style.css', styles, [...plain, ...NIGHT, ...EDGES]], ['the bar at the bottom', bar, BAR], ['the start menu', menu, MENU], ['the pictures in style.css', css.match(pictures).join(), [...drawn, ...EDGES]], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, '').replace('data-dark="#3D4677"', ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
     assert.deepEqual([...new Set(hexes(text).filter((h) => !allowed.includes(h)))], [], `${name} uses a colour that is not in the palette`);
   }
 });

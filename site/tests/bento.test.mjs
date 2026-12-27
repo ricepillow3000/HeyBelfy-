@@ -10,16 +10,17 @@ const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)
 const tile = (name) => tiles.find((t) => t.cls.includes(`tile-${name}`));
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 
-test('John 2026-12-23: the windows tell the pitch in order: the fix, mornings, desk, hallway, shelf, who it is for, so far, then the stickers for fun', () => {
-  assert.deepEqual(tiles.map((t) => t.cls[0]), ['tile-far', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-sofar', 'tile-stickers']);
+test('John 2026-12-27: the windows tell the pitch in order: the fix, so far, mornings, desk, hallway, shelf, who it is for, then the stickers for fun', () => {
+  assert.deepEqual(tiles.map((t) => t.cls[0]), ['tile-far', 'tile-sofar', 'tile-alarm', 'tile-study', 'tile-checkin', 'tile-cheer', 'tile-who', 'tile-stickers']);
   assert.match(tile('alarm').attrs, /id="alarm"/, 'the see the alarm link and the bar link land here');
   assert.doesNotMatch(html, /class="steps"|class="step\b|how-title/, 'the stock three step row is gone');
 });
 
-test('on a laptop the alarm fills the whole row and the three small rooms share the row under it; two windows sit side by side on a tablet, and a phone stacks them all', () => {
-  assert.equal(declared('.tile-alarm', desk)['grid-area'], '3/2/4/5', 'the alarm is the main demo and spans the whole row');
+test('John 2026-12-27: on a laptop so far fills the row under the problem and the fix, the alarm fills the next whole row and the three small rooms share the row under it; two windows sit side by side on a tablet, and a phone stacks them all', () => {
+  assert.equal(declared('.tile-sofar', desk)['grid-area'], '3/2/4/5', 'what is real comes right under the problem and the fix');
+  assert.equal(declared('.tile-alarm', desk)['grid-area'], '4/2/5/5', 'the alarm is the main demo and spans the whole row');
   const day = declared('.day', desk);
-  assert.deepEqual([day['grid-area'], day.display, day['grid-template-columns']], ['4/2/5/5', 'grid', 'repeat(3,minmax(0,1fr))'], 'John 2026-12-23: desk, hallway and shelf are one row of three equal windows');
+  assert.deepEqual([day['grid-area'], day.display, day['grid-template-columns']], ['5/2/6/5', 'grid', 'repeat(3,minmax(0,1fr))'], 'John 2026-12-23: desk, hallway and shelf are one row of three equal windows');
   assert.equal(declared('.tile-problem', desk)['grid-area'], '2/2');
   assert.equal(declared('.tile-far', desk)['grid-area'], '2/4', 'the problem and the fix sit side by side');
   const tablet = declaredAt('.bento', 60);
@@ -37,7 +38,7 @@ test('each card is a Win98 window: a title bar with a plain name, a flat gray fr
     const [, label] = t.attrs.match(/aria-labelledby="([a-z]+-title)"/);
     assert.match(t.body, new RegExp(`<h[23] id="${label}">`), 'a screen reader hears the title that is really there');
   }
-  assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers'], 'John 2026-12-23: each name says which part of the pitch it is');
+  assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers'], 'John 2026-12-23: each name says which part of the pitch it is');
   const card = declared('.tile');
   assert.equal(card.background, 'var(--icy)', 'John 2026-12-27, "I like the gray on that"');
   assert.equal(card.border, undefined, 'no line of its own around the raised edge');
@@ -57,7 +58,9 @@ test('John 2026-12-27: no window, card, toy or sticker has a soft shadow, they a
   assert.equal(blurred('0 0 0 2px var(--ink),var(--btn)').length, 0, 'a hard ring and a bevel are not soft');
   const soft = rulesIn().filter((r) => blurred(r.decls['box-shadow'] ?? '').length).flatMap((r) => r.sels);
   assert.deepEqual(soft, ['.glossy']);
-  assert.doesNotMatch(css, /drop-shadow\(/);
+  const tinted = rulesIn().filter((r) => /drop-shadow\(/.test(JSON.stringify(r.decls)));
+  assert.deepEqual(tinted.map((r) => [r.sels, r.decls]), [[['.desk-icon:focus img', '.desk-icons .toy:focus img'], { filter: 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)' }]], 'the one tint is a picked desktop icon turning navy, with no blur and no offset');
+  assert.equal(css.match(/drop-shadow\(/g).length, 2, 'and no other shadow hides outside a plain rule');
 });
 
 test('John 2026-12-27: the buttons in the cards are his drawings, each still makes its own sound, and no sound or style waits for a card button that is gone', () => {

@@ -68,9 +68,10 @@ test('the line under the join form says what joining means, with both page names
   assert.equal([...form.matchAll(/type="submit"/g)].length, 1);
 });
 
-test('the pages say who makes the site the same way the footer does, and never call HeyBelfy a company', () => {
-  const foot = words(html.slice(html.indexOf('<footer'), html.indexOf('</footer>')));
-  assert.match(foot, /made by two college students/);
+test('John 2026-12-27: the home page says who makes her on the first screen, both pages say it too, and nobody calls HeyBelfy a company', () => {
+  const hero = words(html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"')));
+  assert.match(hero, /made by john &amp; mj, college students/);
+  assert.doesNotMatch(words(html), /belong to HeyBelfy|HeyBelfy (?:owns|Inc|LLC)/);
   for (const page of [privacy, terms]) {
     assert.match(words(page), /made by two college students/);
     assert.doesNotMatch(words(page), /belong to HeyBelfy|HeyBelfy (?:owns|Inc|LLC)/);

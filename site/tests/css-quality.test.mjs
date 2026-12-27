@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, html, motion, outsideMedia, blocks, still } from './source.mjs';
+import { css, html, motion, outsideMedia, offDesk, blocks, still } from './source.mjs';
 import { declared, anim, keyframes, rulesIn } from './css.mjs';
 
 const num = (v) => parseFloat(String(v).match(/-?[\d.]+/)[0]);
@@ -72,7 +72,7 @@ test('the Win98 raised edge is one custom property and the sunk edge another, wr
   assert.ok((body.match(/var\(--bevel-in\)/g) || []).length >= 4, 'sunk things use var(--bevel-in)');
 });
 
-test('every piece that starts hidden in the html still hides when its css gives it a display, and nothing opens on its own', () => {
+test('every piece that starts hidden in the html still hides when its css gives it a display, and nothing opens on its own (John 2026-12-27: the start menu slides, so it hides with visibility, which also keeps it from taps and Tab)', () => {
   const starts = [...html.matchAll(/<[a-z0-9]+\b[^>]*\shidden(?=[\s>])[^>]*>/g)].map((m) => m[0]);
   assert.ok(starts.length >= 4, `${starts.length} hidden pieces looked at`);
   let checked = 0;
@@ -81,15 +81,22 @@ test('every piece that starts hidden in the html still hides when its css gives 
     const sets = classes.filter((cls) => rulesIn().some((r) => r.sels.some((s) => s.trim().split(/\s+/).at(-1) === `.${cls}`) && r.decls.display && r.decls.display !== 'none'));
     if (!sets.length) continue;
     checked++;
-    assert.ok(classes.some((cls) => rulesIn().some((r) => r.sels.includes(`.${cls}[hidden]`) && r.decls.display === 'none')), `${tag.slice(0, 60)} gets a display from .${sets[0]}, so it needs a [hidden]{display:none} rule or it shows when the page loads`);
+    const shut = Object.assign({}, ...classes.map((cls) => declared(`.${cls}[hidden]`, outsideMedia)));
+    const slides = classes.includes('start-menu');
+    assert.equal(slides ? shut.visibility : shut.display, slides ? 'hidden' : 'none', `${tag.slice(0, 60)} gets a display from .${sets[0]}, so it needs a [hidden] rule that puts it away or it shows when the page loads`);
+    for (const cls of classes) for (const r of rulesIn()) if (r.sels.includes(`.${cls}[hidden]`)) assert.doesNotMatch(r.decls.visibility ?? 'hidden', /visible/, `.${cls}[hidden] stays away at every size`);
   }
   assert.ok(checked >= 1, `${checked} hidden pieces that set a display were looked at`);
   assert.doesNotMatch(html, /<details\b[^>]*\sopen\b/, 'every expander starts closed');
 });
 
-test('the start menu items are spaced apart so a thumb never lands on two', () => {
-  assert.ok(parseFloat(declared('.start-menu ul').gap) >= 0.4, 'at least .4rem between items');
-  assert.ok(parseFloat(declared('.bevel')['min-height']) >= 2.75, 'and each item is a full 44px tall bevel');
+test('John 2026-12-27, "make it look exactly like that": the start menu rows touch like real Win98, so for a thumb each row is a full 44px tall and no row ever overlaps the next', () => {
+  assert.equal(declared('.start-menu a', offDesk)['min-height'], '2.75rem');
+  for (const sel of ['.start-menu a', '.start-menu li', '.start-menu ul', '.start-menu .task']) for (const r of rulesIn().filter((x) => x.sels.includes(sel))) {
+    assert.doesNotMatch(`${r.decls.margin ?? ''} ${r.decls['margin-top'] ?? ''} ${r.decls['margin-bottom'] ?? ''}`, /-/, `${sel} never slides over its neighbour`);
+    for (const k of ['height', 'max-height', 'grid-auto-rows', 'position', 'translate', 'transform']) assert.equal(r.decls[k], undefined, `${sel} ${k}`);
+  }
+  assert.deepEqual(declared('.start-menu .etched'), { 'margin-top': '3px', 'padding-top': '4px', 'border-top': '1px solid #808080', 'box-shadow': 'inset 0 1px #fff' }, 'only the two cut lines add room');
 });
 
 test('a descendant rule never says again what the plain rule for the same thing already says, so a repeated join rule is dead weight', () => {

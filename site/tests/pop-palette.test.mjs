@@ -27,12 +27,14 @@ test('John 2026-12-27: title bars run from navy to the notepad blue with white w
   for (const under of ['var(--white)', 'var(--icy)']) assert.ok(ratio(resolve(declared('a').color), resolve(under)) >= 4.5, `a link on ${under}`);
 });
 
-test('pink is the small accent: a picked desk icon, the close box under the mouse, picked text, an error note, the mountain stamp and the ringing clock, and nothing else (John 2026-12-27: the start button is plain, like his picture)', () => {
-  assert.deepEqual([...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim()).sort(), ['::selection', '.desk-icon:focus span,.desk-icons .toy:focus span', '.form-note[data-state=error]', '.mountain', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
+test('pink is the small accent: the close box under the mouse, picked text, an error note, the mountain stamp and the ringing clock, and nothing else (John 2026-12-27: the start button is plain, like his picture, and a picked desk icon turns navy)', () => {
+  assert.deepEqual([...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim()).sort(), ['::selection', '.form-note[data-state=error]', '.mountain', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
   assert.match(css, /@keyframes flash\{0%,60%\{--face:var\(--pink\)\}\}/);
   assert.equal(declared('.start').background, 'none');
-  assert.equal(declared('.desk-icon:focus span').background, 'var(--pink)');
-  assert.ok(ratio(resolve(declared('.desk-icon:focus span').color), resolve('var(--pink)')) >= 4.5, 'the picked label reads on pink');
+  for (const icon of ['.desk-icon', '.desk-icons .toy']) {
+    assert.equal(declared(`${icon}:focus span`).background, '#000080');
+    assert.ok(ratio(resolve(declared(`${icon}:focus span`).color), resolve('#000080')) >= 4.5, 'the picked label reads on navy');
+  }
   assert.match(css, /@media \(hover:hover\)\{[^@]*\.window-bar i:nth-of-type\(3\):hover\{background:var\(--pink\)\}/);
   assert.equal(declared('::selection').background, 'var(--pink)');
 });

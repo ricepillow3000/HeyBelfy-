@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { html, css, js, blocks, outsideMedia, offDesk } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
@@ -8,30 +8,30 @@ const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<se
 const FOLDERS = [
   { name: 'sandworm', title: 'sandworm.jpg', file: 'sandworm', alt: 'a selfie with a big plush sandworm', size: [360, 480] },
   { name: 'nap', title: 'nap time.jpg', file: 'nap-time', alt: 'my teammate napping', size: [314, 480] },
-  { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie", size: [480, 405] },
+  { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie with two seal stickers", size: [360, 480] },
   { name: 'meetup', title: 'mj.jpg', file: 'mj-mirror', alt: 'mj taking a mirror selfie', size: [407, 480] },
 ];
 
-test('HB-88: the page has four pixel folders, each a real button that says which photo it opens', () => {
+test('HB-88: the page has four photo files on the desk, each a real button that says which photo it opens (John 2026-12-27: with a real Win98 looking picture and its name under it)', () => {
   assert.equal([...html.matchAll(/class="toy toy-folder /g)].length, 4, 'four folders');
   assert.equal([...hero.matchAll(/class="toy toy-folder /g)].length, 4, 'HB-343: all four folders sit together on the hero desk, up top');
   assert.doesNotMatch(hero, /class="toy toy-(?!folder)/, 'HB-343: the ball, floppy, computer and bin live further down the page, not in the hero');
   for (const f of FOLDERS) {
-    const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><svg ([^>]*)>`));
+    const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><img ([^>]*)><span>([^<]*)</span></button>`));
     assert.ok(open, `the ${f.name} folder is a button`);
     assert.match(open[1], new RegExp(`aria-label="Folder: ${f.title}, tap to open"`));
     assert.match(open[1], new RegExp(`aria-controls="photo-${f.name}"`));
     assert.match(open[1], /aria-haspopup="dialog"/);
-    assert.match(open[2], /aria-hidden="true"/, 'the art hides from screen readers, the button speaks');
-    assert.doesNotMatch(open[2], /role=|aria-label/);
+    assert.equal(open[2], 'src="img/desk-picture.svg" width="32" height="32" alt="" draggable="false" decoding="async"', 'the art hides from screen readers, the button speaks');
+    assert.equal(open[3], f.title, 'the file name sits under the picture');
   }
 });
 
-test('HB-88: the four folders are drawn the same way in four colours, hand-made rects only', () => {
-  const art = FOLDERS.map((f) => html.match(new RegExp(`toy-${f.name}"[^>]*><svg [^>]*>([\\s\\S]*?)</svg>`))[1]);
-  for (const a of art) assert.equal(a.replace(/<rect [^>]*\/>/g, ''), '', 'only rect pixels');
-  const fills = art.map((a) => [...new Set([...a.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]))].sort().join());
-  assert.equal(new Set(fills).size, 4, 'each folder has its own colour');
+test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the four photo files wear one same picture, the way Win98 draws one kind of file, and it is not the picture of my room, the note or updates', () => {
+  const art = (n) => readFileSync(new URL(`../img/desk-${n}.svg`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal([...html.matchAll(/<img src="img\/desk-picture\.svg"/g)].length, FOLDERS.length, 'only the photo files wear it');
+  assert.equal(art('picture').replace(/<path fill="#[0-9A-F]{6}" d="(?:M\d+ \d+h\d+v1h-\d+z)+"\/>/g, ''), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"></svg>\n', 'only square pixels');
+  assert.equal(new Set(['picture', 'room', 'note', 'updates'].map(art)).size, 4);
 });
 
 test('HB-88: each folder has a window with a title bar, its photo and a close button, kept out of the hero', () => {

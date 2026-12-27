@@ -9,19 +9,20 @@ const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<se
 const DESK = '@media (min-width:80rem) and (min-height:35rem)';
 const desk = blocks(css, DESK).join('\n');
 const elsewhere = blocks(css, '@media').filter((b) => !desk.includes(b)).join('\n');
-const ICONS = [['#alarm', 'my room'], ['#founder', "john's note"], ['#updates', 'updates']];
+const ICONS = [['#alarm', 'my room', 'img/desk-room.svg'], ['#founder', "john's note", 'img/desk-note.svg'], ['#updates', 'updates', 'img/desk-updates.svg']];
 
-test('John 2026-12-23: three desktop icons sit on the hero desk, each a real link to a part of the page, drawn in pixels with a label under it, and "my room" opens her bedroom because the pitch comes first now', () => {
+test('John 2026-12-23: three desktop icons sit on the hero desk, each a real link to a part of the page with a label under it, and "my room" opens her bedroom because the pitch comes first now; John 2026-12-27, "copy exactly how the Windows 98 logos look": each wears its own 32px picture', () => {
   const nav = hero.match(/<nav class="desk-icons" aria-label="Desktop">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'the icons live in one named nav on the hero');
-  const icons = [...nav[1].matchAll(/<a class="desk-icon" href="([^"]+)"><svg ([^>]*)>([\s\S]*?)<\/svg><span>([^<]+)<\/span><\/a>/g)];
-  assert.deepEqual(icons.map((m) => [m[1], m[4].replace('&#39;', "'")]), ICONS);
-  for (const [, href, attrs, art] of icons) {
+  const icons = [...nav[1].matchAll(/<a class="desk-icon" href="([^"]+)"><img ([^>]*)><span>([^<]+)<\/span><\/a>/g)];
+  assert.equal([...html.matchAll(/class="desk-icon"/g)].length, 3, 'three and no more');
+  assert.deepEqual(icons.map((m) => [m[1], m[3].replace('&#39;', "'"), m[2].match(/src="([^"]+)"/)[1]]), ICONS);
+  for (const [, href, attrs] of icons) {
     assert.match(html, new RegExp(`id="${href.slice(1)}"`), `${href} is a real place on the page`);
-    assert.match(attrs, /aria-hidden="true"/, 'the label speaks, the art stays quiet');
-    assert.match(attrs, /shape-rendering="crispEdges"/);
-    assert.equal(art.replace(/<rect [^>]*\/>/g, ''), '', 'hand-made rect pixels only');
+    assert.match(attrs, / alt="" /, 'the label speaks, the art stays quiet');
+    assert.match(attrs, / width="32" height="32" /);
   }
+  assert.equal(declared('.desk-icon img')['image-rendering'], 'pixelated', 'the dots stay crisp');
 });
 
 

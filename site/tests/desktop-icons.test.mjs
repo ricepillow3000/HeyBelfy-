@@ -19,15 +19,16 @@ test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the seven d
 test('each picture is our own 32 by 32 pixel drawing, crisp, with real Win98 shading', () => {
   for (const n of ['room', 'note', 'updates', 'picture']) {
     assert.ok(existsSync(file(n)), `desk-${n}.svg is there`);
-    const art = readFileSync(file(n), 'utf8');
+    const art = readFileSync(file(n), 'utf8').replace(/\r\n/g, '\n');
     assert.match(art, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">(?:<path fill="#[0-9A-F]{6}" d="(?:M\d+ \d+h\d+v1h-\d+z)+"\/>)+<\/svg>\n$/);
     const colours = new Set(art.match(/#[0-9A-F]{6}/g));
     assert.ok(colours.size >= 9 && colours.has('#000000') && colours.has('#FFFFFF'), `${n} has ${colours.size} colours`);
   }
 });
 
-test('no shortcut arrow, like the icons on Nostalgia', () => {
-  assert.equal(declared('.desk-icon::before').content, undefined);
+test('no shortcut arrow, like the icons on Nostalgia: nothing is drawn on top of a desktop icon, not on a link and not on a photo file', () => {
+  for (const icon of ['.desk-icon', '.desk-icons .toy', '.toy', '.toy-folder']) for (const spot of ['', ' img', ' span']) for (const layer of ['::before', '::after']) assert.deepEqual(declared(`${icon}${spot}${layer}`), {}, `${icon}${spot}${layer}`);
+  for (const icon of ['.desk-icon', '.desk-icon img', '.desk-icons .toy', '.desk-icons .toy img']) assert.doesNotMatch(Object.values(declared(icon)).join(' '), /url\(/, `${icon} has no extra picture`);
 });
 
 test('a picked icon gets a navy name with white words and a dotted edge, and a blue tint on its picture', () => {

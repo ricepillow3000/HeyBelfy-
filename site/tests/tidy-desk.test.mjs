@@ -29,25 +29,26 @@ test('John 2026-12-27, "make the bottom bar exactly like this": on a laptop the 
   const start = declared('.start');
   assert.equal(start['border-radius'], undefined, 'a square Win98 start, not the pill');
   assert.match(start['box-shadow'], /^inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0$/, 'a thin raised edge');
-  assert.match(declared('.start[aria-expanded=true]')['box-shadow'], /^inset 1px 1px #808080,/, 'that sinks while its menu is open');
+  assert.equal(declared('.start[aria-expanded=true]')['box-shadow'], 'inset 2px 2px #808080,inset -2px -2px #fff', 'that stays pushed in while its menu is open');
   assert.match(bar, /<button class="start"[^>]*><img src="img\/bar-start\.svg" width="16" height="16" alt=""[^>]*>Start<\/button>/, 'a tiny picture in front of the word');
   assert.equal(declared('.tray')['margin-left'], 'auto', 'the tray is pushed to the right end');
-  assert.equal(declared('.start-menu', desk).left, '2px', 'and the menu opens right above start');
+  assert.equal(declared('.start-menu', offDesk).left, '0', 'and the menu is glued to the left edge, right above start');
+  assert.equal(declared('.start-menu', desk).left, undefined, 'on the laptop too');
 });
 
-test('John 2026-12-22, "mimic the icons": the desk icons are 32px pictures snapped to a 70px step', () => {
-  assert.equal(declared('.desk-icon svg').width, '2rem');
+test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the desk icons are 32px pictures snapped to a 70px step', () => {
+  for (const sel of ['.desk-icon img', '.desk-icons .toy img']) assert.deepEqual([declared(sel).width, declared(sel).height, declared(sel)['image-rendering']], ['2rem', '2rem', 'pixelated'], sel);
   assert.equal(declared('.desk-icons', desk)['grid-auto-rows'], '4.375rem', 'icons snap to a 70px step');
   assert.equal(declared('.desk-icon span')['white-space'], 'nowrap', 'a long file name stays on one line, so it never runs into the next icon');
 });
 
 test('John 2026-12-22, "make the files of us like icon application": the four photo files are desk icons with their file name under them, and still open their photos', () => {
   for (const [name, title] of FILES) {
-    const file = icons.match(new RegExp(`<button type="button" class="toy toy-folder toy-${name}" ([^>]*)><svg ([^>]*)>[\\s\\S]*?</svg><span>([^<]+)</span></button>`));
+    const file = icons.match(new RegExp(`<button type="button" class="toy toy-folder toy-${name}" ([^>]*)><img ([^>]*)><span>([^<]+)</span></button>`));
     assert.ok(file, `${title} sits in the desk icon column`);
     assert.equal(file[3], title, 'the label is the file name from its photo window');
     assert.match(file[1], new RegExp(`aria-controls="photo-${name}"`));
-    assert.match(file[2], /width="32" height="32"/);
+    assert.equal(file[2], 'src="img/desk-picture.svg" width="32" height="32" alt="" draggable="false" decoding="async"');
   }
   assert.doesNotMatch(between('<div class="welcome-page">', '<nav class="desk-icons"'), /toy-folder/, 'the welcome window no longer carries the files');
 });

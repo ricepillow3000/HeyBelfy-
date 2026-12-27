@@ -16,16 +16,17 @@ test('John 2026-12-23: no rounded corners anywhere except the glossy pills on th
   assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills, the photos, big Belfy and the floor shadows are round)');
 });
 
-const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '5661B6', deep: '34387F', indigo: '120C9E', link: '3C4697', ink: '1F2347', pink: 'FFA9BF', white: 'FFFBF5', desk: 'B4BFF5' };
+const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '41498A', deep: '34387F', indigo: '120C9E', link: '3C4697', ink: '1F2347', pink: 'FFA9BF', white: 'FFFBF5', desk: 'B4BFF5' };
 const WIN98 = { icy: 'C0C0C0', glow: '000080', 'glow-to': '1084D0', shade: '808080', light: 'DFDFDF', black: '000000' };
-const OWN = { '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
+const OWN = { '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.start[aria-expanded=true]': ['808080', 'FFF'], '.start-menu': ['000'], '.start-menu>span': ['FFF', '00207C'], '.start-menu .etched': ['808080', 'FFF'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:focus span,.desk-icons .toy:focus span': ['FFFFFF', '000080', 'FFF'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
-test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock and his white bottom bar name their few extra colors one by one (pill rules alone are exempt)', () => {
+test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock, his white bottom bar, his start menu and a picked desk icon name their few extra colors one by one (pill rules alone are exempt)', () => {
   const cozy = [...Object.values(COZY), ...Object.values(WIN98), 'FFFFFF'];
   const pixels = ['141C33', 'DDE2FC'];
   const hexIn = (text) => [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="(?:toy |px-seal")[\s\S]*?<\/svg>/g, '');
+  const peak = page.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
   let styles = noPills(css.replace(night, ''));
   for (const [sel, own] of Object.entries(OWN)) {
@@ -34,7 +35,7 @@ test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Wi
     assert.deepEqual([...new Set(hexIn(body))].filter((h) => !own.includes(h)), [], `${sel}: only its own named colors`);
     styles = styles.replace(`${sel}{${body}}`, '');
   }
-  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...pixels]]]) {
+  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', '').replace(peak, peak.replace(/#5661B6/g, '')), [...cozy, ...pixels]]]) {
     assert.deepEqual([...new Set(hexIn(text))].filter((h) => !brand.includes(h)), [], `${file}: use only the cozy colors`);
   }
   const shade = ['20,28,51', '20,13,34'];
@@ -75,12 +76,12 @@ test('a taskbar with a start button, a start menu that jumps to the windows and 
   for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.match(read(f), /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg" width="16" height="16" alt="" decoding="async">Home<\/a>\s*<\/nav>/, f);
 });
 
-test('boxes look pressed in, buttons sink when you press them', () => {
+test('boxes look pressed in, buttons sink when you press them, and John 2026-12-27, "make it look exactly like that": start stays pushed in two pixels deep while its menu is open', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
   assert.match(rule('.drawn:active'), /scale:\s*\.97/, 'a pressed drawing shrinks a little too');
   assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
-  assert.match(rule('.start[aria-expanded=true]'), /box-shadow:\s*inset 1px 1px #808080/, 'start stays sunk while its menu is open');
+  assert.equal(rule('.start[aria-expanded=true]'), 'box-shadow:inset 2px 2px #808080,inset -2px -2px #fff', 'start stays sunk while its menu is open: gray on the top and left, white on the bottom and right');
   assert.match(rule('.quick:active img'), /translate:\s*1px 1px/, 'a pressed little icon moves in');
 });
 
@@ -125,7 +126,7 @@ test('nothing on the desk casts a shadow: windows, clippings, seals and toys kee
     for (const body of bodies) {
       assert.doesNotMatch(body, /drop-shadow/, `${sel} has a drop-shadow filter: ${body}`);
       const shadows = (body.match(/box-shadow:([^;}]*)/) || [])[1] || '';
-      const outer = shadows.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && !x.startsWith('inset') && !/^var\(--bevel(-in|-tab)?\)$/.test(x) && !(sel === '.window' && x === 'var(--lift)'));
+      const outer = shadows.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && !x.startsWith('inset') && !/^var\(--bevel(-in|-tab)?\)$/.test(x));
       assert.deepEqual(outer, [], `${sel} has an outer box-shadow: ${outer.join(' | ')}`);
     }
   }

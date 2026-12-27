@@ -104,12 +104,13 @@ for (const mode of MODES) {
   });
 }
 
-test('John 2026-12-26, "make the dark mode the dark blue like the original": every colour in dark mode is the one the site had before light mode came, and John 2026-12-27: his gray windows and blue title bars are the same in both, so links are a touch darker to read on the gray', () => {
+test('John 2026-12-26, "make the dark mode the dark blue like the original": every colour in dark mode is the one the site had before light mode came, and John 2026-12-27: his gray windows and blue title bars are the same in both, so links and small words are a touch darker to read on the gray', () => {
   const [light, dark] = MODES.map(palette);
-  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#4A5594', '--deep': '#2D3160', '--link': '#3D4988', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
+  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#414B83', '--deep': '#2D3160', '--link': '#3D4988', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
   assert.deepEqual(Object.fromEntries(Object.keys(original).map((k) => [k, dark[k]])), original);
   for (const [name, now] of [['--page', '--white'], ['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
   for (const same of ['--icy', '--glow', '--glow-to', '--bevel', '--bevel-in', '--btn', '--btn-in', '--track', '--grip']) assert.equal(dark[same], light[same], same);
+  for (const vars of [light, dark]) for (const small of ['--soft', '--link']) assert.ok(ratio(resolve(vars[small], vars), resolve(vars['--icy'], vars)) >= 4.5, `${small} is dark enough to read on the gray`);
   assert.ok(ratio(resolve(light['--desk'], light), resolve(dark['--desk'], dark)) >= 5, 'nobody can miss the desk changing');
 });
 

@@ -15,24 +15,25 @@ const face = (sel, rem) => {
     weight: d['font-weight'] ?? short?.[1],
     line: (d['line-height'] ?? short?.[3])?.replace(/^round\(([\d.]+)em,1px\)$/, '$1'),
     track: d['letter-spacing'],
+    shadow: d['text-shadow'],
     family: d['font-family'] ?? d.font,
   };
 };
 
-test('John 2026-12-23: title bars are bold, not pixels, so they are easy to read; John 2026-12-27: 13px on every screen, like the Nostalgia website', () => {
+test('John 2026-12-23: title bars are bold, not pixels, so they are easy to read; John 2026-12-27: 13px on every screen, like the Nostalgia website, and bold the Windows 98 way, each letter drawn twice 1px apart', () => {
   for (const [rem, size] of [[PHONE, 13], [LAPTOP, 13]]) {
     const bar = face('.window-name', rem);
-    assert.deepEqual([bar.size, bar.weight, bar.family], [size, '700', undefined], `${rem}rem wide, in the page font`);
+    assert.deepEqual([bar.size, bar.weight, bar.shadow, bar.track, bar.family], [size, '400', '1px 0', '1px', undefined], `${rem}rem wide, in the page font`);
   }
 });
 
-test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a phone', () => {
+test('John 2026-12-27, headings bold, the rest normal, body 16px on every screen: the type scale: display, h2, h3, lede, body, caption on a laptop and on a phone', () => {
   const table = [
-    ['h1', [72, 40], '600', '1.02', undefined],
-    ['h2', [44, 32], '600', '1.1', undefined],
-    ['h3', [20, 18], '600', '1.3', undefined],
+    ['h1', [72, 40], '700', '1.02', undefined],
+    ['h2', [44, 32], '700', '1.1', undefined],
+    ['h3', [20, 18], '700', '1.3', undefined],
     ['.lede', [20, 18], '400', '1.5', undefined],
-    ['body', [17, 16], '400', '1.55', undefined],
+    ['body', [16, 16], '400', '1.55', undefined],
     ['.caption', [14, 14], '400', '1.4', undefined],
   ];
   for (const [sel, [big, small], weight, line, track] of table) {
@@ -48,9 +49,9 @@ test('the type scale: display, h2, h3, lede, body, caption on a laptop and on a 
   }
 });
 
-test('bevels say their words in 16px sans at weight 500, and the pills in 18px at weight 500, in the same font', () => {
-  assert.equal(declared('.bevel').font, '500 1rem/1 var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).font, '500 1.125rem/27px var(--sans)');
+test('John 2026-12-27, only normal and bold: bevels say their words in 16px at normal weight, and the pills in 18px at normal weight, in the same font', () => {
+  assert.equal(declared('.bevel').font, '400 1rem/1 var(--sans)');
+  assert.equal(declaredAt('.glossy', LAPTOP).font, '400 1.125rem/27px var(--sans)');
   assert.equal(declaredAt('.glossy', LAPTOP).height, '40px', '40px to look at on a laptop, 44px to tap');
   assert.equal(declaredAt('.glossy', PHONE).height, '40px', '40px to look at on a phone, 44px to tap');
 });

@@ -38,10 +38,13 @@ test('John 2026-12-27: these buttons are his drawings, in this order, and nothin
   assert.equal((html.match(/class="[^"]*\bdrawn\b/g) || []).length, drawn.length);
 });
 
-test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item, menu item and card button is one of his drawings or a Win98 bevel button, the flat ones sit only on the white bar, and the two exceptions are Belfy herself, whose round bubble is the character, and (2026-12-26) the light and dark switch, which has a knob', () => {
+test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item and card button is one of his drawings or a Win98 bevel button, the flat ones sit only on the white bar, the start menu holds only flat rows with their own picture (2026-12-27, "make it look exactly like that"), and the two exceptions are Belfy herself, whose round bubble is the character, and (2026-12-26) the light and dark switch, which has a knob', () => {
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
-  const wrong = all.filter((t) => !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
+  const rows = all.filter((t) => inNav(t, 'start-menu'));
+  assert.deepEqual(rows.map((t) => [t.tag, t.cls.join(' ')]), [['a', ''], ['a', ''], ...Array(6).fill(['a', 'task'])]);
+  for (const t of rows) assert.match(html.slice(t.at), /^<a[^>]*><img src="img\/menu-[\w-]+\.svg" width="24" height="24" alt="" decoding="async"><span>/, t.text);
+  const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('drawn') && t.cls.includes('bevel')), 'a button is a drawing or a bevel, never both');
 });
@@ -87,10 +90,10 @@ test('a focused bevel shows a 1px dotted Win98 ring inside the face, and nothing
 
 test('bevels never get a pill radius, a shine, a drop shadow or a hover glow, so they stay old Windows', () => {
   for (const r of rulesIn()) {
-    if (!r.sels.some((s) => /(^|[\s,])\.(bevel|start|quick|task|note-tab)(?![\w-])/.test(s) && !/glossy/.test(s))) continue;
+    if (!r.sels.some((s) => /(^|[\s,])\.(bevel|start|quick|task|note-tab|start-menu a)(?![\w-])/.test(s) && !/glossy/.test(s))) continue;
     for (const [k, v] of Object.entries(r.decls)) {
       if (k === 'border-radius') assert.equal(v, '0', r.sels.join());
-      if (k === 'box-shadow') for (const s of sides(v.replace(/var\((--[\w-]+)\)/g, (_, name) => declared(':root')[name]))) assert.match(s, /^inset -?\d+px -?\d+px #[0-9A-F]{6}$/, `${r.sels.join()} has only hard inset bevel shadows`);
+      if (k === 'box-shadow') for (const s of sides(v.replace(/var\((--[\w-]+)\)/g, (_, name) => declared(':root')[name]))) assert.match(s, /^inset -?\d+px -?\d+px #(?:[0-9A-F]{6}|fff)$/, `${r.sels.join()} has only hard inset bevel shadows`);
     }
   }
   assert.equal(declared('.bevel::before').content, undefined, 'no gloss strip on a bevel');
@@ -173,7 +176,7 @@ const tapReach = () => {
   return -top - parseFloat(shine.top) - 1 + (-bottom - (40 - parseFloat(shine.top) - parseFloat(shine.height) - 1));
 };
 
-test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": only the thin bar on the laptop desk is less, and never under 24px', () => {
+test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": on the laptop desk only the thin bar is less, never under 24px, and the start menu rows, which are exactly 36px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['glossy', 'google', 'see-alarm', 'wordmark']) worn.add(c);
   for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'mountain', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
@@ -181,7 +184,9 @@ test('every size set on a button, tab, menu link, pop-up close or switch is at l
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;
   for (const [text, r] of [offDesk, thin].flatMap((t) => rulesIn(t).map((rule) => [t, rule]))) {
-    const least = text === thin && r.sels.every((s) => s === '.start' || s === '.quick') ? 24 : 44;
+    const slim = text === thin && r.sels.every((s) => s === '.start-menu a');
+    if (slim) assert.equal(r.decls['min-height'], '2.25rem');
+    const least = slim ? 36 : text === thin && r.sels.every((s) => s === '.start' || s === '.quick') ? 24 : 44;
     const mine = r.sels.filter((s) => [...worn].some((c) => wears(c, last(s)) && !/::|:hover/.test(s)) || /^\.start-menu a$|^\.nav-links a$|^\.licences>summary$/.test(s));
     if (!mine.length) continue;
     for (const k of ['width', 'height', 'min-width', 'min-height']) {
