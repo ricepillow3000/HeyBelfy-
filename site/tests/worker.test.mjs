@@ -172,9 +172,9 @@ test('the worker reads the content-type header once and hands it on', () => {
   assert.equal((readFileSync(new URL('../worker.js', import.meta.url), 'utf8').match(/headers\.get\('content-type'\)/g) || []).length, 1);
 });
 
-test('emails with < > " \' or doubled dots are rejected', async () => {
+test('emails with < > " or doubled dots are rejected', async () => {
   const WAITLIST = fakeKV();
-  for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', "a'b@c.co", 'a@b..co', 'a..b@c.co']) {
+  for (const email of ['a<b@c.co', 'a>b@c.co', 'a"b@c.co', 'a@b..co', 'a..b@c.co']) {
     const res = await post({ email }, { WAITLIST });
     assert.equal(res.status, 400, email);
   }

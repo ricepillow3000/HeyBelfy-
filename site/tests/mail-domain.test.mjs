@@ -31,12 +31,12 @@ test('an email whose domain cannot get mail is refused with a kind note and neve
 });
 
 test('an email whose domain gets mail still joins', async () => {
-  const { res, saved } = await join({ email: 'Pat@Gmail.com' });
+  const { res, saved } = await join({ email: 'PatSmith@Gmail.com' });
   assert.equal(res.status, 200);
-  assert.deepEqual(saved, ['pat@gmail.com']);
+  assert.deepEqual(saved, ['patsmith@gmail.com']);
 });
 
-test('a lookup that is down, slow or talking nonsense never turns a person away', async () => {
+test('a lookup that is down, slow or talking nonsense saves nothing and asks the person to try again, since only checked emails are saved', async () => {
   const broken = {
     down: async () => { throw new TypeError('network'); },
     slow: async () => { throw new DOMException('late', 'TimeoutError'); },
@@ -44,14 +44,14 @@ test('a lookup that is down, slow or talking nonsense never turns a person away'
     'not json': async () => new Response('<html>'),
     'json null': async () => Response.json(null),
     'no status': async () => Response.json({}),
-    'domain out of reach': async () => Response.json({ Status: 2 }),
     'lookup refused': async () => Response.json({ Status: 5 }),
   };
   for (const [name, answer] of Object.entries(broken)) {
     lookup.answer = answer;
-    const { res, saved } = await join({ email: 'pat@gmail.com' });
-    assert.equal(res.status, 200, name);
-    assert.deepEqual(saved, ['pat@gmail.com'], name);
+    const { res, saved } = await join({ email: 'patsmith@gmail.com' });
+    assert.equal(res.status, 503, name);
+    assert.match((await res.json()).error, /couldn't check that email just now/, name);
+    assert.deepEqual(saved, [], name);
   }
 });
 

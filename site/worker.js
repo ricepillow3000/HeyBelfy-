@@ -1,4 +1,5 @@
-const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,63}$/;
+import { checkEmail } from './email-check.js';
+
 const MAX_BODY = 4096;
 
 const json = (body, status = 200) =>
@@ -28,19 +29,21 @@ const capped = async (request, type) => {
   return new Response(new Blob(parts), { headers: { 'content-type': type } });
 };
 
-const getsMail = async (domain) => {
+const askMailServers = async (domain) => {
   try {
     const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${domain}&type=MX`, {
       headers: { accept: 'application/dns-json' },
       signal: AbortSignal.timeout(3000),
     });
     const { Status, Answer = [] } = await res.json();
-    if (!res.ok || ![0, 3].includes(Status)) return true;
-    return Answer.some(({ type, data }) => type === 15 && !data.endsWith(' .'));
+    if (!res.ok || ![0, 3].includes(Status)) return null;
+    return Answer.filter(({ type }) => type === 15).flatMap(({ data }) => data.toLowerCase().match(/[^\s.]+(\.[^\s.]+)*\.[a-z][^\s.]*/)?.[0] ?? []);
   } catch {
-    return true;
+    return null;
   }
 };
+
+const findMailServers = async (domain) => (await askMailServers(domain)) ?? askMailServers(domain);
 
 const redirect = (to) => new Response(null, { status: 303, headers: { location: to } });
 
@@ -56,8 +59,9 @@ const routes = {
     }
     const type = request.headers.get('content-type') || '';
     const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type);
+    const refuse = ({ error, code }, status = 400) => (form ? redirect(`/?error=${code}`) : json({ error }, status));
     if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
-      return form ? redirect('/?error=busy') : json({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }, 429);
+      return refuse({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
       return json({ error: 'That request is too big.' }, 413);
@@ -80,17 +84,19 @@ const routes = {
     const ok = () => (form ? redirect('/?joined=1') : json({ message: "You're on the list!" }));
     if (body.website) return ok();
 
-    const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
-    if (email.length > 254 || email.includes('..') || !EMAIL_RE.test(email)) {
-      return form ? redirect('/?error=email') : json({ error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?" }, 400);
-    }
+    const { email, key, ...no } = checkEmail(body.email);
+    if (no.error) return refuse(no);
 
-    if (!(await getsMail(email.split('@')[1]))) {
-      return form ? redirect('/?error=domain') : json({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?" }, 400);
-    }
+    const servers = await findMailServers(email.split('@')[1]);
+    if (!servers) return refuse({ error: "Hmm, we couldn't check that email just now. Give it a minute and try again?", code: 'check' }, 503);
+    if (!servers.length) return refuse({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?", code: 'domain' });
 
-    if (!(await env.WAITLIST.get(email))) {
-      await env.WAITLIST.put(email, JSON.stringify({ email, createdAt: new Date().toISOString() }));
+    const again = checkEmail(email, servers);
+    if (again.error) return refuse(again);
+
+    const saved = await Promise.all([key, email].map((k) => env.WAITLIST.get(k)));
+    if (!saved.some(Boolean)) {
+      await env.WAITLIST.put(key, JSON.stringify({ email, createdAt: new Date().toISOString() }));
     }
     return ok();
   },
