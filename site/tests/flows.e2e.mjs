@@ -157,15 +157,12 @@ const capsuleCheck = async (page, tag) => {
   check(`${tag} HB-337: a second tap clears the line and the time machine rests`, gone.text === '' && gone.pressed === 'false' && gone.tall === 0, JSON.stringify(gone));
 };
 
+const TASK_ORDER = ["updates", "the problem", "the fix", "so far", "what she does", "who it's for", "the ask", "notes"];
 const openNotes = async (page) => {
   if (!(await page.evaluate(() => matchMedia('(min-width: 80rem) and (min-height: 35rem)').matches))) return;
-  await page.locator('.taskbar .task[href="#notes"]').click();
-  await page.waitForFunction(() => document.querySelector('.win-founder').classList.contains('open'));
-};
-
-const closeNotes = async (page) => {
-  const close = page.locator('.win-founder .bar-btn[aria-label="close notes"]');
-  if (await close.isVisible()) await close.click();
+  await page.locator('.start').click();
+  await page.locator('.start-menu .task[href="#notes"]').click();
+  await page.waitForFunction(() => document.querySelector('.win-founder.open')?.matches(':modal') && document.querySelector('#start-menu').hidden);
 };
 
 const sheetCheck = async (page, tag) => {
@@ -202,18 +199,10 @@ const calmCheck = async (page, tag) => {
 };
 
 const squashes = async (page, i, act) => {
-  await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].matches('.rive-on'), i, { timeout: 30000 });
+  await page.waitForFunction((i) => { const art = document.querySelectorAll('.belfy-px')[i].querySelector('img'); return art.complete && art.naturalWidth > 0; }, i, { timeout: 30000 });
   await page.evaluate((i) => {
-    const art = document.querySelectorAll('.belfy-px')[i].querySelector('canvas');
-    const copy = new OffscreenCanvas(art.width, art.height).getContext('2d', { willReadFrequently: true });
-    const shape = () => {
-      copy.clearRect(0, 0, art.width, art.height);
-      copy.drawImage(art, 0, 0);
-      const px = copy.getImageData(0, 0, art.width, art.height).data;
-      const [xs, ys] = [new Set(), new Set()];
-      for (let n = 3; n < px.length; n += 4) if (px[n] > 40) { const at = (n - 3) / 4; xs.add(at % art.width); ys.add(Math.floor(at / art.width)); }
-      return ys.size ? xs.size / ys.size : 0;
-    };
+    const art = document.querySelectorAll('.belfy-px')[i].querySelector('img');
+    const shape = () => { const r = art.getBoundingClientRect(); return r.width / r.height; };
     window.flattest = 0;
     window.watching = true;
     const look = () => { window.flattest = Math.max(window.flattest, shape()); if (window.watching) requestAnimationFrame(look); };
@@ -240,7 +229,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   });
   await page.goto(base);
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelector('.win-logo').matches('.rive-on'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelector('.time-machine').matches('.rive-on'), null, { timeout: 30000 });
   await settled(page);
   const limit = { 1440: 3320, 1024: 6030, 375: 6660, 360: 6640 }[w];
   if (w < 500) {
@@ -311,15 +300,13 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     await frames(page, 2);
     await page.mouse.click(...(await centre(page, '.belfy-px', i)));
     const again = await act();
-    check(`${tag} John 2026-12-23, the pixel Belfy is back in all six rooms: "${label}" squashes flat when you tap her`, flat);
+    check(`${tag} John 2026-12-23, Belfy is in all six rooms: "${label}" squashes flat when you tap her`, flat);
     if (before.length) check(`${tag} John 2026-12-24, no jumping: that tap never rewinds her ${before[0]}, and a tap once she is done ${before[0] === 'near' ? 'leaves her close' : 'starts it again'}`, after[2] >= before[2] && (before[0] === 'near' ? again[1] === 'finished' : again[1] === 'running'), JSON.stringify([before, after, again]));
     const size = await px.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
     check(`${tag} "${label}" is a 44px tap or bigger`, size.every((n) => n >= 44), size.join());
   }
 
-  if (w >= 1024) {
-    await openNotes(page);
-    await settled(page);
+  if (w === 1024) {
     const [sx, sy] = await centre(page, '.stick', 0, -8);
     for (let k = 0; k < 2; k++) {
       await page.mouse.move(sx, sy);
@@ -348,7 +335,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
       const a = (s.querySelector('canvas') ?? s).getBoundingClientRect();
       const slack = 5;
       const spot = (el) => { let left = 0; let top = 0; for (let n = el; n; n = n.offsetParent) { left += n.offsetLeft; top += n.offsetTop; } return [left - scrollX, top - scrollY, left - scrollX + el.offsetWidth, top - scrollY + el.offsetHeight]; };
-      return [...document.querySelectorAll('.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, .glossy, .privacy')]
+      return [...document.querySelectorAll('.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .google, .privacy')]
         .filter((e) => e.offsetWidth)
         .map((e) => [e.className || e.tagName, ...spot(e)])
         .filter(([, l, t, r, b]) => a.right > l - slack && a.left < r + slack && a.bottom > t - slack && a.top < b + slack)
@@ -390,7 +377,6 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     await frames(page, 5);
     const moved = await second.boundingBox();
     check(`${tag} arrow key moves a clipping 16px`, Math.abs(moved.y - before.y + 16) < 2 && Math.abs(moved.x - before.x) < 2, `moved ${(moved.x - before.x).toFixed(1)},${(moved.y - before.y).toFixed(1)}`);
-    await closeNotes(page);
   }
 
   await scrolled(page, 0);
@@ -459,7 +445,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   posts.length = 0;
   await page.mouse.move(1, h / 2);
   await frames(page, 10);
-  const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .glossy')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
+  const props = () => page.evaluate(() => [...document.querySelectorAll('.capsule > *, .hero .privacy, #email, .hero .drawn')].filter((e) => e.offsetWidth).map((e) => { let top = 0; for (let n = e; n; n = n.offsetParent) top += n.offsetTop; return (e.className.baseVal ?? e.className).split(' ')[0] + top; }));
   const propsBefore = await props();
   if (w < 500) {
     await scrolled(page, 0);
@@ -479,6 +465,8 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     await page.mouse.move(1, h / 2);
     await frames(page, 10);
     check(`${tag} pressing the matterhorn plants its flag, writes nothing in the capsule line and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('.capsule-line').textContent === ''), `${propsBefore} vs ${await props()}`);
+    await page.waitForFunction(() => !document.querySelector('.time-machine').matches('.hop'));
+    await settled(page);
     await calmCheck(page, tag);
   }
   await sheetCheck(page, tag);
@@ -527,9 +515,13 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   check(`${tag} Escape closes the start menu`, !(await open()));
   await click(page, '.start');
   await page.waitForFunction(() => !document.querySelector('#start-menu').hidden);
+  await settled(page);
   await page.mouse.click(w / 2, h / 3);
+  await after(page, 500);
+  check(`${tag} John 2026-12-27, like his Win98 picture: a click somewhere else on the page leaves the start menu open`, await open());
+  await click(page, '.start');
   await page.waitForFunction(() => document.querySelector('#start-menu').hidden);
-  check(`${tag} a click outside closes the start menu`, !(await open()));
+  check(`${tag} a second press on start closes it`, !(await open()));
   await page.focus('.start');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => !document.querySelector('#start-menu').hidden);
@@ -781,42 +773,40 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  let seen = 0;
-  for (const sel of ['.hero button[type=submit]', ...(w >= 1280 ? [] : ['.start']), '.ring-btn', '.glossy.song']) {
-    if (sel === '.glossy.song') await openNotes(page);
-    const pill = page.locator(sel).first();
-    const box = await pill.boundingBox();
-    if (!box) continue;
-    seen++;
-    await pill.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  for (const sel of ['.hero button[type=submit]', ...(w >= 1280 ? [] : ['.start']), '.ring-btn', '.drawn-notes', '.tile-ask .drawn', '.foot a[href="privacy.html"]', '.foot a[href="terms.html"]', '.foot summary', '#letter-john .song']) {
+    if (sel === '#letter-john .song') await openNotes(page);
+    const button = page.locator(sel).first();
+    await button.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await scrolled(page);
-    await page.waitForFunction((el) => !el.closest('.reveal') || el.closest('.reveal').classList.contains('in'), await pill.elementHandle());
+    await page.waitForFunction((el) => !el.closest('.reveal') || el.closest('.reveal').classList.contains('in'), await button.elementHandle());
+    await page.mouse.move(1, h / 2);
     await settled(page);
-    const tall = await pill.evaluate((el) => el.getBoundingClientRect().height);
-    const text = await pill.evaluate((el) => getComputedStyle(el).color);
-    const shot = await pill.screenshot();
-    const worst = await page.evaluate(async ([data, text]) => {
+    const text = await button.evaluate((el) => (el.matches('.drawn') ? null : getComputedStyle(el).color));
+    const shot = await button.screenshot();
+    const contrast = await page.evaluate(async ([data, text]) => {
       const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
       const c = new OffscreenCanvas(bmp.width, bmp.height);
       const g = c.getContext('2d');
       g.drawImage(bmp, 0, 0);
       const lum = ([r, gr, b]) => [r, gr, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-      const fg = lum(text.match(/\d+/g).slice(0, 3).map(Number));
-      let low = 99;
-      for (const x of [10, bmp.width - 10]) {
-        const px = g.getImageData(x, Math.floor(bmp.height / 2), 1, 1).data;
-        const bg = lum([px[0], px[1], px[2]]);
-        low = Math.min(low, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05));
-      }
-      return low;
+      const [left, top] = [Math.round(bmp.width * 0.15), Math.round(bmp.height * 0.25)];
+      const px = g.getImageData(left, top, bmp.width - 2 * left, bmp.height - 2 * top).data;
+      const count = new Map();
+      for (let i = 0; i < px.length; i += 4) { const k = [px[i], px[i + 1], px[i + 2]].join(); count.set(k, (count.get(k) ?? 0) + 1); }
+      const [fill, ink] = [...count].sort((a, b) => b[1] - a[1]).map(([k]) => lum(k.split(',').map(Number)));
+      const words = text ? lum(text.match(/\d+/g).slice(0, 3).map(Number)) : ink;
+      return (Math.max(fill, words) + 0.05) / (Math.min(fill, words) + 0.05);
     }, [[...shot], text]);
-    const tap = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; return [-1.5, r.height + 1.5].map((dy) => { const hit = document.elementFromPoint(x, r.top + dy); return !!hit && el.contains(hit); }); });
-    check(`${w} the pill ${sel} is 40px tall to look at and taps 44px tall (1.5px above and below still hit it)`, (w < 768 && /submit/.test(sel) ? tall === 44 && tap[0] : tall === 40 && tap.every(Boolean)), `${tall}px, hits ${tap}`);
-    const outside = await pill.evaluate((el) => { const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; return [[cx, r.top - 4], [cx, r.bottom + 4], [r.right + 4, cy], [r.left - 4, cy]].map(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); }); });
-    check(`${w} the pill ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, outside.every((v) => !v), `hits ${outside}`);
-    check(`${w} the pill ${sel} text holds contrast 4.5`, worst >= 4.5, worst.toFixed(2));
+    const tap = await button.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+      const on = ([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); };
+      return { size: [r.width, r.height], inside: [[cx, r.top + 1], [cx, r.bottom - 1], [r.left + 1, cy], [r.right - 1, cy]].map(on), outside: [[cx, r.top - 4], [cx, r.bottom + 4], [r.right + 4, cy], [r.left - 4, cy]].map(on) };
+    });
+    check(`${w} John 2026-12-27, his drawings are the buttons: ${sel} is 44px or more each way and taps from edge to edge`, tap.size.every((n) => n >= 44) && tap.inside.every(Boolean), JSON.stringify(tap));
+    check(`${w} the button ${sel} takes no tap 4px outside: above, below, right and left land elsewhere`, tap.outside.every((v) => !v), `hits ${tap.outside}`);
+    check(`${w} the words on ${sel} hold contrast 4.5 against the colour behind them`, contrast >= 4.5, contrast.toFixed(2));
   }
-  check(`${w} the pill check saw the pills (John 2026-12-22, "mimic the menu bar": the laptop taskbar start is a Win98 bevel instead)`, seen === (w < 768 ? 4 : 3), `${seen}`);
   await context.close();
 }
 
@@ -837,65 +827,96 @@ for (const [w, h] of [[812, 375], [667, 375]]) {
 }
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 500, deviceScaleFactor: w < 500 ? 2 : 1 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await page.waitForFunction(() => !document.querySelector('.speaker').hidden);
+  const desk = w >= 1280;
+  const got = await page.evaluate(() => {
+    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+    const look = (sel) => { const cs = getComputedStyle(document.querySelector(sel)); return { bg: cs.backgroundColor, image: cs.backgroundImage, border: cs.borderTopWidth, shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, color: cs.color, weight: cs.fontWeight, size: cs.fontSize, face: cs.fontFamily, double: cs.textShadow }; };
+    const art = [...document.querySelectorAll('.drawn')].filter((e) => e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })).map((e) => { const img = e.querySelector('img'); const r = img.getBoundingClientRect(); return { src: img.getAttribute('src'), name: img.alt || e.textContent.trim(), loaded: img.complete && img.naturalWidth > 0, bend: Math.abs((r.width / r.height) / (img.getAttribute('width') / img.getAttribute('height')) - 1) }; });
+    const link = document.querySelector('.hero .see-alarm');
+    return {
+      join: look('.hero button[type=submit]'), start: look('.start'), bar: look('.taskbar'), art,
+      pieces: [...document.querySelectorAll('.start, .taskbar .quick, .tray')].map(box), taskbar: box(document.querySelector('.taskbar')), clock: document.querySelector('.tray-clock').textContent,
+      link: { ...look('.hero .see-alarm'), ink: getComputedStyle(link.querySelector('.ink')).backgroundColor, name: link.innerText.trim(), height: box(link).h },
+    };
+  });
+  check(`${w} John 2026-12-27, the join button is his drawing and nothing else: no pill colour, border, shadow or round box left behind it`, got.join.bg === 'rgba(0, 0, 0, 0)' && got.join.image === 'none' && got.join.border === '0px' && got.join.shadow === 'none' && got.join.radius === '0px', JSON.stringify(got.join));
+  check(`${w} every drawn button you can see shows its picture, never stretched, and has a name to read out`, got.art.length === (desk ? 7 : 8) && got.art.every((a) => a.loaded && a.name && a.bend < 0.02), JSON.stringify(got.art));
+  check(`${w} John 2026-12-27, "make the bottom bar exactly like this": the bar is plain white, and start is a black Win98 word on it, made bold by printing it twice, 1px apart`, got.bar.bg === 'rgb(255, 255, 255)' && got.bar.image === 'none' && got.start.bg === 'rgba(0, 0, 0, 0)' && got.start.image === 'none' && got.start.border === '0px' && got.start.radius === '0px' && got.start.color === 'rgb(0, 0, 0)' && got.start.weight === '400' && got.start.double === 'rgb(0, 0, 0) 1px 0px 0px' && got.start.face === '"MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif' && got.start.size === '14px', JSON.stringify([got.bar, got.start]));
+  check(`${w} start, the four icons and the clock stand in one row inside the bar, none on top of another`, got.pieces.length === 6 && got.pieces.every((p, i) => p.l >= 0 && p.r <= w && p.t >= got.taskbar.t && p.b <= got.taskbar.b && (i === 0 || p.l >= got.pieces[i - 1].r)) && /^\d\d:\d\d [AP]M$/.test(got.clock), JSON.stringify([got.pieces, got.clock]));
+  check(`${w} start and the four icons are ${desk ? '24px or more for a mouse' : '44px or more for a thumb'}`, got.pieces.slice(0, 5).every((p) => Math.min(p.w, p.h) >= (desk ? 24 : 44)), JSON.stringify(got.pieces));
+  check(`${w} see the alarm is a quiet link in the colour of the words around it, next to the one loud join button, no button look, still a 44px tap and still read out`, got.link.image === 'none' && got.link.bg === 'rgba(0, 0, 0, 0)' && got.link.shadow === 'none' && got.link.color === 'rgb(31, 35, 71)' && got.link.ink === got.link.color && got.link.height >= 44 && got.link.name === 'see the alarm', JSON.stringify(got.link));
+  const line = await page.evaluate(async (data) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
+    const g = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    const from = Math.round(bmp.height * 0.7);
+    const px = g.getImageData(0, from, bmp.width, bmp.height - from).data;
+    const lum = (i) => [px[i], px[i + 1], px[i + 2]].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, k) => a + v * [0.2126, 0.7152, 0.0722][k], 0);
+    const around = lum(px.length - 4);
+    const dark = new Set();
+    for (let i = 0; i < px.length; i += 4) if ((around + 0.05) / (lum(i) + 0.05) >= 3) dark.add((i / 4) % bmp.width);
+    return dark.size / bmp.width;
+  }, [...await page.locator('.hero .see-alarm .ink').screenshot()]);
+  check(`${w} see the alarm still looks like a link: the line he drew under it runs along the whole word, contrast 3 or more`, line >= 0.85, `${Math.round(line * 100)}%`);
+  const a = await page.locator('.hero button[type=submit]').boundingBox();
+  const b = await page.locator('.hero .see-alarm').boundingBox();
+  const side = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) >= 40;
+  const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
+  const [made, field, title] = await Promise.all(['.hero .made-by', '#email', '.hero h1'].map((q) => page.locator(q).boundingBox()));
+  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box fills the row, join then see the alarm sit under its left edge, and made by john and mj sits on the window's own strip above the headline`, Math.abs(field.width - rowWidth) <= 1 && a.y >= field.y + field.height && Math.abs(a.x - field.x) <= 1 && b.y >= a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
+  else check(`${w} the join button and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a, b, rowWidth, side]));
+  if (desk) {
+    const [x, y] = await centre(page, '.ring-btn');
+    const feels = (prop, want) => page.waitForFunction(([prop, want]) => getComputedStyle(document.querySelector('.ring-btn'))[prop] === want, [prop, want], { timeout: 3000 }).then(() => true, () => false);
+    await page.mouse.move(x, y);
+    const tilts = await feels('rotate', '-1.5deg');
+    await page.mouse.down();
+    const sinks = await feels('scale', '0.97');
+    await page.mouse.up();
+    check(`${w} a drawn button tilts a little under the mouse and sinks when you press it`, tilts && sinks, JSON.stringify({ tilts, sinks }));
+  }
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [1280, 600], [1024, 768], [768, 1024], [390, 844], [320, 568], [812, 375], [667, 375]]) {
+  const tag = `${w}x${h} the start menu`;
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 900 });
+  const page = await context.newPage();
+  await page.goto(base);
+  await settled(page);
+  await page.locator('.start').click();
+  const slide = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('#start-menu')); return `${s.transitionProperty} ${s.transitionDuration}`; });
+  check(`${tag} slides up in 400ms like Win98`, slide === 'translate, clip-path, visibility 0.4s', slide);
+  await settled(page);
+  const least = w >= 1280 && h >= 560 ? 36 : 44;
+  const scrolls = await page.evaluate(() => { const list = document.querySelector('.start-menu ul'); return list.scrollHeight > list.clientHeight; });
+  check(`${tag} shows the whole list at once, and only a phone held sideways has to scroll it`, scrolls === (h < 400), String(scrolls));
+  const menu = await page.evaluate(() => {
+    const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+    return [...document.querySelectorAll('.start-menu a')].map((e) => { e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { name: e.textContent.trim(), tall: Math.round(r.height), shown: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= bar, hit: e.contains(hit), cut: [...e.querySelectorAll('span')].some((t) => t.scrollWidth > t.clientWidth) }; });
+  });
+  check(`${tag} John 2026-12-27, the window buttons moved in here: all eight links, in his order, can be brought on the screen whole, ${least}px or taller and free to press`, menu.map((m) => m.name).join() === TASK_ORDER.join() && menu.every((m) => m.tall >= least && m.shown && m.hit && !m.cut), JSON.stringify(menu.filter((m) => m.tall < least || !m.shown || !m.hit || m.cut)));
+  await context.close();
+}
+
+for (const [w, h] of [[1440, 900], [390, 844]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference', hasTouch: w < 500 });
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  await page.evaluate(() => document.fonts.ready);
-  const got = await page.evaluate(() => {
-    const read = (sel) => {
-      const el = document.querySelector(sel);
-      const cs = getComputedStyle(el);
-      const before = getComputedStyle(el, '::before');
-      const after = getComputedStyle(el, '::after');
-      const shine = getComputedStyle(el.querySelector('.pill-shine'));
-      return { height: cs.height, radius: cs.borderTopLeftRadius, padding: cs.padding, display: cs.display, justify: cs.justifyContent, size: cs.fontSize, weight: cs.fontWeight, spacing: cs.letterSpacing, color: cs.color, textShadow: cs.textShadow, shadow: cs.boxShadow, deco: cs.textDecorationLine, position: cs.position, bg: cs.backgroundImage, border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor], family: cs.fontFamily, hover: null, width: el.getBoundingClientRect().width, textW: (() => { const r = document.createRange(); r.selectNodeContents(el.lastChild); return r.getBoundingClientRect().width; })(), beforeBlend: before.mixBlendMode, beforeShadow: before.boxShadow, beforeRadius: before.borderTopLeftRadius, beforePE: before.pointerEvents, afterBlend: after.mixBlendMode, afterShadow: after.boxShadow, afterRadius: after.borderTopLeftRadius, shine: [shine.top, shine.left, shine.right, shine.height, shine.backgroundImage] };
-    };
-    return { join: read('.hero button[type=submit]'), start: read('.start'), link: (() => { const el = document.querySelector('.hero .see-alarm'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, shadow: cs.boxShadow, deco: cs.textDecorationLine, color: cs.color, height: el.getBoundingClientRect().height }; })(), inter: document.fonts.check('500 18px Inter'), figtree: getComputedStyle(document.querySelector('.hero .lede')).fontFamily };
-  });
-  const near = (a, b) => Math.abs(a - b) < 0.02;
-  const nums = (v) => (v.match(/-?[\d.]+/g) || []).map(Number);
-  const desk = w >= 1280;
-  if (desk) check(`${w} John 2026-12-22, "mimic the menu bar": the taskbar start is a square Win98 bevel on the icy bar`, got.start.radius === '0px' && /inset/.test(got.start.shadow) && got.start.border[0] === '0px', JSON.stringify([got.start.radius, got.start.shadow, got.start.border]));
-  for (const [name, p] of [['join', got.join], ...(desk ? [] : [['start', got.start]])]) {
-    const tag = `${w} ${name} pill`;
-    const high = w < 768 && name === 'join' ? '44px' : '40px';
-    check(`${tag} is 40px tall (44px for the phone hero buttons), a 999px capsule, padding 0 20 1 16, flex centred`, p.height === high && parseFloat(p.radius) >= 20 && p.padding === '0px 20px 1px 16px' && /flex$/.test(p.display) && p.justify === 'center', JSON.stringify([p.height, p.radius, p.padding, p.display, p.justify]));
-    check(`${tag} text is 18px, weight 500, tracking -0.54px, black, no underline`, p.size === '18px' && p.weight === '500' && p.spacing === '-0.54px' && p.color === 'rgb(0, 0, 0)' && p.deco === 'none', JSON.stringify([p.size, p.weight, p.spacing, p.color, p.deco]));
-    check(`${tag} has the white text shadow and the 0 10 24 lift`, /rgba\(255, 255, 255, 0\.8\) 0px 2px 2px/.test(p.textShadow) && /rgba\(0, 0, 0, 0\.12\d*\) 0px 10px 24px/.test(p.shadow), `${p.textShadow} | ${p.shadow}`);
-    check(`${tag} layers: screen rim and colour burn band`, p.beforeBlend === 'screen' && p.afterBlend === 'color-burn' && /0px -15px 2px -12px/.test(p.beforeShadow) && nums(p.beforeShadow).includes(0.25) && /0px -8px 0px 4px/.test(p.afterShadow) && p.afterShadow.includes('rgb(179, 179, 179)') && p.beforePE === 'none', `${p.beforeShadow} | ${p.afterShadow}`);
-    check(`${tag} gloss is 12px tall, 3px down, 12px in, white .95 to .5 to .04`, p.shine[0] === '3px' && p.shine[1] === '12px' && p.shine[2] === '12px' && p.shine[3] === '12px' && ['0.95', '0.5', '0.04'].every((a) => p.shine[4].includes(`rgba(255, 255, 255, ${a})`)), JSON.stringify(p.shine));
-    check(`${tag} is as wide as its words plus 36px and 2px of border, never stretched`, Math.abs(p.width - (p.textW + 38)) <= 1.5, `${p.width} vs ${p.textW}`);
-    check(`${tag} is set in Inter with heyclicky's fallbacks`, /^Inter, -apple-system, BlinkMacSystemFont, sans-serif$/.test(p.family), p.family);
+  for (const id of ['problem', 'fix', 'who', 'so-far', 'ask', 'notes']) {
+    await page.locator('.start').click();
+    await page.locator(`.start-menu .task[href="#${id}"]`).click();
+    await scrolled(page);
+    await settled(page);
+    const at = await page.evaluate((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { top: Math.round(r.top), seen: r.height > 0 && r.top >= 0 && r.bottom <= document.querySelector('.taskbar').getBoundingClientRect().top, menu: document.querySelector('#start-menu').hidden }; }, id);
+    check(`${w}x${h} the start menu takes you to the ${id} window, its title bar in view, and closes behind you`, at.seen && at.menu, JSON.stringify(at));
   }
-  const blue = ['rgb(237, 244, 255) 0%', 'rgb(214, 231, 255) 18%', 'rgb(162, 199, 255) 50%', 'rgb(153, 203, 248) 80%', 'rgb(162, 210, 247) 100%'];
-  const grey = ['rgb(251, 251, 251) 0%', 'rgb(237, 237, 237) 42%', 'rgb(228, 228, 228) 100%'];
-  check(`${w} join pill is the five stop blue with a 1px #221898 border`, blue.every((s) => got.join.bg.includes(s)) && got.join.border.join() === '1px,solid,rgb(34, 24, 152)', `${got.join.bg} ${got.join.border}`);
-  if (!desk) check(`${w} start pill is the three stop white with a 1px #626262 border`, grey.every((s) => got.start.bg.includes(s)) && got.start.border.join() === '1px,solid,rgb(98, 98, 98)', `${got.start.bg} ${got.start.border}`);
-  check(`${w} see the alarm is a quiet underlined link in the colour of the words around it, next to the one loud join pill, no pill look, still a 44px tap`, got.link.bg === 'none' && got.link.shadow === 'none' && got.link.deco === 'underline' && got.link.color === 'rgb(31, 35, 71)' && got.link.height >= 44, JSON.stringify(got.link));
-  check(`${w} Inter really loaded for the buttons and the rest of the page stays Figtree`, got.inter && /^Figtree/.test(got.figtree), `${got.inter} ${got.figtree}`);
-  const a = await page.locator('.hero button[type=submit]').boundingBox();
-  const b = await page.locator('.hero .see-alarm').boundingBox();
-  const side = Math.abs(a.y - b.y) < 1;
-  const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
-  const [made, field, title] = await Promise.all(['.hero .made-by', '#email', '.hero h1'].map((q) => page.locator(q).boundingBox()));
-  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box and join pill fill the row, see the alarm sits right under the email box, and made by john and mj sits on the window's own strip above the headline`, b.y > a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
-  else check(`${w} the join pill and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a.width, b.width, rowWidth, side]));
-  const move = async (sel) => {
-    const el = page.locator(sel);
-    await el.scrollIntoViewIfNeeded();
-    const box = await el.boundingBox();
-    if (w < 500) return null;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '0.8', sel);
-    const dim = await el.evaluate((n) => getComputedStyle(n).opacity);
-    await page.mouse.down();
-    await page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).transform === 'matrix(0.97, 0, 0, 0.97, 0, 0)', sel);
-    await page.mouse.up();
-    return dim;
-  };
-  const dim = await move('.start');
-  if (dim !== null) check(`${w} hover dims a pill to .8`, dim === '0.8', dim);
   await context.close();
 }
 
@@ -909,7 +930,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
     const box = (q) => document.querySelector(q).getBoundingClientRect();
     const words = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
     const [title, belfy, machine, email, join, see, row] = ['.hero h1', '.win-logo', '.time-machine', '#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .join-row'].map(box);
-    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['time machine', [machine]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
+    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['time machine', [machine]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['google', [box('.google')]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
       ...[...document.querySelectorAll('.hero .toy, .hero .desk-icon')].map((e) => [e.textContent, [e.getBoundingClientRect()]])];
     const hits = [];
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -922,7 +943,8 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
       belfy: belfy.width, machine: [machine.width, machine.height],
       order: [title.top, box('.hero .lede').top, email.top, see.top, box('.hero .privacy').top],
       left: [title.left, box('.hero .lede').left, email.left, see.left, box('.hero .privacy').left],
-      level: middle(join) - middle(email), pills: [join.width, see.width, join.height, see.height], gap: join.left - email.right, row: row.width,
+      under: [join.top - email.bottom, join.left - email.left], pills: [join.width, see.width, join.height, see.height], google: [middle(box('.google')) - middle(join), box('.google').left - join.right, row.right - box('.google').right], row: row.width,
+      fill: Math.max(...words('.hero h1').map((r) => r.width)) / title.width,
       hits,
       above: box('.taskbar').top - box('.welcome').bottom,
       peek: box('.taskbar').top - box('#problem').bottom,
@@ -932,12 +954,12 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
   });
   const tag = `${w}x${h}`;
   check(`${tag} John 2026-12-23, "know what Belfy is in the first 10 seconds": the whole welcome window fits above the taskbar, and the title of the problem window peeks out under it`, g.above >= 0 && g.peek >= 0, JSON.stringify([g.above, g.peek].map(Math.round)));
-  check(`${tag} the headline fills its side of the welcome window in two lines, 48px or bigger`, g.type >= 48 && g.lines === 2, `${g.type}px, ${g.lines} lines`);
+  check(`${tag} John 2026-12-27, the Win98 font with no squeeze: the headline fills 86% or more of its side of the welcome window in two lines, 42px or bigger`, g.type >= 42 && g.lines === 2 && g.fill >= 0.86, `${g.type}px, ${g.lines} lines, ${Math.round(g.fill * 100)}% of its side`);
   check(`${tag} John 2026-12-23: Belfy's bubble is the same 240px in her room photo on every laptop, and the time machine is 80px square`, Math.round(g.belfy) === 240 && g.machine.every((t) => Math.round(t) === 80), JSON.stringify([g.belfy, g.machine]));
   await mixCheck(page, tag);
   check(`${tag} the words read down one left edge: headline, lede, email box, see the alarm, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.left.every((x) => Math.abs(x - g.left[0]) <= 1), JSON.stringify([g.order.map(Math.round), g.left.map(Math.round)]));
-  check(`${tag} the join pill keeps its natural width, 260px at most, level with the email box and right beside it, and the row is no wider than 576px`, g.pills[0] <= 260 && g.pills[1] <= 260 && Math.abs(g.level) <= 1 && g.gap >= 8 && g.gap <= 24 && g.row <= 577, JSON.stringify([g.pills, g.level, g.gap, g.row]));
-  check(`${tag} the join pill is 40px tall and the see the alarm link is a 44px tap or taller`, g.pills[2] === 40 && g.pills[3] >= 44, JSON.stringify(g.pills));
+  check(`${tag} the join button is 260px wide at most, right under the email box at its left edge, level with the Google button and clear of it, and the row is no wider than 576px`, g.pills[0] <= 260 && g.under[0] >= 8 && g.under[0] <= 24 && Math.abs(g.under[1]) <= 1 && Math.abs(g.google[0]) <= 2 && g.google[1] >= 8 && g.google[2] >= -1 && g.row <= 577, JSON.stringify([g.pills, g.under, g.google, g.row]));
+  check(`${tag} the join button and the see the alarm link are both a 44px tap or taller`, g.pills[2] >= 44 && g.pills[3] >= 44, JSON.stringify(g.pills));
   check(`${tag} the lede sits 6px or more under the headline`, g.ledeGap >= 6, `${Math.round(g.ledeGap)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} no sideways scroll`, !g.sideways);
@@ -947,12 +969,11 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
     await page.waitForFunction(() => document.querySelector('#note-hero').dataset.state === 'ok');
     const after = await page.evaluate(() => {
       const p = document.querySelector('.hero .privacy');
-      const link = p.querySelector('a[href^="mailto:"]').getBoundingClientRect();
+      const links = [...p.querySelectorAll('a'), ...document.querySelectorAll('.taskbar a[href="mailto:hello@heybelfy.com"]')].map((e) => { const r = e.getBoundingClientRect(); return { to: e.getAttribute('href'), seen: r.width > 0 && r.top >= 0 && r.bottom <= (e.closest('.taskbar') ? innerHeight : document.querySelector('.taskbar').getBoundingClientRect().top) }; });
       const note = document.querySelector('#note-hero').getBoundingClientRect();
-      const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
-      return { visible: getComputedStyle(p).visibility === 'visible', link: link.width > 0 && link.bottom <= bar, apart: p.getBoundingClientRect().top >= note.bottom - 1 || p.getBoundingClientRect().bottom <= note.top + 1 };
+      return { visible: getComputedStyle(p).visibility === 'visible', links, apart: p.getBoundingClientRect().top >= note.bottom - 1 || p.getBoundingClientRect().bottom <= note.top + 1 };
     });
-    check(`${tag} after a good join the privacy line and its hello@ link are still there, above the taskbar and clear of the message`, after.visible && after.link && after.apart, JSON.stringify(after));
+    check(`${tag} after a good join the privacy line with its terms and privacy links is still there, above the taskbar and clear of the message, and the hello@ link waits on the bar`, after.visible && after.links.map((l) => l.to).join() === 'terms.html,privacy.html,mailto:hello@heybelfy.com' && after.links.every((l) => l.seen) && after.apart, JSON.stringify(after));
   }
   await context.close();
 }
@@ -1086,17 +1107,18 @@ for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await page.waitForFunction(() => document.querySelector('.win-logo').matches('.rive-on'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.time-machine').matches('.rive-on'), null, { timeout: 30000 });
   await after(page, 4000);
   await page.setViewportSize({ width: 390, height: 844 });
   await frames(page, 60);
   const inked = await page.evaluate(() => {
-    const art = document.querySelector('.win-logo canvas');
+    const art = document.querySelector('.time-machine canvas');
     const copy = new OffscreenCanvas(art.width, art.height).getContext('2d');
     copy.drawImage(art, 0, 0);
-    return copy.getImageData(0, 0, art.width, art.height).data.filter((v, i) => i % 4 === 3 && v > 40).length / (art.width * art.height);
+    const [seal, button] = ['.win-logo svg', '.win-logo'].map((q) => document.querySelector(q).getBoundingClientRect());
+    return { machine: copy.getImageData(0, 0, art.width, art.height).data.filter((v, i) => i % 4 === 3 && v > 40).length / (art.width * art.height), seal: [seal.width / button.width, seal.height / button.height], wide: button.width };
   });
-  check('John 2026-12-23, her glass bubble is see-through now, so an empty one shows: Belfy is still in it after a phone held sideways is turned upright', inked > 0.2, `${Math.round(inked * 100)}% of the bubble is drawn`);
+  check('after a phone held sideways is turned upright the time machine is still drawn and Belfy still fills her button', inked.machine > 0.2 && inked.wide > 44 && inked.seal.every((n) => Math.abs(n - 1) < 0.03), JSON.stringify(inked));
   await context.close();
 }
 
@@ -1246,7 +1268,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  await page.waitForFunction(() => document.querySelector('.time-machine').matches('.rive-on') && document.querySelector('canvas.px-seal:not([hidden])'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.time-machine').matches('.rive-on') && document.querySelector('img.px-seal').naturalWidth > 0, null, { timeout: 30000 });
   const desk = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
     const machine = document.querySelector('.time-machine');
@@ -1273,15 +1295,15 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
   check(`${tag}: the time machine has no box, shadow, border or round corners`, desk.framed === 'rgba(0, 0, 0, 0) | none | 0px | 0px', desk.framed);
   check(`${tag}: John 2026-12-23, it replaced two small toys, so its art is one bigger piece, ${w >= 1000 ? 88 : 72}px`, desk.art === (w >= 1000 ? 88 : 72), `${desk.art}`);
   check(`${tag}: the time machine and every folder is at least 44px to tap`, desk.taps.every(([x, y]) => x >= 44 && y >= 44), JSON.stringify(desk.taps));
-  check(`${tag}: the four photo folders sit together on the hero desk`, desk.folders === (w >= 1280 ? 4 : 0), `${desk.folders} folders`);
+  check(`${tag}: the five photo files sit together on the hero desk`, desk.folders === (w >= 1280 ? 5 : 0), `${desk.folders} folders`);
   check(`${tag}: nothing on the desk overlaps text, buttons, Belfy, the nav or each other, and nothing leaves the screen`, desk.hits.length === 0, desk.hits.join(' ; '));
   check(`${tag}: no sideways scroll`, desk.sideways <= 0, `${desk.sideways}px`);
   await sheetCheck(page, tag);
   {
-    const [x, y] = await centre(page, 'canvas.px-seal');
-    await page.evaluate(() => { window.hopped = false; document.querySelector('canvas.px-seal').addEventListener('animationstart', (e) => { if (e.animationName === 'hop') window.hopped = true; }); });
+    const [x, y] = await centre(page, '.px-seal');
+    await page.evaluate(() => { window.hopped = false; document.querySelector('.px-seal').addEventListener('animationstart', (e) => { if (e.animationName === 'hop') window.hopped = true; }); });
     await page.mouse.click(x, y);
-    check(`${tag}: tapping the pixel seal makes it hop`, await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false));
+    check(`${tag}: tapping the little seal makes it hop`, await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false));
   }
   for (const [name, move] of [['floppy', 'hop'], ['ball', 'hop'], ['bin', 'wobble'], ['pc', 'screen-blink']]) {
     const q = `.tile-stickers .toy-${name}`;
@@ -1301,41 +1323,41 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt, home] of w >= 1280 ? [['sandworm', 'sandworm.jpg', 'a selfie with a big plush sandworm', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie with two seal stickers", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
+  for (const [name, title, alt, home] of w >= 1280 ? [['sandworm', 'sandworm.jpg', 'a selfie with a big plush sandworm', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie with two seal stickers", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero'], ['build', 'where we build.jpg', 'our desk at night, with a white computer, a keyboard and a mic', '.hero']] : []) {
     const q = `${home} button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
     check(`${tag}: the ${name} folder is a button in ${home}`, here);
     if (!here) continue;
     const label = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-label'), q);
     check(`${tag}: the ${name} folder says what it opens`, label === `${title}, tap to open`, label);
-    const open = () => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('.window-name')?.textContent));
-    const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    const open = () => page.evaluate(() => [...document.querySelectorAll('dialog:modal')].map((d) => d.querySelector('.window-name')?.textContent));
+    const closed = () => page.waitForFunction(() => !document.querySelector('dialog:modal'));
     const focused = (q) => page.evaluate((q) => document.activeElement === document.querySelector(q), q);
     const [x, y] = await centre(page, q);
     await page.mouse.click(x, y);
-    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    await page.waitForFunction(() => document.querySelector('dialog:modal'));
     check(`${tag}: tapping the ${name} folder opens one window titled ${title}`, (await open()).join() === title, (await open()).join());
     const win = await page.evaluate((alt) => {
-      const d = document.querySelector('dialog[open]');
+      const d = document.querySelector('dialog:modal');
       const img = d.querySelector('img');
       const r = d.getBoundingClientRect();
-      return { alt: img.getAttribute('alt'), sized: Boolean(img.getAttribute('width') && img.getAttribute('height')), lazy: img.loading === 'lazy' && img.decoding === 'async', shown: img.complete && img.naturalWidth > 0, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, close: d.querySelector('button.bevel').getBoundingClientRect().toJSON(), sideways: document.documentElement.scrollWidth - innerWidth };
+      return { alt: img.getAttribute('alt'), sized: Boolean(img.getAttribute('width') && img.getAttribute('height')), lazy: img.loading === 'lazy' && img.decoding === 'async', shown: img.complete && img.naturalWidth > 0, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, close: (() => { const b = d.querySelector('button.bevel'); const r = b.getBoundingClientRect(); const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2]; const reach = (dx, dy) => { let n = 0; while (n < 60 && document.elementFromPoint(cx + dx * (n + 0.5), cy + dy * (n + 0.5)) === b) n++; return n; }; return { width: reach(-1, 0) + reach(1, 0), height: reach(0, -1) + reach(0, 1) }; })(), sideways: document.documentElement.scrollWidth - innerWidth };
     }, alt);
     check(`${tag}: the ${name} window shows its photo, sized and lazy, with alt "${alt}"`, win.alt === alt && win.sized && win.lazy, JSON.stringify(win));
-    await page.waitForFunction(() => document.querySelector('dialog[open] img').complete && document.querySelector('dialog[open] img').naturalWidth > 0);
+    await page.waitForFunction(() => document.querySelector('dialog:modal img').complete && document.querySelector('dialog:modal img').naturalWidth > 0);
     check(`${tag}: the ${name} window sits inside the screen with no sideways scroll`, win.inside && win.sideways <= 0, JSON.stringify(win));
-    check(`${tag}: the ${name} close button is at least 44px`, win.close.width >= 44 && win.close.height >= 44, JSON.stringify(win.close));
+    check(`${tag}: John 2026-12-27, the close button is as small as the others on the bar, but a tap up to 44px across still shuts the ${name} window`, win.close.width >= 44 && win.close.height >= 44, JSON.stringify(win.close));
     await page.keyboard.press('Escape');
     await closed();
     check(`${tag}: Escape closes the ${name} window and the folder has focus again`, await focused(q));
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    await page.waitForFunction(() => document.querySelector('dialog:modal'));
     check(`${tag}: Enter on the ${name} folder opens it`, (await open()).join() === title);
-    await page.locator('dialog[open] button.bevel').click();
+    await page.locator('dialog:modal button.bevel').click();
     await closed();
     check(`${tag}: the close button shuts the ${name} window and the folder has focus again`, await focused(q));
     await page.keyboard.press('Space');
-    await page.waitForFunction(() => document.querySelector('dialog[open]'));
+    await page.waitForFunction(() => document.querySelector('dialog:modal'));
     check(`${tag}: Space on the ${name} folder opens it`, (await open()).join() === title);
     await page.keyboard.press('Escape');
     await closed();
@@ -1381,11 +1403,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   }
 }
 
-for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900]]) {
+for (const [w, h] of [[1024, 768], [1200, 800], [1279, 800]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  await openNotes(page);
   for (let i = 0; i < 6; i++) {
     await page.locator('.belfy-px').nth(i).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
@@ -1449,7 +1470,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const doc = await page.goto(base);
   const tag = `${w}x${h} the content policy`;
   check(`${tag} comes with the page as the headers file says`, doc.headers()['content-security-policy'] === safety['content-security-policy'] && doc.headers()['x-content-type-options'] === 'nosniff', JSON.stringify(doc.headers()));
-  await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelectorAll('.belfy-px.rive-on').length === 6 && ['.win-logo', 'svg.px-seal', '.time-machine'].every((q) => document.querySelector(q).matches('.rive-on')), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelector('.time-machine').matches('.rive-on') && [...document.images].filter((i) => i.loading !== 'lazy').every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('.speaker').hidden);
   await click(page, '.speaker');
   await click(page, '.speaker');
@@ -1458,7 +1479,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await click(page, '.belfy-px');
   await settled(page);
   const seen = await page.evaluate(() => window.violations);
-  check(`${tag} blocks nothing while Rive, the GIFs, the sound and the fonts all run`, seen.length === 0 && blocked.length === 0, JSON.stringify([seen, blocked]));
+  check(`${tag} blocks nothing while the drawings, Rive, the GIFs and the sound all run`, seen.length === 0 && blocked.length === 0, JSON.stringify([seen, blocked]));
   await context.close();
 }
 
@@ -1501,9 +1522,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const fonts = await page.evaluate(() => [...document.querySelectorAll('.glossy:not(.taskbar *)')].filter((e) => e.offsetWidth).map((e) => `${e.className.split(' ').slice(1).join('.')}: ${getComputedStyle(e).fontFamily}`));
-  const off = fonts.filter((f) => !/: "?Inter"?,/.test(f));
-  check('1440x900 every visible glossy pill outside the Win98 taskbar is set in Inter', fonts.length > 0 && off.length === 0, off.join(' | '));
+  const fonts = await page.evaluate(() => {
+    const own = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+    return { count: own.length, off: own.filter((e) => getComputedStyle(e).fontFamily !== '"MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif').map((e) => `${e.tagName}.${e.className}: ${getComputedStyle(e).fontFamily}`), files: document.fonts.size };
+  });
+  check('1440x900 John 2026-12-27, "make sure the font is exactly the Windows 98 version": every word on the page asks for MS Sans Serif first and no font file is loaded', fonts.count > 60 && fonts.off.length === 0 && fonts.files === 0, JSON.stringify(fonts));
   await context.close();
 }
 
@@ -1573,6 +1596,7 @@ for (const w of [320, 390, 768, 1440]) {
   if (w >= 1280) {
     await click(page, '#letter-john .song');
     await page.click('[aria-label="close notes"]');
+    await page.waitForFunction(() => window.song.paused, null, { timeout: 3000 }).catch(() => {});
     const shut = await page.evaluate(() => ({ paused: window.song.paused, pressed: document.querySelector('#letter-john .song').getAttribute('aria-pressed') }));
     check(`${tag}: closing the notes stops the song, since its buttons are gone too`, shut.paused && shut.pressed === 'false', JSON.stringify(shut));
   }
@@ -1625,7 +1649,6 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const tag = `${w}x${h} the bubble`;
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(base);
-  await page.waitForFunction(() => document.querySelector('.win-logo.rive-on'), null, { timeout: 30000 });
   await settled(page);
   const cap = w < 600 ? 28 : 40;
   const read = () => page.evaluate(() => { const b = document.querySelector('.win-logo'); for (const a of b.getAnimations()) if (a.animationName === 'bob') a.currentTime = 0; const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { px: parseFloat(b.style.getPropertyValue('--px')), py: parseFloat(b.style.getPropertyValue('--py')), origin: parseFloat(s.transformOrigin), width: b.offsetWidth, shift: [r.left + r.width / 2, r.top + r.height / 2] }; });
@@ -1667,7 +1690,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const g = await page.evaluate(() => {
     const row = document.querySelector('.join-row');
     const h = (s) => document.querySelector(s).getBoundingClientRect().height;
-    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .button-main'), h('.join-row .see-alarm')] };
+    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .drawn'), h('.join-row .see-alarm')] };
   });
   check('390 the form message is the next thing after the email row', g.next === 'note-hero', String(g.next));
   check('390 the join buttons are 44px tall or more', g.buttons.every((v) => v >= 44), g.buttons.join());
@@ -1745,11 +1768,11 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(base);
   await settled(page);
-  await page.waitForFunction(() => document.querySelector('svg.px-seal.rive-on'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('img.px-seal').naturalWidth > 0, null, { timeout: 30000 });
   const pieces = ['.hero .toy:visible', '.time-machine:visible', '.mountain:visible', '.px-seal:visible'];
   const handles = [];
   for (const q of pieces) for (let n = 0; n < (await page.locator(q).count()); n++) handles.push(page.locator(q).nth(n));
-  check(`${tag} the page has its pieces to move: ${touch ? '' : 'four folders, '}the time machine, the matterhorn and one seal`, handles.length === (touch ? 3 : 7), `${handles.length}`);
+  check(`${tag} the page has its pieces to move: ${touch ? '' : 'five photo files, '}the time machine, the matterhorn and one seal`, handles.length === (touch ? 3 : 8), `${handles.length}`);
   const home = async (piece) => { const [x, y, width, height] = await piece.evaluate((e) => { const r = e.closest('.hero, .tile-body').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }); return { x, y, width, height }; };
   const inside = async (piece) => {
     await settled(page);
@@ -1768,7 +1791,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
     e.trace = [];
     e.watch ??= new MutationObserver(() => e.trace.push({ cls: [...e.classList], pressed: e.getAttribute('aria-pressed') })).observe(e, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
   });
-  const firedIn = (e) => !!document.querySelector('dialog[open]') || e.trace.some((t) => t.pressed !== e.base.pressed || t.cls.some((c) => /^(hop|wobble|flicker|planted)$/.test(c) && !e.base.cls.includes(c)));
+  const firedIn = (e) => !!document.querySelector('dialog:modal') || e.trace.some((t) => t.pressed !== e.base.pressed || t.cls.some((c) => /^(hop|wobble|flicker|planted)$/.test(c) && !e.base.cls.includes(c)));
   for (const [n, piece] of handles.entries()) {
     const name = await piece.evaluate((e) => (e.getAttribute('aria-label') ?? e.className.baseVal ?? e.className).toString().slice(0, 30));
     await arm(piece);
@@ -1779,7 +1802,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
     else await page.mouse.click(...spot);
     const acted = await page.waitForFunction(firedIn, await piece.elementHandle(), { timeout: 3000 }).then(() => true, () => false);
     check(`${tag} #${n} ${name}: a plain tap still does its action`, acted);
-    if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
+    if (await page.locator('dialog:modal').count()) await page.keyboard.press('Escape');
     await settled(page);
   }
   for (const [n, piece] of handles.entries()) {
@@ -1863,13 +1886,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     const g = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const back = [...document.querySelectorAll('main a.glossy, .taskbar a.glossy')].map((e) => [Math.round(e.getBoundingClientRect().height), innerWidth >= 1280 && e.closest('.taskbar') ? 24 : 40]);
+      const back = [...document.querySelectorAll('main a.bevel, .taskbar a.start')].map((e) => [Math.round(e.getBoundingClientRect().height), !e.closest('.taskbar') ? 40 : innerWidth >= 1280 ? 24 : 44]);
       return { h1: document.querySelector('h1').textContent, text: document.body.innerText, sideways: document.documentElement.scrollWidth > innerWidth, back, last: box('main').bottom, bar: box('.taskbar').top, ink: getComputedStyle(document.querySelector('.window-body p')).color, crt: !!document.querySelector('.crt'), violations: window.violations };
     });
     check(`${tag} shows its heading and the facts it promises`, g.h1.toLowerCase().includes(title.toLowerCase()) && must.every((m) => g.text.includes(m)), g.h1);
-    check(`${tag} has no sideways scroll, every pill is 40px or taller, and the Win98 taskbar button is at least 24px`, !g.sideways && g.back.length >= 2 && g.back.every(([tall, least]) => tall >= least), JSON.stringify(g));
+    check(`${tag} has no sideways scroll, the way home is 40px or taller, and on the laptop bar at least 24px`, !g.sideways && g.back.length >= 2 && g.back.every(([tall, least]) => tall >= least), JSON.stringify(g));
     check(`${tag} asked only our own files and nothing was blocked`, seen.every((u) => u.startsWith(base) || /^(?:blob|data):/.test(u)) && g.violations.length === 0, JSON.stringify(seen.filter((u) => !u.startsWith(base) && !/^(?:blob|data):/.test(u)).concat(g.violations)));
-    await page.locator('main a.glossy').click();
+    await page.locator('main a.bevel').click();
     await page.waitForURL(base);
     check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('floating companion'));
   }
@@ -1880,7 +1903,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const b = p.getBoundingClientRect();
     return { text: p.textContent, links: [...p.querySelectorAll('a')].map((a) => a.getAttribute('href')), above: document.querySelector('.taskbar').getBoundingClientRect().top - b.bottom, sideways: document.documentElement.scrollWidth > innerWidth, inputs: document.querySelectorAll('.hero form input:not([tabindex="-1"])').length, submits: document.querySelectorAll('.hero form button[type=submit]').length };
   });
-  check(`${w}x${h} the age line sits under the join form with both links, above the taskbar`, line.text.includes("By joining you agree to our terms and privacy page and confirm you're 13 or older.") && line.links.includes('terms.html') && line.links.includes('privacy.html') && line.above >= 8 && !line.sideways && line.inputs === 1 && line.submits === 1, JSON.stringify(line));
+  check(`${w}x${h} the age line sits under the join form with both links, above the taskbar`, line.text.includes("by joining, you're 13+ and agree to our terms and privacy.") && line.links.includes('terms.html') && line.links.includes('privacy.html') && line.above >= 8 && !line.sideways && line.inputs === 1 && line.submits === 1, JSON.stringify(line));
   await page.locator('.foot a[href="privacy.html"]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const tap = await page.evaluate(() => ['privacy.html', 'terms.html'].map((f) => Math.round(document.querySelector(`.foot a[href="${f}"]`).getBoundingClientRect().height)));
   check(`${w}x${h} the footer links to privacy and terms are 44px or taller`, tap.every((x) => x >= 44), tap.join());
