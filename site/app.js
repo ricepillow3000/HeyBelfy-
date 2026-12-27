@@ -96,14 +96,14 @@ if (['sent', 'joined', 'error'].some((k) => params.has(k))) history.replaceState
 const start = document.querySelector('.start');
 const menu = document.querySelector('#start-menu');
 const open = (on, back) => {
-  menu.hidden = !on;
+  menu.hidden = menu.inert = !on;
   start.setAttribute('aria-expanded', on);
   if (back) start.focus();
 };
 start.addEventListener('click', () => open(menu.hidden));
 for (const part of [start, menu]) {
   part.addEventListener('focusout', (e) => {
-    if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu')) open(false);
+    if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu, :active')) open(false);
   });
 }
 const founder = document.querySelector('.win-founder');
@@ -260,7 +260,6 @@ const pulse = (el, name, keyframes = OWNED[name]) => {
   Promise.allSettled(started.get(el).map((a) => a.finished)).then(() => el.classList.remove(name));
 };
 addEventListener('click', (e) => {
-  if (!menu.hidden && !e.target.closest('.start, .start-menu')) open(false);
   const toy = e.target.closest('.prop, .time-machine, .mountain, .px-seal, .toy, .gif');
   if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : toy.matches('.toy-pc') ? ['flicker', 'screen-blink'] : ['hop', 'hop']));
   if (toy) toy.moved = false;
@@ -271,6 +270,7 @@ addEventListener('click', (e) => {
   }
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
+  if (link?.closest('.start-menu')) open(false);
   const shut = e.target.closest('.bar-btn');
   if (shut) {
     founder.classList.remove('open');
@@ -298,7 +298,10 @@ const plant = () => {
   mountain.setAttribute('aria-pressed', true);
 };
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !menu.hidden) open(false, true);
+  if (menu.hidden) return;
+  if (e.key === 'Escape') return open(false, true);
+  const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
+  if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, dialog')) row.closest('a').click();
 });
 const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
