@@ -9,7 +9,7 @@ const look = () => {
   });
   return {
     mode: document.documentElement.dataset.mode, named: document.querySelector('.mode-switch').getAttribute('aria-label'), says: words.map((img) => img.getAttribute('src')).join(),
-    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), want: ['var(--icy)', 'var(--desk)', 'var(--page)', 'linear-gradient(90deg,var(--glow),var(--glow-to))', '#fff', 'var(--icy)'].map(mix), words: mix('var(--words)'), theme: document.querySelector('meta[name=theme-color]').content, scheme: getComputedStyle(document.documentElement).colorScheme,
+    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), want: ['var(--icy)', 'var(--desk)', 'var(--page)', 'linear-gradient(90deg,var(--glow),var(--glow-to))', 'var(--bar-face)', 'var(--icy)'].map(mix), words: mix('var(--words)'), theme: document.querySelector('meta[name=theme-color]').content, scheme: getComputedStyle(document.documentElement).colorScheme,
     places: places.join('|'), flip: [flip.left, flip.top, flip.right, flip.bottom].map(Math.round), wide: innerWidth, sideways: document.documentElement.scrollWidth > innerWidth,
   };
 };
@@ -39,7 +39,7 @@ export const modes = async ({ browser, base, check, settled }) => {
     check(`${tag} the switch touches no logo, link, window or headline`, clear.length === 0, clear.join());
     await page.locator('.mode-switch').click();
     const dark = await page.evaluate(look);
-    check(`${tag} John 2026-12-27: one tap turns the desk, the windows, the paper and the bottom bar the dark blue John picked, while the title bars stay navy to blue`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'dark' && dark.theme !== light.theme && light.faces.join() === light.want.join() && dark.faces.join() === dark.want.join() && dark.faces.map((c, i) => c === light.faces[i]).join() === 'false,false,false,true,false,false', JSON.stringify([dark.mode, light.faces, dark.faces]));
+    check(`${tag} John 2026-12-27: one tap turns the desk, the windows, the paper and the bottom bar the dark blue John picked, while the title bars stay navy to blue`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'dark' && dark.theme !== light.theme && light.faces.join() === light.want.join() && light.faces[4] === 'rgb(255, 255, 255)' && dark.faces.join() === dark.want.join() && dark.faces.map((c, i) => c === light.faces[i]).join() === 'false,false,false,true,false,false', JSON.stringify([dark.mode, light.faces, dark.faces]));
     check(`${tag} his drawn word says what the next tap gives, where the bar has room for it`, w < 700 || (w >= 1280 && w <= 1344) ? light.says === '' && dark.says === '' : light.says === 'img/switch-dark.webp' && dark.says === 'img/switch-light.webp', JSON.stringify([light.says, dark.says]));
     check(`${tag} the switch moves nothing on the page`, dark.places === light.places && dark.flip.join() === light.flip.join());
     await page.reload();

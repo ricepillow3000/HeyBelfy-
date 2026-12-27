@@ -491,6 +491,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero{padding-top:0}
   h1{font-size:4rem}
 }
+@media (min-width:64rem) and (max-width:79.99rem) and (min-height:48rem){.extras{min-height:4.25rem}}
 @media (min-width:48rem) and (max-width:79.99rem) and (max-height:50rem){
   .hero-copy .waitlist{margin-top:.75rem}
 }
