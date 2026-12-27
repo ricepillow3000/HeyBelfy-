@@ -30,5 +30,6 @@ export const checkEmail = (typed, mailServers = []) => {
   const [untagged] = name.split('+');
   const inbox = gmail ? untagged.replaceAll('.', '') : untagged;
   if (NOBODY.includes(inbox) || (gmail && !GMAIL_NAME.test(inbox)) || [domain, ...mailServers].some(throwaway)) return OTHER;
-  return { email, key: gmail ? `${inbox}@gmail.com` : email };
+  const whole = `${inbox}@${gmail ? 'gmail.com' : domain}`;
+  return { email, key: gmail ? whole : email, inbox: whole };
 };

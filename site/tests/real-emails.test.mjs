@@ -1,8 +1,10 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lookup } from './mail-lookup.mjs';
-import worker from '../worker.js';
+import { lookup, sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 import { boot, node } from './boot.mjs';
+
+const worker = sayingYes(site);
 
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const OTHER = "Hmm, we can't use that one. Got another email you check?";
@@ -23,7 +25,7 @@ const refused = async (email, status, error, code) => {
   const page = await join(email);
   assert.deepEqual([page.status, page.error, page.saved.size], [status, error, 0], email);
   const form = await join(email, { form: true });
-  assert.deepEqual([form.status, form.location, form.saved.size], [303, `/?error=${code}`, 0], email);
+  assert.deepEqual([form.status, form.location, form.saved.size], [303, `/?error=${code}#error`, 0], email);
 };
 
 const welcomed = async (email) => assert.deepEqual([(await join(email)).status, email], [200, email]);
@@ -67,9 +69,10 @@ test('dots and plus tags still count as different people outside Gmail', async (
 });
 
 test('someone already saved under the email they typed is not saved again', async () => {
-  const saved = new Map([['john.smith@gmail.com', 'the old note']]);
+  const old = JSON.stringify({ email: 'john.smith@gmail.com', createdAt: 'then', confirmedAt: 'then' });
+  const saved = new Map([['john.smith@gmail.com', old]]);
   assert.equal((await join('john.smith@gmail.com', { saved })).status, 200);
-  assert.deepEqual([...saved], [['john.smith@gmail.com', 'the old note']]);
+  assert.deepEqual([...saved], [['john.smith@gmail.com', old]]);
 });
 
 test('a slip in a big mail name gets the right name back, with no lookup', async () => {

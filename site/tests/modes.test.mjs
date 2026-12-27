@@ -9,7 +9,7 @@ import { boot, node } from './boot.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const privacy = read('privacy.html');
-const pages = { 'index.html': html, 'privacy.html': privacy, 'terms.html': read('terms.html') };
+const pages = { 'index.html': html, 'privacy.html': privacy, 'terms.html': read('terms.html'), 'confirm.html': read('confirm.html') };
 const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const MODES = ['light', 'dark'];
 

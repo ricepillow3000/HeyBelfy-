@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { html, css, js } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
-const shipped = Object.fromEntries(['index.html', 'style.css', 'app.js', 'pin.js', 'sound.js', 'worker.js', 'email-check.js'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]));
+const shipped = Object.fromEntries(['index.html', 'style.css', 'app.js', 'pin.js', 'sound.js', 'worker.js', 'email-check.js', 'email-link.js', 'confirm.html', 'confirm.js'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]));
 
 test('no code comments anywhere in the shipped files: not in the page, the styles or the scripts', () => {
-  assert.doesNotMatch(shipped['index.html'], /<!--/, 'html');
+  for (const f of ['index.html', 'confirm.html']) assert.doesNotMatch(shipped[f], /<!--/, f);
   assert.doesNotMatch(shipped['style.css'], /\/\*/, 'css');
-  for (const f of ['app.js', 'pin.js', 'sound.js', 'worker.js', 'email-check.js']) assert.doesNotMatch(shipped[f], /(^|\s)\/\/|\/\*/m, f);
+  for (const f of ['app.js', 'pin.js', 'sound.js', 'worker.js', 'email-check.js', 'email-link.js', 'confirm.js']) assert.doesNotMatch(shipped[f], /(^|\s)\/\/|\/\*/m, f);
 });
 
 test('no comments in the shipped config either: not in wrangler.toml, the headers file or the asset ignore list', () => {

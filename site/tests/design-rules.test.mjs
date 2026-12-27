@@ -70,14 +70,14 @@ test('pills press to .97 and hover only on mouse devices', () => {
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'turn motion off for reduced motion');
 });
 
-test('the form shows what it is doing while it saves', () => {
-  assert.match(js.replace(/\/\/.*$/gm, ''), /addEventListener\('submit'[\s\S]*Saving your spot[\s\S]*await fetch/,
-    'in the submit handler, show "Saving your spot" before the fetch');
+test('the form shows what it is doing while it waits', () => {
+  assert.match(js.replace(/\/\/.*$/gm, ''), /addEventListener\('submit'[\s\S]*Checking your email[\s\S]*await fetch/,
+    'in the submit handler, show "Checking your email" before the fetch');
 });
 
 test('no dead css: every class a rule names is worn by an element or named by the scripts, and no rule is written twice with the same margin', () => {
   const sound = readFileSync(new URL('../sound.js', import.meta.url), 'utf8');
-  const worn = new Set([...(html + read('privacy.html') + read('terms.html')).matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
+  const worn = new Set([...(html + read('privacy.html') + read('terms.html') + read('confirm.html')).matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
   for (const m of (js + sound).matchAll(/['"`]([\w .-]+)['"`]/g)) for (const t of m[1].split(/[\s.]+/)) worn.add(t);
   const plain = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   const named = new Set([...plain.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/gm)].flatMap((m) => [...m[1].matchAll(/\.([a-zA-Z][\w-]*)/g)].map((x) => x[1])));
