@@ -30,17 +30,17 @@ test('a join that fails saves nothing: not on a server no, not on a network erro
   }
 });
 
-test('a join that works saves the join time once, as a date string, and never the email', async () => {
-  const env = setup({ fetch: answer(true) });
-  await send(env);
+test('a yes saves the join time once, as a date string, and never the email, and just sending the form saves nothing', async () => {
+  const asked = setup({ fetch: answer(true) });
+  await send(asked);
+  assert.deepEqual(asked.storage, {});
+  const env = setup({ search: '?joined=1' });
   const saved = env.storage[KEY];
   assert.ok(Math.abs(Date.parse(saved) - Date.now()) < 5000, `saved ${saved}`);
   assert.doesNotMatch(saved, /@/);
   assert.deepEqual(Object.keys(env.storage), [KEY]);
   const first = new Date(Date.now() - 5 * 86_400_000).toISOString();
-  env.storage[KEY] = first;
-  await send(env);
-  assert.equal(env.storage[KEY], first, 'the first day is the one we keep');
+  assert.equal(setup({ search: '?joined=1', storage: { [KEY]: first } }).storage[KEY], first, 'the first day is the one we keep');
 });
 
 const joinedAt = (h, m) => {
@@ -80,8 +80,8 @@ test('a blocked storage never breaks a join: the thank you still shows', async (
   assert.equal(press(env), BEFORE);
 });
 
-test('the save sits only inside the res.ok branch, and the server sees nothing new', () => {
-  const ok = js.slice(js.indexOf('if (res.ok) {'), js.indexOf('} else {', js.indexOf('if (res.ok) {')));
+test('the save happens only on the way back from the yes, and the server sees nothing new', () => {
+  const ok = js.slice(js.indexOf("if (params.get('joined') === '1') {"), js.indexOf('\n}', js.indexOf("if (params.get('joined') === '1') {")));
   assert.match(ok, /localStorage\.setItem\(JOINED,/);
   assert.equal(js.split('setItem(JOINED,').length - 1, 1);
   assert.match(js, /const JOINED = 'heybelfy-joined';/);
@@ -161,12 +161,12 @@ test('HB-337, John 2026-12-23: a tap on the time machine brings its line into vi
   assert.equal(env.line.scrolled.length, 1, 'closing it scrolls nothing');
 });
 
-test('HB-337: the join message and the capsule line are two separate lines, so neither erases the other', async () => {
+test('HB-337: the form message and the capsule line are two separate lines, so neither erases the other', async () => {
   const env = setup({ fetch: answer(true) });
   env.machine.fire('click');
   assert.equal(env.line.textContent, BEFORE);
   await send(env);
-  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ["you're in. 1. joined. 2. news only. 3. tap the time machine.", 'ok']);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! tap the link in your inbox or spam. none? try tomorrow.', 'ok']);
   assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
@@ -179,7 +179,7 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
   const bad = boot({ fetch: answer(true) });
   bad.form.email.validity.valid = false;
   assert.deepEqual(await send(bad), ['{"block":"nearest"}'], 'and a bad email, which never reaches the network');
-  for (const search of ['?joined=1', '?error=email']) {
+  for (const search of ['?sent=1', '?joined=1', '?error=email']) {
     const env = boot({ search });
     assert.ok(env.formNote.dataset.state, `${search} shows its message`);
     assert.equal(env.formNote.scrolled, undefined, `${search} never moves the page`);

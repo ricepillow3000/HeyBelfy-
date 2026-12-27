@@ -13,6 +13,7 @@ const joinedDay = () => {
 const timeMachine = document.querySelector('.time-machine');
 const mountain = document.querySelector('.mountain');
 
+const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
 const AGAIN_NOTE = "you're on the list! the same email only counts once.";
 const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
@@ -23,6 +24,10 @@ const SENT_BACK = new Map([
   ['other', { text: "Hmm, we can't use that one. Got another email you check?", fix: true }],
   ['check', { text: "Hmm, we couldn't check that email just now. Give it a minute and try again?" }],
   ['busy', { text: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }],
+  ['stuck', { text: "Hmm, something's stuck on our side. Give it a minute and try again?" }],
+  ['soon', { text: "Hmm, we just tried that one. Give it a minute and try again?" }],
+  ['crowd', { text: "That's a lot of emails from one spot today. Try again tomorrow?" }],
+  ['quota', { text: "We're all out of emails today. Try again another day?" }],
 ]);
 const params = new URLSearchParams(location.search);
 for (const form of document.querySelectorAll('.waitlist')) {
@@ -44,6 +49,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     delete note.dataset.state;
     email.removeAttribute('aria-invalid');
   });
+  if (params.get('sent') === '1') show(SENT_NOTE, true);
   if (params.get('joined') === '1') show(thanks(), true);
   const sentBack = SENT_BACK.get(params.get('error'));
   if (sentBack) show(sentBack.text, false);
@@ -59,7 +65,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     }
     email.removeAttribute('aria-invalid');
     button.disabled = true;
-    write('Saving your spot on the list...', 'busy');
+    write('Checking your email...', 'busy');
     try {
       const res = await fetch(form.action, {
         method: 'POST',
@@ -68,12 +74,8 @@ for (const form of document.querySelectorAll('.waitlist')) {
       });
       const data = await res.json();
       if (res.ok) {
-        const trapped = Boolean(form.website.value);
         form.reset();
-        show(thanks(), true, true);
-        if (!trapped && !joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
-        pulse(timeMachine, 'hop', 'hop');
-        cheer();
+        show(SENT_NOTE, true, true);
       } else {
         show(data.error || "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.", false, true);
         if (res.status === 400) {
@@ -88,7 +90,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
     }
   });
 }
-if (params.has('joined') || params.has('error')) history.replaceState(null, '', location.pathname + location.hash);
+if (['sent', 'joined', 'error'].some((k) => params.has(k))) history.replaceState(null, '', location.pathname + location.hash);
 
 const start = document.querySelector('.start');
 const menu = document.querySelector('#start-menu');
@@ -361,6 +363,11 @@ const cheer = () => {
   feel();
   pulse(bubble, 'poked', 'poke');
 };
+if (params.get('joined') === '1') {
+  if (!joinedDay()) try { localStorage.setItem(JOINED, new Date().toISOString()); } catch {}
+  pulse(timeMachine, 'hop', 'hop');
+  cheer();
+}
 const pressing = (e) => e.key === 'Enter' || e.key === ' ';
 bubble.addEventListener('pointerenter', () => mark('hover', true));
 bubble.addEventListener('pointerleave', calm);
