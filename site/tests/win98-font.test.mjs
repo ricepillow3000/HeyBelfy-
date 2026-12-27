@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { css } from './source.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
+import { palette, resolve, ratio } from './colour.mjs';
+
+const at = (p) => new URL(`../${p}`, import.meta.url);
+const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
+const SCREENS = [20, 24.4, 48, 80, 90];
+
+test('John 2026-12-27, "copy exactly that for the whole site": every typed word asks for the real Windows 98 font first', () => {
+  assert.equal(declared(':root')['--sans'], '"MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
+  assert.equal(declared('body')['font-family'], 'var(--sans)');
+  for (const r of rulesIn()) {
+    const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;
+    if (font) assert.match(font, /var\(--sans\)|^inherit$/, r.sels.join());
+  }
+  for (const sel of ['button', 'code']) assert.equal(declared(sel)['font-family'], 'inherit', `${sel} would pick its own font`);
+  assert.equal(declared('input').font, 'inherit');
+});
+
+test('all four pages use the one style sheet and none sets a font of its own', () => {
+  for (const page of PAGES) {
+    const text = readFileSync(at(page), 'utf8');
+    assert.match(text, /<link rel="stylesheet" href="style\.css">/, page);
+    assert.doesNotMatch(text, /<style|font-family|style="[^"]*font|<font/, page);
+  }
+  for (const script of readdirSync(at('.')).filter((f) => f.endsWith('.js'))) assert.doesNotMatch(readFileSync(at(script), 'utf8'), /font-family|fontFamily|\.font\s*=/, script);
+});
+
+test('no copy of the Microsoft font, or any other font file, is put on the site', () => {
+  assert.doesNotMatch(css, /@font-face/);
+  assert.deepEqual(readdirSync(at('.'), { recursive: true }).filter((f) => /\.(ttf|otf|woff2?|eot)$/i.test(f) || /micross/i.test(f)), []);
+});
+
+test('the font only has normal, and the browser thickens it once for bold, so those are the only two weights', () => {
+  for (const r of rulesIn()) {
+    const weight = r.decls['font-weight'] ?? r.decls.font?.match(/^(\d{3}|bold|normal)\s/)?.[1];
+    if (weight) assert.match(weight, /^(400|700)$/, `${r.sels.join()} is ${weight}`);
+  }
+  for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-weight'], '700', sel);
+});
+
+test('title bars and Start are bold the way Windows 98 made bold: each letter drawn twice, 1px apart, with 1px more room', () => {
+  for (const sel of ['.window-name', '.start']) {
+    const d = declared(sel);
+    assert.deepEqual([d['font-weight'] ?? d.font.slice(0, 3), d['text-shadow'], d['letter-spacing']], ['400', '1px 0', '1px'], sel);
+  }
+});
+
+test('every other word keeps the room the font gives it, never squeezed or spread', () => {
+  for (const r of rulesIn()) if (!['.window-name', '.start'].includes(r.sels.join())) assert.equal(r.decls['letter-spacing'], undefined, r.sels.join());
+});
+
+test('body words and the letters are 16px on every screen', () => {
+  for (const rem of SCREENS) {
+    assert.equal(declaredAt('body', rem)['font-size'], '1rem', `body at ${rem}rem`);
+    assert.equal(declaredAt('.letter', rem)['font-size'], '1rem', `letter at ${rem}rem`);
+  }
+});
+
+test('links, labels and soft words read at 4.5 to 1 on the grey, in light and dark', () => {
+  const low = [];
+  for (const mode of ['light', 'dark']) for (const name of ['link', 'label', 'soft']) for (const face of ['icy', 'page']) {
+    const vars = palette(mode);
+    const got = ratio(resolve(`var(--${name})`, vars), resolve(`var(--${face})`, vars));
+    if (got < 4.5) low.push(`${mode} --${name} on --${face} ${got.toFixed(2)}`);
+  }
+  assert.deepEqual(low, []);
+});
