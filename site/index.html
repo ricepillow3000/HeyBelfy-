@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeyBelfy: a floating companion, not a chatbot</title>
-<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">
+<meta name="description" content="We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and hear first.">
 <meta name="theme-color" content="#B4BFF5" data-dark="#3D4677">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HeyBelfy: a floating companion, not a chatbot">
-<meta property="og:description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">
+<meta property="og:description" content="We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and hear first.">
 <meta property="og:image" content="https://heybelfy.com/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -51,7 +51,7 @@
         <p class="form-note" id="note-hero" role="status" aria-live="polite"></p>
         <div class="extras">
           <a class="google" href="/api/google"><img src="img/google-g.png" alt="" width="20" height="20" decoding="async">Continue with Google</a>
-          <p class="made-by"><img class="founder-photo" src="img/john.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img/mj.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj</p>
+          <p class="made-by"><a href="#founder"><img class="founder-photo" src="img/john.jpg" alt="" width="40" height="40" decoding="async"><img class="founder-photo" src="img/mj.jpg" alt="" width="40" height="40" decoding="async">made by john &amp; mj, college students</a></p>
         </div>
         <noscript><p class="form-note" id="sent" data-state="ok">almost there, tap the link in your inbox or spam. if there&#39;s none, try tomorrow.</p><p class="form-note" id="joined" data-state="ok">you&#39;re in, and we only send news.</p><p class="form-note" id="error" data-state="error">Hmm, that didn&#39;t go through. Check your email for typos, or try again a bit later?</p></noscript>
         <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -106,6 +106,20 @@
           <div class="days"><div class="place" style="--act:cheer;--bx:44;--by:62;--floor:84"><img class="room" src="img/place-good.webp" width="560" height="672" alt="" loading="lazy" decoding="async"><img class="label" src="img/good-day.svg" width="590" height="250" alt="good day"><button class="belfy-px" type="button" aria-label="Belfy floating up on a good day: tap to give her a squish"><img src="img/belfy-small.svg" width="204" height="204" alt="" decoding="async"></button></div><div class="place" style="--act:near;--bx:46;--by:64;--floor:86"><img class="room" src="img/place-bad.webp" width="560" height="672" alt="" loading="lazy" decoding="async"><img class="label" src="img/bad-day.svg" width="512" height="250" alt="bad day"><button class="belfy-px" type="button" aria-label="Belfy staying close on a bad day: tap to give her a squish"><img src="img/belfy-small.svg" width="204" height="204" alt="" decoding="async"></button></div></div>
         </div>
       </article>
+      <article class="tile tile-sofar tile-wide reveal" aria-labelledby="sofar-title">
+        <div class="window-bar" id="so-far"><span class="window-name">so far</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+        <div class="tile-body">
+          <div class="say">
+            <h2 id="sofar-title">she already beeps back</h2>
+            <ul>
+              <li><b>works now:</b> she beeps when a hand comes close.</li>
+              <li><b>learning:</b> flying in a simulator.</li>
+              <li><b>next:</b> her first float.</li>
+            </ul>
+          </div>
+          <a class="snap" href="#updates"><img src="updates/2026-12-26-tall.webp" width="540" height="960" alt="" loading="lazy" decoding="async"><img class="play" src="img/play.svg" width="534" height="220" alt="play the video of Belfy&#39;s first parts"></a>
+        </div>
+      </article>
       <article class="tile tile-alarm tile-wide reveal" id="alarm" aria-labelledby="alarm-title">
         <div class="window-bar" id="mornings"><span class="window-name">mornings</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
         <h3 id="alarm-title">she'd hide and hum till you find her</h3>
@@ -154,21 +168,7 @@
           </div>
         </div>
       </article>
-      <article class="tile tile-sofar reveal" aria-labelledby="sofar-title">
-        <div class="window-bar" id="so-far"><span class="window-name">so far</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
-        <div class="tile-body">
-          <div class="say">
-            <h2 id="sofar-title">she already answers back</h2>
-            <ul>
-              <li><b>works now:</b> she beeps when a hand comes close.</li>
-              <li><b>learning:</b> flying in a simulator.</li>
-              <li><b>next:</b> her first float.</li>
-            </ul>
-          </div>
-          <img class="snap" src="img/first-chip.webp" width="480" height="360" alt="Belfy&#39;s first circuit board, soldered by hand" loading="lazy" decoding="async">
-        </div>
-      </article>
-      <article class="tile tile-stickers reveal" aria-labelledby="stickers-title">
+      <article class="tile tile-stickers tile-wide reveal" aria-labelledby="stickers-title">
         <div class="window-bar"><span class="window-name">stickers</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
         <h3 id="stickers-title">tap one, it hops</h3>
         <div class="tile-body">
@@ -258,7 +258,7 @@
       <div class="window-bar" id="ask"><span class="window-name">the ask</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
       <div class="tile-body">
         <h2>all we need is your email</h2>
-        <p>it&#39;s free. no price yet, she&#39;s still a concept.</p>
+        <p>it&#39;s free. no price yet.</p>
         <a class="drawn" href="#email"><img src="img/join-square.svg" width="672" height="148" alt="join the waitlist"></a>
       </div>
     </div>
@@ -266,7 +266,7 @@
 
 </main>
 <footer class="foot" aria-label="credits">
-  <p>HeyBelfy is made by two college students. Belfy is a concept and doesn't exist yet.</p>
+  <p>Belfy is a prototype and can't float yet.</p>
   <p class="meta">v0.1, made by hand on my desk, 2026</p>
   <div class="foot-links">
   <a class="drawn" href="privacy.html"><img src="img/privacy.svg" width="636" height="288" alt="privacy"></a>
