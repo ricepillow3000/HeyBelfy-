@@ -13,7 +13,7 @@ const THROWAWAY = [
   'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com',
   'tempr.email', 'discard.email', 'emailondeck.com', 'mintemail.com', 'mail.tm', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org',
   'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com',
-  'emailfake.com', 'mailcatch.com',
+  'emailfake.com', 'mailcatch.com', 'temp-mail.io', 'tempmailo.com', 'minuteinbox.com', 'inboxkitten.com',
 ];
 const BAD = { error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?", code: 'email' };
 const OTHER = { error: "Hmm, we can't use that one. Got another email you check?", code: 'other' };

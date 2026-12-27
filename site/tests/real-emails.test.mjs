@@ -91,7 +91,7 @@ test('real mail services that look like a slip or a throwaway get in', async () 
 });
 
 test('a throwaway inbox is refused by name, under any subdomain, with no lookup', async () => {
-  for (const host of ['mailinator.com', 'anything.mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'yopmail.com', 'yopmail.fr', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com', 'emailfake.com', 'mailcatch.com', 'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com', 'tempr.email', 'emailondeck.com', 'mintemail.com', 'mail.tm']) await refused(`pat@${host}`, 400, OTHER, 'other');
+  for (const host of ['mailinator.com', 'temp-mail.io', 'tempmailo.com', 'minuteinbox.com', 'inboxkitten.com', 'anything.mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'spam4.me', 'yopmail.com', 'yopmail.fr', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com', 'emailfake.com', 'mailcatch.com', 'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'mailnesia.com', 'tempr.email', 'emailondeck.com', 'mintemail.com', 'mail.tm']) await refused(`pat@${host}`, 400, OTHER, 'other');
   assert.equal(lookup.asked.length, 0);
 });
 
