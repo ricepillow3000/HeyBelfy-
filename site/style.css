@@ -188,7 +188,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .chat time{display:inline-block;width:2.5rem;letter-spacing:0;text-shadow:none;color:var(--soft)}
 .chat dd{margin:0}
 .chat div:nth-child(n+3){margin-top:var(--s3)}
-.say .soon{font-size:.9375rem;color:var(--soft)}
+.say .soon{color:var(--soft)}
 .day{display:contents}
 .snap{position:relative;flex:1;aspect-ratio:5/3;overflow:hidden;border-top:2px solid #808080}
 .snap>img:first-child{position:absolute;width:100%;height:100%;object-fit:cover}
@@ -238,7 +238,7 @@ p a,.credits a{padding:.875rem .7rem;margin:0 -.7rem}
 .prop{display:block;margin:0 auto var(--s3);rotate:-4deg;image-rendering:pixelated}
 .cat{position:absolute;left:calc(50% - 2rem);top:-3.4rem;margin:0;rotate:0deg}
 .note-peak{display:none}
-.foot{position:relative;padding:var(--s4) max(1.25rem,calc((100% - var(--wrap)) / 2));padding-bottom:calc(var(--bar) + 2rem);margin-bottom:calc(-1rem - var(--bar));color:var(--white);background:var(--deep);text-align:center;font-size:.9375rem}
+.foot{position:relative;padding:var(--s4) max(1.25rem,calc((100% - var(--wrap)) / 2));padding-bottom:calc(var(--bar) + 2rem);margin-bottom:calc(-1rem - var(--bar));color:var(--white);background:var(--deep);text-align:center}
 .foot p{max-width:var(--measure);margin:0 auto var(--s2)}
 .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s3)}
 .licences[open]{flex-basis:100%}
@@ -566,8 +566,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .desk-icon span,.desk-icons .toy span{padding:1px 3px;white-space:nowrap;font-size:.75rem;font-weight:400;line-height:round(1.2em,1px);color:var(--lit)}
 .desk-icon:focus-visible,.desk-icons .toy:focus-visible{outline:1px dotted var(--lit);outline-offset:0}
 .desk-icons .toy.lifted{z-index:1}
-.desk-icon:focus span,.desk-icons .toy:focus span{color:#FFFFFF;text-shadow:none;background:#000080;outline:1px dotted #fff;outline-offset:-1px}
-.desk-icon:focus img,.desk-icons .toy:focus img{filter:opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)}
+.desk-icon:is(:focus,.picked) span,.desk-icons .toy:is(:focus,.picked) span{color:#FFFFFF;text-shadow:none;background:#000080;outline:1px dotted #fff;outline-offset:-1px}
+.desk-icon:is(:focus,.picked) img,.desk-icons .toy:is(:focus,.picked) img{filter:opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)}
 @media (min-width:80rem) and (min-height:35rem){
   .nav{position:absolute;top:0;left:0;right:0;z-index:2;gap:var(--s2);min-height:0;padding:.75rem 1rem 0;background:none;border-bottom:0;pointer-events:none}
   .nav>*{pointer-events:auto}
@@ -617,7 +617,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .tile-alarm .say{align-self:center}
   .day{grid-area:5/2/6/5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
   .day .tile{grid-column:auto}
-  .day h3{min-height:3.25rem}
   .tile-far{grid-area:2/4}
   .tile-who{grid-area:6/2}
   .tile-stickers{grid-area:6/4/8}
@@ -643,4 +642,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 @media print{
   .legal .window-body::after{display:none}
+}
+@media (min-width:80rem) and (max-width:84rem){
+  .mode-switch{--wide:5.25rem;grid-template-columns:var(--knob) var(--knob)}
+  .to-light,.to-dark{display:none}
+  .mode-switch .moon{grid-column:2}
 }

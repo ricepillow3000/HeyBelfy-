@@ -94,7 +94,7 @@ test('M61: the ringing clock flashes once and not more', () => {
 });
 
 const NAVY = 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)';
-const PICKED = '.desk-icon:focus img,.desk-icons .toy:focus img';
+const PICKED = '.desk-icon:is(:focus,.picked) img,.desk-icons .toy:is(:focus,.picked) img';
 test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, not even the cards, the windows or the logo: every rule with a box-shadow, found by looking, not by a list; John 2026-12-27: a picked desk icon turns navy, a tint with no offset and no blur', () => {
   const softButtons = new Set(['.glossy', '.glossy.button-main']);
   let seen = 0;
@@ -107,10 +107,10 @@ test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, n
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
-    if (r.sels.join() === PICKED && r.decls.filter === NAVY) continue;
+    if (r.sels.join(',') === PICKED && r.decls.filter === NAVY) continue;
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);
   }
-  for (const pick of PICKED.split(',')) assert.equal(declared(pick).filter, NAVY, `${pick} turns navy`);
+  for (const pick of PICKED.split(/,(?=\.desk)/)) assert.equal(declared(pick).filter, NAVY, `${pick} turns navy`);
   assert.ok(seen >= 15, 'the check really looked at the page rules');
   assert.doesNotMatch(css.replace(`${PICKED}{filter:${NAVY}}`, ''), /filter:[^;}]*drop-shadow/, 'John 2026-12-27: the logo is his crayon drawing now, so its old sticker edge is gone too');
 });

@@ -8,7 +8,7 @@ test('the whole page turns off the dark tap box iOS draws on a touch', () => {
 });
 
 test('a plain :focus never draws anything, only :focus-visible does, so a tap leaves no ring; the laptop desk icons light up when picked, like Windows 98', () => {
-  const plain = rulesIn().flatMap((r) => r.sels).filter((s) => /:focus(?![-\w])/.test(s) && !/^\.desk-icon:focus |^\.desk-icons \.toy:focus /.test(s));
+  const plain = rulesIn().flatMap((r) => r.sels).filter((s) => /:focus(?![-\w])/.test(s) && !/^\.desk-icons?(?: \.toy)?:is\(:focus,\.picked\) (?:span|img)$/.test(s));
   assert.deepEqual(plain, []);
 });
 

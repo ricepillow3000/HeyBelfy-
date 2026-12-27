@@ -62,7 +62,7 @@ const WORDS = [
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
   ['a footer link', words('.credits a'), face('.foot')],
   ['a desk icon name', words('.desk-icon span'), 'var(--desk)'],
-  ['a picked desk icon name', words('.desk-icon:focus span'), declared('.desk-icon:focus span').background],
+  ['a picked desk icon name', words('.desk-icon:is(:focus,.picked) span'), declared('.desk-icon:is(:focus,.picked) span').background],
   ['marked words', declared('::selection').color, declared('::selection').background],
 ];
 const ring = (sel, text = offDesk) => declared(sel, text)['outline-color'] ?? declared(sel, text).outline?.match(/var\(--[\w-]+\)|#\w{3,6}/)?.[0];
@@ -248,4 +248,10 @@ test('John 2026-12-26: the privacy page counts three small notes and says what t
 
 test('John 2026-12-26: if the small mode script never arrives, the rest of the page still works and the switch stays hidden', () => {
   assert.equal(press({ lostPin: true }).knob.hidden, true);
+});
+
+test('on a small laptop the switch is the short one, so it never sits on the corner of the welcome window', () => {
+  const small = blocks(css, '@media (min-width:80rem) and (max-width:84rem)').join('\n');
+  assert.match(small, /\.mode-switch\{--wide:5\.25rem;/);
+  assert.match(small, /\.to-light,\.to-dark\{display:none\}/);
 });

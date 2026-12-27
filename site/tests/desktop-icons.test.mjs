@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { boot } from './boot.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { html } from './source.mjs';
 import { declared } from './css.mjs';
@@ -32,7 +33,7 @@ test('no shortcut arrow, like the icons on Nostalgia: nothing is drawn on top of
 });
 
 test('a picked icon gets a navy name with white words and a dotted edge, and a blue tint on its picture', () => {
-  for (const pick of ['.desk-icon:focus', '.desk-icons .toy:focus']) {
+  for (const pick of ['.desk-icon:is(:focus,.picked)', '.desk-icons .toy:is(:focus,.picked)']) {
     const name = declared(`${pick} span`);
     assert.equal(name.background, '#000080');
     assert.ok(ratio(resolve(name.color), resolve('#000080')) >= 4.5);
@@ -60,4 +61,17 @@ test('the dotted edge of a picked name never cuts through the tails of its lette
 
 test('the icon you drag passes over the other icons, never behind them', () => {
   assert.equal(declared('.desk-icons .toy.lifted')['z-index'], '1');
+});
+
+test('John 2026-12-27, "copy exactly how the Windows 98 logos look": a clicked icon stays navy even while its window is open, and lets go when you click anywhere else', () => {
+  const icon = () => { const worn = new Set(); return { worn, classList: { toggle: (name, on) => (on ? worn.add(name) : worn.delete(name)) } }; };
+  const [room, note] = [icon(), icon()];
+  const env = boot({ lists: { '.desk-icon, .desk-icons .toy': [room, note] } });
+  const click = (hit) => env.windowEvents.click.forEach((fn) => fn({ preventDefault() {}, target: { closest: (sel) => (sel === '.desk-icon, .desk-icons .toy' ? hit : null) } }));
+  click(note);
+  assert.deepEqual([[...room.worn], [...note.worn]], [[], ['picked']]);
+  click(room);
+  assert.deepEqual([[...room.worn], [...note.worn]], [['picked'], []]);
+  click(null);
+  assert.deepEqual([[...room.worn], [...note.worn]], [[], []]);
 });

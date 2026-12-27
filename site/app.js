@@ -281,6 +281,11 @@ addEventListener('click', (e) => {
     start.focus();
   }
 });
+const icons = document.querySelectorAll('.desk-icon, .desk-icons .toy');
+addEventListener('click', (e) => {
+  const hit = e.target.closest('.desk-icon, .desk-icons .toy');
+  icons.forEach((icon) => icon.classList.toggle('picked', icon === hit));
+}, true);
 document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
   folder.addEventListener('click', (e) => {

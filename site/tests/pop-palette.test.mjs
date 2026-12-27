@@ -32,8 +32,8 @@ test('pink is the small accent: the close box under the mouse, picked text, an e
   assert.match(css, /@keyframes flash\{0%,60%\{--face:var\(--pink\)\}\}/);
   assert.equal(declared('.start').background, 'none');
   for (const icon of ['.desk-icon', '.desk-icons .toy']) {
-    assert.equal(declared(`${icon}:focus span`).background, '#000080');
-    assert.ok(ratio(resolve(declared(`${icon}:focus span`).color), resolve('#000080')) >= 4.5, 'the picked label reads on navy');
+    assert.equal(declared(`${icon}:is(:focus,.picked) span`).background, '#000080');
+    assert.ok(ratio(resolve(declared(`${icon}:is(:focus,.picked) span`).color), resolve('#000080')) >= 4.5, 'the picked label reads on navy');
   }
   assert.match(css, /@media \(hover:hover\)\{[^@]*\.window-bar i:nth-of-type\(3\):hover\{background:var\(--pink\)\}/);
   assert.equal(declared('::selection').background, 'var(--pink)');

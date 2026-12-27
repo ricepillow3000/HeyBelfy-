@@ -51,9 +51,9 @@ test('clicking the desktop, outside every window, keeps the last window in front
 
 test('a desktop icon you click or tab to is selected like Win98 (John 2026-12-27: picked ones turn navy): white words on a navy label with a dotted edge, a navy tint on the picture, and no pink', () => {
   for (const icon of ['.desk-icon', '.desk-icons .toy']) {
-    const picked = declared(`${icon}:focus span`);
+    const picked = declared(`${icon}:is(:focus,.picked) span`);
     assert.deepEqual([picked.background, picked.color, picked['text-shadow'], picked.outline], ['#000080', '#FFFFFF', 'none', '1px dotted #fff'], `${icon} label`);
     assert.ok(ratio(resolve(picked.color), resolve(picked.background)) >= 4.5);
-    assert.equal(declared(`${icon}:focus img`).filter, 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)', `${icon} picture`);
+    assert.equal(declared(`${icon}:is(:focus,.picked) img`).filter, 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)', `${icon} picture`);
   }
 });
