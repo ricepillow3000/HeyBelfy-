@@ -2,10 +2,10 @@ import math, random, sys
 import cv2
 import numpy as np
 
-SRC, SMALL, SONG, PLAY, DAYS, OUT = sys.argv[1:7]
+SRC, SMALL, SONG, PLAY, DAYS, FOOT, OUT = sys.argv[1:8]
 INK, WHITE, BLUE, PINK, PERI = '#141C33', '#FFFFFF', '#6086F2', '#FF9DB8', '#A9B4EE'
 UP = 4
-photo, small, song, play, days = (cv2.imread(p) for p in (SRC, SMALL, SONG, PLAY, DAYS))
+photo, small, song, play, days, foot = (cv2.imread(p) for p in (SRC, SMALL, SONG, PLAY, DAYS, FOOT))
 
 
 def cut(x0, y0, x1, y1, page=photo):
@@ -264,3 +264,6 @@ if __name__ == '__main__':
     button('play.svg', (166, 12, 700, 232), '#FFFBF5', play, 1)
     button('good-day.svg', (52, 58, 642, 308), '#FFFBF5', days, 1, 96, 6, 9)
     button('bad-day.svg', (696, 46, 1208, 296), '#FFFBF5', days, 1, 96, 6, 9)
+    button('privacy.svg', (108, 38, 744, 326), '#FFFBF5', foot, 1, 60, 9, 9)
+    button('terms.svg', (126, 366, 716, 602), '#FFFBF5', foot, 1, 60, 9, 9)
+    button('licences.svg', (804, 54, 1408, 304), '#FFFBF5', foot, 1, 60, 9, 9)

@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css, motion } from './source.mjs';
-import { declared } from './css.mjs';
+import { declared, keyframes } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
-const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'good-day.svg', 'bad-day.svg', 'song.svg', 'play.svg'];
+const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'good-day.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
 
 test('John 2026-12-27: the logo is his drawn letters, one shared picture on every page', () => {
   for (const page of PAGES) {
@@ -127,4 +127,24 @@ test('John 2026-12-27, "put this in the privacy or terms area": one short line s
     assert.match(text, /To leave the list, email hello@heybelfy\.com/, page);
     assert.match(text, /only email you about Belfy/, page);
   }
+});
+
+test('John 2026-12-27, "replace the alarm with this design, but make sure it works" and "the color is filled in crayon style": his clock and his two waves in crayon, his box turns pink inside his lines when it rings, and the waves still beep', () => {
+  const row = html.match(/<div class="clock-row" aria-hidden="true">[\s\S]*?<\/div>/)[0];
+  assert.deepEqual([...row.matchAll(/src="img\/([\w-]+)\.webp"/g)].map((m) => m[1]), ['wave-left', 'clock', 'wave-right']);
+  assert.doesNotMatch(row, /<svg|7:00/);
+  assert.equal(declared('.ringing .clock', motion).animation, 'flash .6s steps(1),shake .6s steps(1)');
+  assert.equal(declared('.ringing .waves', motion).animation, 'beep .3s steps(1) 2');
+  assert.deepEqual(keyframes('flash').map((k) => k.decls), [{ '--face': 'var(--pink)' }]);
+  const face = declared('.clock::before');
+  assert.match(face.background, /^var\(--face,#[0-9A-F]{6}\)$/);
+  assert.match(face.mask, /^url\(img\/clock-fill\.webp\)/, 'the crayon stops at his wobbly box');
+});
+
+test('John 2026-12-27: privacy, terms and licences in the footer are his drawings and still work as links and a drawer', () => {
+  const foot = html.match(/<footer class="foot"[\s\S]*?<\/footer>/)[0];
+  for (const page of ['privacy', 'terms']) assert.match(foot, new RegExp(`<a class="drawn" href="${page}\\.html"><img src="img/${page}\\.svg" width="\\d+" height="\\d+" alt="${page}"></a>`));
+  assert.match(foot, /<details class="licences">\s*<summary class="drawn"><img src="img\/licences\.svg" width="\d+" height="\d+" alt="licences"><\/summary>/);
+  assert.doesNotMatch(foot, /bevel/);
+  assert.equal(declared('.foot-links .drawn img').height, '2.75rem', 'tall enough to tap');
 });

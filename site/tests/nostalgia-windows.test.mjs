@@ -5,6 +5,7 @@ import { declared, declaredAt } from './css.mjs';
 
 const root = declared(':root');
 const PAGES = ['.tile-body', '.letter', '.legal .window-body', '.gallery .note-pages'];
+const onScreen = css.replace(/@media print\{[\s\S]*$/, '');
 const art = (value) => decodeURIComponent(value);
 
 test('John 2026-12-27, "the blue on the notepad, exactly like that": every title bar fades from deep navy on the left to the lighter blue at the three buttons, on every window', () => {
@@ -37,7 +38,7 @@ test('John 2026-12-27, "a gray grid on the right and the bottom, and where they 
   assert.match(corner, /M0 0h16v16H0z' fill='#C0C0C0'/);
   assert.match(corner, /fill='#808080'/);
   for (const sel of PAGES) for (const rem of [23.4, 90]) {
-    const strip = declaredAt(`${sel}::after`, rem);
+    const strip = declaredAt(`${sel}::after`, rem, onScreen);
     assert.notEqual(strip.display, 'none', `${sel} at ${rem}rem`);
     assert.match(strip.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\)/, sel);
     assert.equal(strip['pointer-events'], 'none');
@@ -60,4 +61,18 @@ test('John 2026-12-27: the song and play buttons are his drawings, and the updat
   assert.equal([...gallery.matchAll(/<button class="drawn play" type="button"><img src="img\/play\.svg" width="\d+" height="\d+" alt=""><span class="sr" role="status">play<\/span><\/button>/g)].length, 2);
   assert.match(gallery, /<a class="drawn" href="#email"><img src="img\/join-square\.svg"[^>]*alt="join the waitlist"><\/a>/);
   assert.doesNotMatch(gallery, /glossy/);
+});
+
+test('John 2026-12-27, "the updates to exactly match": every pop-up has the same thin title bar with three small buttons, the last one really closes it and is still 44px to tap, and the tabs have gray edges', () => {
+  const bars = [...html.matchAll(/<dialog class="window photo[^>]*>\s*<div class="window-bar">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+  assert.equal(bars.length, 5);
+  for (const bar of bars) assert.match(bar, /<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><button class="bevel" type="button" aria-label="Close [^"]+">×<\/button>$/);
+  assert.equal(declared('.photo .window-bar').height, undefined, 'same height as every other bar');
+  const shut = declared('.photo .window-bar .bevel');
+  assert.deepEqual([shut.width, shut.height, shut['min-height']], ['1rem', '.875rem', '0']);
+  const reach = declared('.photo .window-bar .bevel::after').inset.split(' ').map((v) => -parseFloat(v));
+  assert.ok(14 + reach[0] + reach[2] >= 44 && 16 + reach[1] + reach[3] >= 44, reach.join());
+  for (const sel of ['.note-tab', '[role="tabpanel"]']) assert.doesNotMatch(declared(sel)['border-color'], /--edge/, sel);
+  assert.equal(declared('.note-tab')['font-size'], '1rem');
+  assert.equal(declared('.photo .bevel')['font-size'], undefined, 'nothing blows the tab words up');
 });
