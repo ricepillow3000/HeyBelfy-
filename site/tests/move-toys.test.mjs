@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { html, js, sections } from './source.mjs';
 import { declared, rulesIn } from './css.mjs';
 
@@ -45,17 +45,16 @@ test('HB-99, John 2026-12-23: a finger swipe that starts on a piece still scroll
   assert.deepEqual(rulesIn().filter((r) => r.decls['touch-action'] === 'none').map((r) => r.sels.join()), ['.win-logo'], 'only Belfy herself holds a finger, no toy or sticker does');
 });
 
-test('HB-99: the stickers play on their own, as muted looping videos that start once their window is on screen', () => {
+test('HB-99: the stickers play on their own, as muted looping videos (the alarm as a moving picture) that start once their window is on screen', () => {
   assert.equal(stickers.length, 9);
   for (const button of stickers) {
-    const name = button.match(/data-video="gif\/(\w+)"/)?.[1];
+    const name = button.match(/data-(?:video|moves)="gif\/(\w+)/)?.[1];
     assert.ok(NAMES.includes(name), button);
     assert.doesNotMatch(button, /aria-pressed|data-gif/);
     assert.match(button, new RegExp(`<img [^>]*src="gif/${name}\\.webp"`), 'the still shows first and stays for reduced motion');
-    for (const kind of ['webm', 'mp4', 'webp']) assert.ok(existsSync(new URL(`../gif/${name}.${kind}`, import.meta.url)), `${name}.${kind}`);
     assert.match(button, /aria-label="[^"]+ GIF"/, 'the label says GIF');
   }
-  assert.deepEqual(readdirSync(new URL('../gif/', import.meta.url)).sort(), NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort(), 'no heavy .gif files are left');
+  assert.deepEqual(readdirSync(new URL('../gif/', import.meta.url)).sort(), NAMES.flatMap((n) => (n === 'alarm' ? ['alarm-moves.webp', 'alarm.webp'] : [`${n}.mp4`, `${n}.webm`, `${n}.webp`])).sort(), 'no heavy .gif files are left');
   assert.match(js, /createElement\('video'\)/);
   for (const flag of ['muted: true', 'loop: true', 'playsInline: true', 'autoplay: true']) assert.ok(js.includes(flag), flag);
   assert.match(js, /!gifsSeen\) return/, 'a video waits until its window is on screen, so a phone never loads nine of them at the start');

@@ -1033,14 +1033,14 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
     const gif = page.locator('.gif').nth(n);
     const name = await gif.getAttribute('aria-label');
     const spot = await centre(page, '.gif', n);
-    const playing = await page.waitForFunction((n) => { const v = document.querySelectorAll('.gif')[n].querySelector('video'); return v && !v.paused && v.currentTime > 0.2 && v.loop && v.muted; }, n, { timeout: 15000 }).then(() => true, () => false);
+    const playing = await page.waitForFunction((n) => { const g = document.querySelectorAll('.gif')[n]; const v = g.querySelector('video'); if (g.dataset.moves) return !v && g.querySelector('img').src.endsWith(g.dataset.moves) && g.querySelector('img').naturalWidth > 0; return v && !v.paused && v.currentTime > 0.2 && v.loop && v.muted; }, n, { timeout: 15000 }).then(() => true, () => false);
     check(`${tag} gif stickers: the ${name} plays on its own once it is on screen, looped and muted, with no tap`, playing);
     const hops = async (act) => {
       await gif.evaluate((e) => { window.hopped = false; e.addEventListener('animationstart', (a) => { if (a.animationName === 'hop') window.hopped = true; }, { once: true }); });
       await act();
       const did = await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false);
       await page.waitForFunction((n) => !document.querySelectorAll('.gif')[n].classList.contains('hop'), n);
-      return did && await gif.evaluate((e) => !e.querySelector('video').paused);
+      return did && await gif.evaluate((e) => (e.dataset.moves ? e.querySelector('img').src.endsWith(e.dataset.moves) : !e.querySelector('video').paused));
     };
     check(`${tag} John 2026-12-23, "tap one, it hops": the ${name} hops at a tap and keeps playing`, await hops(() => (touch ? page.touchscreen.tap(...spot) : page.mouse.click(...spot))));
     if (n) continue;
@@ -1080,7 +1080,7 @@ for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const animated = [];
-  page.on('request', (req) => { if (/\.(webm|mp4|gif)$/.test(req.url())) animated.push(req.url()); });
+  page.on('request', (req) => { if (/\.(webm|mp4|gif)$|-moves\.webp$/.test(req.url())) animated.push(req.url()); });
   await page.goto(base);
   await settled(page);
   await centre(page, '.sheet');
@@ -1088,10 +1088,10 @@ for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
   const look = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e) => { const img = e.querySelector('img[src$=".webp"]'); return [!!img && img.naturalWidth > 0, !!e.querySelector('video')]; }));
   check('1440x900 reduced motion: all nine stickers keep their still, no video exists and none is fetched', look.length === 9 && look.every(([img, video]) => img && !video) && animated.length === 0, `${JSON.stringify(look)} ${animated.join()}`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const woke = await page.waitForFunction(() => [...document.querySelectorAll('.gif')].every((e) => { const v = e.querySelector('video'); return v && !v.paused && v.currentTime > 0.2; }), null, { timeout: 15000 }).then(() => true, () => false);
+  const woke = await page.waitForFunction(() => [...document.querySelectorAll('.gif')].every((e) => { const v = e.querySelector('video'); return e.dataset.moves ? e.querySelector('img').src.endsWith(e.dataset.moves) : v && !v.paused && v.currentTime > 0.2; }), null, { timeout: 15000 }).then(() => true, () => false);
   check('1440x900 reduced motion: turning it off starts the stickers', woke);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const slept = await page.waitForFunction(() => [...document.querySelectorAll('.gif')].every((e) => e.querySelector('img') && !e.querySelector('video')), null, { timeout: 5000 }).then(() => true, () => false);
+  const slept = await page.waitForFunction(() => [...document.querySelectorAll('.gif')].every((e) => e.querySelector('img:not([src*="-moves"])') && !e.querySelector('video')), null, { timeout: 5000 }).then(() => true, () => false);
   check('1440x900 reduced motion: turning it back on returns every sticker to its still', slept);
   await context.close();
 }

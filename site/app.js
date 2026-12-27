@@ -633,6 +633,11 @@ const roll = () => document.querySelectorAll('.gif').forEach((gif) => {
   const frame = gif.firstElementChild;
   if (still.matches) return frame.frame && gif.replaceChildren(frame.frame);
   if (frame.frame || !gif.offsetWidth || !gifsSeen) return;
+  if (gif.dataset.moves) {
+    const moves = Object.assign(new Image(frame.width, frame.height), { src: gif.dataset.moves, alt: frame.alt, frame });
+    moves.decode().then(() => { if (!still.matches && frame.isConnected) frame.replaceWith(moves); }, () => {});
+    return;
+  }
   const video = Object.assign(document.createElement('video'), { poster: frame.src, width: frame.width, height: frame.height, muted: true, loop: true, playsInline: true, autoplay: true, frame });
   for (const [type, ext] of [['video/webm', 'webm'], ['video/mp4', 'mp4']]) video.append(Object.assign(document.createElement('source'), { src: `${gif.dataset.video}.${ext}`, type }));
   frame.replaceWith(video);
