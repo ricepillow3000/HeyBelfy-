@@ -7,7 +7,7 @@ import { boot, node } from './boot.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
-const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg'];
+const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'good-day.svg', 'bad-day.svg', 'song.svg', 'play.svg'];
 
 test('John 2026-12-27: the logo is his drawn letters, one shared picture on every page', () => {
   for (const page of PAGES) {
@@ -23,12 +23,35 @@ test('John 2026-12-27: the seal in the hero is his drawing, the same one as in b
   assert.doesNotMatch(read('app.js'), /belfy\.riv/);
 });
 
-test('John 2026-12-27: two joins on the page, his round one on the form and his rectangle one on the ask, and each says its name out loud', () => {
-  const joins = [...html.matchAll(/<(button|a) class="drawn"[^>]*>[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-  assert.equal(joins.length, 2);
+test('John 2026-12-27: two joins on the page, his round one on the form and his rectangle one on the ask, one more waits inside the updates pop-up, and each says its name out loud', () => {
+  const ask = /^<a class="drawn" href="#email"><img src="img\/join-square\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/a>$/;
+  const joins = [...html.matchAll(/<(button|a) class="[^"]*"[^>]*>(?:(?!<\/\1>)[\s\S])*join(?:(?!<\/\1>)[\s\S])*<\/\1>/g)].map((m) => m[0]);
+  assert.equal(joins.length, 3);
   assert.match(joins[0], /^<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>$/);
-  assert.match(joins[1], /^<a class="drawn" href="#email"><img src="img\/join-square\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/a>$/);
+  assert.match(joins[1], ask);
+  assert.match(joins[2], ask);
   assert.ok(html.indexOf(joins[1]) > html.indexOf('tile-ask'));
+  assert.ok(html.lastIndexOf(joins[2]) > html.indexOf('<dialog class="window photo gallery"'));
+});
+
+test('John 2026-12-27: the good day and bad day labels in the fix window are his drawings, and a screen reader still hears the words', () => {
+  for (const day of ['good', 'bad']) assert.match(html, new RegExp(`place-${day}\\.webp"[^>]*><img class="label" src="img/${day}-day\\.svg" width="\\d+" height="\\d+" alt="${day} day">`));
+  const label = declared('.label');
+  for (const gone of ['background', 'box-shadow', 'padding']) assert.equal(label[gone], undefined, 'his box is the only box');
+});
+
+test('John 2026-12-27: ring the alarm is a drawn button too', () => {
+  assert.match(html, /<button class="drawn ring-btn" type="button"><img src="img\/ring-alarm\.svg" width="\d+" height="\d+" alt="ring the alarm"><\/button>/);
+});
+
+test('John 2026-12-27, "a colored crayon in look": the switch is his crayon box, knob, sun, moon and words, and the knob slides over whichever one is on', () => {
+  const all = html.match(/<button class="mode-switch"[\s\S]*?<\/button>/)[0];
+  assert.match(all, /aria-label="dark mode" hidden>/);
+  assert.deepEqual([...all.matchAll(/<img class="([\w-]+)" src="img\/([\w-]+)\.webp" width="\d+" height="\d+" alt="">/g)].map((m) => m.slice(1)), [['sun', 'switch-sun'], ['to-dark', 'switch-dark'], ['to-light', 'switch-light'], ['moon', 'switch-moon']]);
+  assert.doesNotMatch(all, /<svg|<span/);
+  assert.match(declared('.mode-switch').background, /url\(img\/switch-box\.webp\)/);
+  assert.match(declared('.mode-switch::before').background, /url\(img\/switch-knob\.webp\)/);
+  assert.notEqual(declared('[data-mode=dark] .mode-switch::before').translate, undefined);
 });
 
 test('Google keeps its own G, and his wobbly pen box goes around the button', () => {

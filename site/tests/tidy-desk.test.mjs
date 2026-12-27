@@ -8,7 +8,7 @@ const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join
 const between = (head, tail) => { const a = html.indexOf(head); return html.slice(a, html.indexOf(tail, a)); };
 const bar = between('<nav class="taskbar"', '</nav>');
 const icons = between('<nav class="desk-icons"', '</nav>');
-const FILES = [['lab', 'lab day.jpg'], ['nap', 'nap time.jpg'], ['mirror', 'mirror check.jpg'], ['meetup', 'mj.jpg']];
+const FILES = [['sandworm', 'sandworm.jpg'], ['nap', 'nap time.jpg'], ['mirror', 'mirror check.jpg'], ['meetup', 'mj.jpg']];
 
 test('John 2026-12-23, still "more organized": the seal, computer, ball, floppy and bin line up on one shelf in the stickers window, so no toy is loose in the notes or on the desk', () => {
   const shelf = between('<div class="toys">', '</article>');

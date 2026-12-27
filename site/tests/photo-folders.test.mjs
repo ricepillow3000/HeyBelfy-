@@ -6,7 +6,7 @@ import { declared, declaredAt } from './css.mjs';
 
 const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
 const FOLDERS = [
-  { name: 'lab', title: 'lab day.jpg', file: 'lab-day', alt: 'john at the lab', size: [360, 458] },
+  { name: 'sandworm', title: 'sandworm.jpg', file: 'sandworm', alt: 'a selfie with a big plush sandworm', size: [360, 480] },
   { name: 'nap', title: 'nap time.jpg', file: 'nap-time', alt: 'my teammate napping', size: [314, 480] },
   { name: 'mirror', title: 'mirror check.jpg', file: 'mirror-check', alt: "john's mirror selfie", size: [480, 405] },
   { name: 'meetup', title: 'mj.jpg', file: 'mj-mirror', alt: 'mj taking a mirror selfie', size: [407, 480] },

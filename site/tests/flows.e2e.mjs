@@ -1301,7 +1301,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
-  for (const [name, title, alt, home] of w >= 1280 ? [['lab', 'lab day.jpg', 'john at the lab', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
+  for (const [name, title, alt, home] of w >= 1280 ? [['sandworm', 'sandworm.jpg', 'a selfie with a big plush sandworm', '.hero'], ['nap', 'nap time.jpg', 'my teammate napping', '.hero'], ['mirror', 'mirror check.jpg', "john's mirror selfie", '.hero'], ['meetup', 'mj.jpg', 'mj taking a mirror selfie', '.hero']] : []) {
     const q = `${home} button.toy-${name}`;
     const here = await page.evaluate((q) => Boolean(document.querySelector(q)), q);
     check(`${tag}: the ${name} folder is a button in ${home}`, here);
@@ -1722,19 +1722,19 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.route('https://open.spotify.com/**', (route) => route.abort());
   await page.goto(base);
   await settled(page);
-  await page.locator('.toy-lab').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await page.locator('.toy-lab').click();
-  await page.waitForFunction(() => document.getElementById('photo-lab').open);
+  await page.locator('.toy-sandworm').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('.toy-sandworm').click();
+  await page.waitForFunction(() => document.getElementById('photo-sandworm').open);
   await page.mouse.click(4, 4);
-  const closed = await page.waitForFunction(() => !document.getElementById('photo-lab').open, null, { timeout: 3000 }).then(() => true, () => false);
+  const closed = await page.waitForFunction(() => !document.getElementById('photo-sandworm').open, null, { timeout: 3000 }).then(() => true, () => false);
   check('1440 a tap on the dark backdrop closes the photo', closed);
-  check('1440 focus returns to the folder after the backdrop tap', await page.evaluate(() => document.activeElement.classList.contains('toy-lab')));
-  await page.locator('.toy-lab').click();
-  await page.waitForFunction(() => document.getElementById('photo-lab').open);
-  const mid = await page.locator('#photo-lab').boundingBox();
+  check('1440 focus returns to the folder after the backdrop tap', await page.evaluate(() => document.activeElement.classList.contains('toy-sandworm')));
+  await page.locator('.toy-sandworm').click();
+  await page.waitForFunction(() => document.getElementById('photo-sandworm').open);
+  const mid = await page.locator('#photo-sandworm').boundingBox();
   await page.mouse.click(mid.x + mid.width / 2, mid.y + mid.height / 2);
-  check('1440 a tap inside the photo window keeps it open', await page.evaluate(() => document.getElementById('photo-lab').open));
-  check('1440 the photo backdrop has a soft tint', await page.evaluate(() => getComputedStyle(document.getElementById('photo-lab'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)'));
+  check('1440 a tap inside the photo window keeps it open', await page.evaluate(() => document.getElementById('photo-sandworm').open));
+  check('1440 the photo backdrop has a soft tint', await page.evaluate(() => getComputedStyle(document.getElementById('photo-sandworm'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)'));
   await context.close();
 }
 

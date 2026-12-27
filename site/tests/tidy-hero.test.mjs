@@ -26,7 +26,7 @@ test('John 2026-12-23: the little toys are tidy: the four photo files are on the
   const desk = html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0];
   const row = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0].match(/<div class="toys">[\s\S]*?<\/div>/)[0];
   const toys = (part) => [...part.matchAll(/class="toy (?:toy-folder )?toy-(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(toys(desk), ['lab', 'nap', 'mirror', 'meetup']);
+  assert.deepEqual(toys(desk), ['sandworm', 'nap', 'mirror', 'meetup']);
   assert.deepEqual(toys(row), ['pc', 'ball', 'floppy', 'bin']);
   assert.equal(toys(html).length, 8, 'and no toy sits anywhere else');
 });

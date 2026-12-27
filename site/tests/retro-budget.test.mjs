@@ -12,7 +12,7 @@ const has = (text, name) => tokens(text).filter((t) => t === name).length;
 test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own', () => {
   assert.equal(has(html, 'window'), 6, 'the notes, the four photos and the updates');
   const names = [...html.matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'lab day.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
+  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
   assert.equal(has(html, 'window-bar'), names.length, 'each window has its own title bar and no bar is spare');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame around the notes');
