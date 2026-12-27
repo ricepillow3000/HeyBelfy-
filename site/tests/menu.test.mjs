@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css } from './source.mjs';
-import { declared } from './css.mjs';
+import { declared, declaredAt } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
 const menuBoot = () => {
@@ -99,23 +99,36 @@ const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
 test('the menu sits right after the start button, so Tab walks straight into it when it is open, and nothing focusable sits between them', () => {
   const afterStart = bar.slice(bar.indexOf('</button>') + '</button>'.length).trimStart();
   assert.match(afterStart, /^<div class="start-menu" id="start-menu" role="group"[^>]*hidden>/);
-  assert.match(html, /<button class="glossy start" type="button" aria-expanded="false" aria-controls="start-menu">/);
+  assert.match(html, /<button class="start" type="button" aria-expanded="false" aria-controls="start-menu">/);
 });
 
-test('the menu lists the three parts with their plain names, and each one points at a real heading on the page', () => {
-  const menu = html.match(/<div class="start-menu" id="start-menu"[^>]*hidden>[\s\S]*?<\/ul>/)[0];
-  const links = [...menu.matchAll(/<a class="bevel" href="#([\w-]+)">(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(links.map((l) => l[1]), ['what she does', "john's note", 'updates']);
-  for (const [id] of links) {
+const links = [...bar.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0].matchAll(/<a class="bevel(?: task)?" href="#([\w-]+)">(?:<svg[\s\S]*?<\/svg>)?(?:<span>)?([^<]+)(?:<\/span>)?<\/a>/g)].map((m) => [m[1], m[2]]);
+
+test('the menu lists what she does, the updates and the six windows, and each one lands on a real heading or on the title bar with the same name', () => {
+  assert.equal(links.length, 8);
+  assert.equal(new Set(links.map((l) => l[0])).size, 8, 'no two links go to the same place');
+  for (const [id, name] of links) {
+    assert.equal(html.split(` id="${id}"`).length - 1, 1, `#${id} is on the page once`);
+    if (html.includes(`<div class="window-bar" id="${id}"><span class="window-name">${name}</span>`)) continue;
     const at = html.search(new RegExp(`<(h[23]|section|article|dialog)[^>]* id="${id}"`));
-    assert.ok(at > 0, `#${id} is on the page`);
-    const target = html.slice(at).match(/^<(h[23]|section|article|dialog)/)?.[1] ?? html.slice(at, at + 30);
-    if (target.startsWith('h')) continue;
-    if (id === 'founder') { assert.match(html.slice(at, at + 120), /aria-label="a note from john"/, 'the note has no heading, so the jump puts focus on the section itself, which has a name'); continue; }
-    assert.match(html.slice(at).split(/<\/(?:article|section)>/)[0], /<h[123][^>]*id="[\w-]+"/, `#${id} holds a heading, so a jump has somewhere to put focus`);
+    assert.ok(at > 0, `#${id} is a heading, a part with one, or the title bar called ${name}`);
+    if (/^<h[23]/.test(html.slice(at))) continue;
+    assert.match(html.slice(at).split(/<\/(?:article|section|dialog)>/)[0], /<h[123][^>]*id="[\w-]+"/, `#${id} holds a heading, so a jump has somewhere to put focus`);
   }
-  assert.ok(links.some((l) => l[0] === 'founder'), 'the menu lands on the whole note, so its title bar is on screen and not cut off above the heading');
-  assert.equal(links.length, 3);
+});
+
+const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
+
+test('the whole menu can be reached on every screen, also a phone on its side: it fits above the taskbar, or it stops there and scrolls', () => {
+  for (const [w, h] of [[320, 568], [375, 667], [390, 844], [667, 375], [844, 390], [932, 430], [768, 1024], [1024, 600], [1280, 560], [1440, 900]]) {
+    const list = declaredAt('.start-menu ul', w / 16);
+    const box = declaredAt('.start-menu', w / 16);
+    const rows = Math.ceil(links.length / (list['grid-template-columns']?.match(/repeat\((\d+)/)?.[1] ?? 1));
+    const tall = rows * px(declaredAt('.bevel', w / 16)['min-height']) + (rows - 1) * px(list.gap) + 2 * px(list.padding) + 2 * px(box.padding);
+    const room = h - px(declaredAt(':root', w / 16)['--bar']) - 4;
+    const scrolls = /^calc\(100[ds]?vh - var\(--bar\) - /.test(box['max-height'] ?? '') && /auto|scroll/.test(box['overflow-y'] ?? box.overflow ?? '');
+    assert.ok(tall <= room || scrolls, `${w}x${h}: a ${Math.round(tall)}px menu in ${room}px of room, so its first links are off the top of the screen`);
+  }
 });
 
 test('on a phone the menu links are shown at full width and are not hidden by any phone rule', () => {

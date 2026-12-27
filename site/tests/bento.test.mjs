@@ -31,7 +31,7 @@ test('on a laptop the alarm fills the whole row and the three small rooms share 
   assert.equal(declaredAt('.tile-wide', 23.4)['grid-column'], undefined);
 });
 
-test('each card is a Win98 window: a title bar with a plain name, a matte face, a crisp 2px deep indigo border and a short soft shadow', () => {
+test('each card is a Win98 window: a title bar with a plain name, a flat gray frame, the same raised Win98 edge as the note window, square corners and no soft shadow', () => {
   for (const t of tiles) {
     assert.match(t.body, /^\s*<div class="window-bar"(?: id="[a-z-]+")?><span class="window-name">[^<]+<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/div>/);
     const [, label] = t.attrs.match(/aria-labelledby="([a-z]+-title)"/);
@@ -39,27 +39,38 @@ test('each card is a Win98 window: a title bar with a plain name, a matte face, 
   }
   assert.deepEqual(tiles.map((t) => t.body.match(/window-name">([^<]+)/)[1]), ['the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers'], 'John 2026-12-23: each name says which part of the pitch it is');
   const card = declared('.tile');
-  assert.ok(['var(--white)', 'var(--icy)'].includes(card.background), `matte ${card.background}`);
-  assert.equal(card.border, '2px solid var(--deep)', 'every card edge is 2px, one colour');
-  assert.ok(card['box-shadow'].startsWith('var(--bevel),'), 'John 2026-12-22: a card is a Win98 window now, so it wears the same raised edge as the note window');
-  const shadow = card['box-shadow'].replace('var(--bevel),', '').replace('var(--lift)', declared(':root')['--lift']);
-  const m = shadow.match(/^0 (\d+)px (\d+)px rgba\(20,28,51,(\.\d+)\)$/);
-  assert.ok(m, `a plain ink shadow: ${shadow}`);
-  assert.ok(+m[1] <= 8 && +m[2] <= 20 && +m[3] <= 0.2, 'short, soft and faint');
+  assert.equal(card.background, 'var(--icy)', 'John 2026-12-27, "I like the gray on that"');
+  assert.equal(card.border, undefined, 'no line of its own around the raised edge');
+  assert.equal(card['box-shadow'], 'var(--bevel)', 'the raised edge and nothing else');
+  assert.equal(declared('.window')['box-shadow'], card['box-shadow'], 'one edge for cards and windows');
   assert.equal(card['border-radius'], '0', 'square like Windows');
 });
 
-test('soft shadows live only on cards, windows and the round bubble; toys and stickers stay flat', () => {
-  const soft = rulesIn().filter((r) => /var\(--lift\)|rgba\(/.test(r.decls['box-shadow'] ?? '')).flatMap((r) => r.sels).filter((s) => !/\.glossy/.test(s));
-  assert.deepEqual(soft.sort(), ['.tile', '.welcome', '.window'], 'the glass is drawn as pictures; John 2026-12-22, replicate nostalgiasoup: the welcome window lifts like the others');
-  for (const flat of ['.mountain', '.time-machine', '.toy', '.gif']) assert.doesNotMatch(declared(flat)['box-shadow'] ?? '', /rgba/, `${flat} is flat`);
+const parts = (v) => v.split(/,(?![^(]*\))/).map((s) => s.trim());
+const blurred = (shadow) => parts(shadow.replace(/var\((--[\w-]+)\)/g, (all, name) => declared(':root')[name] ?? all)).filter((s) => {
+  const [, , blur = '0'] = s.replace(/(rgba?|var|calc)\([^)]*\)|#\w+|inset/g, ' ').trim().split(/\s+/);
+  return !s.startsWith('inset') && parseFloat(blur) !== 0;
 });
 
-test('the card buttons click like Win98 windows', () => {
-  const row = table.find(([ev, sel]) => ev === 'click' && sel === '.tile .bevel');
-  assert.equal(row?.[2], 'winbtn');
-  assert.ok(table.indexOf(row) > table.findIndex(([, sel]) => sel === '.ring-btn'), 'the alarm call still wins for its own button');
-  assert.ok(table.indexOf(row) < table.findIndex(([, sel]) => sel === 'a[href], .button'));
+test('John 2026-12-27: no window, card, toy or sticker has a soft shadow, they are flat like the page he sent; only the pills on the small pages lift', () => {
+  assert.equal(blurred('var(--bevel),0 2px 6px rgba(0,0,0,.2)').length, 1, 'a soft shadow is found');
+  assert.equal(blurred('0 0 0 2px var(--ink),var(--btn)').length, 0, 'a hard ring and a bevel are not soft');
+  const soft = rulesIn().filter((r) => blurred(r.decls['box-shadow'] ?? '').length).flatMap((r) => r.sels);
+  assert.deepEqual(soft, ['.glossy']);
+  assert.doesNotMatch(css, /drop-shadow\(/);
+});
+
+test('John 2026-12-27: the buttons in the cards are his drawings, each still makes its own sound, and no sound or style waits for a card button that is gone', () => {
+  const cards = meet + html.match(/<div class="tile tile-ask[\s\S]*?<\/section>/)[0];
+  const drawn = [...cards.matchAll(/<(a|button) class="(drawn[^"]*)"[^>]*><img[^>]*alt="([^"]+)"/g)].map(([, tag, cls, alt]) => [tag, cls, alt]);
+  assert.deepEqual(drawn, [['button', 'drawn ring-btn', 'ring the alarm'], ['a', 'drawn drawn-notes', 'read our notes'], ['a', 'drawn', 'join the waitlist']]);
+  const at = (part) => table.findIndex(([ev, sel]) => ev === 'click' && sel.split(', ').includes(part));
+  assert.equal(table[at('.ring-btn')][2], 'call');
+  assert.equal(table[at('a[href]')][2], 'tap');
+  assert.ok(at('.ring-btn') < at('a[href]'), 'the alarm call still wins for its own button');
+  assert.doesNotMatch(cards, /class="[^"]*\bbevel\b/);
+  assert.deepEqual(table.map(([, sel]) => sel).filter((sel) => /\.tile \.bevel|\.button\b/.test(sel)), [], 'sound.js: no gray button is left in a card and no .button on this page');
+  assert.deepEqual(rulesIn().flatMap((r) => r.sels).filter((s) => /^\.(cue|tile[\w-]*) \.bevel/.test(s)), [], 'style.css');
 });
 
 test('the cards stay readable: text is ink on white or ice at 4.5 to 1 and the mono status is deep or ink', () => {

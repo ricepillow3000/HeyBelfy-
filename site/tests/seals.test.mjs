@@ -30,11 +30,13 @@ test('every photo says where it came from', () => {
   assert.ok((credits.match(/href="https:\/\/commons\.wikimedia\.org\/wiki\/File:/g) || []).length >= 3, 'link each photo source page');
 });
 
-test('little pixel seals that blink', () => {
-  const seals = [...html.matchAll(/<svg class="px-seal[^"]*"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
-  assert.equal(seals.length, 1, 'HB-337: one pixel seal, not a pair');
-  for (const s of seals) assert.match(s, /class="eye"/, 'give each pixel seal eyes that can blink');
+test('John 2026-12-27: his big seal blinks with both eyes, and one small seal he drew sits with the toys', () => {
+  const big = html.match(/<span class="logo-body">([\s\S]*?)<\/svg>/)[1];
+  assert.equal([...big.matchAll(/<path [^>]*class="eye"/g)].length, 2, 'two eyes that can blink');
   assert.match(css, /@keyframes blink/);
+  const small = [...html.matchAll(/<[^>]*class="px-seal[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(small.length, 1, 'HB-337: one small seal, not a pair');
+  assert.match(small[0], /^<img [^>]*src="img\/belfy-small\.svg"[^>]*alt=""/, 'his drawing, and decoration for a screen reader');
 });
 
 test('clicky motion: stickers stick on, wiggle on hover, windows wipe in', () => {

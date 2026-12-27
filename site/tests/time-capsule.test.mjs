@@ -101,10 +101,10 @@ test('John 2026-12-23: he wanted a clean time machine, not a toy phone, so it is
   assert.doesNotMatch(button, /\stitle=/, 'no tooltip label: the time machine speaks for itself');
 });
 
-test('HB-337: the day lands in one live line under the privacy paragraph, in the small mono type', () => {
+test('HB-337: the day lands in one live line under the privacy paragraph, in the small page type', () => {
   assert.match(html, /<p class="privacy">[\s\S]*?<\/p>\s*<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
   const line = declared('.capsule-line');
-  assert.equal(line['font-family'], 'var(--mono)');
+  assert.equal(line['font-family'], undefined, 'John 2026-12-27: Arial everywhere, so it takes the page font');
   assert.equal(line['font-size'], '.875rem', 'the same small type as the privacy note');
   assert.equal(declared('.capsule-line:empty').height, '0', 'an empty line takes no room, so the page never grows for it');
   assert.match(js, /capsuleLine\.textContent = ''/, 'tapping again empties it');

@@ -21,11 +21,11 @@ test('HB-99: every toy is a real button with a name, the ball too', () => {
   assert.ok([...hero.matchAll(/class="toy /g)].length < toys.length, 'HB-337: the hero holds only some of them, the rest are spread over the page');
 });
 
-test('John 2026-12-23: the stickers sit in their own window now, so they stay put, and the photo folders, the time machine, the pixel seal and the matterhorn share the one drag helper', () => {
+test('John 2026-12-23: the stickers sit in their own window now, so they stay put, and the photo folders, the time machine, the small drawn seal and the matterhorn share the one drag helper', () => {
   assert.match(js, /const PIECES = '\.hero \.toy, \.hero \.time-machine, \.px-seal';/, 'the stickers and the toys under them just answer a tap');
   assert.match(js, /querySelectorAll\(PIECES\)\.forEach\(wander\)/);
   assert.match(js, /movable\(mountain\)/);
-  assert.match(js, /wander\(canvas\)/, 'the Rive seal that replaces a pixel seal stays draggable');
+  assert.match(html, /<img class="px-seal"[^>]* draggable="false"/, 'his seal is a picture, so the browser must not drag a ghost copy of it instead');
   assert.equal((js.match(/const drag = /g) ?? []).length, 1, 'one drag helper, not a copy');
 });
 

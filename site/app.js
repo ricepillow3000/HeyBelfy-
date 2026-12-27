@@ -918,7 +918,7 @@ let picked = welcome;
 const relight = () => {
   if (picked === tucked()) picked = null;
   const [biggest] = [...onScreen].reduce((best, next) => (next[0] !== tucked() && next[1] > best[1] ? next : best), [null, 0]);
-  const front = picked ?? (desk.matches ? biggest ?? welcome : founder);
+  const front = picked ?? (desk.matches ? biggest ?? welcome : null);
   tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
 };
 relight();

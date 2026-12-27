@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { html, js } from './source.mjs';
-import { declared } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { css, html, js } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
+import { faces, palette, resolve, ratio } from './colour.mjs';
 
 const read = (f) => (existsSync(new URL(`../${f}`, import.meta.url)) ? readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n') : '');
 const privacy = read('privacy.html');
@@ -38,8 +38,8 @@ test('the privacy and terms pages exist, are plain static pages, and need no scr
 test('both pages carry the site header and taskbar and a way back home', () => {
   for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
     assert.match(page, /<header class="nav">[\s\S]*<a class="wordmark" href="\/"/, `${name} header`);
-    assert.match(page, /<nav class="taskbar"[\s\S]*<a class="glossy join-now" href="\/">/, `${name} taskbar`);
-    assert.doesNotMatch(page, /#email|>join</, `${name} has a way home and no join button`);
+    assert.match(page, /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg"[^>]* alt=""[^>]*>Home<\/a>\s*<\/nav>/, `${name} taskbar`);
+    assert.doesNotMatch(page, /#email|>join<|join-(?:round|square)|alt="join/, `${name} has a way home and no join button`);
     assert.match(page, /<div class="window[^"]*"[\s\S]*class="window-bar"/, `${name} window`);
     assert.match(page, /<a class="glossy button button-soft" href="\/">/, `${name} back link`);
   }
@@ -49,14 +49,21 @@ test('both pages carry the site header and taskbar and a way back home', () => {
 
 test('the home page footer links to both pages with full-size taps', () => {
   const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(foot, /<a class="bevel" href="privacy\.html">privacy<\/a>/);
-  assert.match(foot, /<a class="bevel" href="terms\.html">terms<\/a>/);
+  for (const name of ['privacy', 'terms']) {
+    const [, wide, high] = foot.match(new RegExp(`<a class="drawn" href="${name}\\.html"><img src="img/${name}\\.svg" width="(\\d+)" height="(\\d+)" alt="${name}"></a>`));
+    for (const rem of [20, 23.4, 90]) {
+      const { width, height } = declaredAt('.foot-links .drawn img', rem);
+      assert.equal(width, 'auto');
+      const tall = parseFloat(height) * 16;
+      assert.ok(tall >= 44 && (tall * wide) / high >= 44, `${name} is ${(tall * wide) / high} by ${tall} at ${rem}rem`);
+    }
+  }
 });
 
 test('the line under the join form says what joining means, with both page names as links, and the form stays one box and one button', () => {
   const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)[0];
-  assert.match(form, /By joining you agree to our <a href="terms\.html">terms<\/a> and <a href="privacy\.html">privacy<\/a> page and confirm you&#39;re 13 or older\./);
-  assert.ok(form.indexOf('By joining') > form.indexOf('id="note-hero"'), 'under the form note');
+  assert.match(form, /by joining, you&#39;re 13\+ and agree to our <a href="terms\.html">terms<\/a> and <a href="privacy\.html">privacy<\/a>\./);
+  assert.ok(form.indexOf('by joining') > form.indexOf('id="note-hero"'), 'under the form note');
   assert.equal([...form.matchAll(/<input /g)].length, 2, 'the email box and the hidden trap only');
   assert.equal([...form.matchAll(/type="submit"/g)].length, 1);
 });
@@ -71,8 +78,8 @@ test('the pages say who makes the site the same way the footer does, and never c
 });
 
 test('both pages say when they were last updated', () => {
-  assert.match(privacy, /<time datetime="2026-12-26">December 26, 2026<\/time>/);
-  assert.match(terms, /<time datetime="2026-12-26">December 26, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-27">December 27, 2026<\/time>/);
+  assert.match(terms, /<time datetime="2026-12-27">December 27, 2026<\/time>/);
 });
 
 test('the privacy page tells the truth about what the worker saves: the email, when they asked and when they said yes, nothing else on the list, and a scrambled code for a day', () => {
@@ -151,9 +158,10 @@ test('John 2026-12-23, the pitch links to a study and to the US Census: every ou
   assert.doesNotMatch(privacy + terms, /gmail|tucker/i, 'the private inbox address and name stay off the site');
 });
 
-test('fonts, pictures, the animation player and the stickers are all our own files, so no page loads anything from another site', () => {
+test('pictures, the animation player and the stickers are all our own files and the font is already on your device, so no page loads anything from another site', () => {
   for (const page of [html, privacy, terms]) assert.doesNotMatch(page, /<(?:script|link|img|source|iframe|video|audio)\b[^>]*\s(?:src|href)="(?:https?:)?\/\//i);
-  assert.match(words(privacy), /fonts, pictures and animations are our own files/i);
+  assert.match(words(privacy), /The pictures and animations are our own files, and the font is already on your device/);
+  assert.doesNotMatch(css, /@font-face|@import|url\(\s*["']?(?:https?:)?\/\//, 'a font or picture that has to download makes that line untrue');
 });
 
 test('the privacy page covers who we are, what, why, how long, who gets it, your rights, kids and changes, in plain words', () => {
@@ -184,8 +192,29 @@ test('no long dashes and no italics on the new pages', () => {
 
 test('the reading text and the links on the new pages hold 4.5 to 1 on the window faces', () => {
   const text = declared('body').color;
-  for (const face of ['var(--white)', 'var(--icy)']) {
-    for (const colour of [text, declared('a').color]) assert.ok(ratio(resolve(colour), resolve(face)) >= 4.5, `${colour} on ${face}`);
+  const low = [];
+  for (const mode of ['light', 'dark']) {
+    const vars = palette(mode);
+    for (const face of ['var(--white)', 'var(--icy)']) {
+      for (const colour of [text, declared('a').color]) {
+        const seen = ratio(resolve(colour, vars), resolve(face, vars));
+        if (seen < 4.5) low.push(`${colour} on ${face} in ${mode} is ${seen.toFixed(2)}`);
+      }
+    }
   }
-  assert.ok(ratio(resolve(declared('.window-name').color), resolve('var(--edge)')) >= 4.5);
+  assert.deepEqual(low, []);
+});
+
+test('John 2026-12-27, the navy to blue title bar: its white words hold 4.5 to 1 all the way to the three buttons on the smallest phone', () => {
+  const bar = 280;
+  const buttons = 54;
+  for (const mode of ['light', 'dark']) {
+    const vars = palette(mode);
+    const [left, right] = faces(declared('.window-bar').background, vars);
+    const end = left.map((c, i) => c + (right[i] - c) * ((bar - buttons) / bar));
+    for (const colour of [left, end]) {
+      const seen = ratio(resolve(declared('.window-name').color, vars), colour);
+      assert.ok(seen >= 4.5, `${mode}: ${seen.toFixed(2)}`);
+    }
+  }
 });

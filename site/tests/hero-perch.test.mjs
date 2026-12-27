@@ -6,7 +6,7 @@ import { declared, declaredAt } from './css.mjs';
 test('John, 2026-12-12: "remove the table thing under the logo, makes no sense." The hero has no shelf, plank or ground shadow under Belfy, and still one Belfy', () => {
   assert.doesNotMatch(html, /class="perch"|class="plank"|class="ground"/);
   assert.doesNotMatch(css, /\.(perch|plank|ground)\b/);
-  assert.equal((html.match(/viewBox="0 0 200 200"/g) || []).length, 1, 'still one Belfy');
+  assert.equal((html.match(/<g class="seal-body"/g) || []).length, 1, 'still one Belfy');
 });
 
 test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room row, never over a button, and the matterhorn moved to the stickers', () => {
@@ -19,9 +19,14 @@ test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room
   assert.equal(row('.capsule', 60), row('.stage', 60), 'on a tablet it floats in the margin of the same row');
 });
 
-test('no browser default font sneaks in: every button takes the page font, so nothing is ever set in Arial', () => {
+test('John 2026-12-27, "the fonts exactly like the Nostalgia website": one Arial stack for the whole page, every button takes it too, and no rule sneaks in another font', () => {
+  assert.equal(declared(':root')['--sans'], '"Helvetica Neue",Arial,Helvetica,sans-serif');
+  assert.equal(declared('body')['font-family'], 'var(--sans)');
   assert.match(css, /(^|\n)button\{font-family:inherit\}/, 'buttons use the page font');
-  assert.doesNotMatch(css, /font-family:[^;}]*(Arial|Helvetica|Times)/i);
+  const set = [...css.matchAll(/[{;]font(?:-family)?:([^;}]+)/g)].map((m) => m[1]);
+  assert.ok(set.length > 5, 'the font rules were read');
+  assert.deepEqual(set.filter((font) => !/(^|\s)(inherit|var\(--sans\))$/.test(font)), []);
+  assert.doesNotMatch(css, /@font-face/);
 });
 
 test('John 2026-12-23: on a tablet the hallway is a neat single card beside the desk, not a wide box with a dead middle, and captions are at least 14px', () => {

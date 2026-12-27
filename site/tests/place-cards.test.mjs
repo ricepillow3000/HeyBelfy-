@@ -8,15 +8,23 @@ import { boot, node } from './boot.mjs';
 
 const ROOMS = ['bed', 'desk', 'door', 'shelf'];
 const cards = [...html.matchAll(/<article class="tile tile-(?:alarm|study|checkin|cheer)\b[^>]*>([\s\S]*?)<\/article>/g)].map((m) => m[1]);
+const ALARM = [
+  '<img class="waves l" src="img/wave-left.svg" width="78" height="132" alt="">',
+  '<img src="img/clock.svg" width="454" height="126" alt="">',
+  '<img class="waves r" src="img/wave-right.svg" width="51" height="142" alt="">',
+  '<img src="img/ring-alarm.svg" width="466" height="102" alt="ring the alarm">',
+];
 const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, 'x').trim().split(/\s+/).filter(Boolean).length;
+const spots = (d) => [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
 const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
 
-test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one room photo, one short line about her and one small pixel Belfy you can tap, acting out that line', () => {
+test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one room photo, one short line about her and one small Belfy you can tap, acting out that line (2026-12-27: she is his drawing, and the mornings card also holds his alarm)', () => {
   assert.equal(cards.length, 4);
   cards.forEach((body, i) => {
     assert.deepEqual(body.match(/<img\b[^>]*>/g), [
       `<img class="room" src="img/place-${ROOMS[i]}.webp" width="1120" height="672" alt="" loading="lazy" decoding="async">`,
-      '<img src="img/belfy-pixel.svg" width="32" height="32" alt="" decoding="async">',
+      '<img src="img/belfy-small.svg" width="204" height="204" alt="" decoding="async">',
+      ...(i ? [] : ALARM),
     ], 'one photo and one Belfy, both keep their space while they load, and nothing else is drawn');
     assert.equal((body.match(/<button class="belfy-px" type="button"/g) || []).length, 1);
     const titles = [...body.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]);
@@ -53,15 +61,22 @@ test('John 2026-12-23: with reduced motion the first press keeps the bedroom pho
   assert.equal(light(), 'brightness(1.35)');
   ring.fire('click');
   assert.equal(light(), undefined, 'the plain photo again');
-  assert.match(html, /<div class="tile-body ring-scene">[\s\S]*?src="img\/place-bed\.webp"[\s\S]*?class="glossy button ring-btn"/, 'the bedroom photo and the button share one scene');
+  assert.match(html, /<div class="tile-body ring-scene">[\s\S]*?src="img\/place-bed\.webp"[\s\S]*?class="drawn ring-btn"/, 'the bedroom photo and the button share one scene');
 });
 
 test('John 2026-12-23: each photo runs edge to edge in its card, with no padding around it, and the day labels stay readable on any photo', () => {
   assert.equal(declared('.tile-body', outsideMedia).padding, undefined);
   assert.equal(declared('.place').margin, undefined);
   assert.deepEqual([declared('.room').width, declared('.room').height], ['100%', 'auto']);
-  const label = declared('.label');
-  assert.ok(ratio(resolve(label.color), resolve(label.background)) >= 4.5, 'each label brings its own light backing');
+  for (const day of ['good', 'bad']) {
+    const svg = readFileSync(new URL(`../img/${day}-day.svg`, import.meta.url), 'utf8');
+    const [, , wide, tall] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+    const [paper, ink, ...more] = [...svg.matchAll(/<path fill="(#[0-9A-F]{6})"[^>]* d="([^"]+)"/g)].map(([, fill, d]) => ({ fill, spots: spots(d) }));
+    assert.deepEqual(more, [], 'a box and his words, nothing else');
+    assert.ok(ratio(resolve(ink.fill), resolve(paper.fill)) >= 4.5, `${day} day: each label brings its own light backing`);
+    const size = (shape, k) => Math.max(...shape.spots.map((s) => s[k])) - Math.min(...shape.spots.map((s) => s[k]));
+    assert.ok(size(paper, 0) > 0.9 * wide && size(paper, 1) > 0.9 * tall, `${day} day: the light backing fills his box`);
+  }
 });
 
 test('John 2026-12-23: every room photo shows in its own shape at any width: the frame never sets a height, and the shape in the styles is the shape the page promises', () => {
@@ -82,10 +97,10 @@ test('John 2026-12-23: every room photo shows in its own shape at any width: the
 });
 
 const WIDE = {
-  320: { days: 133, bed: 270, day: 270 },
-  375: { days: 160.5, bed: 325, day: 325 },
-  820: { days: 374, bed: 752, day: 346 },
-  1440: { days: 224, bed: 496, day: 285.3 },
+  320: { days: 125, bed: 254, day: 254 },
+  375: { days: 152.5, bed: 309, day: 309 },
+  820: { days: 375, bed: 754, day: 348 },
+  1440: { days: 225, bed: 496, day: 287.3 },
 };
 const wideAt = (screen, name) => WIDE[screen][{ good: 'days', bad: 'days', bed: 'bed' }[name] ?? 'day'];
 const HIGH = 96;
@@ -108,11 +123,12 @@ const smooth = (x) => {
   }
   return curve(low, 0, 1);
 };
-const REST = { '--dx-act': 0, '--lift': 0, '--turn': 0, scale: 1 };
+const REST = { '--dx-act': 0, '--lift': 0, '--turn': 0, '--grow': 1 };
 const film = (place, name) => {
   const vars = { ...place.vars, '--u': `(${place.cell['--u']})` };
   const frames = name ? keyframes(name) : [];
   assert.ok(!name || frames.length > 0, `${place.name}: the ${name} act is drawn`);
+  for (const { decls } of frames) for (const prop of Object.keys(decls)) assert.ok(prop in REST || prop === 'clip-path', `${place.name}: the ${name} act moves her with ${prop}, which this film cannot see`);
   const tracks = Object.entries(REST).map(([prop, rest]) => {
     const stops = new Map([[0, rest], [100, rest]]);
     for (const { at, decls } of frames) if (decls[prop] !== undefined) for (const stop of at) stops.set(stop, measure(decls[prop], vars, 0));
@@ -129,30 +145,29 @@ const film = (place, name) => {
     const [across, up] = place.cell.translate.match(/calc\((?:[^()]|\([^()]*\))*\)/g).map((part) => measure(part, all, size));
     const x = measure(place.cell.left, all) + across + size / 2;
     const y = measure(place.cell.top, all) + up + size / 2;
-    const shadow = y + (measure(SHADOW, all, size) - size / 2) * now.scale;
-    return { time, x, y, size, shadow, turn: now['--turn'], lift: now['--lift'], scale: now.scale };
+    const shadow = y + measure(SHADOW, all, size) - size / 2;
+    return { time, x, y, size, shadow, turn: now['--turn'], lift: now['--lift'], grow: now['--grow'] };
   });
 };
-const drawn = [...readFileSync(new URL('../img/belfy-pixel.svg', import.meta.url), 'utf8').matchAll(/<rect ([^>]*)>/g)].flatMap(([, attrs]) => {
-  const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => +(attrs.match(new RegExp(`(?:^|\\s)${k}="(\\d+)"`))?.[1] ?? 0));
-  return [[x, y], [x + w, y], [x, y + h], [x + w, y + h]];
-});
+const small = readFileSync(new URL('../img/belfy-small.svg', import.meta.url), 'utf8');
+const grid = Number(small.match(/viewBox="0 0 (\d+) \1"/)[1]);
+const drawn = [...small.matchAll(/ d="([^"]+)"/g)].flatMap(([, d]) => spots(d));
 const corners = [...new Set(drawn.map(([, y]) => y))].flatMap((y) => {
   const row = drawn.filter((corner) => corner[1] === y).map(([x]) => x);
   return [[Math.min(...row), y], [Math.max(...row), y]];
 });
-const edges = ({ x, y, size, turn, scale }, pivot, bob) => {
+const edges = ({ x, y, size, turn, grow }, bob) => {
   const [cos, sin] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
-  const spots = corners.map(([cx, cy]) => {
-    const [dx, dy] = [(cx / 32 - 0.5) * size, (cy / 32 - pivot) * size];
-    return [x + (dx * cos - dy * sin) * scale, y + ((pivot - 0.5) * size + dx * sin + dy * cos - bob) * scale];
+  const spun = corners.map(([cx, cy]) => {
+    const [dx, dy] = [(cx / grid - 0.5) * size * grow, (cy / grid - 0.5) * size * grow];
+    return [x + dx * cos - dy * sin, y + dx * sin + dy * cos - bob];
   });
-  const [xs, ys] = [0, 1].map((k) => spots.map((spot) => spot[k]));
+  const [xs, ys] = [0, 1].map((k) => spun.map((spot) => spot[k]));
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 };
 const scenes = () => places.flatMap((place) => (place.name === 'bed' ? [[place, 'wake']] : [[place, place.act]]));
 
-test('John 2026-12-23: Belfy stays inside her photo through her whole act at 320, 375, 820 and 1440 wide, both as the moving Rive drawing and as the plain picture you see when Rive does not load', () => {
+test('John 2026-12-23: Belfy stays inside her photo through her whole act at 320, 375, 820 and 1440 wide, with her gentle bob on top (2026-12-27: his drawing is the only picture of her)', () => {
   assert.deepEqual(places.map((p) => [p.name, p.act]), [['good', 'cheer'], ['bad', 'near'], ['bed', undefined], ['desk', 'nudge'], ['door', 'hello'], ['shelf', 'lookout']]);
   assert.ok(drawn.length > 400 && corners.length > 50, 'her drawing was read');
   const out = [];
@@ -161,14 +176,12 @@ test('John 2026-12-23: Belfy stays inside her photo through her whole act at 320
     const frames = [...film(place), ...film(place, act)];
     for (const screen of Object.keys(WIDE)) {
       const pixel = wideAt(screen, place.name) / wide;
-      for (const [look, pivot, bobs] of [['rive', 0.5, [0]], ['picture', 1, act === 'wake' ? [0] : [0, 3.2 / pixel]]]) {
-        let worst = { past: 0 };
-        for (const frame of frames) for (const bob of bobs) {
-          const box = edges(frame, pivot, bob);
-          for (const [side, past] of [['left', -box.left], ['top', -box.top], ['right', box.right - wide], ['bottom', box.bottom - HIGH]]) if (past > worst.past) worst = { side, past, time: frame.time };
-        }
-        if (worst.past > 0.01) out.push(`${place.name} ${act} as ${look} at ${screen}: ${(worst.past * pixel).toFixed(1)}px past the ${worst.side} edge at ${worst.time}%`);
+      let worst = { past: 0 };
+      for (const frame of frames) for (const bob of act === 'wake' ? [0] : [0, 3.2 / pixel]) {
+        const box = edges(frame, bob);
+        for (const [side, past] of [['left', -box.left], ['top', -box.top], ['right', box.right - wide], ['bottom', box.bottom - HIGH]]) if (past > worst.past) worst = { side, past, time: frame.time };
       }
+      if (worst.past > 0.01) out.push(`${place.name} ${act} at ${screen}: ${(worst.past * pixel).toFixed(1)}px past the ${worst.side} edge at ${worst.time}%`);
     }
   }
   assert.deepEqual(out, []);
@@ -196,7 +209,7 @@ test('John 2026-12-23: every small Belfy is at least 44 by 44px to tap at 320, 3
     return Object.keys(WIDE).map((screen) => ({ place, frames, screen }));
   })) {
     const pixel = wideAt(screen, place.name) / +place.vars['--unit'];
-    const open = Math.min(...frames.map((frame) => (frame.size * pixel + extra * 2) * frame.scale));
+    const open = Math.min(...frames.map((frame) => frame.size * pixel + extra * 2));
     if (open < 44) small.push(`${place.name} at ${screen}: ${open.toFixed(1)}px`);
     if (place.name !== 'bed') continue;
     const size = frames[0].size * pixel;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, js, html, motion } from './source.mjs';
-import { rulesIn, declared } from './css.mjs';
+import { anim, rulesIn, declared, keyframes } from './css.mjs';
 
 test('John 2026-12-24, nothing glitches: no window moves when the mouse is on it, or its edge slides out from under the mouse and it shakes', () => {
   for (const r of rulesIn(motion).filter((r) => r.sels.some((s) => /\.(tile|window)\b[^ ]*:hover$/.test(s)))) {
@@ -10,8 +10,17 @@ test('John 2026-12-24, nothing glitches: no window moves when the mouse is on it
   assert.doesNotMatch(css, /\.tile:hover\{transform/);
 });
 
-test('John 2026-12-24, nothing glitches: if Rive is slow or off, Belfy peeks in once and stays, she never jumps back to do it again', () => {
-  assert.match(html, /\.peek\{animation:peek 4s cubic-bezier\(\.3,1\.3,\.5,1\) both\}/);
+test('John 2026-12-24, nothing glitches: Belfy comes in once and stays, she never jumps back to do it again (2026-12-27: she is his drawing now, so nothing swaps in for her)', () => {
+  const enter = anim('.stage');
+  assert.deepEqual([enter.name, enter.infinite, enter.fill], ['enter', false, 'backwards'], 'one way in, once');
+  assert.doesNotMatch(html.match(/<button class="win-logo"[\s\S]*?<\/button>/)[0], /<canvas|<style|<animate/, 'nothing inside her starts again on its own');
+  for (const [sel, name] of [['.win-logo', 'bob'], ['.eye', 'blink']]) {
+    const loop = anim(sel);
+    assert.deepEqual([loop.name, loop.infinite], [name, true], sel);
+    const frame = (stop) => keyframes(name).find(({ at }) => at.includes(stop))?.decls;
+    assert.ok(frame(0), `${name} says where it starts`);
+    assert.deepEqual(frame(100), frame(0), `${name} ends where it starts, so she never jumps`);
+  }
 });
 
 test('John 2026-12-24, nothing glitches: the seal photos draw again when the notes window comes back', () => {

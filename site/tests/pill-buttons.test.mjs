@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, frame as html, motion, outsideMedia, blocks } from './source.mjs';
-import { declared } from './css.mjs';
-import { ratio } from './colour.mjs';
+import { readFileSync } from 'node:fs';
+import { html, css, motion, outsideMedia, blocks } from './source.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
+import { palette, ratio, resolve } from './colour.mjs';
 
-const tag = (cls) => html.match(new RegExp(`<(?:a|button|summary)[^>]*class="(?:[^"]* )?${cls}(?: [^"]*)?"[^>]*>`, 'g')) ?? [];
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const small = { 'confirm.html': ['yes, that&#39;s me', 'back home'], 'privacy.html': ['back home'], 'terms.html': ['back home'] };
+const pillsOn = (text) => [...text.matchAll(/<(a|button)\b[^>]*class="([^"]*\bglossy\b[^"]*)"[^>]*>([\s\S]*?)<\/\1>/g)].map(([whole, , cls, inside]) => ({ whole, cls: cls.split(' '), inside }));
+const pills = Object.keys(small).flatMap((page) => pillsOn(read(page)));
 const base = (sel) => declared(sel, outsideMedia);
 const hover = blocks(css, '@media (hover:hover)').join('\n');
 
@@ -37,9 +41,11 @@ test('the join pill is the five stop blue with a deep indigo border, the alarm p
   assert.equal(join['border-color'], 'rgb(34,24,152)');
 });
 
-test('the blue is on join, and on home on the small pages, the grey on everything else, one rule', () => {
-  assert.match(outsideMedia, /\.glossy\.button-main,\.glossy\.join-now\{/);
-  for (const cls of ['button-main', 'start', 'ring-btn', 'song']) assert.ok(tag(cls).length >= 1, `${cls} is on the page`);
+test('John 2026-12-27: the front page wears his drawings, so the pills live only on the small pages: a blue yes on confirm, a grey back home everywhere, one rule, and none is also a square bevel', () => {
+  assert.deepEqual(pillsOn(html), []);
+  for (const [page, words] of Object.entries(small)) assert.deepEqual(pillsOn(read(page)).map((p) => p.inside.replace(/<[^>]+>/g, '')), words, page);
+  for (const p of pills) assert.deepEqual(p.cls, ['glossy', 'button', p.whole.startsWith('<button') ? 'button-main' : 'button-soft'], p.whole);
+  assert.deepEqual(rulesIn(outsideMedia).flatMap((r) => r.sels).filter((s) => /^\.glossy\./.test(s)), ['.glossy.button-main'], 'only the blue one has a look of its own');
 });
 
 test('the two layers inside every pill are the measured ones: a screen blended inner rim and a colour burn bottom band, each a full capsule that takes no tap', () => {
@@ -62,9 +68,8 @@ test('the gloss band is 12px tall, 3px down and 12px in from each side, white .9
   assert.equal(strip['z-index'], '-1', 'under the words, over the pill colour');
   assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
   assert.doesNotMatch(css, /url\([^)]*gloss/);
-  const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
-  assert.equal(pills.length, 5);
-  for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
+  assert.equal(pills.length, 4);
+  for (const p of pills) assert.match(p.inside, /^<i class="pill-shine" aria-hidden="true"><\/i>[^<]+$/, p.whole);
 });
 
 test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 2px more above and below to tap', () => {
@@ -89,9 +94,23 @@ test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s,
   assert.ok(!/animation/.test(JSON.stringify([declared('.glossy'), declared('.glossy', motion), declared('.glossy:active', motion)])), 'no pulse, no blink');
 });
 
-test('the hero pills are never stretched: no grow on any pill in the join row at any width', () => {
-  assert.equal(declared('.join-row .glossy')['flex'], '0 0 auto');
-  assert.equal((css.match(/\.join-row \.glossy\{/g) || []).length, 1, 'one rule, not repeated per width');
+test('a drawn button presses to .97 in .12s and tips a little under a mouse, only when motion is allowed and never while it is busy', () => {
+  assert.equal(declared('.drawn:active', motion).scale, '.97');
+  assert.equal(declared('.drawn', motion).transition, 'rotate .2s var(--spring),scale .12s');
+  assert.match(motion, /@media \(hover:hover\)\{\.drawn:not\(:disabled\):hover\{rotate:-1\.5deg\}\}/);
+  assert.doesNotMatch(css.replace(motion, ''), /\.drawn(?::active|:not\(:disabled\):hover)/, 'no press motion for reduced motion');
+  assert.equal(declared('.drawn:disabled').cursor, 'wait');
+});
+
+test('the drawn buttons are never stretched: no grow in the join row at any width, the picture keeps its shape, and the row styles no button that is not there', () => {
+  for (const rem of [20, 23.4, 48, 90]) {
+    assert.equal(declaredAt('.drawn', rem).flex, '0 0 auto', `${rem}rem`);
+    assert.equal(declaredAt('.join-row .drawn', rem).flex, undefined, `${rem}rem`);
+    assert.deepEqual([declaredAt('.drawn img', rem).width, declaredAt('.drawn img', rem).height], ['100%', 'auto']);
+  }
+  const inRow = [...new Set([...css.matchAll(/\.join-row \.([\w-]+)/g)].map((m) => m[1]))];
+  const row = html.match(/<div class="join-row">[\s\S]*?<\/div>/)[0];
+  assert.deepEqual(inRow.filter((c) => !new RegExp(`class="(?:[^"]* )?${c}[ "]`).test(row)), [], 'dead rules in the join row');
 });
 
 test('black text holds 4.5 to 1 on every stop of both gradients', () => {
@@ -100,11 +119,13 @@ test('black text holds 4.5 to 1 on every stop of both gradients', () => {
   for (const s of stops) assert.ok(ratio([0, 0, 0], s) >= 4.5, s.join());
 });
 
-test('every pill on the page wears the one class: five of them, and none is also a square bevel', () => {
-  const all = [...new Set([...tag('glossy'), ...tag('start'), ...tag('ring-btn')])];
-  assert.equal(all.length, 5, 'five different tags: each song pill has its own track');
-  for (const t of all) {
-    assert.match(t, /class="[^"]*\bglossy\b/, t);
-    assert.doesNotMatch(t, /\bbevel\b/, t);
+test('the ink in every drawn button holds 4.5 to 1 on the colour inside its lines, and the handwriting on the see the alarm link holds it on the desk and on the page, light and dark', () => {
+  const art = [...new Set([...html.matchAll(/class="drawn[^"]*"[^>]*><img src="(img\/[\w-]+\.svg)"/g)].map((m) => m[1]))];
+  assert.equal(art.length, 9);
+  for (const file of art) {
+    const fills = [...new Set([...read(file).matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]))];
+    assert.equal(fills.length, 2, `${file} is one ink on one colour`);
+    assert.ok(ratio(...fills.map((f) => resolve(f))) >= 4.5, `${file}: ${fills.join(' on ')}`);
   }
+  for (const mode of ['light', 'dark']) for (const [ink, behind] of [['--lit', '--desk'], ['--words', '--page']]) assert.ok(ratio(resolve(`var(${ink})`, palette(mode)), resolve(`var(${behind})`, palette(mode))) >= 4.5, `${mode}: ${ink} on ${behind}`);
 });

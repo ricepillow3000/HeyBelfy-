@@ -1,57 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { noPills } from './css.mjs';
+import { noPills, declared, rulesIn } from './css.mjs';
+import { palette, ratio, resolve } from './colour.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
 const css = read('style.css');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('John 2026-12-23: no rounded corners anywhere except the glossy pill buttons, the founder photos and the round glass bubble with its shine, and the soft shadows on the floor', () => {
-  const round = ['\.glossy', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.logo-body', '\.rim,\.gloss', '\.gloss::before,\.gloss::after', '\.stage::before', '\.belfy-px::after'];
+test('John 2026-12-23: no rounded corners anywhere except the glossy pills on the small pages, the founder photos, the round edge of the big Belfy button, and the soft shadows on the floor', () => {
+  const round = ['\.glossy', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.stage::before', '\.belfy-px::after'];
   const rest = round.reduce((text, sel) => text.replace(new RegExp(String.raw`(^|})\s*${sel}\{[^}]*\}`, 'gm'), '$1'), css);
   const radii = [...rest.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
-  assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills and the round bubble Belfy lives in are round)');
+  assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills, the photos, big Belfy and the floor shadows are round)');
 });
 
-const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '5661B6', deep: '34387F', indigo: '120C9E', icy: 'F3E9F1', link: '414CA0', ink: '1F2347', pink: 'FFA9BF', idle: 'D3D8F8', white: 'FFFBF5', desk: 'B4BFF5' };
+const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '5661B6', deep: '34387F', indigo: '120C9E', link: '3C4697', ink: '1F2347', pink: 'FFA9BF', white: 'FFFBF5', desk: 'B4BFF5' };
+const WIN98 = { icy: 'C0C0C0', glow: '000080', 'glow-to': '1084D0', shade: '808080', light: 'DFDFDF', black: '000000' };
+const OWN = { '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
-test('John 2026-12-23: only the cozy colors he picked, plus plain white, the logo sticker and the pixel art (buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
-  const cozy = [...Object.values(COZY), 'FFFFFF'];
-  const logoAndPixels = ['141C33', '6086F2', 'FF9DB8', 'DDE2FC'];
+test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock and his white bottom bar name their few extra colors one by one (pill rules alone are exempt)', () => {
+  const cozy = [...Object.values(COZY), ...Object.values(WIN98), 'FFFFFF'];
+  const pixels = ['141C33', 'DDE2FC'];
+  const hexIn = (text) => [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="(?:toy |px-seal")[\s\S]*?<\/svg>/g, '');
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
-  const styles = noPills(css.replace(night, '')).replace(/\[(?:fill|stroke)="#[0-9A-F]{6}"\]/g, '');
-  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...logoAndPixels]]]) {
-    const hexes = [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
-    assert.deepEqual([...new Set(hexes)].filter((h) => !brand.includes(h)), [], `${file}: use only the cozy colors`);
+  let styles = noPills(css.replace(night, ''));
+  for (const [sel, own] of Object.entries(OWN)) {
+    const body = rule(sel);
+    assert.ok(body, `${sel} is still there`);
+    assert.deepEqual([...new Set(hexIn(body))].filter((h) => !own.includes(h)), [], `${sel}: only its own named colors`);
+    styles = styles.replace(`${sel}{${body}}`, '');
   }
-  const glassAndShade = ['20,28,51', '45,40,104', '36,28,72', '20,13,34'];
+  for (const [file, text, brand] of [['style.css', styles, cozy], ['index.html', page.replace(' data-dark="#3D4677"', ''), [...cozy, ...pixels]]]) {
+    assert.deepEqual([...new Set(hexIn(text))].filter((h) => !brand.includes(h)), [], `${file}: use only the cozy colors`);
+  }
+  const shade = ['20,28,51', '20,13,34'];
   const rgbs = [...styles.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
-  assert.deepEqual([...new Set(rgbs)].filter((r) => ![...cozy.map(commas), ...glassAndShade].includes(r)), [], 'a see-through color is a cozy color, or the dark of her glass and its shadow');
+  assert.deepEqual([...new Set(rgbs)].filter((r) => ![...cozy.map(commas), ...shade].includes(r)), [], 'a see-through color is a cozy color, or the dark behind a pop-up and under Belfy');
   assert.doesNotMatch(page, /rgba?\(/, 'the page itself mixes no colors of its own');
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) {
     assert.match(mix, /^color-mix\(in srgb,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|high)\) \d+%,var\(--(sea|peri|edge|deep|indigo|icy|ink|pink|white|high)\)\)$/, `${mix}: only mix cozy colors`);
   }
   const inUrls = [...css.replace(night, '').matchAll(/%23([0-9a-f]{6})/gi)].map((m) => m[1].toUpperCase());
-  assert.deepEqual([...new Set(inUrls)].filter((h) => !cozy.includes(h) && h !== '6086F2'), [], 'data url colors are cozy colors too, plus the logo blue on the tiny notepad icon');
+  assert.deepEqual([...new Set(inUrls)].filter((h) => !cozy.includes(h)), [], 'data url colors come from the same list');
 });
 
-test('John 2026-12-23: the palette is cozy, not bright pink: a soft sea blue, dusty pink, warm white and a soft lilac for the windows you are not in, each one exactly as he picked it', () => {
+test('John 2026-12-27: the palette is his cozy blues, dusty pink and warm white, with gray Win98 windows and their navy to blue bar, each one exactly as he picked it', () => {
   const root = rule(':root');
-  for (const [name, hex] of Object.entries(COZY)) assert.match(root, new RegExp(`--${name}:#${hex};`), name);
+  const { icy, glow, 'glow-to': glowTo } = WIN98;
+  for (const [name, hex] of Object.entries({ ...COZY, icy, glow, 'glow-to': glowTo })) assert.match(root, new RegExp(`--${name}:#${hex};`), name);
 });
 
-test('windows are a light ice with raised edges, like a Win98 window on the teal desk', () => {
-  const win = rule('.window');
-  assert.match(win, /box-shadow:var\(--bevel\)/, 'give .window the raised edge');
-  assert.match(win, /background:linear-gradient\(var\(--page\),var\(--icy\)\)/);
-});
-
-test('John 2026-12-23: title bars are the cozy deep blue with the name on the left and the three buttons on the right', () => {
-  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--glow\),var\(--glow-to\)\)/, 'title bars fade from deep blue on the left to the edge blue, like a Win98 Notepad');
+test('John 2026-12-27: title bars are the Win98 navy to blue with the name on the left and the three buttons on the right', () => {
+  assert.match(rule('.window-bar'), /background:\s*linear-gradient\(90deg,var\(--glow\),var\(--glow-to\)\)/, 'title bars fade from navy on the left to the lighter blue, like a Win98 Notepad');
   const bars = [...html.matchAll(/<div class="window-bar"[^>]*>[\s\S]*?<\/div>/g)];
   assert.ok(bars.length >= 12, `${bars.length} title bars`);
   for (const [bar] of bars) {
@@ -59,25 +63,45 @@ test('John 2026-12-23: title bars are the cozy deep blue with the name on the le
   }
 });
 
-test('a taskbar with a start button, window buttons and a clock', () => {
+test('a taskbar with a start button, a start menu that jumps to the windows and a clock that waits empty; the small pages wear the same bar with one way home', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)?.[0] ?? '';
   assert.ok(bar, 'add <nav class="taskbar">');
-  assert.match(bar, /class="glossy start"/, 'add a start button');
-  assert.ok((bar.match(/href="#/g) || []).length >= 4, 'add buttons that jump to the windows');
+  assert.match(bar, /<button class="start" type="button" aria-expanded="false" aria-controls="start-menu">/, 'add a start button');
+  const jumps = [...(bar.match(/<div class="start-menu" id="start-menu"[\s\S]*?<\/div>/)?.[0] ?? '').matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(jumps.length >= 4, 'the start menu jumps to the windows');
+  for (const id of jumps) assert.ok(html.includes(`id="${id}"`), `#${id} is on the page`);
   assert.match(bar, /class="tray-clock"/, 'add a clock in the corner');
   assert.match(bar, /<time class="tray-clock"><\/time>/, 'the clock waits empty for the real time, no ticking timer');
+  for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.match(read(f), /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg" width="16" height="16" alt="" decoding="async">Home<\/a>\s*<\/nav>/, f);
 });
 
 test('boxes look pressed in, buttons sink when you press them', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
-  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true],.licences[open]>.bevel'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
+  assert.match(rule('.drawn:active'), /scale:\s*\.97/, 'a pressed drawing shrinks a little too');
+  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
+  assert.match(rule('.start[aria-expanded=true]'), /box-shadow:\s*inset 1px 1px #808080/, 'start stays sunk while its menu is open');
+  assert.match(rule('.quick:active img'), /translate:\s*1px 1px/, 'a pressed little icon moves in');
 });
 
 test('keyboard focus is a dotted ink ring in the light windows, and white on the dark footer', () => {
-  assert.doesNotMatch(rule('.button-main'), /outline/, 'draw the pink button frame with box-shadow so the focus ring can show');
+  for (const sel of ['.glossy', '.glossy.button-main', '.drawn', '.google', '.start', '.start,.quick']) assert.doesNotMatch(rule(sel) || 'outline', /outline/, `${sel} never turns its focus ring off`);
   assert.match(css, /:focus-visible\{outline:2px dotted var\(--words\);outline-offset:2px\}/);
-  assert.match(css, /\.foot a:focus-visible\{outline-color:var\(--white\)\}/, 'a white ring on the dark footer links only');
+  assert.match(css, /\.foot a:focus-visible,\.foot summary:focus-visible\{outline-color:var\(--white\)\}/, 'a white ring on the dark footer links and its licences drawer');
+});
+
+test('the join drawing in the dark ask window has a ring you can see, 3 to 1 on its navy, in light and dark', () => {
+  assert.match(html, /<div class="tile tile-ask reveal">[\s\S]*?<a class="drawn" href="#email">/);
+  assert.match(declared('.tile-ask .tile-body').background, /^linear-gradient\(rgb\(52 56 127\/\.76\)/, 'the ask is navy behind the button');
+  const own = rulesIn().find((r) => r.sels.some((s) => /^\.tile-ask (?:a|\.drawn|a\.drawn):focus-visible$/.test(s)))?.decls ?? {};
+  const ring = (own['outline-color'] ?? own.outline ?? declared(':focus-visible').outline).match(/var\(--[\w-]+\)/)[0];
+  const low = [];
+  for (const mode of ['light', 'dark']) {
+    const vars = palette(mode);
+    const got = ratio(resolve(ring, vars), resolve('#34387F'));
+    if (got < 3) low.push(`${mode}: the ring ${ring} on the navy is ${got.toFixed(2)}`);
+  }
+  assert.deepEqual(low, []);
 });
 
 test('stickers leave the title bar buttons clear', () => {

@@ -71,14 +71,14 @@ test('nothing from Spotify is on the page until the tap: no script, no iframe, n
 });
 
 test('the pill carries the three addresses the tap needs, and the player is made for his track', () => {
-  const pill = html.match(/<button class="glossy song"[^>]*>/)[0];
+  const pill = html.match(/<button class="drawn song"[^>]*>/)[0];
   assert.ok(pill.includes(`data-api="${API}"`));
   assert.ok(pill.includes(`data-uri="${URI}"`));
   assert.ok(pill.includes(`data-page="${TRACK}"`));
 });
 
 test('the pill is a toggle that starts off, and a bar waits hidden right under it', () => {
-  assert.match(html, /<button class="glossy song" type="button" aria-pressed="false" data-/);
+  assert.match(html, /<button class="drawn song" type="button" aria-pressed="false" data-/);
   assert.match(html, /<div class="song-bar" hidden><div><\/div><\/div>/);
 });
 
@@ -247,7 +247,7 @@ test('starting one pill\'s song pauses the other pill\'s song if it is playing',
 });
 
 test('the second tap never paints extra words on the pill: nothing in the css puts content on the song button', () => {
-  const isPill = (sel) => sel.replace(/::?(before|after)$/, '').replace(/\[[^\]]*\]/g, '').trim() === '.song';
+  const isPill = (sel) => ['.song', '.drawn', '.drawn.song'].includes(sel.replace(/::?(before|after)$/, '').replace(/\[[^\]]*\]/g, '').trim());
   const painted = rulesIn(css)
     .filter((r) => r.sels.some((s) => /::?(before|after)$/.test(s) && isPill(s)) && r.decls.content && !/^(none|''|"")$/.test(r.decls.content))
     .map((r) => `${r.sels.join()} content:${r.decls.content}`);

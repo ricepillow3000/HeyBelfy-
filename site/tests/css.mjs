@@ -93,13 +93,12 @@ const topLevel = (text) => {
   return items;
 };
 
-const fits = (head, rem) => {
-  const query = head.replace(/^@media\s*/, '');
+const fits = (head, rem) => head.replace(/^@media\s*/, '').split(',').some((query) => {
   if (/prefers-|hover|orientation|pointer|height/.test(query)) return false;
   const min = query.match(/min-width:\s*([\d.]+)rem/);
   const max = query.match(/max-width:\s*([\d.]+)rem/);
   return (!min || rem >= parseFloat(min[1])) && (!max || rem <= parseFloat(max[1]));
-};
+});
 
 export const declaredAt = (sel, rem, text = css) => {
   const out = {};
@@ -110,7 +109,7 @@ export const declaredAt = (sel, rem, text = css) => {
   return out;
 };
 
-export const GLASS = ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'];
+const GLASS = ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'];
 export const SCAN = [];
 export const PILL = ['.glossy', '.glossy.button-main', '.glossy.join-now', '.pill-shine'];
 export const noPills = (text = css) => text.replace(/(^|})\s*(?:\.glossy[^{}]*|\.google|\.pill-shine)\{[^}]*}/gm, '$1');

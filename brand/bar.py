@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 INK = {
     "k": "#141C33",
@@ -129,10 +130,11 @@ for n, a in ART.items():
             while e < 16 and r[e] == r[x]:
                 e += 1
             if r[x] != ".":
-                by.setdefault(r[x], []).append("M%d %dh%dv1h-%dz" % (x, y, e - x, e - x))
+                by.setdefault(r[x], []).append(f"M{x} {y}h{e - x}v1h-{e - x}z")
             x = e
-    open(f"{sys.argv[1]}/bar-{n}.svg", "w", newline="\n").write(
+    Path(sys.argv[1], f"bar-{n}.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">'
         + "".join(f'<path fill="{INK[c]}" d="{"".join(d)}"/>' for c, d in by.items())
-        + "</svg>\n"
+        + "</svg>\n",
+        newline="\n",
     )

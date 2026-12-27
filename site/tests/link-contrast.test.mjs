@@ -35,5 +35,5 @@ test('every link on the page has a colour that holds 4.5 to 1 on the face behind
   assert.ok(checks.length >= 2, `${checks.length} links looked at`);
   const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
   assert.ok(links(foot).length >= 3);
-  assert.ok(ratio(resolve(declared('.credits a').color), resolve('var(--indigo)')) >= 4.5, 'footer links are white on indigo');
+  assert.ok(ratio(resolve(declared('.credits a').color), resolve(declared('.foot').background)) >= 4.5, 'footer links are white on the deep blue footer');
 });

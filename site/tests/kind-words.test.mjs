@@ -34,8 +34,12 @@ test('the share text and the Google text are the new line', () => {
   assert.ok(!html.includes('building in public'));
 });
 
-test('the start menu says john\'s note like the nav does', () => {
+test('the notes are never called notes from John: the nav and the desk say john\'s note, and the start menu says notes, once, like the title bar it opens', () => {
   assert.ok(!html.includes('notes from John'));
   const menu = html.match(/<div class="start-menu" id="start-menu"[\s\S]*?<\/ul>/)[0];
-  assert.ok(menu.includes("john's note</a>"));
+  assert.equal(html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)[0].split('<a href="#founder">john\'s note</a>').length, 2);
+  assert.match(html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0], /<span>john's note<\/span>/);
+  assert.equal(menu.match(/\bnotes?\b(?=<)/g).join(), 'notes');
+  assert.match(menu, /<a class="bevel task" href="#notes"><span>notes<\/span><\/a>/);
+  assert.match(html, /id="notes"><span class="window-name">notes<\/span>/);
 });

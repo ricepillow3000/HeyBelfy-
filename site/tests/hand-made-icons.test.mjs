@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { html } from './source.mjs';
 import { declared } from './css.mjs';
 
@@ -9,8 +9,8 @@ const palette = new Set([...Object.values(declared(':root')), '#141C33', '#FFFFF
 const menu = html.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0];
 const icons = [...menu.matchAll(/<svg class="px-icon"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
 
-test('the start menu icons are my own pixel art: three grids drawn square by square, never a stock icon path', () => {
-  assert.equal(icons.length, 3);
+test('the start menu icons are my own pixel art: two grids drawn square by square, never a stock icon path', () => {
+  assert.equal(icons.length, 2);
   for (const icon of icons) {
     assert.match(icon, /shape-rendering="crispEdges"/);
     assert.match(icon, /aria-hidden="true"/);
@@ -28,8 +28,10 @@ test('each start menu icon uses only the cozy page colours, plus the dark line a
   }
 });
 
-test('the three icons are different pictures', () => {
-  assert.equal(new Set(icons).size, 3);
+test('the two menu icons and the six on the bar are eight different pictures', () => {
+  const bar = [...html.matchAll(/src="img\/(bar-[\w-]+\.svg)"/g)].map((m) => readFileSync(new URL(`../img/${m[1]}`, import.meta.url), 'utf8'));
+  assert.equal(bar.length, 6);
+  assert.equal(new Set([...icons, ...bar]).size, 8);
 });
 
 test('no stock icon set is left: the pixelarticons licence file and its credit are gone', () => {

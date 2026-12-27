@@ -11,7 +11,7 @@ test('the letter ships only the words John has settled: no hidden draft paragrap
 });
 
 test('my letter ends on its last line and my song sits under it', () => {
-  assert.match(founder, /lmk what you think[\s\S]*class="glossy song"/);
+  assert.match(founder, /lmk what you think[\s\S]*class="drawn song"/);
 });
 
 test('no startup filler anywhere in the words on the page', () => {

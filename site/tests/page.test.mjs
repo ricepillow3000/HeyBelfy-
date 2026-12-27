@@ -60,11 +60,15 @@ test('copy stays in future/concept tense', () => {
   assert.ok(!/who wakes you up|Belfy calls you|she makes|she floats|she plays|won(’|')t stop/i.test(text));
 });
 
-test('privacy line sits by the form', () => {
+test('the privacy line sits in the form, right under the join button, and the page it opens says what happens to your email and how to leave', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
-  const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around.replace(/<[^>]+>/g, ''), /We email a link to check it(?:'|&#39;)s you\. To leave, email hello@heybelfy\.com\./);
+  const line = form.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1];
+  assert.equal(line.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'"), "by joining, you're 13+ and agree to our terms and privacy.");
+  assert.ok(form.indexOf(line) > form.indexOf('type="submit"'));
+  const linked = read(line.match(/href="([^"]+)">privacy</)[1]).replace(/<[^>]+>/g, '');
+  assert.match(linked, /we email you a link first/);
+  assert.match(linked, /To leave the list, email hello@heybelfy\.com/);
 });
 
 test('every section shows up once (no doubled windows after a merge)', () => {

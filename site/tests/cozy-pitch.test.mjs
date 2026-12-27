@@ -10,7 +10,7 @@ const site = new URL('../', import.meta.url);
 const read = (path) => fs.readFileSync(new URL(path, site), 'utf8');
 const html = read('index.html');
 const css = read('style.css');
-const words = (part) => part.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+const words = (part) => part.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<img[^>]*\salt="([^"]*)"[^>]*>/g, ' $1 ').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const windowOf = (id) => {
   const from = html.indexOf(`class="window-bar" id="${id}"`);
   assert.ok(from > 0, `no "${id}" window`);
@@ -27,7 +27,7 @@ test('John 2026-12-23: the page tells the whole pitch in order: problem, fix, wh
   const at = ['problem', 'fix', 'who', 'so-far', 'ask'].map((id) => html.indexOf(`class="window-bar" id="${id}"`));
   assert.ok(at.every((place) => place > 0), `a part is missing: ${at}`);
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
-  for (const id of ['problem', 'fix', 'who', 'so-far', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no taskbar button for ${id}`);
+  for (const id of ['problem', 'fix', 'who', 'so-far', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no start menu link for ${id}`);
 });
 
 test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {
@@ -64,16 +64,18 @@ test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhe
 });
 
 const PLACES = ['good', 'bad', 'bed', 'desk', 'door', 'shelf', 'ask'];
-test('John 2026-12-23: the big glass Belfy shows once, at the top, and every other room has only the small pixel one', () => {
+test('John 2026-12-23, both his own drawings since 2026-12-27: the big Belfy shows once, at the top, and every other room has only the small one', () => {
   assert.equal(html.match(/class="win-logo"/g).length, 1);
   assert.equal(html.match(/class="logo-body"/g).length, 1);
   assert.ok(html.indexOf('class="win-logo"') < html.indexOf('id="problem"'));
-  assert.equal(read('app.js').match(/rive\/belfy\.riv/g).length, 1);
+  const big = html.match(/<span class="logo-body">\s*<svg[^>]*viewBox="([^"]+)"/)[1];
+  assert.equal(html.split(`viewBox="${big}"`).length - 1, 1, 'her big drawing is on the page twice');
+  assert.doesNotMatch(read('app.js'), /belfy\.riv/, 'no script paints a second big one');
   const rooms = html.match(/<div class="place"[\s\S]*?<\/div>/g);
   assert.equal(rooms.length, 6);
   for (const room of rooms) {
-    assert.equal(room.match(/<button class="belfy-px" type="button" aria-label="[^"]+"><img src="img\/belfy-pixel\.svg"/g)?.length, 1);
-    assert.doesNotMatch(room, /<svg|belfy-glass|logo-body/);
+    assert.equal(room.match(/<button class="belfy-px" type="button" aria-label="[^"]+"><img src="img\/belfy-small\.svg"/g)?.length, 1);
+    assert.doesNotMatch(room, /<svg|<canvas|win-logo|logo-body/);
   }
 });
 
@@ -100,11 +102,8 @@ test('John 2026-12-23: a real empty room sits behind Belfy, with its maker credi
   assert.match(licences, /365_Bloor_St\._E\._Liminal_space\.jpg[\s\S]*Gary J\. Wood[\s\S]*by-sa\/2\.0/);
 });
 
-test('John 2026-12-23: her bubble is see-through glass that belongs in the room, with a shadow on the floor', () => {
-  const base = html.match(/<linearGradient id="aKL"[\s\S]*?<\/linearGradient>/)[0];
-  const seeThrough = [...base.matchAll(/stop-opacity="([\d.]+)"/g)].map(([, n]) => +n);
-  assert.equal(seeThrough.length, 3);
-  assert.ok(seeThrough.every((n) => n > 0 && n < 0.7), `${seeThrough}`);
+test('John 2026-12-23: she belongs in the room, with a shadow on the floor; John 2026-12-27: flat colour inside his lines, no glass shading left', () => {
+  assert.doesNotMatch(html.match(/<span class="logo-body">[\s\S]*?<\/svg>/)[0], /Gradient|stop-opacity|<filter/);
   assert.match(css, /\.stage::before\{[^}]*radial-gradient/);
 });
 
@@ -121,9 +120,15 @@ test('John 2026-12-23: cozy, not bright pink: no loud pink anywhere in the style
   assert.deepEqual(loud, []);
 });
 
-test('the moving scenes come from Rive, and room.riv is exactly what its builder makes', () => {
+test('every scene inside room.riv is one the page plays, so nobody downloads a drawing they never see', () => {
   const app = read('app.js');
-  for (const scene of ['TimeMachine', 'Belfy']) assert.ok(app.includes(`'${scene}'`), `${scene} is not played`);
+  const file = fs.readFileSync(new URL('rive/room.riv', site), 'latin1');
+  const packed = [...read('../rive/room/build.mjs').matchAll(/riv\.artboard\(\{ name: '(\w+)'/g)].map(([, name]) => name).filter((name) => file.includes(name));
+  assert.ok(packed.includes('TimeMachine'), 'the time machine still moves');
+  assert.deepEqual(packed.filter((name) => !app.includes(`artboard: '${name}'`)), [], 'cut these scenes from rive/room/build.mjs and build room.riv again');
+});
+
+test('room.riv and the still time machine are exactly what their builder makes', () => {
   const bytes = (file) => fs.readFileSync(file, 'latin1');
   const folder = fs.mkdtempSync(join(tmpdir(), 'belfy-rive-'));
   execFileSync(process.execPath, [fileURLToPath(new URL('../rive/room/build.mjs', site)), folder]);

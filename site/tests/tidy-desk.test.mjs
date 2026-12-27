@@ -18,18 +18,21 @@ test('John 2026-12-23, still "more organized": the seal, computer, ball, floppy 
   assert.equal(declared('.toys')['flex-wrap'], undefined, 'on one line');
 });
 
-test('John 2026-12-22, "mimic the menu bar bottom left": on a laptop the taskbar is a thin 30px Win98 bar in Belfy icy, with a square start and the tray at the right (2026-12-27: no quick launch row, it said the desk icons twice)', () => {
-  assert.equal(declared(':root', desk)['--bar'], '1.875rem', 'a 30px bar on a laptop');
-  assert.doesNotMatch(offDesk, /--bar:1\.875rem/, 'phones and tablets keep their taskbar');
-  assert.equal(declared('.taskbar').background, 'var(--icy)', 'a flat soft cream');
-  assert.equal(declared('.taskbar', desk).background, undefined, 'the same one on a laptop');
-  assert.equal(declared('.taskbar').color, 'var(--words)');
-  assert.ok(ratio(resolve('var(--words)'), resolve('var(--icy)')) >= 4.5, 'ink words read on the icy bar');
-  const start = declared('.taskbar .start', desk);
-  assert.equal(start['border-radius'], '0', 'a square Win98 start, not the pill');
-  assert.equal(start['box-shadow'], 'var(--btn)', 'with the same raised bevel as every Win98 button');
-  assert.match(declared('.taskbar .start', desk).background ?? '', /url\("data:image\/svg\+xml/, 'a tiny pixel seal in front of the word');
-  assert.doesNotMatch(bar, /quick/);
+const full = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
+
+test('John 2026-12-27, "make the bottom bar exactly like this": on a laptop the bar is a thin 28px strip, start is a square button in the left corner and the calendar and clock sit at the right, all easy to read', () => {
+  assert.equal(declared(':root', desk)['--bar'], '1.75rem', 'a 28px bar on a laptop');
+  assert.equal(declared(':root', offDesk)['--bar'], '3rem', 'phones and tablets keep a bar tall enough for a thumb');
+  assert.doesNotMatch(offDesk, /--bar:1\.75rem/);
+  assert.equal(declared('.taskbar', desk).background, undefined, 'the same white bar as everywhere');
+  for (const words of ['.taskbar', '.start', '.tray-clock']) assert.ok(ratio(resolve(full(declared(words).color)), resolve(full(declared('.taskbar').background))) >= 4.5, `${words} reads on the bar`);
+  const start = declared('.start');
+  assert.equal(start['border-radius'], undefined, 'a square Win98 start, not the pill');
+  assert.match(start['box-shadow'], /^inset -1px -1px #C0C0C0,inset 1px 1px #F0F0F0$/, 'a thin raised edge');
+  assert.match(declared('.start[aria-expanded=true]')['box-shadow'], /^inset 1px 1px #808080,/, 'that sinks while its menu is open');
+  assert.match(bar, /<button class="start"[^>]*><img src="img\/bar-start\.svg" width="16" height="16" alt=""[^>]*>Start<\/button>/, 'a tiny picture in front of the word');
+  assert.equal(declared('.tray')['margin-left'], 'auto', 'the tray is pushed to the right end');
+  assert.equal(declared('.start-menu', desk).left, '2px', 'and the menu opens right above start');
 });
 
 test('John 2026-12-22, "mimic the icons": the desk icons are 32px pictures snapped to a 70px step', () => {

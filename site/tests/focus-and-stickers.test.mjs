@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { resolve, ratio, lum } from './colour.mjs';
 
 const colourOf = (decls) => {
   const long = decls['outline-color'];
@@ -22,16 +22,20 @@ test('the bevel ring is drawn inside an icy face, so it must be dark: never the 
   assert.ok(ratio(resolve(ring), resolve(FACES.icy)) >= 3, `${ring} on the icy bevel face`);
 });
 
-test('a white ring appears only where the face behind it is dark: footer links, the taskbar pills, the seal photos on the desk, the time machine on the dark carpet, the hero links on a phone or tablet, and John 2026-12-23: the name on the desk and the little Belfy in the room photos, who also gets a dark band so she shows on a light wall', () => {
-  const white = rulesIn().filter((r) => /:focus-visible/.test(r.sels.join()) && ['var(--white)', '#FFFFFF'].includes(colourOf(r.decls)));
+test('a white ring appears only where the face behind it is dark: footer links and the licences drawer, the close button on a blue title bar, the seal photos on the desk, the time machine on the dark carpet, the hero links, email box and join on a phone or tablet, the join on the dimmed ask photo, and John 2026-12-23: the name on the desk and the little Belfy in the room photos, who also gets a dark band so she shows on a light wall', () => {
+  const white = rulesIn().filter((r) => /:focus-visible/.test(r.sels.join()) && colourOf(r.decls) && lum(resolve(colourOf(r.decls))) > 0.8);
   assert.ok(white.length >= 1);
-  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible|\.taskbar \.glossy:focus-visible|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-alarm:focus-visible$|\.hero \.privacy a:focus-visible$|\.belfy-px:focus-visible$)/, `${sel} would put a white ring on a light face`);
+  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible$|\.foot summary:focus-visible$|\.photo \.window-bar \.bevel:focus-visible$|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-alarm:focus-visible$|\.hero (\.privacy a|input|\.drawn):focus-visible$|\.tile-ask \.drawn:focus-visible$|\.belfy-px:focus-visible$)/, `${sel} would put a white ring on a light face`);
   assert.equal(declared('.belfy-px:focus-visible')['box-shadow'], '0 0 0 2px var(--ink)');
+  for (const end of ['--glow', '--glow-to']) assert.ok(ratio(resolve(colourOf(declared('.photo .window-bar .bevel:focus-visible'))), resolve(`var(${end})`)) >= 3, `the close ring on ${end}`);
+  assert.equal(declared('.taskbar').background, '#fff');
+  for (const sel of ['.start', '.quick']) assert.match(declared(`${sel}:focus-visible`).outline, /^1px dotted #000$/, `${sel} sits on the white bar, so its ring is black`);
 });
 
-test('every dark footer link has a ring that holds 3 to 1 on the deep navy footer and the desk, and the start menu and the licences bevels keep the dark ring', () => {
+test('every dark footer link has a ring that holds 3 to 1 on the deep navy footer and the desk, the licences drawer has the same light ring, and the start menu keeps the dark ring', () => {
   const foot = rulesIn().find((r) => r.sels.includes('.foot a:focus-visible'));
   assert.ok(foot, 'footer links get their own ring');
+  assert.ok(foot.sels.includes('.foot summary:focus-visible'), 'his licences drawing sits right on the navy too');
   assert.ok(ratio(resolve(colourOf(foot.decls)), resolve(FACES.deep)) >= 3);
   for (const [sel, rems] of [['.stick', 90], ['.see-alarm', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
   assert.doesNotMatch(css, /\.foot :focus-visible|\.start-menu :focus-visible/, 'no blanket white ring that reaches the bevels inside');

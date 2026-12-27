@@ -1,24 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html, js } from './source.mjs';
+import { declaredAt } from './css.mjs';
 
 const note = html.slice(html.indexOf('<section class="note"'), html.indexOf('</section>', html.indexOf('<section class="note"')));
-const panel = (id) => { const from = note.indexOf(`id="${id}"`); const next = note.indexOf('role="tabpanel"', note.indexOf('role="tabpanel"', from) + 1); return note.slice(from, next === -1 ? note.length : next); };
+const panel = (id) => { const from = note.indexOf(`id="${id}"`); const next = note.indexOf('role="tabpanel"', note.indexOf('role="tabpanel"', from) + 1); return note.slice(from, next === -1 ? note.indexOf('<div class="tile tile-ask') : next); };
 
-test('HB-355: the notes window has two big tabs like an old file browser, john first and mj second', () => {
+test('HB-355: the notes window has two tabs like an old file browser, john first and mj second', () => {
   const tabs = [...note.matchAll(/<button class="bevel note-tab" type="button" role="tab" id="tab-(\w+)" aria-controls="letter-(\w+)" aria-selected="(true|false)"/g)].map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(tabs, [['john', 'john', 'true'], ['mj', 'mj', 'false']], 'two tabs in a role="tablist": john open, mj next');
   assert.match(note, /role="tablist"/);
   assert.match(note, /id="letter-mj" role="tabpanel" aria-labelledby="tab-mj" hidden/, 'mj\'s note waits hidden until his tab is picked');
-  assert.match(css, /\.note-tab\{[^}]*font-size:(1\.[2-9]|[2-9])/, 'the tabs are big enough that nobody misses them');
+  for (const rem of [23.4, 90]) {
+    const tab = { ...declaredAt('.bevel', rem), ...declaredAt('.note-tab', rem) };
+    assert.equal(tab['font-size'], '1rem', 'John 2026-12-27, "the updates to exactly match": the tab words are the size of the page words');
+    assert.equal(tab['font-weight'], '600');
+    assert.ok(parseFloat(tab['min-height']) * 16 >= 44, 'a tab is 44px tall, so nobody misses it');
+  }
   assert.match(js, /\[role="tab"\]/, 'tapping a tab swaps the note');
 });
 
 test('HB-355: each note ends with its profile song and no join button, and the name under the text is gone', () => {
   for (const who of ['john', 'mj']) {
     const p = panel(`letter-${who}`);
-    assert.match(p.slice(p.indexOf('class="byline"')), /class="glossy song"/, `${who}'s song`);
-    assert.doesNotMatch(p, /button-main/, `${who}'s letter has no join button`);
+    assert.match(p.slice(p.indexOf('class="byline"')), /<button class="drawn song" type="button" aria-pressed="false"[^>]*><img src="img\/song\.svg"[^>]* alt="my profile song">/, `${who}'s song`);
+    assert.doesNotMatch(p, /button-main|img\/join-|href="#email"/, `${who}'s letter has no join button`);
   }
   assert.doesNotMatch(css, /\.song\{[^}]*margin-left:auto/, 'the song starts at the left under the name, never alone at the far right');
   assert.doesNotMatch(note, /class="signature"/, 'the extra "john" under the note is gone');

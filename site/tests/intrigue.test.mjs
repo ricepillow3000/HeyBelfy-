@@ -100,7 +100,7 @@ test('her glad mood ends the next time she is touched', () => {
 test('the founder note ends on one ask in its own words, with only the song under it, and the page has one email box', () => {
   const letter = html.match(/<div class="letter">([\s\S]*?)<\/div>/)[1].trim();
   assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>$/);
-  assert.match(html, /class="glossy song"[^\n]*\n\s*<div class="song-note"/);
+  assert.equal([...html.matchAll(/class="drawn song"[^\n]*alt="my profile song"><\/button>\n\s*<div class="song-note"/g)].length, 2, 'in his note and in mj\'s');
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'one email box');
 });
 

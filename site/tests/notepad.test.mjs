@@ -3,18 +3,33 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
 import { declaredAt, declared } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { resolve, ratio, palette } from './colour.mjs';
 
 const page = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const BARS = ['.tile>.window-bar', '.win-founder>.window-bar', '.legal .window-bar'];
-const PAGES = ['.tile-body', '.letter', '.legal .window-body'];
+const PAGES = ['.tile-body', '.letter', '.legal .window-body', '.gallery .note-pages'];
+const onScreen = css.replace(/@media print\{[\s\S]*$/, '');
 const pictures = (value = '') => [...value.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)].map((m) => decodeURIComponent(m[1]));
 const px = (v) => parseFloat(v) * (v.endsWith('rem') ? 16 : 1);
 
-test('John 2026-12-23: every title bar is a Win98 Notepad bar in the cozy blues, deep on the left fading to the edge blue, white words on both ends, _ and box touching and the x set apart', () => {
+test('John 2026-12-27: every title bar is a Win98 Notepad bar, navy on the left fading to the lighter blue, _ and box touching and the x set apart, and even the longest window name ends before the blue gets too light for white words', () => {
   const bar = declared('.window-bar');
   assert.equal(bar.background, 'linear-gradient(90deg,var(--glow),var(--glow-to))');
-  for (const end of ['var(--glow)', 'var(--glow-to)']) assert.ok(ratio(resolve('var(--name)'), resolve(end)) >= 4.5, `white on ${end}`);
+  assert.equal(declared('.window-name').color, 'var(--name)');
+  const names = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'].flatMap((f) => [...page(f).matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1].replace(/&#39;/g, "'")));
+  assert.ok(names.length >= 20, `${names.length} names looked at`);
+  const longest = Math.max(...names.map((n) => `${n} - notepad`.length));
+  const words = 2 + px(declared('.window-bar::before').width) + 6 + longest * px(declared('.window-name')['font-size']) * 0.75;
+  const buttons = 2 + 3 * px(declared('.window-bar i').width) + 2;
+  const reach = words / (words + buttons);
+  for (const mode of ['light', 'dark']) {
+    const vars = palette(mode);
+    const [from, to] = ['var(--glow)', 'var(--glow-to)'].map((v) => resolve(v, vars));
+    for (const at of [0, reach]) {
+      const got = ratio(resolve('var(--name)', vars), from.map((c, i) => c + (to[i] - c) * at));
+      assert.ok(got >= 4.5, `${mode}: a name on the blue at ${Math.round(at * 100)}% is ${got.toFixed(2)}`);
+    }
+  }
   assert.equal(bar.gap, '0', 'the _ and box buttons touch');
   assert.equal(declared('.window-bar i:nth-of-type(3)')['margin-left'], '2px', 'the x stands 2px apart');
 });
@@ -37,18 +52,20 @@ test('John 2026-12-23: the pretend file and edit menu is gone, so the first line
     assert.equal(declared(`${sel} .window-name::after`).content, '" - notepad" / ""', 'the title reads "the fix - notepad" and the name for screen readers stays "the fix"');
   }
   assert.equal(declared('.window-bar::after').content, undefined);
-  assert.deepEqual([declaredAt(PAGES[0], 23.4).border, declaredAt(`${PAGES[0]}::after`, 23.4).display], ['0', 'none'], 'a phone skips the scroll track, so the page stays short');
 });
 
-test('John 2026-12-23: each notepad page is a sunken white page with a plain, empty scroll track down the right and along the bottom and a resize grip in the corner, all drawn, never tapped', () => {
+test('John 2026-12-27: each notepad page is a sunken white page with an empty checkered strip down the right and along the bottom and a streaked corner, all drawn, never tapped, and words never sit under it on a phone or a laptop', () => {
   for (const sel of PAGES) {
-    const sheet = declared(sel);
-    assert.equal(sheet.position, 'relative', `${sel} holds its track`);
-    assert.equal(sheet['border-right'], '18px solid transparent', `${sel} keeps a gutter on the right so words and rooms never sit under the track`);
-    assert.equal(sheet['border-bottom'], '18px solid transparent', `${sel} and along the bottom`);
+    for (const rem of [23.4, 90]) {
+      const sheet = declaredAt(sel, rem, onScreen);
+      assert.equal(sheet.position, 'relative', `${sel} holds its track`);
+      assert.equal(sheet['border-right'], '18px solid transparent', `${sel} keeps a gutter on the right so words and rooms never sit under the track`);
+      assert.equal(sheet['border-bottom'], '18px solid transparent', `${sel} and along the bottom`);
+      assert.equal(sheet.border, undefined, `${sel} never drops its gutters at ${rem}rem`);
+    }
   }
-  const look = declared(`${PAGES[0]}::after`);
-  for (const sel of PAGES) assert.deepEqual(declared(`${sel}::after`), look, `${sel} shares the one track`);
+  const look = declared(`${PAGES[0]}::after`, onScreen);
+  for (const sel of PAGES) assert.deepEqual(declared(`${sel}::after`, onScreen), look, `${sel} shares the one track`);
   assert.equal(look.content, '""');
   assert.equal(look['box-shadow'], 'var(--bevel-in)', 'the sunk edge wraps the page and its track together');
   assert.equal(look.inset, '0 -18px -18px 0', 'over the page and its gutters');
@@ -57,10 +74,9 @@ test('John 2026-12-23: each notepad page is a sunken white page with a plain, em
   const [grip] = pictures(declared(':root')['--grip']);
   const [track] = pictures(declared(':root')['--track']);
   assert.match(grip, /shape-rendering='crispEdges'/);
-  assert.deepEqual(track.match(/fill='([^']+)'/g), [`fill='${declared(':root')['--icy']}'`], 'the track is one flat icy colour');
+  assert.deepEqual(track.match(/fill='([^']+)'/g), ["fill='#FFFFFF'", `fill='${declared(':root')['--icy']}'`, "fill='url(#g)'"], 'the track is only white and the window gray');
   assert.match(look.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\) right 2px top 2px\/16px calc\(100% - 4px\) no-repeat,var\(--track\) left 2px bottom 2px\/calc\(100% - 4px\) 16px no-repeat$/, 'grip in the corner, the track down the right and along the bottom, inside the 2px sunk edge, nothing tiled');
-  assert.equal(declared('.letter').background, 'var(--page)');
-  assert.equal(declared('.tile-body').background, 'var(--page)', 'the pages are white like a notepad');
+  for (const sel of PAGES) assert.equal(declared(sel).background, 'var(--page)', `${sel} is white like a notepad`);
 });
 
 test('John 2026-12-23: every window on every page is either a notepad window with its page, or one of the small pop-ups, and the home page windows follow the pitch', () => {
@@ -70,6 +86,6 @@ test('John 2026-12-23: every window on every page is either a notepad window wit
   assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
   assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
-  for (const f of ['privacy.html', 'terms.html']) assert.match(page(f), /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">[\s\S]*?<div class="window-body">/, `${f} is one notepad window`);
+  for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.match(page(f), /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">[\s\S]*?<div class="window-body">/, `${f} is one notepad window`);
   assert.doesNotMatch(css, /\.photo[^{}]*::after\{[^}]*data:image/, 'the pop-ups stay plain');
 });

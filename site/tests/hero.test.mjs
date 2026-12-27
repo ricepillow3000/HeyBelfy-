@@ -8,13 +8,13 @@ const copy = hero.match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="
 const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="capsule">/)?.[1] ?? '';
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, the join pill and see the alarm', () => {
+test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, his drawn join button and see the alarm', () => {
   assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
   assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
   assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
-  assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(copy, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
+  assert.match(copy, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
+  assert.match(copy, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
 });
 
@@ -37,15 +37,14 @@ test('John 2026-12-23: Belfy is the live demo under the words: a bubble button s
   assert.doesNotMatch(stage, /Concept|building her in public|class="caption"/, 'John took the concept line out of her window');
 });
 
-test('John 2026-12-23: her bubble is glass that fits the room, so it is round with a thin see-through rim, not a solid indigo ring, and never a square frame', () => {
+test('John 2026-12-27: her bubble is the round line he drew, so the button is round too and keeps the shape of his drawing, with no box behind it, never a square frame and never cut off', () => {
   const body = declared('.logo-body');
-  assert.equal(body['border-radius'], '50%');
-  assert.equal(body.background, undefined, 'the square indigo plate is gone');
+  for (const box of ['background', 'border', 'box-shadow', 'overflow', 'backdrop-filter']) assert.equal(body[box], undefined, `no ${box} around the drawing`);
   const btn = declared('.win-logo');
-  assert.equal(btn['border-radius'], '50%');
-  const [, width, seen] = btn['box-shadow'].match(/^0 0 0 (\d+)px rgb\(45 40 104\/([\d.]+)\)$/);
-  assert.ok(+width <= 2 && +seen < 1, `a thin rim you can see through, not ${btn['box-shadow']}`);
-  assert.equal(btn['aspect-ratio'], '1');
+  const corners = btn['border-radius'].match(/[\d.]+(?=%)/g).map(Number);
+  assert.ok(corners.length > 0 && corners.every((corner) => corner >= 40), `a round button, so the focus ring hugs her, not ${btn['border-radius']}`);
+  const [, , wide, tall] = stage.match(/<svg [^>]*viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  assert.equal(btn['aspect-ratio'], `${wide}/${tall}`, 'the button keeps the shape of his drawing, so she is never squashed and nothing jumps');
   assert.match(declaredAt('.stage', 90)['grid-template-columns'] ?? declaredAt('.hero', 90)['grid-template-columns'] ?? '', /\S/, 'two columns on a laptop');
 });
 
@@ -94,9 +93,9 @@ test('the phone footnote uses the full width the hero gives it', () => {
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], undefined, 'the footnote adds no side padding of its own: the hero already keeps it 20px clear of the screen edge, and 20px more would push the longer line to five lines');
 });
 
-test('HB-337, John 2026-12-23: the day the time machine remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
+test('HB-337, John 2026-12-23: the day the time machine remembers reads at the small print size in the page font, never shrunk to fit', () => {
   const d = declared('.capsule-line');
-  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '500']);
 });
 
 test('right under the join pills the Google button (John 2026-12-26) and a small strip that says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {

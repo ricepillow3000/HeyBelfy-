@@ -28,13 +28,17 @@ test('everything sits in one content column: every window on the laptop desk sta
   assert.equal(declaredAt('.tile-wide', 90)['max-width'], undefined);
 });
 
-test('every window and card has one 2px navy edge with square corners, and the same flat bevel on every bevel button', () => {
+test('John 2026-12-27: every window and card has the one raised gray edge, 2px deep, with square corners and no navy line', () => {
   for (const sel of ['.tile', '.window']) {
     const d = declared(sel);
-    assert.equal(d.border, '2px solid var(--deep)', `${sel} edge`);
+    assert.equal(d['box-shadow'], 'var(--bevel)', `${sel} edge`);
+    assert.equal(d.border, undefined, `${sel} has no second edge`);
     assert.equal(d['border-radius'], '0', `${sel} corners`);
   }
-  assert.equal(declared(':root')['--deep'].toLowerCase(), '#34387f', 'John 2026-12-23: the cozy deep navy');
+  const deepest = declared(':root')['--bevel'].split(',').map((s) => Math.abs(parseFloat(s.trim().split(' ')[1])));
+  assert.deepEqual([deepest.length, Math.max(...deepest)], [4, 2], 'two lines on each side, 2px in all');
+  assert.equal(declared('.window').padding, '4px', 'the page inside never covers the edge');
+  assert.equal(declared('.tile').padding, '4px');
   assert.deepEqual(css.match(/--bevel:[^;]*;/g).length, 1, 'one bevel, written once');
 });
 

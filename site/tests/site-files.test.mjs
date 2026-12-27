@@ -20,10 +20,15 @@ test('the site folder holds only files the page really asks for', () => {
   assert.deepEqual(idle, [], 'delete these, or use them: nothing in the page, the styles or the scripts names them');
 });
 
-test('the pixel seals and the three seal photos are all shipped and used', () => {
-  assert.ok(existsSync(new URL('rive/sea.riv', root)), 'rive/sea.riv');
-  for (const kept of ['img/seal-swim.png', 'img/seal-rock.png', 'img/seal-harp-pup.png']) assert.ok(existsSync(new URL(kept, root)), kept);
-  assert.match(js, /rive\/sea\.riv/);
+test('the three seal photos are shipped and used, and the pixel seals his drawing replaced (John 2026-12-27) are not', () => {
+  for (const kept of ['img/seal-swim.png', 'img/seal-rock.png', 'img/seal-harp-pup.png']) {
+    assert.ok(existsSync(new URL(kept, root)), kept);
+    assert.ok(html.includes(`src="${kept}"`), `${kept} is on the page`);
+  }
+  for (const gone of ['rive/sea.riv', 'rive/belfy.riv', 'img/belfy-pixel.svg']) {
+    assert.ok(!existsSync(new URL(gone, root)), `${gone} is still shipped`);
+    assert.ok(!sources.includes(gone), `${gone} is still asked for`);
+  }
 });
 
 test('the Rive source folders stay in the repo, untouched', () => {

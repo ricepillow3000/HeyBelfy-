@@ -38,14 +38,15 @@ test('after the hero each section has at most one prop, and the whole page has a
   assert.equal(count(by('note'), /class="doodles"/g), 0, 'no doodle strip: the note is one plain window');
 });
 
-test('John 2026-12-23: the taskbar has one button for each part of the pitch, and stays calm: start, the sound button and the clock, nothing that counts or moves', () => {
+test('John 2026-12-27, "make the bottom bar exactly like this": the bar stays calm: start, four little icons and the clock, with the eight links tucked in the start menu, and nothing that counts or moves', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
-  assert.equal(count(bar, /class="glossy start"/g), 1);
-  assert.equal(count(bar, /class="bevel speaker"/g), 1);
+  assert.equal(count(bar, /<button class="start"/g), 1);
+  assert.equal(count(bar, /class="quick( speaker)?"/g), 4);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
-  assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
+  assert.doesNotMatch(bar, /download|progressbar|secrets/);
   assert.equal(count(bar, /class="bevel task"/g), 6, 'the problem, the fix, who it is for, so far, the ask and the notes');
-  assert.equal(count(bar, /<(a|button)\b/g), 11, 'two controls, three menu links and the six tasks');
+  assert.equal(count(bar, /<(a|button)\b/g), 13, 'start, the four icons and the eight menu links');
+  for (const r of rulesIn(css)) if (r.sels.some((s) => /\.(taskbar|start|quick|speaker|grip|tray|tray-clock)(?![\w-])/.test(s))) assert.equal(r.decls.animation, undefined, `${r.sels.join()} stays still`);
 });
 
 test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink', () => {

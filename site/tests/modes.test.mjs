@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { css, html, motion, offDesk, outsideMedia, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
-import { faces, palette, ratio, resolve } from './colour.mjs';
+import { faces, lum, palette, ratio, resolve } from './colour.mjs';
 import { boot, node } from './boot.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -15,6 +16,12 @@ const MODES = ['light', 'dark'];
 
 const words = (sel, text = outsideMedia) => declared(sel, text).color;
 const face = (sel, text = outsideMedia) => declared(sel, text).background ?? declared(sel, text)['background-color'];
+const long = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
+const drawing = (name) => [...new Set(read(`img/${name}.svg`).match(/#[0-9A-F]{6}/g))].sort((a, b) => lum(resolve(a)) - lum(resolve(b)));
+const BUTTONS = ['join-round', 'join-square', 'ring-alarm', 'read-notes', 'song', 'play', 'good-day', 'bad-day', 'privacy', 'terms', 'licences'];
+const veil = declared('.tile-ask .tile-body').background.match(/rgb\((\d+) (\d+) (\d+)\/(\.\d+)\)/).slice(1).map(Number);
+const under = (spot) => `#${veil.slice(0, 3).map((c) => Math.round(c * veil[3] + spot * (1 - veil[3])).toString(16).padStart(2, '0')).join('')}`;
+const askPhoto = `linear-gradient(${under(0)},${under(255)})`;
 
 const WORDS = [
   ['the page', words('body'), face('body')],
@@ -30,8 +37,7 @@ const WORDS = [
   ['an error note', words('.form-note[data-state=error]'), face('.form-note[data-state=error]')],
   ['a window', words('.window'), face('.window')],
   ['a caption', words('.caption'), face('.window')],
-  ['the name on the blue bar', words('.window-name'), face('.window-bar')],
-  ['the name on a quiet bar', words('.inactive>.window-bar .window-name'), face('.inactive>.window-bar')],
+  ['the name on the blue bar', words('.window-name'), 'color-mix(in srgb,var(--glow-to) 80%,var(--glow))'],
   ['the bar buttons', words('.window-bar i'), face('.window-bar i')],
   ['a card', words('.tile'), face('.tile')],
   ['a card page', words('.tile'), face('.tile-body')],
@@ -39,8 +45,10 @@ const WORDS = [
   ['the chat names', words('.chat dt'), face('.chat')],
   ['the chat months', words('.chat time'), face('.chat')],
   ['the chat', words('.tile'), face('.chat')],
-  ['a day label', words('.label'), face('.label')],
-  ['the clock', words('.clock'), face('.clock')],
+  ...BUTTONS.map((name) => [`his drawing ${name}`, ...drawing(name)]),
+  ['the clock', drawing('clock')[0], face('.clock::before').match(/#\w{6}/)[0]],
+  ['the ringing clock', drawing('clock')[0], 'var(--pink)'],
+  ['Continue with Google', words('.google'), drawing('google-box').at(-1)],
   ['a letter', words('.window'), face('.letter')],
   ['a quiet note tab', words('.note-tab'), face('.note-tab')],
   ['the picked note tab', words('.note-tab[aria-selected="true"]'), face('.note-tab')],
@@ -48,12 +56,8 @@ const WORDS = [
   ['the founder name', words('.founder strong'), face('[role="tabpanel"]')],
   ['a button', words('.bevel'), face('.bevel')],
   ['the bottom bar', words('.taskbar'), face('.taskbar')],
-  ['the clock in the bar', words('.tray'), face('.tray')],
-  ['the word in the switch', words('.mode-switch'), face('.mode-switch')],
-  ['the picture on the knob', words('[data-mode=dark] .moon'), face('.mode-switch::before')],
-  ['a hovered speaker', words('.bevel'), declared('.speaker:hover').background],
-  ['start on a laptop', words('.taskbar .start', laptop), 'var(--pink)'],
-  ['home on a laptop', words('.taskbar .join-now', laptop), face('.taskbar .join-now', laptop)],
+  ['start, and home on the small pages', words('.start'), face('.taskbar')],
+  ['the clock in the bar', words('.tray-clock'), face('.taskbar')],
   ['the footer', words('.foot'), face('.foot')],
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
   ['a footer link', words('.credits a'), face('.foot')],
@@ -61,15 +65,19 @@ const WORDS = [
   ['a picked desk icon name', words('.desk-icon:focus span'), declared('.desk-icon:focus span').background],
   ['marked words', declared('::selection').color, declared('::selection').background],
 ];
-const ring = (sel, text = offDesk) => declared(sel, text)['outline-color'] ?? declared(sel, text).outline?.match(/var\(--[\w-]+\)/)?.[0];
+const ring = (sel, text = offDesk) => declared(sel, text)['outline-color'] ?? declared(sel, text).outline?.match(/var\(--[\w-]+\)|#\w{3,6}/)?.[0];
 const RINGS = [
   ['anything in a card', ring(':focus-visible'), face('.tile')],
   ['anything on a card page', ring(':focus-visible'), face('.tile-body')],
-  ['anything in the bottom bar', ring(':focus-visible'), face('.taskbar')],
+  ['start in the bottom bar', ring('.start:focus-visible'), face('.taskbar')],
+  ['a little icon in the bottom bar', ring('.quick:focus-visible'), face('.taskbar')],
+  ['the close button of a pop-up', ring('.photo .window-bar .bevel:focus-visible'), face('.window-bar')],
+  ['the email box on a phone', ring('.hero input:focus-visible') ?? ring('input:focus-visible') ?? ring(':focus-visible'), 'var(--desk)'],
+  ['his join button on a phone', ring('.hero .drawn:focus-visible') ?? ring('.drawn:focus-visible') ?? ring(':focus-visible'), 'var(--desk)'],
+  ['his join button on the ask', ring('.tile-ask .drawn:focus-visible') ?? ring('.drawn:focus-visible') ?? ring(':focus-visible'), askPhoto],
   ['the top bar', ring(':focus-visible'), face('.nav')],
   ['the logo on a laptop desk', ring('.wordmark:focus-visible', laptop), 'var(--desk)'],
   ['a button', ring('.bevel:focus-visible'), face('.bevel')],
-  ['a hovered speaker', ring('.bevel:focus-visible'), 'var(--hover)'],
   ['the switch on a laptop', ring('.mode-switch:focus-visible', laptop), 'var(--desk)'],
   ['a note tab', ring('.note-tab:focus-visible'), face('.note-tab')],
   ['a sticker', ring('.gif:focus-visible'), face('.sheet')],
@@ -78,10 +86,9 @@ const RINGS = [
   ['a desk icon', ring('.desk-icon:focus-visible'), 'var(--desk)'],
   ['a taped photo', ring('.stick:focus-visible'), 'var(--desk)'],
   ['a footer link', ring('.foot a:focus-visible'), face('.foot')],
+  ['the licences drawer', ring('.foot summary:focus-visible'), face('.foot')],
   ['the alarm link', ring('.see-alarm:focus-visible'), 'var(--desk)'],
   ['the Google button', ring('.google:focus-visible'), 'var(--desk)'],
-  ['start on a laptop', ring('.taskbar .start:focus-visible', laptop), 'var(--pink)'],
-  ['home on a laptop', ring('.taskbar .glossy:focus-visible', laptop), face('.taskbar .join-now', laptop)],
 ];
 
 for (const mode of MODES) {
@@ -90,25 +97,26 @@ for (const mode of MODES) {
     const low = [];
     for (const [list, min] of [[WORDS, 4.5], [RINGS, 3]]) for (const [name, fore, back] of list) {
       assert.ok(fore && back, `${name} needs a colour and something behind it`);
-      const got = Math.min(...faces(back, vars).map((f) => ratio(resolve(fore, vars), f)));
+      const got = Math.min(...faces(long(back), vars).map((f) => ratio(resolve(long(fore), vars), f)));
       if (got < min) low.push(`${name}: ${got.toFixed(2)}, want ${min}`);
     }
     assert.deepEqual(low, []);
   });
 }
 
-test('John 2026-12-26, "make the dark mode the dark blue like the original": every colour in dark mode is the one the site had before light mode came', () => {
+test('John 2026-12-26, "make the dark mode the dark blue like the original": every colour in dark mode is the one the site had before light mode came, and John 2026-12-27: his gray windows and blue title bars are the same in both, so links are a touch darker to read on the gray', () => {
   const [light, dark] = MODES.map(palette);
-  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#4A5594', '--deep': '#2D3160', '--icy': '#ECE6E6', '--link': '#3F4B8C', '--pink': '#DE98A4', '--idle': '#C3C6DE', '--white': '#FFFAF1', '--desk': '#3D4677'};
+  const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#4A5594', '--deep': '#2D3160', '--link': '#3D4988', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
   assert.deepEqual(Object.fromEntries(Object.keys(original).map((k) => [k, dark[k]])), original);
-  for (const [name, now] of [['--page', '--white'], ['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--glow', '--deep'], ['--glow-to', '--edge'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
+  for (const [name, now] of [['--page', '--white'], ['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
+  for (const same of ['--icy', '--glow', '--glow-to', '--bevel', '--bevel-in', '--btn', '--btn-in', '--track', '--grip']) assert.equal(dark[same], light[same], same);
   assert.ok(ratio(resolve(light['--desk'], light), resolve(dark['--desk'], dark)) >= 5, 'nobody can miss the desk changing');
 });
 
 test('John 2026-12-26: the two modes are one set of colour names with two sets of values, and form fields and scrollbars follow', () => {
   const [light, dark] = [declared(':root'), declared(':root[data-mode=dark]')];
   assert.deepEqual(Object.keys(dark).filter((k) => !(k in light)), [], 'dark only gives new values to names light already has');
-  assert.deepEqual([light['color-scheme'], dark['color-scheme']], ['light', undefined], 'the windows are cream in both modes, so fields and scrollbars stay light');
+  assert.deepEqual([light['color-scheme'], dark['color-scheme']], ['light', undefined], 'the windows are gray with a white page in both modes, so fields and scrollbars stay light');
   assert.doesNotMatch(css, /prefers-color-scheme/, 'everybody starts light, whatever their device says');
 });
 
@@ -142,10 +150,18 @@ test('John 2026-12-26: a printed page is always light, and the fake scrollbar ne
   assert.equal(declared('.legal .window-body::after', blocks(css, '@media print').join('\n')).display, 'none');
 });
 
-test('John 2026-12-26: with high contrast colours the switch keeps an edge, and its picked side stands out', () => {
+test('John 2026-12-26: with high contrast colours the switch keeps an edge, and its picked side stands out (John 2026-12-27: both are his crayon pictures now, and high contrast mode keeps pictures)', () => {
   const strong = blocks(css, '@media (forced-colors:active)').join('\n');
-  assert.equal(declared('.mode-switch', strong).border, '2px solid');
-  assert.deepEqual([declared('.mode-switch::before', strong)['forced-color-adjust'], declared('.mode-switch::before', strong).background], ['none', 'Highlight']);
+  for (const [part, name] of [['.mode-switch', 'box'], ['.mode-switch::before', 'knob']]) {
+    assert.match(declared(part).background, new RegExp(`^url\\(img/switch-${name}\\.webp\\) 0 0/100% 100% no-repeat$`), `${part} is a picture, not a flat colour that high contrast mode wipes`);
+  }
+  assert.doesNotMatch(strong, /mode-switch|\.sun|\.moon|\.to-(?:dark|light)/, 'and nothing takes it away there');
+  assert.doesNotMatch(css, /background-image:none/);
+});
+
+test('John 2026-12-27, "a colored crayon in look": the words, the box and the knob of the switch were measured in a browser at dark pen on near white paper, over 15 to 1, so a new picture has to be measured again', () => {
+  const seen = Object.fromEntries(['box', 'knob', 'dark', 'light'].map((name) => [name, createHash('sha256').update(readFileSync(new URL(`../img/switch-${name}.webp`, import.meta.url))).digest('hex').slice(0, 12)]));
+  assert.deepEqual(seen, { box: '26977bab333f', knob: 'cbd2e030f672', dark: '572dede94b83', light: '3b8b52288785' });
 });
 
 test('John 2026-12-26: everybody starts in light mode, and a saved pick is on the page before anything is drawn', () => {
@@ -195,20 +211,19 @@ test('John 2026-12-26: a saved dark page starts with a switch that says light mo
   assert.deepEqual([p.mode(), p.attrs['aria-label']], ['dark', 'light mode']);
 });
 
-test('John 2026-12-26: the switch is one real button at the top right, last in the bar, with a sun at one end, a moon at the other and a word that says what a tap gives you, and it stays hidden without JavaScript', () => {
+test('John 2026-12-26: the switch is one real button at the top right, last in the bar, with a sun at one end, a moon at the other and a word that says what a tap gives you, all in his crayon (2026-12-27), and it stays hidden without JavaScript', () => {
   const nav = html.match(/<header class="nav">[\s\S]*?<\/header>/)[0];
   assert.equal(html.match(/class="[^"]*mode-switch/g).length, 1);
   const all = nav.match(/<button class="mode-switch"[\s\S]*?<\/button>\s*<\/header>/)?.[0] ?? '';
   assert.match(all, /^<button class="mode-switch" type="button" aria-label="dark mode" hidden>/);
-  assert.deepEqual([...all.matchAll(/<svg class="(\w+)"[^>]*aria-hidden="true"/g)].map((m) => m[1]), ['sun', 'moon']);
-  assert.deepEqual([...all.matchAll(/<span class="([\w-]+)">([^<]+)<\/span>/g)].map((m) => m.slice(1)), [['to-dark', 'dark mode'], ['to-light', 'light mode']]);
+  assert.deepEqual([...all.matchAll(/<img class="([\w-]+)" src="img\/switch-(\w+)\.webp"[^>]* alt="">/g)].map((m) => m.slice(1)), [['sun', 'sun'], ['to-dark', 'dark'], ['to-light', 'light'], ['moon', 'moon']], 'four pictures with no name of their own, so a screen reader hears the button once');
+  assert.deepEqual(['[data-mode=light] .to-light', '[data-mode=dark] .to-dark'].map((sel) => declared(sel).visibility), ['hidden', 'hidden'], 'only the word for the next tap shows');
   assert.equal(declared('.mode-switch[hidden]').display, 'none');
 });
 
-test('John 2026-12-26: the switch is as tall as a pill, 44px tall on phones where the word goes away, and its knob slides in .2s only when motion is fine', () => {
-  assert.equal(declaredAt('.mode-switch', 60).height, declared('.glossy').height);
-  assert.equal(declaredAt('.mode-switch', 20).height, '2.75rem');
-  assert.equal(declaredAt('.mode-switch span', 20).display, 'none');
+test('John 2026-12-26: the switch is 44px tall on every screen, the word goes away on phones, and its knob slides in .2s only when motion is fine', () => {
+  for (const rem of [20, 60, 90]) assert.equal(declaredAt('.mode-switch', rem).height, '2.75rem', `${rem}rem`);
+  for (const word of ['.to-dark', '.to-light']) assert.deepEqual([20, 60, 90].map((rem) => declaredAt(word, rem).display), ['none', undefined, undefined], word);
   assert.equal(declared('.mode-switch::before', motion).transition, 'translate .2s ease-out');
   assert.equal(rulesIn(css.replace(motion, '')).some((r) => r.sels.some((s) => s.includes('mode-switch')) && 'transition' in r.decls), false, 'with reduced motion it just jumps');
   assert.notEqual(declared('[data-mode=dark] .mode-switch::before').translate, undefined, 'the knob goes to the other end');
@@ -224,7 +239,7 @@ test('John 2026-12-26: the privacy page counts three small notes and says what t
   const notes = [...privacy.matchAll(/<li><code>(heybelfy-\w+)<\/code>: ([^<]+)<\/li>/g)];
   assert.deepEqual(notes.map((m) => m[1]), ['heybelfy-joined', 'heybelfy-sound', 'heybelfy-mode']);
   assert.match(notes[2][2], /light or dark/);
-  assert.match(privacy, /Last updated: <time datetime="2026-12-26">December 26, 2026<\/time>/);
+  assert.match(privacy, /Last updated: <time datetime="2026-12-27">December 27, 2026<\/time>/);
 });
 
 test('John 2026-12-26: if the small mode script never arrives, the rest of the page still works and the switch stays hidden', () => {

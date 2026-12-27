@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css } from './source.mjs';
 import { rulesIn, declared, declaredAt, noPills } from './css.mjs';
 
-const HEADINGS = ['h1', 'h2', '.hero-copy h1', '.join h2'];
+const HEADINGS = ['h1', 'h2', '.hero-copy h1', '.say h2', '.tile-ask h2', '.legal h1', '.legal h2'];
 
-test('negative letter spacing is only for the big headings, h1 and h2, and is banned on every other rule', () => {
+test('John 2026-12-27, "the fonts exactly like the Nostalgia website": no words are squeezed, not even the big headings, and only the pills keep their -.54px (John 2026-12-12: an exact heyclicky copy)', () => {
   const tight = rulesIn().flatMap((r) => (parseFloat(r.decls['letter-spacing'] ?? '0') < 0 ? r.sels.map((s) => [s, r.decls['letter-spacing']]) : []));
-  assert.ok(tight.length >= 2, 'the big headings really are tightened');
-  for (const [sel, value] of tight) assert.ok(HEADINGS.includes(sel) || (sel === '.glossy' && value === '-.54px'), `${sel} has ${value}: only h1 and h2 may be tight, and the pills at -.54px (John 2026-12-12: buttons are an exact heyclicky copy)`);
-  assert.match(css, /letter-spacing:-\.035em/);
+  assert.deepEqual(tight, [['.glossy', '-.54px']]);
+  for (const rem of [23.4, 48, 90]) for (const sel of HEADINGS) assert.equal(declaredAt(sel, rem)['letter-spacing'], undefined, `${sel} at ${rem}rem`);
 });
 
 test('small words are never tight', () => {

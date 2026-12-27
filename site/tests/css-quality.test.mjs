@@ -18,7 +18,8 @@ test('John 2026-12-23: ringing the alarm flashes the clock pink once for 600 ms,
   const clock = anim('.ringing .clock');
   assert.deepEqual([clock.name, clock.ms, clock.steps, clock.infinite], ['flash', 600, 'steps(1)', false]);
   const flash = keyframes('flash').find((f) => f.at.includes(0) && f.at.includes(60));
-  assert.deepEqual([flash.decls.color, flash.decls.background], ['var(--ink)', 'var(--pink)']);
+  assert.deepEqual(flash.decls, { '--face': 'var(--pink)' }, 'the paint inside his box turns pink, his pen lines stay (John 2026-12-27)');
+  assert.match(declared('.clock::before').background, /^var\(--face,/, 'and his box is painted with that colour');
   const waves = anim('.ringing .waves');
   assert.deepEqual([waves.name, waves.ms, waves.infinite], ['beep', 300, false]);
   assert.match(declared('.ringing .waves', motion).animation, / 2$/);

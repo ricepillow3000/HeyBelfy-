@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declared, declaredAt } from './css.mjs';
-import { css, outsideMedia, offDesk } from './source.mjs';
+import { html, css, outsideMedia, offDesk } from './source.mjs';
 
 const root = declaredAt(':root', 23.4);
 const len = (v) => {
@@ -17,17 +17,19 @@ const third = (margin) => margin.split(/\s+/).at(-1);
 const SCREENS = [[375, 812], [360, 740]];
 const TASKBAR = len(declared('.taskbar').height);
 
+const [, wide, tall] = html.match(/<img src="img\/join-round\.svg" width="(\d+)" height="(\d+)"/);
+
 const stack = () => {
   const lines = { h1: 3, lede: 5 };
   const h1 = len(phone('h1')['font-size']) * 1.02 * lines.h1 + len(third(phone('h1').margin));
   const lede = len(phone('.lede')['font-size']) * 1.4 * lines.lede + len(third(phone('.lede').margin));
   const [above, below] = phone('.stage')['margin-block'].split(' ');
   const stage = len(above) + len(phone('.win-logo').width) + len(below);
-  const form = len(phone('input')['min-height']) + len(phone('.join-row').gap) + len(phone('.glossy').height);
+  const form = len(phone('input')['min-height']) + len(phone('.join-row').gap) + len(phone('.join-row .drawn').width) * tall / wide;
   return len(phone('.nav')['min-height']) + len(phone('.hero')['padding-top']) + h1 + lede + stage + form;
 };
 
-test('on a phone the email field and both join pills sit fully above the taskbar on the first screen, with 16px to spare, at 375x812 and 360x740 (John 2026-12-23: the line under the headline is longer now, so people know what Belfy is in 10 seconds)', () => {
+test('on a phone the email field and his join button sit fully above the taskbar on the first screen, with 16px to spare, at 375x812 and 360x740 (John 2026-12-23: the line under the headline is longer now, so people know what Belfy is in 10 seconds)', () => {
   for (const [w, h] of SCREENS) {
     const used = stack();
     assert.ok(used <= h - TASKBAR - 16, `${w}x${h}: ${used}px of headline, line, Belfy and form against ${h - TASKBAR}px of room`);
@@ -52,18 +54,18 @@ test('John 2026-12-23: the phone hero is one centred grid with the room photo be
   assert.notEqual(declaredAt('.capsule', 60).display, 'none', 'a tablet keeps the time machine');
 });
 
-test('the start menu is one row of three on a phone, inset 16px from the curved edge so the bend never clips it, and on a laptop it sits 56px in', () => {
-  assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(3,minmax(0,1fr))', 'three tiles in one row, no hole');
+test('the start menu is three tiles across on a phone, inset 16px from both sides, and on a tablet it sits 56px in', () => {
+  assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(3,minmax(0,1fr))', 'three tiles in a row, so the eight links stay short');
   assert.equal(phone('.start-menu').left, '1rem');
   assert.equal(phone('.start-menu').width, 'calc(100vw - 2rem)');
-  assert.equal(declared('.start-menu', outsideMedia).left, '3.5rem', 'on a laptop the menu sits well inside the curved edge');
+  assert.equal(declared('.start-menu', outsideMedia).left, '3.5rem', 'on a tablet the menu sits inside the edge');
   assert.equal(declared('body', outsideMedia)['padding-bottom'], 'calc(var(--bar) + 1rem)', 'the last text ends 16px above the taskbar');
 });
 
-test('nav and taskbar words stay in the flat middle: at least 10 percent in from the sides on a laptop, 6 percent on a phone', () => {
+test('nav words stay in the flat middle: at least 10 percent in from the sides on a laptop, 6 percent on a phone; John 2026-12-27, "make the bottom bar exactly like this": the bar runs edge to edge with start in the corner, clear of a notch on either side', () => {
   assert.match(declared('.nav', offDesk).padding, /max\(6vw,calc\(\(100% - var\(--wrap\)\) \/ 2\),1\.25rem\)/, 'nav text keeps 6vw, and the wrap keeps it at 10 percent or more on 1440; John 2026-12-22, replicate nostalgiasoup: the laptop desk has no bar, its wordmark and join sit in the desk corners');
-  assert.match(declared('.taskbar', offDesk).padding, /max\(4px,10vw\)/, 'taskbar words 10vw in on a laptop with no desk; John 2026-12-22, "mimic the menu bar bottom left": on the laptop desk the Win98 bar runs edge to edge with start in the corner, like nostalgiasoup');
-  assert.match(css, /@media \(orientation:portrait\)\{[^@]*?\.taskbar\{padding-inline:max\(4px,9vw\)\}/, 'and exactly 9vw in on a portrait phone');
+  for (const rem of [20, 23.4, 60, 90]) assert.equal(declaredAt('.taskbar', rem).padding, '0 max(2px,env(safe-area-inset-right)) 0 max(2px,env(safe-area-inset-left))', `${rem}rem`);
+  assert.doesNotMatch(css, /\.taskbar\{padding-inline/, 'and no turned phone pushes it in');
 });
 
 test('on a phone the notes window leaves room for the cat on top of it', () => {
@@ -75,9 +77,10 @@ test('on a phone the footnote comes before the reserved message slot, so the foo
   assert.equal(declaredAt('.hero .form-note', 90).order, undefined);
 });
 
-test('HB-337: the day the phone remembers is one plain 14px Geist Mono line, with no box around it', () => {
+test('HB-337: the day the phone remembers is one plain 14px line in the same Arial as the page (John 2026-12-27, "replace the current font"), with no box around it', () => {
   const d = declared('.capsule-line');
-  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '500']);
+  assert.equal(declared('body')['font-family'], 'var(--sans)');
   assert.equal(d.border, undefined, 'no box: it reads as part of the small print');
   assert.equal(d['box-shadow'], undefined);
 });
