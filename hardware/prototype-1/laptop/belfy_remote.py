@@ -12,7 +12,6 @@ import argparse
 import json
 import threading
 import time
-import tkinter as tk
 import urllib.parse
 import urllib.request
 from http.client import HTTPException
@@ -100,6 +99,7 @@ def listen(belfy, label):
 
 
 def main():
+    import tkinter as tk
     parser = argparse.ArgumentParser(description="Belfy remote")
     parser.add_argument("--ip", default="belfy.local", help="Belfy's address, printed at boot")
     args = parser.parse_args()
