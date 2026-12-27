@@ -126,14 +126,14 @@ def word():
     b = [([(36, 34), (34, 120), (38, 236)], 26, 25), ([(44, 150), (78, 116), (122, 130), (134, 178), (112, 226), (72, 238), (42, 226)], 23, 23)]
     l = [([(36, 32), (32, 120), (36, 238)], 25, 26)]
     f = [([(112, 44), (72, 36), (50, 72), (50, 150), (44, 240)], 22, 25), ([(28, 134), (64, 130), (104, 132)], 18, 18)]
-    letters = [("h", hfill, hink, 166, 258, 18)] + [
-        (n, None, s, wd, 340, 0) for n, s, wd in [("e", e1, 160), ("y", y1, 158), ("b", b, 166), ("e", e2, 160), ("l", l, 72), ("f", f, 136), ("y", y2, 156)]
+    letters = [(hfill, hink, 166, 258)] + [
+        (None, s, wd, 340) for s, wd in [(e1, 160), (y1, 158), (b, 166), (e2, 160), (l, 72), (f, 136), (y2, 156)]
     ]
     inkm, fillm = np.zeros((H * UP, W * UP), np.uint8), np.zeros((H * UP, W * UP), np.uint8)
     glints = np.zeros_like(fillm)
     x = 10
     drops = [0, 4, -3, 2, 6, -2, 3, 0]
-    for (n, fl, ik, wd, ht, top), drop in zip(letters, drops):
+    for (fl, ik, wd, ht), drop in zip(letters, drops):
         if fl is None:
             fl = fat(ik, (wd, ht), rng)
             ik = penned(fl, rng, pen / 1.15)
