@@ -65,7 +65,7 @@ test('John 2026-12-23: every word that sits right on the dusky desk, or on the d
     assert.ok(got >= 4.5, `${what}: ${colour} on the desk is ${got.toFixed(2)}`);
   }
   for (const sel of ['.hero-copy', 'h2', '.cue', '.capsule-line']) assert.equal(declared(sel, offDesk).color, undefined, `${sel} takes the colour of the part it sits on`);
-  for (const sel of ['.see-alarm', '.privacy a']) assert.equal(declared(sel, offDesk).color, 'inherit', `${sel} is a link that takes the colour of the part it sits on`);
+  for (const sel of ['.see-how', '.privacy a']) assert.equal(declared(sel, offDesk).color, 'inherit', `${sel} is a link that takes the colour of the part it sits on`);
   const ask = declared('.tile-ask .tile-body');
   const [r, g, b, veil] = ask.background.match(/^linear-gradient\(rgb\((\d+) (\d+) (\d+)\/(\.\d+)\) 0 0\)/).slice(1).map(Number);
   const brightest = [r, g, b].map((c) => c * veil + 255 * (1 - veil));

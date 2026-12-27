@@ -68,15 +68,15 @@ test('John 2026-12-23: on a laptop the pitch windows fill both columns under the
     const [top, left, bottom = top + 1, right = left + 1] = declared(sel, desk)['grid-area'].split('/').map(Number);
     return { top, left, bottom, right };
   };
-  const cells = ['.tile-problem', '.tile-far', '.tile-alarm', '.day', '.tile-who', '.tile-sofar', '.tile-stickers', '.tile-why', '.tile-ask'].flatMap((sel) => {
+  const cells = ['.tile-problem', '.tile-far', '.days-title', '.tile-alarm', '.day', '.tile-who', '.tile-sofar', '.tile-stickers', '.tile-why', '.tile-ask'].flatMap((sel) => {
     const { top, left, bottom, right } = area(sel);
     assert.equal(declared(sel, desk)['align-self'] ?? 'stretch', 'stretch', `${sel} stretches, so windows side by side end together`);
     return [2, 4].filter((column) => column >= left && column < right).flatMap((column) => Array.from({ length: bottom - top }, (_, i) => `${top + i}/${column}`));
   });
-  assert.deepEqual(cells.sort(), [2, 3, 4, 5, 6, 7, 8].flatMap((row) => [2, 4].map((column) => `${row}/${column}`)));
+  assert.deepEqual(cells.sort(), [2, 3, 4, 5, 6, 7, 8, 9].flatMap((row) => [2, 4].map((column) => `${row}/${column}`)));
   assert.deepEqual([area('.tile-problem').left, area('.tile-far').left], [2, 4], 'you read the problem first, then the fix beside it');
-  assert.deepEqual(['.tile-sofar', '.tile-alarm', '.day', '.tile-who'].map((sel) => area(sel).top), [3, 4, 5, 6], 'what is real, then mornings, then her day, then who it is for');
-  assert.equal(area('.tile-ask').top, 8, 'the ask is the last window');
+  assert.deepEqual(['.tile-sofar', '.days-title', '.tile-alarm', '.day', '.tile-who'].map((sel) => area(sel).top), [3, 4, 5, 6, 7], 'what is real, then the title over her rooms, then mornings, then her day, then who it is for');
+  assert.equal(area('.tile-ask').top, 9, 'the ask is the last window');
 });
 
 test('John 2026-12-23: on a laptop the bedroom art gets a big slot beside its words, and the desk, hallway and shelf share one row of three equal windows', () => {

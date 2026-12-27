@@ -44,9 +44,9 @@ test('John, 2026-12-13: the copy has no middle dots, no eyebrows, no hi friend a
   assert.doesNotMatch(words, /\bquiet\b|\breal\b|\breally\b/i);
 });
 
-test('John, 2026-12-13: fewer choices, one link says "see the alarm", and John 2026-12-23: "what she does" and "my room" go to her bedroom too, because the pitch comes first now', () => {
+test('John, 2026-12-13: fewer choices, and John 2026-12-23: "what she does" and "my room" go to her bedroom too, because the pitch comes first now', () => {
   const doors = [...html.matchAll(/<a\b([^>]*)href="#alarm"([^>]*)>([\s\S]*?)<\/a>/g)].map(([, a, b, inside]) => `${a}${b}`.match(/aria-label="([^"]+)"/)?.[1] ?? inside.replace(/<[^>]+>/g, '').trim());
-  assert.deepEqual(doors, ['what she does', 'see the alarm', 'my room', 'what she does'], 'the top bar, the hero, the desk icon and the start menu, once each');
+  assert.deepEqual(doors, ['what she does', 'my room', 'what she does'], 'the top bar, the desk icon and the start menu, once each');
 });
 
 test('the scroll fade is gone: a section shows once in steps, a Win98 zoom then its cover drops, nothing slides or fades', () => {

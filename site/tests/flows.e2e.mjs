@@ -839,11 +839,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
     const look = (sel) => { const cs = getComputedStyle(document.querySelector(sel)); return { bg: cs.backgroundColor, image: cs.backgroundImage, border: cs.borderTopWidth, shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, color: cs.color, weight: cs.fontWeight, size: cs.fontSize, face: cs.fontFamily, double: cs.textShadow }; };
     const art = [...document.querySelectorAll('.drawn')].filter((e) => e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })).map((e) => { const img = e.querySelector('img'); const r = img.getBoundingClientRect(); return { src: img.getAttribute('src'), name: img.alt || e.textContent.trim(), loaded: img.complete && img.naturalWidth > 0, bend: Math.abs((r.width / r.height) / (img.getAttribute('width') / img.getAttribute('height')) - 1) }; });
-    const link = document.querySelector('.hero .see-alarm');
+    const link = document.querySelector('.hero .see-how');
     return {
       join: look('.hero button[type=submit]'), start: look('.start'), bar: look('.taskbar'), art,
       pieces: [...document.querySelectorAll('.start, .taskbar .quick, .tray')].map(box), taskbar: box(document.querySelector('.taskbar')), clock: document.querySelector('.tray-clock').textContent,
-      link: { ...look('.hero .see-alarm'), ink: getComputedStyle(link.querySelector('.ink')).backgroundColor, name: link.innerText.trim(), height: box(link).h },
+      link: { ...look('.hero .see-how'), line: getComputedStyle(link).textDecorationLine, name: link.innerText.trim(), height: box(link).h },
     };
   });
   check(`${w} John 2026-12-27, the join button is his drawing and nothing else: no pill colour, border, shadow or round box left behind it`, got.join.bg === 'rgba(0, 0, 0, 0)' && got.join.image === 'none' && got.join.border === '0px' && got.join.shadow === 'none' && got.join.radius === '0px', JSON.stringify(got.join));
@@ -851,27 +851,14 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   check(`${w} John 2026-12-27, "make the bottom bar exactly like this": the bar is plain white, and start is a black Win98 word on it, made bold by printing it twice, 1px apart`, got.bar.bg === 'rgb(255, 255, 255)' && got.bar.image === 'none' && got.start.bg === 'rgba(0, 0, 0, 0)' && got.start.image === 'none' && got.start.border === '0px' && got.start.radius === '0px' && got.start.color === 'rgb(0, 0, 0)' && got.start.weight === '400' && got.start.double === 'rgb(0, 0, 0) 1px 0px 0px' && got.start.face === 'W95FA, "W95FA stand-in", "MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif' && got.start.size === '14px', JSON.stringify([got.bar, got.start]));
   check(`${w} start, the four icons and the clock stand in one row inside the bar, none on top of another`, got.pieces.length === 6 && got.pieces.every((p, i) => p.l >= 0 && p.r <= w && p.t >= got.taskbar.t && p.b <= got.taskbar.b && (i === 0 || p.l >= got.pieces[i - 1].r)) && /^\d\d:\d\d [AP]M$/.test(got.clock), JSON.stringify([got.pieces, got.clock]));
   check(`${w} start and the four icons are ${desk ? '24px or more for a mouse' : '44px or more for a thumb'}`, got.pieces.slice(0, 5).every((p) => Math.min(p.w, p.h) >= (desk ? 24 : 44)), JSON.stringify(got.pieces));
-  check(`${w} see the alarm is a quiet link in the colour of the words around it, next to the one loud join button, no button look, still a 44px tap and still read out`, got.link.image === 'none' && got.link.bg === 'rgba(0, 0, 0, 0)' && got.link.shadow === 'none' && got.link.color === 'rgb(31, 35, 71)' && got.link.ink === got.link.color && got.link.height >= 44 && got.link.name === 'see the alarm', JSON.stringify(got.link));
-  const line = await page.evaluate(async (data) => {
-    const bmp = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
-    const g = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
-    g.drawImage(bmp, 0, 0);
-    const from = Math.round(bmp.height * 0.7);
-    const px = g.getImageData(0, from, bmp.width, bmp.height - from).data;
-    const lum = (i) => [px[i], px[i + 1], px[i + 2]].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, k) => a + v * [0.2126, 0.7152, 0.0722][k], 0);
-    const around = lum(px.length - 4);
-    const dark = new Set();
-    for (let i = 0; i < px.length; i += 4) if ((around + 0.05) / (lum(i) + 0.05) >= 3) dark.add((i / 4) % bmp.width);
-    return dark.size / bmp.width;
-  }, [...await page.locator('.hero .see-alarm .ink').screenshot()]);
-  check(`${w} see the alarm still looks like a link: the line he drew under it runs along the whole word, contrast 3 or more`, line >= 0.85, `${Math.round(line * 100)}%`);
+  check(`${w} see how it works is a quiet link in the colour of the words around it, next to the one loud join button, no button look, still a 44px tap and still read out`, got.link.image === 'none' && got.link.bg === 'rgba(0, 0, 0, 0)' && got.link.shadow === 'none' && got.link.color === 'rgb(31, 35, 71)' && got.link.line === 'underline' && got.link.height >= 44 && got.link.name === 'see how it works', JSON.stringify(got.link));
   const a = await page.locator('.hero button[type=submit]').boundingBox();
-  const b = await page.locator('.hero .see-alarm').boundingBox();
+  const b = await page.locator('.hero .see-how').boundingBox();
   const side = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) >= 40;
   const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
   const [made, field, title] = await Promise.all(['.hero .made-by', '#email', '.hero h1'].map((q) => page.locator(q).boundingBox()));
-  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box fills the row, join then see the alarm sit under its left edge, and made by john and mj sits on the window's own strip above the headline`, Math.abs(field.width - rowWidth) <= 1 && a.y >= field.y + field.height && Math.abs(a.x - field.x) <= 1 && b.y >= a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
-  else check(`${w} the join button and the see the alarm link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a, b, rowWidth, side]));
+  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box fills the row, join then see how it works sit under its left edge, and made by john and mj sits on the window's own strip above the headline`, Math.abs(field.width - rowWidth) <= 1 && a.y >= field.y + field.height && Math.abs(a.x - field.x) <= 1 && b.y >= a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
+  else check(`${w} the join button and the see how it works link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a, b, rowWidth, side]));
   if (desk) {
     const [x, y] = await centre(page, '.ring-btn');
     const feels = (prop, want) => page.waitForFunction(([prop, want]) => getComputedStyle(document.querySelector('.ring-btn'))[prop] === want, [prop, want], { timeout: 3000 }).then(() => true, () => false);
@@ -931,8 +918,8 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
   const g = await page.evaluate(() => {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
     const words = (q) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(q)); return [...range.getClientRects()]; };
-    const [title, belfy, machine, email, join, see, row] = ['.hero h1', '.win-logo', '.time-machine', '#email', '.hero button[type=submit]', '.hero .see-alarm', '.hero .join-row'].map(box);
-    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['time machine', [machine]], ['email', [email]], ['join', [join]], ['see the alarm', [see]], ['google', [box('.google')]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
+    const [title, belfy, machine, email, join, see, row] = ['.hero h1', '.win-logo', '.time-machine', '#email', '.hero button[type=submit]', '.hero .see-how', '.hero .join-row'].map(box);
+    const parts = [['headline', words('.hero h1')], ['lede', words('.hero .lede')], ['belfy', [belfy]], ['time machine', [machine]], ['email', [email]], ['join', [join]], ['see how it works', [see]], ['google', [box('.google')]], ['made by', words('.hero .made-by')], ['privacy', [box('.hero .privacy')]],
       ...[...document.querySelectorAll('.hero .toy, .hero .desk-icon')].map((e) => [e.textContent, [e.getBoundingClientRect()]])];
     const hits = [];
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -959,9 +946,9 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
   check(`${tag} John 2026-12-27, the Win98 font with no squeeze: the headline fills 86% or more of its side of the welcome window in two lines, 42px or bigger`, g.type >= 42 && g.lines === 2 && g.fill >= 0.86, `${g.type}px, ${g.lines} lines, ${Math.round(g.fill * 100)}% of its side`);
   check(`${tag} John 2026-12-23: Belfy's bubble is the same 240px in her room photo on every laptop, and the time machine is 80px square`, Math.round(g.belfy) === 240 && g.machine.every((t) => Math.round(t) === 80), JSON.stringify([g.belfy, g.machine]));
   await mixCheck(page, tag);
-  check(`${tag} the words read down one left edge: headline, lede, email box, see the alarm, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.left.every((x) => Math.abs(x - g.left[0]) <= 1), JSON.stringify([g.order.map(Math.round), g.left.map(Math.round)]));
+  check(`${tag} the words read down one left edge: headline, lede, email box, see how it works, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.left.every((x) => Math.abs(x - g.left[0]) <= 1), JSON.stringify([g.order.map(Math.round), g.left.map(Math.round)]));
   check(`${tag} the join button is big, 240 to 260px wide, right under the email box at its left edge, level with the Google button and clear of it, and the row is no wider than 576px`, g.pills[0] >= 240 && g.pills[0] <= 260 && g.under[0] >= 8 && g.under[0] <= 24 && Math.abs(g.under[1]) <= 1 && Math.abs(g.google[0]) <= 2 && g.google[1] >= 8 && g.google[2] >= -1 && g.row <= 577, JSON.stringify([g.pills, g.under, g.google, g.row]));
-  check(`${tag} the join button and the see the alarm link are both a 44px tap or taller`, g.pills[2] >= 44 && g.pills[3] >= 44, JSON.stringify(g.pills));
+  check(`${tag} the join button and the see how it works link are both a 44px tap or taller`, g.pills[2] >= 44 && g.pills[3] >= 44, JSON.stringify(g.pills));
   check(`${tag} the lede sits 6px or more under the headline`, g.ledeGap >= 6, `${Math.round(g.ledeGap)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
   check(`${tag} no sideways scroll`, !g.sideways);
@@ -1235,7 +1222,7 @@ for (const [from, to] of [[480, 720], [720, 480]]) {
   await settled(page);
   const clash = await page.evaluate(() => {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
-    const below = ['#email', '.hero button[type=submit]', '.hero .see-alarm'].map(box);
+    const below = ['#email', '.hero button[type=submit]', '.hero .see-how'].map(box);
     const t = box('.time-machine');
     return below.filter((r) => t.right > r.left && t.left < r.right && t.bottom > r.top && t.top < r.bottom).length;
   });
@@ -1689,7 +1676,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const g = await page.evaluate(() => {
     const row = document.querySelector('.join-row');
     const h = (s) => document.querySelector(s).getBoundingClientRect().height;
-    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .drawn'), h('.join-row .see-alarm')] };
+    return { next: row.nextElementSibling?.id, buttons: [h('.join-row .drawn'), h('.join-row .see-how')] };
   });
   check('390 the form message is the next thing after the email row', g.next === 'note-hero', String(g.next));
   check('390 the join buttons are 44px tall or more', g.buttons.every((v) => v >= 44), g.buttons.join());
@@ -1894,7 +1881,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(`${tag} asked only our own files and nothing was blocked`, seen.every((u) => u.startsWith(base) || /^(?:blob|data):/.test(u)) && g.violations.length === 0, JSON.stringify(seen.filter((u) => !u.startsWith(base) && !/^(?:blob|data):/.test(u)).concat(g.violations)));
     await page.locator('main a.bevel').click();
     await page.waitForURL(base);
-    check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('floating companion'));
+    check(`${tag} back home works`, (await page.locator('h1').textContent()).includes('floating robot seal'));
   }
   await page.goto(base);
   await settled(page);

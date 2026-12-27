@@ -91,7 +91,7 @@ const RINGS = [
   ['a taped photo', ring('.stick:focus-visible'), 'var(--desk)'],
   ['a footer link', ring('.foot a:focus-visible'), face('.foot')],
   ['the licences drawer', ring('.foot summary:focus-visible'), face('.foot')],
-  ['the alarm link', ring('.see-alarm:focus-visible'), 'var(--desk)'],
+  ['the alarm link', ring('.see-how:focus-visible'), 'var(--desk)'],
   ['the Google button', ring('.google:focus-visible'), 'var(--desk)'],
 ];
 
@@ -166,7 +166,6 @@ test('John 2026-12-26: with high contrast colours the switch keeps an edge, and 
   }
   assert.doesNotMatch(strong, /mode-switch|\.sun|\.moon|\.to-(?:dark|light)/, 'and nothing takes it away there');
   assert.doesNotMatch(css, /background-image:none/);
-  assert.equal(declared('.see-alarm .ink')['forced-color-adjust'], 'none', 'his see the alarm words stay painted there');
 });
 
 test('John 2026-12-27, "a colored crayon in look": the words, the box and the knob of the switch were measured in a browser at dark pen on near white paper, over 15 to 1, so a new picture has to be measured again', () => {

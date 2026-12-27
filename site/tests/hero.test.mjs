@@ -8,13 +8,13 @@ const copy = hero.match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="
 const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="capsule">/)?.[1] ?? '';
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, his drawn join button and see the alarm', () => {
-  assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
+test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, his drawn join button and see how it works', () => {
+  assert.match(copy, /<h1 id="hero-title">a floating robot seal that keeps you company<\/h1>/);
   assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
-  assert.match(html, /<meta name="description" content="We're building a little robot seal who floats around your room and keeps you company\. She's not out yet\. Join and we'll email you when she is\.">/, 'John 2026-12-27: the Google line is the welcome sentence');
+  assert.match(html, /<meta name="description" content="She'll say hi when you get home\. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you\. We're still building her\. Join and we'll email you when she's out\.">/, 'John 2026-12-27: the Google line is the welcome sentence');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
   assert.match(copy, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
-  assert.match(copy, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span>/);
+  assert.match(copy, /<a class="see-how" href="#fix">see how it works<\/a>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
 });
 
@@ -74,7 +74,7 @@ test('John 2026-12-23: the hero is calmer, it keeps six desk pieces: the time ma
 
 test('the old stock lines are gone and the copy is John\'s words', () => {
   assert.doesNotMatch(text(html), /Pick what matters to you/);
-  assert.doesNotMatch(text(html), /how it works/i);
+  assert.doesNotMatch(text(html).replace('see how it works', ''), /how it works/i, 'John 2026-12-27 said yes to it on the link to the comic, and only there');
 });
 
 test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone and never one orphan word', () => {

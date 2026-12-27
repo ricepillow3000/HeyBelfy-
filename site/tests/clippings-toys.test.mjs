@@ -47,7 +47,7 @@ test('John 2026-12-23: with reduced motion pressing ring the alarm brings Belfy 
   }
 });
 
-test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, his drawn buttons, the see the alarm link and the made by strip', async () => {
+test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, his drawn buttons, the see how it works link and the made by strip', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
   for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .drawn', '.join-row a', '.google', '.made-by', '.time-machine']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);

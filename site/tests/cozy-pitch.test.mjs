@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and we'll email you when she is.");
+  assert.equal(lede, "She'll say hi when you get home. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you. We're still building her. Join and we'll email you when she's out.");
 });
 
 test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {
@@ -48,10 +48,11 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   assert.match(fix, /<h3>a gentle seal, no pressure<\/h3>/);
   assert.match(fix, /<h2 id="far-title">stay close to the people you love<\/h2>/);
   assert.match(fix, /<p class="soon">she can&#39;t do this yet\. we&#39;re building her\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
+  assert.match(fix, /<p>belfy would keep you company, and help your friends check on you\.<\/p>/);
   const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ["penelope sends a digital fish, hoping duncan's okay", 'belfy gently checks on duncan', "penelope gets a note. they can call when he's ready"], 'John: all one plain font, no bold');
+  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope is thinking of duncan, so she sends belfy a fish from her phone', 'belfy floats over to see how duncan is doing', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
   assert.deepEqual(steps.map((step) => ['penelope', 'phone', 'at-drums', 'fish', 'phone-blank', 'note'].filter((name) => step.includes(`src="img/${name}.webp"`))), [['penelope', 'phone'], ['at-drums', 'fish'], ['phone-blank', 'note']], 'each picture shows only its own step');
-  assert.match(steps[0], /<button class="phone" type="button" aria-label="send duncan a digital fish"><img src="img\/phone\.webp"[^>]*><span>send<\/span><\/button>/);
+  assert.match(steps[0], /<button class="phone" type="button" aria-label="send belfy a fish"><img src="img\/phone\.webp"[^>]*><span>send<\/span><\/button>/);
   assert.equal(fix.split('class="belfy-px"').length, 2, 'one Belfy, at duncan\'s home, so nobody wonders which one is talking');
 });
 
@@ -62,12 +63,17 @@ test('John 2026-12-27: the note is a phone notification from belfy, in the last 
   assert.doesNotMatch(words(html) + [...html.matchAll(/aria-label="([^"]*)"/g)].join(), /sleeping/i);
 });
 
+test('John 2026-12-27, "your pick and the other choice is both correct": the friends part comes first, then a title says the rooms are her normal days, and it says would because she is not built yet', () => {
+  const title = html.indexOf('<h2 class="days-title">on normal days, she&#39;d keep you company</h2>');
+  assert.ok(title > html.indexOf('id="so-far"') && title < html.indexOf('id="alarm"'), 'the title sits right above the rooms');
+});
+
 test('no other product is named or hinted at anywhere on the page', () => {
   assert.doesNotMatch(html.replace(/<svg[\s\S]*?<\/svg>/g, ''), /tamagotchi|virtual pet|\bfinch\b|chatgpt|openai|replika|character\.ai|\bclaude\b|gemini|\balexa\b|\bsiri\b/i);
 });
 
 test('John 2026-12-27: too many words, so each window says one thing in a line or two and the pictures do the rest', () => {
-  const most = { problem: 14, fix: 44, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
+  const most = { problem: 14, fix: 62, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
   for (const [id, limit] of Object.entries(most)) {
     const said = [...windowOf(id).split('</section>')[0].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => words(m[2])).join(' ').split(' ').filter((w) => /\w/.test(w));
     assert.ok(said.length <= limit, `${id} has ${said.length} words, ${limit} at most: ${said.join(' ')}`);

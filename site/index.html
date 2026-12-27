@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HeyBelfy: a floating companion, not a chatbot</title>
-<meta name="description" content="We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and we'll email you when she is.">
+<title>HeyBelfy: a floating robot seal that keeps you company</title>
+<meta name="description" content="She'll say hi when you get home. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you. We're still building her. Join and we'll email you when she's out.">
 <meta name="theme-color" content="#B4BFF5" data-dark="#3D4677">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="HeyBelfy: a floating companion, not a chatbot">
-<meta property="og:description" content="We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and we'll email you when she is.">
+<meta property="og:title" content="HeyBelfy: a floating robot seal that keeps you company">
+<meta property="og:description" content="She'll say hi when you get home. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you. We're still building her. Join and we'll email you when she's out.">
 <meta property="og:image" content="https://heybelfy.com/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hand-drawn Belfy the seal next to the words heybelfy, a floating companion, not a chatbot">
+<meta property="og:image:alt" content="Hand-drawn Belfy the seal next to the words heybelfy, a floating robot seal that keeps you company">
 <meta property="og:url" content="https://heybelfy.com/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/w95fa.woff" as="font" type="font/woff" crossorigin>
@@ -40,14 +40,14 @@
     <div class="window-bar"><span class="window-name">welcome</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
     <div class="welcome-page">
     <div class="hero-copy">
-      <h1 id="hero-title">a floating companion, not a chatbot</h1>
-      <p class="lede">We're building a little robot seal who floats around your room and keeps you company. <span class="now">She's not out yet. Join and we'll email you when she is.</span></p>
+      <h1 id="hero-title">a floating robot seal that keeps you company</h1>
+      <p class="lede">She'll say hi when you get home. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you. <span class="now">We're still building her. Join and we'll email you when she's out.</span></p>
       <form class="waitlist" action="/api/waitlist" method="post" novalidate>
         <div class="join-row">
           <label class="sr" for="email">Email</label>
           <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="your email" aria-describedby="note-hero" required>
           <button class="drawn" type="submit"><img src="img/join-round.svg" width="740" height="158" alt="join the waitlist"></button>
-          <a class="see-alarm" href="#alarm"><span class="sr">see the alarm</span><span class="ink" aria-hidden="true"></span></a>
+          <a class="see-how" href="#fix">see how it works</a>
         </div>
         <p class="form-note" id="note-hero" role="status" aria-live="polite"></p>
         <div class="extras">
@@ -103,13 +103,13 @@
         <div class="tile-body">
           <div class="say">
             <h2 id="far-title">stay close to the people you love</h2>
-            <p>belfy would float around your home.</p>
+            <p>belfy would keep you company, and help your friends check on you.</p>
             <p class="soon">she can&#39;t do this yet. we&#39;re building her.</p>
           </div>
           <ol class="visit">
-            <li><div class="place"><img class="room" src="img/place-good.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="person" src="img/penelope.webp" width="304" height="410" alt="" loading="lazy" decoding="async"><button class="phone" type="button" aria-label="send duncan a digital fish"><img src="img/phone.webp" width="296" height="380" alt="" decoding="async"><span>send</span></button></div><p>penelope sends a digital fish, hoping duncan&#39;s okay</p></li>
-            <li><div class="place" style="--act:near;--bx:126;--by:59;--floor:90"><img class="room" src="img/place-bad.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="person" src="img/at-drums.webp" width="600" height="576" alt="" loading="lazy" decoding="async"><img class="fish" src="img/fish.webp" width="204" height="146" alt="" decoding="async"><button class="belfy-px" type="button" aria-label="Belfy checking up on duncan at his home: tap to give her a squish"><img src="img/belfy-crayon.webp" width="204" height="204" alt="" decoding="async"></button></div><p>belfy gently checks on duncan</p></li>
-            <li><div class="place"><img class="room" src="img/place-good.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="near" src="img/phone-blank.webp" width="296" height="380" alt="" loading="lazy" decoding="async"><div class="reply"><img src="img/note.webp" width="200" height="84" alt="" decoding="async"><img src="img/belfy-crayon.webp" width="204" height="204" alt="she says:" decoding="async"><span>duncan is playing drums</span></div></div><p>penelope gets a note. they can call when he&#39;s ready</p></li>
+            <li><div class="place"><img class="room" src="img/place-good.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="person" src="img/penelope.webp" width="304" height="410" alt="" loading="lazy" decoding="async"><button class="phone" type="button" aria-label="send belfy a fish"><img src="img/phone.webp" width="296" height="380" alt="" decoding="async"><span>send</span></button></div><p>penelope is thinking of duncan, so she sends belfy a fish from her phone</p></li>
+            <li><div class="place" style="--act:near;--bx:126;--by:59;--floor:90"><img class="room" src="img/place-bad.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="person" src="img/at-drums.webp" width="600" height="576" alt="" loading="lazy" decoding="async"><img class="fish" src="img/fish.webp" width="204" height="146" alt="" decoding="async"><button class="belfy-px" type="button" aria-label="Belfy checking up on duncan at his home: tap to give her a squish"><img src="img/belfy-crayon.webp" width="204" height="204" alt="" decoding="async"></button></div><p>belfy floats over to see how duncan is doing</p></li>
+            <li><div class="place"><img class="room" src="img/place-good.webp" width="560" height="336" alt="" loading="lazy" decoding="async"><img class="near" src="img/phone-blank.webp" width="296" height="380" alt="" loading="lazy" decoding="async"><div class="reply"><img src="img/note.webp" width="200" height="84" alt="" decoding="async"><img src="img/belfy-crayon.webp" width="204" height="204" alt="she says:" decoding="async"><span>duncan is playing drums</span></div></div><p>belfy tells penelope he&#39;s playing drums. they can call when he&#39;s ready</p></li>
           </ol>
           <img class="string" src="img/string.webp" width="320" height="584" alt="" decoding="async">
         </div>
@@ -128,6 +128,7 @@
           <a class="snap" href="#updates"><img src="img/first-parts.webp" width="1100" height="660" alt="" loading="lazy" decoding="async"><img class="play" src="img/play.svg" width="534" height="220" alt="play the video of Belfy&#39;s first parts"></a>
         </div>
       </article>
+      <h2 class="days-title">on normal days, she&#39;d keep you company</h2>
       <article class="tile tile-alarm tile-wide reveal" id="alarm" aria-labelledby="alarm-title">
         <div class="window-bar" id="mornings"><span class="window-name">mornings</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
         <h3 id="alarm-title">she'd hide and hum till you find her</h3>

@@ -10,10 +10,10 @@ const footer = page.match(/<footer[\s\S]*?<\/footer>/)[0];
 const sofar = page.match(/<article class="tile tile-sofar[\s\S]*?<\/article>/)[0];
 const LINE = page.match(/<p class="lede">([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
 
-test('the line a friend sees when the link is shared is the welcome sentence on the page, and it says robot', () => {
+test('the line a friend sees when the link is shared is the welcome sentence on the page, and the title above it says robot seal', () => {
   assert.ok(html.includes(`<meta name="description" content="${LINE}">`), 'the Google line');
   assert.ok(html.includes(`<meta property="og:description" content="${LINE}">`), 'the share line');
-  assert.match(LINE, /robot seal/);
+  assert.match(html, /<meta property="og:title" content="[^"]*robot seal/);
   assert.doesNotMatch(html, /hums back/, 'she cannot hum yet');
 });
 
@@ -81,9 +81,9 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
-test('the page has 634 words at most: the 626 rule, plus his own story and the study named out loud (John 2026-12-27)', () => {
+test('the page has 678 words at most: the 634 rule, plus the clearer first screen, comic and rooms title John said yes to (2026-12-27)', () => {
   const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
-  assert.ok(words.length <= 634, `${words.length} words`);
+  assert.ok(words.length <= 678, `${words.length} words`);
 });
 
 test('on a tablet the photo sits beside the words, so it is never stretched bigger than it is', () => {
@@ -94,7 +94,7 @@ test('on a tablet the photo sits beside the words, so it is never stretched bigg
 
 test('on a tablet the stickers stand beside the shelf and who it is for, not across the whole page', () => {
   const bento = page.slice(page.indexOf('<div class="bento">'), page.indexOf('<div class="day">'));
-  const shelf = bento.match(/tile-wide/g).length + 2;
+  const shelf = bento.match(/tile-wide|days-title/g).length + 2;
   assert.equal(declaredAt('.tile-stickers', 48)['grid-area'], `${shelf}/2/${shelf + 2}`, 'its top lines up with the shelf, so no hole is left');
 });
 

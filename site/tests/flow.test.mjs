@@ -12,18 +12,18 @@ test('the page is three sections in the join-first order: hero with the live Bel
   assert.equal((html.match(/<footer/g) || []).length, 1);
 });
 
-test('the hero shows the headline, one line, the email box with his drawn join button and the see the alarm link, all before the cards', () => {
+test('the hero shows the headline, one line, the email box with his drawn join button and the see how it works link, all before the cards', () => {
   const hero = by('hero');
   assert.doesNotMatch(hero, /eyebrow/);
   assert.equal(tags(hero, 'h1').length, 1);
-  assert.match(tags(hero, 'h1')[0].text, /companion/, 'the headline says what she is');
+  assert.match(tags(hero, 'h1')[0].text, /robot seal/, 'the headline says what she is');
   assert.equal((hero.match(/<p class="lede">/g) || []).length, 1, 'one lede line');
   const form = hero.match(/<form[\s\S]*?<\/form>/)?.[0] ?? '';
   const email = form.match(/<input[^>]*type="email"[^>]*>/)?.[0] ?? '';
   assert.match(email, /name="email"/);
   assert.match(email, /\srequired(\s|>)/);
   assert.match(form, /<button class="drawn" type="submit"><img src="img\/join-round\.svg"[^>]* alt="join the waitlist"><\/button>/);
-  assert.match(form, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span><span class="ink" aria-hidden="true"><\/span><\/a>/);
+  assert.match(form, /<a class="see-how" href="#fix">see how it works<\/a>/);
   assert.doesNotMatch(hero, /pixel-note/, 'the download first story left the first screen, so the taskbar never half cuts it');
 });
 

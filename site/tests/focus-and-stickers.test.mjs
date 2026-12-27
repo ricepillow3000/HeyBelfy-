@@ -27,7 +27,7 @@ test('the bevel ring is drawn inside an icy face, so it must be dark: never the 
 test('a white ring appears only where the face behind it is dark: footer links and the licences drawer, the close button on a blue title bar, the seal photos on the desk, the time machine on the dark carpet, the hero links, email box and join on a phone or tablet, the join on the dimmed ask photo, and John 2026-12-23: the name on the desk and the little Belfy in the room photos, who also gets a dark band so she shows on a light wall', () => {
   const white = rulesIn().filter((r) => /:focus-visible/.test(r.sels.join()) && colourOf(r.decls) && lum(resolve(colourOf(r.decls))) > 0.8);
   assert.ok(white.length >= 1);
-  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible$|\.foot summary:focus-visible$|\.photo \.window-bar \.bevel:focus-visible$|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-alarm:focus-visible$|\.hero (\.privacy a|input|\.drawn):focus-visible$|\.tile-ask \.drawn:focus-visible$|\.belfy-px:focus-visible$|\.phone:focus-visible$)/, `${sel} would put a white ring on a light face`);
+  for (const r of white) for (const sel of r.sels) assert.match(sel, /^(\.wordmark:focus-visible$|\.foot a:focus-visible$|\.foot summary:focus-visible$|\.photo \.window-bar \.bevel:focus-visible$|\.win-logo:focus-visible$|\.stick:focus-visible$|\.time-machine:focus-visible$|\.see-how:focus-visible$|\.hero (\.privacy a|input|\.drawn):focus-visible$|\.tile-ask \.drawn:focus-visible$|\.belfy-px:focus-visible$|\.phone:focus-visible$)/, `${sel} would put a white ring on a light face`);
   for (const sel of ['.belfy-px', '.phone']) assert.equal(declared(`${sel}:focus-visible`)['box-shadow'], '0 0 0 2px var(--ink)', `${sel} gets a dark band under the white ring`);
   for (const end of ['--glow', '--glow-to']) assert.ok(ratio(resolve(colourOf(declared('.photo .window-bar .bevel:focus-visible'))), resolve(`var(${end})`)) >= 3, `the close ring on ${end}`);
   assert.equal(flat(declared('.taskbar').background), '#FFFFFF');
@@ -39,7 +39,7 @@ test('every dark footer link has a ring that holds 3 to 1 on the deep navy foote
   assert.ok(foot, 'footer links get their own ring');
   assert.ok(foot.sels.includes('.foot summary:focus-visible'), 'his licences drawing sits right on the navy too');
   assert.ok(ratio(resolve(colourOf(foot.decls)), resolve(FACES.deep)) >= 3);
-  for (const [sel, rems] of [['.stick', 90], ['.see-alarm', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
+  for (const [sel, rems] of [['.stick', 90], ['.see-how', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
   assert.doesNotMatch(css, /\.foot :focus-visible|\.start-menu :focus-visible/, 'no blanket white ring that reaches the bevels inside');
   assert.ok(ratio(resolve(colourOf(declared('.bevel:focus-visible'))), resolve(FACES.icy)) >= 4.5);
 });

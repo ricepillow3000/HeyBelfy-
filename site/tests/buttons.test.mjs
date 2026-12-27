@@ -100,25 +100,15 @@ test('bevels never get a pill radius, a shine, a drop shadow or a hover glow, so
   assert.doesNotMatch(css, /\.bevel[^{]*:hover\s*\{[^}]*(box-shadow|background)/);
 });
 
-const spans = (file) => {
-  const svg = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-  const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
-  return [...svg.matchAll(/\sd="([^"]+)"/g)].flatMap((m) => m[1].split('M').slice(1)).map((d) => {
-    const n = d.match(/-?[\d.]+/g).map(Number);
-    const [xs, ys] = [n.filter((_, i) => i % 2 === 0), n.filter((_, i) => i % 2)];
-    return { wide: (Math.max(...xs) - Math.min(...xs)) / w, tall: (Math.max(...ys) - Math.min(...ys)) / h, top: Math.min(...ys) / h };
-  });
-};
-
-test('the hero has one loud button: join the waitlist is the only drawn button in the form, and see the alarm is a quiet underlined link in the colour of the words around it, still a 44px tap', () => {
+test('the hero has one loud button: join the waitlist is the only drawn button in the form, and see how it works is a quiet underlined link in the colour of the words around it, still a 44px tap', () => {
   const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)?.[0] ?? '';
   assert.equal((form.match(/class="[^"]*\b(drawn|bevel)\b/g) || []).length, 1, 'one loud button in the hero form');
   assert.match(form, /<button class="drawn" type="submit">/);
-  assert.match(form, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span>/);
-  const link = declared('.see-alarm');
+  assert.match(form, /<a class="see-how" href="#fix">see how it works<\/a>/);
+  const link = declared('.see-how');
   assert.equal(link['min-height'], '2.75rem', 'a 44px tap target');
   assert.equal(link.color, 'inherit', 'the colour of the words around it');
-  assert.ok(spans('img/see-alarm.svg').some((s) => s.wide > 0.9 && s.tall < 0.2 && s.top > 0.7), 'it reads as a link: his line runs under all the words');
+  assert.equal(link['text-decoration'], undefined, 'it reads as a link: the browser underlines all the words');
   for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.equal(link[prop], undefined, `no button chrome: ${prop}`);
 });
 
@@ -181,7 +171,7 @@ const spill = (sel) => {
 
 test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": on the laptop desk only the thin bar is less, never under 24px, and the start menu rows, which are exactly 36px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
-  for (const c of ['google', 'see-alarm', 'wordmark']) worn.add(c);
+  for (const c of ['google', 'see-how', 'wordmark']) worn.add(c);
   for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'gif', 'toy', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
   const thin = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const last = (sel) => sel.trim().split(/\s+/).at(-1);

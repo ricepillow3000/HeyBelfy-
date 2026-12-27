@@ -23,11 +23,11 @@ const sizes = (d) => {
 
 test('the first screen says what Belfy is in one short line and has one drawn join button that sends the form, bigger than the quiet link beside it', () => {
   const hero = sections().find((s) => s.cls === 'hero').html;
-  assert.match(hero, /<h1[^>]*>a floating companion, not a chatbot<\/h1>/);
+  assert.match(hero, /<h1[^>]*>a floating robot seal that keeps you company<\/h1>/);
   assert.equal((hero.match(/img\/join-/g) ?? []).length, 1, 'one join, not two');
   assert.match(hero, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
-  for (const { wide } of sizes(DRAWN.find((d) => d.art === 'join-round'))) assert.ok(wide > px(declared('.see-alarm .ink').width), `the join is ${wide}px wide`);
-  assert.doesNotMatch(declaredAt('.see-alarm', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
+  for (const { wide } of sizes(DRAWN.find((d) => d.art === 'join-round'))) assert.ok(wide > 140, `the join is ${wide}px wide`);
+  assert.doesNotMatch(declaredAt('.see-how', 23.4).display ?? '', /none/, 'see how it works stays on phones as a quiet link');
 });
 
 test('John 2026-12-27: every drawn button on the page is 44px tall or more, on a phone, a tablet and a laptop', () => {

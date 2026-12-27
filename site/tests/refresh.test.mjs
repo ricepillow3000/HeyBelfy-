@@ -26,12 +26,12 @@ test('John 2026-12-23: the page uses the cozy brand colors, Belfy sea blue, ink 
 });
 
 test('the headline sells a companion, not just an alarm', () => {
-  assert.match(h1, /companion|buddy|friend/i, 'the h1 should say Belfy is a companion');
+  assert.match(h1, /company|companion|buddy|friend/i, 'the h1 should say Belfy is a companion');
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
 test('John 2026-12-23: the page names what she does: floats and keeps you company, hums, cheers you on, watches over the room', () => {
-  for (const word of [/floats around your room and keeps you company/i, /hear her hum/i, /cheers? you on/i, /watch over the room/i]) assert.match(text, word);
+  for (const word of [/floating robot seal that keeps you company/i, /hear her hum/i, /cheers? you on/i, /watch over the room/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 
