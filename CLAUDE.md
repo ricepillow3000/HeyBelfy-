@@ -31,7 +31,7 @@ Belfy's brain learns with reinforcement learning (RL): she practises in the simu
 - Write down what counts as a pass before the training starts, and don't change it after. Run each idea at least twice, because one lucky run proves nothing.
 - Test on homes she never practised in. A different helper repeats a win before anyone calls it a win.
 - Say "in the simulator" with every score until the real Belfy has flown.
-- Read `docs/learning-playbook.md` before simulator work on her brain. It says which kind of learning fits which job, what is missing most and what to test next. Update it when a test changes the answer.
+- Read `docs/learning-playbook.md` whole before any simulator work. `.claude/hooks/read-first.py` blocks simulator work until it's read, for helpers too, and again after each compaction. The playbook says which kind of learning fits which job, what is missing most and what to test next. Update it when a test changes the answer.
 
 ## pstack & Verification Workflow
 
