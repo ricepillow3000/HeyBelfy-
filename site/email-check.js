@@ -15,10 +15,17 @@ const THROWAWAY = [
   'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com',
   'emailfake.com', 'mailcatch.com', 'temp-mail.io', 'tempmailo.com', 'minuteinbox.com', 'inboxkitten.com',
 ];
+const RUDE = /fu+c+k|(?<!ba|rab|(?<![a-z])(?:[dhlnrz][aou]|or))bitch(?!am|en|ell|um|at|ute)|(?<!ko|koe|ho|hoe|hen)nigg(?:er|a(?!ndre))|faggot(?!ter)|a(?:ss|rse)hole|(?:bull|dip|holy|eat)shit(?!a)|cocksuck|shit(?:head|face|bag|hole)|(?:of|big)shit(?!a)|(?:dick|cunt|ass)face|(?:dumb|jack|fat|my)ass(?![a-z])|suckmy|blowjob|cumshot|porn(?:hub|star)|sexy(?:girl|boy)|big(?:dick|cock|boobs|tits)(?![a-z])|dickhead|whore|(?<!w)hitler|(?<![a-z])(?:shit|shitty|cunt|slut|slutty|twat|wanker|penis|vagina|pussy|porn|porno|dildo|tits|boobs|sex|sexy|rape|rapist|retard|retarded)s?(?![a-z])/;
+const LOOKS_LIKE = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
 const BAD = { error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?", code: 'email' };
 const OTHER = { error: "Hmm, we can't use that one. Got another email you check?", code: 'other' };
 
 const throwaway = (host) => THROWAWAY.some((name) => `.${host}`.endsWith(`.${name}`));
+
+const rude = (email) => {
+  const words = email.replace(/(?<![a-z0-9])([a-z0-9])[._-](?=[a-z0-9](?![a-z0-9]))/g, '$1');
+  return RUDE.test(words) || RUDE.test(words.replace(/[013457](?=[a-z0-9]*[a-z])/g, (digit) => LOOKS_LIKE[digit]));
+};
 
 export const checkEmail = (typed, mailServers = []) => {
   const email = (typeof typed === 'string' ? typed : '').trim().toLowerCase();
@@ -29,6 +36,6 @@ export const checkEmail = (typed, mailServers = []) => {
   const gmail = GMAIL.includes(domain);
   const [untagged] = name.split('+');
   const inbox = gmail ? untagged.replaceAll('.', '') : untagged;
-  if (NOBODY.includes(inbox) || (gmail && !GMAIL_NAME.test(inbox)) || [domain, ...mailServers].some(throwaway)) return OTHER;
+  if (rude(email) || NOBODY.includes(inbox) || (gmail && !GMAIL_NAME.test(inbox)) || [domain, ...mailServers].some(throwaway)) return OTHER;
   return { email, key: gmail ? `${inbox}@gmail.com` : email };
 };
