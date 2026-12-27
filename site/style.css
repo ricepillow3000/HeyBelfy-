@@ -216,6 +216,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .visit .person{right:auto;left:3%;width:36%}
 .visit .fish~.person,.visit .person:has(+.fish){left:1%;width:52%}
 .visit .belfy-px{z-index:2;width:26%}
+.visit .place:has(.fish){overflow:visible}
 .string{position:absolute;z-index:1;left:0;bottom:0;width:min(58%,21.25rem);height:auto;pointer-events:none}
 .fish{position:absolute;z-index:3;left:67.5%;top:3%;width:22%;height:auto;pointer-events:none}
 .phone{position:absolute;left:48%;bottom:4%;width:42%;height:auto;padding:0;border:0;background:none}
@@ -378,6 +379,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes swim{0%{translate:-40% -330%;scale:.5;opacity:0}15%{translate:-40% -300%;scale:.6;opacity:1}}
 @keyframes buzz{0%{translate:0 -45%;opacity:0}60%{translate:0 0;opacity:1}72%{translate:2px 0}84%{translate:-2px 0}}
 @keyframes arrive{from{opacity:0}}
+@keyframes trail{0%,34%{clip-path:inset(0 0 70% 0)}56%{clip-path:inset(0 0 64% 0)}75%{clip-path:inset(0 0 39% 0)}100%{clip-path:inset(0 0 32% 0)}}
 @keyframes dawn{0%,100%{filter:none}30%,80%{filter:brightness(1.35)}}
 @keyframes bob{0%,100%{translate:0 var(--bob-down,0px)}50%{translate:0 var(--bob-up,-.2rem)}}
 @media (prefers-reduced-motion:no-preference){
@@ -399,6 +401,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .visit.in li+li+li{animation-delay:3.2s}
   .visit.in .fish{animation:swim 1.8s ease-in-out .8s both}
   .visit.in .reply{animation:buzz .8s ease-out 4s both}
+  .visit.in~.string{animation:trail 3.2s linear .8s both}
+  @media (scripting:enabled){.visit:not(.in)~.string{opacity:0}}
   .belfy-px.squish img{animation:squish .4s steps(4,start)}
   .belfy-px img{animation:bob 4.8s ease-in-out infinite}
   .ringing .belfy-px{animation:wake 3.6s ease-in-out}
