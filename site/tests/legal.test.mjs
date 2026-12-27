@@ -38,10 +38,10 @@ test('the privacy and terms pages exist, are plain static pages, and need no scr
 test('both pages carry the site header and taskbar and a way back home', () => {
   for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
     assert.match(page, /<header class="nav">[\s\S]*<a class="wordmark" href="\/"/, `${name} header`);
-    assert.match(page, /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg"[^>]* alt=""[^>]*>Home<\/a>\s*<\/nav>/, `${name} taskbar`);
+    assert.match(page, /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg"[^>]* alt=""[^>]*>Home<\/a>\s*<i class="grip" aria-hidden="true"><\/i>(?:\s*<a class="quick"[^>]*><img [^>]*><\/a>){3}\s*<\/nav>/, `${name} taskbar`);
     assert.doesNotMatch(page, /#email|>join<|join-(?:round|square)|alt="join/, `${name} has a way home and no join button`);
     assert.match(page, /<div class="window[^"]*"[\s\S]*class="window-bar"/, `${name} window`);
-    assert.match(page, /<a class="glossy button button-soft" href="\/">/, `${name} back link`);
+    assert.match(page, /<a class="bevel button button-soft" href="\/">back home<\/a>/, `${name} back link`);
   }
   assert.match(privacy, /href="terms\.html"/);
   assert.match(terms, /href="privacy\.html"/);

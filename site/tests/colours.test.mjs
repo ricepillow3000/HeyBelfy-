@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { css, html, offDesk, blocks } from './source.mjs';
-import { declared, noPills } from './css.mjs';
+import { declared } from './css.mjs';
 import { faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
 
 const COZY = { sea: '#7f8fe0', peri: '#a9b4ee', edge: '#41498a', deep: '#34387f', indigo: '#120c9e', icy: '#c0c0c0', link: '#3c4697', ink: '#1f2347', pink: '#ffa9bf', white: '#fffbf5', desk: '#b4bff5', glow: '#000080', 'glow-to': '#1084d0' };
@@ -34,14 +34,14 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
   }
 });
 
-test('John 2026-12-27, "I like the gray on that": the window frame is the one grey name; the old navy, mist and silver stay gone, and every other name is a blue, a pink, a warm light or ink (John 2026-12-12: buttons are an exact heyclicky copy, so pill rules alone are exempt)', () => {
+test('John 2026-12-27, "I like the gray on that": the window frame is the one grey name; the old navy, mist and silver stay gone, and every other name is a blue, a pink, a warm light or ink', () => {
   for (const old of ['25335c', '9fabcf']) assert.ok(!hexes(css).includes(old), `#${old} is still in style.css`);
   assert.doesNotMatch(css, /var\(--(navy|mist|silver|shade|black|haze|light)\)|--(navy|mist|silver|shade|black|haze|light):/, 'the grey names are gone');
   const [r, , b] = resolve('var(--page)');
   assert.ok(r > b, 'the page to read on leans warm, never cold');
   assert.deepEqual(rootVars().filter(([, value]) => grey(resolve(value))).map(([name]) => name), ['--icy'], 'only the window frame reads as grey');
   for (const [mix] of css.matchAll(/color-mix\((?:[^()]|\([^()]*\))*\)/g)) assert.ok(!grey(resolve(mix)), `${mix} reads as grey`);
-  const rgbs = [...noPills().matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
+  const rgbs = [...css.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
   assert.deepEqual(rgbs.filter((r) => !['255,255,255', '20,28,51', '255,169,191', '255,251,245', '52,56,127', '20,13,34'].includes(r)), [], 'see-through colours are the cream, the pink, the inks, and the dark purple of her shadow');
 });
 
@@ -60,8 +60,7 @@ test('John 2026-12-27: frames, cards and buttons are one flat Win98 gray around 
   assert.equal(declared('.letter').background, 'var(--page)', 'the letter is a white sunk box');
   assert.equal(declared('.tile').background, 'var(--icy)', 'a card has the same gray frame');
   assert.equal(declared('.tile-body').background, 'var(--page)', 'with a white page inside to read on');
-  assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)', 'every pill is white glass fading to a light grey, the heyclicky numbers (John 2026-12-12)');
-  assert.equal(declared('.bevel').background, 'var(--icy)', 'every other button is a gray Win98 bevel');
+  assert.equal(declared('.bevel').background, 'var(--icy)', 'every button that is not his drawing is a gray Win98 bevel, on the small pages too');
   const root = declared(':root');
   for (const [edge, raised] of [['--bevel', true], ['--btn', true], ['--bevel-in', false], ['--btn-in', false]]) {
     const layers = [...root[edge].matchAll(/inset (-?)[12]px \1[12]px (#[0-9A-F]{6})/g)].map(([, minus, colour]) => ({ topLeft: !minus, colour }));
@@ -69,10 +68,6 @@ test('John 2026-12-27: frames, cards and buttons are one flat Win98 gray around 
     assert.deepEqual(layers.map((l) => l.colour.slice(1).toLowerCase()).filter((c) => !EDGES.includes(c)), [], `${edge} uses only the Win98 greys`);
     for (const l of layers) assert.equal(resolve(l.colour)[0] > resolve('var(--icy)')[0], l.topLeft === raised, `${edge}: ${l.colour} is on the right side of the light`);
   }
-});
-
-test('buttons wear one thin white gloss strip along the top inside edge, like the rim of the logo bubble', () => {
-  assert.match(declared('.pill-shine').background, /^linear-gradient[(]rgba[(]255,255,255,[.]95[)]/);
 });
 
 test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only for big bold words', () => {

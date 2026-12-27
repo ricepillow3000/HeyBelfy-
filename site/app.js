@@ -462,7 +462,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;

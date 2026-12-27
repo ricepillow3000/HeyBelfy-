@@ -49,21 +49,19 @@ test('John 2026-12-27, headings bold, the rest normal, body 16px on every screen
   }
 });
 
-test('John 2026-12-27, only normal and bold: bevels say their words in 16px at normal weight, and the pills in 18px at normal weight, in the same font', () => {
+test('John 2026-12-27, only normal and bold: bevels say their words in 16px at normal weight, and are 44px tall on a laptop and a phone', () => {
   assert.equal(declared('.bevel').font, '400 1rem/1 var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).font, '400 1.125rem/27px var(--sans)');
-  assert.equal(declaredAt('.glossy', LAPTOP).height, '40px', '40px to look at on a laptop, 44px to tap');
-  assert.equal(declaredAt('.glossy', PHONE).height, '40px', '40px to look at on a phone, 44px to tap');
+  for (const rem of [LAPTOP, PHONE]) assert.equal(declaredAt('.bevel', rem)['min-height'], '2.75rem', `${rem}rem`);
 });
 
-test('captions are 14px in the deep indigo, and the pill and bevel labels are never smaller than 15px, but for the little × that shuts a pop-up, which has a spoken name instead of words', () => {
+test('captions are 14px in the deep indigo, and the bevel labels are never smaller than 15px, but for the little × that shuts a pop-up, which has a spoken name instead of words', () => {
   assert.equal(declared('.caption').color, 'var(--label)', 'a grey caption (60 percent ink) measures 3.4 to 1 on the ice and is not a logo colour, so captions are the deep indigo');
   const shut = '.photo .window-bar .bevel';
   const marks = [...html.matchAll(/<dialog class="window photo[^>]*>\s*<div class="window-bar">([\s\S]*?)<\/div>/g)].flatMap((m) => m[1].match(/<button[\s\S]*?<\/button>/g));
   assert.equal(marks.length, 6);
   for (const mark of marks) assert.match(mark, /^<button class="bevel" type="button" aria-label="Close [^"]+">×<\/button>$/);
   for (const r of rulesIn()) {
-    if (r.sels.join() !== shut && r.sels.some((s) => /\.(bevel|glossy|tab)\b/.test(s))) {
+    if (r.sels.join() !== shut && r.sels.some((s) => /\.(bevel|tab)\b/.test(s))) {
       const size = px(r.decls['font-size']);
       if (!Number.isNaN(size)) assert.ok(size >= 15, `${r.sels.join()} is ${size}px`);
     }

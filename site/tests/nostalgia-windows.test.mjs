@@ -61,7 +61,6 @@ test('John 2026-12-27: the song and play buttons are his drawings, and the updat
   const gallery = html.match(/<dialog class="window photo gallery"[\s\S]*?<\/dialog>/)[0];
   assert.equal([...gallery.matchAll(/<button class="drawn play" type="button"><img src="img\/play\.svg" width="\d+" height="\d+" alt=""><span class="sr" role="status">play<\/span><\/button>/g)].length, 2);
   assert.match(gallery, /<a class="drawn" href="#email"><img src="img\/join-square\.svg"[^>]*alt="join the waitlist"><\/a>/);
-  assert.doesNotMatch(gallery, /glossy/);
 });
 
 test('John 2026-12-27, "the updates to exactly match": every pop-up has the same thin title bar with three small buttons, the last one really closes it and is still 44px to tap, and the tabs have gray edges', () => {

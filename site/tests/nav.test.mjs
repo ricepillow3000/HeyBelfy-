@@ -25,11 +25,10 @@ test('every link in the bar points at a part of the page that exists', () => {
   for (const [, id] of header.matchAll(/href="#([^"]+)"/g)) assert.match(html, new RegExp(`\\sid="${id}"`), `#${id}`);
 });
 
-test('John 2026-12-27: the page has exactly these drawn button kinds and no pill, and the only pills left are yes and back home on the small pages', () => {
+test('John 2026-12-27: the page has exactly these drawn button kinds, and the small pages have only a yes and a back home, both Win98 bevels', () => {
   const kinds = (text, look) => [...new Set([...text.matchAll(new RegExp(`class="${look}(?: ([^"]*))?"`, 'g'))].map((m) => (m[1] ?? '').split(/\s+/).filter((c) => c !== 'button').join(' ')))].sort();
   assert.deepEqual(kinds(html, 'drawn'), ['', 'drawn-notes', 'play', 'ring-btn', 'song']);
-  assert.doesNotMatch(html, /glossy|pill-shine/);
-  assert.deepEqual(['privacy.html', 'terms.html', 'confirm.html'].map((f) => kinds(file(f), 'glossy')), [['button-soft'], ['button-soft'], ['button-main', 'button-soft']]);
+  assert.deepEqual(['privacy.html', 'terms.html', 'confirm.html'].map((f) => kinds(file(f), 'bevel')), [['button-soft'], ['button-soft'], ['button-main', 'button-soft']]);
 });
 
 test('John 2026-12-27: the bar wears his drawn wordmark, navy lines with blue letters and a pink shine, never stretched, with no seal on it, and it stays quiet for a screen reader because the link has the name', () => {

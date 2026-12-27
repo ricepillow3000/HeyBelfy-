@@ -14,14 +14,12 @@ test('no AI looking aero art anywhere', () => {
   assert.doesNotMatch(css, /aero/, 'remove the aero styles');
 });
 
-test('the glossy pills on the small pages are built from numbers only, without any outside image or code', () => {
-  const b = rule('.glossy');
-  assert.match(b, /border-radius:\s*999px/, 'pill shape');
-  assert.match(b, /box-shadow:\s*0 10px 24px rgba[(]0,0,0,[.]12[)]/, 'the soft lift');
-  assert.match(rule('.glossy.button-main'), /border-color:\s*rgb[(]34,24,152[)]/, 'yes, the one button that joins on the small pages, is the aqua pill');
-  assert.doesNotMatch(css, /[.](button|glossy)(-main)?:hover\s*[{]/, 'hover with :not(:disabled) so a sending button stays still');
+test('the buttons on the small pages are plain Win98 bevels, without any outside image or code', () => {
+  assert.match(rule('.bevel'), /border-radius:\s*0;/, 'square');
+  assert.match(rule('.bevel'), /box-shadow:\s*var\(--btn\)/, 'the raised edge');
+  assert.doesNotMatch(rule('.bevel'), /gradient[(]|url[(]/, 'one flat gray, no picture');
+  assert.doesNotMatch(css, /[.](button|bevel)(-main)?:hover\s*[{]/, 'hover with :not(:disabled) so a sending button stays still');
   assert.doesNotMatch(css, /btn-gloss|heyclicky\.com/, 'nothing taken from anyone else');
-  assert.match(rule('.glossy'), /gradient[(]/, 'a white to light grey gloss on the pills');
 });
 
 test('a retro pixel cursor, with a pointing hand on links', () => {

@@ -98,8 +98,7 @@ test('Belfy and her window rise 0.25s behind the first words, with motion allowe
   assert.equal(rise?.decls.animation, 'enter .45s ease-out .25s backwards');
 });
 
-test('every bevel presses in .12s and every hover fade is .2s, the pills ease .12s and .15s, with motion allowed', () => {
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.glossy'))?.decls.transition, 'transform .12s,opacity .15s');
+test('every bevel presses in .12s and every hover fade is .2s, with motion allowed', () => {
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,scale .12s ease,background .2s');
 });
 
