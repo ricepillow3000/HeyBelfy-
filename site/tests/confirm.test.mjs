@@ -75,7 +75,7 @@ test('the email is short, comes from Belfy, and goes to Resend with the key and 
   assert.deepEqual(Object.keys(body).sort(), ['from', 'html', 'subject', 'text', 'to']);
   assert.deepEqual([body.from, body.to, body.subject], ['Belfy <hello@heybelfy.com>', 'pat@b.co', 'Is this your email?']);
   const link = `https://heybelfy.com/confirm.html#${lastToken()}`;
-  for (const part of ['Hi! Someone typed this email into the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.', 'confirm my email', 'Not you? Ignore this.', link]) {
+  for (const part of ['Hi! Someone used this email to join the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.', 'confirm my email', 'Not you? Ignore this.', link]) {
     assert.ok(body.text.includes(part), `text: ${part}`);
     assert.ok(body.html.includes(part), `html: ${part}`);
   }
@@ -392,7 +392,7 @@ test('coming back after the yes is when the joined day, the hop and the cheer ha
 
 test('with no JavaScript the plain form still ends in words: a hidden note the address points at', async () => {
   const html = read('index.html');
-  for (const [address, state] of [[(await join('pat@b.co', { form: true })).location, 'ok'], [(await join('nope', { form: true })).location, 'error']]) {
+  for (const [address, state] of [[(await join('pat@b.co', { form: true })).location, 'ok'], [(await join('nope', { form: true })).location, 'error'], ['/?joined=1#joined', 'ok']]) {
     const id = new URL(address, 'https://heybelfy.test').hash.slice(1);
     assert.match(html, new RegExp(`<noscript>.*<p class="form-note" id="${id}" data-state="${state}">[^<]+</p>.*</noscript>`), address);
   }

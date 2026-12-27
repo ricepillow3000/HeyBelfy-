@@ -171,7 +171,7 @@ test('HB-337: the form message and the capsule line are two separate lines, so n
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
 
-test('a join message scrolls its slot into view, nearest, when a join is sent, and never when the page opens with a message already in the address', async () => {
+test('a join message scrolls its slot into view, nearest, when a join is sent and when the page opens with a message already in the address, so a small phone never hides it', async () => {
   const send = async (env) => { env.form.fire('submit'); await flush(); return env.formNote.scrolled; };
   assert.deepEqual(await send(boot({ fetch: answer(true) })), ['{"block":"nearest"}'], 'a saved join scrolls the message into view');
   assert.deepEqual(await send(boot({ fetch: answer(false) })), ['{"block":"nearest"}'], 'so does a failed one');
@@ -182,7 +182,7 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
   for (const search of ['?sent=1', '?joined=1', '?error=email']) {
     const env = boot({ search });
     assert.ok(env.formNote.dataset.state, `${search} shows its message`);
-    assert.equal(env.formNote.scrolled, undefined, `${search} never moves the page`);
+    assert.deepEqual(env.formNote.scrolled, ['{"block":"nearest"}'], `${search} moves the page only if its message is hidden`);
   }
 });
 

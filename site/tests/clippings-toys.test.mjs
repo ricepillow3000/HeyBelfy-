@@ -49,7 +49,7 @@ test('John 2026-12-23: with reduced motion pressing ring the alarm brings Belfy 
 test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, pills, the see the alarm link and the made by strip', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
-  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.join-row a', '.made-by', '.nav-join', '.time-machine', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
+  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.join-row a', '.google', '.made-by', '.nav-join', '.time-machine', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
   const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
   const stick = node({
     style: { inset: '', getPropertyValue: () => '', setProperty() {} }, offsetWidth: 100, offsetHeight: 80, popover: null, showPopover() {}, setPointerCapture() {}, querySelector: () => null, getAnimations: () => [],
@@ -283,7 +283,7 @@ test('a hidden protected element has no box, so it never pushes a clipping dropp
 
 test('John 2026-12-23: the list of things a clipping must not cover names the time machine now, not the phone, and is written out here and not read back from the app', () => {
   assert.doesNotMatch(PROTECT_SELECTORS, /(^|, )[.]glossy/, 'the fixed taskbar pills are never a no-drop zone on the page');
-  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .time-machine, .mountain');
+  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .google, .made-by, .nav-join, .privacy, .time-machine, .mountain');
 });
 
 test('a small protected piece, narrower than 100px, still pushes a clipping away', () => {

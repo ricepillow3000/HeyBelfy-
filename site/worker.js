@@ -54,8 +54,11 @@ const STUCK = { error: "Hmm, something's stuck on our side. Give it a minute and
 const SOON = { error: "Hmm, we just tried that one. Give it a minute and try again?", code: 'soon' };
 const BUSY = { error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' };
 const CROWD = { error: "That's a lot of emails from one spot today. Try again tomorrow?", code: 'crowd' };
-const GOOGLE = { error: "Hmm, Google didn't say yes. Try again, or type your email?", code: 'google' };
+const GOOGLE = { error: "Hmm, Google didn't say yes. Want to type your email instead?", code: 'google' };
 const QUOTA = { error: "We're all out of emails today. Try again another day?", code: 'quota' };
+
+const UNSURE = { error: "Hmm, we couldn't check that email just now. Give it a minute and try again?", code: 'check', status: 503 };
+const DEAD = { error: "Hmm, the part after the @ can't get mail. Is it spelled right?", code: 'domain' };
 
 const complain = ({ name }) => console.error('waitlist', name);
 
@@ -68,19 +71,20 @@ const readEntry = (text) => {
   }
 };
 
+const vet = async (typed) => {
+  const read = checkEmail(typed);
+  if (read.error) return read;
+  const servers = await findMailServers(read.email.split('@')[1]);
+  if (!servers) return UNSURE;
+  return servers.length ? checkEmail(read.email, servers) : DEAD;
+};
+
 const join = async ({ body, env, form, ip, refuse }) => {
   const ok = () => (form ? redirect('/?sent=1#sent') : json({ message: 'Check your inbox!' }));
   if (body.website) return ok();
 
-  const { email, inbox, ...no } = checkEmail(body.email);
-  if (no.error) return refuse(no);
-
-  const servers = await findMailServers(email.split('@')[1]);
-  if (!servers) return refuse({ error: "Hmm, we couldn't check that email just now. Give it a minute and try again?", code: 'check' }, 503);
-  if (!servers.length) return refuse({ error: "Hmm, the part after the @ can't get mail. Is it spelled right?", code: 'domain' });
-
-  const again = checkEmail(email, servers);
-  if (again.error) return refuse(again);
+  const { email, inbox, ...no } = await vet(body.email);
+  if (no.error) return refuse(no, no.status);
 
   const token = await makeToken(email, env.RESEND_API_KEY);
   const marker = await markerFor(inbox);
@@ -116,10 +120,14 @@ const finishGoogle = async (tools) => {
   const asked = await googleSays(url.searchParams, env);
   if (!asked) return refuse(GOOGLE);
   if (!asked.sure) return join({ ...tools, body: { email: asked.email }, form: true });
-  return (await save(asked, env)) ? redirect('/?joined=1') : refuse(GOOGLE);
+  const no = await vet(asked.email);
+  if (no.error) return refuse(no, no.status);
+  await save(asked, env);
+  return redirect('/?joined=1#joined');
 };
 
-const visits = { '/api/google': async ({ env }) => redirect(await askGoogle(env)), '/api/google/back': finishGoogle };
+const startGoogle = async ({ env }) => redirect(await askGoogle(env));
+const visits = { '/api/google': startGoogle, '/api/google/back': finishGoogle };
 const actions = { '/api/waitlist': join, '/api/confirm': confirm };
 
 const attempt = async (run, refuse) => {
@@ -142,11 +150,14 @@ const routes = {
     if (!visit && request.headers.get('sec-fetch-site') === 'cross-site') {
       return json({ error: 'Cross-site posts are not allowed.' }, 403);
     }
+    if (visit && (request.headers.get('sec-fetch-dest') ?? 'document') !== 'document') {
+      return json({ error: 'This only opens as its own page.' }, 403);
+    }
     const type = request.headers.get('content-type') || '';
     const form = Boolean(visit) || /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type);
     const refuse = ({ error, code }, status = 400) => (form ? redirect(`/?error=${code}#error`) : json({ error }, status));
     const ip = person(request.headers.get('cf-connecting-ip') ?? '');
-    if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: ip })).success) {
+    if (visit !== startGoogle && env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: ip })).success) {
       return refuse(BUSY, 429);
     }
     if (visit) return attempt(() => visit({ env, ip, refuse, url }), refuse);

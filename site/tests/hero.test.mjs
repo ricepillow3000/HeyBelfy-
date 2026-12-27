@@ -99,18 +99,18 @@ test('HB-337, John 2026-12-23: the day the time machine remembers reads at the s
   assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
 });
 
-test('right under the join pills a small strip says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
-  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<p class="made-by"><img class="founder-photo" src="img\/john\.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj<\/p>/);
+test('right under the join pills the Google button (John 2026-12-26) and a small strip that says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
+  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<div class="extras">\s*<a class="google"[^\n]*<\/a>\s*<p class="made-by"><img class="founder-photo" src="img\/john\.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj<\/p>/);
   const photo = declared('.made-by .founder-photo');
   assert.deepEqual([photo.width, photo.height], ['1.5rem', '1.5rem'], 'tiny 24px faces, round like the note avatar');
   assert.equal(declared('.hero .form-note:empty').position, 'absolute', 'an empty message slot hands its room to the strip');
   for (const rem of [23.4, 60, 90]) {
-    const strip = { ...declaredAt('.made-by', rem), ...declaredAt('.hero .made-by', rem) };
+    const strip = { ...declaredAt('.extras', rem), ...declaredAt('.hero .extras', rem) };
     const slot = declaredAt('.hero .form-note', rem);
     for (const prop of ['min-height', 'order', 'margin-top']) assert.equal(strip[prop], slot[prop], `${rem}rem: the strip has the slot's ${prop}`);
   }
-  assert.match(css, /\n  :where\(\[data-phone=tall\]\) \.hero \.form-note\{order:0\}\n  :where\(\[data-phone=tall\]\) \.hero \.made-by\{order:0;align-items:flex-start\}\n/, 'on a tall phone it moves up with the slot');
-  assert.match(css, /\n\.form-note:not\(:empty\)\+\.made-by\{display:none\}\n/, 'a message takes its place');
+  assert.match(css, /\n  :where\(\[data-phone=tall\]\) \.hero \.form-note\{order:0\}\n  :where\(\[data-phone=tall\]\) \.hero \.extras\{order:0;align-content:flex-start\}\n/, 'on a tall phone it moves up with the slot');
+  assert.match(css, /\n\.form-note:not\(:empty\)\+\.extras\{display:none\}\n/, 'a message takes its place');
 });
 
 test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {

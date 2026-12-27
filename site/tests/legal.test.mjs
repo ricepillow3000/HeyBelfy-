@@ -108,7 +108,7 @@ test('both pages say a link comes first, who sends the email, and that a link yo
   assert.match(words(privacy), /Google only hears from this site if you press Continue with Google\. Then it knows you came from here, and it tells us your email\. We don't ask it for anything else, and we never see your password\./);
   for (const page of [privacy, terms]) {
     assert.match(words(page), /When you type your email to join, we email you a link first\. You're on the (?:waitlist|list) only after you (?:open it and )?say yes\./);
-    assert.match(words(page), /If you press Continue with Google, Google tells us your email\. For Google's own emails and for work or school accounts we skip the link\./);
+    assert.match(words(page), /If you press Continue with Google, Google tells us your email\. For Google's own emails and for work or school accounts we usually skip the link\./);
     assert.match(words(page), /every news email will have a way to unsubscribe/);
     assert.match(words(page), /Got a link you didn't ask for\? You can ignore it\./);
   }

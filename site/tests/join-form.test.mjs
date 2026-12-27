@@ -84,6 +84,7 @@ test('coming back from a plain form post: ?sent=1 says to check the inbox, ?join
     boot({ lists: { '.waitlist': [a] }, search });
     assert.equal(a.note.textContent, text, search);
     assert.equal(a.note.dataset.state, state, `${search} state`);
+    assert.deepEqual(a.note.scrolled, ['{"block":"nearest"}'], `${search} brings the note onto a small screen`);
   }
 });
 
