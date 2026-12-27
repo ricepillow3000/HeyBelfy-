@@ -16,7 +16,7 @@ const DOWN = "Hmm, something's stuck on our side. Give it a minute and try again
 const SOON = "Hmm, we just tried that one. Give it a minute and try again?";
 const QUOTA = "We're all out of emails today. Try again another day?";
 const CROWD = "That's a lot of emails from one spot today. Try again tomorrow?";
-const SENT_NOTE = 'almost there! we just emailed you a link. tap it to join. if it\'s not there, check spam or try tomorrow.';
+const SENT_NOTE = 'almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.';
 
 let env;
 let ttl;

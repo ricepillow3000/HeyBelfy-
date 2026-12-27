@@ -10,7 +10,7 @@ const worker = sayingYes(site);
 
 const KEY = 'heybelfy-joined';
 const THANKS = "you're in! tap the time machine to see the day you joined.";
-const SENT = 'almost there! we just emailed you a link. tap it to join. if it\'s not there, check spam or try tomorrow.';
+const SENT = 'almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.';
 const AGAIN = "you're on the list! the same email only counts once.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
@@ -161,7 +161,7 @@ test('a reply with no message in it (an empty body) still says something: the no
   const good = one({ fetch: reply({}) });
   good.a.fire('submit');
   await flush();
-  assert.match(good.a.note.textContent, /we just emailed you a link\. tap it to join/i, 'a good ask with no message says what to do');
+  assert.match(good.a.note.textContent, /tap the link in your email/i, 'a good ask with no message says what to do');
   assert.equal(good.a.note.dataset.state, 'ok');
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');

@@ -15,7 +15,7 @@ const boxes = (svg, ink) => [...svg.matchAll(new RegExp(`<path fill="${ink}"[^>]
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 });
 
-for (const [name, heavy] of [['favicon.svg', 8192], ['belfy-small.svg', 9216]]) test(`John 2026-12-27: ${name} is his seal, drawn in the same colours as his big one, light to load and safe`, () => {
+for (const [name, heavy] of [['favicon.svg', 8192], ['belfy-small.svg', 8896]]) test(`John 2026-12-27: ${name} is his seal, drawn in the same colours as his big one, light to load and safe`, () => {
   const svg = read(`img/${name}`);
   const [, , wide, tall] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
   assert.equal(wide, tall, 'square, so it is never squashed');

@@ -60,6 +60,8 @@ const WORDS = [
   ['the clock in the bar', words('.tray-clock'), face('.taskbar')],
   ['the footer', words('.foot'), face('.foot')],
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
+  ['made by john and mj on a phone', declared('.made-by a').color === 'inherit' ? words('.made-by') ?? 'var(--lit)' : declared('.made-by a').color, 'var(--desk)'],
+  ['made by john and mj on a laptop', declared('.made-by a').color === 'inherit' ? words('.made-by') ?? 'var(--words)' : declared('.made-by a').color, 'var(--icy)'],
   ['a footer link', words('.credits a'), face('.foot')],
   ['a desk icon name', words('.desk-icon span'), 'var(--desk)'],
   ['a picked desk icon name', words('.desk-icon:is(:focus,.picked) span'), declared('.desk-icon:is(:focus,.picked) span').background],
@@ -162,6 +164,7 @@ test('John 2026-12-26: with high contrast colours the switch keeps an edge, and 
   }
   assert.doesNotMatch(strong, /mode-switch|\.sun|\.moon|\.to-(?:dark|light)/, 'and nothing takes it away there');
   assert.doesNotMatch(css, /background-image:none/);
+  assert.equal(declared('.see-alarm .ink')['forced-color-adjust'], 'none', 'his see the alarm words stay painted there');
 });
 
 test('John 2026-12-27, "a colored crayon in look": the words, the box and the knob of the switch were measured in a browser at dark pen on near white paper, over 15 to 1, so a new picture has to be measured again', () => {

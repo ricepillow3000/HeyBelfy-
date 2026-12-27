@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css, motion, outsideMedia } from './source.mjs';
-import { declared, declaredAt } from './css.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
 import { palette, ratio, resolve } from './colour.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -50,6 +50,8 @@ test('the drawn buttons are never stretched: no grow in the join row at any widt
     assert.equal(declaredAt('.join-row .drawn', rem).flex, undefined, `${rem}rem`);
     assert.deepEqual([declaredAt('.drawn img', rem).width, declaredAt('.drawn img', rem).height], ['100%', 'auto']);
   }
+  const stretch = rulesIn(css).flatMap((r) => r.sels.filter((s) => /\.(?:drawn|join)[\w-]*(?::[\w-]+(?:\([^)]*\))?)*$/.test(s) && !s.endsWith('.join-row')).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^flex(?:-grow|-basis|-shrink)?$|^(?:align|justify)-self$/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
+  assert.deepEqual(stretch, ['.drawn flex:0 0 auto'], 'one flex rule for the drawn buttons, so the short and tall laptop blocks cannot stretch them either');
   const inRow = [...new Set([...css.matchAll(/\.join-row \.([\w-]+)/g)].map((m) => m[1]))];
   const row = html.match(/<div class="join-row">[\s\S]*?<\/div>/)[0];
   assert.deepEqual(inRow.filter((c) => !new RegExp(`class="(?:[^"]* )?${c}[ "]`).test(row)), [], 'dead rules in the join row');

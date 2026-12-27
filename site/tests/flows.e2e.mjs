@@ -126,8 +126,8 @@ const mixCheck = async (page, tag) => {
       belfy: inside(document.querySelector('.win-logo')),
       apart: Math.round(Math.hypot(Math.max(m.left - cx, cx - m.right, 0), Math.max(m.top - cy, cy - m.bottom, 0)) - b.width / 2),
       photo: Math.round(Math.min(m.left, b.left) - words.right),
-      stickers: [...document.querySelectorAll('.gif, .mountain, .meet .toy')].filter((e) => !e.closest('.tile-stickers')).map((e) => e.getAttribute('aria-label')),
-      hero: document.querySelectorAll('.hero .gif, .hero .mountain, .hero .px-seal').length,
+      stickers: [...document.querySelectorAll('.gif, .meet .toy')].filter((e) => !e.closest('.tile-stickers')).map((e) => e.getAttribute('aria-label')),
+      hero: document.querySelectorAll('.hero .gif, .hero .px-seal').length,
     };
   });
   check(`${tag} John 2026-12-23, the page is a pitch: only Belfy and the time machine float in the room photo, right of the words and clear of each other, and every seal photo and toy waits in the stickers window`, desk.machine && desk.belfy && desk.apart >= 8 && desk.photo >= 24 && !desk.stickers.length && desk.hero === 0, JSON.stringify(desk));
@@ -185,7 +185,7 @@ const sheetCheck = async (page, tag) => {
 
 const calmCheck = async (page, tag) => {
   const g = await page.evaluate(() => {
-    const pieces = [...document.querySelectorAll('.hero .toy, .hero .px-seal, .hero .mountain, .hero .gif, .hero .time-machine')].filter((e) => e.getClientRects().length);
+    const pieces = [...document.querySelectorAll('.hero .toy, .hero .px-seal, .hero .gif, .hero .time-machine')].filter((e) => e.getClientRects().length);
     const words = ['.hero h1', '.hero .lede', '.hero .join-row', '.hero .privacy'].flatMap((q) => { const e = document.querySelector(q); if (!e || !e.offsetWidth) return []; const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()].map((r) => [q, r]); });
     const near = [];
     for (const e of pieces) {
@@ -460,11 +460,11 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     check(`${tag} the line sits 24px or less under the footnote`, gap <= 24 && gap >= 0, `gap ${gap}`);
     await click(page, '.time-machine');
     await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
-    await click(page, '.mountain');
-    await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
+    await click(page, '.toy-mine');
+    await page.waitForFunction(() => document.querySelector('.toy-mine').classList.contains('hop'));
     await page.mouse.move(1, h / 2);
     await frames(page, 10);
-    check(`${tag} pressing the matterhorn plants its flag, writes nothing in the capsule line and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('.capsule-line').textContent === ''), `${propsBefore} vs ${await props()}`);
+    check(`${tag} pressing the mine toy hops it, writes nothing in the capsule line and moves nothing`, JSON.stringify(await props()) === JSON.stringify(propsBefore) && await page.evaluate(() => document.querySelector('.capsule-line').textContent === ''), `${propsBefore} vs ${await props()}`);
     await page.waitForFunction(() => !document.querySelector('.time-machine').matches('.hop'));
     await settled(page);
     await calmCheck(page, tag);
@@ -485,7 +485,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   check(`${tag} a right-click in the email box, then Enter, posts once`, posts.length === 1, `posts ${posts.length}`);
   await page.locator('#email').fill('touch@example.com');
   const cdp = await context.newCDPSession(page);
-  const [mx0, my0] = await centre(page, '.mountain');
+  const [mx0, my0] = await centre(page, '.px-seal');
   const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await finger('touchStart', mx0, my0);
   for (let k = 1; k <= 6; k++) await finger('touchMove', mx0 + 8 * k, my0 + 4 * k);
@@ -494,7 +494,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   posts.length = 0;
   await page.evaluate(() => document.querySelector('.hero button[type=submit]').click());
   await frames(page, 30);
-  check(`${tag} a screen reader click on join still posts once after a touch drag on the matterhorn`, posts.length === 1, `posts ${posts.length}`);
+  check(`${tag} a screen reader click on join still posts once after a touch drag on the little seal`, posts.length === 1, `posts ${posts.length}`);
   for (const [email, want] of [['nope', 0], ['real@example.com', 1]]) {
     posts.length = 0;
     await page.locator('#email').fill(email);
@@ -600,8 +600,9 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     const page = await context.newPage();
     await page.goto(`${base}${query}`);
     await frames(page, 30);
-    const at = await page.evaluate(() => ({ y: scrollY, state: document.querySelector('#note-hero').dataset.state, text: document.querySelector('#note-hero').textContent.length > 0 }));
+    const at = await page.evaluate(() => ({ y: scrollY, state: document.querySelector('#note-hero').dataset.state, text: document.querySelector('#note-hero').textContent.length > 0, google: document.querySelector('.google').checkVisibility({ visibilityProperty: true }) }));
     check(`${w}x${h} a page opened with ${query} stays at the top and shows the message in the hero`, at.y === 0 && at.state === state && at.text, JSON.stringify(at));
+    check(`${w}x${h} ${query} ${state === 'error' ? 'keeps the Google button for another try' : 'puts the Google button away, the email is done'}`, at.google === (state === 'error'), JSON.stringify(at));
     await context.close();
   }
 }
@@ -638,10 +639,9 @@ for (const [w, h] of [[320, 640], [360, 640], [375, 667], [390, 664]]) {
   check('1440 to 375 HB-337: the capsule line rides the resize, still open and still pressed', /joined/.test(kept.text) && kept.pressed === 'true', JSON.stringify(kept));
   await click(page, '.time-machine');
   await page.waitForFunction(() => document.querySelector('.capsule-line').textContent === '');
-  await click(page, '.mountain');
-  await page.waitForFunction(() => document.querySelector('.mountain').classList.contains('planted'));
-  const flag = await page.evaluate(() => getComputedStyle(document.querySelector('.mountain .flag')).display);
-  check('375 tapping the matterhorn plants its flag, as its label says', flag === 'block', flag);
+  await click(page, '.toy-mine');
+  const hop = await page.waitForFunction(() => document.querySelector('.toy-mine').classList.contains('hop'), null, { timeout: 3000 }).then(() => true, () => false);
+  check('375 tapping the mine toy hops it, as its label says', hop);
   await context.close();
 }
 
@@ -734,9 +734,10 @@ for (const [w, h] of [[768, 1024], [1100, 900], [1440, 900]]) {
     await scrolled(page);
     await click(page, '.time-machine');
     const open = await page.evaluate(() => document.querySelector('.time-machine').getAttribute('aria-pressed') === 'true' && document.querySelector('.capsule-line').textContent !== '');
-    await click(page, '.mountain');
-    const after = await page.evaluate(() => ({ pressed: document.querySelector('.time-machine').getAttribute('aria-pressed'), text: document.querySelector('.capsule-line').textContent, flag: document.querySelector('.mountain').classList.contains('planted') }));
-    check(`${w} HB-337: the matterhorn plants its flag and leaves the capsule line alone`, open && after.flag && after.pressed === 'true' && /joined/.test(after.text), JSON.stringify({ open, ...after }));
+    await click(page, '.toy-mine');
+    const hop = await page.waitForFunction(() => document.querySelector('.toy-mine').classList.contains('hop'), null, { timeout: 3000 }).then(() => true, () => false);
+    const after = await page.evaluate(() => ({ pressed: document.querySelector('.time-machine').getAttribute('aria-pressed'), text: document.querySelector('.capsule-line').textContent }));
+    check(`${w} HB-337: the mine toy hops and leaves the capsule line alone`, open && hop && after.pressed === 'true' && /joined/.test(after.text), JSON.stringify({ open, hop, ...after }));
   }
   await context.close();
 }
@@ -846,7 +847,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   });
   check(`${w} John 2026-12-27, the join button is his drawing and nothing else: no pill colour, border, shadow or round box left behind it`, got.join.bg === 'rgba(0, 0, 0, 0)' && got.join.image === 'none' && got.join.border === '0px' && got.join.shadow === 'none' && got.join.radius === '0px', JSON.stringify(got.join));
   check(`${w} every drawn button you can see shows its picture, never stretched, and has a name to read out`, got.art.length === (desk ? 7 : 8) && got.art.every((a) => a.loaded && a.name && a.bend < 0.02), JSON.stringify(got.art));
-  check(`${w} John 2026-12-27, "make the bottom bar exactly like this": the bar is plain white, and start is a black Win98 word on it, made bold by printing it twice, 1px apart`, got.bar.bg === 'rgb(255, 255, 255)' && got.bar.image === 'none' && got.start.bg === 'rgba(0, 0, 0, 0)' && got.start.image === 'none' && got.start.border === '0px' && got.start.radius === '0px' && got.start.color === 'rgb(0, 0, 0)' && got.start.weight === '400' && got.start.double === 'rgb(0, 0, 0) 1px 0px 0px' && got.start.face === '"MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif' && got.start.size === '14px', JSON.stringify([got.bar, got.start]));
+  check(`${w} John 2026-12-27, "make the bottom bar exactly like this": the bar is plain white, and start is a black Win98 word on it, made bold by printing it twice, 1px apart`, got.bar.bg === 'rgb(255, 255, 255)' && got.bar.image === 'none' && got.start.bg === 'rgba(0, 0, 0, 0)' && got.start.image === 'none' && got.start.border === '0px' && got.start.radius === '0px' && got.start.color === 'rgb(0, 0, 0)' && got.start.weight === '400' && got.start.double === 'rgb(0, 0, 0) 1px 0px 0px' && got.start.face === 'W95FA, "W95FA stand-in", "MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif' && got.start.size === '14px', JSON.stringify([got.bar, got.start]));
   check(`${w} start, the four icons and the clock stand in one row inside the bar, none on top of another`, got.pieces.length === 6 && got.pieces.every((p, i) => p.l >= 0 && p.r <= w && p.t >= got.taskbar.t && p.b <= got.taskbar.b && (i === 0 || p.l >= got.pieces[i - 1].r)) && /^\d\d:\d\d [AP]M$/.test(got.clock), JSON.stringify([got.pieces, got.clock]));
   check(`${w} start and the four icons are ${desk ? '24px or more for a mouse' : '44px or more for a thumb'}`, got.pieces.slice(0, 5).every((p) => Math.min(p.w, p.h) >= (desk ? 24 : 44)), JSON.stringify(got.pieces));
   check(`${w} see the alarm is a quiet link in the colour of the words around it, next to the one loud join button, no button look, still a 44px tap and still read out`, got.link.image === 'none' && got.link.bg === 'rgba(0, 0, 0, 0)' && got.link.shadow === 'none' && got.link.color === 'rgb(31, 35, 71)' && got.link.ink === got.link.color && got.link.height >= 44 && got.link.name === 'see the alarm', JSON.stringify(got.link));
@@ -958,7 +959,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800], [1280, 960], [1280,
   check(`${tag} John 2026-12-23: Belfy's bubble is the same 240px in her room photo on every laptop, and the time machine is 80px square`, Math.round(g.belfy) === 240 && g.machine.every((t) => Math.round(t) === 80), JSON.stringify([g.belfy, g.machine]));
   await mixCheck(page, tag);
   check(`${tag} the words read down one left edge: headline, lede, email box, see the alarm, privacy line`, g.order.every((t, i) => i === 0 || t > g.order[i - 1]) && g.left.every((x) => Math.abs(x - g.left[0]) <= 1), JSON.stringify([g.order.map(Math.round), g.left.map(Math.round)]));
-  check(`${tag} the join button is 260px wide at most, right under the email box at its left edge, level with the Google button and clear of it, and the row is no wider than 576px`, g.pills[0] <= 260 && g.under[0] >= 8 && g.under[0] <= 24 && Math.abs(g.under[1]) <= 1 && Math.abs(g.google[0]) <= 2 && g.google[1] >= 8 && g.google[2] >= -1 && g.row <= 577, JSON.stringify([g.pills, g.under, g.google, g.row]));
+  check(`${tag} the join button is big, 240 to 260px wide, right under the email box at its left edge, level with the Google button and clear of it, and the row is no wider than 576px`, g.pills[0] >= 240 && g.pills[0] <= 260 && g.under[0] >= 8 && g.under[0] <= 24 && Math.abs(g.under[1]) <= 1 && Math.abs(g.google[0]) <= 2 && g.google[1] >= 8 && g.google[2] >= -1 && g.row <= 577, JSON.stringify([g.pills, g.under, g.google, g.row]));
   check(`${tag} the join button and the see the alarm link are both a 44px tap or taller`, g.pills[2] >= 44 && g.pills[3] >= 44, JSON.stringify(g.pills));
   check(`${tag} the lede sits 6px or more under the headline`, g.ledeGap >= 6, `${Math.round(g.ledeGap)}px`);
   check(`${tag} nothing in the hero overlaps anything else`, g.hits.length === 0, g.hits.join(', '));
@@ -1024,10 +1025,11 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
   await settled(page);
   await sheetCheck(page, tag);
   check(`${tag} gif stickers: no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const look = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed') })));
-  check(`${tag} gif stickers: eight pictures with no caption or label text, a short name ending in GIF`, look.length === 8 && look.every((s) => s.text === '' && s.alt.length > 4 && s.alt.length <= 20 && s.alt.endsWith(' GIF')), JSON.stringify(look.map((s) => [s.text, s.alt])));
+  const look = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e) => ({ text: e.textContent.trim(), alt: e.getAttribute('aria-label'), pressed: e.hasAttribute('aria-pressed'), frame: [getComputedStyle(e).borderTopWidth, getComputedStyle(e).backgroundColor, getComputedStyle(e).paddingTop].join() })));
+  check(`${tag} gif stickers: nine pictures with no caption or label text, a short name ending in GIF`, look.length === 9 && look.every((s) => s.text === '' && s.alt.length > 4 && s.alt.length <= 20 && s.alt.endsWith(' GIF')), JSON.stringify(look.map((s) => [s.text, s.alt])));
+  check(`${tag} gif stickers: no dotted frame, no mat and no gap around any picture`, look.every((s) => s.frame === '0px,rgba(0, 0, 0, 0),0px'), JSON.stringify(look.map((s) => s.frame)));
   check(`${tag} gif stickers: no sticker is a pressed or unpressed toggle`, look.every((s) => !s.pressed));
-  for (let n = 0; n < 8; n++) {
+  for (let n = 0; n < 9; n++) {
     const gif = page.locator('.gif').nth(n);
     const name = await gif.getAttribute('aria-label');
     const spot = await centre(page, '.gif', n);
@@ -1049,37 +1051,28 @@ for (const [w, h, touch] of [[1280, 720], [1440, 900], [1920, 1080], [1366, 1024
 }
 
 for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
-  const tag = `${w}x${h} the matterhorn in the stickers window`;
+  const tag = `${w}x${h} the little seal in the stickers window`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w !== 1920, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const hill = page.locator('.mountain');
-  const inside = () => page.evaluate(() => { const m = document.querySelector('.mountain').getBoundingClientRect(); const b = document.querySelector('.tile-stickers .tile-body').getBoundingClientRect(); return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.top >= b.top - 0.5 && m.bottom <= b.bottom + 0.5; });
-  const at = await centre(page, '.mountain');
+  const seal = page.locator('.px-seal');
+  const inside = () => page.evaluate(() => { const m = document.querySelector('.px-seal').getBoundingClientRect(); const b = document.querySelector('.tile-stickers .tile-body').getBoundingClientRect(); return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.top >= b.top - 0.5 && m.bottom <= b.bottom + 0.5; });
+  const at = await centre(page, '.px-seal');
   await page.waitForFunction(() => document.querySelector('.tile-stickers').classList.contains('in'));
   if (w === 1920) await page.mouse.move(...at);
   await settled(page);
-  const home = await hill.boundingBox();
-  await drag(page, at, [at[0] - 60, at[1] - 40], w !== 1920);
+  await seal.evaluate((e) => { window.hopped = false; e.addEventListener('animationstart', (a) => { if (a.animationName === 'hop') window.hopped = true; }); });
+  const home = await seal.boundingBox();
+  await drag(page, at, [at[0] + 60, at[1] - 40], w !== 1920);
   await settled(page);
-  const moved = await hill.boundingBox();
-  check(`${tag}: John 2026-12-23, it lives with the stickers now: a drag moves it to where you drop it, within 2px`, Math.abs(moved.x - home.x + 60) <= 2 && Math.abs(moved.y - home.y + 40) <= 2, JSON.stringify([home, moved]));
-  check(`${tag}: a drag plants no flag`, !(await hill.evaluate((e) => e.classList.contains('planted'))));
-  for (const [key, dx, dy] of [['ArrowLeft', -16, 0], ['ArrowUp', 0, -16], ['ArrowRight', 16, 0], ['ArrowDown', 0, 16]]) {
-    await settled(page);
-    const was = await hill.boundingBox();
-    await hill.press(key);
-    await settled(page);
-    const now = await hill.boundingBox();
-    check(`${tag}: ${key} moves it 16px`, Math.abs(now.x - was.x - dx) <= 1 && Math.abs(now.y - was.y - dy) <= 1, `${now.x - was.x},${now.y - was.y}`);
-  }
+  const moved = await seal.boundingBox();
+  check(`${tag}: a drag moves it to where you drop it, within 2px`, Math.abs(moved.x - home.x - 60) <= 2 && Math.abs(moved.y - home.y + 40) <= 2, JSON.stringify([home, moved]));
+  check(`${tag}: a drag makes no hop`, !(await page.evaluate(() => window.hopped)));
   await page.setViewportSize({ width: w - 60, height: h - 120 });
   await frames(page, 4);
   await settled(page);
   check(`${tag}: after a resize it is still inside its window`, await inside());
-  await hill.press('Enter');
-  check(`${tag}: Enter plants its flag`, await page.evaluate(() => document.querySelector('.mountain').getAttribute('aria-pressed') === 'true' && getComputedStyle(document.querySelector('.mountain .flag')).display === 'block'));
   await context.close();
 }
 
@@ -1093,7 +1086,7 @@ for (const [w, h] of [[1920, 1080], [1366, 1024], [390, 844]]) {
   await centre(page, '.sheet');
   await frames(page, 30);
   const look = await page.evaluate(() => [...document.querySelectorAll('.gif')].map((e) => { const img = e.querySelector('img[src$=".webp"]'); return [!!img && img.naturalWidth > 0, !!e.querySelector('video')]; }));
-  check('1440x900 reduced motion: all eight stickers keep their still, no video exists and none is fetched', look.length === 8 && look.every(([img, video]) => img && !video) && animated.length === 0, `${JSON.stringify(look)} ${animated.join()}`);
+  check('1440x900 reduced motion: all nine stickers keep their still, no video exists and none is fetched', look.length === 9 && look.every(([img, video]) => img && !video) && animated.length === 0, `${JSON.stringify(look)} ${animated.join()}`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const woke = await page.waitForFunction(() => [...document.querySelectorAll('.gif')].every((e) => { const v = e.querySelector('video'); return v && !v.paused && v.currentTime > 0.2; }), null, { timeout: 15000 }).then(() => true, () => false);
   check('1440x900 reduced motion: turning it off starts the stickers', woke);
@@ -1194,13 +1187,13 @@ for (const [w, h, touch] of [[1440, 900, false], [1366, 1024, true], [390, 844, 
   const page = await context.newPage();
   await page.goto(base);
   await settled(page);
-  const from = await centre(page, '.mountain');
+  const from = await centre(page, '.px-seal');
   await page.waitForFunction(() => document.querySelector('.tile-stickers').classList.contains('in'));
   await settled(page);
-  const start = await page.locator('.mountain').boundingBox();
+  const start = await page.locator('.px-seal').boundingBox();
   const cdp = await context.newCDPSession(page);
   const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-  const along = (t) => [from[0] - 80 * t, from[1] - 48 * t];
+  const along = (t) => [from[0] + 80 * t, from[1] - 48 * t];
   await touch('touchStart', [[1, ...from]]);
   for (let i = 1; i <= 4; i++) await touch('touchMove', [[1, ...along(i / 8)]]);
   const half = along(0.5);
@@ -1209,8 +1202,8 @@ for (const [w, h, touch] of [[1440, 900, false], [1366, 1024, true], [390, 844, 
   for (let i = 5; i <= 8; i++) await touch('touchMove', [[1, ...along(i / 8)]]);
   await touch('touchEnd', [[1, ...along(1)]]);
   await settled(page);
-  const dropped = await page.locator('.mountain').boundingBox();
-  check('1366x1024 a second finger tapping the matterhorn mid drag does not stop the first finger', Math.abs(dropped.x - start.x + 80) <= 2 && Math.abs(dropped.y - start.y + 48) <= 2, JSON.stringify([start, dropped]));
+  const dropped = await page.locator('.px-seal').boundingBox();
+  check('1366x1024 a second finger tapping the little seal mid drag does not stop the first finger', Math.abs(dropped.x - start.x - 80) <= 2 && Math.abs(dropped.y - start.y + 48) <= 2, JSON.stringify([start, dropped]));
   await context.close();
 }
 
@@ -1305,7 +1298,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     await page.mouse.click(x, y);
     check(`${tag}: tapping the little seal makes it hop`, await page.waitForFunction(() => window.hopped, null, { timeout: 3000 }).then(() => true, () => false));
   }
-  for (const [name, move] of [['floppy', 'hop'], ['ball', 'hop'], ['bin', 'wobble'], ['pc', 'screen-blink']]) {
+  for (const [name, move] of [['floppy', 'hop'], ['mine', 'hop'], ['bin', 'wobble'], ['pc', 'hop']]) {
     const q = `.tile-stickers .toy-${name}`;
     const label = await page.evaluate((q) => { const e = document.querySelector(q); e.setAttribute('data-probe', ''); window.did = false; addEventListener('animationstart', (a) => { if (a.target.closest('[data-probe]') && a.animationName === window.move) window.did = true; }, { capture: true }); return e.getAttribute('aria-label'); }, q);
     await page.evaluate((m) => { window.move = m; }, move);
@@ -1313,13 +1306,13 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     await page.mouse.click(x, y);
     const did = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
     check(`${tag}: tapping the ${name} toy does its ${move} and it has a label`, did && Boolean(label), `${did} ${label}`);
-    await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+    await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop'), null, { timeout: 3000 });
     for (const key of ['Enter', 'Space']) {
       await page.evaluate(() => { window.did = false; document.querySelector('[data-probe]').focus(); });
       await page.keyboard.press(key);
       const keyed = await page.waitForFunction(() => window.did, null, { timeout: 3000 }).then(() => true, () => false);
       check(`${tag}: the ${name} toy is a focusable button and ${key} does its ${move}`, keyed);
-      await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop, .flicker'), null, { timeout: 3000 });
+      await page.waitForFunction(() => !document.querySelector('[data-probe]').matches('.wobble, .hop'), null, { timeout: 3000 });
     }
     await page.evaluate(() => document.querySelector('[data-probe]').removeAttribute('data-probe'));
   }
@@ -1524,9 +1517,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await settled(page);
   const fonts = await page.evaluate(() => {
     const own = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
-    return { count: own.length, off: own.filter((e) => getComputedStyle(e).fontFamily !== '"MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif').map((e) => `${e.tagName}.${e.className}: ${getComputedStyle(e).fontFamily}`), files: document.fonts.size };
+    return { count: own.length, off: own.filter((e) => getComputedStyle(e).fontFamily !== 'W95FA, "W95FA stand-in", "MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif').map((e) => `${e.tagName}.${e.className}: ${getComputedStyle(e).fontFamily}`), loaded: [...document.fonts].some((f) => f.family === 'W95FA' && f.status === 'loaded'), files: [...new Set(performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()).filter((n) => /\.(woff2?|ttf|otf)$/.test(n)))] };
   });
-  check('1440x900 John 2026-12-27, "make sure the font is exactly the Windows 98 version": every word on the page asks for MS Sans Serif first and no font file is loaded', fonts.count > 60 && fonts.off.length === 0 && fonts.files === 0, JSON.stringify(fonts));
+  check('1440x900 John 2026-12-27, "make sure the font is exactly the Windows 98 version": every word on the page asks for W95FA first and that is the one font file loaded', fonts.count > 60 && fonts.off.length === 0 && fonts.loaded && fonts.files.join() === 'w95fa.woff', JSON.stringify(fonts));
   await context.close();
 }
 
@@ -1574,6 +1567,11 @@ for (const w of [320, 390, 768, 1440]) {
   check(`${tag}: the note fills space kept for it, so the page does not grow or shift under the finger`, grew === 0, String(grew));
   const ask = await page.evaluate(() => ({ note: document.querySelector('#letter-john .song-note')?.textContent, shown: !!document.querySelector('#letter-john .song-note') && !document.querySelector('#letter-john .song-note').hidden && document.querySelector('#letter-john .song-note').getBoundingClientRect().height > 0, busy: document.querySelector('#letter-john .song').getAttribute('aria-busy'), sideways: document.documentElement.scrollWidth > innerWidth }));
   check(`${tag}: the first tap only asks, with the Spotify note showing and no Spotify request made`, ask.note === 'This plays from Spotify, which may set its own cookies. Tap again to play.' && ask.shown && ask.busy === null && !ask.sideways && asked.length === 0 && (await page.locator('iframe').count()) === 0, JSON.stringify({ ask, asked }));
+  await click(page, '#tab-mj');
+  await click(page, '#letter-mj .song');
+  const mj = await page.evaluate(() => ({ note: document.querySelector('#letter-mj .song-note').textContent, busy: document.querySelector('#letter-mj .song').getAttribute('aria-busy') }));
+  check(`${tag}: mj's song asks on its own first tap too, still with no Spotify request`, mj.note === NOTE && mj.busy === null && asked.length === 0, JSON.stringify({ mj, asked }));
+  await click(page, '#tab-john');
   await click(page, '#letter-john .song');
   const first = await page.waitForFunction(() => window.song?.calls.length === 1, null, { timeout: 5000 }).then(() => true, () => false);
   check(`${tag}: the second tap loads the player and plays`, first && (await page.evaluate(() => window.song.calls.join())) === 'play');
@@ -1698,6 +1696,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.locator('.hero button[type=submit]').click();
   await page.waitForFunction(() => document.getElementById('note-hero').textContent.length > 0);
   const jump = await page.evaluate((b) => ({ moved: Math.abs(scrollY - b), gap: document.getElementById('note-hero').getBoundingClientRect().top - document.querySelector('.join-row').getBoundingClientRect().bottom }), before);
+  const empty = await page.locator('#note-hero').textContent();
+  check('390 join with an empty email box gives a kind hint, not a typo warning', empty === 'pop your email in the box, then tap join.', empty);
   check('390 the form message shows under the row and the page does not jump', jump.moved <= 1 && jump.gap >= 0 && jump.gap <= 24, JSON.stringify(jump));
   await context.close();
 }
@@ -1769,10 +1769,10 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
   await page.goto(base);
   await settled(page);
   await page.waitForFunction(() => document.querySelector('img.px-seal').naturalWidth > 0, null, { timeout: 30000 });
-  const pieces = ['.hero .toy:visible', '.time-machine:visible', '.mountain:visible', '.px-seal:visible'];
+  const pieces = ['.hero .toy:visible', '.time-machine:visible', '.px-seal:visible'];
   const handles = [];
   for (const q of pieces) for (let n = 0; n < (await page.locator(q).count()); n++) handles.push(page.locator(q).nth(n));
-  check(`${tag} the page has its pieces to move: ${touch ? '' : 'five photo files, '}the time machine, the matterhorn and one seal`, handles.length === (touch ? 3 : 8), `${handles.length}`);
+  check(`${tag} the page has its pieces to move: ${touch ? '' : 'five photo files, '}the time machine and one seal`, handles.length === (touch ? 2 : 7), `${handles.length}`);
   const home = async (piece) => { const [x, y, width, height] = await piece.evaluate((e) => { const r = e.closest('.hero, .tile-body').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }); return { x, y, width, height }; };
   const inside = async (piece) => {
     await settled(page);
@@ -1791,7 +1791,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
     e.trace = [];
     e.watch ??= new MutationObserver(() => e.trace.push({ cls: [...e.classList], pressed: e.getAttribute('aria-pressed') })).observe(e, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
   });
-  const firedIn = (e) => !!document.querySelector('dialog:modal') || e.trace.some((t) => t.pressed !== e.base.pressed || t.cls.some((c) => /^(hop|wobble|flicker|planted)$/.test(c) && !e.base.cls.includes(c)));
+  const firedIn = (e) => !!document.querySelector('dialog:modal') || e.trace.some((t) => t.pressed !== e.base.pressed || t.cls.some((c) => /^(hop|wobble)$/.test(c) && !e.base.cls.includes(c)));
   for (const [n, piece] of handles.entries()) {
     const name = await piece.evaluate((e) => (e.getAttribute('aria-label') ?? e.className.baseVal ?? e.className).toString().slice(0, 30));
     await arm(piece);
@@ -1838,7 +1838,6 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [390, 844,
     await page.reload();
     await settled(page);
     for (const [n, piece] of handles.entries()) {
-      if (await piece.evaluate((el) => el.matches('.mountain'))) continue;
       const start = await centreOf(piece);
       const at = await piece.boundingBox();
       const from = await page.evaluate(() => scrollY);

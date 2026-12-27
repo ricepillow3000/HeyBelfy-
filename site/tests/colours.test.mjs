@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { css, html, offDesk, blocks } from './source.mjs';
 import { declared } from './css.mjs';
 import { flat, faces, logo, art, resolve, ratio, grey, rootVars } from './colour.mjs';
@@ -30,6 +31,35 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
   const page = artExceptLogo;
   for (const [name, text, allowed] of [['style.css', styles, [...plain, ...NIGHT, ...EDGES]], ['the bar at the bottom', bar, BAR], ['the start menu', menu, MENU], ['the pictures in style.css', css.match(pictures).join(), [...drawn, ...EDGES]], ['index.html', page.replace(/<svg[\s\S]*?<\/svg>/g, '').replace('data-dark="#3D4677"', ''), plain], ['the pictures in index.html', page.match(/<svg[\s\S]*?<\/svg>/g).join(), drawn]]) {
     assert.deepEqual([...new Set(hexes(text).filter((h) => !allowed.includes(h)))], [], `${name} uses a colour that is not in the palette`);
+  }
+});
+
+const FILES = [
+  [/^(?:good-day|bad-day|song|play|privacy|terms|licences)$/, ['141c33', 'fffbf5']],
+  [/^(?:clock|clock-fill|wave-left|wave-right|see-alarm)$/, ['141c33']],
+  [/^read-notes$/, ['141c33', 'dde2fc']],
+  [/^ring-alarm$/, ['141c33', 'ffc9d6']],
+  [/^join-round$/, ['141c33', 'c7d0f7']],
+  [/^join-square$/, ['141c33', 'ffcbd8']],
+  [/^google-box$/, ['141c33', 'ffffff']],
+  [/^(?:wordmark|favicon|belfy-small)$/, ['141c33', '6086f2', 'ff9db8', 'ffffff']],
+  [/^time-machine$/, ['120c9e', '8c97c9', 'c5cce8', 'fffaf1']],
+  [/^bar-/, ['000000', '0049f8', '141c33', '1c5fb8', '2fa8e8', '76f23a', '8a6a2f', '8fdcff', '9aa0ac', 'c2413b', 'd5d9e2', 'ee3d1f', 'ffa9bf', 'ffd766', 'fff843', 'ffffff']],
+  [/^menu-/, ['000000', '00207c', '0049f8', '008080', '1f8f2f', '6b3f1f', '781a0b', '808080', '8fc4ff', '8fe0e0', 'a08000', 'c0c0c0', 'ee3d1f', 'ffb0a0', 'ffcfa0', 'ffe84a', 'fff7c8', 'ffffff']],
+  [/^(?:desk|toy)-/, ['000000', '000080', '008a8a', '0b3a3c', '167a1e', '1c5fd0', '1f6b70', '262626', '33a3a8', '3bb53a', '3fa6a6', '5f5f5f', '66cccc', '7a5a08', '808080', '8c1010', '8fe0e0', 'a0a0a0', 'b4ae93', 'b4cfe8', 'c3c3c3', 'c79a12', 'ccffff', 'd8201c', 'e0ddcf', 'ff8a7a', 'ffdf4a', 'ffffff']],
+];
+
+test('John 2026-12-27: every drawn picture file on the page keeps to the colours of its own short list, so no label, button or little icon can turn bright pink', () => {
+  const files = [...new Set([...`${html}${css}`.matchAll(/img\/([\w-]+)\.svg/g)].map((m) => m[1]))];
+  assert.ok(files.length >= 40, `${files.length} pictures looked at`);
+  for (const name of files) {
+    const svg = readFileSync(new URL(`../img/${name}.svg`, import.meta.url), 'utf8');
+    const lists = FILES.filter(([which]) => which.test(name));
+    assert.equal(lists.length, 1, `${name}.svg needs one list of colours`);
+    assert.doesNotMatch(svg, /<style|style=|<image|stop-color|currentColor/, `${name}.svg paints only with plain fills`);
+    const paints = [...new Set([...svg.matchAll(/(?:fill|stroke)=["']([^"']*)["']/g)].map((m) => m[1].toLowerCase()))].filter((c) => c !== 'none');
+    assert.ok(paints.length, `${name}.svg has colours to read`);
+    assert.deepEqual(paints.filter((c) => !lists[0][1].includes(c.slice(1)) || c[0] !== '#'), [], `${name}.svg uses a colour that is not on its list`);
   }
 });
 

@@ -53,10 +53,20 @@ test('the clock reads like his picture, two digits, colon, two digits, AM or PM'
   assert.match(clock.textContent, /^\d\d:\d\d [AP]M$/);
 });
 
-test('the bar pictures are small pixel art drawn in code', () => {
-  for (const name of ['start', 'globe', 'mail', 'notes', 'dish', 'calendar']) {
+const COLOURS = {
+  start: ['#000000', '#0049F8', '#76F23A', '#EE3D1F', '#FFF843'],
+  globe: ['#1C5FB8', '#2FA8E8', '#8FDCFF'],
+  mail: ['#141C33', '#2FA8E8', '#8FDCFF', '#D5D9E2', '#FFA9BF', '#FFFFFF'],
+  notes: ['#141C33', '#2FA8E8', '#8A6A2F', '#8FDCFF', '#9AA0AC', '#C2413B', '#FFA9BF', '#FFD766', '#FFFFFF'],
+  dish: ['#141C33', '#1C5FB8', '#2FA8E8', '#8FDCFF', '#9AA0AC', '#FFD766'],
+  calendar: ['#141C33', '#1C5FB8', '#8FDCFF', '#C2413B', '#D5D9E2', '#FFFFFF'],
+};
+
+test('the bar pictures are small pixel art drawn in code, each in its own exact colours, so none fades into the white bar', () => {
+  for (const [name, colours] of Object.entries(COLOURS)) {
     const svg = readFileSync(new URL(`../img/bar-${name}.svg`, import.meta.url), 'utf8');
     assert.match(svg, /viewBox="0 0 16 16" shape-rendering="crispEdges"/);
+    assert.deepEqual([...new Set([...svg.matchAll(/(?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]))].sort(), colours, name);
     assert.ok(svg.length < 6000, `${name} is ${svg.length}`);
   }
 });

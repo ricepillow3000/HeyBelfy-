@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
-import { declaredAt, declared } from './css.mjs';
+import { declaredAt, declared, rulesIn } from './css.mjs';
 import { resolve, ratio, palette } from './colour.mjs';
 
 const page = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -64,6 +64,8 @@ test('John 2026-12-27: each notepad page is a sunken white page with an empty ch
       assert.equal(sheet.border, undefined, `${sel} never drops its gutters at ${rem}rem`);
     }
   }
+  const gutters = rulesIn(onScreen).flatMap((r) => r.sels.filter((s) => /\.(?:tile-body|letter|window-body|note-pages|welcome-page)$/.test(s)).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^border(?!-radius)/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
+  assert.deepEqual(gutters, [...PAGES, '.welcome-page'].flatMap((s) => ['right', 'bottom'].map((side) => `${s} border-${side}:18px solid transparent`)), 'and no other rule, at any width or height, touches a gutter');
   const look = declared(`${PAGES[0]}::after`, onScreen);
   for (const sel of PAGES) assert.deepEqual(declared(`${sel}::after`, onScreen), look, `${sel} shares the one track`);
   assert.equal(look.content, '""');

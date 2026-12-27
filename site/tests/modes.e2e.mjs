@@ -39,7 +39,7 @@ export const modes = async ({ browser, base, check, settled }) => {
     check(`${tag} the switch touches no logo, link, window or headline`, clear.length === 0, clear.join());
     await page.locator('.mode-switch').click();
     const dark = await page.evaluate(look);
-    check(`${tag} John 2026-12-27: one tap turns the desk the original dark blue and warms the paper, while the windows stay Win98 gray, their bars navy to blue and the bottom bar white`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'light' && dark.theme !== light.theme && light.faces.join() === light.want.join() && dark.faces.join() === dark.want.join() && dark.faces.map((c, i) => c === light.faces[i]).join() === 'true,false,false,true,true,true', JSON.stringify([dark.mode, light.faces, dark.faces]));
+    check(`${tag} John 2026-12-27: one tap turns the desk, the windows, the paper and the bottom bar the dark blue John picked, while the title bars stay navy to blue`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'dark' && dark.theme !== light.theme && light.faces.join() === light.want.join() && dark.faces.join() === dark.want.join() && dark.faces.map((c, i) => c === light.faces[i]).join() === 'false,false,false,true,false,false', JSON.stringify([dark.mode, light.faces, dark.faces]));
     check(`${tag} his drawn word says what the next tap gives, where the bar has room for it`, w < 700 || (w >= 1280 && w <= 1344) ? light.says === '' && dark.says === '' : light.says === 'img/switch-dark.webp' && dark.says === 'img/switch-light.webp', JSON.stringify([light.says, dark.says]));
     check(`${tag} the switch moves nothing on the page`, dark.places === light.places && dark.flip.join() === light.flip.join());
     await page.reload();

@@ -310,6 +310,8 @@ test('John 2026-12-27, "make the bottom bar exactly like this": the little sound
   assert.match(btn, /aria-label="Sound effects"/);
   assert.match(btn, /\bhidden\b/, 'hidden until sound.js knows audio works');
   assert.doesNotMatch(btn, /tabindex="-/, 'keyboard reachable');
+  const dish = readFileSync(new URL('../img/bar-dish.svg', import.meta.url), 'utf8');
+  assert.deepEqual([...new Set(dish.match(/fill="[^"]*"/g))].sort(), ['#141C33', '#1C5FB8', '#2FA8E8', '#8FDCFF', '#9AA0AC', '#FFD766'].map((c) => `fill="${c}"`), 'a dark line round a blue dish, never a pale one lost on the white bar');
   assert.ok(bar.lastIndexOf('class="quick"') < bar.indexOf(whole) && bar.indexOf(whole) < bar.indexOf('class="tray-clock"'));
 });
 

@@ -26,7 +26,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked.push(m.text()); });
     await page.goto(base);
     await settled(page);
-    check(`${tag} the page asks for no update file before the window opens, only the still it shows in the so far window`, asked.every((f) => f === '2026-12-26-tall.webp'), asked.join());
+    check(`${tag} the page asks for no update file before the window opens, the so far window shows its own photo of the first parts`, asked.length === 0 && await page.locator('.snap img').first().getAttribute('src') === 'img/first-parts.webp', asked.join());
     const way = page.locator(link);
     const inMenu = link.startsWith('.start-menu');
     const home = inMenu ? 'Start' : 'updates';

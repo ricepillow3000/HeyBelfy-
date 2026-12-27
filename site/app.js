@@ -12,7 +12,7 @@ const joinedDay = () => {
 
 const timeMachine = document.querySelector('.time-machine');
 
-const SENT_NOTE = "almost there! we just emailed you a link. tap it to join. if it's not there, check spam or try tomorrow.";
+const SENT_NOTE = "almost there! tap the link in your email. if it's not there, check spam or try tomorrow.";
 const JOINED_NOTE = "you're in! tap the time machine to see the day you joined.";
 const AGAIN_NOTE = "you're on the list! the same email only counts once.";
 const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
@@ -191,9 +191,9 @@ const jump = (e, link) => {
   history.pushState(null, '', link.hash);
 };
 const arrive = (e) => {
+  if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
   const target = document.getElementById(location.hash.slice(1));
   const stop = unfold(target);
-  if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
   if (stop && (stop === founder || stop === gallery || !stop.getClientRects().length)) land(stop);
 };
 addEventListener('popstate', arrive);
@@ -911,6 +911,10 @@ const inView = new IntersectionObserver((entries) => {
   relight();
 }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
 windows.forEach((win) => inView.observe(win));
+for (const sheet of [gallery, founder]) sheet.addEventListener('close', () => {
+  if (!onScreen.get(picked)) picked = null;
+  relight();
+});
 for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   const win = e.target.closest('.tile, .window, .welcome');
   if (!windows.includes(win)) return;

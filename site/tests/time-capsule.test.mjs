@@ -167,7 +167,7 @@ test('HB-337: the form message and the capsule line are two separate lines, so n
   env.machine.fire('click');
   assert.equal(env.line.textContent, BEFORE);
   await send(env);
-  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! we just emailed you a link. tap it to join. if it\'s not there, check spam or try tomorrow.', 'ok']);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.', 'ok']);
   assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });

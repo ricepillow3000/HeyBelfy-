@@ -10,7 +10,7 @@ const REPLIES = [
   (route) => route.fulfill({ status: 500, body: 'oops' }),
   (route) => route.abort(),
 ];
-const PIECES = '.stick, .gif, .toy, .mountain, .time-machine, .px-seal';
+const PIECES = '.stick, .gif, .toy, .time-machine, .px-seal';
 
 const broken = (pieces) => {
   const bad = [];

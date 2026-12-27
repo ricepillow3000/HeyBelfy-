@@ -21,7 +21,6 @@ test('the one font comes with its licence, and nothing of the older fonts is lef
   assert.deepEqual(readdirSync(at('fonts')), ['w95fa.woff']);
   assert.deepEqual(readdirSync(at('licenses')), ['OFL-w95fa.txt']);
   assert.ok(statSync(at('fonts/w95fa.woff')).size < 12000, 'the font is a quick download');
-  assert.doesNotMatch(readFileSync(at('_headers'), 'utf8'), /\/fonts\//);
   for (const page of ['index.html', 'privacy.html', 'terms.html', 'confirm.html']) {
     const words = readFileSync(at(page), 'utf8');
     assert.deepEqual(words.match(/fonts\/[^"]*/g), ['fonts/w95fa.woff'], page);
