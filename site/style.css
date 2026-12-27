@@ -463,6 +463,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 @media (max-width:47.99rem){
   :root:not([data-phone=tall]) .waitlist:has(.capsule-line:not(:empty)) .extras{display:none}
+  :where([data-phone=tall]) .stage{margin-block:2.75rem 4.5rem}
   :where([data-phone=tall]) .hero .form-note{order:0}
   :where([data-phone=tall]) .hero .extras{order:0;align-content:flex-start}
   :where([data-phone=tall]) .hero .capsule-line{position:static;height:auto;min-height:3.75rem;margin-top:var(--s2)}

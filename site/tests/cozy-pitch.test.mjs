@@ -20,10 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.match(lede, /robot seal who floats around your room/);
-  assert.match(lede, /hums hi, wakes you up/);
-  assert.match(lede, /good days and bad ones, even when nobody's around/);
-  assert.match(lede, /not out yet, so join the list/);
+  assert.equal(lede, "We're building a little robot seal who floats around your room and keeps you company. She's not out yet. Join and hear first.");
 });
 
 test('John 2026-12-23: the page tells the whole pitch in order: problem, fix, who, so far, ask', () => {
@@ -36,16 +33,28 @@ test('John 2026-12-23: the page tells the whole pitch in order: problem, fix, wh
 test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {
   const problem = words(windowOf('problem'));
   assert.match(problem, /good day or bad day, nobody's around/);
-  assert.match(problem, /nobody means to lose touch/);
+  assert.match(problem, /friends move away\. friendships fade less when people keep reaching out/);
   assert.match(problem, /you: best day ever, i got the job!![\s\S]*you: worst day ever/);
   assert.match(windowOf('problem'), /aria-label="a made-up chat/);
   const fix = words(windowOf('fix'));
   assert.match(fix, /same two days, with belfy around/);
-  assert.match(fix, /when you get the job[\s\S]*when it's a bad day/);
+  assert.match(fix, /she'd float up on good days and stay close on bad ones\./);
   assert.match(fix, /good day bad day/);
-  assert.match(fix, /our app[\s\S]*best friends, couples/);
-  assert.match(fix, /doesn't work yet/);
+  assert.match(fix, /it doesn't work yet\. we're building it\./);
   assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first/);
+});
+
+test('John 2026-12-27: too many words, so each window says one thing in a line or two and the pictures do the rest', () => {
+  const most = { problem: 14, fix: 20, mornings: 14, who: 23, 'so-far': 20, ask: 12 };
+  for (const [id, limit] of Object.entries(most)) {
+    const said = [...windowOf(id).split('</section>')[0].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => words(m[2])).join(' ').split(' ').filter((w) => /\w/.test(w));
+    assert.ok(said.length <= limit, `${id} has ${said.length} words, ${limit} at most: ${said.join(' ')}`);
+  }
+});
+
+test('John 2026-12-27: so far is three short lines, what works, what she is learning and what is next, and nothing bigger than the truth', () => {
+  const lines = [...windowOf('so-far').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => words(m[1]));
+  assert.deepEqual(lines, ['works now: she beeps when a hand comes close.', 'learning: flying in a simulator.', 'next: her first float.']);
 });
 
 test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhere', () => {
@@ -80,7 +89,7 @@ test('John 2026-12-23: every room is its own photo, no two alike, and each maker
 });
 
 test('every number and study on the page links to where it came from', () => {
-  assert.match(windowOf('problem'), /18 months[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
+  assert.match(windowOf('problem'), /friendships fade less when people keep reaching out[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
   assert.match(windowOf('who'), /39\.7 million[\s\S]*href="https:\/\/www\.census\.gov\//);
 });
 

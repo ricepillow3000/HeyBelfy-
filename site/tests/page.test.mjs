@@ -16,8 +16,8 @@ test('says clearly Belfy is a concept in the footer, and "we are building her in
   assert.match(text, /not (built|real) yet|still being built|doesn(’|')t exist yet/i);
 });
 
-test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says joining is free and there is no price yet, once, so nobody feels tricked', () => {
-  const honest = /joining is free\. belfy is still a concept, so she has no price yet, and you&#39;ll see it before anyone pays\./g;
+test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says it is free and there is no price yet, once, so nobody feels tricked', () => {
+  const honest = /it&#39;s free\. no price yet, she&#39;s still a concept\./g;
   assert.equal((text.match(honest) ?? []).length, 1, 'the one honest line about price');
   assert.match(text, /Belfy is a concept and doesn't exist yet\./);
   assert.ok(!/\$|€|£|\bUSD\b|\bpre-?order|\bprice\b/i.test(text.replace(honest, '')), 'no other price talk');
@@ -64,7 +64,7 @@ test('privacy line sits by the form', () => {
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   const around = html.slice(html.indexOf('<form') - 600, html.indexOf('</form>') + 600);
   assert.ok(form.length > 0);
-  assert.match(around.replace(/<[^>]+>/g, ''), /Type your email and we email a link to check it(?:'|&#39;)s you\. Then only her news\. To leave, email hello@heybelfy\.com\./);
+  assert.match(around.replace(/<[^>]+>/g, ''), /We email a link to check it(?:'|&#39;)s you\. To leave, email hello@heybelfy\.com\./);
 });
 
 test('every section shows up once (no doubled windows after a merge)', () => {

@@ -8,7 +8,7 @@ const DESK = 'she\'d nudge you, then do her own thing';
 test('the bedroom and desk lines say what she really does: she hides in your room, and she checks in then does her own thing', () => {
   assert.match(html, new RegExp(`<h3 id="alarm-title">${BED}</h3>`));
   assert.match(html, new RegExp(`<h3 id="desk-title">${DESK}</h3>`));
-  assert.doesNotMatch(html, /hums you awake|keeps you company/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="meet"')), /hums you awake|keeps you company/);
 });
 
 test('John 2026-12-23: each small Belfy has her own label that says what she is doing in that room, and a tap gives her a squish like the label says (2026-12-24: the seals are silent)', () => {

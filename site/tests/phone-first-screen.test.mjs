@@ -34,6 +34,12 @@ test('on a phone the email field and both join pills sit fully above the taskbar
   }
 });
 
+test('John 2026-12-27: fewer words, more picture: on a tall phone the room photo takes the 64px the shorter words gave back, and Belfy stays the same size', () => {
+  const tall = css.match(/:where\(\[data-phone=tall\]\) \.stage\{margin-block:([^}]+)\}/)?.[1] ?? '';
+  const room = (margin) => margin.split(' ').reduce((sum, v) => sum + len(v), 0);
+  assert.equal(room(tall) - room(phone('.stage')['margin-block']), 64);
+});
+
 test('John 2026-12-23: the phone hero is one centred grid with the room photo behind one row: the time machine, and Belfy in the middle', () => {
   assert.equal(phone('.capsule-line')['font-size'], '.875rem', 'HB-337: the day is a small line under the privacy note, never a bubble over the headline');
   assert.equal(phone('.capsule').display, 'contents', 'the time machine is a grid item of the hero');

@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
 import { declaredAt } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('John 2026-12-23: the hero line now says what Belfy is first, and it still ends by saying she is not out yet and that joining means you hear first', () => {
+test('John 2026-12-23: the hero line now says what Belfy is first, and 2026-12-27: in three short sentences it still ends by saying she is not out yet and that joining means you hear first', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
-  assert.match(lede, /^Belfy is a /);
-  assert.match(lede, /She's not out yet, so join the list and you'll hear first\.$/);
+  assert.match(lede, /^We're building a little robot seal /);
+  assert.match(lede, /She's not out yet\. Join and hear first\.$/);
   assert.doesNotMatch(lede, /\u2014/);
 });
 
@@ -104,10 +105,11 @@ test('the founder note ends on one ask: a join pill like the hero one that goes 
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
-test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
+test('the privacy line holds the age and agreement sentence, the link we email and the way off, and leaves what we save and the news only promise to the privacy page', () => {
   const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. Type your email and we email a link to check it's you. Then only her news. To leave, email hello@heybelfy.com.");
+  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We email a link to check it's you. To leave, email hello@heybelfy.com.");
   assert.doesNotMatch(line, /we only save/i);
+  assert.match(readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'), /We'll only email you about Belfy/);
   assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
 });
 
