@@ -12,7 +12,7 @@ test('John 2026-12-27, "make the bottom bar exactly like this": start, a divider
   assert.deepEqual([...onBar.matchAll(/class="(start|grip|quick|quick speaker|tray|tray-clock)"/g)].map((m) => m[1]), ['start', 'grip', 'quick', 'quick', 'quick', 'quick speaker', 'grip', 'tray', 'tray-clock']);
   assert.deepEqual([...onBar.matchAll(/<img src="img\/(bar-[\w-]+)\.svg"/g)].map((m) => m[1]), ['bar-start', 'bar-globe', 'bar-mail', 'bar-notes', 'bar-dish', 'bar-calendar']);
   assert.match(onBar, />Start<\/button>/);
-  assert.doesNotMatch(onBar, /bevel task/);
+  assert.doesNotMatch(onBar, /class="[^"]*\btask\b/);
 });
 
 test('the bar is plain white in light and dark, and the start button is flat with a thin edge', () => {
@@ -36,13 +36,13 @@ test('every little icon does one real thing, says it out loud, and is big enough
 
 test('the six window buttons moved into the start menu, so no part of the page got harder to reach', () => {
   const menu = bar.match(/<div class="start-menu"[\s\S]*?<\/div>/)[0];
-  assert.deepEqual([...menu.matchAll(/<a class="bevel task" href="#([\w-]+)">/g)].map((m) => m[1]), ['problem', 'fix', 'who', 'so-far', 'ask', 'notes']);
+  assert.deepEqual([...menu.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]), ['so-far', 'who', 'problem', 'fix', 'ask', 'notes']);
 });
 
 test('the start menu never offers the same window twice', () => {
   const menu = bar.match(/<div class="start-menu"[\s\S]*?<\/div>/)[0];
-  const words = [...menu.matchAll(/<a class="bevel[^>]*>(?:<svg[\s\S]*?<\/svg>)?(?:<span>)?([^<]+)/g)].map((m) => m[1]);
-  assert.deepEqual(words, ['what she does', 'updates', 'the problem', 'the fix', 'who it&#39;s for', 'so far', 'the ask', 'notes']);
+  const words = [...menu.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]*>/g, ''));
+  assert.deepEqual(words, ['updates', 'what she does', 'so far', 'who it&#39;s for', 'the problem', 'the fix', 'the ask', 'notes']);
 });
 
 test('the clock reads like his picture, two digits, colon, two digits, AM or PM', () => {

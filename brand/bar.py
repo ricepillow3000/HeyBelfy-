@@ -14,24 +14,29 @@ INK = {
     "v": "#7F8FE0",
     "s": "#D5D9E2",
     "o": "#8A6A2F",
+    "K": "#000000",
+    "R": "#EE3D1F",
+    "G": "#76F23A",
+    "B": "#0049F8",
+    "Y": "#FFF843",
 }
 ART = {
     "start": """
 ................
-................
-........kkkk....
-k.kk.kkkkppkkkk.
-.....kpppppkvvkk
-kk.kkkpppppkvvvk
-.....kpppppkvvvk
-k.kk.kpppppkvvvk
-.....kkkkkkkkkkk
-kk.kkklllllkyyyk
-.....klllllkyyyk
-k.kk.klllllkyyyk
-.....klllllkyykk
-kk.kkkkkkkkkkkk.
-................
+.......KKKK.....
+K.....KKKKKKK..K
+..K.KKKKRRKKKKKK
+K.KKKKKKRRKKGGKK
+R.....KRRKKKGGKK
+..R.RRKRKKKGGKKK
+R.RRRRKKKKKGKKKK
+B.....KKBBKKKKKK
+..B.BBKKBBKKYYKK
+B.BBBBKBBKKKYYKK
+K.....KBKKKYYKKK
+..K.KKKKKKKYKKKK
+K.KKKKK...KKKKKK
+...........KK..K
 ................""",
     "globe": """
 ...........dddd.
