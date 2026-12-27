@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { html, css, blocks, outsideMedia } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
+
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
+const page = html.slice(html.indexOf('<body'), html.indexOf('<dialog'));
+const footer = page.match(/<footer[\s\S]*?<\/footer>/)[0];
+const sofar = page.match(/<article class="tile tile-sofar[\s\S]*?<\/article>/)[0];
+const LINE = page.match(/<p class="lede">([^<]+)</)[1];
+
+test('the line a friend sees when the link is shared is the welcome sentence on the page, and it says robot', () => {
+  assert.ok(html.includes(`<meta name="description" content="${LINE}">`), 'the Google line');
+  assert.ok(html.includes(`<meta property="og:description" content="${LINE}">`), 'the share line');
+  assert.match(LINE, /robot seal/);
+  assert.doesNotMatch(html, /hums back/, 'she cannot hum yet');
+});
+
+test('so far comes right after the problem and the fix, before the rooms she cannot visit yet', () => {
+  const names = [...page.matchAll(/window-name">([^<]+)</g)].map((m) => m[1]);
+  const at = names.indexOf('the problem');
+  assert.deepEqual(names.slice(at, at + 4), ['the problem', 'the fix', 'so far', 'mornings']);
+  assert.equal(declared('.tile-sofar', desk)['grid-area'], '3/2/4/5', 'a whole laptop row');
+});
+
+test('no two laptop windows share a grid box and no box is left empty', () => {
+  const seen = new Set();
+  for (const sel of ['.tile-problem', '.tile-far', '.tile-sofar', '.tile-alarm', '.day', '.tile-who', '.tile-stickers', '.tile-why', '.tile-ask']) {
+    const [r, c, r2 = r + 1, c2 = c + 1] = declared(sel, desk)['grid-area'].split('/').map(Number);
+    for (let y = r; y < r2; y++) for (let x = c; x < c2; x++) if (x !== 3) {
+      assert.ok(!seen.has(`${y}/${x}`), `${sel} sits on another window at ${y}/${x}`);
+      seen.add(`${y}/${x}`);
+    }
+  }
+  assert.equal(seen.size, 14, 'rows 2 to 8, two columns each');
+});
+
+test('the so far picture is the first frame of the kitchen counter video, with the only drawn play on the page, and it opens the updates', () => {
+  const link = sofar.match(/<a class="snap" href="#updates">([\s\S]*?)<\/a>/)?.[1] ?? '';
+  assert.match(link, /<img src="updates\/2026-12-26-tall\.webp" width="540" height="960" alt="" loading="lazy"/);
+  assert.match(link, /<img class="play" src="img\/play\.svg" width="534" height="220" alt="play the video of Belfy&#39;s first parts">/);
+  assert.equal(page.split('img/play.svg').length - 1, 1, 'one drawn play outside the pop-up');
+  assert.match(html, /id="tab-robot"[^>]*aria-selected="true"/, 'the pop-up starts on the real robot');
+  assert.equal(readFileSync(new URL('../updates/2026-12-26-tall.webp', import.meta.url)).toString('latin1', 8, 12), 'WEBP');
+  assert.doesNotMatch(page, /first-chip/);
+});
+
+test('it says she beeps, not that she answers', () => {
+  assert.match(sofar, /<h2 id="sofar-title">she already beeps back<\/h2>/);
+  assert.doesNotMatch(html, /answers back/);
+});
+
+test('who makes her is on the first screen, with faces big enough to see, and the whole line opens the notes', () => {
+  assert.match(page, /<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john\.jpg"[^>]*><img class="founder-photo" src="img\/mj\.jpg"[^>]*>made by john &amp; mj, college students<\/a><\/p>/);
+  const face = declared('.made-by .founder-photo', outsideMedia);
+  assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
+  assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
+  assert.equal(declaredAt('.hero .made-by', 23.4)['margin-top'], '.25rem', 'on a phone it stays clear of the Google button');
+  assert.equal(declared('.hero .made-by', desk).top, '-2.75rem');
+  assert.equal(declared('.welcome>.window-bar', desk)['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
+});
+
+test('the last lines match the rest of the page: a prototype that cannot float yet, and free', () => {
+  assert.match(footer, /<p>Belfy is a prototype and can(&#39;|')t float yet\.<\/p>/);
+  assert.match(page, /<p>it&#39;s free\. no price yet\.<\/p>/);
+  assert.doesNotMatch(html, /concept|exist yet/i);
+  assert.equal(page.match(/college students/g).length, 1, 'said once, at the top');
+});
+
+test('the page has fewer words than the 626 it had before', () => {
+  const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
+  assert.ok(words.length < 626, `${words.length} words`);
+});
