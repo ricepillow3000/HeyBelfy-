@@ -30,11 +30,10 @@ PLACES = {
     ("clippings", "Swim"): "a clipping",
     ("room", "TimeMachine"): "the time machine",
 }
-KINDS = ["toys", "clippings", "props", "mountain", "time machine", "belfy", "demos"]
+KINDS = ["toys", "clippings", "props", "time machine", "belfy", "demos"]
 SINGLES = {
     "win-logo": ("belfy", "belfy"),
     "time-machine": ("time machine", "time-machine"),
-    "mountain": ("mountain", "mountain"),
     "gif": ("demos", "gif"),
     "ring-btn": ("demos", "ring-alarm"),
     "belfy-px": ("demos", "pixel-belfy"),
@@ -81,7 +80,7 @@ def query_fits(head, screen):
     if re.sub(r"\([^()]*\)|\b(?:and|screen)\b|\s", "", head) != "@media":
         raise ValueError(f"I cannot read this screen rule: {head}")
     turned = "landscape" if screen["width"] > screen["height"] else "portrait"
-    plain = {"orientation": turned, "hover": screen["hover"], "prefers-reduced-motion": "no-preference", "forced-colors": "none"}
+    plain = {"orientation": turned, "hover": screen["hover"], "prefers-reduced-motion": "no-preference", "forced-colors": "none", "scripting": "enabled"}
     for feature, value in re.findall(r"\(\s*([\w-]+)\s*:\s*([^()]+?)\s*\)", head):
         edge, _, side = feature.partition("-")
         if feature in plain:
@@ -334,7 +333,7 @@ def check(doc, html=HTML, css=CSS, sound=SOUND, app=APP, scenes=SCENES):
         bad.append("the report names a start focus control the page does not have")
 
     phone_text = find(secs, "Latency, phone") or ""
-    for kind in ("time machine", "mountain"):
+    for kind in ("time machine", "props"):
         if counts[kind][1] and re.search(rf"hides(?:(?!shows)[^.])*{kind}", phone_text):
             bad.append(f"Latency, phone: the text says the phone hides the {kind}, but the page shows it")
     for kind in ("toys", "clippings"):
@@ -557,11 +556,15 @@ BREAKS = {
     "a missing gif row on the phone": lambda d: _drop(d, "Latency, phone", "gif"),
     "a missing time machine row": lambda d: _drop(d, "Latency, laptop", "time-machine"),
     "a missing time machine row on the phone": lambda d: _drop(d, "Latency, phone", "time-machine"),
-    "the matterhorn row gone from the phone": lambda d: _drop(d, "Latency, phone", "mountain"),
+    "the cat row gone from the phone": lambda d: _drop(d, "Latency, phone", "cat"),
+    "a mountain row, which left the page": lambda d: _in_section(d, "Latency, laptop", "| belfy |", "| mountain | did it | 20 | 40 |\n| belfy |"),
+    "a ball row, which is a mine now": lambda d: d.replace("| toy-mine |", "| toy-ball |"),
+    "a cat row on the laptop, where the cat is hidden": lambda d: _in_section(d, "Latency, laptop", "| belfy |", "| cat | did it | 20 | 40 |\n| belfy |"),
+    "a clipping row on the laptop, where the clippings are hidden": lambda d: _in_section(d, "Latency, laptop", "| belfy |", "| clip-seal-rock | did it | 20 | 40 |\n| belfy |"),
     "a folder row on the phone, where the folders are hidden": lambda d: _in_section(d, "Latency, phone", "| belfy |", "| toy-folder | did it | 20 | 40 |\n| belfy |"),
     "a clipping row on the phone, where the clippings are hidden": lambda d: _in_section(d, "Latency, phone", "| belfy |", "| clip-seal-rock | did it | 20 | 40 |\n| belfy |"),
     "a doc that says no loops while it lists CSS loops": lambda d: d + "\nThere is no endless loop in the page's own CSS.\n",
-    "a row with no 'what I did'": lambda d: _swap(d, "Latency, laptop", "mountain", 1, ""),
+    "a row with no 'what I did'": lambda d: _swap(d, "Latency, laptop", "toy-mine", 1, ""),
     "an idle loop over 3 flashes a second": lambda d: _swap(d, "Idle loops", _first_cell(d, "Idle loops"), 3, 4),
     "a CSS loop row gone": lambda d: _drop(d, "Idle loops", "blink (CSS)"),
     "a CSS loop row that only has the name inside a longer one": lambda d: d.replace("| blink (CSS) |", "| quick blink |", 1),
@@ -572,7 +575,7 @@ BREAKS = {
     "the time machine orbit row gone": lambda d: _drop_loop(d, "orbit", "the time machine"),
     "the time machine float row gone": lambda d: _drop_loop(d, "float", "the time machine"),
     "the time machine seconds row gone": lambda d: _drop_loop(d, "seconds", "the time machine"),
-    "a latency of 0 for p50": lambda d: _swap(d, "Latency, laptop", "mountain", 2, 0),
+    "a latency of 0 for p50": lambda d: _swap(d, "Latency, laptop", "toy-mine", 2, 0),
     "a latency of 0 for p50 and max": lambda d: _swap(_swap(d, "Latency, phone", "belfy", 2, 0), "Latency, phone", "belfy", 3, 0),
     "a phone gate that no longer says dpr 2": lambda d: d.replace("Latency, phone (375x812, dpr 2, touch)", "Latency, phone (375x812, touch)", 1),
     "a dpr 3 section gone": lambda d: d.replace("## Phone at dpr 3", "## Something at dpr 3", 1),
@@ -582,14 +585,16 @@ BREAKS = {
     "a control that never moved": lambda d: _swap(d, "Reduced motion", "phone motion on (control)", 1, 0),
     "a wrong play count": lambda d: _swap(d, "What you can play with", "toys", 1, 9),
     "a play count row for the stamps, which are gone": lambda d: _in_section(d, "What you can play with", "| total |", "| stamps | 0 | 0 |\n| total |"),
+    "a play count row for the mountain, which is gone": lambda d: _in_section(d, "What you can play with", "| total |", "| mountain | 0 | 0 |\n| total |"),
     "a total that does not add up": lambda d: _swap(d, "What you can play with", "total", 2, 99),
     "sound that still plays when off": lambda d: _swap(d, "Sound", "sound off", 1, 4),
     "sound that never plays when on": lambda d: _swap(d, "Sound", "sound on", 1, 0),
-    "playtest answers already filled in": lambda d: _swap(d, "Playtest sheet", _first_cell(d, "Playtest sheet"), 1, "the ball"),
+    "playtest answers already filled in": lambda d: _swap(d, "Playtest sheet", _first_cell(d, "Playtest sheet"), 1, "the mine"),
     "a playtest question missing": lambda d: _drop(d, "Playtest sheet", _first_cell(d, "Playtest sheet")),
     "a slow machine row over 100 ms that the summary does not name": lambda d: _swap(d, "Slow machine check", "belfy", 2, 107.4),
     "a slow machine section that says no row is over 100 ms while one is": lambda d: _over(d).replace("## Slow machine check" + NL, "## Slow machine check" + NL + "Rows over 100 ms: none." + NL, 1),
-    "a phone paragraph that says the time machine is hidden": lambda d: _phone_says(d, "The phone layout hides the ball and the time machine."),
+    "a phone paragraph that says the time machine is hidden": lambda d: _phone_says(d, "The phone layout hides the mine and the time machine."),
+    "a phone paragraph that says the props are hidden": lambda d: _phone_says(d, "The phone layout hides the props."),
     "a phone paragraph that says clippings show": lambda d: _phone_says(d, "The phone layout shows two clippings in the corners."),
     "a slow machine max that is not a number": lambda d: _swap(d, "Slow machine check", "belfy", 2, "fast"),
     "a slow machine p50 above its max": lambda d: _swap(d, "Slow machine check", "belfy", 1, 90),
@@ -615,7 +620,7 @@ def test_a_new_thing_on_the_page_needs_a_row_in_the_report():
     assert check(doc, html=HTML + '<svg class="prop dog"></svg>'), "a new prop slipped in unmeasured"
     assert check(doc, html=HTML + '<article class="tile tile-new"><button class="go">go</button></article>'), "a new bento demo slipped in unmeasured"
     assert check(doc, html=HTML + '<article class="tile tile-new"><button type="button">go</button></article>'), "a tile button with no class slipped in unmeasured"
-    assert check(doc, html=HTML.replace('class="mountain"', 'class="hill"')), "the mountain became a new kind of button and nobody noticed"
+    assert check(doc, html=HTML.replace('class="time-machine"', 'class="hill"')), "the time machine became a new kind of button and nobody noticed"
     assert check(doc, css=CSS + ".a{animation:spin 2s infinite}"), "a new endless loop slipped in unlisted"
     assert check(doc, scenes={**SCENES, "clippings": SCENES["clippings"] + '<LinearAnimation loopValue="loop" duration="10" name="Spin"/>'}), "a new endless Rive loop slipped in unlisted"
     assert check(doc, scenes={**SCENES, "room": SCENES["room"] + "ab.animation({ name: 'spin', duration: 9, loop: 'pingPong' });"}), "a new endless loop in the room slipped in unlisted"
@@ -631,7 +636,8 @@ PAGE_CHANGES = {
     "the time machine is invisible on a laptop": lambda css: css + "@media (min-width:80rem){.time-machine{visibility:hidden}}",
     "the folders show on a phone": lambda css: css.replace(".desk-icons{display:none}", ""),
     "the clippings show on a phone": lambda css: css.replace(".stick:not([popover]){display:none}", ""),
-    "the little mountains show on a laptop": lambda css: css.replace(".note-peak{visibility:hidden}", ""),
+    "the clippings show on a laptop": lambda css: css.replace(".win-founder .stick{display:none}", ""),
+    "the cat shows on a laptop": lambda css: css.replace("  .cat{display:none}\n", ""),
     "the cat goes away": lambda css: css + ".cat{display:none}",
 }
 
