@@ -125,11 +125,13 @@ const showGallery = () => {
   if (!menu.hidden) open(false, true);
   const cut = matchMedia('(max-width: 47.99rem)').matches ? 'tall' : 'wide';
   for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${film.dataset.cut ?? cut}.webp`;
+  gallery.returnValue = '';
   gallery.showModal();
 };
 gallery.addEventListener('close', () => {
+  if (gallery.matches(':modal')) return;
   for (const film of gallery.querySelectorAll('video')) film.pause();
-  if (location.hash === '#updates') history.replaceState(null, '', location.pathname + location.search);
+  if (gallery.returnValue !== 'moved' && location.hash === '#updates') history.replaceState(null, '', location.pathname + location.search);
 });
 gallery.addEventListener('click', async (e) => {
   const go = e.target.closest('.play');
@@ -156,10 +158,10 @@ gallery.addEventListener('click', async (e) => {
 });
 const unfold = (target) => {
   if (target === gallery) showGallery();
-  else if (gallery.open) gallery.close();
+  else if (gallery.open) gallery.close('moved');
   const popped = founder.classList.contains('open');
   if (target !== founder.parentElement && !founder.contains(target)) {
-    if (popped) founder.close();
+    if (popped) founder.close('moved');
     return target;
   }
   if (!desk.matches) return target === founder.parentElement ? founder : target;
@@ -167,14 +169,16 @@ const unfold = (target) => {
   if (!menu.hidden) open(false, true);
   founder.classList.add('open');
   founder.open = false;
+  founder.returnValue = '';
   founder.showModal();
   return founder;
 };
 founder.addEventListener('close', () => {
+  if (founder.matches(':modal')) return;
   founder.classList.remove('open');
   founder.open = true;
   for (const tune of tunes) if (tune.playing) tune.player.pause();
-  if (['#founder', '#notes'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (founder.returnValue !== 'moved' && ['#founder', '#notes'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (!desk.matches) founder.scrollIntoView();
   relight();
 });
@@ -633,6 +637,11 @@ const roll = () => document.querySelectorAll('.gif').forEach((gif) => {
   const frame = gif.firstElementChild;
   if (still.matches) return frame.frame && gif.replaceChildren(frame.frame);
   if (frame.frame || !gif.offsetWidth || !gifsSeen) return;
+  if (gif.dataset.moves) {
+    const moves = Object.assign(new Image(frame.width, frame.height), { src: gif.dataset.moves, alt: frame.alt, frame });
+    moves.decode().then(() => { if (!still.matches && frame.isConnected) frame.replaceWith(moves); }, () => {});
+    return;
+  }
   const video = Object.assign(document.createElement('video'), { poster: frame.src, width: frame.width, height: frame.height, muted: true, loop: true, playsInline: true, autoplay: true, frame });
   for (const [type, ext] of [['video/webm', 'webm'], ['video/mp4', 'mp4']]) video.append(Object.assign(document.createElement('source'), { src: `${gif.dataset.video}.${ext}`, type }));
   frame.replaceWith(video);

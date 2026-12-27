@@ -26,14 +26,14 @@ test("the note says what John wrote, in his casual voice, in plain words: no bol
 });
 
 test('the bottom of the window: John\'s round avatar, "john, founder" with his GitHub, and no extra name under the note', () => {
-  assert.match(note, /<img class="founder-photo" src="img\/john\.jpg" alt="" width="48" height="48"/);
+  assert.match(note, /<img class="founder-photo" src="img\/john-mirror\.jpg" alt="" width="48" height="48"/);
   assert.match(css, /\.founder-photo\{[^}]*width:3rem;height:3rem;border-radius:50%/, 'a small round avatar');
   assert.match(note, /<a class="founder" href="https:\/\/github\.com\/ricepillow3000" target="_blank" rel="noopener" aria-label="john, founder, on GitHub \(opens in a new tab\)">/);
   assert.match(note, /<strong>john, founder<\/strong>/);
   assert.doesNotMatch(note, /class="signature"/, 'no extra name under the note');
   assert.ok(note.indexOf('class="letter"') < note.indexOf('class="byline"'), 'the byline is at the bottom');
-  const size = statSync(new URL('../img/john.jpg', import.meta.url)).size;
-  assert.ok(size > 2000 && size < 40000, `john.jpg is ${size} bytes`);
+  const size = statSync(new URL('../img/john-mirror.jpg', import.meta.url)).size;
+  assert.ok(size > 2000 && size < 40000, `john-mirror.jpg is ${size} bytes`);
 });
 
 test('the note window is the whole content column and its letter is about 640px wide, one column, with a comfortable line height, and does not animate on its own', () => {

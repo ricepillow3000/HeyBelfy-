@@ -3,12 +3,12 @@
 ## Read this first
 These numbers are stand-ins. The real proof is the playtest sheet at the bottom, where my co-founder and I poke the page for 5 minutes and fill it in. A script can't tell us if it's fun.
 
-I measured everything again on 27 Dec 2026, on the Windows 98 desk with the new toys and no mountain. Only one old number is here, the alarm clock's old 3, and it says so.
+I measured everything again on 27 Dec 2026, on the Windows 98 desk with the new toys and no mountain. Later that day I fixed the alarm clock sticker and counted only that one again.
 
 - **Laptop.** All 11 rows answer in 100 ms or less. The slowest is belfy (31.5 ms).
 - **Phone.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (77.8 ms).
 - **Slow machine, no graphics chip.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (30.3 ms). This one is only a worst case, so it can't fail the page.
-- **Loops.** None in the list flashes more than 3 times a second. The highest is 1.5. But the alarm clock sticker is a video, and on a laptop it now goes a little over: 3.5 in a few small spots. The loops part below says more.
+- **Loops.** None in the list flashes more than 3 times a second. The highest is 1.5. The alarm clock sticker went over at 3.5, so I slowed it down. Now it's at 1.
 - **Reduced motion.** The page holds still on both sizes.
 - **Sound.** Off means off. It stays off after a reload.
 
@@ -83,9 +83,9 @@ Newer phones have even sharper screens. I tried 4 of the 11 phone rows that way,
 - I did not measure the sizes in between. On a small laptop or a short window the notes still have the cat and the clippings, and I haven't timed them there on the new page.
 
 ## Idle loops
-These are the moves that play over and over. Period is how long one loop takes. The limit is 3 flashes a second. The rows marked CSS are drawn by the page itself, and the rest are Rive animations. I counted the 9 photo stickers from their video files, at the size the page shows them.
+These are the moves that play over and over. Period is how long one loop takes. The limit is 3 flashes a second. The rows marked CSS are drawn by the page itself, and the rest are Rive animations. I counted the 9 stickers from their own files, at the size the page shows them.
 
-- **Alarm clock sticker, laptop.** 3.5 flashes a second in 3 small spots. That's over my limit. The stickers are bigger now, 135 by 107 for this one. The last report had it smaller, right at 3. On a phone it stays at 0.5 or less.
+- **Alarm clock sticker, laptop.** 1 flash a second at most, at 135 by 107. It was 3.5, over my limit, so now it changes 5 times a second and has no white box. On a phone I counted 0.
 - **Swimming seal sticker, new.** 0.5 on both sizes.
 - **The other 7 stickers.** 2 or less.
 - **A held clipping.** Some of my films gave 1 and some gave 1.5. I don't know why, so the list has the higher one.

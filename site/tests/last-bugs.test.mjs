@@ -137,3 +137,40 @@ test('the clock stays on a 360px screen at every minute, even beside a scroll ba
   });
   assert.ok(over <= 0, `${over}px past the edge`);
 });
+
+test('John 2026-12-27: pressing back then forward very fast keeps the address, so the updates and notes windows can open again', { skip }, async (t) => {
+  for (const [hash, sel] of [['#updates', '#updates'], ['#notes', '.win-founder']]) {
+    const page = await visit(t, [1440, 900]);
+    const kept = await page.evaluate(async ([hash, sel]) => {
+      const win = document.querySelector(sel);
+      const next = (on, kind) => new Promise((done) => { on.addEventListener(kind, done, { once: true }); });
+      const came = next(window, 'popstate');
+      location.hash = hash;
+      await came;
+      const opened = win.open;
+      const closed = next(win, 'close');
+      window.addEventListener('popstate', () => history.pushState(null, '', hash), { once: true });
+      history.back();
+      await closed;
+      return [opened, location.hash];
+    }, [hash, sel]);
+    assert.deepEqual(kept, [true, hash]);
+    await page.reload();
+    await page.waitForFunction((s) => document.querySelector(s).matches(':modal'), sel);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => location.hash === '');
+  }
+});
+
+test('John 2026-12-27: a window that opened again ignores the late news that it closed', { skip }, async (t) => {
+  for (const [hash, sel] of [['#updates', '#updates'], ['#notes', '.win-founder']]) {
+    const page = await visit(t, [1440, 900], { path: hash });
+    await page.waitForFunction((s) => document.querySelector(s).matches(':modal'), sel);
+    const kept = await page.evaluate((s) => {
+      const win = document.querySelector(s);
+      win.dispatchEvent(new Event('close'));
+      return [location.hash, win.matches(':modal'), s === '#updates' || win.classList.contains('open')];
+    }, sel);
+    assert.deepEqual(kept, [hash, true, true]);
+  }
+});

@@ -6,8 +6,8 @@ import { boot, node } from './boot.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const API = 'https://open.spotify.com/embed/iframe-api/v1';
-const URI = 'spotify:track:1OfHJnrNJABoMwbsdqW3HH';
-const TRACK = 'https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH';
+const URI = 'spotify:track:2QtJA4gbwe1AcanB2p21aP';
+const TRACK = 'https://open.spotify.com/track/2QtJA4gbwe1AcanB2p21aP';
 const MJ = 'spotify:track:0TlLq3lA83rQOYtrqBqSct';
 
 const NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';

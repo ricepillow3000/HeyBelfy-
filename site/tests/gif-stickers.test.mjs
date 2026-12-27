@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { html, css, js, sections } from './source.mjs';
 import { declared } from './css.mjs';
 
@@ -20,7 +20,8 @@ const CREDITS = {
   alarm: ['Alarm Clock GIF Animation High Res.gif', 'Amada44', 'CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:Alarm_Clock_GIF_Animation_High_Res.gif', 'https://creativecommons.org/licenses/by-sa/3.0/'],
 };
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const nameOf = (button) => button.match(/data-video="gif\/(\w+)"/)?.[1];
+const files = (name) => (name === 'alarm' ? ['alarm-moves.webp', 'alarm.webp'] : ['mp4', 'webm', 'webp'].map((kind) => `${name}.${kind}`));
+const nameOf = (button) => button.match(/data-(?:video|moves)="gif\/(\w+)/)?.[1];
 
 test('John 2026-12-27: the stickers window has the nine stickers, all seals (three white pups and a swimming one) and the alarm clock', () => {
   assert.deepEqual(stickers.map(nameOf).sort(), [...NAMES].sort());
@@ -48,13 +49,13 @@ test('John 2026-12-27: no sticker has a dotted frame, only the picture', () => {
   for (const [, sel, body] of rules) assert.doesNotMatch(body, /dotted|dashed/, sel);
 });
 
-test('each sticker shows its still first and keeps its two silent videos for the page to play after it loads', () => {
+test('each sticker shows its still first and keeps its silent videos, or the alarm its see-through picture, for the page to play after it loads', () => {
   assert.equal(stickers.length, NAMES.length);
   for (const button of stickers) {
     const name = nameOf(button);
     assert.match(button, new RegExp(`<img [^>]*src="gif/${name}\.webp"`));
     assert.match(button, /width="\d+" height="\d+"/);
-    for (const kind of ['webp', 'webm', 'mp4']) assert.ok(existsSync(new URL(`../gif/${name}.${kind}`, import.meta.url)), `${name}.${kind}`);
+    for (const file of files(name)) assert.ok(existsSync(new URL(`../gif/${file}`, import.meta.url)), file);
   }
   assert.doesNotMatch(css + js, /gif\/\w+\.(gif|mp4|webm)/, 'only the page names a video file, so none can load before the page is up');
 });
@@ -66,9 +67,8 @@ test('a playing sticker paints its clip on a canvas with the player hidden, beca
   assert.match(css, /\.gif video:not\(\[hidden\]\),/);
 });
 
-test('the gif folder holds the nine stickers as a still and two videos each, and nothing else', () => {
-  const files = readdirSync(new URL('../gif/', import.meta.url)).sort();
-  assert.deepEqual(files, NAMES.flatMap((n) => [`${n}.mp4`, `${n}.webm`, `${n}.webp`]).sort());
+test('the gif folder holds the nine stickers as a still and two videos each, the alarm as a still and one moving picture, and nothing else', () => {
+  assert.deepEqual(readdirSync(new URL('../gif/', import.meta.url)).sort(), NAMES.flatMap(files).sort());
 });
 
 test('John 2026-12-23: stickers stay put in their window and hop when tapped, so a finger swipe on one scrolls the page as usual and a mouse sees the pointing hand, not a grab hand', () => {
@@ -77,6 +77,21 @@ test('John 2026-12-23: stickers stay put in their window and hop when tapped, so
   assert.equal(rule.cursor, undefined, 'it keeps the hand every button has');
   assert.match(declared('button').cursor, /pointer$/);
   assert.doesNotMatch(js.match(/const PIECES = '([^']+)'/)[1], /\.gif/, 'a sticker cannot be dragged');
+});
+
+test('John 2026-12-27, "fix the alarm": the moving alarm is see-through with no white box, and changes at most 5 times a second, so it cannot flash more than 3 times a second', () => {
+  assert.equal(stickers.find((b) => nameOf(b) === 'alarm').match(/data-moves="([^"]+)"/)?.[1], 'gif/alarm-moves.webp');
+  const bytes = readFileSync(new URL('../gif/alarm-moves.webp', import.meta.url));
+  const waits = [];
+  let clear = false;
+  for (let at = 12; at < bytes.length; at += 8 + bytes.readUInt32LE(at + 4) + (bytes.readUInt32LE(at + 4) % 2)) {
+    const kind = bytes.toString('latin1', at, at + 4);
+    if (kind === 'VP8X') clear = (bytes[at + 8] & 0x10) > 0;
+    if (kind === 'ANMF') waits.push(bytes.readUIntLE(at + 20, 3));
+  }
+  assert.ok(clear, 'it can be see-through');
+  assert.ok(waits.length > 20 && waits.every((ms) => ms >= 200), waits.join());
+  assert.ok(bytes.length < 150000, `${bytes.length} bytes`);
 });
 
 test('every gif is credited by name, artist and licence on the licences list', () => {
