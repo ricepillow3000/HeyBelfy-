@@ -22,8 +22,11 @@ test('the old white only ring would have failed on the pale caption window, whic
   assert.ok(ratio(resolve('var(--white)'), resolve('#A9B4EE')) < 3);
 });
 
-test('John 2026-12-23: her bubble has one hair thin see-through rim, not a solid indigo ring, so it looks like glass in the room; the thick indigo ring only shows when a keyboard lands on her', () => {
-  assert.match(declared('.win-logo')['box-shadow'], /^0 0 0 2px rgb\(45 40 104\/\.7\)$/);
+test('John 2026-12-27: his drawing stands on its own, with no rim or ring painted around her; the thick indigo ring only shows when a keyboard lands on her', () => {
+  const resting = declared('.win-logo');
+  assert.equal(resting['box-shadow'], undefined, 'no glass rim, no ring');
+  assert.equal(resting.border, undefined, 'no frame either');
+  assert.equal(resting.background, 'transparent', 'nothing behind his lines');
   assert.match(declared('.win-logo:focus-visible')['box-shadow'], /^0 0 0 \.5rem var\(--indigo\),/);
 });
 

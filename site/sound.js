@@ -158,7 +158,7 @@ export const table = [
   ['click', '.mode-switch', 'winbtn'],
   ['click', '.bar-btn', 'winbtn'],
   ['click', '.desk-icon', 'pick'],
-  ['click', 'a[href], .button', 'tap'],
+  ['click', 'a[href], .button, .drawn[type=submit], .play', 'tap'],
   ...press('.window-bar i', 'winbtn'),
   ['focusin', 'input[type=email]', 'pick'],
   ['pointerdown', '.mountain', 'whoosh', (e) => e.button === 0 && []],

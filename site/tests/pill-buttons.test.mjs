@@ -76,10 +76,8 @@ test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 
   assert.equal(tap.background, undefined, 'it paints nothing');
 });
 
-test('every pill is set in Inter with the heyclicky stack, and Figtree stays everywhere else', () => {
-  assert.equal(base('.glossy').font.endsWith('Inter,-apple-system,BlinkMacSystemFont,sans-serif'), true);
-  assert.match(css, /@font-face\{font-family:Inter;src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap\}/);
-  assert.doesNotMatch(css, /font-family:Inter[^}]*italic/);
+test('John 2026-12-27: every pill is set in the one page font', () => {
+  assert.equal(base('.glossy').font.endsWith('var(--sans)'), true);
 });
 
 test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s, only when the device hovers and motion is allowed', () => {

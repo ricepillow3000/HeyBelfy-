@@ -10,7 +10,7 @@ test('short headings and short paragraphs balance their lines so no lonely last 
   assert.equal(declared('p')['text-wrap'], 'pretty', 'long reading stays pretty');
 });
 
-test('John 2026-12-23: title bar words are bold Figtree now, 15px on a phone and never under that on a laptop, and the small labels are at least 12px', () => {
+test('John 2026-12-23: title bar words are bold now, 15px on a phone and never under that on a laptop, and the small labels are at least 12px', () => {
   assert.equal(px(declaredAt('.window-name', 23.4)['font-size']), 15);
   assert.ok(px(declaredAt('.window-name', 90)['font-size']) >= 15);
   for (const sel of ['.caption']) assert.ok(px(declaredAt(sel, 23.4)['font-size']) >= 12, sel);

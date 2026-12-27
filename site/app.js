@@ -137,6 +137,7 @@ gallery.addEventListener('click', async (e) => {
   const label = go.lastElementChild;
   go.ariaBusy = 'true';
   label.textContent = 'loading...';
+  label.classList.remove('sr');
   try {
     const res = await fetch(film.poster.replace('.webp', '.mp4'));
     if (!res.ok) throw res;
@@ -332,14 +333,10 @@ mountain.addEventListener('pointerup', () => {
 const bubble = document.querySelector('.win-logo');
 const mood = document.querySelector('.mood');
 const flags = { hover: false, down: false };
-let model = null;
-let pout = false;
-let held = 0;
 let awake = false;
 let glad = false;
-let wake = () => {};
 const feel = () => {
-  const word = awake ? 'awake' : glad ? 'glad' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
+  const word = awake ? 'awake' : glad ? 'glad' : flags.down ? 'worried' : flags.hover ? 'curious' : 'happy';
   mood.textContent = word;
   bubble.dataset.mood = word;
 };
@@ -347,13 +344,7 @@ const mark = (name, on) => {
   awake = false;
   glad = false;
   flags[name] = on;
-  if (name === 'down' && !on) {
-    pout = false;
-    held = 0;
-  }
-  if (model) model[name].value = on;
   feel();
-  wake();
 };
 const calm = () => {
   mark('down', false);
@@ -462,7 +453,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .google, .made-by, .nav-join, .privacy, .time-machine, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, main .drawn, .join-row a, .google, .made-by, .nav-join, .privacy, .time-machine, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -601,7 +592,6 @@ tick();
 document.addEventListener('visibilitychange', setClock);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const seal = bubble.querySelector('.logo-body > svg');
 
 const crowded = (gif) => {
   const box = gif.getBoundingClientRect();
@@ -676,6 +666,16 @@ still.addEventListener('change', roll);
 addEventListener('resize', roll);
 addEventListener('resize', tidy);
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const look = (x, y) => {
+    const box = bubble.getBoundingClientRect();
+    vars({
+      '--gx': `${(Math.tanh((x - box.left - box.width * 0.35) / 250) * 7).toFixed(1)}px`,
+      '--gy': `${(Math.tanh((y - box.top - box.height * 0.55) / 250) * 5).toFixed(1)}px`,
+    });
+  };
+  const field = document.querySelector('#email').getBoundingClientRect();
+  look(field.left + field.width / 2, field.top + field.height / 2);
+  addEventListener('pointermove', (e) => look(e.clientX, e.clientY));
   page.classList.add('js-reveal');
   const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -762,11 +762,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         timeMachine.addEventListener('pointerleave', () => { hover.value = false; });
         timeMachine.addEventListener('click', () => travel.fire());
       }, null);
-      for (const px of document.querySelectorAll('.belfy-px')) play(px.firstElementChild, document.createElement('canvas'), { buffer, artboard: 'Belfy', stateMachine: 'Belfy', autoBind: false }, (piece) => {
-        const [poke] = piece.stateMachineInputs('Belfy');
-        px.classList.add('rive-on');
-        px.addEventListener('click', () => poke.fire());
-      }, null);
     });
   };
   const decor = () => {
@@ -813,22 +808,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         }, [stick]);
       }
     });
-
-    riv('rive/sea.riv', (buffer) => {
-      for (const svg of document.querySelectorAll('svg.px-seal')) {
-        if (!svg.getClientRects().length) continue;
-        const canvas = document.createElement('canvas');
-        canvas.className = svg.getAttribute('class');
-        canvas.style.cssText = svg.getAttribute('style') ?? '';
-        play(svg, canvas, { buffer, artboard: 'Seal', stateMachine: 'Seal' }, (seal) => {
-          seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
-          const poke = seal.viewModelInstance.trigger('poke');
-          canvas.addEventListener('click', () => poke.trigger());
-          wander(canvas);
-          svg.classList.add('rive-on');
-        });
-      }
-    });
   };
   const startRive = () => {
     if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return;
@@ -839,49 +818,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       rive.RuntimeLoader.setWasmFallbackUrl(null);
       decor();
       rooms();
-      play(seal, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, (belfy, canvas, wakeUp) => {
-        wake = wakeUp;
-        bubble.classList.add('rive-on');
-        const inputs = belfy.viewModelInstance;
-        model = { hover: inputs.boolean('hover'), down: inputs.boolean('down') };
-        const sync = () => {
-          flags.hover = model.hover.value;
-          flags.down = model.down.value;
-          feel();
-        };
-        model.hover.on(sync);
-        model.down.on(sync);
-        model.hover.value = flags.hover;
-        model.down.value = flags.down;
-        const eyes = belfy.artboard.node('HoverBlink');
-        const turn = belfy.artboard.node('Face').rotation;
-        const aim = [0, 0];
-        const gaze = [0, 0];
-        const look = (x, y) => {
-          const box = bubble.getBoundingClientRect();
-          const sx = Math.tanh((x - box.left - box.width * 0.37) / 250) * 4;
-          const sy = Math.tanh((y - box.top - box.height * 0.65) / 250) * 3;
-          aim[0] = sx * Math.cos(turn) + sy * Math.sin(turn);
-          aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
-        };
-        const field = document.querySelector('#email').getBoundingClientRect();
-        look(field.left + field.width / 2, field.top + field.height / 2);
-        addEventListener('pointermove', (e) => {
-          look(e.clientX, e.clientY);
-          wake();
-        });
-        belfy.on(rive.EventType.Advance, (e) => {
-          held = flags.down ? held + e.data : 0;
-          if (held >= 1.2 && !pout) {
-            pout = true;
-            feel();
-          }
-          gaze[0] += (aim[0] - gaze[0]) * 0.25;
-          gaze[1] += (aim[1] - gaze[1]) * 0.25;
-          eyes.x = gaze[0];
-          eyes.y = gaze[1];
-        });
-      });
     };
     document.head.append(player);
   };
@@ -983,7 +919,6 @@ const relight = () => {
   if (picked === tucked()) picked = null;
   const [biggest] = [...onScreen].reduce((best, next) => (next[0] !== tucked() && next[1] > best[1] ? next : best), [null, 0]);
   const front = picked ?? (desk.matches ? biggest ?? welcome : founder);
-  windows.forEach((w) => w.classList.toggle('inactive', w !== front));
   tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
 };
 relight();

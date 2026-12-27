@@ -106,10 +106,15 @@ test('R7-7 w08: a bot that fills the trap field gets the same happy reply even w
   assert.equal(WAITLIST.m.size, 2, 'only the two real joins were saved');
 });
 
-test('R7-2: the privacy line keeps the mail promise and the way off, and the worker saves only the email and the two times (the privacy page says so)', () => {
-  const text = html.replace(/<[^>]+>/g, '');
-  assert.match(text, /We email a link to check it(?:'|&#39;)s you\. To leave, email/);
-  assert.doesNotMatch(text, /your answer/);
+test('R7-2: one short line stays under the form, privacy and terms both keep the mail promise and the way off, and the worker saves only the email and the two times', () => {
+  const words = (text) => text.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'");
+  assert.equal(words(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]), "by joining, you're 13+ and agree to our terms and privacy.");
+  for (const page of ['privacy.html', 'terms.html']) {
+    const text = words(readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'));
+    assert.match(text, /we email you a link first/, page);
+    assert.match(text, /To leave the list, email hello@heybelfy\.com/, page);
+  }
+  assert.doesNotMatch(words(html), /your answer/);
   assert.match(workerSource, /\{ email, createdAt: new Date\(asked\.at\)\.toISOString\(\), \.\.\.readEntry\(saved\[at\]\) \};\n.*JSON\.stringify\(\{ \.\.\.entry, confirmedAt: new Date\(\)\.toISOString\(\) \}\)/, 'the worker saves those three things and nothing else');
   assert.doesNotMatch(workerSource, /USES|body\.use/, 'no leftover answer field');
 });
@@ -162,6 +167,8 @@ test('R7-5: a phone rule that hides something is never undone by a later plain r
   assert.ok(checked >= 1, `${checked} hiding rules checked`);
 });
 
-test('R7-6: the hidden hero drawing stands still once Rive draws Belfy', () => {
-  assert.equal(declared('.win-logo.rive-on .logo-body>svg *').animation, 'none', 'once Rive draws Belfy, the clipped svg behind her stands still');
+test('R7-6: a picture that Rive took over is hidden, so nothing is drawn twice', () => {
+  assert.equal(declared('.rive-on>img').visibility, 'hidden');
+  assert.equal(declared('.stick.rive-on .clip').opacity, '0');
+  assert.equal(declared('.stick.rive-on .clip').animation, 'none', 'and the hidden picture stands still');
 });

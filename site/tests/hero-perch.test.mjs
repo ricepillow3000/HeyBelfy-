@@ -20,7 +20,7 @@ test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room
 });
 
 test('no browser default font sneaks in: every button takes the page font, so nothing is ever set in Arial', () => {
-  assert.match(css, /(^|\n)button\{font-family:inherit\}/, 'buttons inherit Figtree instead of the system font');
+  assert.match(css, /(^|\n)button\{font-family:inherit\}/, 'buttons use the page font');
   assert.doesNotMatch(css, /font-family:[^;}]*(Arial|Helvetica|Times)/i);
 });
 

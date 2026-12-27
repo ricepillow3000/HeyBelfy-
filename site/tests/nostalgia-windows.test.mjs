@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { html, css } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
+
+const root = declared(':root');
+const PAGES = ['.tile-body', '.letter', '.legal .window-body', '.gallery .note-pages'];
+const art = (value) => decodeURIComponent(value);
+
+test('John 2026-12-27, "the blue on the notepad, exactly like that": every title bar fades from deep navy on the left to the lighter blue at the three buttons, on every window', () => {
+  assert.equal(root['--glow'], '#000080');
+  assert.equal(root['--glow-to'], '#1084D0');
+  assert.equal(declared('.window-bar').background, 'linear-gradient(90deg,var(--glow),var(--glow-to))');
+  assert.doesNotMatch(css, /\.inactive/, 'no window fades to lilac: on the page he sent every bar is blue');
+  assert.match(declared('.window-bar::after').content ?? '', /^$/);
+});
+
+test('John 2026-12-27, "I like the gray on that": windows are Win98 gray with a light top left and a gray then black bottom right, and no blue line around them', () => {
+  assert.equal(root['--icy'], '#C0C0C0');
+  assert.equal(root['--bevel'], 'inset -1px -1px #000000,inset 1px 1px #DFDFDF,inset -2px -2px #808080,inset 2px 2px #FFFFFF');
+  assert.equal(root['--bevel-in'], 'inset 1px 1px #808080,inset -1px -1px #FFFFFF,inset 2px 2px #000000,inset -2px -2px #DFDFDF');
+  for (const [sel, rem] of [['.window', 90], ['.tile', 90]]) {
+    const win = declaredAt(sel, rem);
+    assert.equal(win.background, 'var(--icy)', sel);
+    assert.equal(win['box-shadow'], 'var(--bevel)', sel);
+    assert.ok(!win.border || win.border === '0', `${sel} has no line of its own`);
+  }
+  const night = css.match(/:root\[data-mode=dark\]\{[^}]*\}/)[0];
+  assert.doesNotMatch(night, /--(icy|track|grip|glow|bevel)/, 'the windows look the same in the dark');
+});
+
+test('John 2026-12-27, "a gray grid on the right and the bottom, and where they meet a darker gray with streaks": both strips are a one pixel checkerboard of white and gray, the corner is solid gray with streaks, on phones too', () => {
+  const grid = art(root['--track']);
+  assert.match(grid, /<pattern id='g' width='2' height='2' patternUnits='userSpaceOnUse'>/);
+  assert.match(grid, /fill='#C0C0C0' d='M0 0h1v1H0zM1 1h1v1H1z'/);
+  const corner = art(root['--grip']);
+  assert.match(corner, /M0 0h16v16H0z' fill='#C0C0C0'/);
+  assert.match(corner, /fill='#808080'/);
+  for (const sel of PAGES) for (const rem of [23.4, 90]) {
+    const strip = declaredAt(`${sel}::after`, rem);
+    assert.notEqual(strip.display, 'none', `${sel} at ${rem}rem`);
+    assert.match(strip.background, /^var\(--grip\) right 2px bottom 2px\/16px 16px no-repeat,var\(--track\)/, sel);
+    assert.equal(strip['pointer-events'], 'none');
+  }
+});
+
+test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bars are small bold white words and no headline is squeezed', () => {
+  for (const rem of [23.4, 90]) {
+    const name = declaredAt('.window-name', rem);
+    assert.equal(name['font-size'], '.8125rem');
+    assert.equal(name['font-weight'], '700');
+  }
+  for (const sel of ['h1', 'h2']) assert.equal(declared(sel)['letter-spacing'], undefined, sel);
+});
+
+test('John 2026-12-27: the song and play buttons are his drawings, and the updates window has his join button too', () => {
+  const songs = [...html.matchAll(/<button class="drawn song"[^>]*><img src="img\/song\.svg" width="\d+" height="\d+" alt="my profile song"><\/button>/g)];
+  assert.equal(songs.length, 2);
+  const gallery = html.match(/<dialog class="window photo gallery"[\s\S]*?<\/dialog>/)[0];
+  assert.equal([...gallery.matchAll(/<button class="drawn play" type="button"><img src="img\/play\.svg" width="\d+" height="\d+" alt=""><span class="sr" role="status">play<\/span><\/button>/g)].length, 2);
+  assert.match(gallery, /<a class="drawn" href="#email"><img src="img\/join-square\.svg"[^>]*alt="join the waitlist"><\/a>/);
+  assert.doesNotMatch(gallery, /glossy/);
+});

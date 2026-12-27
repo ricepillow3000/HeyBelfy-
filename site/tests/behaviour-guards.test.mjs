@@ -136,12 +136,13 @@ test('C3: the mood is quiet: it is plain text that changes, not a live region th
   assert.doesNotMatch(js, /aria-live|role.*status/);
 });
 
-const riveBoot = () => {
+const riveBoot = async () => {
   const made = [];
-  const hero = node({ querySelector: () => node({ after() {} }) });
-  const env = boot({ pieces: { '.win-logo': hero }, fetch: () => new Promise(() => {}) });
+  const stick = node();
+  const clip = node({ parentElement: stick, getAttribute: () => 'img/seal-swim.png' });
+  const env = boot({ lists: { 'img.clip': [clip] }, fetch: async (url) => (url === 'rive/clippings.riv' ? { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } : { ok: false }) });
   class Rive {
-    constructor(o) { this.o = o; this.heard = {}; this.paused = false; this.viewModelInstance = { boolean: () => ({ on() {}, value: false }) }; this.artboard = { node: () => ({ rotation: 0, x: 0, y: 0 }) }; made.push(this); }
+    constructor(o) { this.o = o; this.heard = {}; this.paused = false; this.bounds = { maxX: 420, maxY: 491 }; this.viewModelInstance = { boolean: () => ({ value: false }), number: () => ({ value: 0 }), trigger: () => ({ trigger() {} }) }; made.push(this); }
     pause() { this.paused = true; }
     play() { this.paused = false; }
     resizeToCanvas() {}
@@ -149,35 +150,39 @@ const riveBoot = () => {
     cleanup() {}
     on(type, fn) { (this.heard[type] ??= []).push(fn); }
   }
-  env.sandbox.rive = { Rive, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} }, EventType: { Advance: 'advance' } };
+  env.sandbox.rive = { Rive, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} }, EventType: { Advance: 'advance', RiveEvent: 'riveevent' } };
   env.windowEvents.load[0]();
   env.appended[0].onload();
-  made[0].o.onLoad();
-  const view = (on) => env.observers.filter((o) => o.watching.has(made[0].o.canvas)).forEach((o) => o.fn([{ target: made[0].o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
-  return { env, piece: made[0], view };
+  await flush();
+  const [piece] = made;
+  piece.o.onLoad();
+  const watchers = env.observers.filter((o) => o.watching.has(piece.o.canvas));
+  assert.equal(watchers.length, 1, 'the canvas is watched for being on screen');
+  const view = (on) => watchers[0].fn([{ target: piece.o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], watchers[0]);
+  return { env, piece, stick, view };
 };
 
-test('C4: a Rive canvas pauses when it leaves the screen and plays when it comes back', () => {
-  const { piece, view } = riveBoot();
+test('C4: a Rive canvas pauses when it leaves the screen and plays when it comes back', async () => {
+  const { piece, view } = await riveBoot();
   view(false);
   assert.equal(piece.paused, true, 'off screen means paused');
   view(true);
   assert.equal(piece.paused, false, 'back on screen means playing');
 });
 
-test('C4: a canvas that went to sleep after an idle hold wakes when the press ends, by release, cancel or a lost capture, so a held trash lid closes without a move', () => {
+test('C4: a clipping that went to sleep during an idle hold wakes when the press ends, by release, cancel or a lost capture', async () => {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    const { piece, view } = riveBoot();
+    const { piece, stick, view } = await riveBoot();
     view(true);
     for (const fn of piece.heard.advance) fn({ data: 3 });
     assert.equal(piece.paused, true, 'idle for 2.5 seconds puts it to sleep');
-    piece.o.canvas.fire(type, { pointerId: 1 });
+    stick.fire(type, { pointerId: 1 });
     assert.equal(piece.paused, false, `${type} wakes it`);
   }
 });
 
-test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen, and plays when the tab is back', () => {
-  const { env, piece, view } = riveBoot();
+test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen, and plays when the tab is back', async () => {
+  const { env, piece, view } = await riveBoot();
   view(true);
   const doc = env.sandbox.document;
   doc.hidden = true;
@@ -222,16 +227,15 @@ test('C5: the table plays the whoosh for a mouse or a finger and the yodel after
   assert.equal(heard.filter((h) => h[0] === 'jingle').length, 2, 'planting again later plays it again');
 });
 
-test('C4: Belfy rests after her intro so an idle page draws nothing, and wakes on a touch or a move, and on her real button for a key or a focus, never from the observer or a tab change', () => {
-  const { env, piece, view } = riveBoot();
-  const canvas = piece.o.canvas;
-  const advance = (seconds) => (piece.heard.advance ?? []).forEach((fn) => fn({ data: seconds }));
+test('C4: a clipping rests after its intro so its canvas draws nothing on an idle page, and wakes on a touch or a move, never from the observer or a tab change', async () => {
+  const { env, piece, stick, view } = await riveBoot();
+  const advance = (seconds) => piece.heard.advance.forEach((fn) => fn({ data: seconds }));
   const doc = env.sandbox.document;
   view(true);
   advance(2.4);
-  assert.equal(piece.paused, false, 'still in her intro');
+  assert.equal(piece.paused, false, 'still in its intro');
   advance(0.2);
-  assert.equal(piece.paused, true, 'after 2.5 seconds of drawing she rests');
+  assert.equal(piece.paused, true, 'after 2.5 seconds of drawing it rests');
   view(true);
   assert.equal(piece.paused, true, 'coming into view does not wake a rested canvas');
   doc.hidden = true;
@@ -240,14 +244,14 @@ test('C4: Belfy rests after her intro so an idle page draws nothing, and wakes o
   doc.fire('visibilitychange');
   assert.equal(piece.paused, true, 'a tab change does not wake it either');
   for (const type of ['pointerenter', 'pointermove', 'pointerdown']) {
-    canvas.fire(type);
-    assert.equal(piece.paused, false, `${type} wakes her`);
+    stick.fire(type);
+    assert.equal(piece.paused, false, `${type} wakes it`);
     advance(2.4);
-    assert.equal(piece.paused, false, `${type} gives her a fresh 2.5 seconds`);
+    assert.equal(piece.paused, false, `${type} gives it a fresh 2.5 seconds`);
     advance(0.2);
-    assert.equal(piece.paused, true, `and she rests again after ${type}`);
+    assert.equal(piece.paused, true, `and it rests again after ${type}`);
   }
   view(false);
-  canvas.fire('pointermove');
+  stick.fire('pointermove');
   assert.equal(piece.paused, true, 'a move cannot wake a canvas that is off screen');
 });

@@ -142,7 +142,7 @@ function timeMachine(riv) {
   fs.writeFileSync(to('img/time-machine.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" fill="none" stroke-linecap="round">${half(false, MIST, 2.5, ' opacity=".75"')}<circle r="36" fill="${INDIGO}"/><circle r="30" fill="${PAPER}"/>${ticks}<path d="M0 0L${point(HOUR, 12)}" stroke="${INDIGO}" stroke-width="4.2"/><path d="M0 0L${point(MINUTE, 19)}" stroke="${INDIGO}" stroke-width="3.4"/><circle r="3.4" fill="${INDIGO}"/>${half(true, PAPER, 3, '')}</svg>\n`);
 }
 
-const sealArt = fs.readFileSync(at('img/belfy-pixel.svg'), 'utf8');
+const sealArt = fs.readFileSync(new URL('belfy-pixel.svg', import.meta.url), 'utf8');
 const sealLayers = [...sealArt.matchAll(/<g fill="(#\w{6})">([\s\S]*?)<\/g>/g)].map(([, hex, inside]) => [hex, [...inside.matchAll(/<rect([^>]*)>/g)].map(([, a]) => ['x', 'y', 'width', 'height'].map((k) => +(a.match(new RegExp(`\\b${k}="([\\d.]+)"`))?.[1] ?? 0)))]);
 function seal(ab, body) {
   const eyes = ab.add('Node', { y: -21 }, body), rest = ab.add('Node', {}, body);

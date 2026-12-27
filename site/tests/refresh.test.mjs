@@ -9,12 +9,6 @@ const logo = read('../brand/belfy-logo.svg').trim();
 const text = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
 
-test('the hero shows the real Peek4 seal, line for line as in brand/, and only the paint of the bubble around her is new (John 2026-12-23: see-through glass that fits the room)', () => {
-  const drawing = (svg) => svg.replace(/(<stop offset="[^"]+")[^>]*>/g, '$1>').replace(/(<ellipse [^>]*)fill="#(?:23207A|241A48)"/g, '$1');
-  const onPage = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
-  assert.equal(drawing(onPage), drawing(logo), 'paste brand/belfy-logo.svg into index.html and change only the bubble paint, so the page always matches the brand file');
-});
-
 test('the logo drawing has no blur filter, so Belfy has no soft glow', () => {
   assert.doesNotMatch(logo, /feGaussianBlur|<filter|filter="/);
 });

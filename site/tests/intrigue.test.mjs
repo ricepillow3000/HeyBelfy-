@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { html, css } from './source.mjs';
-import { declaredAt } from './css.mjs';
+import { declaredAt, keyframes, rulesIn } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -105,14 +104,6 @@ test('the founder note ends on one ask: a join pill like the hero one that goes 
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
 });
 
-test('the privacy line holds the age and agreement sentence, the link we email and the way off, and leaves what we save and the news only promise to the privacy page', () => {
-  const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. We email a link to check it's you. To leave, email hello@heybelfy.com.");
-  assert.doesNotMatch(line, /we only save/i);
-  assert.match(readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'), /We'll only email you about Belfy/);
-  assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
-});
-
 test('on a phone the join note hugs its words, and the space under the form is still kept by the last grid row so nothing jumps', () => {
   assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem', 'empty, it holds the slot');
   const shown = declaredAt('.hero .form-note[data-state]', 23.4);
@@ -120,9 +111,15 @@ test('on a phone the join note hugs its words, and the space under the form is s
   assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
 });
 
-test('Belfy is never an empty bubble on the first paint: her swim in starts partway through, with her already in place', () => {
-  const delay = css.match(/\.logo-body svg \*\{animation-delay:(-[\d.]+)s\}/);
-  assert.ok(delay, 'the delay rule is there, and the brand svg itself is untouched');
-  const into = -parseFloat(delay[1]);
-  assert.ok(into >= 1.92 && into < 4, `starts ${into}s into a 4s swim, after she has settled at 48 percent`);
+test('Belfy is never an empty bubble on the first paint: her drawing is plain svg in the page with no entrance of its own, and no style or animation hides a part of her', () => {
+  const logo = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
+  assert.doesNotMatch(logo, /<style|<animate|<set\b|\sopacity=|display=|visibility=/);
+  const parts = [...new Set([...logo.matchAll(/class="([^"]+)"/g)].flatMap((c) => c[1].split(/\s+/))), 'logo-body', 'win-logo'];
+  const hers = rulesIn(css).filter(({ sels }) => sels.some((s) => parts.some((c) => new RegExp(`\\.${c}(?![\\w-])[^ >+~]*$|\\.logo-body`).test(s))));
+  assert.ok(hers.length >= parts.length);
+  const hides = (d) => ['opacity', 'visibility', 'clip-path'].some((k) => k in d) || d.display === 'none';
+  for (const r of hers) {
+    assert.equal(hides(r.decls), false, `${r.sels} hides her`);
+    for (const [name] of (r.decls.animation ?? '').matchAll(/[a-z][\w-]*/g)) for (const frame of keyframes(name)) assert.equal(hides(frame.decls), false, `${name} on ${r.sels} hides her`);
+  }
 });
