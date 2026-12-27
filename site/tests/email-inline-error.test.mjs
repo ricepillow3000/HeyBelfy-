@@ -55,7 +55,7 @@ test('the error is reachable: each field is described by its own note, and the n
 
 test('the error looks like an error without colour alone: ink on pink, and the bad field gets a heavy ink line', () => {
   assert.ok(ratio(resolve(declared('.form-note[data-state=error]').color), resolve(declared('.form-note[data-state=error]').background)) >= 4.5);
-  assert.match(declared('input[aria-invalid=true]')['box-shadow'], /0 0 0 2px var\(--ink\)/);
+  assert.match(declared('input[aria-invalid=true]')['box-shadow'], /0 0 0 2px var\(--words\)/);
 });
 
 test('an address the browser accepts but the server rejects (a@b) is marked and focused exactly like a client error: the field gets aria-invalid, the cursor goes back, the server words show in the note', async () => {

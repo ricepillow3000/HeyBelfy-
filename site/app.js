@@ -103,12 +103,22 @@ for (const part of [start, menu]) {
 }
 const founder = document.querySelector('.win-founder');
 const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+const modeSwitch = document.querySelector('.mode-switch');
+if (typeof setMode === 'function') {
+  setMode(document.documentElement.dataset.mode);
+  modeSwitch.hidden = false;
+  modeSwitch.addEventListener('click', () => {
+    const mode = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+    setMode(mode);
+    try { localStorage.setItem('heybelfy-mode', mode); } catch {}
+  });
+}
 const gallery = document.querySelector('#updates');
 const showGallery = () => {
   if (gallery.open) return;
   if (!menu.hidden) open(false, true);
   const cut = matchMedia('(max-width: 47.99rem)').matches ? 'tall' : 'wide';
-  for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${cut}.webp`;
+  for (const film of gallery.querySelectorAll('video:not([src])')) film.poster = `${film.dataset.film}-${film.dataset.cut ?? cut}.webp`;
   gallery.showModal();
 };
 gallery.addEventListener('close', () => {
@@ -127,10 +137,11 @@ gallery.addEventListener('click', async (e) => {
     if (!res.ok) throw res;
     film.src = URL.createObjectURL(await res.blob());
     film.controls = true;
-    if (gallery.open) film.focus();
+    if (document.activeElement === go) film.focus();
     go.hidden = true;
-    if (gallery.open) await film.play();
-  } catch {
+    if (gallery.open && !film.closest('[role="tabpanel"]').hidden) await film.play();
+  } catch (err) {
+    if (err.name === 'NotAllowedError') return;
     go.hidden = false;
     go.ariaBusy = 'false';
     label.textContent = 'try again';
@@ -930,23 +941,28 @@ for (const tune of tunes) tune.song.addEventListener('click', () => {
   else if (!songScript) loadSongApi(tune.song.dataset.api);
 });
 
-const noteTabs = [...document.querySelectorAll('[role="tab"]')];
-const pickNote = (tab) => noteTabs.forEach((each) => {
-  const on = each === tab;
-  each.setAttribute('aria-selected', String(on));
-  each.tabIndex = on ? 0 : -1;
-  document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
-});
-noteTabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => pickNote(tab));
-  tab.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    const next = noteTabs[(i + step + noteTabs.length) % noteTabs.length];
-    pickNote(next);
-    next.focus();
+for (const list of document.querySelectorAll('[role="tablist"]')) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const pick = (tab) => tabs.forEach((each) => {
+    const on = each === tab;
+    each.setAttribute('aria-selected', String(on));
+    each.tabIndex = on ? 0 : -1;
+    const panel = document.getElementById(each.getAttribute('aria-controls'));
+    panel.hidden = !on;
+    panel.parentElement.scrollTop = 0;
+    if (!on) panel.querySelector('video')?.pause();
   });
-});
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => pick(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      pick(next);
+      next.focus();
+    });
+  });
+}
 const welcome = document.querySelector('.welcome');
 const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
@@ -963,7 +979,7 @@ const relight = () => {
 relight();
 const inView = new IntersectionObserver((entries) => {
   for (const entry of entries) {
-    const area = entry.intersectionRect.width * entry.intersectionRect.height;
+    const area = entry.isIntersecting ? Math.max(1, entry.intersectionRect.width * entry.intersectionRect.height) : 0;
     onScreen.set(entry.target, area);
     if (entry.target === picked && !area) picked = null;
     if (area && !gifsSeen && entry.target.querySelector('.gif')) {
@@ -981,6 +997,6 @@ for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   relight();
 });
 desk.addEventListener('change', () => {
-  if (onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
+  if (picked === founder || onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
   relight();
 });

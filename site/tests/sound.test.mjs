@@ -302,7 +302,7 @@ test('John 2026-12-23: the speaker toggle is a real labelled button in the tray,
   assert.match(tray, /class="tray-clock"/, 'the clock stays next to it');
   assert.ok(tray.indexOf('class="speaker"') < tray.indexOf('class="tray-clock"'));
   const art = tray.match(/<button[\s\S]*?<\/button>/)[0];
-  assert.deepEqual([...new Set(art.match(/#[0-9A-Fa-f]{6}/g))].sort(), ['#141C33', '#5F6DAE', '#DE98A4'], 'a navy speaker, sea blue waves and a dusty pink cross');
+  assert.deepEqual([...new Set(art.match(/#[0-9A-Fa-f]{6}/g))].sort(), ['#141C33', '#7F8FE0', '#FFA9BF'], 'a navy speaker, sea blue waves and a dusty pink cross');
   assert.match(art, /<svg[^>]*aria-hidden="true"/);
 });
 

@@ -27,7 +27,7 @@ test('the old teal look and the old seal drawing are gone', () => {
 
 test('John 2026-12-23: the page uses the cozy brand colors, Belfy sea blue, ink and a soft cheek pink, and the bright ones are out of the palette', () => {
   const palette = css.match(/^:root\{[^}]*\}/)[0].toLowerCase();
-  for (const [name, c] of [['sea', '#5f6dae'], ['ink', '#1f2347'], ['pink', '#de98a4']]) assert.ok(palette.includes(`--${name}:${c};`), `${name} is ${c}`);
+  for (const [name, c] of [['sea', '#7f8fe0'], ['ink', '#1f2347'], ['pink', '#ffa9bf']]) assert.ok(palette.includes(`--${name}:${c};`), `${name} is ${c}`);
   for (const bright of ['#6086f2', '#4956d7', '#87a0ff', '#ff9db8']) assert.ok(!palette.includes(bright), `${bright} is an old bright color`);
 });
 

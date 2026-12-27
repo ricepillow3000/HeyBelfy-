@@ -35,11 +35,12 @@ test('the icons only show on a big desktop screen', () => {
   assert.notEqual(declared('.desk-icons', desk).display ?? 'none', 'none', 'the icons show on a desktop');
 });
 
-test('John 2026-12-22, "mimic the icons": the icon labels are white with a 1px navy edge and no box behind them, like nostalgiasoup, and a focused icon gets the Win98 dotted ring', () => {
+test('John 2026-12-22, "mimic the icons": the icon labels have no box behind them, like nostalgiasoup (2026-12-26: ink on the light desk, cream on the dark one, so only the cream ones keep their navy edge), and a focused icon gets the Win98 dotted ring', () => {
   const label = declared('.desk-icon span');
-  assert.equal(label.color, 'var(--white)');
+  assert.equal(label.color, 'var(--lit)');
   assert.equal(label.background, undefined, 'no highlight box until the icon is picked');
-  assert.equal(label['text-shadow'], '1px 0 var(--deep),-1px 0 var(--deep),0 1px var(--deep),0 -1px var(--deep)', 'a 1px navy edge on all four sides keeps the white words readable on the blue desk');
+  assert.equal(label['text-shadow'], undefined, 'plain words, no edge');
+  assert.match(declared('[data-mode=dark] .desk-icon span', blocks(css, '@media screen').join('\n'))['text-shadow'], /var\(--deep\)/);
   assert.match(declared('.desk-icon:focus-visible').outline ?? '', /^1px dotted /);
 });
 
