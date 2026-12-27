@@ -14,7 +14,9 @@
 //   * Wi-Fi drops, or a working distance sensor goes quiet, for 0.5 s: flaps stop in every mode.
 //   * A broken reading counts as a wall right in front. Seeing nothing in range counts as open air.
 //   * 60 s of flapping in any mode and she stops. The clock only starts over after 5 s of real rest.
-//   * Something closer than STOP_MM (SLOW_MM when she wanders with one sensor): back away, whatever the laptop says.
+//   * Something closer than STOP_MM: back away, whatever the laptop says.
+//   * Wandering with one sensor: under SLOW_MM she backs straight up to CLEAR_MM, then turns in place until she sees OPEN_MM.
+//     If the light blinds her while she backs up, she remembers the wall for BLIND_MS.
 //   * No working front sensor: no wander.
 //   * Low battery, or its check wire comes loose (if the divider on GP26 is wired): flaps stop until she's switched off.
 //   * About 1 s after she stops the motors go limp, so STOP frees a jammed one.
@@ -50,7 +52,11 @@ const float RAMP_PER_S = 1.5f;       // how fast power changes, so nothing jerks
 
 const int STOP_MM = 450;             // closer than this: back away
 const int SLOW_MM = 900;             // closer than this: slow down and steer away
+const int CLEAR_MM = 1050;
+const int OPEN_MM = 1200;
 const uint32_t ESCAPE_MS = 1200;
+const uint32_t SURE_MS = 100;
+const uint32_t BLIND_MS = 10000;
 const uint32_t QUIET_MS = 500;
 const uint32_t FLIGHT_MS = 60000;
 const uint32_t REST_MS = 5000;
@@ -81,7 +87,7 @@ int battBad = 0;
 const char *battStop = nullptr;
 float powerL = 0, powerR = 0;
 uint32_t lastFlap = 0, lastWake = 0;
-uint32_t escapeUntil = 0;
+uint32_t escapeUntil = 0, clearSeen = 0, wallSeen = 0;
 int escapeTurn = 1, wanderTurn = 1;
 
 Servo servo[4];
@@ -275,14 +281,24 @@ void decide(uint32_t now, float &left, float &right) {
   int front = distMm[0], angled = distMm[1];
   int nearest = min(front, angled);
   bool oneEyedWander = !tofOk[1] && wandering();
+  if (front >= SLOW_MM) clearSeen = now;
+  bool tooClose = oneEyedWander ? now - clearSeen > SURE_MS : nearest < STOP_MM;
   if (mode != IDLE) {
-    if (nearest < (oneEyedWander ? SLOW_MM : STOP_MM) && now >= escapeUntil) {
+    if (tooClose && now >= escapeUntil) {
       escapeUntil = now + ESCAPE_MS;
       escapeTurn = angled < front ? -TOF_ANGLED_SIDE : oneEyedWander ? wanderTurn : (random(2) ? 1 : -1);
     }
     if (now < escapeUntil) {
       fwd = -0.6f;
       turn = 0.5f * escapeTurn;
+      if (oneEyedWander) {
+        if (front < CLEAR_MM) wallSeen = now;
+        else if (front < 9999) wallSeen = now - BLIND_MS;
+        bool backing = now - wallSeen < BLIND_MS;
+        if (backing || front < OPEN_MM) escapeUntil = now + ESCAPE_MS;
+        fwd = backing ? -1.0f : 0;
+        turn = backing ? 0 : 0.6f * wanderTurn;
+      }
     } else if (fwd > 0 && nearest < SLOW_MM) {
       fwd *= 0.3f;
       turn += angled < front ? -0.4f * TOF_ANGLED_SIDE : 0.4f;
