@@ -16,6 +16,7 @@ h1{margin:0 0 var(--s4);font-size:2.5rem;font-weight:700;line-height:round(1.02e
 h2{margin:0 0 var(--s4);font-size:2rem;font-weight:700;line-height:round(1.1em,1px)}
 h3{margin:0;font-size:1.125rem;font-weight:700;line-height:round(1.3em,1px)}
 i,em,cite{font-style:normal}
+b,strong,.chat dt,.note-tab,.cue,.form-note,.gallery h3{font-weight:400;letter-spacing:1px;text-shadow:1px 0}
 p,li{text-wrap:pretty}
 .lede,.caption,.privacy,.foot p{text-wrap:balance}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -80,7 +81,7 @@ code{font-family:inherit}
 input{position:relative;min-height:3rem;padding:.4rem .75rem;border:0;border-radius:0;font:inherit;background:var(--page);color:var(--words);width:100%;box-shadow:var(--bevel-in)}
 input::placeholder{opacity:1;color:var(--soft)}
 .hp{position:absolute;left:-9999px}
-.form-note{min-height:1.5rem;margin:var(--s2) 0 0;font-weight:700}
+.form-note{min-height:1.5rem;margin:var(--s2) 0 0}
 .form-note:empty{min-height:0;margin:0}
 .form-note[data-state]:empty{padding:0;background:none;box-shadow:none}
 .hero .form-note{min-height:2.75rem;margin:0}
@@ -117,7 +118,7 @@ noscript .form-note:not(:target){display:none}
 .welcome-page::before{content:"";grid-column:1/-1;align-self:stretch;justify-self:stretch;margin-inline:-100vw;border-block:2px solid #808080;background:url(img/room.webp) 50% 74%/100vw auto}
 .welcome>.window-bar,.welcome-page::after{display:none}
 .note-tabs{display:flex;align-items:flex-end;padding:.75rem .75rem 0}
-.note-tab{position:relative;margin:0 0 0 -1px;padding:.5rem 1.25rem;border:2px solid;border-color:var(--high) #808080 transparent var(--high);border-bottom:0;background:var(--icy);color:var(--label);font:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+.note-tab{position:relative;margin:0 0 0 -1px;padding:.5rem 1.25rem;border:2px solid;border-color:var(--high) #808080 transparent var(--high);border-bottom:0;background:var(--icy);color:var(--label);font:inherit;font-size:1rem;cursor:pointer}
 .note-tab[aria-selected="true"]{z-index:1;margin:0 -3px -2px -3px;padding:.75rem 1.5rem calc(.5rem + 2px);color:var(--words)}
 .note-pages{display:grid}
 .note-pages>[role="tabpanel"]{grid-area:1/1}
@@ -181,8 +182,8 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .tile-problem .tile-body,.tile-far .tile-body{background:var(--page)}
 .chat{display:grid;align-content:space-evenly;flex:1;gap:var(--s2);margin:0;padding:var(--s3) var(--s4);font-size:1rem;background:var(--page);border-top:2px solid #808080}
 .chat div{display:flex;gap:.5rem}
-.chat dt{flex:none;font-weight:700;color:var(--link)}
-.chat time{display:inline-block;width:2.5rem;font-weight:400;color:var(--soft)}
+.chat dt{flex:none;color:var(--link)}
+.chat time{display:inline-block;width:2.5rem;letter-spacing:0;text-shadow:none;color:var(--soft)}
 .chat dd{margin:0}
 .chat div:nth-child(n+3){margin-top:var(--s3)}
 .say .soon{font-size:.9375rem;color:var(--soft)}
@@ -192,7 +193,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .tile-ask .tile-body{align-items:center;padding:var(--s6,3rem) var(--s4);color:var(--white);text-align:center;background:linear-gradient(rgb(52 56 127/.76) 0 0),var(--desk) url(img/place-ask.webp) 50%/cover}
 .tile-ask p{max-width:34rem;margin:0 0 var(--s4)}
 .tile-ask h2{margin-bottom:var(--s2)}
-.cue{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:0;font-weight:700;text-wrap:balance}
+.cue{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:0;text-wrap:balance}
 .cue .bevel{margin:0}
 .place{container-type:inline-size;position:relative;margin-top:auto;overflow:hidden;background:var(--deep)}
 .room{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
@@ -224,7 +225,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .founder{display:flex;align-items:center;gap:var(--s3);color:var(--words);text-decoration:none}
 .founder-photo{flex:none;display:block;width:3rem;height:3rem;border-radius:50%;object-fit:cover;background:var(--icy)}
 .founder span{display:grid;color:var(--label)}
-.founder strong{color:var(--words);font-weight:700}
+.founder strong{color:var(--words)}
 .song-note{flex:1 0 100%;min-height:calc(2 * round(1.4em,1px));margin:0;font-size:.875rem;line-height:round(1.4em,1px)}
 @media (min-width:34rem){.song-note{min-height:round(1.4em,1px)}}
 .song-bar{flex:1 0 100%}
