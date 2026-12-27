@@ -41,8 +41,8 @@ const broken = (pieces) => {
   const menu = one('#start-menu');
   if (menu.hidden === is(one('.start'), 'aria-expanded')) bad.push('the start button and its menu disagree');
   const tabs = all('[role=tab]');
-  if (tabs.filter((t) => is(t, 'aria-selected')).length !== 1) bad.push('not exactly one note tab is picked');
-  if (tabs.some((t) => is(t, 'aria-selected') === one(`#${t.getAttribute('aria-controls')}`).hidden)) bad.push('a note tab and its page disagree');
+  if (all('[role=tablist]').some((list) => [...list.querySelectorAll('[role=tab]')].filter((t) => is(t, 'aria-selected')).length !== 1)) bad.push('not exactly one tab is picked in a set of tabs');
+  if (tabs.some((t) => is(t, 'aria-selected') === one(`#${t.getAttribute('aria-controls')}`).hidden)) bad.push('a tab and its page disagree');
   if (is(one('.time-machine'), 'aria-pressed') !== !!one('.capsule-line').textContent) bad.push('the time machine and its line disagree');
 
   const focus = document.activeElement;

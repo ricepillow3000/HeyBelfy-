@@ -1,6 +1,6 @@
 const look = (page) => page.evaluate(() => {
   const win = document.querySelector('#updates');
-  const film = win?.querySelector('video');
+  const film = win?.querySelector('[role="tabpanel"]:not([hidden]) video');
   const box = win?.getBoundingClientRect();
   return {
     open: Boolean(win?.open),
@@ -42,19 +42,27 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await page.waitForLoadState('networkidle');
     const opened = await look(page);
     check(`${tag} Enter opens the window, it fits the screen, the page behind stays put and nothing plays`, opened.open && opened.fits && !opened.playing && opened.y === 0, JSON.stringify(opened));
-    check(`${tag} only the ${cut} still loads, no video yet`, asked.length > 0 && asked.every((f) => f.endsWith(`-${cut}.webp`)), asked.join());
-    check(`${tag} the simulator line and the credits are on the page as words`, await page.locator('#updates .update', { hasText: "The real Belfy hasn't flown yet." }).first().isVisible());
+    check(`${tag} only the ${cut} still loads, no video yet`, asked.length > 0 && asked.every((f) => f === '2026-12-26-tall.webp' || f.endsWith(`-${cut}.webp`)), asked.join());
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640020"'))) {
       const ran = await plays(page);
       const running = await look(page);
-      check(`${tag} Tab then Enter plays the ${cut} video with no sound`, ran && running.playing && running.muted && running.wide === (cut === 'wide'), JSON.stringify(running));
+      check(`${tag} Tab then Enter plays the robot video with its sound`, ran && running.playing && running.muted === false && running.wide === false, JSON.stringify(running));
     } else {
       await page.waitForLoadState('networkidle');
-      check(`${tag} Tab then Enter asks for the ${cut} video, this browser cannot play mp4`, asked.at(-1).endsWith(`-${cut}.mp4`), asked.join());
+      check(`${tag} Tab then Enter asks for the robot video, this browser cannot play mp4`, asked.at(-1) === '2026-12-26-tall.mp4', asked.join());
     }
+    await page.locator('#tab-robot').focus();
+    await page.keyboard.press('ArrowRight');
+    const swapped = await page.evaluate(() => ({ on: document.activeElement.id, robot: document.querySelector('#update-robot video').paused, seen: ['#update-robot', '#update-sim'].map((q) => getComputedStyle(document.querySelector(q)).visibility).join(), notes: document.querySelector('#tab-john').ariaSelected }));
+    check(`${tag} the arrow key swaps to the simulator, stops the robot video and leaves the founder notes alone`, swapped.on === 'tab-sim' && swapped.robot && swapped.seen === 'hidden,visible' && swapped.notes === 'true', JSON.stringify(swapped));
+    check(`${tag} the simulator line and the credits are on the page as words`, await page.locator('#update-sim', { hasText: "The real Belfy hasn't flown yet." }).isVisible());
+    await page.locator('#update-sim .play').click();
+    await page.waitForFunction(() => document.querySelector('#update-sim video').src);
+    check(`${tag} the simulator plays its ${cut} cut`, asked.at(-1) === `2026-12-24-${cut}.mp4`, asked.join());
+    await page.locator('#tab-robot').click();
     check(`${tag} the site rules block nothing`, blocked.length === 0, blocked.join());
 
     await page.keyboard.press('Escape');
@@ -76,7 +84,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await page.locator('.start').click();
     await page.locator('.start-menu a[href="#updates"]').click();
     const menu = await look(page);
-    await page.locator('#updates .bevel').click();
+    await page.locator('#updates .window-bar .bevel').click();
     const start = await look(page);
     check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'start', JSON.stringify({ menu, start }));
 
@@ -97,6 +105,43 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     check(`${tag} a slow video that arrives after the window closed stays still and leaves the focus alone`, !late.open && !late.playing && late.on === home, JSON.stringify(late));
     await page.unroute('**/*.mp4');
 
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
+    let release;
+    const kept = new Promise((done) => { release = done; });
+    await page.route('**/*.mp4', async (route) => { await kept; await route.continue(); });
+    const came = page.waitForEvent('requestfinished', (r) => r.url().endsWith('.mp4'));
+    await page.locator('#update-robot .play').click();
+    await page.locator('#tab-sim').click();
+    release();
+    await came;
+    await page.waitForFunction(() => document.querySelector('#update-robot video').src);
+    const hid = await page.evaluate(() => ({ still: document.querySelector('#update-robot video').paused, on: document.activeElement.id }));
+    check(`${tag} a video that arrives after you swapped tabs stays still and leaves the focus on the tab`, hid.still && hid.on === 'tab-sim', JSON.stringify(hid));
+    await page.unroute('**/*.mp4');
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
+    await page.evaluate(() => { HTMLMediaElement.prototype.play = async () => { throw new DOMException('tap first', 'NotAllowedError'); }; });
+    await page.locator('#update-robot .play').click();
+    await page.waitForFunction(() => document.querySelector('#update-robot .play').ariaBusy !== 'true' || document.querySelector('#update-robot video').src);
+    const tap = await page.evaluate(() => ({ button: document.querySelector('#update-robot .play').hidden, player: document.querySelector('#update-robot video').controls }));
+    check(`${tag} a browser that wants a tap before sound shows the normal player, not try again`, tap.button && tap.player, JSON.stringify(tap));
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
+    let deliver;
+    const heldBack = new Promise((done) => { deliver = done; });
+    await page.route('**/*.mp4', async (route) => { await heldBack; await route.continue(); });
+    await page.locator('#update-robot .play').click();
+    await page.locator('#tab-robot').focus();
+    deliver();
+    await page.waitForFunction(() => document.querySelector('#update-robot video').src);
+    const stayedOn = await page.evaluate(() => document.activeElement.id);
+    check(`${tag} a video that arrives after you moved to a tab leaves you there`, stayedOn === 'tab-robot', stayedOn);
+    await page.unroute('**/*.mp4');
+    await page.evaluate(() => { document.querySelector('#updates .note-pages').scrollTop = 9999; });
+    await page.locator('#tab-robot').click();
+    const top = await page.evaluate(() => document.querySelector('#updates .note-pages').scrollTop);
+    check(`${tag} a swapped tab starts at its top`, top === 0, `scrolled ${top}px`);
     await page.goto('about:blank');
     await page.goto(`${base}#updates`);
     await page.waitForLoadState('networkidle');
