@@ -126,7 +126,7 @@ test('after a page opened with ?error=busy, a join that works replaces the stale
 
 test('the page has one join form, so the script keeps no list of notes to clear across forms', () => {
   assert.equal((html.match(/<form class="waitlist"/g) || []).length, 1);
-  assert.doesNotMatch(js, /\bnotes\b|\bother\b(?!')/);
+  assert.doesNotMatch(js, /(?<!#)\bnotes\b|\bother\b(?!')/);
 });
 
 test('other query strings say nothing', () => {

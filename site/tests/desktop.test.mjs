@@ -9,7 +9,7 @@ const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<se
 const DESK = '@media (min-width:80rem) and (min-height:35rem)';
 const desk = blocks(css, DESK).join('\n');
 const elsewhere = blocks(css, '@media').filter((b) => !desk.includes(b)).join('\n');
-const ICONS = [['#alarm', 'my room', 'img/desk-room.svg'], ['#founder', "john's note", 'img/desk-note.svg'], ['#updates', 'updates', 'img/desk-updates.svg']];
+const ICONS = [['#alarm', 'my room', 'img/desk-room.svg'], ['#founder', 'our notes', 'img/desk-note.svg'], ['#updates', 'updates', 'img/desk-updates.svg']];
 
 test('John 2026-12-23: three desktop icons sit on the hero desk, each a real link to a part of the page with a label under it, and "my room" opens her bedroom because the pitch comes first now; John 2026-12-27, "copy exactly how the Windows 98 logos look": each wears its own 32px picture', () => {
   const nav = hero.match(/<nav class="desk-icons" aria-label="Desktop">([\s\S]*?)<\/nav>/);

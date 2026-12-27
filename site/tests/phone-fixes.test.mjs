@@ -1,7 +1,8 @@
+import { boot, node } from './boot.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, js, blocks } from './source.mjs';
-import { declaredAt } from './css.mjs';
+import { declared, declaredAt } from './css.mjs';
 
 const px = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 const shape = (re) => { const [, w, h] = html.match(re); return w / h; };
@@ -38,8 +39,14 @@ test('the logo in the middle never runs into the light and dark switch, down to 
 });
 
 test('HB-95: tapping outside a photo window closes it, and the backdrop is a soft tint', () => {
-  assert.match(js, /photo\.addEventListener\('click', \(e\) => \{ if \(e\.target === photo && e\.detail < 2\) photo\.close\(\); \}\)/);
-  assert.match(css, /\.photo::backdrop\{background:rgba\([^)]*\)\}/);
+  const photo = node({ closed: 0, close() { this.closed++; } });
+  boot({ lists: { dialog: [photo] } });
+  const press = (target) => { photo.fire('pointerdown', { target }); photo.fire('click', { target, detail: 1 }); };
+  press(node());
+  assert.equal(photo.closed, 0, 'a tap on the picture keeps it open');
+  press(photo);
+  assert.equal(photo.closed, 1, 'a tap outside it closes it');
+  assert.match(declared('.photo::backdrop').background, /^rgba\([^)]*\)$/);
 });
 
 test('HB-95: with reduced motion every tap still answers with a 0.15s brightness blink', () => {

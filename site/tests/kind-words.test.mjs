@@ -35,11 +35,11 @@ test('John 2026-12-27: the share text and the Google text are the welcome senten
   assert.ok(!html.includes('building in public'));
 });
 
-test('the notes are never called notes from John: the nav and the desk say john\'s note, and the start menu says notes, once, like the title bar it opens', () => {
+test('the notes are never called notes from John: the nav and the desk say our notes, and the start menu says notes, once, like the title bar it opens', () => {
   assert.ok(!html.includes('notes from John'));
   const menu = html.match(/<div class="start-menu" id="start-menu"[\s\S]*?<\/ul>/)[0];
-  assert.equal(html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)[0].split('<a href="#founder">john\'s note</a>').length, 2);
-  assert.match(html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0], /<span>john's note<\/span>/);
+  assert.equal(html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)[0].split('<a href="#founder">our notes</a>').length, 2);
+  assert.match(html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0], /<span>our notes<\/span>/);
   const rows = [...menu.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
   assert.equal(rows.length, 8);
   assert.deepEqual(rows.filter((row) => /note/i.test(row)), ['notes']);

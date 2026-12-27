@@ -83,7 +83,7 @@ test('John 2026-12-23: every window on every page is either a notepad window wit
   const notepads = html.match(/<main[\s\S]*<\/main>/)[0].split(/<(?:article|header|div) class="tile /).slice(1);
   const names = notepads.map((t) => t.match(/^[^>]*>\s*<div class="window-bar"[^>]*><span class="window-name">([^<]+)<\/span>[\s\S]*?<div class="tile-body/)?.[1]);
   assert.deepEqual(names, ['the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'the ask'], 'each one has a name on its bar and its page under it');
-  assert.match(html.match(/<div class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
+  assert.match(html.match(/<dialog class="window win-founder[\s\S]*<\/main>/)[0], /<div class="letter">/, 'the notes have their letter page');
   const windows = [...html.matchAll(/<(?:div|dialog) class="window( [^"]*)?"/g)].map((m) => (m[1] ?? '').trim().split(' ')[0]);
   assert.deepEqual(windows.sort(), ['photo', 'photo', 'photo', 'photo', 'photo', 'photo', 'win-founder'].sort());
   for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.match(page(f), /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">[\s\S]*?<div class="window-body">/, `${f} is one notepad window`);

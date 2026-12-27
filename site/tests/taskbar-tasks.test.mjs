@@ -59,7 +59,7 @@ const tasksBoot = (extra) => {
   });
   const notes = Object.assign(wins.notes, { classList: node().classList });
   notes.classList.add('open');
-  const env = boot({ extra, pieces: { ...bars, '.welcome': wins.welcome, '.win-founder': notes }, lists: { '.task': tasks, '.tile, .window:not(dialog)': ['hallway', ...WINDOWS].map((id) => wins[id]) } });
+  const env = boot({ extra, pieces: { ...bars, '.welcome': wins.welcome, '.win-founder': notes }, lists: { '.task': tasks, '.tile, .window:not(.photo)': ['hallway', ...WINDOWS].map((id) => wins[id]) } });
   const watcher = env.observers.find((o) => o.watching.has(wins.problem));
   const see = (sizes) => watcher.fn(Object.entries(sizes).filter(([id]) => watcher.watching.has(wins[id])).map(([id, [w, h]]) => ({ target: wins[id], isIntersecting: w * h > 0, intersectionRect: { width: w, height: h } })));
   const pressed = () => tasks.filter((t) => t.attrs['aria-current'] === 'true').map((t) => t.hash);

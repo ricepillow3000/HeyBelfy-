@@ -37,7 +37,7 @@ test('the bottom of the window: John\'s round avatar, "john, founder" with his G
 });
 
 test('the note window is the whole content column and its letter is about 640px wide, one column, with a comfortable line height, and does not animate on its own', () => {
-  assert.match(css, /\.win-founder\{max-width:45rem;margin:0 auto\}/, 'the window is 720px, centred, and the letter fills it');
+  assert.match(css, /\.win-founder\{width:auto;max-width:45rem;margin:0 auto;border:0\}/, 'the window is 720px, centred, and the letter fills it');
   assert.match(css, /\.letter\{[^}]*line-height:round\(1\.65em,1px\)/);
   assert.doesNotMatch(css, /\.letter-grid|\.note-side|\.doodles/, 'no side column');
   assert.doesNotMatch(css, /\.win-founder\{[^}]*animation/);

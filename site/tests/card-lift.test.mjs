@@ -1,6 +1,7 @@
+import { boot, node } from './boot.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, js, html, motion } from './source.mjs';
+import { css, js, html, motion, blocks } from './source.mjs';
 import { anim, rulesIn, declared, keyframes } from './css.mjs';
 
 test('John 2026-12-24, nothing glitches: no window moves when the mouse is on it, or its edge slides out from under the mouse and it shakes', () => {
@@ -33,7 +34,11 @@ test('John 2026-12-24, nothing glitches: a tap never rewinds a room Belfy who is
 });
 
 test('John 2026-12-24, nothing glitches: a double click opens a photo and leaves it open, and the window has its full size before the photo loads', () => {
-  assert.match(js, /if \(e\.target === photo && e\.detail < 2\) photo\.close\(\);/);
+  const photo = node({ closed: 0, close() { this.closed++; } });
+  boot({ lists: { dialog: [photo] } });
+  photo.fire('pointerdown', { target: photo });
+  photo.fire('click', { target: photo, detail: 2 });
+  assert.equal(photo.closed, 0, 'the second press of a double click lands on the dim and does nothing');
   const photos = [...html.matchAll(/<dialog class="window photo"[^]*?<img ([^>]*)>/g)].map((m) => m[1]);
   assert.equal(photos.length, 5);
   for (const img of photos) {
@@ -50,6 +55,7 @@ test('John 2026-12-24, nothing glitches: the cover over a window that is about t
   assert.ok(layer('.js-reveal .reveal.in::before') > layer('.js-reveal .reveal.in::after'), 'and the growing outline is above the cover');
 });
 
-test('John 2026-12-24, nothing glitches: torn tape goes away with the notes window', () => {
-  assert.match(css, /\[data-phone\]:has\(\.win-founder:not\(\.open\)\) \.scrap\{display:none\}/);
+test('John 2026-12-24, nothing glitches: torn tape goes away with the taped photos, so a laptop never shows any', () => {
+  const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
+  for (const sel of ['.win-founder .stick', '.scrap']) assert.equal(declared(sel, desk).display, 'none', sel);
 });

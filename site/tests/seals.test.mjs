@@ -19,9 +19,9 @@ test('real seal photos are stuck around like newspaper cutouts', () => {
   }
 });
 
-test('cutouts are scattered across different windows, not in one spot', () => {
-  const windows = [...html.matchAll(/<(section|figure|div)[^>]*class="window[^"]*"[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-  assert.ok(windows.filter((w) => w.includes('class="clip')).length >= 1, 'the cutouts are taped around the notes window');
+test('the cutouts are taped around the notes window and no other', () => {
+  const windows = [...html.matchAll(/<(section|figure|div|dialog)[^>]*class="window[^"]*"[\s\S]*?<\/\1>/g)].map((m) => m[0]);
+  assert.deepEqual(windows.filter((w) => w.includes('class="clip')).map((w) => w.match(/class="([^"]*)"/)[1]), ['window win-founder reveal']);
 });
 
 test('every photo says where it came from', () => {

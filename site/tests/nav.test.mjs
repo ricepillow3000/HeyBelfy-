@@ -14,7 +14,7 @@ test('John 2026-12-23: a minimal top bar sits above the page: the wordmark at th
   assert.ok(header, 'a <header class="nav">');
   assert.ok(html.indexOf('<header class="nav"') < html.indexOf('<main'), 'the bar comes before the main part');
   const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
-  assert.deepEqual(links.map((l) => l.text), ['', 'what she does', "john's note"]);
+  assert.deepEqual(links.map((l) => l.text), ['', 'what she does', 'our notes']);
   assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#alarm', '#founder']);
   assert.match(links[0].attrs, /class="wordmark"/);
   assert.match(links[0].attrs, /aria-label="heybelfy, back to the top"/, 'the picture-only link has a name');

@@ -5,7 +5,7 @@ import { html, css, blocks, outsideMedia } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
-const page = html.slice(html.indexOf('<body'), html.indexOf('<dialog'));
+const page = html.slice(html.indexOf('<body'), html.indexOf('<dialog class="window photo'));
 const footer = page.match(/<footer[\s\S]*?<\/footer>/)[0];
 const sofar = page.match(/<article class="tile tile-sofar[\s\S]*?<\/article>/)[0];
 const LINE = page.match(/<p class="lede">([^<]+)</)[1];

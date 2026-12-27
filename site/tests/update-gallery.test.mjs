@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { html } from './source.mjs';
+import { boot, node } from './boot.mjs';
 
 const at = (f) => new URL(`../${f}`, import.meta.url);
 const gallery = html.match(/<dialog class="window photo gallery" id="updates"[\s\S]*?<\/dialog>/)?.[0] ?? '';
@@ -23,6 +24,22 @@ test('John 2026-12-26: two tabs keep it tidy, the real robot first and the simul
   assert.match(gallery, /id="update-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>/);
   assert.equal(updates.length, 2);
   assert.doesNotMatch(gallery, /2026-12-23/);
+});
+
+test('the robot photo always opens the robot video, even after someone looked at the simulator', () => {
+  const panels = { robot: node({ parentElement: {}, hidden: false }), sim: node({ parentElement: {}, hidden: true }) };
+  const tabs = ['robot', 'sim'].map((name) => {
+    const attrs = { 'aria-controls': name };
+    return node({ attrs, getAttribute: (k) => attrs[k], setAttribute(k, v) { attrs[k] = v; } });
+  });
+  const list = node({ querySelectorAll: () => tabs });
+  const win = node({ open: true, contains: (el) => el === list });
+  boot({ pieces: { '#updates': win, '#robot': panels.robot, '#sim': panels.sim }, lists: { '[role="tablist"]': [list] } });
+  const shown = () => [tabs.map((t) => t.attrs['aria-selected']), tabs.map((t) => t.tabIndex), panels.robot.hidden, panels.sim.hidden];
+  tabs[1].fire('click');
+  assert.deepEqual(shown(), [['false', 'true'], [-1, 0], true, false]);
+  win.fire('close');
+  assert.deepEqual(shown(), [['true', 'false'], [0, -1], false, true]);
 });
 
 test('John 2026-12-26: each update stays short and casual, and says what she can\'t do yet', () => {

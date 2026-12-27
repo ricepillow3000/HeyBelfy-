@@ -47,13 +47,13 @@ test('John 2026-12-22, replicate nostalgiasoup: phones and tablets keep today\'s
   assert.notEqual(declared('.welcome>.window-bar', desk).display ?? 'none', 'none', 'the title bar shows on a laptop');
 });
 
-test('John 2026-12-23: on a laptop the welcome window is one wide window across both columns, so a visitor gets it in the first seconds, and the notes window opens over the right side with its top lined up', () => {
+test('John 2026-12-23: on a laptop the welcome window is one wide window across both columns, so a visitor gets it in the first seconds, and the notes pop up in the middle of the screen since 2026-12-27', () => {
   assert.equal(declared('.hero', desk)['grid-template-columns'], 'subgrid', 'the hero lines up with the two window columns');
   assert.equal(declared('.welcome', desk)['grid-column'], '2/5', 'from the left edge of the left column to the right edge of the right one');
   assert.equal(tracks(declared('.welcome-page', desk)['grid-template-columns']).length, 2, 'words on the left, Belfy in her room on the right');
-  const notes = declared('.note>.win-founder', desk);
-  assert.deepEqual([notes.top, notes.left, notes.width, notes.margin], ['1.25rem', 'calc(50% + .625rem)', '30rem', '0'], 'an open notes window sits on the right column');
-  assert.equal(declared('main:not(.legal)', desk)['padding-block'].split(' ')[0], notes.top, 'the welcome window starts the same gap down as the notes window');
+  const notes = declared('.win-founder.open', desk);
+  assert.deepEqual([notes.position, notes.top, notes.left, notes.width, notes.margin], ['fixed', undefined, undefined, '40rem', 'auto'], 'an open notes window sits in the middle of the screen');
+  assert.equal(declared('main:not(.legal)', desk)['padding-block'].split(' ')[0], '1.25rem', 'the welcome window starts one gap down');
   assert.equal(declared('.hero', desk).padding, '0', 'and the hero adds nothing to it');
   const nav = declared('.nav', desk);
   assert.equal(nav.position, 'absolute', 'the top bar takes no room, so the windows start at the top like the blog');

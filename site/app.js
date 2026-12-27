@@ -157,15 +157,30 @@ gallery.addEventListener('click', async (e) => {
 const unfold = (target) => {
   if (target === gallery) showGallery();
   else if (gallery.open) gallery.close();
-  if (target !== founder.parentElement && !founder.contains(target)) return target;
+  const popped = founder.classList.contains('open');
+  if (target !== founder.parentElement && !founder.contains(target)) {
+    if (popped) founder.close();
+    return target;
+  }
   if (!desk.matches) return target === founder.parentElement ? founder : target;
+  if (popped) return founder;
+  if (!menu.hidden) open(false, true);
   founder.classList.add('open');
-  relay();
+  founder.open = false;
+  founder.showModal();
   return founder;
 };
+founder.addEventListener('close', () => {
+  founder.classList.remove('open');
+  founder.open = true;
+  for (const tune of tunes) if (tune.playing) tune.player.pause();
+  if (['#founder', '#notes'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (!desk.matches) founder.scrollIntoView();
+  relight();
+});
 const land = (target) => {
-  const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3')) ?? target;
-  if (!spot.matches('input')) spot.tabIndex = -1;
+  const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3, .win-founder [aria-selected="true"]')) ?? target;
+  if (!spot.matches('input, [role="tab"]')) spot.tabIndex = -1;
   spot.focus({ preventScroll: true });
   (target.getClientRects().length ? target : spot).scrollIntoView();
 };
@@ -272,14 +287,7 @@ addEventListener('click', (e) => {
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
   if (link?.closest('.start-menu')) open(false);
-  const shut = e.target.closest('.bar-btn');
-  if (shut) {
-    founder.classList.remove('open');
-    for (const tune of tunes) if (tune.playing) tune.player.pause();
-    history.replaceState(null, '', location.pathname + location.search);
-    relight();
-    start.focus();
-  }
+  if (e.target.closest('.bar-btn')) founder.close();
 });
 const icons = document.querySelectorAll('.desk-icon, .desk-icons .toy');
 addEventListener('click', (e) => {
@@ -295,8 +303,14 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('close', () => folder.focus());
 });
 document.querySelectorAll('dialog').forEach((photo) => {
-  photo.querySelector('.bevel').addEventListener('click', () => photo.close());
-  photo.addEventListener('click', (e) => { if (e.target === photo && e.detail < 2) photo.close(); });
+  let pressed;
+  photo.querySelector('.photo .window-bar .bevel')?.addEventListener('click', () => photo.close());
+  photo.addEventListener('pointerdown', (e) => { pressed = e.target; });
+  photo.addEventListener('click', (e) => {
+    if (e.target !== photo || pressed !== photo || e.detail > 1) return;
+    const box = photo.getBoundingClientRect();
+    if (photo !== founder || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) photo.close();
+  });
 });
 
 const plant = () => {
@@ -307,7 +321,7 @@ addEventListener('keydown', (e) => {
   if (menu.hidden || !e.key) return;
   if (e.key === 'Escape') return open(false, !e.target.closest('input'));
   const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
-  if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, dialog')) row.closest('a').click();
+  if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, .photo')) row.closest('a').click();
 });
 const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy';
 const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
@@ -907,6 +921,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
     panel.parentElement.scrollTop = 0;
     if (!on) panel.querySelector('video')?.pause();
   });
+  if (gallery.contains(list)) gallery.addEventListener('close', () => pick(tabs[0]));
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => pick(tab));
     tab.addEventListener('keydown', (e) => {
@@ -919,7 +934,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
   });
 }
 const welcome = document.querySelector('.welcome');
-const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
+const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(.photo)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
 const onScreen = new Map();
 const tucked = () => (!desk.matches ? welcome : founder.classList.contains('open') ? null : founder);
@@ -951,6 +966,7 @@ for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   relight();
 });
 desk.addEventListener('change', () => {
-  if (picked === founder || onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
+  if (!desk.matches && founder.classList.contains('open')) founder.close();
+  else if (picked === founder || onScreen.get(founder) || founder.contains(document.activeElement)) unfold(founder);
   relight();
 });

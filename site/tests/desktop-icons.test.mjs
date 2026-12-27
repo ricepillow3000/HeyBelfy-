@@ -8,9 +8,9 @@ import { resolve, ratio, palette } from './colour.mjs';
 
 const nav = html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0];
 const file = (n) => new URL(`../img/desk-${n}.svg`, import.meta.url);
-const ICONS = [['room', 'my room'], ['note', "john's note"], ['updates', 'updates'], ['picture', 'sandworm.jpg'], ['picture', 'nap time.jpg'], ['picture', 'mirror check.jpg'], ['picture', 'mj.jpg'], ['picture', 'where we build.jpg']];
+const ICONS = [['room', 'my room'], ['note', 'our notes'], ['updates', 'updates'], ['picture', 'sandworm.jpg'], ['picture', 'nap time.jpg'], ['picture', 'mirror check.jpg'], ['picture', 'mj.jpg'], ['picture', 'where we build.jpg']];
 
-test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the seven desktop icons are real 32px Win98 style pictures, with the same names as before', () => {
+test('John 2026-12-27, "copy exactly how the Windows 98 logos look": the seven desktop icons are real 32px Win98 style pictures, with the same names as before, except the notes one, which says our notes since it opens both', () => {
   assert.deepEqual([...nav.matchAll(/<img src="img\/desk-(\w+)\.svg" width="32" height="32" alt="" draggable="false" decoding="async"><span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]), ICONS);
   assert.doesNotMatch(nav, /<svg/, 'the old flat drawings are gone');
   const { width, height } = declared('.desk-icon img');

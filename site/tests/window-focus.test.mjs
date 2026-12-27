@@ -4,7 +4,7 @@ import { declared } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { boot, node } from './boot.mjs';
 
-const WINDOWS = '.tile, .window:not(dialog)';
+const WINDOWS = '.tile, .window:not(.photo)';
 
 const desk = ({ laptop = true } = {}) => {
   const named = { notes: node(), bedroom: node(), desk1: node(), welcome: node() };
