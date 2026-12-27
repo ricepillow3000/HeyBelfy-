@@ -49,7 +49,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640020"'))) {
       const ran = await plays(page);
       const running = await look(page);
-      check(`${tag} Tab then Enter plays the robot video with no sound`, ran && running.playing && running.muted && running.wide === false, JSON.stringify(running));
+      check(`${tag} Tab then Enter plays the robot video with its sound`, ran && running.playing && running.muted === false && running.wide === false, JSON.stringify(running));
     } else {
       await page.waitForLoadState('networkidle');
       check(`${tag} Tab then Enter asks for the robot video, this browser cannot play mp4`, asked.at(-1) === '2026-12-26-tall.mp4', asked.join());
@@ -119,6 +119,13 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     const hid = await page.evaluate(() => ({ still: document.querySelector('#update-robot video').paused, on: document.activeElement.id }));
     check(`${tag} a video that arrives after you swapped tabs stays still and leaves the focus on the tab`, hid.still && hid.on === 'tab-sim', JSON.stringify(hid));
     await page.unroute('**/*.mp4');
+    await page.goto('about:blank');
+    await page.goto(`${base}#updates`);
+    await page.evaluate(() => { HTMLMediaElement.prototype.play = async () => { throw new DOMException('tap first', 'NotAllowedError'); }; });
+    await page.locator('#update-robot .play').click();
+    await page.waitForFunction(() => document.querySelector('#update-robot .play').ariaBusy !== 'true' || document.querySelector('#update-robot video').src);
+    const tap = await page.evaluate(() => ({ button: document.querySelector('#update-robot .play').hidden, player: document.querySelector('#update-robot video').controls }));
+    check(`${tag} a browser that wants a tap before sound shows the normal player, not try again`, tap.button && tap.player, JSON.stringify(tap));
     await page.goto('about:blank');
     await page.goto(`${base}#updates`);
     let deliver;

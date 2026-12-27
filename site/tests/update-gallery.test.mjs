@@ -56,19 +56,20 @@ test('the licences list thanks the people behind the floor plan, with both links
   for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(licences.includes(`href="${link}"`), link);
 });
 
-test('the simulator has a wide and a tall silent video, the robot was filmed on a phone so it has a tall one, and each starts before it is all here, under 1.5 MB, with a still under 120 KB, and the page itself asks for none of them', () => {
+test('John 2026-12-26: the robot video has sound and the simulator is silent. The simulator has a wide and a tall video, the robot was filmed on a phone so it has a tall one, and each starts before it is all here, under 1.5 MB, with a still under 120 KB, and the page itself asks for none of them', () => {
   assert.ok(updates.length >= 1);
   assert.doesNotMatch(gallery, /<video[^>]*\s(src|poster|autoplay)\b/);
   for (const u of updates) {
     const film = u.match(/<video [^>]*data-film="(updates\/[\w-]+)"/)[1];
     const only = u.match(/data-cut="(\w+)"/)?.[1];
+    assert.equal(/<video [^>]*\smuted\b/.test(u), !only, 'only the simulator video is muted');
     for (const cut of only ? [only] : ['wide', 'tall']) {
       assert.ok(existsSync(at(`${film}-${cut}.webp`)) && statSync(at(`${film}-${cut}.webp`)).size < 120_000, `${film}-${cut}.webp`);
       const video = readFileSync(at(`${film}-${cut}.mp4`));
       assert.ok(video.length < 1_500_000, `${film}-${cut}.mp4 is ${video.length} bytes`);
       const text = video.toString('latin1');
       assert.ok(text.indexOf('moov') < text.indexOf('mdat'), 'the start of the file holds the map, so it can play early');
-      assert.doesNotMatch(text, /soun|mp4a/, 'no sound inside');
+      assert.equal(/mp4a/.test(text), Boolean(only), 'only the robot video has sound inside');
     }
   }
 });

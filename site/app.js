@@ -140,7 +140,8 @@ gallery.addEventListener('click', async (e) => {
     if (document.activeElement === go) film.focus();
     go.hidden = true;
     if (gallery.open && !film.closest('[role="tabpanel"]').hidden) await film.play();
-  } catch {
+  } catch (err) {
+    if (err.name === 'NotAllowedError') return;
     go.hidden = false;
     go.ariaBusy = 'false';
     label.textContent = 'try again';
