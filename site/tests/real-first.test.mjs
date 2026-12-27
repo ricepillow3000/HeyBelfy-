@@ -64,7 +64,7 @@ test('it says she beeps, not that she answers', () => {
 });
 
 test('who makes her is on the first screen, with faces big enough to see, and the whole line opens the notes', () => {
-  assert.match(page, /<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john\.jpg"[^>]*><img class="founder-photo" src="img\/mj\.jpg"[^>]*>made by john &amp; mj, college students<\/a><\/p>/);
+  assert.match(page, /<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john-mirror\.jpg"[^>]*><img class="founder-photo" src="img\/mj\.jpg"[^>]*>made by john &amp; mj, college students<\/a><\/p>/);
   const face = declared('.made-by .founder-photo', outsideMedia);
   assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
   assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
