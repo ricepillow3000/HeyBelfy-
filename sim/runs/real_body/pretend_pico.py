@@ -44,11 +44,12 @@ from twin_room import Room
 
 INO = re.sub("//.*", "", (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8"))
 TUNING = {name: float(value) for name, value in re.findall(r"const (?:int|float|uint32_t) (\w+) = (-?[\d.]+)f?;", INO)}
-STOP_MM, SLOW_MM, ESCAPE_MS, QUIET_MS, WANDER_MS, HELLO_MS, WANDER_SPEED, RAMP_PER_S, SIDE = (TUNING[name] for name in (
-    "STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "WANDER_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE"))
+STOP_MM, SLOW_MM, ESCAPE_MS, QUIET_MS, FLIGHT_MS, REST_MS, HELLO_MS, WANDER_SPEED, RAMP_PER_S, SIDE = (TUNING[name] for name in (
+    "STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "FLIGHT_MS", "REST_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE"))
 RANGE = int(re.search(r"analogWriteRange\((\d+)\)", INO)[1])
 LOUDNESS, LOW_BATT_V = TUNING["CHIRP_POWER"] / RANGE, TUNING["LOW_BATT_V"]
-BATT_WIRED_V = float(re.search(r"battWired = v > ([\d.]+)f;", INO)[1])
+BATT_MIN_V, BATT_MAX_V = TUNING["BATT_MIN_V"], TUNING["BATT_MAX_V"]
+PROGRAM_VERSION = re.search(r'PROGRAM_VERSION = "([^"]*)";', INO)[1]
 BATT_EVERY_MS = int(re.search(r"now - lastBatt > (\d+)", INO)[1])
 PAGE = "".join(re.findall(r'"([^"]*)"', re.search(r"page\[\] =(.*?);\n", INO, re.DOTALL)[1]))
 IDLE, HELLO, WANDER, MANUAL = "idle", "hello", "wander", "manual"
@@ -162,8 +163,9 @@ class Pico:
         self.buzzer, self.battery_pin = Buzzer(speaker if body["buzzer_present"] else None), body["battery_v"]
         self.mode, self.wish, self.mode_since, self.last_heard, self.last_wifi, self.wifi_up = IDLE, (F(0), F(0)), 0, 0, 0, True
         self.dist, self.tof_seen, self.power = [9999, 9999], [0, 0], [F(0), F(0)]
-        self.escape_until, self.escape_turn, self.last, self.last_print = 0, 1, clock(), 0
-        self.batt, self.last_batt, self.chirp_step, self.chirp_next = 0.0, 0, -1, 0
+        self.escape_until, self.escape_turn, self.wander_turn, self.last, self.last_print = 0, 1, 1, clock(), 0
+        self.flown_ms, self.rest_since, self.was_up, self.hello_in_wander, self.why = 0, 0, False, False, ""
+        self.batt, self.batt_bad, self.batt_stop, self.last_batt, self.chirp_step, self.chirp_next = 0.0, 0, "", 0, -1, 0
         self.chirp_start()
 
     def set_mode(self, mode, fwd=0.0, turn=0.0):
@@ -171,6 +173,19 @@ class Pico:
         if mode != self.mode:
             self.mode_since = now
         self.mode, self.wish, self.last_heard = mode, tuple(F(np.clip(v, -1, 1)) for v in (fwd, turn)), now
+        if mode != IDLE:
+            self.why = ""
+
+    def stop_for(self, why):
+        if self.mode != IDLE:
+            self.set_mode(IDLE)
+            self.why = why
+
+    def wandering(self):
+        return self.mode == WANDER or (self.mode == HELLO and self.hello_in_wander)
+
+    def flapping(self):
+        return max(map(abs, self.power)) >= 0.02
 
     def quiet(self, i, now):
         return self.tof_ok[i] and now - self.tof_seen[i] > QUIET_MS
@@ -186,9 +201,15 @@ class Pico:
 
     def cmd(self, args):
         go, speed, x = args.get("go", ""), number(args.get("speed", "0.6")), number(args.get("x", "0"))
-        moves = {"stop": (IDLE,), "hello": (HELLO,), "wander": (WANDER, F(WANDER_SPEED), 0.0), "forward": (MANUAL, speed, x),
+        moves = {"hello": (HELLO,), "wander": (WANDER, F(WANDER_SPEED), 0.0), "forward": (MANUAL, speed, x),
                  "back": (MANUAL, -speed, 0.0), "left": (MANUAL, 0.0, -speed), "right": (MANUAL, 0.0, speed)}
-        if go in moves:
+        if go == "hello":
+            self.hello_in_wander = self.wandering()
+        if go == "wander" and not self.wandering():
+            self.wander_turn = 1 if self.rng.integers(2) else -1
+        if go == "stop":
+            self.stop_for("told to stop")
+        elif go in moves:
             self.set_mode(*moves[go])
         elif go == "ping":
             self.last_heard = self.clock()
@@ -202,8 +223,9 @@ class Pico:
         now = self.clock()
         ok = [int(self.tof_ok[i] and not self.quiet(i, now)) for i in (0, 1)]
         return ('{"mode":"%s","forward_mm":%d,"angled_mm":%d,"tof_ok":[%d,%d],"battery_v":%.2f,'
-                '"power_left":%.2f,"power_right":%.2f,"escaping":%s,"rssi":%d,"uptime_s":%d}') % (
-            self.mode, *self.dist, *ok, self.batt, *self.power, "true" if now < self.escape_until else "false", -50, now // 1000)
+                '"power_left":%.2f,"power_right":%.2f,"escaping":%s,"rssi":%d,"uptime_s":%d,"why":"%s","version":"%s"}') % (
+            self.mode, *self.dist, *ok, self.batt, *self.power, "true" if now < self.escape_until else "false", -50, now // 1000,
+            self.batt_stop or self.why, PROGRAM_VERSION)
 
     def tof_read(self, now):
         for i, eye in enumerate(self.eyes):
@@ -234,16 +256,31 @@ class Pico:
 
     def batt_read(self):
         v = self.battery_pin
-        self.batt = (v if self.batt == 0 else self.batt * 0.9 + v * 0.1) if v > BATT_WIRED_V else 0.0
+        sane = BATT_MIN_V < v < BATT_MAX_V
+        if self.batt == 0 and not sane:
+            return
+        if sane:
+            self.batt = v if self.batt == 0 else self.batt * 0.9 + v * 0.1
+        flat = self.batt < LOW_BATT_V
+        if not sane or (flat and v < LOW_BATT_V):
+            self.batt_bad += 1
+        elif not flat:
+            self.batt_bad = 0
+        if self.batt_bad < 2:
+            return
+        self.batt_stop = "battery is flat, switch her off and charge it" if sane else "battery check wire came loose, switch her off"
+        if not sane:
+            self.batt = 0.0
 
     def decide(self, now):
         fwd, turn = map(F, {IDLE: (0, 0), HELLO: (0.2, 0.7 if (now - self.mode_since) // 400 % 2 else -0.7)}.get(self.mode, self.wish))
         front, angled = self.dist
         nearest = min(front, angled)
+        one_eyed_wander = not self.tof_ok[1] and self.wandering()
         if self.mode != IDLE:
-            if nearest < STOP_MM and now >= self.escape_until:
+            if nearest < (SLOW_MM if one_eyed_wander else STOP_MM) and now >= self.escape_until:
                 self.escape_until = now + ESCAPE_MS
-                self.escape_turn = -SIDE if angled < front else (1 if self.rng.integers(2) else -1)
+                self.escape_turn = -SIDE if angled < front else self.wander_turn if one_eyed_wander else (1 if self.rng.integers(2) else -1)
             if now < self.escape_until:
                 fwd, turn = F(-0.6), F(0.5 * self.escape_turn)
             elif fwd > 0 and nearest < SLOW_MM:
@@ -261,20 +298,38 @@ class Pico:
         if now - self.last_batt > BATT_EVERY_MS:
             self.batt_read()
             self.last_batt = now
+        if self.was_up:
+            self.flown_ms += ms
+        if self.was_up or self.mode != IDLE:
+            self.rest_since = now
+        elif now - self.rest_since > REST_MS:
+            self.flown_ms = 0
         if self.wifi_up:
             self.last_wifi = now
-        if now - self.last_wifi > QUIET_MS or self.quiet(0, now) or self.quiet(1, now):
-            self.set_mode(IDLE)
+        if self.mode == HELLO and now - self.mode_since > HELLO_MS:
+            if self.hello_in_wander:
+                self.set_mode(WANDER, F(WANDER_SPEED))
+            else:
+                self.stop_for("hello is done")
+        if self.batt_stop:
+            self.stop_for(self.batt_stop)
+        if now - self.last_wifi > QUIET_MS:
+            self.stop_for("no Wi-Fi")
+        if self.quiet(0, now):
+            self.stop_for("front sensor went quiet")
+        if self.quiet(1, now):
+            self.stop_for("angled sensor went quiet")
+        if self.mode == WANDER and not self.tof_ok[0]:
+            self.stop_for("no front sensor, so no wander")
         if self.mode == MANUAL and now - self.last_heard > QUIET_MS:
-            self.set_mode(IDLE)
-        if (self.mode == WANDER and now - self.mode_since > WANDER_MS) or (self.mode == HELLO and now - self.mode_since > HELLO_MS):
-            self.set_mode(IDLE)
-        if 0 < self.batt < LOW_BATT_V and self.mode != IDLE:
-            self.set_mode(IDLE)
+            self.stop_for("the laptop went quiet")
+        if self.flown_ms > FLIGHT_MS:
+            self.stop_for("60 seconds are up, let her rest for 5")
         step = F(RAMP_PER_S) * (F(ms) / F(1000))
         self.power = [p + np.clip(w - p, -step, step) for p, w in zip(self.power, self.decide(now))]
+        self.was_up = self.mode != IDLE or self.flapping()
         if self.world:
-            self.world.fly(ms, self.power if max(map(abs, self.power)) >= 0.02 else (0.0, 0.0))
+            self.world.fly(ms, self.power if self.flapping() else (0.0, 0.0))
         if now - self.last_print > 1000:
             self.last_print = now
             print("%s  front %d  angled %d mm  bat %.2fV  power %.2f/%.2f" % (self.mode, *self.dist, self.batt, *self.power), flush=True)

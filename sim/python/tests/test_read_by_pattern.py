@@ -14,7 +14,7 @@ import will_she_float
 
 READ = pathlib.Path.read_text
 INO = (ROOT / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8")
-NAMES = ("STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "WANDER_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE", "CHIRP_POWER", "LOW_BATT_V")
+NAMES = ("STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "FLIGHT_MS", "REST_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE", "CHIRP_POWER", "LOW_BATT_V", "BATT_MIN_V", "BATT_MAX_V")
 
 
 def twin_of(monkeypatch, ino):

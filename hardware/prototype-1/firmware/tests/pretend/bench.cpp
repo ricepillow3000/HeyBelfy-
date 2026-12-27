@@ -11,6 +11,8 @@ int main() {
     if (word == "hold") { std::cin >> held; }
     else if (word == "release") { held.clear(); }
     else if (word == "wifi_off") { WiFi.up = false; }
+    else if (word == "battery") { std::cin >> checkPinVolts; }
+    else if (word == "luck") { std::cin >> luck; }
     else if (word == "freeze") { int i; std::cin >> i; tof[i].talking = false; }
     else if (word == "thaw") { int i; std::cin >> i; tof[i].talking = true; }
     else if (word == "sees") {
@@ -36,6 +38,9 @@ int main() {
     } else if (word == "status") {
       handleStatus();
       std::cout << server.answer << std::endl;
+    } else if (word == "motors") {
+      std::cout << "{\"on\":[" << servo[0].on << "," << servo[1].on << "," << servo[2].on << "," << servo[3].on << "],\"woke_ms\":["
+                << servo[0].wokeMs << "," << servo[1].wokeMs << "," << servo[2].wokeMs << "," << servo[3].wokeMs << "]}" << std::endl;
     } else if (word == "buzzer") {
       std::cout << "{\"power\":" << buzzer.power << ",\"loudest\":" << buzzer.loudest << ",\"strongest_ma\":"
                 << buzzer.strongestMa << ",\"on_ms\":" << buzzer.onMs << "}" << std::endl;
