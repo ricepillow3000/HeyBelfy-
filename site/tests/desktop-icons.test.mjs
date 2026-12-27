@@ -20,7 +20,7 @@ test('each picture is our own 32 by 32 pixel drawing, crisp, with real Win98 sha
   for (const n of ['room', 'note', 'updates', 'picture']) {
     assert.ok(existsSync(file(n)), `desk-${n}.svg is there`);
     const art = readFileSync(file(n), 'utf8');
-    assert.match(art, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">(?:<path fill="#[0-9A-F]{6}" d="(?:M\d+ \d+h\d+v1h-\d+z)+"\/>)+<\/svg>\n$/);
+    assert.match(art, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">(?:<path fill="#[0-9A-F]{6}" d="(?:M\d+ \d+h\d+v1h-\d+z)+"\/>)+<\/svg>\r?\n$/);
     const colours = new Set(art.match(/#[0-9A-F]{6}/g));
     assert.ok(colours.size >= 9 && colours.has('#000000') && colours.has('#FFFFFF'), `${n} has ${colours.size} colours`);
   }
@@ -44,4 +44,19 @@ test('the names are small and still read on the wallpaper in light and dark', ()
   const name = declared('.desk-icon span');
   assert.equal(name['font-size'], '.75rem');
   for (const mode of ['light', 'dark']) assert.ok(ratio(resolve(name.color, palette(mode)), resolve('var(--desk)', palette(mode))) >= 4.5, mode);
+});
+
+test('the notepad cover is pale cyan like the real one, not dark and gritty', () => {
+  const dots = (c) => [...(readFileSync(file('note'), 'utf8').match(new RegExp(`fill="${c}" d="([^"]+)"`))?.[1] ?? '').matchAll(/h(\d+)v/g)].reduce((n, m) => n + Number(m[1]), 0);
+  const pale = dots('#CCFFFF') + dots('#8FE0E0'), deep = dots('#66CCCC') + dots('#33A3A8');
+  assert.ok(pale > deep, `${pale} pale dots, ${deep} deep dots`);
+});
+
+test('the dotted edge of a picked name never cuts through the tails of its letters', () => {
+  assert.equal(declared('.desk-icon span').padding, '1px 3px');
+  assert.equal(declared('.desk-icon').gap, '1px', 'and the name sits where it did');
+});
+
+test('the icon you drag passes over the other icons, never behind them', () => {
+  assert.equal(declared('.desk-icons .toy.lifted')['z-index'], '1');
 });
