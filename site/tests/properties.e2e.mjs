@@ -10,7 +10,7 @@ const REPLIES = [
   (route) => route.fulfill({ status: 500, body: 'oops' }),
   (route) => route.abort(),
 ];
-const PIECES = '.stick, .gif, .toy, .mountain, .time-machine, .px-seal';
+const PIECES = '.stick, .gif, .toy, .time-machine, .px-seal';
 
 const broken = (pieces) => {
   const bad = [];
@@ -29,14 +29,10 @@ const broken = (pieces) => {
   lifted.forEach((el, i) => { el.style.inset = spots[i]; });
   if (long > own + 1) bad.push(`a moved photo makes the page ${long - own} pixels longer`);
 
-  const blue = all('.window-bar').filter((b) => shown(b) && !b.closest('dialog, .inactive'));
-  if (blue.length !== 1) bad.push(`${blue.length} windows look active, not 1`);
+  const onScreen = (el) => { const box = el.getBoundingClientRect(); return shown(el) && box.bottom > 0 && box.top < innerHeight; };
   const pressed = all('.task[aria-current=true]');
   if (pressed.length > 1) bad.push('two task buttons are pressed');
-  const task = all('.task').find((t) => shown(t) && one(t.hash) === blue[0]);
-  if (task && !is(task, 'aria-current')) bad.push(`${task.hash} has the blue bar but its task is not pressed`);
-  if (pressed[0] && shown(pressed[0]) && one(pressed[0].hash) !== blue[0]) bad.push(`the ${pressed[0].hash} task is pressed but another window has the blue bar`);
-  if (pressed[0] && !shown(one(pressed[0].hash))) bad.push(`the ${pressed[0].hash} task is pressed but its window is hidden`);
+  if (pressed[0] && !onScreen(one(pressed[0].hash).parentElement)) bad.push(`the ${pressed[0].hash} task is pressed but its window is not on the screen`);
 
   const menu = one('#start-menu');
   if (menu.hidden === is(one('.start'), 'aria-expanded')) bad.push('the start button and its menu disagree');
@@ -52,7 +48,7 @@ const broken = (pieces) => {
   if ((note === 'busy') !== one('.waitlist button').disabled) bad.push('the join button and the saving line disagree');
 
   const bar = one('.taskbar').getBoundingClientRect().top;
-  if (menu.hidden && !one('dialog[open]')) for (const q of ['#email', '.join-row .button']) {
+  if (menu.hidden && !one('dialog:modal')) for (const q of ['#email', '.join-row button']) {
     const box = one(q).getBoundingClientRect();
     const y = box.top + box.height / 2;
     const top = y > 0 && y < bar && document.elementFromPoint(box.left + box.width / 2, y);
@@ -161,7 +157,7 @@ const visit = async ({ browser, base, seed, steps }) => {
     async type() {
       const email = pick(EMAILS);
       trail.push(`type "${email}"`);
-      if (await page.locator('dialog[open]').count()) return;
+      if (await page.locator('dialog:modal').count()) return;
       await page.fill('#email', email);
     },
   };
@@ -186,7 +182,7 @@ const photo = async ({ browser, base, check, width, height, slow }) => {
   const stick = page.locator('.stick-tr');
   const drawn = () => page.waitForFunction(() => document.querySelector('.stick-tr.rive-on'));
   if (!slow) await drawn();
-  return { page, stick, release, drawn, done: () => context.close(), rule: async (name) => { await page.evaluate(painted); const why = (await page.evaluate(broken, PIECES)).join('; '); check(name, !why, why); } };
+  return { page, stick, release, drawn, done: () => context.close(), rule: async (name) => { await page.evaluate(painted); await page.evaluate(still); const why = (await page.evaluate(broken, PIECES)).join('; '); check(name, !why, why); } };
 };
 
 export const movedPhotos = async (kit) => {
@@ -205,25 +201,25 @@ export const movedPhotos = async (kit) => {
   await tall.page.evaluate(() => { document.querySelector('.stick-tr').style.top = `${document.documentElement.scrollHeight - 200}px`; });
   await tall.page.setViewportSize({ width: 1440, height: 900 });
   await tall.page.evaluate(painted);
-  kit.check('John 2026-12-23, phones have no taped photos now, so a tablet moves one: turning it into a laptop keeps the moved photo on screen with its notes', await tall.stick.isVisible());
+  kit.check('John 2026-12-27, no clutter: turning a tablet into a laptop pops the notes up in the middle and puts the taped photos away', !(await tall.stick.isVisible()) && await tall.page.locator('.win-founder.open:modal').isVisible());
   await tall.rule('a photo left at the bottom of a tall page comes along when the page gets shorter');
   await tall.done();
 
-  const again = await photo({ ...kit, width: 1440, height: 900 });
-  await again.page.click('.task[href="#notes"]');
+  const again = await photo({ ...kit, width: 1200, height: 900 });
   await again.stick.focus();
   await again.page.keyboard.press('ArrowRight');
   await again.page.waitForFunction(() => !document.querySelector('.stick-tr').getAnimations().length);
   const before = await again.stick.boundingBox();
+  await again.page.setViewportSize({ width: 1440, height: 900 });
+  await again.page.locator('.win-founder.open:modal').waitFor();
   await again.page.click('[aria-label="close notes"]');
-  await again.page.setViewportSize({ width: 1430, height: 890 });
-  await again.page.evaluate(painted);
-  await again.page.click('.task[href="#notes"]');
+  await again.page.setViewportSize({ width: 1190, height: 890 });
+  await again.stick.waitFor();
   const landing = await again.stick.evaluate((el) => el.getAnimations().map((a) => a.animationName).join());
-  kit.check('a photo you moved does not land a second time when the notes open again', !landing.includes('stick-on'), landing);
+  kit.check('a photo you moved does not land a second time when a laptop turns back into a tablet', !landing.includes('stick-on'), landing);
   await again.page.waitForFunction(() => !document.querySelector('.stick-tr').getAnimations().length);
   const after = await again.stick.boundingBox();
-  kit.check('a photo you moved is still where you left it after a resize with the notes closed', Math.abs(after.x - before.x) < 12, `it went from ${Math.round(before.x)} to ${Math.round(after.x)}`);
+  kit.check('a photo you moved is still where you left it after that round trip', Math.abs(after.x - before.x) < 12, `it went from ${Math.round(before.x)} to ${Math.round(after.x)}`);
   await again.done();
 };
 
@@ -254,8 +250,9 @@ export const notesManners = async ({ browser, base, check }) => {
   const closed = await visit('', 1440, 900);
   await closed.open();
   await closed.page.waitForLoadState('load');
-  await closed.page.click('.task[href="#notes"]');
+  await closed.page.click('.quick[href="#notes"]');
   await closed.page.click('[aria-label="close notes"]');
+  await closed.page.waitForFunction(() => !location.hash);
   await closed.page.reload();
   await closed.page.evaluate(painted);
   check('notes you closed stay closed after a refresh', !(await closed.shown()), closed.page.url());

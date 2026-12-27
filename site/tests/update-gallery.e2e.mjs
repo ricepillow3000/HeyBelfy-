@@ -26,11 +26,11 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked.push(m.text()); });
     await page.goto(base);
     await settled(page);
-    check(`${tag} the page asks for no update file before the window opens`, asked.length === 0, asked.join());
+    check(`${tag} the page asks for no update file before the window opens, the so far window shows its own photo of the first parts`, asked.length === 0 && await page.locator('.snap img').first().getAttribute('src') === 'img/first-parts.webp', asked.join());
     const way = page.locator(link);
     const inMenu = link.startsWith('.start-menu');
-    const home = inMenu ? 'start' : 'updates';
-    const reach = async () => { if (inMenu && !await way.isVisible()) await page.locator('.start').click(); };
+    const home = inMenu ? 'Start' : 'updates';
+    const reach = async () => { if (inMenu && await page.locator('.start').getAttribute('aria-expanded') !== 'true') { await page.locator('.start').click(); await settled(page); } };
     const door = page.locator(inMenu ? '.start' : link);
     const seen = await door.count() === 1 && await door.isVisible() && await door.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight);
     check(`${tag} the way in shows on the first screen`, seen);
@@ -80,13 +80,18 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     await page.goBack();
     const gone = await look(page);
     check(`${tag} the back button opens it again, then closes it`, back.open && !gone.open, JSON.stringify({ back, gone }));
+    await page.goForward();
+    await page.waitForFunction(() => document.querySelector('#updates').open, null, { timeout: 5000 });
+    const again = await look(page);
+    await page.goBack();
+    check(`${tag} the back button closes it and the forward button opens it again`, !gone.open && again.open && !(await look(page)).open, JSON.stringify({ gone, again }));
 
     await page.locator('.start').click();
     await page.locator('.start-menu a[href="#updates"]').click();
     const menu = await look(page);
     await page.locator('#updates .window-bar .bevel').click();
     const start = await look(page);
-    check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'start', JSON.stringify({ menu, start }));
+    check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'Start', JSON.stringify({ menu, start }));
 
     await page.goto(base);
     await reach();

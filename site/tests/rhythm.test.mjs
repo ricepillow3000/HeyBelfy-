@@ -47,8 +47,8 @@ test('John 2026-12-23: the problem and the fix sit side by side like a pitch, so
   assert.deepEqual([declared('main:not(.legal)', desk)['row-gap'], declared('.day', desk).gap], ['1.25rem', '1.25rem']);
 });
 
-test('windows hold 24px of room on a laptop and 16px on a phone, under a 28px title bar, and buttons sit 12px apart', () => {
-  assert.equal(declared('.window-bar').height, '1.75rem');
+test('windows hold 24px of room on a laptop and 16px on a phone, under a thin 20px Win98 title bar, and buttons sit 12px apart', () => {
+  assert.equal(declared('.window-bar').height, '1.25rem', 'John 2026-12-27: thin like the notepad he sent');
   assert.equal(declaredAt('.window-body', LAPTOP).padding, 'var(--s5)');
   assert.equal(declaredAt('.window-body', PHONE).padding, 'var(--s4)');
   assert.equal(declared('.join-row').gap, 'var(--s3)');

@@ -29,3 +29,8 @@ const setMode = (mode) => {
   pin();
   addEventListener('resize', pin);
 }
+{
+  const dots = () => document.documentElement.style.setProperty('--dot', `${Math.max(1, Math.floor(devicePixelRatio)) / devicePixelRatio}px`);
+  dots();
+  addEventListener('resize', dots);
+}

@@ -86,9 +86,6 @@ export const createSound = (Ctx, store) => {
       mm(t + 0.22, 300, 360, 0.14);
       mm(t + 0.44, 360, 440, 0.3, 0.28);
     }],
-    whoosh: [0.3, (t) => hiss('bandpass', 300, 1400, t, 0.4, 0.4, 0.15, 0.7)],
-    yodel: [0.6, (t) => [392, 784, 440, 880, 523].forEach((f, i) => tone('triangle', [[f, 0], [f * 1.02, 0.08]], t + i * 0.09, 0.11, 0.3))],
-    jingle: [0.8, (t) => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', [[f, 0], [f, 0.1]], t + i * 0.08, 0.18, 0.3))],
     hum: [0.15, (t) => mm(t, 320, 390, 0.12, 0.28)],
     chime: [1, (t) => {
       tone('sine', [[784, 0], [784, 0.4]], t, 0.45, 0.4, 0.01);
@@ -149,20 +146,16 @@ export const table = [
   ['click', '.start', 'swoosh'],
   ['click', '.ring-btn', 'call'],
   ['click', '.time-machine', 'hum'],
-  ['click', '.mountain', 'hum'],
   ['click', '.toy', 'pick'],
   ['click', '.note-tab', 'pick'],
-  ['click', '.tile .bevel', 'winbtn'],
   ['click', '.photo .bevel', 'winbtn'],
   ['click', '.task', 'winbtn'],
   ['click', '.mode-switch', 'winbtn'],
   ['click', '.bar-btn', 'winbtn'],
   ['click', '.desk-icon', 'pick'],
-  ['click', 'a[href], .button', 'tap'],
+  ['click', 'a[href], .drawn[type=submit], .play', 'tap'],
   ...press('.window-bar i', 'winbtn'),
   ['focusin', 'input[type=email]', 'pick'],
-  ['pointerdown', '.mountain', 'whoosh', (e) => e.button === 0 && []],
-  ['pointerup', '.mountain', 'yodel', (e) => e.target.closest('.mountain').moved && []],
 ];
 
 export const wire = (doc, engine, Watch) => {
@@ -188,13 +181,6 @@ export const wire = (doc, engine, Watch) => {
     new Watch(() => ({ ok: engine.chime, error: engine.boop })[note.dataset.state]?.())
       .observe(note, { attributes: true, attributeFilter: ['data-state'] });
   }
-  const flag = doc.querySelector('.mountain');
-  let up = flag.classList.contains('planted');
-  new Watch(() => {
-    const now = flag.classList.contains('planted');
-    if (now && !up) engine.jingle();
-    up = now;
-  }).observe(flag, { attributes: true, attributeFilter: ['class'] });
 };
 
 const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;

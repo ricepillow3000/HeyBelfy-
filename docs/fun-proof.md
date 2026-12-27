@@ -3,116 +3,104 @@
 ## Read this first
 These numbers are stand-ins. The real proof is the playtest sheet at the bottom, where my co-founder and I poke the page for 5 minutes and fill it in. A script can't tell us if it's fun.
 
-I measured everything again on 24 Dec 2026. No number comes from an older report.
+I measured everything again on 27 Dec 2026, on the Windows 98 desk with the new toys and no mountain. Only one old number is here, the alarm clock's old 3, and it says so.
 
-- **Laptop.** All 16 rows answer in 100 ms or less. The slowest is clip-seal-rock (50.9 ms).
-- **Phone.** All 12 rows answer in 100 ms or less. The slowest is belfy (80.6 ms).
-- **Slow machine, no graphics chip.** 1 of 16 rows is over 100 ms: clip-seal-harp-pup (102.2 ms). This one is only a worst case, so it can't fail the page.
-- **Loops.** None flashes more than 3 times a second. The closest is wave (the big Belfy, awake (the first 2.5 seconds and 2.5 seconds after the mouse moves or a touch), then she rests) at 2.5.
+- **Laptop.** All 11 rows answer in 100 ms or less. The slowest is belfy (31.5 ms).
+- **Phone.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (77.8 ms).
+- **Slow machine, no graphics chip.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (30.3 ms). This one is only a worst case, so it can't fail the page.
+- **Loops.** None in the list flashes more than 3 times a second. The highest is 1.5. But the alarm clock sticker is a video, and on a laptop it now goes a little over: 3.5 in a few small spots. The loops part below says more.
 - **Reduced motion.** The page holds still on both sizes.
 - **Sound.** Off means off. It stays off after a reload.
 
 ## Latency, laptop (1440x900)
-This is how long the page takes to show a change after I poke it. p50 is the middle run and max is the slowest one, 3 runs each. The limit is 100 ms. The cat and the clippings are in the notes window, so I opened that first.
+This is how long the page takes to show a change after I poke it. p50 is the middle run and max is the slowest one, 3 runs each. The limit is 100 ms. The notes pop-up has no cat, clippings or taped photos at this size, so they have no row.
 
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
-| belfy | move the mouse onto her: she wakes up and blinks | 37.2 | 43.6 |
-| time-machine | click the time machine: it hops | 21.2 | 22.4 |
-| mountain | click the matterhorn: the flag shows | 28.8 | 30.1 |
-| toy-folder | click the lab day folder: its photo opens | 19.4 | 23.8 |
-| toy-pc | click the old computer: its screen blinks | 29.5 | 29.5 |
-| toy-ball | click the ball: it hops | 18.3 | 21.1 |
-| toy-floppy | click the floppy: it hops | 30.3 | 32.3 |
-| toy-bin | click the bin: it tips over a little and wobbles | 24.4 | 31.6 |
-| pixel-seal | click the pixel seal: it hops | 17.8 | 27.5 |
-| gif | click the baby seal sticker: it hops | 20.6 | 26.9 |
-| ring-alarm | click ring the alarm: the clock flashes pink | 29.3 | 31.1 |
-| pixel-belfy | click the pixel Belfy in the desk card: she squishes | 48.9 | 49.1 |
-| cat | click the pixel cat: it hops | 31.2 | 31.8 |
-| clip-seal-harp-pup | press and pull the clipping sideways: it tilts | 47 | 49.7 |
-| clip-seal-rock | press and pull the clipping sideways: it tilts | 47.4 | 50.9 |
-| clip-seal-swim | press and pull the clipping sideways: it tilts | 42.8 | 44.4 |
+| belfy | move the mouse onto her: her eyes follow it | 28.6 | 31.5 |
+| time-machine | click the time machine: it hops | 25.7 | 26.3 |
+| toy-folder | click a photo folder: its photo opens | 19.8 | 22.2 |
+| toy-pc | click the old computer: it hops | 19.1 | 30.3 |
+| toy-mine | click the mine: it hops | 24.6 | 25 |
+| toy-floppy | click the floppy: it hops | 23.9 | 30.1 |
+| toy-bin | click the bin: it tips over a little and wobbles | 25.5 | 28.6 |
+| pixel-seal | click the small seal: it hops | 21.5 | 24.8 |
+| gif | click the baby seal sticker: it hops | 21.6 | 23.7 |
+| ring-alarm | click ring the alarm: the clock flashes pink | 26.8 | 28.6 |
+| pixel-belfy | click the little Belfy in the desk card: she squishes | 23.5 | 28.5 |
 
 ## Latency, phone (375x812, dpr 2, touch)
-Same test with taps, 3 runs each. The limit is the same. The folders and the clippings don't show on a phone, so they have no row.
+Same test with taps, 3 runs each. The limit is the same. The folders and the clippings don't show on a phone, so they have no row. This is the first full set I ran, and I kept all 33 taps. None was over 100 ms.
 
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
-| belfy | touch her: she wakes up and blinks | 79.9 | 80.6 |
-| time-machine | tap the time machine: it hops | 60.1 | 60.5 |
-| mountain | tap the matterhorn: the flag shows | 63.9 | 66.9 |
-| toy-pc | tap the old computer: its screen blinks | 56.2 | 62.6 |
-| toy-ball | tap the ball: it hops | 62.4 | 78 |
-| toy-floppy | tap the floppy: it hops | 57.7 | 63.4 |
-| toy-bin | tap the bin: it tips over a little and wobbles | 58.2 | 61.3 |
-| pixel-seal | tap the pixel seal: it hops | 54.9 | 59.1 |
-| gif | tap the baby seal sticker: it hops | 58.6 | 59.1 |
-| ring-alarm | tap ring the alarm: the clock flashes pink | 57.7 | 60.8 |
-| pixel-belfy | tap the pixel Belfy in the desk card: she squishes | 72.9 | 73.8 |
-| cat | tap the pixel cat: it hops | 61.1 | 63.9 |
+| belfy | touch her: she squints | 58.1 | 63 |
+| time-machine | tap the time machine: it hops | 56 | 65.3 |
+| toy-pc | tap the old computer: it hops | 55 | 62.3 |
+| toy-mine | tap the mine: it hops | 60.3 | 62.5 |
+| toy-floppy | tap the floppy: it hops | 56.4 | 63.7 |
+| toy-bin | tap the bin: it tips over a little and wobbles | 58.6 | 60.2 |
+| pixel-seal | tap the small seal: it hops | 61.8 | 63.1 |
+| gif | tap the baby seal sticker: it hops | 60.2 | 61.6 |
+| ring-alarm | tap ring the alarm: the clock flashes pink | 54.8 | 58.6 |
+| pixel-belfy | tap the little Belfy in the desk card: she squishes | 61.6 | 77.8 |
+| cat | tap the pixel cat: it hops | 60.3 | 64.6 |
+
+The swimming seal sticker is new, so I poked it on its own too, 3 runs each: 30.2 ms in the middle and 31.8 ms at the slowest on a laptop, 64.1 ms and 75.5 ms on a phone. The gif rows are the baby seal.
 
 ## Slow machine check, laptop with software graphics
-The laptop test again in a browser that draws everything without a graphics chip, 1 to 2 runs each. Rows over 100 ms: clip-seal-harp-pup (102.2 ms).
+The laptop test again in a browser that draws everything without a graphics chip, 1 run each. Rows over 100 ms: none.
 
 | thing | p50 ms | max ms |
 |---|---|---|
-| belfy | 41.2 | 42.5 |
-| time-machine | 29.9 | 30.8 |
-| mountain | 26.9 | 28 |
-| toy-folder | 41.5 | 51.3 |
-| toy-pc | 23.4 | 29.2 |
-| toy-ball | 29.1 | 29.1 |
-| toy-floppy | 55.9 | 55.9 |
-| toy-bin | 20.3 | 20.3 |
-| pixel-seal | 20.2 | 20.2 |
-| gif | 18.6 | 18.6 |
-| ring-alarm | 63.1 | 63.1 |
-| pixel-belfy | 58.3 | 58.3 |
-| cat | 44.3 | 44.3 |
-| clip-seal-harp-pup | 102.2 | 102.2 |
-| clip-seal-rock | 59.8 | 59.8 |
-| clip-seal-swim | 82.6 | 82.6 |
+| belfy | 22.1 | 22.1 |
+| time-machine | 28.1 | 28.1 |
+| toy-folder | 28.8 | 28.8 |
+| toy-pc | 21.7 | 21.7 |
+| toy-mine | 22.3 | 22.3 |
+| toy-floppy | 20 | 20 |
+| toy-bin | 23.2 | 23.2 |
+| pixel-seal | 29.1 | 29.1 |
+| gif | 17.8 | 17.8 |
+| ring-alarm | 25.8 | 25.8 |
+| pixel-belfy | 30.3 | 30.3 |
 
 ## Phone at dpr 3 (info only, needs a real phone)
-Newer phones have even sharper screens. I tried 4 of the 12 phone rows that way, 4 runs each. All 4 rows answer in 100 ms or less. The slowest is belfy (80.8 ms). My test browser only pretends to be a phone, so this needs a real phone before it counts.
+Newer phones have even sharper screens. I tried 4 of the 11 phone rows that way, 4 runs each. All 4 rows answer in 100 ms or less. The slowest is pixel-belfy (79.4 ms). My test browser only pretends to be a phone, so this needs a real phone before it counts.
 
 | thing | p50 ms | max ms |
 |---|---|---|
-| belfy | 77.3 | 80.8 |
-| ring-alarm | 56.6 | 63.7 |
-| pixel-belfy | 75.2 | 78.4 |
-| cat | 63.1 | 65.2 |
+| belfy | 51.2 | 67 |
+| ring-alarm | 57.7 | 62.1 |
+| pixel-belfy | 60.2 | 79.4 |
+| cat | 60.2 | 64.1 |
 
 ## How I measured
-- I used the real page on my own computer, never the live site.
+- I used the real page on my own computer, never the live site. It was the page saved as bb06c486.
 - Nothing was sent. The test gave every sign-up call a fake answer.
 - Browser: Chromium 141.0.7390.37. Graphics: NVIDIA GeForce RTX 5080, Direct3D 11.
-- Other tests were running on the same computer, so the times can wobble a little.
+- Other work kept the computer busy for most of it, so the times can wobble.
+- I did not measure the sizes in between. On a small laptop or a short window the notes still have the cat and the clippings, and I haven't timed them there on the new page.
 
 ## Idle loops
-These are the moves that play over and over. Period is how long one loop takes. The limit is 3 flashes a second. The rows marked CSS are drawn by the page itself, and the rest are Rive animations. No photo sticker goes over the limit either. The alarm clock one is the closest, right at 3 on a laptop.
+These are the moves that play over and over. Period is how long one loop takes. The limit is 3 flashes a second. The rows marked CSS are drawn by the page itself, and the rest are Rive animations. I counted the 9 photo stickers from their video files, at the size the page shows them.
 
-Two short moments do go over 3, in small patches: Belfy sliding in once when the page opens (4.5), and tapping the time machine as fast as I can (4). They are not loops, and with reduced motion on there are no moving drawings at all.
+- **Alarm clock sticker, laptop.** 3.5 flashes a second in 3 small spots. That's over my limit. The stickers are bigger now, 135 by 107 for this one. The last report had it smaller, right at 3. On a phone it stays at 0.5 or less.
+- **Swimming seal sticker, new.** 0.5 on both sizes.
+- **The other 7 stickers.** 2 or less.
+- **A held clipping.** Some of my films gave 1 and some gave 1.5. I don't know why, so the list has the higher one.
+
+One short moment does go over 3, in small patches: tapping the time machine as fast as I can (4). It isn't a loop, and with reduced motion on there are no moving drawings at all. I didn't film the short moves the little Belfys do in each room, so they have no number here.
 
 | loop | where | period s | flashes per s |
 |---|---|---|---|
-| wave | the big Belfy, awake (the first 2.5 seconds and 2.5 seconds after the mouse moves or a touch), then she rests | 1 | 2.5 |
-| blink | the big Belfy, awake (the first 2.5 seconds and 2.5 seconds after the mouse moves or a touch), then she rests | 7 | 1.5 |
-| carried | a clipping, held | 1.33 | 1 |
-| blink | the pixel seals, awake, then they rest after 2.5 seconds without a touch | 6 | 0 |
-| waves back | the ocean in sea.riv, not shown on the page now | 4.8 | 0.5 |
-| waves front | the ocean in sea.riv, not shown on the page now | 3.2 | 1 |
+| carried | a clipping, held | 1.33 | 1.5 |
 | orbit | the time machine, always | 7 | 1 |
 | float | the time machine, always | 5 | 0.5 |
 | seconds | the time machine, always | 60 | 0 |
-| breathe | the pixel Belfy in each room, always | 4.8 | 1 |
-| blink | the pixel Belfy in each room, always | 5.5 | 2 |
-| wave (CSS) | Belfy fin when Rive is off | 1 | 2.5 |
-| blink (CSS) | Belfy eyes when Rive is off | 4 | 1 |
-| blink (CSS) | the pixel seal when Rive is off | 6 | 1 |
-| bob (CSS) | the big Belfy bubble, always, with Rive on too | 3.6 | 0.5 |
-| bob (CSS) | the pixel Belfy picture when Rive is off | 4.8 | 0.5 |
+| blink (CSS) | the big Belfy eyes, always | 6 | 1 |
+| bob (CSS) | the big Belfy, always | 3.6 | 0.5 |
+| bob (CSS) | the little Belfy in each room, always | 4.8 | 0.5 |
 
 ## Reduced motion
 Some people ask their device for less motion. I turned that on and counted how often the picture changed. The control rows have motion on, to show that the test can see movement.
@@ -121,33 +109,32 @@ Some people ask their device for less motion. I turned that on and counted how o
 |---|---|
 | laptop reduced motion | 0 |
 | phone reduced motion | 0 |
-| laptop motion on (control) | 281 |
-| phone motion on (control) | 269 |
+| laptop motion on (control) | 296 |
+| phone motion on (control) | 282 |
 
 ## What you can play with
-I counted each kind of thing once, even when the page has a few of them, like the folders, the seal GIFs and the pixel Belfys.
+I counted each kind of thing once, even when the page has a few of them, like the folders, the seal GIFs and the little Belfys.
 
 | thing | laptop | phone |
 |---|---|---|
 | toys | 6 | 5 |
-| clippings | 3 | 0 |
-| props | 1 | 1 |
-| mountain | 1 | 1 |
+| clippings | 0 | 0 |
+| props | 0 | 1 |
 | time machine | 1 | 1 |
 | belfy | 1 | 1 |
 | demos | 3 | 3 |
-| total | 16 | 12 |
+| total | 11 | 11 |
 
-The toys are the folder, the old computer, the ball, the floppy, the bin and the pixel seal. The prop is the pixel cat. The demos are ring the alarm, the pixel Belfy and the seal GIFs.
+The toys are the folder, the old computer, the mine, the floppy, the bin and the small seal. The prop is the pixel cat, and it only shows on the phone here. The clippings show on neither of these two sizes. The demos are ring the alarm, the little Belfy and the seal GIFs.
 
 ## Sound on and off
-I counted the sounds that started while I poked 8 things: the big Belfy, the time machine, the mountain, the start button, ring the alarm, a pixel Belfy, a photo sticker and the ball.
+I counted the sounds that started while I poked 8 things: the big Belfy, the time machine, the start button, ring the alarm, a little Belfy, the baby seal sticker, the swimming seal sticker and the mine. The Belfys and the stickers made no sound, so none of these come from them.
 
 | case | sounds started |
 |---|---|
-| sound on | 28 |
+| sound on | 10 |
 | sound off | 0 |
-| back on | 26 |
+| back on | 10 |
 
 ## Playtest sheet (5 minutes)
 This is the real proof. Set a 5 minute timer, open the site, and just play. Don't read the page. Poke things. When the timer ends, fill in your own column. No wrong answers. Say if you used a laptop or a phone, and if the sound was on.

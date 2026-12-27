@@ -33,7 +33,7 @@ test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: the hero wo
   assert.doesNotMatch(page, /class="desk-icons"|class="gif\b|class="mountain"/, 'the icons stay on the desk and the stickers in their own window');
   for (const strip of ['.welcome>.window-bar .window-name::after', '.welcome-page::after']) assert.ok(declared(strip).content, `${strip} draws the same notepad chrome as the other windows`);
   const made = declared('.hero .made-by', desk);
-  assert.deepEqual([made.position, made.top, made['min-height'], declared('.welcome>.window-bar', desk)['margin-bottom']], ['absolute', '-1.75rem', '1.75rem', '1.75rem'], 'John 2026-12-23: "made by john & mj" fills the strip under the title bar, where the pretend file menu was');
+  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height'], declared('.welcome>.window-bar', desk)['margin-bottom']], ['absolute', '-2.75rem', '2.75rem', '2.75rem'], 'John 2026-12-27: "made by john & mj, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
   assert.match(declared('.welcome>.window-bar .window-name::after').content, /- notepad/);
 });
 
@@ -47,23 +47,23 @@ test('John 2026-12-22, replicate nostalgiasoup: phones and tablets keep today\'s
   assert.notEqual(declared('.welcome>.window-bar', desk).display ?? 'none', 'none', 'the title bar shows on a laptop');
 });
 
-test('John 2026-12-23: on a laptop the welcome window is one wide window across both columns, so a visitor gets it in the first seconds, and the notes window opens over the right side with its top lined up', () => {
+test('John 2026-12-23: on a laptop the welcome window is one wide window across both columns, so a visitor gets it in the first seconds, and the notes pop up in the middle of the screen since 2026-12-27', () => {
   assert.equal(declared('.hero', desk)['grid-template-columns'], 'subgrid', 'the hero lines up with the two window columns');
   assert.equal(declared('.welcome', desk)['grid-column'], '2/5', 'from the left edge of the left column to the right edge of the right one');
   assert.equal(tracks(declared('.welcome-page', desk)['grid-template-columns']).length, 2, 'words on the left, Belfy in her room on the right');
-  const notes = declared('.note>.win-founder', desk);
-  assert.deepEqual([notes.top, notes.left, notes.width, notes.margin], ['1.25rem', 'calc(50% + .625rem)', '30rem', '0'], 'an open notes window sits on the right column');
-  assert.equal(declared('main:not(.legal)', desk)['padding-block'].split(' ')[0], notes.top, 'the welcome window starts the same gap down as the notes window');
+  const notes = declared('.win-founder.open', desk);
+  assert.deepEqual([notes.position, notes.top, notes.left, notes.width, notes.margin], ['fixed', undefined, undefined, '40rem', 'auto'], 'an open notes window sits in the middle of the screen');
+  assert.equal(declared('main:not(.legal)', desk)['padding-block'].split(' ')[0], '1.25rem', 'the welcome window starts one gap down');
   assert.equal(declared('.hero', desk).padding, '0', 'and the hero adds nothing to it');
   const nav = declared('.nav', desk);
   assert.equal(nav.position, 'absolute', 'the top bar takes no room, so the windows start at the top like the blog');
-  assert.deepEqual([nav.background, nav['border-bottom']], ['none', '0'], 'no ice strip or line across the window tops: the wordmark and join sit right on the desk');
+  assert.deepEqual([nav.background, nav['border-bottom']], ['none', '0'], 'no ice strip or line across the window tops: the wordmark and the light switch sit right on the desk');
   assert.equal(declaredAt('.nav-links', 90).display, 'none', 'the two text links step aside: the desktop icons go to the same places');
   assert.equal(declared('.nav-links', blocks(css, '@media (min-width:80rem) and (max-height:34.99rem)').join('\n')).display, 'flex', 'a short laptop has no desk, so it keeps its top bar links');
-  for (const kept of ['.wordmark', '.nav-join']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
+  for (const kept of ['.wordmark', '.mode-switch']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
 });
 
-test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then mornings, then her day, and the ask last', () => {
+test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then so far (John 2026-12-27), then mornings, then her day, and the ask last', () => {
   const area = (sel) => {
     const [top, left, bottom = top + 1, right = left + 1] = declared(sel, desk)['grid-area'].split('/').map(Number);
     return { top, left, bottom, right };
@@ -75,6 +75,7 @@ test('John 2026-12-23: on a laptop the pitch windows fill both columns under the
   });
   assert.deepEqual(cells.sort(), [2, 3, 4, 5, 6, 7, 8].flatMap((row) => [2, 4].map((column) => `${row}/${column}`)));
   assert.deepEqual([area('.tile-problem').left, area('.tile-far').left], [2, 4], 'you read the problem first, then the fix beside it');
+  assert.deepEqual(['.tile-sofar', '.tile-alarm', '.day', '.tile-who'].map((sel) => area(sel).top), [3, 4, 5, 6], 'what is real, then mornings, then her day, then who it is for');
   assert.equal(area('.tile-ask').top, 8, 'the ask is the last window');
 });
 

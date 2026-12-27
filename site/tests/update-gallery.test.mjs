@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { html } from './source.mjs';
+import { boot, node } from './boot.mjs';
 
 const at = (f) => new URL(`../${f}`, import.meta.url);
 const gallery = html.match(/<dialog class="window photo gallery" id="updates"[\s\S]*?<\/dialog>/)?.[0] ?? '';
@@ -25,14 +26,30 @@ test('John 2026-12-26: two tabs keep it tidy, the real robot first and the simul
   assert.doesNotMatch(gallery, /2026-12-23/);
 });
 
+test('the robot photo always opens the robot video, even after someone looked at the simulator', () => {
+  const panels = { robot: node({ parentElement: {}, hidden: false }), sim: node({ parentElement: {}, hidden: true }) };
+  const tabs = ['robot', 'sim'].map((name) => {
+    const attrs = { 'aria-controls': name };
+    return node({ attrs, getAttribute: (k) => attrs[k], setAttribute(k, v) { attrs[k] = v; } });
+  });
+  const list = node({ querySelectorAll: () => tabs });
+  const win = node({ open: true, contains: (el) => el === list });
+  boot({ pieces: { '#updates': win, '#robot': panels.robot, '#sim': panels.sim }, lists: { '[role="tablist"]': [list] } });
+  const shown = () => [tabs.map((t) => t.attrs['aria-selected']), tabs.map((t) => t.tabIndex), panels.robot.hidden, panels.sim.hidden];
+  tabs[1].fire('click');
+  assert.deepEqual(shown(), [['false', 'true'], [-1, 0], true, false]);
+  win.fire('close');
+  assert.deepEqual(shown(), [['true', 'false'], [0, -1], false, true]);
+});
+
 test('John 2026-12-26: each update stays short and casual, and says what she can\'t do yet', () => {
   const [robot, sim] = updates;
   for (const u of updates) {
     const said = words(u.replace(/<p class="caption">[\s\S]*?<\/p>/g, '').replace(/<div class="reel[\s\S]*?<\/div>/, ''));
-    assert.ok(said.split(' ').length <= 60, `${said.split(' ').length} words: ${said}`);
+    assert.ok(said.split(' ').length <= 51, `${said.split(' ').length} words: ${said}`);
   }
-  for (const line of ['our first steps', "She can't float yet."]) assert.ok(words(robot).includes(line), line);
-  for (const line of ["This is our simulator, sped up. The real Belfy hasn't flown yet.", "Her real laser can't reach this far, and her battery is a guess.", CREDIT]) assert.ok(words(sim).includes(line), line);
+  for (const line of ['our first steps', "The real Belfy so far, on our kitchen counter.", "She can't float yet."]) assert.ok(words(robot).includes(line), line);
+  for (const line of ["Our simulator, sped up. The real Belfy hasn't flown yet.", "Her real laser can't reach this far, and her battery is a guess.", CREDIT]) assert.ok(words(sim).includes(line), line);
   assert.match(words(sim.match(/<video[^>]*aria-label="([^"]*)"/)[1]), /simulator[\s\S]*The real Belfy hasn't flown yet\.$/);
   for (const link of ['https://zenodo.org/records/7788422', 'https://creativecommons.org/licenses/by/4.0/']) assert.ok(sim.includes(`href="${link}"`), link);
 });
@@ -42,7 +59,7 @@ test('the mood score beside the simulator video is the one in the saved day, wit
   const looks = day.events.filter((e) => e.what === 'look');
   const right = looks.filter((e) => e.data.right).length;
   const [, all, , seen] = readFileSync(at('../sim/runs/home_day/film_day/all_20_days.txt'), 'utf8').match(/All 20 days: (\d+) faces read right, (\d+) read wrong, 0 not read, out of (\d+) looks/);
-  assert.ok(words(updates[1]).includes(`We picked a good day, with moods we set ourselves. She read ${right} of ${looks.length} right. Over 20 days it was ${all} of ${seen}.`));
+  assert.ok(words(updates[1]).includes(`We picked a good day and set the moods: she read ${right} of ${looks.length} right. Over 20 days it was ${all} of ${seen}.`));
 });
 
 test('the floor plan credit sits right under the video, so a phone shows it without scrolling', () => {

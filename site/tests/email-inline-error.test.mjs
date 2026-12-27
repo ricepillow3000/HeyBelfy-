@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, sections } from './source.mjs';
-import { declared } from './css.mjs';
+import { declared, declaredAt } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { boot, node, flush } from './boot.mjs';
 
@@ -86,4 +86,15 @@ test('the page coming back from a no-script post with ?error=email marks the fie
   boot({ search: '?error=email', lists: { '.waitlist': [form] } });
   assert.equal(note.dataset.state, 'error');
   assert.equal(attrs['aria-invalid'], 'true');
+});
+
+test('John 2026-12-27, "assume every user is tired": an empty box gets the one next step, never blame, and an error never takes the Google button away on a phone', async () => {
+  const r = rig({ valid: false });
+  r.email.validity.valueMissing = true;
+  r.form.fire('submit');
+  await flush();
+  assert.equal(r.note.textContent, 'pop your email in the box, then tap join.');
+  assert.equal(r.calls.length, 0, 'nothing is sent');
+  assert.equal(r.email.focused, true);
+  assert.equal(declaredAt('.hero .form-note[data-state=error]+.extras', 23.4).display, 'flex');
 });

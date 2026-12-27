@@ -18,14 +18,14 @@ test('the hero never asks you to play: no psst note', () => {
   assert.doesNotMatch(css, /\.psst/);
 });
 
-test('John 2026-12-23: the page sits on one flat, soft blue desk, with no camcorder words, no dots and no glow, and the buttons and frames wear the cozy colours', () => {
+test('John 2026-12-23: the page sits on one flat, soft blue desk, with no camcorder words, no dots and no glow, and the frames are Win98 gray', () => {
   assert.doesNotMatch(html, /class="(osd|rec|stamp|mark)"/);
   const hero = declared('.hero');
   assert.deepEqual([hero['background-color'], hero['background-image']], ['var(--desk)', undefined]);
   for (const sel of ['.meet', '.note']) assert.deepEqual([declared(sel).background, declared(sel)['background-image']], ['var(--desk)', undefined], sel);
   assert.equal(declared('.js-reveal .reveal.in::after').background, 'var(--desk)', 'the wipe cover is the same blue, so a window opens out of the desk');
   assert.equal(declared(':root')['--sea'], '#7F8FE0', 'a soft sea blue');
-  assert.equal(declared(':root')['--icy'], '#F3E9F1', 'frames and menus are a warm light grey');
+  assert.equal(declared(':root')['--icy'], '#C0C0C0', 'John 2026-12-27, "I like the gray on that": frames and menus are Win98 gray');
 });
 
 test('John 2026-12-23: 2026-12-26: the desk is a soft lavender, and ink stays readable on it', () => {

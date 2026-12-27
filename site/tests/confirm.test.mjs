@@ -16,7 +16,7 @@ const DOWN = "Hmm, something's stuck on our side. Give it a minute and try again
 const SOON = "Hmm, we just tried that one. Give it a minute and try again?";
 const QUOTA = "We're all out of emails today. Try again another day?";
 const CROWD = "That's a lot of emails from one spot today. Try again tomorrow?";
-const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
+const SENT_NOTE = 'almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.';
 
 let env;
 let ttl;
@@ -354,11 +354,12 @@ test('the link page looks like the other small pages, is kept out of search, and
   assert.match(page, /<main id="top" class="legal">\s*<div class="window">\s*<div class="window-bar">/);
   assert.deepEqual(page.match(/<script[^>]*>/g), ['<script src="pin.js">', '<script src="confirm.js" defer>']);
   assert.equal(page.match(/<button/g).length, 1);
-  assert.match(page, /<button class="glossy button button-main" type="button" hidden>.*yes, that&#39;s me<\/button>/);
+  assert.match(page, /<button class="bevel button button-main" type="button" hidden>yes, that&#39;s me<\/button>/);
+  assert.doesNotMatch(page, /#email|>join</, 'one yes button, no join button');
   assert.match(read('style.css'), /\n\.legal \.button\[hidden\]\{display:none\}/, 'with no JavaScript there is no dead button');
   assert.match(page, /<p class="form-note" role="status" aria-live="polite"><\/p>/);
   assert.match(page, /<noscript><p>[^\n]*mailto:hello@heybelfy\.com[^\n]*<\/noscript>/);
-  assert.match(page, /<a class="glossy button button-soft" href="\/">/);
+  assert.match(page, /<a class="bevel button button-soft" href="\/">back home<\/a>/);
   assert.doesNotMatch(page, /<!--|<form|\son[a-z]+=|[\u2014\u2013]/);
 });
 
@@ -383,7 +384,7 @@ test('after the form the page says to check the inbox, with no joined day, hop o
 test('coming back after the yes is when the joined day, the hop and the cheer happen', () => {
   const { pulsed, pieces } = machinePieces();
   const page = boot({ pieces, search: '?joined=1', extra: { Date } });
-  assert.match(page.formNote.textContent, /^you're in\./);
+  assert.match(page.formNote.textContent, /^you're in!/);
   assert.equal(page.storage['heybelfy-joined'], '2026-12-25T12:00:00.000Z');
   assert.deepEqual(pulsed, ['machine hop', 'belfy poked']);
   const kept = boot({ search: '?joined=1', extra: { Date }, storage: { 'heybelfy-joined': '2026-12-20T12:00:00.000Z' } });

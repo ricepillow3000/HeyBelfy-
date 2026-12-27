@@ -1,112 +1,69 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, frame as html, motion, outsideMedia, blocks } from './source.mjs';
-import { declared } from './css.mjs';
-import { ratio } from './colour.mjs';
+import { readFileSync } from 'node:fs';
+import { html, css, motion, outsideMedia } from './source.mjs';
+import { declared, declaredAt, rulesIn } from './css.mjs';
+import { palette, ratio, resolve } from './colour.mjs';
 
-const tag = (cls) => html.match(new RegExp(`<(?:a|button|summary)[^>]*class="(?:[^"]* )?${cls}(?: [^"]*)?"[^>]*>`, 'g')) ?? [];
-const base = (sel) => declared(sel, outsideMedia);
-const hover = blocks(css, '@media (hover:hover)').join('\n');
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const small = { 'confirm.html': ['yes, that&#39;s me', 'back home'], 'privacy.html': ['back home'], 'terms.html': ['back home'] };
 
-const JOIN = 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)';
-const ALARM = 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)';
-
-test('every pill has the heyclicky shape: 40px tall, padding 0 20 1 16, a full capsule, 18px at weight 500, tracking -0.54px, black text with a soft white text shadow, a 0 10 24 lift', () => {
-  const pill = base('.glossy');
-  assert.equal(pill.height, '40px');
-  assert.equal(pill.padding, '0 20px 1px 16px');
-  assert.equal(pill['border-radius'], '999px');
-  assert.equal(pill.position, 'relative');
-  assert.match(pill.font, /^500 (18px|1\.125rem)\//);
-  assert.equal(pill['letter-spacing'], '-.54px');
-  assert.equal(pill.color, '#000');
-  assert.equal(pill['text-shadow'], '0 2px 2px rgba(255,255,255,.8)');
-  assert.equal(pill['box-shadow'], '0 10px 24px rgba(0,0,0,.12)');
-  assert.equal(pill['text-decoration'], 'none');
-  assert.equal(pill.display, 'inline-flex', 'inline so a lone pill is as wide as its words, never stretched');
-  assert.equal(pill['align-items'], 'center');
-  assert.equal(pill['justify-content'], 'center');
-});
-
-test('the join pill is the five stop blue with a deep indigo border, the alarm pill is white to light grey with a grey border', () => {
-  const alarm = base('.glossy');
-  assert.equal(alarm.background, ALARM);
-  assert.equal(alarm.border, '1px solid rgb(98,98,98)');
-  const join = declared('.glossy.button-main', outsideMedia);
-  assert.equal(join.background, JOIN);
-  assert.equal(join['border-color'], 'rgb(34,24,152)');
-});
-
-test('the blue is on every join, the grey on everything else, one rule', () => {
-  assert.match(outsideMedia, /\.glossy\.button-main,\.glossy\.nav-join,\.glossy\.join-now\{/);
-  for (const cls of ['button-main', 'nav-join', 'join-now', 'start', 'ring-btn', 'song']) assert.ok(tag(cls).length >= 1, `${cls} is on the page`);
-});
-
-test('the two layers inside every pill are the measured ones: a screen blended inner rim and a colour burn bottom band, each a full capsule that takes no tap', () => {
-  for (const [sel, shadow, blend] of [['.glossy::before', 'inset 0 -15px 2px -12px rgba(255,255,255,.25)', 'screen'], ['.glossy::after', 'inset 0 -8px 0 4px rgb(179,179,179)', 'color-burn']]) {
-    const layer = base(sel);
-    assert.equal(layer.content, '""');
-    assert.equal(layer.position, 'absolute');
-    assert.equal(layer.inset, '0');
-    assert.equal(layer['border-radius'], 'inherit');
-    assert.equal(layer['pointer-events'], 'none');
-    assert.equal(layer['box-shadow'], shadow, sel);
-    assert.equal(layer['mix-blend-mode'], blend, sel);
+test('John 2026-12-27: every button on the small pages is a gray Win98 bevel with only words in it: a yes on confirm and a back home everywhere', () => {
+  for (const [page, words] of Object.entries(small)) {
+    const main = read(page).match(/<main[\s\S]*<\/main>/)[0];
+    const buttons = [...main.matchAll(/<(a|button)\b([^>]*)>([\s\S]*?)<\/\1>/g)].filter((m) => m[1] === 'button' || /class="/.test(m[2]));
+    assert.deepEqual(buttons.map((m) => m[3]), words, page);
+    for (const [whole, tag, attrs] of buttons) assert.equal(attrs.match(/class="([^"]*)"/)[1], `bevel button ${tag === 'button' ? 'button-main' : 'button-soft'}`, whole);
   }
 });
 
-test('the gloss band is 12px tall, 3px down and 12px in from each side, white .95 at the top, .5 in the middle, .04 at the bottom, a CSS gradient, and the words sit above it', () => {
-  const strip = base('.pill-shine');
-  assert.deepEqual([strip.position, strip.top, strip.left, strip.right, strip.height, strip['border-radius'], strip['pointer-events']], ['absolute', '3px', '12px', '12px', '12px', '999px', 'none']);
-  assert.equal(strip.background, 'linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.5),rgba(255,255,255,.04))');
-  assert.equal(strip['z-index'], '-1', 'under the words, over the pill colour');
-  assert.equal(base('.glossy').isolation, 'isolate', 'so the band sits inside the pill, not behind it');
-  assert.doesNotMatch(css, /url\([^)]*gloss/);
-  const pills = html.match(/<(?:a|button)[^>]*class="[^"]*\bglossy\b[^"]*"[^>]*>(?:<i class="pill-shine" aria-hidden="true"><\/i>)?/g);
-  assert.equal(pills.length, 10);
-  for (const p of pills) assert.match(p, /<i class="pill-shine" aria-hidden="true"><\/i>$/, p);
+test('John 2026-12-27: no shiny round button is left anywhere, not on a page, in the styles or in a script', () => {
+  for (const f of ['index.html', ...Object.keys(small), 'style.css', 'app.js', 'confirm.js', 'pin.js']) assert.doesNotMatch(read(f), /glossy|pill-shine|radius:\s*9+px/, f);
 });
 
-test('a transparent hit area reaches 44px tall: the pill is 40px to look at and 2px more above and below to tap', () => {
-  const tap = base('.pill-shine::after');
-  assert.equal(tap.content, '""');
-  assert.equal(tap.position, 'absolute');
-  assert.equal(tap.inset, '-6px -13px -26px');
-  assert.equal(tap['pointer-events'], 'auto');
-  assert.equal(tap.background, undefined, 'it paints nothing');
+test('a button on a small page is only as wide as its words and 44px tall, waits hidden until the script shows it, and shows a waiting mouse while it sends', () => {
+  const bevel = declared('.bevel', outsideMedia);
+  assert.equal(bevel.display, 'inline-flex', 'inline so a lone button is as wide as its words, never stretched');
+  assert.equal(bevel['min-height'], '2.75rem');
+  for (const sel of ['.window-body', '.legal .window-body']) assert.doesNotMatch(declared(sel).display ?? 'block', /flex|grid/, `${sel} would stretch it`);
+  for (const k of ['width', 'min-width', 'flex']) for (const sel of ['.bevel', '.button', '.legal .button', '.legal .window-body>.button']) assert.equal(declared(sel)[k], undefined, `${sel} ${k}`);
+  assert.equal(declared('.legal .button[hidden]').display, 'none');
+  assert.equal(declared('.legal .button:disabled').cursor, 'wait');
 });
 
-test('every pill is set in Inter with the heyclicky stack, and Figtree stays everywhere else', () => {
-  assert.equal(base('.glossy').font.endsWith('Inter,-apple-system,BlinkMacSystemFont,sans-serif'), true);
-  assert.match(css, /@font-face\{font-family:Inter;src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap\}/);
-  assert.doesNotMatch(css, /font-family:Inter[^}]*italic/);
+test('the words on a bevel hold 4.5 to 1 on its gray, light and dark', () => {
+  const { color, background } = declared('.bevel');
+  for (const mode of ['light', 'dark']) assert.ok(ratio(resolve(color, palette(mode)), resolve(background, palette(mode))) >= 4.5, mode);
 });
 
-test('hover dims a pill to .8 and a press scales it to .97, eased .12s and .15s, only when the device hovers and motion is allowed', () => {
-  assert.equal(declared('.glossy:not(:disabled):hover', hover).opacity, '.8');
-  assert.equal(declared('.glossy:active', motion).transform, 'scale(.97)');
-  assert.equal(declared('.glossy', motion).transition, 'transform .12s,opacity .15s');
-  assert.equal(declared('.glossy:active', outsideMedia).transform, undefined, 'no press motion for reduced motion');
-  assert.equal(declared('.glossy', outsideMedia).transition, undefined);
-  assert.ok(!/animation/.test(JSON.stringify([declared('.glossy'), declared('.glossy', motion), declared('.glossy:active', motion)])), 'no pulse, no blink');
+test('a drawn button presses to .97 in .12s and tips a little under a mouse, only when motion is allowed and never while it is busy', () => {
+  assert.equal(declared('.drawn:active', motion).scale, '.97');
+  assert.equal(declared('.drawn', motion).transition, 'rotate .2s var(--spring),scale .12s');
+  assert.match(motion, /@media \(hover:hover\)\{\.drawn:not\(:disabled\):hover\{rotate:-1\.5deg\}\}/);
+  assert.doesNotMatch(css.replace(motion, ''), /\.drawn(?::active|:not\(:disabled\):hover)/, 'no press motion for reduced motion');
+  assert.equal(declared('.drawn:disabled').cursor, 'wait');
 });
 
-test('the hero pills are never stretched: no grow on any pill in the join row at any width', () => {
-  assert.equal(declared('.join-row .glossy')['flex'], '0 0 auto');
-  assert.equal((css.match(/\.join-row \.glossy\{/g) || []).length, 1, 'one rule, not repeated per width');
-});
-
-test('black text holds 4.5 to 1 on every stop of both gradients', () => {
-  const stops = [...(JOIN + ALARM).matchAll(/rgb\((\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], m[3]].map(Number));
-  assert.equal(stops.length, 8);
-  for (const s of stops) assert.ok(ratio([0, 0, 0], s) >= 4.5, s.join());
-});
-
-test('every pill on the page wears the one class: ten of them, and none is also a square bevel', () => {
-  const all = [...new Set([...tag('glossy'), ...tag('nav-join'), ...tag('start'), ...tag('join-now'), ...tag('ring-btn')])];
-  assert.equal(all.length, 8, 'eight different tags: both founder notes and the updates window share one join pill tag, each song pill has its own track');
-  for (const t of all) {
-    assert.match(t, /class="[^"]*\bglossy\b/, t);
-    assert.doesNotMatch(t, /\bbevel\b/, t);
+test('the drawn buttons are never stretched: no grow in the join row at any width, the picture keeps its shape, and the row styles no button that is not there', () => {
+  for (const rem of [20, 23.4, 48, 90]) {
+    assert.equal(declaredAt('.drawn', rem).flex, '0 0 auto', `${rem}rem`);
+    assert.equal(declaredAt('.join-row .drawn', rem).flex, undefined, `${rem}rem`);
+    assert.deepEqual([declaredAt('.drawn img', rem).width, declaredAt('.drawn img', rem).height], ['100%', 'auto']);
   }
+  const stretch = rulesIn(css).flatMap((r) => r.sels.filter((s) => /\.(?:drawn|join)[\w-]*(?::[\w-]+(?:\([^)]*\))?)*$/.test(s) && !s.endsWith('.join-row')).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^flex(?:-grow|-basis|-shrink)?$|^(?:align|justify)-self$/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
+  assert.deepEqual(stretch, ['.drawn flex:0 0 auto'], 'one flex rule for the drawn buttons, so the short and tall laptop blocks cannot stretch them either');
+  const inRow = [...new Set([...css.matchAll(/\.join-row \.([\w-]+)/g)].map((m) => m[1]))];
+  const row = html.match(/<div class="join-row">[\s\S]*?<\/div>/)[0];
+  assert.deepEqual(inRow.filter((c) => !new RegExp(`class="(?:[^"]* )?${c}[ "]`).test(row)), [], 'dead rules in the join row');
+});
+
+test('the ink in every drawn button holds 4.5 to 1 on the colour inside its lines, and the handwriting on the see the alarm link holds it on the desk and on the page, light and dark', () => {
+  const art = [...new Set([...html.matchAll(/class="drawn[^"]*"[^>]*><img src="(img\/[\w-]+\.svg)"/g)].map((m) => m[1]))];
+  assert.equal(art.length, 9);
+  for (const file of art) {
+    const fills = [...new Set([...read(file).matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]))];
+    assert.equal(fills.length, 2, `${file} is one ink on one colour`);
+    assert.ok(ratio(...fills.map((f) => resolve(f))) >= 4.5, `${file}: ${fills.join(' on ')}`);
+  }
+  for (const mode of ['light', 'dark']) for (const [ink, behind] of [['--lit', '--desk'], ['--words', '--page']]) assert.ok(ratio(resolve(`var(${ink})`, palette(mode)), resolve(`var(${behind})`, palette(mode))) >= 4.5, `${mode}: ${ink} on ${behind}`);
 });

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createSound, table, wire } from '../sound.js';
 import { declared } from './css.mjs';
+import { ratio, resolve } from './colour.mjs';
+import { blocks, outsideMedia } from './source.mjs';
 import { Buf, FakeCtx, Gain, Osc, memory } from './fake-audio.mjs';
 
 
@@ -11,7 +13,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'whoosh', 'yodel', 'jingle', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'call'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -32,6 +34,10 @@ const play = (r, name) => {
   r.base = r.ctx().nodes.length;
   r.engine[name]();
 };
+
+test('the engine makes these sounds and no others, so no sound is left behind by a piece that is gone', () => {
+  assert.deepEqual(Object.keys(rig().engine).filter((k) => !['prepare', 'unlock', 'toggle'].includes(k)).sort(), [...NAMES].sort());
+});
 
 test('nothing makes a sound before the first gesture', () => {
   const r = rig();
@@ -154,6 +160,13 @@ test('many different sounds in one second are capped', () => {
     if (r.ctx().nodes.length > before) played++;
   }
   assert.ok(played > 0 && played <= 8, `at most 8 sounds start per second, got ${played}`);
+  assert.equal(played, 8, 'all eight fit, so the next one is the ninth');
+  r.ctx().currentTime += 0.5;
+  play(r, 'tap');
+  assert.equal(added(r).length, 0, 'the ninth in the same second is dropped, though its own gap is over');
+  r.ctx().currentTime += 1;
+  play(r, 'tap');
+  assert.ok(added(r).length > 0, 'and a second later there is room again');
 });
 
 test('window buttons sound on press, because a dragged window captures the pointer and moves the click to its bar', () => {
@@ -205,7 +218,7 @@ test('every table row points at a real sound and a real DOM event', () => {
     assert.ok(args === undefined || typeof args === 'function');
   }
   const used = new Set(table.map((r) => r[2]));
-  for (const n of NAMES.filter((n) => !['chime', 'boop', 'yodel', 'jingle'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
+  for (const n of NAMES.filter((n) => !['chime', 'boop'].includes(n))) assert.ok(used.has(n), `${n} is never triggered by the page`);
 });
 
 const watchers = [];
@@ -220,7 +233,7 @@ const house = () => {
   let muted = false;
   watchers.length = 0;
   const notes = [{ dataset: {} }, { dataset: {} }];
-  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, '.mountain': { classList: { contains: () => false } } };
+  const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } } };
   const doc = { addEventListener: (t, f, c) => (on[t] ??= []).push({ f, c }), removeEventListener: (t, f, c) => { on[t] = (on[t] ?? []).filter((l) => !(l.f === f && l.c === c)); }, querySelector: (s) => els[s], querySelectorAll: (s) => (s === '.form-note' ? notes : []) };
   const engine = { prepare: () => calls.push(['prepare']), unlock: () => calls.push(['unlock']), toggle: () => { muted = !muted; calls.push(['toggle']); }, get muted() { return muted; } };
   for (const n of NAMES) engine[n] = (...a) => calls.push([n, ...a]);
@@ -235,7 +248,6 @@ test('wire: every table row fires its sound when its element is touched', () => 
     const heard = ['mouse', 'touch'].some((pointerType) => {
       const h = house();
       const e = hitEvent(sel, { pointerType, key: 'Enter' });
-      e.target.moved = true;
       h.fire(ev, e);
       return h.calls.some((c) => c[0] === name);
     });
@@ -289,31 +301,35 @@ test('wire: the form chimes on success and boops on error, nothing while saving'
   }
 });
 
-test('John 2026-12-23: the speaker toggle is a real labelled button in the tray, reachable by keyboard, drawn in the cozy colours', () => {
-  const tray = html.match(/<span class="tray">[\s\S]*?<\/span>\s*<\/nav>/)?.[0] ?? '';
-  const btn = tray.match(/<button[^>]*class="bevel speaker"[^>]*>/)?.[0] ?? tray.match(/<button[^>]*>/)?.[0];
-  assert.ok(btn, 'add <button class="speaker"> inside .tray');
-  assert.match(btn, /class="bevel speaker"/);
+test('John 2026-12-27, "make the bottom bar exactly like this": the little sound dish is a real labelled switch on the bar, reachable by keyboard, last of the four icons and before the clock', () => {
+  const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
+  const [whole, btn] = bar.match(/(<button class="quick speaker"[^>]*>)<img src="img\/bar-dish\.svg" width="16" height="16" alt=""[^>]*><\/button>/) ?? [];
+  assert.ok(btn, 'the dish is a button, and its picture stays quiet because the button has the name');
   assert.match(btn, /type="button"/);
   assert.match(btn, /aria-pressed="true"/);
-  assert.match(btn, /aria-label="[^"]+"/);
+  assert.match(btn, /aria-label="Sound effects"/);
   assert.match(btn, /\bhidden\b/, 'hidden until sound.js knows audio works');
   assert.doesNotMatch(btn, /tabindex="-/, 'keyboard reachable');
-  assert.match(tray, /class="tray-clock"/, 'the clock stays next to it');
-  assert.ok(tray.indexOf('class="speaker"') < tray.indexOf('class="tray-clock"'));
-  const art = tray.match(/<button[\s\S]*?<\/button>/)[0];
-  assert.deepEqual([...new Set(art.match(/#[0-9A-Fa-f]{6}/g))].sort(), ['#141C33', '#7F8FE0', '#FFA9BF'], 'a navy speaker, sea blue waves and a dusty pink cross');
-  assert.match(art, /<svg[^>]*aria-hidden="true"/);
+  const dish = readFileSync(new URL('../img/bar-dish.svg', import.meta.url), 'utf8');
+  assert.deepEqual([...new Set(dish.match(/fill="[^"]*"/g))].sort(), ['#141C33', '#1C5FB8', '#2FA8E8', '#8FDCFF', '#9AA0AC', '#FFD766'].map((c) => `fill="${c}"`), 'a dark line round a blue dish, never a pale one lost on the white bar');
+  assert.ok(bar.lastIndexOf('class="quick"') < bar.indexOf(whole) && bar.indexOf(whole) < bar.indexOf('class="tray-clock"'));
 });
 
 test('the page loads sound.js as a module', () => {
   assert.match(html, /<script type="module" src="sound\.js"><\/script>/);
 });
 
-test('the speaker button has its own look and a big enough touch target', () => {
-  assert.match(css, /\.speaker\s*\{[^}]*(width|min-width):\s*2\.75rem/);
-  assert.match(css, /\.speaker \.off,\.speaker\[aria-pressed=false\] \.on\{display:none\}/, 'the waves hide when off, the cross hides when on');
-  assert.match(css, /\.speaker\[aria-pressed=false\] \.off\{display:inline\}/, 'the cross shows when off');
+test('you can see at a glance that the sound is off: a red line crosses the dish and the dish fades, and it is a big enough touch target', () => {
+  const off = declared('.speaker[aria-pressed=false]').background;
+  const line = off.match(/^linear-gradient\(to top right,#0000 calc\(50% - 1px\),(var\(--mute\)) 0 calc\(50% \+ 1px\),#0000 0\)/)?.[1];
+  assert.ok(line, 'one hard line from corner to corner, no fade');
+  assert.ok(ratio(resolve(line), resolve('#FFFFFF')) >= 3, 'the line stands out on the white bar');
+  assert.ok(Number(declared('.speaker[aria-pressed=false] img').opacity) <= 0.5);
+  assert.deepEqual([declared('.speaker').background, declared('.speaker img').opacity], [undefined, undefined], 'neither shows while sound is on');
+  const phone = declared('.quick', outsideMedia);
+  assert.ok(parseFloat(phone['min-width']) >= 2.75 && parseFloat(phone['min-height']) >= 2.75, '44px for a thumb');
+  const mouse = declared('.quick', blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n'));
+  assert.ok(parseFloat(mouse['min-width']) >= 1.5 && parseFloat(mouse['min-height']) >= 1.5, '24px for a mouse on the thin laptop bar');
 });
 
 test('sound.js follows the house rules', () => {
@@ -334,8 +350,7 @@ test('there are no audio files on the site', () => {
 });
 
 test('a plain phone scroll plays nothing: touch never sounds on pointerover, pointerdown or pointerup', () => {
-  assert.equal(declared('.mountain')['touch-action'], 'none', 'the mountain is a piece a finger does not scroll with, so it may answer a touch press');
-  for (const [ev, sel, name] of table.filter((r) => ['pointerover', 'pointerdown', 'pointerup'].includes(r[0]) && r[1] !== '.mountain')) {
+  for (const [ev, sel, name] of table.filter((r) => ['pointerover', 'pointerdown', 'pointerup'].includes(r[0]))) {
     const h = house();
     h.fire(ev, hitEvent(sel, { pointerType: 'touch' }));
     h.fire('pointercancel', hitEvent(sel, { pointerType: 'touch' }));
@@ -357,7 +372,8 @@ test('a touch tap sounds on click, so the window buttons answer a tap once', () 
 });
 
 test('the speaker button is really hidden until sound works', () => {
-  assert.match(css, /\.speaker\[hidden\]\s*\{\s*display:\s*none/, 'the display:flex on .speaker would override [hidden]');
+  assert.equal(declared('.quick').display, 'inline-flex');
+  assert.equal(declared('.quick[hidden]').display, 'none', 'the display:inline-flex on .quick would override [hidden]');
 });
 
 test('blocked storage cannot take the sounds or the toggle away', async () => {
@@ -365,7 +381,7 @@ test('blocked storage cannot take the sounds or the toggle away', async () => {
   const pressed = {};
   const clicks = [];
   const button = { hidden: true, setAttribute(name, value) { pressed[name] = value; } };
-  const els = { '.speaker': button, '.mountain': { classList: { contains: () => false } } };
+  const els = { '.speaker': button };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
   globalThis.document = { querySelector: (q) => els[q], querySelectorAll: () => [], addEventListener: (type, fn) => type === 'click' && clicks.push(fn) };
   globalThis.AudioContext = FakeCtx;

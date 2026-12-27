@@ -5,7 +5,8 @@ import { declared, rulesIn, anim } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { sayingYes } from './mail-lookup.mjs';
 import site from '../worker.js';
-import { table, wire } from '../sound.js';
+import { createSound, table } from '../sound.js';
+import { FakeCtx, memory } from './fake-audio.mjs';
 
 const worker = sayingYes(site);
 
@@ -14,7 +15,7 @@ const has = (sel, name) => new RegExp(`\\.${name}(?![\\w-])`).test(sel);
 
 test('B1: one class name, one meaning: every class app.js pulses only animates and never moves a box', () => {
   const names = new Set([...js.matchAll(/pulse\([^,()]+(?:\([^)]*\))?,\s*'([\w-]+)'(?:,\s*'[\w-]+')?\)/g)].map((m) => m[1]));
-  for (const n of ['hop', 'ringing', 'dropped']) assert.ok(names.has(n), `app.js pulses ${n}`);
+  for (const n of ['hop', 'ringing', 'poked']) assert.ok(names.has(n), `app.js pulses ${n}`);
   for (const name of names) {
     for (const r of rulesIn()) {
       for (const sel of r.sels.filter((s) => has(s, name))) {
@@ -25,33 +26,24 @@ test('B1: one class name, one meaning: every class app.js pulses only animates a
   }
 });
 
-const secretsBoot = ({ storage = {}, moved = false } = {}) => {
-  const style = {};
+const machineBoot = (moved) => {
   const attrs = {};
-  const mountain = node({
-    moved,
-    style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; } },
-    getAnimations: () => [],
-    getBoundingClientRect: () => ({ left: 100, right: 180, top: 200, bottom: 290 }),
-    closest: (sel) => (sel === '.hero' ? { getBoundingClientRect: () => ({ top: 0, bottom: 800 }) } : null),
-    setPointerCapture() {},
-    removeEventListener() {},
-  });
-  mountain.setAttribute = (k, v) => { attrs[k] = String(v); };
-  const env = boot({ storage, pieces: { '.mountain': mountain } });
-  return { env, mountain, attrs };
+  const machine = node({ moved, getAttribute: (k) => attrs[k] ?? null });
+  machine.setAttribute = (k, v) => { attrs[k] = String(v); };
+  const env = boot({ pieces: { '.time-machine': machine } });
+  return { env, machine, attrs };
 };
-test('B3: Enter and Space on the mountain always act, even right after a mouse drag, and a drag never leaks into the next press', () => {
-  const k = secretsBoot({ moved: true });
-  k.mountain.fire('click', { detail: 0 });
-  assert.equal(k.mountain.classList.contains('planted'), true, 'a keyboard click after a drag plants the flag');
-  const d = secretsBoot({ moved: true });
-  d.mountain.fire('click', { detail: 1 });
-  assert.equal(d.mountain.classList.contains('planted'), false, 'the click that ends a drag plants nothing');
-  d.env.windowEvents.click[0]({ target: { closest: (sel) => (/\.mountain/.test(sel) ? d.mountain : null) }, detail: 1 });
-  assert.equal(d.mountain.moved, false, 'and the click handler for every piece clears it after looking, so the next gesture starts clean');
-  d.mountain.fire('click', { detail: 1 });
-  assert.equal(d.mountain.classList.contains('planted'), true, 'the very next press plants it');
+test('B3: Enter and Space on the time machine always act, even right after a mouse drag, and a drag never leaks into the next press', () => {
+  const k = machineBoot(true);
+  k.machine.fire('click', { detail: 0 });
+  assert.equal(k.attrs['aria-pressed'], 'true', 'a keyboard click after a drag opens it');
+  const d = machineBoot(true);
+  d.machine.fire('click', { detail: 1 });
+  assert.equal(d.attrs['aria-pressed'], undefined, 'the click that ends a drag opens nothing');
+  d.env.windowEvents.click[0]({ target: { closest: (sel) => (/\.time-machine/.test(sel) ? d.machine : null) }, detail: 1 });
+  assert.equal(d.machine.moved, false, 'and the click handler for every piece clears it after looking, so the next gesture starts clean');
+  d.machine.fire('click', { detail: 1 });
+  assert.equal(d.attrs['aria-pressed'], 'true', 'the very next press opens it');
 });
 
 test('G1: the worker answers a honeypot hit with exactly the same reply as a real join, as JSON and as a form', async () => {
@@ -93,26 +85,24 @@ test('M61: the ringing clock flashes once and not more', () => {
   assert.equal(rule.decls['animation-iteration-count'], undefined);
 });
 
-const STICKER = 'drop-shadow(3px 3px 0 var(--ink))';
-test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, the cards and the windows: every rule with a box-shadow, found by looking, not by a list', () => {
-  const softButtons = new Set(['.glossy', '.glossy.button-main']);
+const NAVY = 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)';
+const PICKED = '.desk-icon:is(:focus,.picked) img,.desk-icons .toy:is(:focus,.picked) img';
+test('M63/M83: nothing on the page casts a drop shadow, not even the buttons, the cards, the windows or the logo: every rule with a box-shadow, found by looking, not by a list; John 2026-12-27: a picked desk icon turns navy, a tint with no offset and no blur', () => {
   let seen = 0;
   for (const r of rulesIn()) {
     if (!r.decls['box-shadow']) continue;
     seen++;
-    const outer = r.decls['box-shadow'].split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
+    const outer = r.decls['box-shadow'].replace(/^var\(--start\)$/, declared(':root')['--start']).split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
     for (const o of outer) {
-      if (r.sels.every((s) => softButtons.has(s))) continue;
-      if (o === 'var(--lift)' && r.sels.every((s) => ['.window', '.tile', '.welcome'].includes(s))) continue;
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }
-    if (r.sels.join() === '.bubble-word' && r.decls.filter === STICKER) continue;
-    if (r.sels.join() === '.hero .px-seal,.hero .peak' && !/drop-shadow\((?!-?[01](px)? -?[01](px)? var\(--edge\)\))/.test(r.decls.filter)) continue;
+    if (r.sels.join(',') === PICKED && r.decls.filter === NAVY) continue;
     assert.doesNotMatch(r.decls.filter ?? '', /drop-shadow/, `${r.sels} has a drop-shadow filter`);
   }
+  for (const pick of PICKED.split(/,(?=\.desk)/)) assert.equal(declared(pick).filter, NAVY, `${pick} turns navy`);
   assert.ok(seen >= 15, 'the check really looked at the page rules');
-  assert.doesNotMatch(css.replace(`filter:${STICKER}`, '').replace(/(\.hero \.px-seal,\.hero \.peak\{)filter:[^;}]*/, '$1'), /filter:[^;}]*drop-shadow/, 'John 2026-12-23: the wordmark alone wears a hard navy sticker edge, no blur');
+  assert.doesNotMatch(css.replace(`${PICKED}{filter:${NAVY}}`, ''), /filter:[^;}]*drop-shadow/, 'John 2026-12-27: the logo is his crayon drawing now, so its old sticker edge is gone too');
 });
 
 test('M65: a keyboard focus ring is always drawn: a dotted two pixel outline, and nothing turns it off', () => {
@@ -136,12 +126,13 @@ test('C3: the mood is quiet: it is plain text that changes, not a live region th
   assert.doesNotMatch(js, /aria-live|role.*status/);
 });
 
-const riveBoot = () => {
+const riveBoot = async () => {
   const made = [];
-  const hero = node({ querySelector: () => node({ after() {} }) });
-  const env = boot({ pieces: { '.win-logo': hero }, fetch: () => new Promise(() => {}) });
+  const stick = node();
+  const clip = node({ parentElement: stick, getAttribute: () => 'img/seal-swim.png' });
+  const env = boot({ lists: { 'img.clip': [clip] }, fetch: async (url) => (url === 'rive/clippings.riv' ? { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } : { ok: false }) });
   class Rive {
-    constructor(o) { this.o = o; this.heard = {}; this.paused = false; this.viewModelInstance = { boolean: () => ({ on() {}, value: false }) }; this.artboard = { node: () => ({ rotation: 0, x: 0, y: 0 }) }; made.push(this); }
+    constructor(o) { this.o = o; this.heard = {}; this.paused = false; this.bounds = { maxX: 420, maxY: 491 }; this.viewModelInstance = { boolean: () => ({ value: false }), number: () => ({ value: 0 }), trigger: () => ({ trigger() {} }) }; made.push(this); }
     pause() { this.paused = true; }
     play() { this.paused = false; }
     resizeToCanvas() {}
@@ -149,35 +140,39 @@ const riveBoot = () => {
     cleanup() {}
     on(type, fn) { (this.heard[type] ??= []).push(fn); }
   }
-  env.sandbox.rive = { Rive, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} }, EventType: { Advance: 'advance' } };
+  env.sandbox.rive = { Rive, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} }, EventType: { Advance: 'advance', RiveEvent: 'riveevent' } };
   env.windowEvents.load[0]();
   env.appended[0].onload();
-  made[0].o.onLoad();
-  const view = (on) => env.observers.filter((o) => o.watching.has(made[0].o.canvas)).forEach((o) => o.fn([{ target: made[0].o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
-  return { env, piece: made[0], view };
+  await flush();
+  const [piece] = made;
+  piece.o.onLoad();
+  const watchers = env.observers.filter((o) => o.watching.has(piece.o.canvas));
+  assert.equal(watchers.length, 1, 'the canvas is watched for being on screen');
+  const view = (on) => watchers[0].fn([{ target: piece.o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], watchers[0]);
+  return { env, piece, stick, view };
 };
 
-test('C4: a Rive canvas pauses when it leaves the screen and plays when it comes back', () => {
-  const { piece, view } = riveBoot();
+test('C4: a Rive canvas pauses when it leaves the screen and plays when it comes back', async () => {
+  const { piece, view } = await riveBoot();
   view(false);
   assert.equal(piece.paused, true, 'off screen means paused');
   view(true);
   assert.equal(piece.paused, false, 'back on screen means playing');
 });
 
-test('C4: a canvas that went to sleep after an idle hold wakes when the press ends, by release, cancel or a lost capture, so a held trash lid closes without a move', () => {
+test('C4: a clipping that went to sleep during an idle hold wakes when the press ends, by release, cancel or a lost capture', async () => {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    const { piece, view } = riveBoot();
+    const { piece, stick, view } = await riveBoot();
     view(true);
     for (const fn of piece.heard.advance) fn({ data: 3 });
     assert.equal(piece.paused, true, 'idle for 2.5 seconds puts it to sleep');
-    piece.o.canvas.fire(type, { pointerId: 1 });
+    stick.fire(type, { pointerId: 1 });
     assert.equal(piece.paused, false, `${type} wakes it`);
   }
 });
 
-test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen, and plays when the tab is back', () => {
-  const { env, piece, view } = riveBoot();
+test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen, and plays when the tab is back', async () => {
+  const { env, piece, view } = await riveBoot();
   view(true);
   const doc = env.sandbox.document;
   doc.hidden = true;
@@ -190,48 +185,28 @@ test('C4: a Rive canvas pauses while the tab is hidden even when it is on screen
   assert.equal(piece.paused, false, 'tab back');
 });
 
-test('C5: one joined key, one show, and the mountain sounds live in sound.js', () => {
+test('C5: one joined key, one show, and John 2026-12-27: the mountain took its whoosh, yodel and jingle with it', () => {
   assert.equal((js.match(/'heybelfy-joined'/g) || []).length, 1, 'the key is written once, as JOINED');
   assert.equal((js.match(/const show = /g) || []).length, 1, 'no second show hiding the first');
-  assert.doesNotMatch(js, /belfySound\??\.(whoosh|yodel|jingle)/, 'whoosh, yodel and jingle are played from sound.js');
+  assert.doesNotMatch(js, /whoosh|yodel|jingle|mountain/);
+  const engine = createSound(FakeCtx, memory());
+  engine.unlock();
+  for (const name of ['whoosh', 'yodel', 'jingle']) assert.equal(engine[name], undefined, `no ${name} left in sound.js`);
+  for (const [, sel, name] of table) {
+    assert.doesNotMatch(sel, /mountain/);
+    assert.equal(typeof engine[name], 'function', `${sel} plays ${name}, which is a real sound`);
+  }
 });
 
-test('C5: the table plays the whoosh for a mouse or a finger and the yodel after a real drag, and the flag going up plays the jingle', () => {
-  const whoosh = table.find(([ev, sel, name]) => ev === 'pointerdown' && sel === '.mountain' && name === 'whoosh');
-  assert.ok(whoosh[3]({ pointerType: 'mouse', button: 0 }));
-  assert.ok(whoosh[3]({ pointerType: 'touch', button: 0 }));
-  const yodel = table.find(([ev, sel, name]) => ev === 'pointerup' && sel === '.mountain' && name === 'yodel');
-  assert.ok(yodel[3]({ target: { closest: () => ({ moved: true }) } }));
-  assert.equal(yodel[3]({ target: { closest: () => ({ moved: false }) } }), false);
-  const watchers = [];
-  class Watch { constructor(fn) { this.fn = fn; watchers.push(this); } observe(el) { this.el = el; } disconnect() {} }
-  const flag = { classList: { up: false, contains() { return this.up; } } };
-  const els = { '.speaker': { setAttribute() {} }, '.win-logo': { classList: { contains: () => false } }, '.mountain': flag };
-  const heard = [];
-  wire({ addEventListener() {}, removeEventListener() {}, querySelector: (s) => els[s], querySelectorAll: () => [] }, new Proxy({ muted: false }, { get: (t, k) => t[k] ?? ((...a) => heard.push([k, ...a])) }), Watch);
-  const jingle = watchers.find((w) => w.el === flag);
-  assert.ok(jingle, 'the flag is watched');
-  flag.classList.up = true;
-  jingle.fn();
-  jingle.fn();
-  assert.deepEqual(heard.filter((h) => h[0] === 'jingle'), [['jingle']], 'one jingle per planting');
-  flag.classList.up = false;
-  jingle.fn();
-  flag.classList.up = true;
-  jingle.fn();
-  assert.equal(heard.filter((h) => h[0] === 'jingle').length, 2, 'planting again later plays it again');
-});
-
-test('C4: Belfy rests after her intro so an idle page draws nothing, and wakes on a touch or a move, and on her real button for a key or a focus, never from the observer or a tab change', () => {
-  const { env, piece, view } = riveBoot();
-  const canvas = piece.o.canvas;
-  const advance = (seconds) => (piece.heard.advance ?? []).forEach((fn) => fn({ data: seconds }));
+test('C4: a clipping rests after its intro so its canvas draws nothing on an idle page, and wakes on a touch or a move, never from the observer or a tab change', async () => {
+  const { env, piece, stick, view } = await riveBoot();
+  const advance = (seconds) => piece.heard.advance.forEach((fn) => fn({ data: seconds }));
   const doc = env.sandbox.document;
   view(true);
   advance(2.4);
-  assert.equal(piece.paused, false, 'still in her intro');
+  assert.equal(piece.paused, false, 'still in its intro');
   advance(0.2);
-  assert.equal(piece.paused, true, 'after 2.5 seconds of drawing she rests');
+  assert.equal(piece.paused, true, 'after 2.5 seconds of drawing it rests');
   view(true);
   assert.equal(piece.paused, true, 'coming into view does not wake a rested canvas');
   doc.hidden = true;
@@ -240,14 +215,14 @@ test('C4: Belfy rests after her intro so an idle page draws nothing, and wakes o
   doc.fire('visibilitychange');
   assert.equal(piece.paused, true, 'a tab change does not wake it either');
   for (const type of ['pointerenter', 'pointermove', 'pointerdown']) {
-    canvas.fire(type);
-    assert.equal(piece.paused, false, `${type} wakes her`);
+    stick.fire(type);
+    assert.equal(piece.paused, false, `${type} wakes it`);
     advance(2.4);
-    assert.equal(piece.paused, false, `${type} gives her a fresh 2.5 seconds`);
+    assert.equal(piece.paused, false, `${type} gives it a fresh 2.5 seconds`);
     advance(0.2);
-    assert.equal(piece.paused, true, `and she rests again after ${type}`);
+    assert.equal(piece.paused, true, `and it rests again after ${type}`);
   }
   view(false);
-  canvas.fire('pointermove');
+  stick.fire('pointermove');
   assert.equal(piece.paused, true, 'a move cannot wake a canvas that is off screen');
 });

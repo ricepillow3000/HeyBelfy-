@@ -18,9 +18,11 @@ test('nothing says or hints that she is not AI, not a robot or has no tech insid
 });
 
 test('the logo says plainly who she is, in a few words, not like a prompt for a picture maker', () => {
-  const label = html.match(/<span class="logo-body">\s*<svg[^>]*aria-label="([^"]*)"/)[1];
-  assert.match(label, /\bBelfy\b/);
-  assert.ok(label.split(/\s+/).length <= 10, `"${label}" is too long for a picture of a seal`);
+  const [, label, drawing] = html.match(/<button class="win-logo"[^>]*aria-label="([^"]*)">\s*<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/);
+  const name = label.split(':')[0];
+  assert.doesNotMatch(drawing, /aria-label|<title|<desc/, 'one name, on the button');
+  assert.match(name, /\bBelfy\b/);
+  assert.ok(name.split(/\s+/).length <= 10, `"${name}" is too long for a picture of a seal`);
   assert.doesNotMatch(label, /cute|cartoon|sparkl|gradient|shadow|glow|shiny|bright|soft|big\b|style|render/i, `"${label}" reads like a prompt`);
 });
 

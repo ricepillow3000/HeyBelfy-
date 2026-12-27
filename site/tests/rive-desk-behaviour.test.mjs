@@ -31,7 +31,7 @@ const node = (extra = {}) => {
   };
 };
 
-const FILES = ['rive/clippings.riv', 'rive/sea.riv', 'rive/room.riv'];
+const FILES = ['rive/clippings.riv', 'rive/room.riv'];
 const origin = [90, 140];
 const sizes = { HarpPup: [420, 409], Swim: [420, 491], Rock: [420, 312], Scrap: [120, 56] };
 
@@ -86,17 +86,6 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     return s;
   });
   const hero = node({ querySelector: () => node() });
-  const figure = node({ className: 'window float win-ocean' });
-  const bar = node({ className: 'window-bar', up: figure });
-  const ocean = node({ className: 'ocean', up: figure, parentElement: figure, lastElementChild: { after(c) { c.up = ocean; } } });
-  const seals = [
-    ['--blink:.4s', 'desk'],
-    ['--blink:2.6s', 'desk'],
-  ].map(([style, where]) => node({
-    attrs: { class: 'px-seal', style },
-    style: { getPropertyValue: (name) => style.split(';').map((d) => d.split(':')).find(([k]) => k === name)?.[1] ?? '' },
-    getClientRects: () => (where === 'desk' && !wide ? [] : [{}]),
-  }));
   const picture = (box) => Object.assign(box, { firstElementChild: node({ parentElement: box }) });
   const machine = picture(node());
   const pixels = ['good', 'bad', 'bed', 'desk', 'door', 'shelf'].map(() => picture(node()));
@@ -135,15 +124,9 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
           this.heardEvents = {};
           const watch = (name, v) => ({ get value() { return v; }, set value(x) { v = x; this.owner.log.push([name, x]); }, owner: this });
           const clipping = opts.buffer?.url === 'rive/clippings.riv';
-          this.models = opts.buffer?.url === 'rive/sea.riv'
-            ? { blinkDelay: watch('blinkDelay', -1) }
-            : clipping
-            ? { carried: watch('carried', false), side: watch('side', 1) }
-            : { held: { value: false }, hover: { value: false, on() {} }, down: { value: false, on() {} }, ...(opts.artboard === 'Ball' && { spin: { value: 1 } }) };
+          this.models = clipping ? { carried: watch('carried', false), side: watch('side', 1) } : {};
           this.inputs = opts.artboard === 'TimeMachine'
             ? [{ name: 'hover', value: false }, { name: 'travel', fire: () => this.log.push(['travel']) }]
-            : opts.artboard === 'Belfy'
-            ? [{ name: 'poke', fire: () => this.log.push(['poke']) }]
             : [];
           this.artboard = { node: () => ({ x: 0, y: 0, rotation: 0 }) };
           this.viewModelInstance = {
@@ -179,8 +162,8 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
       documentElement: { dataset: {}, style: { setProperty() {} }, clientWidth: 1600, clientHeight: 900, scrollHeight: 3000, classList: { add() {}, remove() {}, contains: () => false } },
       body: { lastElementChild: { after(c) { pageCanvases.push(c); } } },
       head: { append: (s) => scripts.push(s) },
-      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.ocean' ? ocean : sel === '.time-machine' ? machine : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
-      querySelectorAll: (sel) => (sel === 'svg.px-seal' ? seals : sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.belfy-px' ? pixels : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
+      querySelector: (sel) => (sel === '.win-logo' ? hero : sel === '.time-machine' ? machine : sel === '#waitlist-form' ? node({ querySelector: () => node() }) : node()),
+      querySelectorAll: (sel) => (sel === 'img.clip' ? sticks.map((s) => s.img) : sel === '.belfy-px' ? pixels : sel === '.stick[popover], canvas.scrap' ? [...sticks.filter((s) => s.popover), ...pageCanvases] : []),
       createElement: (tag) => {
         if (tag !== 'canvas') return node();
         const c = node({
@@ -226,7 +209,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
   };
   vm.runInNewContext(code, sandbox);
   const env = {
-    fetched, rives, canvases, scripts, observers, sandbox, sticks, pageCanvases, windowEvents, svgSeals: seals, ocean, bar, figure, machine, pixels,
+    fetched, rives, canvases, scripts, observers, sandbox, sticks, pageCanvases, windowEvents, hero, machine, pixels,
     load() { for (const r of rives) if (!r.loaded) { r.loaded = true; r.opts.onLoad(); } },
     async start() {
       scripts[0]?.onload();
@@ -235,11 +218,7 @@ const boot = ({ motion = true, wide = true, dpr = 2, turns = [5, -6, -4], late =
     },
     clips: () => rives.filter((r) => r.opts.buffer?.url === 'rive/clippings.riv' && r.opts.artboard !== 'Scrap'),
     scraps: () => rives.filter((r) => r.opts.artboard === 'Scrap'),
-    seals: () => rives.filter((r) => r.opts.artboard === 'Seal'),
-    sea: () => rives.filter((r) => r.opts.buffer?.url === 'rive/sea.riv'),
     scenes: () => rives.filter((r) => r.opts.buffer?.url === 'rive/room.riv'),
-    belfy: () => rives.find((r) => r.opts.src === 'rive/belfy.riv'),
-    hero,
   };
   return env;
 };
@@ -257,20 +236,19 @@ const rip = (s, from = [350, 250]) => {
   return pull(s, from, [from[0], from[1] + 30]);
 };
 
-test('Belfy loads her own file, state machine and artboard, scrolls on touch, and the hero swaps to her canvas', async () => {
+test('Rive plays the time machine and the clippings and never a Belfy: her drawings are left alone, and every canvas still lets a finger scroll', async () => {
   const env = boot();
   await env.start();
-  assert.deepEqual(env.fetched, FILES, 'one fetch each for the clippings, the seals and the moving rooms');
-  const belfy = env.belfy();
-  assert.equal(belfy.opts.stateMachine, 'Belfy');
-  assert.equal(belfy.opts.isTouchScrollEnabled, true);
-  assert.deepEqual(env.hero.classList.added, ['rive-on'], 'the hero swaps to the canvas');
+  assert.deepEqual(env.fetched, FILES, 'one fetch each for the clippings and the time machine');
+  assert.deepEqual(env.rives.map((r) => r.opts.artboard).sort(), ['HarpPup', 'Rock', 'Swim', 'TimeMachine']);
+  assert.ok(env.rives.every((r) => r.opts.isTouchScrollEnabled === true));
+  for (const box of [env.hero, ...env.pixels]) assert.ok(!box.classList.added.includes('rive-on'), 'no canvas takes her place');
 });
 
-test('Belfy and every clipping show, and draw at true device pixels, not at the rotated box', async () => {
+test('the time machine and every clipping show, and draw at true device pixels, not at the rotated box', async () => {
   const env = boot({ dpr: 2 });
   await env.start();
-  const all = [env.belfy(), ...env.clips()];
+  const all = [...env.scenes(), ...env.clips()];
   assert.equal(all.length, 4);
   for (const r of all) {
     const c = r.opts.canvas;
@@ -278,19 +256,25 @@ test('Belfy and every clipping show, and draw at true device pixels, not at the 
     assert.ok(r.sizes.length > 0, 'the player is told the new size');
     assert.deepEqual(r.sizes.at(-1), [Math.round(c.offsetWidth * 2), Math.round(c.offsetHeight * 2)], 'width and height are set before the player reads them');
   }
-  env.sandbox.devicePixelRatio = 3;
-  for (const fn of env.observers) fn();
-  for (const r of all) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth * 3), Math.round(r.opts.canvas.offsetHeight * 3)], 'a resize keeps it crisp');
+  for (const dpr of [3, 1]) {
+    env.sandbox.devicePixelRatio = dpr;
+    for (const fn of env.observers) fn();
+    for (const r of all) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth * dpr), Math.round(r.opts.canvas.offsetHeight * dpr)], 'a resize or a new ratio keeps it crisp');
+  }
 });
 
-test('a canvas stays hidden until its file has loaded', () => {
+test('a canvas stays hidden until its file has loaded', async () => {
   const env = boot();
   env.scripts[0].onload();
-  assert.equal(env.canvases.length, 1, 'only Belfy before the desk file arrives');
-  assert.equal(env.canvases[0].hidden, true);
+  assert.equal(env.canvases.length, 0, 'nothing is added before a file arrives');
+  await flush();
+  assert.equal(env.canvases.length, 4);
+  assert.ok(env.canvases.every((c) => c.hidden === true));
+  env.load();
+  assert.ok(env.canvases.every((c) => c.hidden === false));
 });
 
-test('John 2026-12-23: every width fetches the seals and the moving rooms, once each, only a laptop fetches the clippings it has room for, and reduced motion fetches and loads nothing', async () => {
+test('every width fetches the time machine once, only a laptop fetches the clippings it has room for, and reduced motion fetches and loads nothing', async () => {
   const phone = boot({ wide: false });
   await phone.start();
   assert.deepEqual(phone.fetched, FILES.filter((file) => file !== 'rive/clippings.riv'), 'on a phone');
@@ -305,25 +289,24 @@ test('John 2026-12-23: every width fetches the seals and the moving rooms, once 
   assert.equal(calm.scripts.length, 0, 'reduced motion does not even load the player');
 });
 
-test('John 2026-12-23: the time machine and the little Belfy in each of the six rooms come alive from one file, and each picture stays until its moving one is ready', async () => {
+test('the time machine comes alive from room.riv, and its picture stays until the moving one is ready', async () => {
   const env = boot();
   env.scripts[0].onload();
   await flush();
-  const scenes = env.scenes();
-  assert.deepEqual(scenes.map((r) => r.opts.artboard), ['TimeMachine', ...Array(6).fill('Belfy')]);
-  assert.ok(scenes.every((r) => r.opts.stateMachine === r.opts.artboard && r.opts.buffer === scenes[0].opts.buffer), 'each plays its own state machine, from one shared fetch');
-  const boxes = [env.machine, ...env.pixels];
-  assert.ok(boxes.every((box) => box.classList.added.length === 0), 'the pictures stay until the file is ready');
-  assert.ok(scenes.every((r) => r.opts.canvas.hidden === true));
+  const [machine, ...more] = env.scenes();
+  assert.deepEqual(more, []);
+  assert.deepEqual([machine.opts.artboard, machine.opts.stateMachine], ['TimeMachine', 'TimeMachine']);
+  assert.deepEqual(env.machine.classList.added, [], 'the picture stays until the file is ready');
+  assert.equal(machine.opts.canvas.hidden, true);
   env.load();
-  for (const box of boxes) assert.deepEqual(box.classList.added, ['rive-on'], 'then they step aside');
-  assert.ok(scenes.every((r) => r.opts.canvas.hidden === false));
+  assert.deepEqual(env.machine.classList.added, ['rive-on'], 'then it steps aside');
+  assert.equal(machine.opts.canvas.hidden, false);
 });
 
-test('John 2026-12-23: a press makes the time machine travel, a mouse over it lights it up, and a tap on a little Belfy pokes only her', async () => {
+test('John 2026-12-23: a press makes the time machine travel, and a mouse over it lights it up', async () => {
   const env = boot();
   await env.start();
-  const machine = env.scenes().find((r) => r.opts.artboard === 'TimeMachine');
+  const [machine] = env.scenes();
   const hover = () => machine.inputs.find((input) => input.name === 'hover').value;
   env.machine.fire('pointerenter');
   assert.equal(hover(), true);
@@ -331,8 +314,6 @@ test('John 2026-12-23: a press makes the time machine travel, a mouse over it li
   assert.equal(hover(), false);
   env.machine.fire('click');
   assert.deepEqual(machine.log, [['travel']]);
-  env.pixels[2].fire('click');
-  assert.deepEqual(env.scenes().filter((r) => r.opts.artboard === 'Belfy').map(pokes), [0, 0, 1, 0, 0, 0]);
 });
 
 test('each clipping plays the artboard named after its picture, at the size of the picture, and the picture steps aside', async () => {
@@ -761,95 +742,14 @@ test('a clipping with no player yet is carried and dropped without a crash, and 
   assert.doesNotThrow(() => { rip(stick); letGo(stick, [350, 280]); });
 });
 
-const bubble = (el, type = 'click') => { for (let n = el; n; n = n.up) n.fire(type, {}); };
-const pokes = (r) => r.log.filter(([n]) => n === 'poke').length;
-const styles = ['--blink:.4s', '--blink:2.6s'];
-
-test('every seal that shows writes its blinkDelay from its --blink once, the moment it loads, 0 when it has none', async () => {
-  const env = boot();
-  env.scripts[0].onload();
-  await flush();
-  assert.deepEqual(env.sea().map((r) => r.log), [[], []], 'nothing is written before the instance loads');
-  env.load();
-  const seals = env.seals();
-  assert.equal(seals.length, 2, 'one player per seal');
-  assert.deepEqual(seals.map((r) => r.log), [0.4, 2.6].map((v) => [['blinkDelay', v]]), 'each seal writes its own delay, once');
-  for (const fn of env.observers) fn();
-  for (const r of seals) bubble(r.opts.canvas);
-  assert.deepEqual(seals.map((r) => r.log.filter(([n]) => n === 'blinkDelay').length), [1, 1], 'a resize or a poke never rewrites the delay');
-});
-
-test('the two seals share one fetch of sea.riv, each with the Seal artboard and state machine', async () => {
-  const env = boot();
-  await env.start();
-  assert.equal(env.fetched.filter((u) => u === 'rive/sea.riv').length, 1, 'one fetch of sea.riv');
-  const sea = env.sea();
-  assert.ok(sea.every((r) => r.opts.buffer === sea[0].opts.buffer && r.opts.isTouchScrollEnabled === true && r.opts.autoBind === true), 'shared bytes, a swipe still scrolls, the instance is bound');
-  assert.deepEqual(sea.map((r) => [r.opts.artboard, r.opts.stateMachine]), [['Seal', 'Seal'], ['Seal', 'Seal']]);
-});
-
-test('a seal canvas takes its svg class and style, stays hidden until loaded, and only then does the svg step aside', async () => {
-  const env = boot();
-  env.scripts[0].onload();
-  await flush();
-  const cans = env.seals().map((r) => r.opts.canvas);
-  assert.ok(cans.every((c) => c.hidden === true), 'hidden until the file loaded');
-  assert.deepEqual(cans.map((c) => c.className), ['px-seal', 'px-seal']);
-  assert.deepEqual(cans.map((c) => c.style.cssText), styles);
-  assert.deepEqual(env.svgSeals.map((s) => s.classList.added ?? []), [[], []], 'the svgs stay until the file loaded');
-  env.load();
-  assert.ok(cans.every((c) => c.hidden === false));
-  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [['rive-on'], ['rive-on']]);
-});
-
-test('a click pokes only the seal it landed on', async () => {
-  const env = boot();
-  await env.start();
-  const seals = env.seals();
-  bubble(seals[1].opts.canvas);
-  assert.deepEqual(seals.map(pokes), [0, 1], 'only the clicked seal pokes');
-});
-
-test('seals draw at true device pixels, and a resize or a new ratio keeps them crisp', async () => {
-  const env = boot({ dpr: 3 });
-  await env.start();
-  for (const r of env.sea()) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth * 3), Math.round(r.opts.canvas.offsetHeight * 3)]);
-  env.sandbox.devicePixelRatio = 1;
-  for (const fn of env.observers) fn();
-  for (const r of env.sea()) assert.deepEqual(r.sizes.at(-1), [Math.round(r.opts.canvas.offsetWidth), Math.round(r.opts.canvas.offsetHeight)]);
-});
-
-test('seals that the css hides on a phone are skipped, and the page still fetches sea.riv once', async () => {
-  const env = boot({ wide: false });
-  await env.start();
-  assert.deepEqual(env.sea(), []);
-  assert.equal(env.fetched.filter((u) => u === 'rive/sea.riv').length, 1);
-});
-
-test('reduced motion fetches no sea.riv and leaves every svg alone', async () => {
-  const env = boot({ motion: false });
-  await flush();
-  assert.deepEqual(env.fetched, []);
-  assert.equal(env.sea().length, 0);
-  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [[], []]);
-});
-
-test('a sea.riv that never arrives leaves the svg seals in place, with nothing shown or poked', async () => {
-  const env = boot();
-  env.scripts[0].onload();
-  await flush();
-  assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [[], []]);
-  assert.ok(env.sea().every((r) => r.opts.canvas.hidden === true));
-  assert.ok(env.sea().every((r) => r.log.length === 0));
-});
-
-test('every player draws through the one shared offscreen WebGL context: Belfy, clippings, scraps, seals, the time machine and the six little Belfys', async () => {
+test('every player draws through the one shared offscreen WebGL context: clippings, scraps and the time machine', async () => {
   const env = boot();
   await env.start();
   rip(env.sticks[0]);
   env.load();
-  assert.deepEqual([env.belfy(), ...env.clips(), ...env.scraps(), ...env.sea(), ...env.scenes()].length, 1 + 3 + 1 + 2 + 7, 'every kind of player was made');
-  assert.deepEqual(env.rives.filter((r) => r.opts.useOffscreenRenderer !== true).map((r) => r.opts.artboard ?? r.opts.src), [], 'a player with its own context makes the browser drop the oldest ones');
+  assert.deepEqual([env.clips().length, env.scraps().length, env.scenes().length], [3, 1, 1], 'every kind of player was made');
+  assert.equal(env.rives.length, 5, 'and no other kind');
+  assert.deepEqual(env.rives.filter((r) => r.opts.useOffscreenRenderer !== true).map((r) => r.opts.artboard), [], 'a player with its own context makes the browser drop the oldest ones');
 });
 
 const unhandled = async (run) => {
@@ -866,32 +766,23 @@ const unhandled = async (run) => {
   }
 };
 
-test('a sea.riv that answers 404 or never arrives leaves the svgs, makes no canvas and throws nothing', async () => {
-  for (const kind of ['404', 'abort']) {
-    const [env, seen] = await unhandled({ fail: { 'rive/sea.riv': kind } });
-    assert.deepEqual(env.sea(), [], `${kind}: no seal or ocean player`);
-    assert.deepEqual(env.svgSeals.map((s) => s.classList.added), [[], []]);
-    assert.equal(env.clips().length, 3, `${kind}: the clippings still load`);
-    assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
-  }
-});
-
-test('a clippings.riv that answers 404 or never arrives fails just as quietly, and the rest still loads', async () => {
+test('a clippings.riv that answers 404 or never arrives fails quietly, and the time machine still loads', async () => {
   for (const kind of ['404', 'abort']) {
     const [env, seen] = await unhandled({ fail: { 'rive/clippings.riv': kind } });
     assert.deepEqual(env.clips(), [], `${kind}: its players are never made`);
-    assert.equal(env.belfy() !== undefined && env.sea().length, 2, `${kind}: Belfy and the seals still load`);
+    assert.ok(env.sticks.every((s) => !s.classes.has('rive-on')), `${kind}: the pictures stay`);
+    assert.equal(env.scenes().length, 1, `${kind}: the time machine still loads`);
     assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${kind}: a 404 page is never fed to a player`);
     assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
   }
 });
 
-test('John 2026-12-23: a room.riv that answers 404 or never arrives leaves the time machine and every little Belfy as pictures, and the rest still loads', async () => {
+test('a room.riv that answers 404 or never arrives leaves the time machine as a picture, and the clippings still load', async () => {
   for (const kind of ['404', 'abort']) {
     const [env, seen] = await unhandled({ fail: { 'rive/room.riv': kind } });
     assert.deepEqual(env.scenes(), [], `${kind}: nothing from room.riv moves`);
-    assert.ok([env.machine, ...env.pixels].every((box) => box.classList.added.length === 0), `${kind}: the pictures stay`);
-    assert.equal(env.belfy() !== undefined && env.clips().length + env.sea().length, 5, `${kind}: Belfy, the clippings and the seals still load`);
+    assert.deepEqual(env.machine.classList.added, [], `${kind}: the picture stays`);
+    assert.equal(env.clips().length, 3, `${kind}: the clippings still load`);
     assert.deepEqual(env.rives.filter((r) => r.opts.buffer?.url === 'junk'), [], `${kind}: a 404 page is never fed to a player`);
     assert.deepEqual(seen, [], `${kind}: nothing is thrown`);
   }

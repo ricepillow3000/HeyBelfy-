@@ -38,9 +38,8 @@ export const node = (extra = {}) => {
   };
 };
 
-export const fakeRive = ({ face = 0, fail = false } = {}) => {
+export const fakeRive = ({ fail = false } = {}) => {
   const made = [];
-  const nodes = { HoverBlink: { x: 0, y: 0 }, Face: { rotation: face } };
   class Rive {
     constructor(options) {
       if (fail) throw new Error('Unable to create WebGL context');
@@ -48,9 +47,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
       this.on_ = {};
       this.paused = 0;
       this.played = 0;
-      this.booleans = { hover: { value: false, handlers: [], on(fn) { this.handlers.push(fn); } }, down: { value: false, handlers: [], on(fn) { this.handlers.push(fn); } } };
-      this.viewModelInstance = { boolean: (name) => this.booleans[name], number: () => ({ value: 0 }), trigger: () => ({ trigger() {}, on() {} }) };
-      this.artboard = { node: (name) => nodes[name] };
+      this.viewModelInstance = { boolean: () => ({ value: false }), number: () => ({ value: 0 }), trigger: () => ({ trigger() {}, on() {} }) };
       this.bounds = { maxX: 332, maxY: 269 };
       made.push(this);
     }
@@ -62,7 +59,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
     drawFrame() {}
     cleanup() {}
   }
-  return { made, nodes, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
+  return { made, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
 };
 
 export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, lostPin = false, trapped = false, page = {}, rive, search = '', extra = {} } = {}) => {

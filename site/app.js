@@ -11,12 +11,12 @@ const joinedDay = () => {
 };
 
 const timeMachine = document.querySelector('.time-machine');
-const mountain = document.querySelector('.mountain');
 
-const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
-const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const SENT_NOTE = "almost there! tap the link in your email. if it's not there, check spam or try tomorrow.";
+const JOINED_NOTE = "you're in! tap the time machine to see the day you joined.";
 const AGAIN_NOTE = "you're on the list! the same email only counts once.";
 const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
+const EMPTY = 'pop your email in the box, then tap join.';
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const SENT_BACK = new Map([
   ['email', { text: BAD, fix: true }],
@@ -59,7 +59,7 @@ for (const form of document.querySelectorAll('.waitlist')) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!email.validity.valid) {
-      show(BAD, false, true);
+      show(email.validity.valueMissing ? EMPTY : BAD, false, true);
       reject();
       email.focus();
       return;
@@ -96,18 +96,19 @@ if (['sent', 'joined', 'error'].some((k) => params.has(k))) history.replaceState
 const start = document.querySelector('.start');
 const menu = document.querySelector('#start-menu');
 const open = (on, back) => {
-  menu.hidden = !on;
+  menu.hidden = menu.inert = !on;
   start.setAttribute('aria-expanded', on);
   if (back) start.focus();
 };
 start.addEventListener('click', () => open(menu.hidden));
 for (const part of [start, menu]) {
   part.addEventListener('focusout', (e) => {
-    if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu')) open(false);
+    if (e.relatedTarget && !e.relatedTarget.closest('.start, .start-menu, :active')) open(false);
   });
 }
 const founder = document.querySelector('.win-founder');
 const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+document.querySelector('#email').addEventListener('focus', () => { if (!desk.matches) open(false); });
 const modeSwitch = document.querySelector('.mode-switch');
 if (typeof setMode === 'function') {
   setMode(document.documentElement.dataset.mode);
@@ -137,6 +138,7 @@ gallery.addEventListener('click', async (e) => {
   const label = go.lastElementChild;
   go.ariaBusy = 'true';
   label.textContent = 'loading...';
+  label.classList.remove('sr');
   try {
     const res = await fetch(film.poster.replace('.webp', '.mp4'));
     if (!res.ok) throw res;
@@ -155,15 +157,30 @@ gallery.addEventListener('click', async (e) => {
 const unfold = (target) => {
   if (target === gallery) showGallery();
   else if (gallery.open) gallery.close();
-  if (target !== founder.parentElement && !founder.contains(target)) return target;
+  const popped = founder.classList.contains('open');
+  if (target !== founder.parentElement && !founder.contains(target)) {
+    if (popped) founder.close();
+    return target;
+  }
   if (!desk.matches) return target === founder.parentElement ? founder : target;
+  if (popped) return founder;
+  if (!menu.hidden) open(false, true);
   founder.classList.add('open');
-  relay();
+  founder.open = false;
+  founder.showModal();
   return founder;
 };
+founder.addEventListener('close', () => {
+  founder.classList.remove('open');
+  founder.open = true;
+  for (const tune of tunes) if (tune.playing) tune.player.pause();
+  if (['#founder', '#notes'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (!desk.matches) founder.scrollIntoView();
+  relight();
+});
 const land = (target) => {
-  const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3')) ?? target;
-  if (!spot.matches('input')) spot.tabIndex = -1;
+  const spot = (target.matches('h1, h2, h3, input') ? target : target.querySelector('h1, h2, h3, .win-founder [aria-selected="true"]')) ?? target;
+  if (!spot.matches('input, [role="tab"]')) spot.tabIndex = -1;
   spot.focus({ preventScroll: true });
   (target.getClientRects().length ? target : spot).scrollIntoView();
 };
@@ -174,9 +191,9 @@ const jump = (e, link) => {
   history.pushState(null, '', link.hash);
 };
 const arrive = (e) => {
+  if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
   const target = document.getElementById(location.hash.slice(1));
   const stop = unfold(target);
-  if (e?.type === 'load' && document.activeElement?.matches?.('input')) return;
   if (stop && (stop === founder || stop === gallery || !stop.getClientRects().length)) land(stop);
 };
 addEventListener('popstate', arrive);
@@ -201,19 +218,16 @@ const keep = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 const offset = (win) => [parseFloat(win.style.getPropertyValue('--dx')) || 0, parseFloat(win.style.getPropertyValue('--dy')) || 0];
 const room = (lo, hi) => [Math.min(0, lo), Math.max(0, hi)];
-const place = (win, [dx0, dy0], [ddx, ddy], box, desk, clear = () => true) => {
+const place = (win, [dx0, dy0], [ddx, ddy], box, desk) => {
   const [left, right] = room(desk.left - box.left, desk.right - box.right);
   const [up, down] = room(desk.top - box.top, desk.bottom - box.bottom);
   const dx = keep(dx0 + ddx, dx0 + left, dx0 + right);
   const dy = keep(dy0 + ddy, dy0 + up, dy0 + down);
-  const [cx, cy] = offset(win);
-  const spot = [[dx, dy], [dx, cy], [cx, dy]].find(([x, y]) => clear(box, x - dx0, y - dy0));
-  if (!spot) return;
-  win.style.setProperty('--dx', `${spot[0]}px`);
-  win.style.setProperty('--dy', `${spot[1]}px`);
+  win.style.setProperty('--dx', `${dx}px`);
+  win.style.setProperty('--dy', `${dy}px`);
 };
 
-const drag = (win, clear) => {
+const drag = (win) => {
   win.addEventListener('pointerdown', (down) => {
     if (down.button !== 0 || win.active != null) return;
     win.active = down.pointerId;
@@ -228,7 +242,7 @@ const drag = (win, clear) => {
       if (e.pointerId !== down.pointerId) return;
       const [x, y] = [e.clientX, e.clientY];
       win.moved ||= Math.hypot(x - start[0], y - start[1]) > 4;
-      place(win, from, [x - start[0], y - start[1]], box, desk, clear);
+      place(win, from, [x - start[0], y - start[1]], box, desk);
     };
     const end = (e) => {
       if (e.pointerId !== down.pointerId) return;
@@ -259,9 +273,8 @@ const pulse = (el, name, keyframes = OWNED[name]) => {
   Promise.allSettled(started.get(el).map((a) => a.finished)).then(() => el.classList.remove(name));
 };
 addEventListener('click', (e) => {
-  if (!menu.hidden && !e.target.closest('.start, .start-menu')) open(false);
-  const toy = e.target.closest('.prop, .time-machine, .mountain, .px-seal, .toy, .gif');
-  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : toy.matches('.toy-pc') ? ['flicker', 'screen-blink'] : ['hop', 'hop']));
+  const toy = e.target.closest('.prop, .time-machine, .px-seal, .toy, .gif');
+  if (toy && !toy.moved) pulse(toy, ...(toy.matches('.toy-bin') ? ['wobble', 'wobble'] : ['hop', 'hop']));
   if (toy) toy.moved = false;
   const px = e.target.closest('.belfy-px');
   if (px) {
@@ -270,15 +283,14 @@ addEventListener('click', (e) => {
   }
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
-  const shut = e.target.closest('.bar-btn');
-  if (shut) {
-    founder.classList.remove('open');
-    for (const tune of tunes) if (tune.playing) tune.player.pause();
-    history.replaceState(null, '', location.pathname + location.search);
-    relight();
-    document.querySelector(`.task[href="#${shut.parentElement.id}"]`).focus();
-  }
+  if (link?.closest('.start-menu')) open(false);
+  if (e.target.closest('.bar-btn')) founder.close();
 });
+const icons = document.querySelectorAll('.desk-icon, .desk-icons .toy');
+addEventListener('click', (e) => {
+  const hit = e.target.closest('.desk-icon, .desk-icons .toy');
+  icons.forEach((icon) => icon.classList.toggle('picked', icon === hit));
+}, true);
 document.querySelectorAll('.toy-folder').forEach((folder) => {
   const photo = document.getElementById(folder.getAttribute('aria-controls'));
   folder.addEventListener('click', (e) => {
@@ -288,58 +300,30 @@ document.querySelectorAll('.toy-folder').forEach((folder) => {
   photo.addEventListener('close', () => folder.focus());
 });
 document.querySelectorAll('dialog').forEach((photo) => {
-  photo.querySelector('.bevel').addEventListener('click', () => photo.close());
-  photo.addEventListener('click', (e) => { if (e.target === photo && e.detail < 2) photo.close(); });
-});
-
-const plant = () => {
-  mountain.classList.add('planted');
-  mountain.setAttribute('aria-pressed', true);
-};
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !menu.hidden) open(false, true);
-});
-const TEXT = '.hero-copy > *, .stage, .time-machine, .hero .toy';
-const covers = (box, sx = 0, sy = 0) => [...document.querySelectorAll(TEXT)].filter((el) => {
-  const text = el.getBoundingClientRect();
-  return box.left + sx < text.right && box.right + sx > text.left && box.top + sy < text.bottom && box.bottom + sy > text.top;
-});
-const emptyDesk = (box, sx, sy) => covers(box, sx, sy).every((el) => covers(box).includes(el));
-const STEPS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
-const movable = (piece) => {
-  drag(piece, emptyDesk);
-  piece.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      piece.click();
-      return;
-    }
-    if (!STEPS[e.key]) return;
-    e.preventDefault();
-    place(piece, offset(piece), STEPS[e.key], piece.getBoundingClientRect(), piece.closest('.hero, .tile-body').getBoundingClientRect(), emptyDesk);
+  let pressed;
+  photo.querySelector('.photo .window-bar .bevel')?.addEventListener('click', () => photo.close());
+  photo.addEventListener('pointerdown', (e) => { pressed = e.target; });
+  photo.addEventListener('click', (e) => {
+    if (e.target !== photo || pressed !== photo || e.detail > 1) return;
+    const box = photo.getBoundingClientRect();
+    if (photo !== founder || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) photo.close();
   });
-};
-movable(mountain);
-mountain.addEventListener('click', (e) => {
-  const dragged = mountain.moved && e.detail !== 0;
-  if (dragged) return;
-  plant();
-});
-mountain.addEventListener('pointerup', () => {
-  if (mountain.moved) pulse(mountain, 'dropped', 'puff');
 });
 
+addEventListener('keydown', (e) => {
+  if (menu.hidden || !e.key || e.target.closest?.('.photo')) return;
+  if (e.key === 'Escape') return open(false, !e.target.closest('input'));
+  const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
+  if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, .photo')) row.closest('a').click();
+});
+const STEPS = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
 const bubble = document.querySelector('.win-logo');
 const mood = document.querySelector('.mood');
 const flags = { hover: false, down: false };
-let model = null;
-let pout = false;
-let held = 0;
 let awake = false;
 let glad = false;
-let wake = () => {};
 const feel = () => {
-  const word = awake ? 'awake' : glad ? 'glad' : flags.down && (pout || !model) ? 'worried' : flags.hover || flags.down ? 'curious' : 'happy';
+  const word = awake ? 'awake' : glad ? 'glad' : flags.down ? 'worried' : flags.hover ? 'curious' : 'happy';
   mood.textContent = word;
   bubble.dataset.mood = word;
 };
@@ -347,13 +331,7 @@ const mark = (name, on) => {
   awake = false;
   glad = false;
   flags[name] = on;
-  if (name === 'down' && !on) {
-    pout = false;
-    held = 0;
-  }
-  if (model) model[name].value = on;
   feel();
-  wake();
 };
 const calm = () => {
   mark('down', false);
@@ -462,7 +440,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .google, .made-by, .nav-join, .privacy, .time-machine, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
@@ -570,24 +548,13 @@ const relay = () => {
   for (const [stick] of moved) stick.style.inset = '0px auto auto 0px';
   for (const spot of moved) lay(...spot);
 };
-addEventListener('resize', () => {
-  relay();
-  for (const piece of document.querySelectorAll('.mountain')) {
-    if (!piece.getClientRects().length) continue;
-    const box = piece.getBoundingClientRect();
-    const desk = piece.closest('.hero, .tile-body').getBoundingClientRect();
-    const [dx, dy] = offset(piece);
-    piece.style.setProperty('--dx', `${dx + keep(0, -box.left, document.documentElement.clientWidth - box.right)}px`);
-    piece.style.setProperty('--dy', `${dy + keep(0, desk.top - box.top, desk.bottom - box.bottom)}px`);
-    if (covers(piece.getBoundingClientRect()).length) ['--dx', '--dy'].forEach((name) => piece.style.removeProperty(name));
-  }
-});
+addEventListener('resize', relay);
 
 const clock = document.querySelector('.tray-clock');
 const setClock = () => {
   const now = new Date();
   clock.dateTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  clock.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 };
 const minutes = new DocumentTimeline();
 const tick = () => {
@@ -601,7 +568,6 @@ tick();
 document.addEventListener('visibilitychange', setClock);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const seal = bubble.querySelector('.logo-body > svg');
 
 const crowded = (gif) => {
   const box = gif.getBoundingClientRect();
@@ -676,6 +642,16 @@ still.addEventListener('change', roll);
 addEventListener('resize', roll);
 addEventListener('resize', tidy);
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const look = (x, y) => {
+    const box = bubble.getBoundingClientRect();
+    vars({
+      '--gx': `${(Math.tanh((x - box.left - box.width * 0.35) / 250) * 7).toFixed(1)}px`,
+      '--gy': `${(Math.tanh((y - box.top - box.height * 0.55) / 250) * 5).toFixed(1)}px`,
+    });
+  };
+  const field = document.querySelector('#email').getBoundingClientRect();
+  look(field.left + field.width / 2, field.top + field.height / 2);
+  addEventListener('pointermove', (e) => look(e.clientX, e.clientY));
   page.classList.add('js-reveal');
   const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -762,11 +738,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         timeMachine.addEventListener('pointerleave', () => { hover.value = false; });
         timeMachine.addEventListener('click', () => travel.fire());
       }, null);
-      for (const px of document.querySelectorAll('.belfy-px')) play(px.firstElementChild, document.createElement('canvas'), { buffer, artboard: 'Belfy', stateMachine: 'Belfy', autoBind: false }, (piece) => {
-        const [poke] = piece.stateMachineInputs('Belfy');
-        px.classList.add('rive-on');
-        px.addEventListener('click', () => poke.fire());
-      }, null);
     });
   };
   const decor = () => {
@@ -813,22 +784,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         }, [stick]);
       }
     });
-
-    riv('rive/sea.riv', (buffer) => {
-      for (const svg of document.querySelectorAll('svg.px-seal')) {
-        if (!svg.getClientRects().length) continue;
-        const canvas = document.createElement('canvas');
-        canvas.className = svg.getAttribute('class');
-        canvas.style.cssText = svg.getAttribute('style') ?? '';
-        play(svg, canvas, { buffer, artboard: 'Seal', stateMachine: 'Seal' }, (seal) => {
-          seal.viewModelInstance.number('blinkDelay').value = parseFloat(svg.style.getPropertyValue('--blink')) || 0;
-          const poke = seal.viewModelInstance.trigger('poke');
-          canvas.addEventListener('click', () => poke.trigger());
-          wander(canvas);
-          svg.classList.add('rive-on');
-        });
-      }
-    });
   };
   const startRive = () => {
     if (typeof OffscreenCanvas === 'function' && !new OffscreenCanvas(1, 1).getContext('webgl2')) return;
@@ -839,49 +794,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       rive.RuntimeLoader.setWasmFallbackUrl(null);
       decor();
       rooms();
-      play(seal, document.createElement('canvas'), { src: 'rive/belfy.riv', stateMachine: 'Belfy' }, (belfy, canvas, wakeUp) => {
-        wake = wakeUp;
-        bubble.classList.add('rive-on');
-        const inputs = belfy.viewModelInstance;
-        model = { hover: inputs.boolean('hover'), down: inputs.boolean('down') };
-        const sync = () => {
-          flags.hover = model.hover.value;
-          flags.down = model.down.value;
-          feel();
-        };
-        model.hover.on(sync);
-        model.down.on(sync);
-        model.hover.value = flags.hover;
-        model.down.value = flags.down;
-        const eyes = belfy.artboard.node('HoverBlink');
-        const turn = belfy.artboard.node('Face').rotation;
-        const aim = [0, 0];
-        const gaze = [0, 0];
-        const look = (x, y) => {
-          const box = bubble.getBoundingClientRect();
-          const sx = Math.tanh((x - box.left - box.width * 0.37) / 250) * 4;
-          const sy = Math.tanh((y - box.top - box.height * 0.65) / 250) * 3;
-          aim[0] = sx * Math.cos(turn) + sy * Math.sin(turn);
-          aim[1] = sy * Math.cos(turn) - sx * Math.sin(turn);
-        };
-        const field = document.querySelector('#email').getBoundingClientRect();
-        look(field.left + field.width / 2, field.top + field.height / 2);
-        addEventListener('pointermove', (e) => {
-          look(e.clientX, e.clientY);
-          wake();
-        });
-        belfy.on(rive.EventType.Advance, (e) => {
-          held = flags.down ? held + e.data : 0;
-          if (held >= 1.2 && !pout) {
-            pout = true;
-            feel();
-          }
-          gaze[0] += (aim[0] - gaze[0]) * 0.25;
-          gaze[1] += (aim[1] - gaze[1]) * 0.25;
-          eyes.x = gaze[0];
-          eyes.y = gaze[1];
-        });
-      });
     };
     document.head.append(player);
   };
@@ -898,7 +810,6 @@ const tunes = [...document.querySelectorAll('.song')].map((song) => {
   return { song, note: byline.querySelector('.song-note'), bar: byline.querySelector('.song-bar') };
 });
 let songApi;
-let songAgreed = false;
 let songScript;
 const makeSongPlayer = (tune) => {
   tune.bar.hidden = false;
@@ -938,8 +849,8 @@ const loadSongApi = (src) => {
 };
 for (const tune of tunes) tune.song.addEventListener('click', () => {
   if (tune.player) return tune.player.togglePlay();
-  if (!songAgreed) {
-    songAgreed = true;
+  if (!tune.agreed && !songScript) {
+    tune.agreed = true;
     tune.note.textContent = SONG_NOTE;
     return;
   }
@@ -962,6 +873,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
     panel.parentElement.scrollTop = 0;
     if (!on) panel.querySelector('video')?.pause();
   });
+  if (gallery.contains(list)) gallery.addEventListener('close', () => pick(tabs[0]));
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => pick(tab));
     tab.addEventListener('keydown', (e) => {
@@ -974,7 +886,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
   });
 }
 const welcome = document.querySelector('.welcome');
-const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(dialog)')];
+const windows = [welcome, ...document.querySelectorAll('.tile, .window:not(.photo)')];
 const tasks = new Map([...document.querySelectorAll('.task')].map((task) => [document.querySelector(task.hash).parentElement, task]));
 const onScreen = new Map();
 const tucked = () => (!desk.matches ? welcome : founder.classList.contains('open') ? null : founder);
@@ -982,8 +894,7 @@ let picked = welcome;
 const relight = () => {
   if (picked === tucked()) picked = null;
   const [biggest] = [...onScreen].reduce((best, next) => (next[0] !== tucked() && next[1] > best[1] ? next : best), [null, 0]);
-  const front = picked ?? (desk.matches ? biggest ?? welcome : founder);
-  windows.forEach((w) => w.classList.toggle('inactive', w !== front));
+  const front = picked ?? (desk.matches ? biggest ?? welcome : null);
   tasks.forEach((task, w) => task.setAttribute('aria-current', String(w === front)));
 };
 relight();
@@ -1000,6 +911,10 @@ const inView = new IntersectionObserver((entries) => {
   relight();
 }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
 windows.forEach((win) => inView.observe(win));
+for (const sheet of [gallery, founder]) sheet.addEventListener('close', () => {
+  if (!onScreen.get(picked)) picked = null;
+  relight();
+});
 for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   const win = e.target.closest('.tile, .window, .welcome');
   if (!windows.includes(win)) return;
@@ -1007,6 +922,7 @@ for (const type of ['pointerdown', 'focusin']) addEventListener(type, (e) => {
   relight();
 });
 desk.addEventListener('change', () => {
-  if (picked === founder || onScreen.get(founder) || founder.parentElement.contains(document.activeElement)) unfold(founder);
+  if (!desk.matches && founder.classList.contains('open')) founder.close();
+  else if (picked === founder || onScreen.get(founder) || founder.contains(document.activeElement)) unfold(founder);
   relight();
 });

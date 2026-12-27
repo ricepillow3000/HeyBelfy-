@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css } from './source.mjs';
-import { declaredAt } from './css.mjs';
+import { declaredAt, keyframes, rulesIn } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('John 2026-12-23: the hero line now says what Belfy is first, and it still ends by saying she is not out yet and that joining means you hear first', () => {
+test('John 2026-12-23: the hero line now says what Belfy is first, and 2026-12-27: in three short sentences it still ends by saying she is not out yet and that joining means we email you when she is', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
-  assert.match(lede, /^Belfy is a /);
-  assert.match(lede, /She's not out yet, so join the list and you'll hear first\.$/);
+  assert.match(lede, /^We're building a little robot seal /);
+  assert.match(lede, /She's not out yet\. Join and we'll email you when she is\.$/);
   assert.doesNotMatch(lede, /\u2014/);
 });
 
@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const THANKS = "you're in! tap the time machine to see the day you joined.";
 const joined = ({ reply, search } = {}) => {
   const added = { machine: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
@@ -97,30 +97,29 @@ test('her glad mood ends the next time she is touched', () => {
   assert.equal(r.bubble.dataset.mood, 'curious');
 });
 
-test('the founder note ends on one ask: a join pill like the hero one that goes up to the email box', () => {
+test('the founder note ends on one ask in its own words, with only the song under it, and the page has one email box', () => {
   const letter = html.match(/<div class="letter">([\s\S]*?)<\/div>/)[1].trim();
   assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>$/);
-  assert.match(html, /class="glossy song"[^\n]*\n\s*<a class="glossy button button-main" href="#email"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/a>/);
-  assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'the pill points at one email box');
-});
-
-test('the privacy line holds the age and agreement sentence, the mail promise (news only, list hears first) and the way off, and leaves what we save to the privacy page', () => {
-  const line = plain(html.match(/<p class="privacy">([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line, "By joining you agree to our terms and privacy page and confirm you're 13 or older. Type your email and we email a link to check it's you. Then only her news. To leave, email hello@heybelfy.com.");
-  assert.doesNotMatch(line, /we only save/i);
-  assert.match(html, /<p class="privacy">[^]*<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>\.<\/p>/);
+  assert.equal([...html.matchAll(/class="drawn song"[^\n]*alt="my profile song"><\/button>\n\s*<div class="song-note"/g)].length, 2, 'in his note and in mj\'s');
+  assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'one email box');
 });
 
 test('on a phone the join note hugs its words, and the space under the form is still kept by the last grid row so nothing jumps', () => {
-  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem', 'empty, it holds the slot');
+  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '5.75rem', 'empty, it holds the slot');
   const shown = declaredAt('.hero .form-note[data-state]', 23.4);
   assert.deepEqual([shown['min-height'], shown['align-self']], ['0', 'start'], 'with words in it, it shrinks to them');
-  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
+  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(5.75rem,auto)');
 });
 
-test('Belfy is never an empty bubble on the first paint: her swim in starts partway through, with her already in place', () => {
-  const delay = css.match(/\.logo-body svg \*\{animation-delay:(-[\d.]+)s\}/);
-  assert.ok(delay, 'the delay rule is there, and the brand svg itself is untouched');
-  const into = -parseFloat(delay[1]);
-  assert.ok(into >= 1.92 && into < 4, `starts ${into}s into a 4s swim, after she has settled at 48 percent`);
+test('Belfy is never an empty bubble on the first paint: her drawing is plain svg in the page with no entrance of its own, and no style or animation hides a part of her', () => {
+  const logo = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
+  assert.doesNotMatch(logo, /<style|<animate|<set\b|\sopacity=|display=|visibility=/);
+  const parts = [...new Set([...logo.matchAll(/class="([^"]+)"/g)].flatMap((c) => c[1].split(/\s+/))), 'logo-body', 'win-logo'];
+  const hers = rulesIn(css).filter(({ sels }) => sels.some((s) => parts.some((c) => new RegExp(`\\.${c}(?![\\w-])[^ >+~]*$|\\.logo-body`).test(s))));
+  assert.ok(hers.length >= parts.length);
+  const hides = (d) => ['opacity', 'visibility', 'clip-path'].some((k) => k in d) || d.display === 'none';
+  for (const r of hers) {
+    assert.equal(hides(r.decls), false, `${r.sels} hides her`);
+    for (const [name] of (r.decls.animation ?? '').matchAll(/[a-z][\w-]*/g)) for (const frame of keyframes(name)) assert.equal(hides(frame.decls), false, `${name} on ${r.sels} hides her`);
+  }
 });

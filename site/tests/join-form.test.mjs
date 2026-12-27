@@ -9,8 +9,8 @@ import { boot, node, flush } from './boot.mjs';
 const worker = sayingYes(site);
 
 const KEY = 'heybelfy-joined';
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
-const SENT = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
+const THANKS = "you're in! tap the time machine to see the day you joined.";
+const SENT = 'almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.';
 const AGAIN = "you're on the list! the same email only counts once.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
@@ -126,7 +126,7 @@ test('after a page opened with ?error=busy, a join that works replaces the stale
 
 test('the page has one join form, so the script keeps no list of notes to clear across forms', () => {
   assert.equal((html.match(/<form class="waitlist"/g) || []).length, 1);
-  assert.doesNotMatch(js, /\bnotes\b|\bother\b(?!')/);
+  assert.doesNotMatch(js, /(?<!#)\bnotes\b|\bother\b(?!')/);
 });
 
 test('other query strings say nothing', () => {
@@ -161,7 +161,7 @@ test('a reply with no message in it (an empty body) still says something: the no
   const good = one({ fetch: reply({}) });
   good.a.fire('submit');
   await flush();
-  assert.match(good.a.note.textContent, /in your inbox/i, 'a good ask with no message says what to do');
+  assert.match(good.a.note.textContent, /tap the link in your email/i, 'a good ask with no message says what to do');
   assert.equal(good.a.note.dataset.state, 'ok');
   const bad = one({ fetch: reply({}, false) });
   bad.a.fire('submit');

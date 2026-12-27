@@ -10,13 +10,12 @@ test('the J piece is gone everywhere: no element, no picture file, no style, no 
   assert.equal(existsSync(new URL('../img/john-j.png', import.meta.url)), false);
 });
 
-test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big, while the matterhorn is a stamp in the stickers', () => {
+test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big', () => {
   const machine = declaredAt('.time-machine', 90);
   assert.deepEqual([machine.position, machine.top, machine.right], ['absolute', 'var(--my)', 'var(--mx)']);
   assert.deepEqual([machine.width, machine.height], ['5rem', '5rem']);
   assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
   assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'it hugs Belfy');
-  assert.deepEqual([declaredAt('.mountain', 90).left, declaredAt('.mountain', 90).top], [undefined, undefined], 'the matterhorn sits in its stamp, not in the hero');
 });
 
 test('everything sits in one content column: every window on the laptop desk starts at the same left line or ends at the same right line, so their edges line up', () => {
@@ -28,14 +27,18 @@ test('everything sits in one content column: every window on the laptop desk sta
   assert.equal(declaredAt('.tile-wide', 90)['max-width'], undefined);
 });
 
-test('every window and card has one 2px navy edge with square corners, and the same flat bevel on every bevel button', () => {
+test('John 2026-12-27: every window and card has the one raised gray edge, 2px deep, with square corners and no navy line', () => {
   for (const sel of ['.tile', '.window']) {
     const d = declared(sel);
-    assert.equal(d.border, '2px solid var(--deep)', `${sel} edge`);
+    assert.equal(d['box-shadow'], 'var(--bevel)', `${sel} edge`);
+    assert.equal(d.border, undefined, `${sel} has no second edge`);
     assert.equal(d['border-radius'], '0', `${sel} corners`);
   }
-  assert.equal(declared(':root')['--deep'].toLowerCase(), '#34387f', 'John 2026-12-23: the cozy deep navy');
-  assert.deepEqual(css.match(/--bevel:[^;]*;/g).length, 1, 'one bevel, written once');
+  const deepest = declared(':root')['--bevel'].split(',').map((s) => Math.abs(parseFloat(s.trim().split(' ')[1])));
+  assert.deepEqual([deepest.length, Math.max(...deepest)], [4, 2], 'two lines on each side, 2px in all');
+  assert.equal(declared('.window').padding, '4px', 'the page inside never covers the edge');
+  assert.equal(declared('.tile').padding, '4px');
+  assert.equal(css.match(/--bevel:[^;]*;/g).length, 2, 'one bevel, written once for light and once for dark');
 });
 
 test('the gap between sections is the same everywhere: 96px or less on a laptop and 80px or less on a phone, half above and half below each section', () => {
@@ -48,9 +51,10 @@ test('the gap between sections is the same everywhere: 96px or less on a laptop 
   }
 });
 
-test('the laptop layout is mirrored on purpose: the two note peaks flank the window', () => {
-  const l = declaredAt('.note-peak.l', 90);
-  const r = declaredAt('.note-peak.r', 90);
-  assert.deepEqual([l.left, l.top, l.width], ['calc(50% - 31rem)', '38%', '6rem']);
-  assert.deepEqual([r.right, r.top, r.width, r.scale], ['calc(50% - 31rem)', '38%', '6rem', '-1 1'], 'the right peak faces the other way');
+test('the laptop layout is mirrored on purpose: his two top stickers flank the note window at the same height, the same distance out', () => {
+  const l = declaredAt('.win-founder .stick-tl', 90);
+  const r = declaredAt('.win-founder .stick-tr', 90);
+  assert.deepEqual([l.left, l.top, l.bottom], ['calc(-1 * var(--w) - 1.5rem)', '3.25rem', 'auto']);
+  assert.deepEqual([r.right, r.top, r.bottom], ['calc(-1 * var(--w) - 1.5rem)', '3.25rem', 'auto']);
+  assert.doesNotMatch(html + css, /note-peak/, 'John 2026-12-27: the mountain peaks beside it are gone');
 });
