@@ -558,13 +558,11 @@ main{scroll-margin-top:var(--nav)}
 }
 .desk-icons{display:none}
 .desk-icon,.desk-icons .toy{box-sizing:border-box;position:relative;z-index:auto;display:grid;justify-items:center;align-content:start;gap:2px;width:7rem;margin:0;padding:2px 0 0;color:var(--lit);text-decoration:none}
-.desk-icon svg,.desk-icons .toy svg{display:block;width:2rem;height:2rem;image-rendering:pixelated}
-.desk-icon span,.desk-icons .toy span{padding:0 2px;white-space:nowrap;font-size:.875rem;font-weight:500;line-height:round(1.2em,1px);color:var(--lit)}
-.desk-icon:focus-visible{outline:1px dotted var(--lit);outline-offset:0}
-.desk-icons .toy:focus-visible{outline-color:var(--lit)}
-.desk-icon:focus span,.desk-icons .toy:focus span{color:var(--ink);text-shadow:none;background:var(--pink)}
-.desk-icon:focus svg{filter:brightness(.8)}
-.desk-icon::before{content:"";position:absolute;left:calc(50% - 1rem);top:calc(2.125rem - 14px);width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v7H0z' fill='%231F2347'/%3E%3Cpath d='M1 1h5v5H1z' fill='%23FFFFFF'/%3E%3Cpath d='M3 1h3v1H3zM4 2h2v1H4zM3 3h1v1H3zM5 3h1v1H5zM2 4h1v1H2zM1 5h1v1H1z' fill='%231F2347'/%3E%3C/svg%3E");pointer-events:none}
+.desk-icon img,.desk-icons .toy img{display:block;width:2rem;height:2rem;image-rendering:pixelated}
+.desk-icon span,.desk-icons .toy span{padding:0 2px;white-space:nowrap;font-size:.75rem;font-weight:400;line-height:round(1.2em,1px);color:var(--lit)}
+.desk-icon:focus-visible,.desk-icons .toy:focus-visible{outline:1px dotted var(--lit);outline-offset:0}
+.desk-icon:focus span,.desk-icons .toy:focus span{color:#FFFFFF;text-shadow:none;background:#000080;outline:1px dotted #fff;outline-offset:-1px}
+.desk-icon:focus img,.desk-icons .toy:focus img{filter:opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)}
 @media (min-width:80rem) and (min-height:35rem){
   .nav{position:absolute;top:0;left:0;right:0;z-index:2;gap:var(--s2);min-height:0;padding:.75rem 1rem 0;background:none;border-bottom:0;pointer-events:none}
   .nav>*{pointer-events:auto}
