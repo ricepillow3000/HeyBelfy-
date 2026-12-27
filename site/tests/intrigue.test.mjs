@@ -54,7 +54,7 @@ test('a good email typed after the thank you leaves the thank you alone', async 
   assert.equal(r.note.dataset.state, 'ok');
 });
 
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const THANKS = "you're in! tap the time machine to see the day you joined.";
 const joined = ({ reply, search } = {}) => {
   const added = { machine: [], bubble: [] };
   const toy = (log, extra) => node({ getAnimations: () => [], classList: { add: (c) => log.push(c), remove() {}, contains: () => false }, ...extra });
@@ -105,10 +105,10 @@ test('the founder note ends on one ask in its own words, with only the song unde
 });
 
 test('on a phone the join note hugs its words, and the space under the form is still kept by the last grid row so nothing jumps', () => {
-  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem', 'empty, it holds the slot');
+  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '5.75rem', 'empty, it holds the slot');
   const shown = declaredAt('.hero .form-note[data-state]', 23.4);
   assert.deepEqual([shown['min-height'], shown['align-self']], ['0', 'start'], 'with words in it, it shrinks to them');
-  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
+  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(5.75rem,auto)');
 });
 
 test('Belfy is never an empty bubble on the first paint: her drawing is plain svg in the page with no entrance of its own, and no style or animation hides a part of her', () => {

@@ -14,7 +14,7 @@ test('HB-355: the notes window has two tabs like an old file browser, john first
   for (const rem of [23.4, 90]) {
     const tab = { ...declaredAt('.bevel', rem), ...declaredAt('.note-tab', rem) };
     assert.equal(tab['font-size'], '1rem', 'John 2026-12-27, "the updates to exactly match": the tab words are the size of the page words');
-    assert.equal(tab['font-weight'], '700');
+    assert.deepEqual([tab['font-weight'], tab['text-shadow'], tab['letter-spacing']], ['400', '1px 0', '1px'], 'bold the Windows 98 way, each letter drawn twice');
     assert.ok(parseFloat(tab['min-height']) * 16 >= 44, 'a tab is 44px tall, so nobody misses it');
   }
   assert.match(js, /\[role="tab"\]/, 'tapping a tab swaps the note');
@@ -38,7 +38,7 @@ test('HB-355: mj\'s note is his own words, his blue photo and his song', () => {
 });
 
 test('HB-355: the top-right folder now opens mj\'s mirror photo, cropped at the shoulders', () => {
-  assert.match(html, /aria-label="Folder: mj\.jpg, tap to open"/);
+  assert.match(html, /aria-label="mj\.jpg, tap to open"/);
   assert.match(html, /src="img\/mj-mirror\.webp"/);
   assert.doesNotMatch(html, /img\/meetup\.webp/);
 });

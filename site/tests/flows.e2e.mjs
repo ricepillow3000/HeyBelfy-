@@ -1307,7 +1307,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [360, 740], [375, 812], [390, 84
     check(`${tag}: the ${name} folder is a button in ${home}`, here);
     if (!here) continue;
     const label = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-label'), q);
-    check(`${tag}: the ${name} folder says what it opens`, label === `Folder: ${title}, tap to open`, label);
+    check(`${tag}: the ${name} folder says what it opens`, label === `${title}, tap to open`, label);
     const open = () => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('.window-name')?.textContent));
     const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]'));
     const focused = (q) => page.evaluate((q) => document.activeElement === document.querySelector(q), q);

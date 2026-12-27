@@ -108,7 +108,10 @@ test('John 2026-12-26, "make the dark mode the dark blue like the original": eve
   const [light, dark] = MODES.map(palette);
   const original = {'--sea': '#5F6DAE', '--peri': '#8C97C9', '--edge': '#414B83', '--deep': '#2D3160', '--link': '#3D4988', '--pink': '#DE98A4', '--white': '#FFFAF1', '--desk': '#3D4677'};
   assert.deepEqual(Object.fromEntries(Object.keys(original).map((k) => [k, dark[k]])), original);
-  for (const [name, now] of [['--page', '--white'], ['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
+  for (const [name, now] of [['--words', '--ink'], ['--lit', '--white'], ['--label', '--deep'], ['--soft', '--edge'], ['--high', '--white'], ['--name', '--white']]) assert.deepEqual(resolve(dark[name], dark), resolve(dark[now], dark), name);
+  assert.equal(dark['--page'], '#E8DDCB', 'John 2026-12-27, "a little dimmer, like maybe more warmer": the paper looks lit by a lamp');
+  assert.deepEqual(resolve(light['--page'], light), resolve(light['--white'], light), 'light mode keeps its bright paper');
+  for (const small of ['--words', '--label', '--soft', '--link']) assert.ok(ratio(resolve(dark[small], dark), resolve(dark['--page'], dark)) >= 4.5, `${small} reads on the dim paper`);
   for (const same of ['--icy', '--glow', '--glow-to', '--bevel', '--bevel-in', '--btn', '--btn-in', '--track', '--grip']) assert.equal(dark[same], light[same], same);
   for (const vars of [light, dark]) for (const small of ['--soft', '--link']) assert.ok(ratio(resolve(vars[small], vars), resolve(vars['--icy'], vars)) >= 4.5, `${small} is dark enough to read on the gray`);
   assert.ok(ratio(resolve(light['--desk'], light), resolve(dark['--desk'], dark)) >= 5, 'nobody can miss the desk changing');

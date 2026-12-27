@@ -80,7 +80,7 @@ test('boxes look pressed in, buttons sink when you press them, and John 2026-12-
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
   assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
   assert.match(rule('.drawn:active'), /scale:\s*\.97/, 'a pressed drawing shrinks a little too');
-  assert.match(rule('.bevel:active,.bevel[aria-pressed=true],.bevel[aria-current=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
+  assert.match(rule('.bevel:active,.bevel[aria-pressed=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
   assert.equal(rule('.start[aria-expanded=true]'), 'box-shadow:inset 2px 2px #808080,inset -2px -2px #fff', 'start stays sunk while its menu is open: gray on the top and left, white on the bottom and right');
   assert.match(rule('.quick:active img'), /translate:\s*1px 1px/, 'a pressed little icon moves in');
 });

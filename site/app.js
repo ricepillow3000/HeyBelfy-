@@ -14,7 +14,7 @@ const timeMachine = document.querySelector('.time-machine');
 const mountain = document.querySelector('.mountain');
 
 const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
-const JOINED_NOTE = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const JOINED_NOTE = "you're in! tap the time machine to see the day you joined.";
 const AGAIN_NOTE = "you're on the list! the same email only counts once.";
 const thanks = () => (joinedDay() ? AGAIN_NOTE : JOINED_NOTE);
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
@@ -108,6 +108,7 @@ for (const part of [start, menu]) {
 }
 const founder = document.querySelector('.win-founder');
 const desk = matchMedia('(min-width: 80rem) and (min-height: 35rem)');
+document.querySelector('#email').addEventListener('focus', () => { if (!desk.matches) open(false); });
 const modeSwitch = document.querySelector('.mode-switch');
 if (typeof setMode === 'function') {
   setMode(document.documentElement.dataset.mode);
@@ -298,8 +299,8 @@ const plant = () => {
   mountain.setAttribute('aria-pressed', true);
 };
 addEventListener('keydown', (e) => {
-  if (menu.hidden) return;
-  if (e.key === 'Escape') return open(false, true);
+  if (menu.hidden || !e.key) return;
+  if (e.key === 'Escape') return open(false, !e.target.closest('input'));
   const row = [...menu.querySelectorAll('u')].find((u) => u.textContent === e.key.toLowerCase());
   if (row && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, dialog')) row.closest('a').click();
 });

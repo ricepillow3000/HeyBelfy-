@@ -72,7 +72,7 @@ def _lab(h):
 
 
 def test_no_two_colors_are_almost_the_same():
-    colors = sorted(set(c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}\b", LOGO.read_text())))
+    colors = sorted({c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}\b", LOGO.read_text())})
     near = [(a, b) for i, a in enumerate(colors) for b in colors[i + 1:] if math.dist(_lab(a), _lab(b)) < 5]
     assert not near, f"near-duplicate colors look accidental, pick one of each pair: {near}"
 

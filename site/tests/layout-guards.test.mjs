@@ -43,7 +43,7 @@ test('John 2026-12-27: start is a flat button big enough for a thumb on a phone 
     }
   }
   const lines = [...bar.matchAll(/<li(?: class="etched")?><a(?: class="([^"]*)")? href="#/g)].map((m) => m[1] ?? 'plain');
-  assert.deepEqual(lines, ['plain', 'plain', 'task', 'task', 'task', 'task', 'task', 'task']);
+  assert.deepEqual(lines, ['plain', 'task', 'task', 'task', 'plain', 'task', 'task', 'task']);
   assert.deepEqual([px(declared('.start-menu a', offDesk)['min-height']), px(declared('.start-menu a', desk)['min-height'])], [44, 36]);
 });
 

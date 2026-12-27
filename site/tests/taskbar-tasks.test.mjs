@@ -14,8 +14,8 @@ const ALL = [...NO_TASK, ...WINDOWS];
 
 test('John 2026-12-27, "make it look exactly like that": the start menu has one plain row with its own little picture for each part of the page, then the notes, each named like the window it opens', () => {
   const tasks = [...menu.matchAll(/<a class="task" href="#([\w-]+)"><img src="img\/menu-([\w-]+)\.svg" width="24" height="24" alt="" decoding="async"><span>(.+?)<\/span><\/a>/g)].map(([, id, art, label]) => [id, art, label.replace(/<\/?u>/g, '')]);
-  assert.deepEqual(tasks.map((t) => t[2]), ['so far', 'who it&#39;s for', 'the problem', 'the fix', 'the ask', 'notes']);
-  assert.deepEqual(tasks.map((t) => t[0]), ['so-far', 'who', 'problem', 'fix', 'ask', 'notes'], 'each one jumps to its own window');
+  assert.deepEqual(tasks.map((t) => t[2]), ['the problem', 'the fix', 'so far', 'who it&#39;s for', 'the ask', 'notes']);
+  assert.deepEqual(tasks.map((t) => t[0]), ['problem', 'fix', 'so-far', 'who', 'ask', 'notes'], 'each one jumps to its own window');
   assert.deepEqual(tasks.map((t) => t[1]), tasks.map((t) => t[0]), 'with the picture of that window');
   assert.deepEqual(tasks.map((t) => t[0]).sort(), [...WINDOWS].sort(), 'and no window is left out');
   for (const [id, , name] of tasks) assert.ok(html.includes(`<div class="window-bar" id="${id}"><span class="window-name">${name}</span>`), `#${id} is the title bar of the ${name} window`);
@@ -40,7 +40,7 @@ test('John 2026-12-27: a window row is flat gray and a full 44px on anything but
 
 test('John 2026-12-27: the row for the window most in view is bold and nothing else, so it stays flat like the menu he likes', () => {
   const mine = rulesIn().filter((r) => r.sels.some((s) => /\.(?:task|start-menu)\b.*aria-current/.test(s)));
-  assert.deepEqual(mine, [{ sels: ['.start-menu a[aria-current=true]'], decls: { 'font-weight': '700' } }]);
+  assert.deepEqual(mine, [{ sels: ['.start-menu a[aria-current=true]'], decls: { 'font-family': 'var(--sans)', 'font-weight': '700' } }]);
   assert.doesNotMatch(menu, /class="[^"]*\bbevel\b/, 'no row wears the raised button look');
 });
 

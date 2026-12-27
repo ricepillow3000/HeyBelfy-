@@ -11,24 +11,25 @@ const rows = [...menu.matchAll(/<li( class="etched")?><a( class="task")? href="#
 const drawn = (name) => readFileSync(new URL(`../img/${name}.svg`, import.meta.url), 'utf8');
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 
-const menuBoot = () => {
+const menuBoot = ({ laptop = true } = {}) => {
   const attrs = {};
   const heading = node({ closest: () => null, focus() {} });
   const start = node({ focused: 0, focus() { this.focused++; }, setAttribute: (k, v) => { attrs[k] = String(v); } });
   const picks = [];
-  const underlined = [...'uwshpfan'].map((letter) => ({ textContent: letter, closest: () => ({ click: () => picks.push(letter) }) }));
+  const underlined = [...'upfswhan'].map((letter) => ({ textContent: letter, closest: () => ({ click: () => picks.push(letter) }) }));
   const panel = node({ hidden: true, querySelectorAll: (sel) => (sel === 'u' ? underlined : []) });
-  const env = boot({ pieces: { '.start': start, '#start-menu': panel, '#fix': node({ closest: () => heading, querySelector: () => heading }) } });
+  const email = node();
+  const env = boot({ extra: { matchMedia: (query) => ({ matches: laptop || !query.includes('min-width'), addEventListener() {} }) }, pieces: { '.start': start, '#email': email, '#start-menu': panel, '#fix': node({ closest: () => heading, querySelector: () => heading }) } });
   const link = { hash: '#fix', closest: (sel) => (sel === '.start-menu' ? {} : null) };
   const click = (find) => env.windowEvents.click.forEach((fn) => fn({ preventDefault() {}, target: { closest: find } }));
   const press = (key, e = {}) => env.windowEvents.keydown.forEach((fn) => fn({ key, target: { closest: () => null }, preventDefault() {}, ...e }));
-  return { attrs, start, panel, picks, click, press, link };
+  return { attrs, start, panel, picks, click, press, link, email };
 };
 
 test('John 2026-12-27, "make it look exactly like that": one row, a line, the parts of the page, a line, then the notes, in the words we already use', () => {
-  assert.deepEqual(rows.map((r) => r.words), ['updates', 'what she does', 'so far', 'who it&#39;s for', 'the problem', 'the fix', 'the ask', 'notes']);
-  assert.deepEqual(rows.map((r) => r.id), ['updates', 'alarm', 'so-far', 'who', 'problem', 'fix', 'ask', 'notes']);
-  assert.deepEqual(rows.filter((r) => r.line).map((r) => r.id), ['alarm', 'notes']);
+  assert.deepEqual(rows.map((r) => r.words), ['updates', 'the problem', 'the fix', 'so far', 'what she does', 'who it&#39;s for', 'the ask', 'notes']);
+  assert.deepEqual(rows.map((r) => r.id), ['updates', 'problem', 'fix', 'so-far', 'alarm', 'who', 'ask', 'notes']);
+  assert.deepEqual(rows.filter((r) => r.line).map((r) => r.id), ['problem', 'notes']);
   assert.deepEqual(rows.filter((r) => !r.task).map((r) => r.id), ['updates', 'alarm']);
   for (const { id } of rows) assert.ok(html.includes(`id="${id}"`), `#${id} is on the page`);
   assert.equal(menu.match(/<a /g).length, rows.length);
@@ -112,7 +113,7 @@ test('picking a row closes the menu, and so does Escape or tabbing away', () => 
 });
 
 test('each underlined letter is different and really picks its row, but only while the menu is open and nobody is typing', () => {
-  assert.deepEqual(rows.map((r) => r.letter), [...'uwshpfan']);
+  assert.deepEqual(rows.map((r) => r.letter), [...'upfswhan']);
   const m = menuBoot();
   m.press('f');
   assert.deepEqual(m.picks, [], 'closed');
@@ -134,4 +135,22 @@ test('John 2026-12-27, "make it more saturated, more darker, exactly how Nostalg
   assert.ok(black >= 110, `${black} black squares, theirs has 124`);
   const across = new Set([...drawn('bar-start').matchAll(/M(\d+) \d+h(\d+)v1/g)].flatMap(([, x, w]) => Array.from({ length: +w }, (_, i) => +x + i)));
   assert.equal(across.size, 16, 'no empty stripe between loose dots and the flag, the streaks run right into it like theirs');
+});
+
+test('on a phone the open menu steps aside when you tap the email box, so it never hides what you type or the join button; on the laptop it stays open', () => {
+  for (const laptop of [false, true]) {
+    const m = menuBoot({ laptop });
+    m.start.fire('click');
+    m.email.fire('focus', {});
+    assert.equal(m.panel.hidden, !laptop, laptop ? 'laptop' : 'phone');
+  }
+});
+
+test('Escape while typing your email closes the menu but leaves you in the box, and a key with no name breaks nothing', () => {
+  const m = menuBoot();
+  m.start.fire('click');
+  assert.doesNotThrow(() => m.press(undefined));
+  assert.equal(m.panel.hidden, false);
+  m.press('Escape', { target: { closest: (sel) => (sel.includes('input') ? {} : null) } });
+  assert.deepEqual([m.panel.hidden, m.start.focused], [true, 0]);
 });

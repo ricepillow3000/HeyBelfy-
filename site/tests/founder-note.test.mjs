@@ -8,7 +8,7 @@ const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
 
 test('John 2026-12-23: the notes are one centred window with a plain name and no big heading, and the ask comes right after them, last before the footer', () => {
-  assert.match(note, /^<section class="note" id="founder" aria-label="a note from john">/);
+  assert.match(note, /^<section class="note" id="founder" aria-label="notes from john and mj">/);
   assert.match(note, /<span class="window-name">notes<\/span>/, 'a small plain label in the title bar, nothing else');
   const ask = note.indexOf('<div class="tile tile-ask');
   assert.ok(ask > note.indexOf('class="window win-founder'), 'the ask follows the notes');

@@ -33,14 +33,14 @@ test('John 2026-12-27: the page tells the whole pitch in order, with what is rea
 test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {
   const problem = words(windowOf('problem'));
   assert.match(problem, /good day or bad day, nobody's around/);
-  assert.match(problem, /friends move away\. friendships fade less when people keep reaching out/);
+  assert.match(problem, /friendships fade less when people keep reaching out/);
   assert.match(problem, /you: best day ever, i got the job!![\s\S]*you: worst day ever/);
   assert.match(windowOf('problem'), /aria-label="a made-up chat/);
   const fix = words(windowOf('fix'));
   assert.match(fix, /same two days, with belfy around/);
   assert.match(fix, /she'd float up on good days and stay close on bad ones\./);
   assert.match(fix, /good day bad day/);
-  assert.match(fix, /it doesn't work yet\. we're building it\./);
+  assert.match(fix, /she can't do this yet\. we're building her\./);
   assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first/);
 });
 

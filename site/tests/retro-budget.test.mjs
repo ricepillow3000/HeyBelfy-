@@ -45,7 +45,7 @@ test('John 2026-12-27, "make the bottom bar exactly like this": the bar stays ca
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /download|progressbar|secrets/);
   const tasks = [...bar.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(tasks, ['so-far', 'who', 'problem', 'fix', 'ask', 'notes']);
+  assert.deepEqual(tasks, ['problem', 'fix', 'so-far', 'who', 'ask', 'notes']);
   assert.equal(count(bar, /\btask\b/g), tasks.length, 'every window row is a plain flat row');
   assert.equal(count(bar, /<(a|button)\b/g), 13, 'start, the four icons and the eight menu links');
   for (const r of rulesIn(css)) if (r.sels.some((s) => /\.(taskbar|start|quick|speaker|grip|tray|tray-clock)(?![\w-])/.test(s))) assert.equal(r.decls.animation, undefined, `${r.sels.join()} stays still`);

@@ -14,7 +14,7 @@ test('John 2026-12-27: says clearly in the footer that Belfy is a prototype that
   assert.match(note, /<span class="caption">we(’|')re building her in public<\/span>/, 'John\'s words, under his picture');
   assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /<p>Belfy is a prototype and can't float yet\.<\/p>/);
   assert.match(text, /She's not out yet\./, 'the first screen says it too');
-  assert.match(text, /it doesn&#39;t work yet\. we&#39;re building it\./, 'and so does the fix');
+  assert.match(text, /she can&#39;t do this yet\. we&#39;re building her\./, 'and so does the fix');
 });
 
 test('no price tag, no dollar sign, no ship date, no fake counts or reviews; John 2026-12-23: the ask says it is free and there is no price yet, once, so nobody feels tricked (his shorter words, 2026-12-27)', () => {

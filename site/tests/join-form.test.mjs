@@ -9,7 +9,7 @@ import { boot, node, flush } from './boot.mjs';
 const worker = sayingYes(site);
 
 const KEY = 'heybelfy-joined';
-const THANKS = "you're in. 1. joined. 2. news only. 3. tap the time machine.";
+const THANKS = "you're in! tap the time machine to see the day you joined.";
 const SENT = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 const AGAIN = "you're on the list! the same email only counts once.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";

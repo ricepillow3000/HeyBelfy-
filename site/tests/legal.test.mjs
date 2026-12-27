@@ -159,9 +159,9 @@ test('John 2026-12-23, the pitch links to a study and to the US Census: every ou
   assert.doesNotMatch(privacy + terms, /gmail|tucker/i, 'the private inbox address and name stay off the site');
 });
 
-test('pictures, the animation player and the stickers are all our own files and the font is already on your device, so no page loads anything from another site', () => {
+test('pictures, the animation player and the stickers all load from our own site and the font is already on your device, so no page loads anything from another site', () => {
   for (const page of [html, privacy, terms]) assert.doesNotMatch(page, /<(?:script|link|img|source|iframe|video|audio)\b[^>]*\s(?:src|href)="(?:https?:)?\/\//i);
-  assert.match(words(privacy), /The pictures and animations are our own files, and the font is already on your device/);
+  assert.match(words(privacy), /The pictures and animations load from this site, and the font is already on your device/);
   assert.doesNotMatch(css, /@font-face|@import|url\(\s*["']?(?:https?:)?\/\//, 'a font or picture that has to download makes that line untrue');
 });
 

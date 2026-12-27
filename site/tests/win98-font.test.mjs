@@ -39,18 +39,20 @@ test('the font only has normal, and the browser thickens it once for bold, so th
     const weight = r.decls['font-weight'] ?? r.decls.font?.match(/^(\d{3}|bold|normal)\s/)?.[1];
     if (weight) assert.match(weight, /^(400|700)$/, `${r.sels.join()} is ${weight}`);
   }
-  for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-weight'], '700', sel);
+  for (const sel of ['h1', 'h2']) assert.equal(declared(sel)['font-weight'], '700', sel);
 });
 
-test('title bars and Start are bold the way Windows 98 made bold: each letter drawn twice, 1px apart, with 1px more room', () => {
-  for (const sel of ['.window-name', '.start']) {
+const TWICE = ['.window-name', '.start', 'b', 'strong', '.chat dt', '.note-tab', '.cue', '.form-note', '.gallery h3'];
+test('small bold words are bold the way Windows 98 made bold: each letter drawn twice, 1px apart, with 1px more room, never the blurry browser bold', () => {
+  for (const sel of TWICE) {
     const d = declared(sel);
     assert.deepEqual([d['font-weight'] ?? d.font.slice(0, 3), d['text-shadow'], d['letter-spacing']], ['400', '1px 0', '1px'], sel);
   }
+  assert.deepEqual([declared('.chat time')['text-shadow'], declared('.chat time')['letter-spacing']], ['none', '0'], 'the date sits inside the bold name but stays plain');
 });
 
 test('every other word keeps the room the font gives it, never squeezed or spread, but for the Windows98 strip in the Start menu, tight like the picture John sent', () => {
-  assert.deepEqual(rulesIn().filter((r) => r.decls['letter-spacing']).map((r) => [r.sels.join(), r.decls['letter-spacing']]), [['.window-name', '1px'], ['.start', '1px'], ['.start-menu>span', '-.03em']]);
+  for (const r of rulesIn()) if (!r.sels.every((sel) => TWICE.includes(sel))) assert.match(r.decls['letter-spacing'] ?? '0', r.sels.join() === '.start-menu>span' ? /^-\.03em$/ : /^0$/, r.sels.join());
 });
 
 test('body words and the letters are 16px on every screen', () => {

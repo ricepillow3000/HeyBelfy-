@@ -37,13 +37,13 @@ test('every little icon does one real thing, says it out loud, and is big enough
 
 test('the six window buttons moved into the start menu, so no part of the page got harder to reach', () => {
   const menu = bar.match(/<div class="start-menu"[\s\S]*?<\/div>/)[0];
-  assert.deepEqual([...menu.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]), ['so-far', 'who', 'problem', 'fix', 'ask', 'notes']);
+  assert.deepEqual([...menu.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]), ['problem', 'fix', 'so-far', 'who', 'ask', 'notes']);
 });
 
 test('the start menu never offers the same window twice', () => {
   const menu = bar.match(/<div class="start-menu"[\s\S]*?<\/div>/)[0];
   const words = [...menu.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]*>/g, ''));
-  assert.deepEqual(words, ['updates', 'what she does', 'so far', 'who it&#39;s for', 'the problem', 'the fix', 'the ask', 'notes']);
+  assert.deepEqual(words, ['updates', 'the problem', 'the fix', 'so far', 'what she does', 'who it&#39;s for', 'the ask', 'notes']);
 });
 
 test('the clock reads like his picture, two digits, colon, two digits, AM or PM', () => {

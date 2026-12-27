@@ -384,7 +384,7 @@ test('after the form the page says to check the inbox, with no joined day, hop o
 test('coming back after the yes is when the joined day, the hop and the cheer happen', () => {
   const { pulsed, pieces } = machinePieces();
   const page = boot({ pieces, search: '?joined=1', extra: { Date } });
-  assert.match(page.formNote.textContent, /^you're in\./);
+  assert.match(page.formNote.textContent, /^you're in!/);
   assert.equal(page.storage['heybelfy-joined'], '2026-12-25T12:00:00.000Z');
   assert.deepEqual(pulsed, ['machine hop', 'belfy poked']);
   const kept = boot({ search: '?joined=1', extra: { Date }, storage: { 'heybelfy-joined': '2026-12-20T12:00:00.000Z' } });

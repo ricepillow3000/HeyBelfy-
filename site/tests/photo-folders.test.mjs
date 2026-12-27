@@ -19,7 +19,7 @@ test('HB-88: the page has four photo files on the desk, each a real button that 
   for (const f of FOLDERS) {
     const open = html.match(new RegExp(`<button type="button" class="toy toy-folder toy-${f.name}" ([^>]*)><img ([^>]*)><span>([^<]*)</span></button>`));
     assert.ok(open, `the ${f.name} folder is a button`);
-    assert.match(open[1], new RegExp(`aria-label="Folder: ${f.title}, tap to open"`));
+    assert.match(open[1], new RegExp(`aria-label="${f.title}, tap to open"`));
     assert.match(open[1], new RegExp(`aria-controls="photo-${f.name}"`));
     assert.match(open[1], /aria-haspopup="dialog"/);
     assert.equal(open[2], 'src="img/desk-picture.svg" width="32" height="32" alt="" draggable="false" decoding="async"', 'the art hides from screen readers, the button speaks');

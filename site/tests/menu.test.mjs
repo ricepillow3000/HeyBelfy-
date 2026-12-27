@@ -12,7 +12,7 @@ const menuBoot = () => {
   const target = node({ closest: () => heading, querySelector: () => heading });
   const env = boot({ pieces: { '.start': start, '#start-menu': menu, '#about': target } });
   const click = (...wears) => env.windowEvents.click[0]({ target: { closest: (sel) => (sel.split(',').some((part) => wears.includes(part.trim())) ? {} : null) } });
-  const press = (key, where = {}) => env.windowEvents.keydown[0]({ key, target: where });
+  const press = (key, where = { closest: () => null }) => env.windowEvents.keydown[0]({ key, target: where });
   const link = { hash: '#about', closest: (part) => (part === '.start-menu' ? {} : null) };
   const pick = () => env.windowEvents.click[0]({ preventDefault() {}, target: { closest: (sel) => (sel === 'a[href^="#"]' || sel === '.start, .start-menu' ? link : null) } });
   return { start, menu, attrs, click, press, pick, heading, env };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { html } from './source.mjs';
 
-const NAMES = ['updates', 'alarm', 'so-far', 'who', 'problem', 'fix', 'ask', 'notes'];
+const NAMES = ['updates', 'problem', 'fix', 'so-far', 'alarm', 'who', 'ask', 'notes'];
 const PAINTS = ['#000000', '#00207C', '#0049F8', '#008080', '#1F8F2F', '#6B3F1F', '#781A0B', '#808080', '#8FC4FF', '#8FE0E0', '#A08000', '#C0C0C0', '#EE3D1F', '#FFB0A0', '#FFCFA0', '#FFE84A', '#FFF7C8', '#FFFFFF'];
 const read = (f) => readFileSync(new URL(`../img/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 

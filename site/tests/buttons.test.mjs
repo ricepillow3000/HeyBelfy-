@@ -42,7 +42,7 @@ test('John 2026-12-23, with the time machine in place of the phone: every other 
   const all = everything().filter(isButton);
   assert.ok(all.length >= 15, `found ${all.length} button-like things`);
   const rows = all.filter((t) => inNav(t, 'start-menu'));
-  assert.deepEqual(rows.map((t) => [t.tag, t.cls.join(' ')]), [['a', ''], ['a', ''], ...Array(6).fill(['a', 'task'])]);
+  assert.deepEqual(rows.map((t) => [t.tag, t.cls.join(' ')]), ['', 'task', 'task', 'task', '', 'task', 'task', 'task'].map((cls) => ['a', cls]));
   for (const t of rows) assert.match(html.slice(t.at), /^<a[^>]*><img src="img\/menu-[\w-]+\.svg" width="24" height="24" alt="" decoding="async"><span>/, t.text);
   const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('mountain') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|alarm)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
