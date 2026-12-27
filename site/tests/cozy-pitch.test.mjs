@@ -30,22 +30,44 @@ test('John 2026-12-27: the page tells the whole pitch in order, with what is rea
   for (const id of ['problem', 'fix', 'so-far', 'who', 'ask']) assert.match(html, new RegExp(`class="[^"]*task[^"]*"[^>]*href="#${id}"`), `no start menu link for ${id}`);
 });
 
-test('John 2026-12-23: the problem and the fix tell one story, a good day and a bad day, and it never claims to work yet', () => {
-  const problem = words(windowOf('problem'));
-  assert.match(problem, /good day or bad day, nobody's around/);
-  assert.match(problem, /friendships fade less when people keep reaching out/);
-  assert.match(problem, /you: best day ever, i got the job!![\s\S]*you: worst day ever/);
-  assert.match(windowOf('problem'), /aria-label="a made-up chat/);
-  const fix = words(windowOf('fix'));
-  assert.match(fix, /same two days, with belfy around/);
-  assert.match(fix, /she'd float up on good days and stay close on bad ones\./);
-  assert.match(fix, /good day bad day/);
-  assert.match(fix, /she can't do this yet\. we're building her\./);
-  assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first/);
+test('John 2026-12-27, "when i am down i isolate myself": the problem starts with his bad day, not with the product, and blames nobody for talking to a chatbot', () => {
+  const problem = windowOf('problem');
+  assert.match(problem, /<h3>it&#39;s late and something&#39;s on your mind<\/h3>/);
+  assert.match(problem, /<h2 id="meet-title">on bad days, i pull away<\/h2>/);
+  assert.match(problem, /<p>a chatbot can listen\. but it can&#39;t feel what i feel\.<\/p>/);
+  assert.match(problem, /<img class="label" src="img\/bad-day\.svg"[^>]* alt="bad day"><img class="person" src="img\/at-laptop\.webp"/, 'someone alone at a laptop, under his drawn words');
+  const chat = problem.match(/<dl class="chat" aria-label="(a made-up chat[^"]*)">([\s\S]*?)<\/dl>/);
+  assert.deepEqual([...chat[2].matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map((m) => words(`${m[1]} ${m[2]}`)), ['duncan: rough day', "chatbot: i'm here for you", "nikolai hasn't heard yet", "penelope hasn't heard yet"]);
+  assert.doesNotMatch(words(problem), /belfy|studies|addict|should/i);
+  assert.doesNotMatch(html, /come over/i, 'John: it should never come over in the first place');
+  assert.doesNotMatch(words(html), /8 in 10|your phone gets to you first|moved away/);
+});
+
+test('John 2026-12-27: the fix is three pictures in order, each with its own number and words, about staying close to people you love. it never claims to work yet', () => {
+  const fix = windowOf('fix');
+  assert.match(fix, /<h3>a gentle seal, no pressure<\/h3>/);
+  assert.match(fix, /<h2 id="far-title">stay close to the people you love<\/h2>/);
+  assert.match(fix, /<p class="soon">she can&#39;t do this yet\. we&#39;re building her\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
+  const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ["penelope sends a digital fish, hoping duncan's okay", 'belfy gently checks on duncan', "penelope gets a note. they can call when he's ready"], 'John: all one plain font, no bold');
+  assert.deepEqual(steps.map((step) => ['penelope', 'phone', 'at-drums', 'fish', 'phone-blank', 'note'].filter((name) => step.includes(`src="img/${name}.webp"`))), [['penelope', 'phone'], ['at-drums', 'fish'], ['phone-blank', 'note']], 'each picture shows only its own step');
+  assert.match(steps[0], /<button class="phone" type="button" aria-label="send duncan a digital fish"><img src="img\/phone\.webp"[^>]*><span>send<\/span><\/button>/);
+  assert.equal(fix.split('class="belfy-px"').length, 2, 'one Belfy, at duncan\'s home, so nobody wonders which one is talking');
+});
+
+test('John 2026-12-27: the note is a phone notification from belfy, in the last picture only, and it says duncan is playing drums', () => {
+  const fix = windowOf('fix');
+  assert.equal(fix.split('class="reply"').length, 2);
+  assert.match(fix, /<img class="near"[^>]*><div class="reply"><img src="img\/note\.webp"[^>]*><img src="img\/belfy-crayon\.webp"[^>]*alt="she says:"[^>]*><span>duncan is playing drums<\/span><\/div>/);
+  assert.doesNotMatch(words(html) + [...html.matchAll(/aria-label="([^"]*)"/g)].join(), /sleeping/i);
+});
+
+test('no other product is named or hinted at anywhere on the page', () => {
+  assert.doesNotMatch(html.replace(/<svg[\s\S]*?<\/svg>/g, ''), /tamagotchi|virtual pet|\bfinch\b|chatgpt|openai|replika|character\.ai|\bclaude\b|gemini|\balexa\b|\bsiri\b/i);
 });
 
 test('John 2026-12-27: too many words, so each window says one thing in a line or two and the pictures do the rest', () => {
-  const most = { problem: 14, fix: 20, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
+  const most = { problem: 14, fix: 44, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
   for (const [id, limit] of Object.entries(most)) {
     const said = [...windowOf(id).split('</section>')[0].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => words(m[2])).join(' ').split(' ').filter((w) => /\w/.test(w));
     assert.ok(said.length <= limit, `${id} has ${said.length} words, ${limit} at most: ${said.join(' ')}`);
@@ -63,7 +85,7 @@ test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhe
   assert.match(html, /<p class="sr status" role="status">mood: <strong class="mood">/);
 });
 
-const PLACES = ['good', 'bad', 'bed', 'desk', 'door', 'shelf', 'ask'];
+const PLACES = ['good', 'bad', 'good', 'bed', 'desk', 'door', 'shelf', 'ask'];
 test('John 2026-12-23, both his own drawings since 2026-12-27: the big Belfy shows once, at the top, and every other room has only the small one', () => {
   assert.equal(html.match(/class="win-logo"/g).length, 1);
   assert.equal(html.match(/class="logo-body"/g).length, 1);
@@ -72,9 +94,9 @@ test('John 2026-12-23, both his own drawings since 2026-12-27: the big Belfy sho
   assert.equal(html.split(`viewBox="${big}"`).length - 1, 1, 'her big drawing is on the page twice');
   assert.doesNotMatch(read('app.js'), /belfy\.riv/, 'no script paints a second big one');
   const rooms = html.match(/<div class="place"[\s\S]*?<\/div>/g);
-  assert.equal(rooms.length, 6);
-  for (const room of rooms) {
-    assert.equal(room.match(/<button class="belfy-px" type="button" aria-label="[^"]+"><img src="img\/belfy-small\.svg"/g)?.length, 1);
+  assert.equal(rooms.length, 7);
+  for (const room of rooms.filter((r) => !r.includes('place-good.webp'))) {
+    assert.equal(room.match(/<button class="belfy-px" type="button" aria-label="[^"]+"><img src="img\/belfy-(?:small\.svg|crayon\.webp)"/g)?.length, 1);
     assert.doesNotMatch(room, /<svg|<canvas|win-logo|logo-body/);
   }
 });
@@ -83,15 +105,18 @@ test('John 2026-12-23: every room is its own photo, no two alike, and each maker
   const rooms = [...html.matchAll(/<div class="place"[^>]*><img class="room" src="img\/place-(\w+)\.webp"/g)].map(([, name]) => name);
   assert.deepEqual([...rooms, 'ask'], PLACES);
   assert.match(css, /\.tile-ask \.tile-body\{[^}]*url\(img\/place-ask\.webp\)/);
-  const photos = ['room', ...PLACES.map((name) => `place-${name}`)].map((name) => [name, fs.readFileSync(new URL(`img/${name}.webp`, site))]);
+  const photos = ['room', ...new Set(PLACES.map((name) => `place-${name}`))].map((name) => [name, fs.readFileSync(new URL(`img/${name}.webp`, site))]);
   assert.equal(new Set(photos.map(([, photo]) => photo.toString('base64'))).size, photos.length, 'two rooms share one photo');
   for (const [name, photo] of photos) assert.ok(photo.length < 70_000, `${name}.webp is ${photo.length} bytes`);
   const licences = html.slice(html.indexOf('class="licences"'));
   for (const name of PLACES) assert.match(licences, new RegExp(`data-photo="${name}"`), `no credit for place-${name}`);
 });
 
-test('every number and study on the page links to where it came from', () => {
-  assert.match(windowOf('problem'), /friendships fade less when people keep reaching out[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
+test('every number and study on the page links to where it came from, by the names of the people who did it', () => {
+  const link = '<a href="https://www.eurekalert.org/news-releases/1116193" target="_blank" rel="noopener" aria-label="Hill and others, 2026 (opens in a new tab)">Hill and others, 2026</a>';
+  assert.ok(windowOf('who').includes(`<p>54% of about 65,000 college students asked were lonely (${link}).</p>`));
+  assert.equal(words(html.slice(html.indexOf('<body'))).match(/\d+(?:\.\d+)?%/g).length, 1, 'one number, so one source');
+  assert.doesNotMatch(words(html), /studies show|research shows|experts say/i);
 });
 
 test('John 2026-12-23: a real empty room sits behind Belfy, with its maker credited', () => {
@@ -143,7 +168,8 @@ test('John 2026-12-23: the alarm words only promise what the button does, and no
 
 test('John 2026-12-27, "the reason why i made this": who it is for tells his own story, never says she fixes a bad day, and says what is not built yet', () => {
   const words = windowOf('who').replace(/^[\s\S]*?<h2/, '<h2').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
-  assert.match(words, /like mine\. when i'm down, i pull away\./);
+  assert.match(words, /people whose days go up and down/);
   assert.match(words, /without bad, good could never exist\. belfy would make the bad easier\./);
-  assert.match(words, /one day, friends could check in, no pressure, just to show they care\. john/);
+  assert.match(words, /would make the bad easier\. john/);
+  assert.doesNotMatch(words, /like mine|one day, friends/, 'the problem and the fix show those two now');
 });

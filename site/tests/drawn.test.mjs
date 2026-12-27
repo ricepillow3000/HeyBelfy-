@@ -7,7 +7,7 @@ import { boot, node } from './boot.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
-const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'good-day.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
+const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
 
 test('John 2026-12-27: the logo is his drawn letters, one shared picture on every page', () => {
   for (const page of PAGES) {
@@ -34,8 +34,8 @@ test('John 2026-12-27: two joins on the page, his round one on the form and his 
   assert.ok(html.lastIndexOf(joins[2]) > html.indexOf('<dialog class="window photo gallery"'));
 });
 
-test('John 2026-12-27: the good day and bad day labels in the fix window are his drawings, and a screen reader still hears the words', () => {
-  for (const day of ['good', 'bad']) assert.match(html, new RegExp(`place-${day}\\.webp"[^>]*><img class="label" src="img/${day}-day\\.svg" width="\\d+" height="\\d+" alt="${day} day">`));
+test('John 2026-12-27: the bad day label in the problem window is his drawing, and a screen reader still hears the words', () => {
+  assert.equal(html.match(/<img class="label" src="img\/bad-day\.svg" width="\d+" height="\d+" alt="bad day">/g)?.length, 1);
   const label = declared('.label');
   for (const gone of ['background', 'box-shadow', 'padding']) assert.equal(label[gone], undefined, 'his box is the only box');
 });
@@ -101,7 +101,9 @@ test('for anyone who asks for less motion her eyes and fin stay still', () => {
 });
 
 test('John 2026-12-27, his second drawing: every little Belfy is the one he drew, and no pixel or Rive copy takes her place', () => {
-  assert.equal([...html.matchAll(/<button class="belfy-px"[^>]*><img src="img\/belfy-small\.svg" width="\d+" height="\d+" alt="" decoding="async"><\/button>/g)].length, 6);
+  assert.equal([...html.matchAll(/<button class="belfy-px"[^>]*><img src="img\/belfy-small\.svg" width="\d+" height="\d+" alt="" decoding="async"><\/button>/g)].length, 4);
+  const visit = html.match(/<ol class="visit">[\s\S]*?<\/ol>/)[0];
+  assert.equal([...visit.matchAll(/<button class="belfy-px"[^>]*><img src="img\/belfy-crayon\.webp" width="\d+" height="\d+" alt="" decoding="async"><\/button>/g)].length, 1, 'John: do the exact same for the seal too, so the one in the fix is coloured in crayon');
   assert.match(html, /<img class="px-seal" src="img\/belfy-small\.svg"/);
   assert.doesNotMatch(html + css, /belfy-pixel/);
   assert.doesNotMatch(read('app.js'), /artboard: '(Belfy|Seal)'|sea\.riv/);

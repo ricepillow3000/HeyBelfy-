@@ -20,7 +20,7 @@ const BRANDS = {
   'github.com': 'GitHub',
   'commons.wikimedia.org': 'Wikimedia Commons',
   'creativecommons.org': 'Creative Commons',
-  'pmc.ncbi.nlm.nih.gov': 'PubMed Central',
+  'www.eurekalert.org': 'EurekAlert',
   'zenodo.org': 'Zenodo',
   'fontsarena.com': 'FontsArena',
 };

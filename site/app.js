@@ -265,7 +265,7 @@ const drag = (win) => {
 };
 
 const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
-const ACTS = ['nudge', 'hello', 'lookout', 'cheer'];
+const ACTS = ['nudge', 'hello', 'lookout'];
 const OWNED = { ringing: ['wake', 'dawn', 'flash', 'shake', 'beep'] };
 const started = new WeakMap();
 const pulse = (el, name, keyframes = OWNED[name]) => {
@@ -285,6 +285,8 @@ addEventListener('click', (e) => {
     pulse(px, 'squish', 'squish');
     for (const act of px.getAnimations()) if (act.playState === 'finished' && ACTS.includes(act.animationName)) act.currentTime = 0;
   }
+  const trip = e.target.closest('.phone')?.closest('.visit').getAnimations({ subtree: true }) ?? [];
+  for (const move of trip) if (['swim', 'arrive', 'buzz'].includes(move.animationName)) { move.currentTime = 0; move.play(); }
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
   if (link?.closest('.start-menu')) open(false);
@@ -698,6 +700,14 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       rest(entry.target);
     }
   });
+  const trip = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.parentElement.classList.add('in');
+      trip.unobserve(entry.target);
+    }
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.visit li:first-child').forEach((el) => trip.observe(el));
   document.addEventListener('visibilitychange', () => pieces.forEach((_, canvas) => rest(canvas)));
   still.addEventListener('change', () => pieces.forEach((_, canvas) => rest(canvas)));
   const play = (anchor, canvas, options, ready, wakers = [canvas]) => {

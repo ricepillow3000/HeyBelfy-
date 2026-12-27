@@ -80,9 +80,9 @@ test('no word on the page is smaller than 14px, except the 13px names on the tit
   assert.match(css, /\.window-bar i\{[^}]*font-size:\.75rem/);
 });
 
-test('words that are drawn as pictures keep a size you can read, at every width and height: the day labels, the alarm clock, the see the alarm words and the dark mode words', () => {
+test('words that are drawn as pictures keep a size you can read, at every width and height: the bad day label, the alarm clock, the see the alarm words and the dark mode words', () => {
   const sizes = (end) => rulesIn(css).flatMap((r) => r.sels.filter((s) => end.test(s)).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|aspect-ratio|scale|zoom|transform|padding.*|grid-template.*)$/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
-  assert.deepEqual(sizes(/\.label$/), ['.label width:auto', '.label height:2.75rem'], 'good day and bad day are 44px tall');
+  assert.deepEqual(sizes(/\.label$/), ['.label width:auto', '.label height:2.75rem'], 'bad day is 44px tall');
   assert.deepEqual(sizes(/\.clock(?:-row| img)?$/), ['.clock-row grid-template-columns:78fr 454fr 51fr', '.clock-row width:min(19rem,100%)', '.clock img width:100%', '.clock img height:auto'], 'the clock fills its 19rem row');
   const ink = sizes(/\.ink$/);
   assert.ok(ink.length >= 2, 'the see the alarm words were read');

@@ -175,12 +175,12 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .days{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:auto;background:var(--deep)}
 .label{position:absolute;left:.375rem;top:.375rem;width:auto;height:2.75rem}
 .tile-problem .tile-body,.tile-far .tile-body{background:var(--page)}
-.chat{display:grid;align-content:space-evenly;flex:1;gap:var(--s2);margin:0;padding:var(--s3) var(--s4);font-size:1rem;background:var(--page);border-top:2px solid var(--rule)}
-.chat div{display:flex;gap:.5rem}
-.chat dt{flex:none;color:var(--link)}
-.chat time{display:inline-block;width:2.5rem;letter-spacing:0;text-shadow:none;color:var(--soft)}
+.chat{display:grid;align-content:center;gap:var(--s2);margin:0;padding:var(--s3) var(--s4);font-size:1rem;background:var(--page)}
+.chat dt{color:var(--link)}
 .chat dd{margin:0}
-.chat div:nth-child(n+3){margin-top:var(--s3)}
+.chat .unheard{display:flex;flex-wrap:wrap;align-items:center;column-gap:.5rem;color:var(--soft)}
+.unheard img{width:2.25rem;height:auto}
+.chat :not(.unheard)+.unheard{padding-top:var(--s3);border-top:2px solid var(--rule)}
 .say .soon{color:var(--soft)}
 .day{display:contents}
 .snap{position:relative;isolation:isolate;flex:1;aspect-ratio:5/3;overflow:hidden;border-top:2px solid var(--rule)}
@@ -194,14 +194,48 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .cue{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:0;text-wrap:balance}
 .place{container-type:inline-size;position:relative;margin-top:auto;overflow:hidden;background:var(--deep)}
 .room{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
-.days .room{aspect-ratio:5/6}
 @property --dx-act{syntax:"<length>";inherits:true;initial-value:0px}
 @property --lift{syntax:"<length>";inherits:true;initial-value:0px}
 @property --turn{syntax:"<angle>";inherits:true;initial-value:0deg}
 @property --grow{syntax:"<number>";inherits:true;initial-value:1}
 .belfy-px{--u:calc(100cqw / var(--unit,160));position:absolute;left:calc(var(--bx) * var(--u));top:calc(var(--by) * var(--u));width:calc(32 * var(--u));aspect-ratio:1;translate:calc(var(--dx-act) - 50%) calc(-50% - var(--lift));padding:0;border:0;background:none;cursor:pointer}
-.days .place{--unit:80}
-.days .belfy-px{width:36%}
+.alone{flex:1;padding-top:2px;background:var(--rule)}
+.late{position:relative;background:var(--sea)}
+.late::before{content:"";display:block;padding-top:min(120%,26rem)}
+.moon{position:absolute;right:7%;top:23%;width:min(32%,7rem);height:auto}
+.person{position:absolute;right:4%;bottom:3%;width:min(80%,17.5rem);height:auto}
+.visit{display:grid;gap:2px;margin:auto 0 0;padding:0;list-style:none;counter-reset:step}
+.visit li{display:grid;grid-template-columns:min(58%,21.25rem) 1fr;align-items:center;counter-increment:step}
+.visit p{position:relative;margin:0;padding:0 var(--s3) 0 2.25rem;line-height:1.375}
+.visit p::before{content:counter(step) ".";position:absolute;left:var(--s3)}
+@media (max-width:47.99rem){
+  .visit p{padding:0 .25rem 0 1.625rem;font-size:.875rem;line-height:1.25}
+  .visit p::before{left:.5rem}
+}
+.tile-far .tile-body{position:relative}
+.visit .person{right:auto;left:3%;width:36%}
+.visit .fish~.person,.visit .person:has(+.fish){left:1%;width:52%}
+.visit .belfy-px{z-index:2;width:26%}
+.string{position:absolute;z-index:1;left:0;bottom:0;width:min(58%,21.25rem);height:auto;pointer-events:none}
+.fish{position:absolute;z-index:3;left:67.5%;top:3%;width:22%;height:auto;pointer-events:none}
+.phone{position:absolute;left:48%;bottom:4%;width:42%;height:auto;padding:0;border:0;background:none}
+button.phone{cursor:pointer}
+.phone img{display:block;width:100%;height:auto}
+.phone span{position:absolute;left:21%;right:25%;bottom:13%;padding:1px 0 2px;font-size:.875rem;line-height:1rem;text-align:center;color:var(--words);background:var(--icy);box-shadow:var(--bevel)}
+.phone:active span{box-shadow:var(--bevel-in)}
+.phone:focus-visible{outline:3px solid var(--white);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.near{position:absolute;left:9%;top:3%;width:82%;height:auto}
+.reply{position:absolute;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.5rem;left:20.5%;top:31%;bottom:0;width:52.5%;height:fit-content;margin:auto 0;padding:.5rem;line-height:1.1875rem;color:var(--ink)}
+.reply img:first-child{position:absolute;z-index:-1;inset:0;width:100%;height:100%}
+.reply img+img{width:1.75rem;height:auto}
+@media (max-width:47.99rem){.reply{gap:.25rem;padding:.375rem;font-size:.875rem;line-height:1.0625rem}}
+@media (max-width:24rem){
+  .visit p{padding:0 0 0 1.375rem}
+  .visit p::before{left:.25rem}
+  .near{left:0;top:-7%;width:100%}
+  .reply{left:14%;top:27%;width:65%}
+  .reply img+img{width:1.375rem}
+}
 .belfy-px img{display:block;width:100%;height:100%;rotate:var(--turn);scale:var(--grow)}
 .belfy-px::before{content:"";position:absolute;inset:-.625rem}
 .belfy-px::after{content:"";position:absolute;left:12%;right:12%;top:calc(50% + (var(--floor) - var(--by)) * var(--u) + var(--lift));height:22%;translate:0 -50%;border-radius:50%;background:radial-gradient(closest-side,rgb(20 13 34/.7),rgb(20 13 34/0));pointer-events:none}
@@ -340,8 +374,10 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes nudge{14%,26%{--dx-act:calc(-15 * var(--u))}20%{--dx-act:calc(-9 * var(--u))}50%{--dx-act:calc(4 * var(--u));--lift:calc(22 * var(--u))}75%{--dx-act:0px;--lift:0px}}
 @keyframes hello{10%,30%{--lift:calc(10 * var(--u));--turn:-12deg}20%,40%{--lift:calc(3 * var(--u));--turn:12deg}50%{--lift:0px;--turn:0deg}}
 @keyframes lookout{25%{--lift:calc(3 * var(--u))}50%{--dx-act:calc(96 * var(--u));--lift:0px}75%{--lift:calc(3 * var(--u))}}
-@keyframes cheer{20%,60%{--lift:calc(14 * var(--u))}40%{--lift:calc(4 * var(--u))}80%{--lift:0px}}
-@keyframes near{0%{--dx-act:calc(14 * var(--u));--lift:calc(6 * var(--u));--grow:.7}45%,100%{--grow:1.12}}
+@keyframes near{0%{--dx-act:calc(-3 * var(--u));--lift:calc(4 * var(--u))}28%{--dx-act:calc(1 * var(--u));--lift:calc(10 * var(--u))}56%{--dx-act:calc(-3 * var(--u));--lift:calc(9 * var(--u))}88%{--dx-act:0px;--lift:0px}}
+@keyframes swim{0%{translate:-40% -330%;scale:.5;opacity:0}15%{translate:-40% -300%;scale:.6;opacity:1}}
+@keyframes buzz{0%{translate:0 -45%;opacity:0}60%{translate:0 0;opacity:1}72%{translate:2px 0}84%{translate:-2px 0}}
+@keyframes arrive{from{opacity:0}}
 @keyframes dawn{0%,100%{filter:none}30%,80%{filter:brightness(1.35)}}
 @keyframes bob{0%,100%{translate:0 var(--bob-down,0px)}50%{translate:0 var(--bob-up,-.2rem)}}
 @media (prefers-reduced-motion:no-preference){
@@ -356,7 +392,13 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .foot a{transition:color .15s ease}
   .form-note[data-state=ok]{animation:confirm .4s ease-out}
   .in .belfy-px{animation:var(--act,none) var(--pace,5s) ease-in-out .8s 3 both}
-  .in .belfy-px[aria-label*="bad day"]{animation-iteration-count:1}
+  .visit .belfy-px{animation-iteration-count:1}
+  .visit:not(.in) .belfy-px{animation-play-state:paused}
+  .js-reveal .visit:not(.in) :is(.fish,.reply,li+li){opacity:0}
+  .visit.in li+li{animation:arrive .6s ease-out 1s both}
+  .visit.in li+li+li{animation-delay:3.2s}
+  .visit.in .fish{animation:swim 1.8s ease-in-out .8s both}
+  .visit.in .reply{animation:buzz .8s ease-out 4s both}
   .belfy-px.squish img{animation:squish .4s steps(4,start)}
   .belfy-px img{animation:bob 4.8s ease-in-out infinite}
   .ringing .belfy-px{animation:wake 3.6s ease-in-out}

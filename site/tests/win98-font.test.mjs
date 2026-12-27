@@ -47,7 +47,7 @@ test('small bold words are bold the way Windows 98 made bold: each letter drawn 
     const d = declared(sel);
     assert.deepEqual([d['font-weight'] ?? d.font.slice(0, 3), d['text-shadow'], d['letter-spacing']], ['400', '1px 0', '1px'], sel);
   }
-  assert.deepEqual([declared('.chat time')['text-shadow'], declared('.chat time')['letter-spacing']], ['none', '0'], 'the date sits inside the bold name but stays plain');
+  assert.equal(declared('.chat dd')['text-shadow'], undefined, 'what they say stays plain next to the bold name');
 });
 
 test('every other word keeps the room the font gives it, never squeezed or spread, but for the Windows98 strip in the Start menu, tight like the picture John sent', () => {
