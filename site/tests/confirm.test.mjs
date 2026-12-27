@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { RESEND_API_KEY, lastToken, lookup, mail } from './mail-lookup.mjs';
@@ -15,13 +15,14 @@ const OLD_LINK = "This link ran out or doesn't look right. Pop your email in aga
 const DOWN = "Hmm, something's stuck on our side. Give it a minute and try again?";
 const SOON = "Hmm, we just tried that one. Give it a minute and try again?";
 const QUOTA = "We're all out of emails today. Try again another day?";
+const CROWD = "That's a lot of emails from one spot today. Try again tomorrow?";
 const SENT_NOTE = 'almost there! tap the link in your inbox or spam. none? try tomorrow.';
 
 let env;
 let ttl;
 let logged;
 const people = () => Object.fromEntries([...env.WAITLIST.m].filter(([k]) => !k.startsWith('sent:')).map(([k, v]) => [k, JSON.parse(v)]));
-const markers = () => [...env.WAITLIST.m.keys()].filter((k) => k.startsWith('sent:'));
+const markers = () => [...env.WAITLIST.m.keys()].filter((k) => /^sent:(?!from:)/.test(k));
 
 beforeEach(() => {
   mock.timers.enable({ apis: ['Date'], now: ASKED });
@@ -218,6 +219,31 @@ test('the day marker is a scrambled code with nothing readable in it, and it goe
   assert.deepEqual(markers(), [marker]);
   assert.equal(env.WAITLIST.m.get(marker), '1');
   assert.equal(ttl[marker], 86400);
+});
+
+test('John 2026-12-26, no trolling: one connection gets 10 emails sent a day, then a kind no, while everyone else can still join', async () => {
+  const from = (ip) => ({ headers: { 'cf-connecting-ip': ip } });
+  for (let i = 0; i < 10; i += 1) assert.equal((await join(`troll${i}@b.co`, from('1.2.3.4'))).status, 200, i);
+  assert.deepEqual(await join('troll10@b.co', from('1.2.3.4')), { status: 429, location: null, body: JSON.stringify({ error: CROWD }) });
+  assert.equal((await join('troll11@b.co', { form: true, ...from('1.2.3.4') })).location, '/?error=crowd#error');
+  assert.equal((await join('troll0@b.co', from('1.2.3.4'))).status, 200, 'an inbox that has its link still hears so');
+  assert.equal(mail.sent.length, 10);
+  assert.equal((await join('pat@b.co', from('5.6.7.8'))).status, 200);
+  for (let i = 0; i < 10; i += 1) await join(`six${i}@b.co`, from(`2001:db8:1:2::${i}`));
+  assert.equal((await join('six10@b.co', from('2001:db8:1:2:9:9:9:9'))).status, 429, 'one home on the newer kind of address counts as one');
+  assert.match(read('app.js'), new RegExp(`\\['crowd', \\{ text: "${CROWD.replace(/[?.]/g, '\\$&')}" \\}\\]`));
+});
+
+test('the count for a connection is a scrambled code nobody can work back to an address, it goes away after a day, and a failed email does not count', async () => {
+  mail.answer = () => Response.json({ name: 'internal_server_error' }, { status: 500 });
+  await join('pat@b.co', { headers: { 'cf-connecting-ip': '1.2.3.4' } });
+  assert.equal(env.WAITLIST.m.size, 0);
+  mail.answer = null;
+  await join('pat@b.co', { headers: { 'cf-connecting-ip': '1.2.3.4' } });
+  const spot = `sent:from:${createHmac('sha256', RESEND_API_KEY).update('from:1.2.3.4').digest('hex')}`;
+  assert.equal(env.WAITLIST.m.get(spot), '1');
+  assert.equal(ttl[spot], 86400);
+  assert.deepEqual(people(), {});
 });
 
 test('a second ask in the same minute never claims an email that may not be there, even right after a failed one', async () => {

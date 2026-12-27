@@ -29,10 +29,11 @@ export const readToken = async (token, secret) => {
   }
 };
 
-export const markerFor = async (inbox) => {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(inbox)));
-  return `sent:${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-};
+const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+export const markerFor = async (inbox) => `sent:${hex(await crypto.subtle.digest('SHA-256', bytes(inbox)))}`;
+
+export const spotFor = async (ip, secret) => `sent:from:${hex(await crypto.subtle.sign('HMAC', await signingKey(secret), bytes(`from:${ip}`)))}`;
 
 const HELLO = 'Hi! Someone typed this email into the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.';
 const BYE = 'Not you? Ignore this.';

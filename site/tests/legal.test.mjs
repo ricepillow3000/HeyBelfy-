@@ -78,11 +78,12 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   const names = (shape) => shape.split(',').map((k) => k.trim().split(':')[0]);
   const saved = [...names(worker.match(/const entry = \{([^}]*), \.\.\.readEntry\(saved\[at\]\) \}/)[1]), ...names(worker.match(/WAITLIST\.put\(spots\[at\], JSON\.stringify\(\{ \.\.\.entry,([^}]*)\}\)/)[1])];
   assert.deepEqual(saved, ['email', 'createdAt', 'confirmedAt'], 'the worker saves a new field: say so on the privacy page, then update this check');
-  assert.match(worker, /WAITLIST\.put\(marker, '1', \{ expirationTtl: 86400 \}\)/, 'the code holds nothing but its own name, for a day');
+  assert.match(worker, /WAITLIST\.put\(name, value, \{ expirationTtl: 86400 \}\)/, 'both codes go away after a day');
+  assert.match(worker, /\[\[marker, '1'\], \[spot, `\$\{sent \+ 1\}`\]\]/, 'the codes hold nothing but a count');
   assert.equal([...worker.matchAll(/WAITLIST\.put\(/g)].length, 2);
   assert.deepEqual([...worker.matchAll(/\.put\(/g)].length, 2, 'any other put is a new thing we save');
   const calls = [...worker.matchAll(/env\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort();
-  assert.deepEqual(calls, ['EMAIL_LIMITER.limit', 'SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.put', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
+  assert.deepEqual(calls, ['EMAIL_LIMITER.limit', 'SIGNUP_LIMITER.limit', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.get', 'WAITLIST.put', 'WAITLIST.put'], 'a new env call: say what it does on the privacy page, then update this check');
   assert.doesNotMatch(worker, /\bmetadata\b/, 'KV metadata is a second place we save things');
   const text = words(privacy);
   assert.match(text, /your email/i);
@@ -93,6 +94,7 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
   assert.equal(worker.split('expirationTtl').length - 1, 1, 'the worker deletes one more thing on a timer: say how long on the privacy page');
   assert.match(text, /we keep a scrambled code of your inbox for a day/);
+  assert.match(text, /We also keep a scrambled code of your internet connection for a day, to count how many emails it asked for\./);
   assert.match(text, /until you ask us to remove it/i);
   assert.match(worker, /cf-connecting-ip/);
   assert.match(text, /IP address/);

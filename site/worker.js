@@ -1,7 +1,8 @@
 import { checkEmail } from './email-check.js';
-import { makeToken, markerFor, readToken, sendLink } from './email-link.js';
+import { makeToken, markerFor, readToken, sendLink, spotFor } from './email-link.js';
 
 const MAX_BODY = 4096;
+const DAILY_EMAILS = 10;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -50,6 +51,7 @@ const redirect = (to) => new Response(null, { status: 303, headers: { location: 
 
 const STUCK = { error: "Hmm, something's stuck on our side. Give it a minute and try again?", code: 'stuck' };
 const SOON = { error: "Hmm, we just tried that one. Give it a minute and try again?", code: 'soon' };
+const CROWD = { error: "That's a lot of emails from one spot today. Try again tomorrow?", code: 'crowd' };
 const QUOTA = { error: "We're all out of emails today. Try again another day?", code: 'quota' };
 
 const complain = ({ name }) => console.error('waitlist', name);
@@ -63,7 +65,7 @@ const readEntry = (text) => {
   }
 };
 
-const join = async ({ body, env, form, refuse }) => {
+const join = async ({ body, env, form, ip, refuse }) => {
   const ok = () => (form ? redirect('/?sent=1#sent') : json({ message: 'Check your inbox!' }));
   if (body.website) return ok();
 
@@ -80,9 +82,12 @@ const join = async ({ body, env, form, refuse }) => {
   const token = await makeToken(email, env.RESEND_API_KEY);
   const marker = await markerFor(inbox);
   if (await env.WAITLIST.get(marker)) return ok();
+  const spot = await spotFor(ip, env.RESEND_API_KEY);
+  const sent = Number(await env.WAITLIST.get(spot));
+  if (sent >= DAILY_EMAILS) return refuse(CROWD, 429);
   if (env.EMAIL_LIMITER && !(await env.EMAIL_LIMITER.limit({ key: marker })).success) return refuse(SOON, 429);
   await sendLink(email, token, env.RESEND_API_KEY);
-  await env.WAITLIST.put(marker, '1', { expirationTtl: 86400 }).catch(complain);
+  await Promise.all([[marker, '1'], [spot, `${sent + 1}`]].map(([name, value]) => env.WAITLIST.put(name, value, { expirationTtl: 86400 }).catch(complain)));
   return ok();
 };
 
@@ -115,7 +120,8 @@ const routes = {
     const type = request.headers.get('content-type') || '';
     const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type);
     const refuse = ({ error, code }, status = 400) => (form ? redirect(`/?error=${code}#error`) : json({ error }, status));
-    if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: person(request.headers.get('cf-connecting-ip') ?? '') })).success) {
+    const ip = person(request.headers.get('cf-connecting-ip') ?? '');
+    if (env.SIGNUP_LIMITER && !(await env.SIGNUP_LIMITER.limit({ key: ip })).success) {
       return refuse({ error: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.", code: 'busy' }, 429);
     }
     if (Number(request.headers.get('content-length')) > MAX_BODY) {
@@ -137,7 +143,7 @@ const routes = {
     if (!body || typeof body !== 'object') return json({ error: 'Please send an email.' }, 400);
 
     try {
-      return await action({ body, env, form, refuse });
+      return await action({ body, env, form, ip, refuse });
     } catch (error) {
       complain(error);
       return refuse(/quota_exceeded$/.test(error.name) ? QUOTA : STUCK, 503);
