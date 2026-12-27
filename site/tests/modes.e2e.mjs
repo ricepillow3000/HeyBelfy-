@@ -1,10 +1,15 @@
 const look = () => {
+  const mix = (value) => { const probe = document.body.appendChild(document.createElement('i')); probe.style.cssText = `position:fixed;background:${value}`; const s = getComputedStyle(probe); const got = s.backgroundImage === 'none' ? s.backgroundColor : s.backgroundImage; probe.remove(); return got; };
   const paint = (sel) => { const s = getComputedStyle(document.querySelector(sel)); return s.backgroundImage === 'none' ? s.backgroundColor : s.backgroundImage; };
   const places = [...document.querySelectorAll('header *, main *, footer *, .taskbar *')].filter((e) => !e.closest('svg, .mode-switch, .win-logo, .stage, .place') && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(); });
   const flip = document.querySelector('.mode-switch').getBoundingClientRect();
+  const words = [...document.querySelectorAll('.to-dark, .to-light')].filter((img) => {
+    const r = img.getBoundingClientRect();
+    return r.width && getComputedStyle(img).visibility === 'visible' && img.complete && img.naturalWidth && r.left >= flip.left && r.right <= flip.right && r.top >= flip.top && r.bottom <= flip.bottom;
+  });
   return {
-    mode: document.documentElement.dataset.mode, named: document.querySelector('.mode-switch').getAttribute('aria-label'), says: document.querySelector('.mode-switch').innerText.trim(),
-    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), theme: document.querySelector('meta[name=theme-color]').content, desk: getComputedStyle(document.querySelector('.meet')).backgroundColor, scheme: getComputedStyle(document.documentElement).colorScheme,
+    mode: document.documentElement.dataset.mode, named: document.querySelector('.mode-switch').getAttribute('aria-label'), says: words.map((img) => img.getAttribute('src')).join(),
+    faces: ['body', '.meet', '.tile-body', '.window-bar', '.taskbar', '.window'].map(paint), want: ['var(--icy)', 'var(--desk)', 'var(--page)', 'linear-gradient(90deg,var(--glow),var(--glow-to))', '#fff', 'var(--icy)'].map(mix), words: mix('var(--words)'), theme: document.querySelector('meta[name=theme-color]').content, scheme: getComputedStyle(document.documentElement).colorScheme,
     places: places.join('|'), flip: [flip.left, flip.top, flip.right, flip.bottom].map(Math.round), wide: innerWidth, sideways: document.documentElement.scrollWidth > innerWidth,
   };
 };
@@ -13,7 +18,7 @@ const watchPaint = () => {
   window.seenModes = [];
   window.shifts = 0;
   new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.shifts += e.value; }).observe({ type: 'layout-shift', buffered: true });
-  const tick = () => { if (document.querySelector('main')) window.seenModes.push(getComputedStyle(document.body).backgroundColor); if (window.seenModes.length < 20) requestAnimationFrame(tick); };
+  const tick = () => { const paint = ['.hero', 'main', '.window-body'].map((q) => document.querySelector(q)).filter(Boolean).map((el) => getComputedStyle(el).backgroundColor).find((c) => c !== 'rgba(0, 0, 0, 0)'); if (paint) window.seenModes.push(paint); if (window.seenModes.length < 20) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 };
 
@@ -34,20 +39,20 @@ export const modes = async ({ browser, base, check, settled }) => {
     check(`${tag} the switch touches no logo, link, window or headline`, clear.length === 0, clear.join());
     await page.locator('.mode-switch').click();
     const dark = await page.evaluate(look);
-    check(`${tag} one tap turns the desk the original dark blue, and the windows, title bars and bottom bar go back to their original colours`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'light' && dark.desk === 'rgb(61, 70, 119)' && dark.theme !== light.theme && dark.faces.every((f, i) => f !== light.faces[i]), JSON.stringify([dark.mode, dark.faces]));
-    check(`${tag} the word says what the next tap gives`, w < 700 ? light.says === '' && dark.says === '' : light.says === 'dark mode' && dark.says === 'light mode', JSON.stringify([light.says, dark.says]));
+    check(`${tag} John 2026-12-27: one tap turns the desk the original dark blue and warms the paper, while the windows stay Win98 gray, their bars navy to blue and the bottom bar white`, dark.mode === 'dark' && dark.named === 'light mode' && dark.scheme === 'light' && dark.theme !== light.theme && light.faces.join() === light.want.join() && dark.faces.join() === dark.want.join() && dark.faces.map((c, i) => c === light.faces[i]).join() === 'true,false,false,true,true,true', JSON.stringify([dark.mode, light.faces, dark.faces]));
+    check(`${tag} his drawn word says what the next tap gives, where the bar has room for it`, w < 700 || (w >= 1280 && w <= 1344) ? light.says === '' && dark.says === '' : light.says === 'img/switch-dark.webp' && dark.says === 'img/switch-light.webp', JSON.stringify([light.says, dark.says]));
     check(`${tag} the switch moves nothing on the page`, dark.places === light.places && dark.flip.join() === light.flip.join());
     await page.reload();
     await settled(page);
     await page.waitForFunction(() => window.seenModes.length === 20);
     const again = await page.evaluate(() => ({ mode: document.documentElement.dataset.mode, named: document.querySelector('.mode-switch').getAttribute('aria-label'), seen: [...new Set(window.seenModes)], shifts: window.shifts }));
-    check(`${tag} a reload keeps the pick, and no frame is painted light first`, again.mode === 'dark' && again.named === 'light mode' && again.seen.join() === 'rgb(236, 230, 230)', JSON.stringify(again));
+    check(`${tag} a reload keeps the pick, and no frame is painted light first`, again.mode === 'dark' && again.named === 'light mode' && again.seen.join() === dark.faces[1], JSON.stringify(again));
     check(`${tag} the saved pick shifts nothing while the page loads`, again.shifts < 0.01, String(again.shifts));
     for (const file of ['privacy.html', 'terms.html']) {
       await page.goto(base + file);
       await page.waitForFunction(() => window.seenModes.length === 20);
-      const legal = await page.evaluate(() => ({ mode: document.documentElement.dataset.mode, theme: document.querySelector('meta[name=theme-color]').content, page: getComputedStyle(document.querySelector('.window-body')).backgroundColor, ink: getComputedStyle(document.querySelector('.window-body p')).color, seen: new Set(window.seenModes).size }));
-      check(`${tag} ${file} follows the saved pick`, legal.mode === 'dark' && legal.theme === dark.theme && legal.page === 'rgb(255, 250, 241)' && legal.ink === 'rgb(31, 35, 71)' && legal.seen === 1, JSON.stringify(legal));
+      const legal = await page.evaluate(() => ({ mode: document.documentElement.dataset.mode, theme: document.querySelector('meta[name=theme-color]').content, page: getComputedStyle(document.querySelector('.window-body')).backgroundColor, ink: getComputedStyle(document.querySelector('.window-body p')).color, seen: [...new Set(window.seenModes)].join() }));
+      check(`${tag} ${file} follows the saved pick`, legal.mode === 'dark' && legal.theme === dark.theme && legal.page === dark.faces[2] && legal.ink === dark.words && legal.seen === dark.faces[2], JSON.stringify(legal));
     }
     await page.goto(base);
     await page.locator('.mode-switch').focus();
@@ -59,11 +64,17 @@ export const modes = async ({ browser, base, check, settled }) => {
   }
 
   const slow = await browser.newPage({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
-  await slow.route('**/Figtree.ttf', (route) => route.abort());
-  await slow.goto(base);
+  let release;
+  const held = new Promise((done) => { release = done; });
+  await slow.route('**/img/**', async (route) => { await held; await route.continue(); });
+  await slow.goto(base, { waitUntil: 'domcontentloaded' });
   await settled(slow);
-  const tops = await slow.evaluate(() => ['.button-main', '.see-alarm'].map((q) => document.querySelector(`.hero ${q}`).getBoundingClientRect()).map((r) => Math.round(r.top + r.height / 2)));
-  check("320x568 the alarm link sits beside the join button even in the phone's own font, so it can't jump when ours arrives", tops[0] === tops[1], tops.join());
+  const seats = () => slow.evaluate(() => ['.wordmark', '#email', 'button[type=submit]', '.see-alarm', '.google'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(' '); }).join());
+  const early = await seats();
+  release();
+  await slow.waitForLoadState('load');
+  const late = await seats();
+  check("320x568 the logo, the email box and his drawn buttons keep their place while the pictures load, so nothing jumps when they arrive", early === late, `${early} then ${late}`);
   await slow.close();
 
   const blocked = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -82,6 +93,7 @@ export const modes = async ({ browser, base, check, settled }) => {
   await turned.goto(base);
   await turned.locator('.mode-switch').click();
   await settled(turned);
+  await turned.evaluate(() => { const slow = new CSSStyleSheet(); slow.replaceSync('.mode-switch::before{transition-duration:5s !important}'); document.adoptedStyleSheets = [slow]; });
   await turned.setViewportSize({ width: 360, height: 640 });
   const spill = await turned.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   check('turning a phone in dark mode never makes the page wider than the screen while the knob slides over', spill[0] <= spill[1], spill.join(' over '));

@@ -41,7 +41,7 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const wide = d.windows.filter((b) => b.l < d.mid && b.r > d.mid && !left.includes(b) && !right.includes(b));
     const edges = [Math.min(...d.windows.map((b) => b.l)), Math.max(...d.windows.map((b) => b.r))];
     const full = wide.filter((b) => Math.abs(b.l - edges[0]) <= 1 && Math.abs(b.r - edges[1]) <= 1);
-    check(`${tag} John 2026-12-23: welcome, mornings and the ask stretch across both columns`, full.length === 3, full.map((b) => b.name).join(', '));
+    check(`${tag} welcome, so far, mornings and the ask, in that order, stretch across both columns`, full.length === 4 && ['welcome', 'tile-sofar', 'tile-alarm', 'tile-ask'].every((name, i) => full[i].name.includes(name)), full.map((b) => b.name).join(', '));
     const ends = [Math.max(...left.map((b) => b.b)), Math.max(...right.map((b) => b.b))].map(Math.round);
     check(`${tag} both window columns end within 120px of each other`, right.length >= 2 && Math.abs(ends[0] - ends[1]) <= 120, `left ${ends[0]} right ${ends[1]} (${right.map((b) => b.name).join(', ')})`);
     const lines = [edges[0], d.mid + 10];
@@ -55,32 +55,31 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const even = rows.every((row, r) => row.length === 3 && row.every((s, c) => Math.abs(s.t - row[0].t) <= 1 && Math.abs(s.x - rows[0][c].x) <= 1 && s.l >= box.l && s.r <= box.r && (r === 0 || s.t >= rows[r - 1][c].b)));
     check(`${tag} John 2026-12-23, the stickers got their own window: they stand in three even rows of three inside it, like a sheet of stamps`, d.stamps.length === 9 && even, JSON.stringify(d.stamps.map((s) => [s.name, Math.round(s.x), Math.round(s.t)])));
 
-    await page.locator('.taskbar .task[href="#notes"]').click();
+    await page.locator('.taskbar .quick[href="#notes"]').click();
     await page.waitForFunction(() => document.querySelector('.win-founder').classList.contains('open'));
     await scrolled(page);
     await settled(page);
     const n = await look(page);
-    const solid = [...n.windows, ...n.nav, ...n.icons];
-    const crash = n.photos.flatMap((s, i) => [...solid, ...n.photos.slice(i + 1)].filter((o) => hit(s, o)).map((o) => `${s.name} + ${o.name}`));
-    check(`${tag} with the notes open, no taped photo or cat covers a window, the light switch, a desk icon or another photo`, n.photos.length === 4 && crash.length === 0, `${n.photos.length} pieces, ${crash.join(', ')}`);
-    const outside = n.photos.filter((s) => s.l < 0 || s.r > w);
-    check(`${tag} every taped photo and the cat is fully on screen sideways`, outside.length === 0, outside.map((s) => s.name).join());
-    const xs0 = n.photos.map((s) => s.x);
-    check(`${tag} the taped photos and the cat line up on one middle line, like snapped desktop icons`, Math.max(...xs0) - Math.min(...xs0) <= 4, xs0.map(Math.round).join());
+    check(`${tag} John 2026-12-27, no clutter: with the notes open there is no taped photo and no cat on the page`, n.photos.length === 0, n.photos.map((s) => s.name).join());
     await page.locator('.win-founder .bar-btn[aria-label="close notes"]').click();
 
     check(`${tag} the taskbar is a thin Win98 bar, 28 to 30px tall`, d.bar.h >= 28 && d.bar.h <= 30.5, `${d.bar.h}`);
     const bar = await page.evaluate(() => [...document.querySelectorAll('.taskbar a, .taskbar button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').map((el) => { const r = el.getBoundingClientRect(); return { name: el.getAttribute('aria-label') || el.textContent.trim(), h: Math.round(r.height), w: Math.round(r.width), inside: r.top >= innerHeight - 31 && r.bottom <= innerHeight }; }));
-    check(`${tag} every taskbar control is at least 24px tall and wide and sits inside the bar`, bar.length >= 8 && bar.every((b) => b.h >= 24 && b.w >= 24 && b.inside), JSON.stringify(bar));
-    check(`${tag} John 2026-12-23, the pitch in order: the taskbar keeps start and a task for each part of the pitch and the notes`, ['start', 'the problem', 'the fix', "who it's for", 'so far', 'the ask', 'notes'].every((n) => bar.some((b) => b.name === n || b.name.startsWith(n))), bar.map((b) => b.name).join(' | '));
+    check(`${tag} every taskbar control is at least 24px tall and wide and sits inside the bar`, bar.length === 5 && bar.every((b) => b.h >= 24 && b.w >= 24 && b.inside), JSON.stringify(bar));
+    check(`${tag} John 2026-12-27, "make the bottom bar exactly like this": start, then the globe, mail, notes and sound icons`, bar.map((b) => b.name).join(' | ') === 'Start | back to the top | email us | our notes | Sound effects', bar.map((b) => b.name).join(' | '));
+    await page.locator('.start').click();
+    await settled(page);
+    const jobs = await page.evaluate(() => [...document.querySelectorAll('.start-menu .task')].filter((el) => el.getClientRects().length).map((el) => { const r = el.getBoundingClientRect(); const words = el.firstElementChild; return { name: el.textContent.trim(), h: Math.round(r.height), whole: words.scrollWidth <= words.clientWidth, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= document.querySelector('.taskbar').getBoundingClientRect().top }; }));
+    check(`${tag} John 2026-12-23, the pitch in order: the start menu has a task for each part of the pitch and the notes, whole and on screen`, jobs.map((j) => j.name).join(' | ') === "the problem | the fix | so far | who it's for | the ask | notes" && jobs.every((j) => j.h >= 24 && j.whole && j.inside), JSON.stringify(jobs));
+    await page.keyboard.press('Escape');
 
     const xs = d.icons.map((i) => i.x);
     const tops = d.icons.map((i) => i.t);
     const gaps = tops.slice(1).map((t, i) => t - tops[i]);
-    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 7 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
+    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 8 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
     const label = await page.evaluate(() => [...document.querySelectorAll('.desk-icon span, .desk-icons .toy-folder span')].map((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, shadow: s.textShadow, color: s.color, text: el.textContent }; }));
     check(`${tag} the icon labels are ink text on the light desk with no box behind them`, label.length === 8 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow === 'none' && l.color === 'rgb(31, 35, 71)'), JSON.stringify(label));
-    const art = await page.evaluate(() => [...document.querySelectorAll('.desk-icon svg, .desk-icons .toy-folder svg')].map((el) => Math.round(el.getBoundingClientRect().width)));
+    const art = await page.evaluate(() => [...document.querySelectorAll('.desk-icon img, .desk-icons .toy-folder img')].map((el) => Math.round(el.getBoundingClientRect().width)));
     check(`${tag} every desk icon picture is 32px`, art.length === 8 && art.every((a) => a === 32), art.join());
     await context.close();
   }

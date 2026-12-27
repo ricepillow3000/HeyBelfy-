@@ -26,11 +26,11 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked.push(m.text()); });
     await page.goto(base);
     await settled(page);
-    check(`${tag} the page asks for no update file before the window opens`, asked.length === 0, asked.join());
+    check(`${tag} the page asks for no update file before the window opens, only the still it shows in the so far window`, asked.every((f) => f === '2026-12-26-tall.webp'), asked.join());
     const way = page.locator(link);
     const inMenu = link.startsWith('.start-menu');
-    const home = inMenu ? 'start' : 'updates';
-    const reach = async () => { if (inMenu && !await way.isVisible()) await page.locator('.start').click(); };
+    const home = inMenu ? 'Start' : 'updates';
+    const reach = async () => { if (inMenu && !await way.isVisible()) { await page.locator('.start').click(); await settled(page); } };
     const door = page.locator(inMenu ? '.start' : link);
     const seen = await door.count() === 1 && await door.isVisible() && await door.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight);
     check(`${tag} the way in shows on the first screen`, seen);
@@ -84,7 +84,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     const menu = await look(page);
     await page.locator('#updates .window-bar .bevel').click();
     const start = await look(page);
-    check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'start', JSON.stringify({ menu, start }));
+    check(`${tag} the start menu opens it too, and its x goes back to start`, menu.open && !start.open && start.on === 'Start', JSON.stringify({ menu, start }));
 
     await page.goto(base);
     await reach();
