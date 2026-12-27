@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './mail-lookup.mjs';
 import worker from '../worker.js';
 import { html, js } from './source.mjs';
@@ -50,6 +51,8 @@ test('John 2026-12-26 "i signed up twice, fix that": a browser that joined befor
     await flush();
     assert.equal(fresh.note.textContent, words);
   }
+
+  assert.match(readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'), /<code>heybelfy-joined<\/code>: the date and time you joined, so the page knows you're already in and the time machine can show the day\./);
 
   const { a: wrong } = one({ storage: { [KEY]: day }, fetch: reply({ error: BAD }, false) });
   wrong.fire('submit');
