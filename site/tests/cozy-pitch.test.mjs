@@ -45,7 +45,7 @@ test('John 2026-12-23: the problem and the fix tell one story, a good day and a 
 });
 
 test('John 2026-12-27: too many words, so each window says one thing in a line or two and the pictures do the rest', () => {
-  const most = { problem: 14, fix: 20, mornings: 14, who: 23, 'so-far': 20, ask: 12 };
+  const most = { problem: 14, fix: 20, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
   for (const [id, limit] of Object.entries(most)) {
     const said = [...windowOf(id).split('</section>')[0].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => words(m[2])).join(' ').split(' ').filter((w) => /\w/.test(w));
     assert.ok(said.length <= limit, `${id} has ${said.length} words, ${limit} at most: ${said.join(' ')}`);
@@ -92,7 +92,6 @@ test('John 2026-12-23: every room is its own photo, no two alike, and each maker
 
 test('every number and study on the page links to where it came from', () => {
   assert.match(windowOf('problem'), /friendships fade less when people keep reaching out[\s\S]*href="https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC4626528\/"/);
-  assert.match(windowOf('who'), /39\.7 million[\s\S]*href="https:\/\/www\.census\.gov\//);
 });
 
 test('John 2026-12-23: a real empty room sits behind Belfy, with its maker credited', () => {
@@ -140,4 +139,11 @@ test('room.riv and the still time machine are exactly what their builder makes',
 test('John 2026-12-23: the alarm words only promise what the button does, and nobody can pick a time here', () => {
   assert.match(words(windowOf('mornings')), /ring it to hear her hum[\s\S]*ring the alarm/);
   assert.doesNotMatch(words(html), /pick a time/);
+});
+
+test('John 2026-12-27, "the reason why i made this": who it is for tells his own story, never says she fixes a bad day, and says what is not built yet', () => {
+  const words = windowOf('who').replace(/^[\s\S]*?<h2/, '<h2').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+  assert.match(words, /like mine\. when i'm down, i pull away\./);
+  assert.match(words, /without bad, good could never exist\. belfy would make the bad easier\./);
+  assert.match(words, /one day, friends could check in, no pressure, just to show they care\. john/);
 });

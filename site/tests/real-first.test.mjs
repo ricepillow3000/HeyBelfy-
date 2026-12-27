@@ -81,9 +81,9 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.match(/college students/g).length, 1, 'said once, at the top');
 });
 
-test('the page has fewer words than the 626 it had before', () => {
+test('the page has 634 words at most: the 626 rule, plus his own story and the study named out loud (John 2026-12-27)', () => {
   const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
-  assert.ok(words.length < 626, `${words.length} words`);
+  assert.ok(words.length <= 634, `${words.length} words`);
 });
 
 test('on a tablet the photo sits beside the words, so it is never stretched bigger than it is', () => {

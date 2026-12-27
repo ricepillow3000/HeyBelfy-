@@ -21,7 +21,6 @@ const BRANDS = {
   'commons.wikimedia.org': 'Wikimedia Commons',
   'creativecommons.org': 'Creative Commons',
   'pmc.ncbi.nlm.nih.gov': 'PubMed Central',
-  'www.census.gov': 'US Census',
   'zenodo.org': 'Zenodo',
   'fontsarena.com': 'FontsArena',
 };
