@@ -15,10 +15,17 @@ const THROWAWAY = [
   'guerrillamail.biz', 'guerrillamail.de', 'pokemail.net', 'trashmail.de', 'mailinator.net', 'binkmail.com', '1secmail.com', 'getairmail.com',
   'emailfake.com', 'mailcatch.com', 'temp-mail.io', 'tempmailo.com', 'minuteinbox.com', 'inboxkitten.com',
 ];
+const RUDE = /fuck|bitch(?!am|en)|nigg(?:er|a)|faggot|a(?:ss|rse)hole|(?:bull|dip|holy|eat)shit|cocksuck|dickhead|whore|hitler|(?<![a-z])(?:shit|shitty|cunt|slut|slutty|twat|wanker|penis|vagina|pussy|porn|porno|dildo|tits|boobs|sex|sexy|rape|rapist|ass|retard)s?(?![a-z])/;
+const LOOKS_LIKE = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
 const BAD = { error: "Hmm, that email doesn't look quite right. Is the @ or the dot missing?", code: 'email' };
 const OTHER = { error: "Hmm, we can't use that one. Got another email you check?", code: 'other' };
 
 const throwaway = (host) => THROWAWAY.some((name) => `.${host}`.endsWith(`.${name}`));
+
+const rude = (email) => {
+  const words = email.replace(/\b(\w)\.(?=\w\b)/g, '$1');
+  return RUDE.test(words) || RUDE.test(words.replace(/[013457]/g, (digit) => LOOKS_LIKE[digit]));
+};
 
 export const checkEmail = (typed, mailServers = []) => {
   const email = (typeof typed === 'string' ? typed : '').trim().toLowerCase();
@@ -29,6 +36,6 @@ export const checkEmail = (typed, mailServers = []) => {
   const gmail = GMAIL.includes(domain);
   const [untagged] = name.split('+');
   const inbox = gmail ? untagged.replaceAll('.', '') : untagged;
-  if (NOBODY.includes(inbox) || (gmail && !GMAIL_NAME.test(inbox)) || [domain, ...mailServers].some(throwaway)) return OTHER;
+  if (rude(email) || NOBODY.includes(inbox) || (gmail && !GMAIL_NAME.test(inbox)) || [domain, ...mailServers].some(throwaway)) return OTHER;
   return { email, key: gmail ? `${inbox}@gmail.com` : email };
 };
