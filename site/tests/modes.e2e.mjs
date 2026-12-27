@@ -23,6 +23,22 @@ const watchPaint = () => {
 };
 
 export const modes = async ({ browser, base, check, settled }) => {
+  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768], [768, 1024], [844, 390], [430, 932], [393, 760], [390, 665], [360, 640], [320, 568]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(base);
+    const g = await page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const [sun, moon, pill, stage] = ['.mode-switch .sun', '.mode-switch .moon', '.mode-switch', '.stage'].map(box);
+      const shade = getComputedStyle(document.querySelector('.stage'), '::before');
+      const strip = getComputedStyle(document.querySelector('.welcome-page'), '::before');
+      const floor = innerWidth < 1280 ? parseFloat(getComputedStyle(document.querySelector('.stage')).marginBottom) - parseFloat(strip.marginBottom) : box('.welcome-page').bottom - stage.bottom;
+      return { apart: Math.abs((sun.top + sun.bottom - moon.top - moon.bottom) / 2), ends: Math.abs((sun.left + sun.right) / 2 - pill.left - (pill.right - (moon.left + moon.right) / 2)), moon: [moon.width, moon.height], low: parseFloat(shade.top) + parseFloat(shade.height) - stage.height, floor };
+    });
+    check(`${w}x${h} John 2026-12-27, "it just looks lopsided": the moon sits level with the sun, as far from its end, and is drawn full size`, g.apart <= 1 && g.ends <= 1 && g.moon.join() === '25,23', JSON.stringify(g));
+    check(`${w}x${h} John 2026-12-27, "fix the shadow": her shadow stays on the floor of the room photo`, g.low <= g.floor + 0.5, JSON.stringify(g));
+    await context.close();
+  }
   for (const [w, h] of [[1440, 900], [1280, 720], [768, 1024], [390, 844], [320, 568]]) {
     const tag = `${w}x${h}`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: 'dark', reducedMotion: 'reduce' });

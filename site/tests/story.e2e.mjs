@@ -38,7 +38,8 @@ export const story = async ({ browser, base, check }) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.goto(base);
-    await page.locator('.visit li').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const early = await page.evaluate(() => getComputedStyle(document.querySelector('.string')).opacity);
+    await page.locator('.visit li').nth(1).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForFunction(() => document.querySelector('.visit').classList.contains('in'), null, { timeout: 5000 });
     const trip = await page.evaluate(() => {
       const visit = document.querySelector('.visit');
@@ -62,14 +63,36 @@ export const story = async ({ browser, base, check }) => {
     });
     check(`${w}x${h} no seal is touched by the fish, a card, the notification or duncan at any moment of the trip`, !bumps.length, bumps.join());
     check(`${w}x${h} the steps play once and in order: the fish, duncan's home, her phone, then the notification last, in 5 seconds at most`, trip.names.join() === 'arrive,arrive,buzz,swim' && trip.once && trip.starts[1] < trip.starts[2] && trip.starts[0] < trip.starts[2] && trip.starts[2] < trip.starts[3] && trip.ends <= 5000, JSON.stringify(trip));
+    const lines = await page.evaluate(() => {
+      const far = document.querySelector('.tile-far');
+      const moves = far.getAnimations({ subtree: true }).filter((a) => ['swim', 'arrive', 'buzz', 'trail'].includes(a.animationName));
+      moves.forEach((a) => a.pause());
+      const [string, fish, home] = ['.string', '.fish', '.visit li:last-child'].map((sel) => far.querySelector(sel));
+      return Array.from({ length: 101 }, (_, i) => i * 50).map((ms) => {
+        moves.forEach((a) => { a.currentTime = ms; });
+        const cut = getComputedStyle(string).clipPath.match(/inset\(\S+ \S+ ([\d.]+)%/);
+        const down = 1 - (cut ? Number(cut[1]) : 0) / 100;
+        const box = string.getBoundingClientRect();
+        const swim = fish.getBoundingClientRect();
+        const room = fish.closest('.place');
+        const wall = room.getBoundingClientRect();
+        const cropped = getComputedStyle(room).overflowY !== 'visible' && Number(getComputedStyle(fish).opacity) > 0 && swim.top < wall.top;
+        return { ms, down, hidden: cropped, ahead: down > 0.307 && down < 0.4 && box.top + box.height * down > swim.bottom, home: Number(getComputedStyle(home).opacity), fish: swim.top };
+      });
+    });
+    const landed = lines.find((l) => Math.abs(l.fish - lines.at(-1).fish) < 0.5);
+    check(`${w}x${h} John 2026-12-27, "it's like the first thing I see": no dotted line shows before the comic starts`, early === '0' && lines[0].down <= 0.307, JSON.stringify([early, lines[0]]));
+    check(`${w}x${h} John 2026-12-27, "the lines will follow that transition at the same time": the first line stays behind the fish and is whole when the fish lands`, lines.every((l) => !l.ahead) && landed.down >= 0.352 && landed.down <= 0.616, JSON.stringify([lines.filter((l) => l.ahead), landed]));
+    check(`${w}x${h} you can see the fish swim all the way from her phone to duncan's home`, lines.every((l) => !l.hidden), JSON.stringify(lines.filter((l) => l.hidden).slice(0, 1)));
+    check(`${w}x${h} the second line draws itself while her phone fades in, and is whole at the end`, lines.every((l) => l.down <= 0.616 || l.home > 0) && lines.at(-1).down >= 0.672, JSON.stringify(lines.filter((l) => l.down > 0.616 && !l.home).slice(0, 2)));
     const again = await page.evaluate(() => {
-      const moves = document.querySelector('.visit').getAnimations({ subtree: true }).filter((a) => ['swim', 'arrive', 'buzz'].includes(a.animationName));
+      const moves = document.querySelector('.tile-far').getAnimations({ subtree: true }).filter((a) => ['swim', 'arrive', 'buzz', 'trail'].includes(a.animationName));
       moves.forEach((a) => a.finish());
       return moves.length;
     });
     await page.locator('.phone').click();
-    const sent = await page.evaluate(() => document.querySelector('.visit').getAnimations({ subtree: true }).filter((a) => ['swim', 'arrive', 'buzz'].includes(a.animationName)).map((a) => a.playState));
-    check(`${w}x${h} a tap on send plays the trip again`, again === 4 && sent.join() === 'running,running,running,running', JSON.stringify({ again, sent }));
+    const sent = await page.evaluate(() => document.querySelector('.tile-far').getAnimations({ subtree: true }).filter((a) => ['swim', 'arrive', 'buzz', 'trail'].includes(a.animationName)).map((a) => a.playState));
+    check(`${w}x${h} a tap on send plays the trip again`, again === 5 && sent.length === 5 && sent.every((state) => state === 'running'), JSON.stringify({ again, sent }));
     await context.close();
   }
 };

@@ -285,8 +285,8 @@ addEventListener('click', (e) => {
     pulse(px, 'squish', 'squish');
     for (const act of px.getAnimations()) if (act.playState === 'finished' && ACTS.includes(act.animationName)) act.currentTime = 0;
   }
-  const trip = e.target.closest('.phone')?.closest('.visit').getAnimations({ subtree: true }) ?? [];
-  for (const move of trip) if (['swim', 'arrive', 'buzz'].includes(move.animationName)) { move.currentTime = 0; move.play(); }
+  const trip = e.target.closest('.phone')?.closest('.tile-far').getAnimations({ subtree: true }) ?? [];
+  for (const move of trip) if (['swim', 'arrive', 'buzz', 'trail'].includes(move.animationName)) { move.currentTime = 0; move.play(); }
   const link = e.target.closest('a[href^="#"]');
   if (link) jump(e, link);
   if (link?.closest('.start-menu')) open(false);
@@ -707,7 +707,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       trip.unobserve(entry.target);
     }
   }, { threshold: 0.6 });
-  document.querySelectorAll('.visit li:first-child').forEach((el) => trip.observe(el));
+  document.querySelectorAll('.visit li:nth-child(2)').forEach((el) => trip.observe(el));
   document.addEventListener('visibilitychange', () => pieces.forEach((_, canvas) => rest(canvas)));
   still.addEventListener('change', () => pieces.forEach((_, canvas) => rest(canvas)));
   const play = (anchor, canvas, options, ready, wakers = [canvas]) => {

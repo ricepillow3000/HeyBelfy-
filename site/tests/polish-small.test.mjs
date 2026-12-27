@@ -23,7 +23,7 @@ test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bar
 
 test('nothing in the motion block hides, blanks or shrinks a thing: motion only adds movement, so it can never leave a piece invisible', () => {
   const hiding = rulesIn(motion).flatMap((r) => Object.entries(r.decls).filter(([k, v]) => (k === 'visibility' && v === 'hidden') || (k === 'display' && v === 'none') || (k === 'opacity' && v === '0') || (k === 'scale' && /^0/.test(v)) || (k === 'order')).map(([k, v]) => `${r.sels} ${k}:${v}`));
-  assert.deepEqual(hiding.filter((h) => !h.startsWith('html.booting body') && !h.startsWith('.js-reveal')), [], 'nothing hides but the one black start the script lifts, see boot-reveal, and the script fade-in that only runs where scroll-driven animation is missing');
+  assert.deepEqual(hiding.filter((h) => !h.startsWith('html.booting body') && !h.startsWith('.js-reveal') && h !== '.visit:not(.in)~.string opacity:0'), [], 'nothing hides but the one black start the script lifts, see boot-reveal, and the script fade-in that only runs where scroll-driven animation is missing, and the two dotted lines of the comic, which say nothing on their own (John 2026-12-27)');
   assert.ok(css.includes('@media (prefers-reduced-motion:no-preference)'));
 });
 
