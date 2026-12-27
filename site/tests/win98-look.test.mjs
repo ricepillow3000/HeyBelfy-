@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { noPills, declared, rulesIn } from './css.mjs';
+import { declared, rulesIn } from './css.mjs';
 import { palette, ratio, resolve } from './colour.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -9,26 +9,25 @@ const html = read('index.html');
 const css = read('style.css');
 const rule = (sel) => (css.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 
-test('John 2026-12-23: no rounded corners anywhere except the glossy pills on the small pages, the founder photos, the round edge of the big Belfy button, and the soft shadows on the floor', () => {
-  const round = ['\.glossy', '\.glossy::before,\.glossy::after', '\.pill-shine', '\.founder-photo', '\.win-logo', '\.stage::before', '\.belfy-px::after'];
-  const rest = round.reduce((text, sel) => text.replace(new RegExp(String.raw`(^|})\s*${sel}\{[^}]*\}`, 'gm'), '$1'), css);
-  const radii = [...rest.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
-  assert.deepEqual(radii.filter((r) => r !== '0'), [], 'set every border-radius to 0 (only the pills, the photos, big Belfy and the floor shadows are round)');
+test('John 2026-12-23: no rounded corners anywhere except the founder photos, the round edge of the big Belfy button, and the soft shadows on the floor', () => {
+  const round = rulesIn().filter((r) => Object.entries(r.decls).some(([k, v]) => /^border-.*radius$/.test(k) && v !== '0')).flatMap((r) => r.sels);
+  assert.deepEqual(round.sort(), ['.belfy-px::after', '.founder-photo', '.stage::before', '.win-logo'], 'set every other border-radius to 0');
+  assert.equal(css.match(/border-[\w-]*radius:\s*(?!0[;}])/g).length, round.length, 'and none hides outside a plain rule');
 });
 
 const COZY = { sea: '7F8FE0', peri: 'A9B4EE', edge: '41498A', deep: '34387F', indigo: '120C9E', link: '3C4697', ink: '1F2347', pink: 'FFA9BF', white: 'FFFBF5', desk: 'B4BFF5' };
 const WIN98 = { icy: 'C0C0C0', glow: '000080', 'glow-to': '1084D0', shade: '808080', light: 'DFDFDF', black: '000000' };
-const OWN = { '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.start[aria-expanded=true]': ['808080', 'FFF'], '.start-menu': ['000'], '.start-menu>span': ['FFF', '00207C'], '.start-menu .etched': ['808080', 'FFF'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:focus span,.desk-icons .toy:focus span': ['FFFFFF', '000080', 'FFF'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
+const OWN = { '.google': ['1F1F1F'], '.clock::before': ['DDE2FC'], '.taskbar': ['000', 'FFF', 'DFDFDF'], '.start': ['C0C0C0', 'F0F0F0'], '.start,.quick': ['000'], '.start:focus-visible,.quick:focus-visible': ['000'], '.start[aria-expanded=true]': ['808080', 'FFF'], '.start-menu': ['000'], '.start-menu>span': ['FFF', '00207C'], '.start-menu .etched': ['808080', 'FFF'], '.start-menu a:hover': ['FFF', '000080'], '.start-menu a:focus-visible': ['FFF', '000080'], '.desk-icon:focus span,.desk-icons .toy:focus span': ['FFFFFF', '000080', 'FFF'], '.speaker[aria-pressed=false]': ['C2413B'], '.grip': ['D0D0D0'], '.tray-clock': ['5A5A5A'] };
 const commas = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
-test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock, his white bottom bar, his start menu and a picked desk icon name their few extra colors one by one (pill rules alone are exempt)', () => {
+test('John 2026-12-27: only the cozy colors he picked, the gray and blue of a Win98 window, plain white and the pixel art; his alarm clock, his white bottom bar, his start menu, the Google button and a picked desk icon name their few extra colors one by one', () => {
   const cozy = [...Object.values(COZY), ...Object.values(WIN98), 'FFFFFF'];
   const pixels = ['141C33', 'DDE2FC'];
   const hexIn = (text) => [...text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi)].map((m) => m[1].toUpperCase());
   const page = html.replace(/<span class="logo-body">[\s\S]*?<\/svg>\s*<\/span>/, '').replace(/<(?:svg|button type="button") class="(?:toy |px-seal")[\s\S]*?<\/svg>/g, '');
   const peak = page.match(/<symbol id="peak"[\s\S]*?<\/symbol>/)[0];
   const night = css.match(/^:root\[data-mode=dark\]\{[^}]*\}/m)[0];
-  let styles = noPills(css.replace(night, ''));
+  let styles = css.replace(night, '');
   for (const [sel, own] of Object.entries(OWN)) {
     const body = rule(sel);
     assert.ok(body, `${sel} is still there`);
@@ -64,7 +63,7 @@ test('John 2026-12-27: title bars are the Win98 navy to blue with the name on th
   }
 });
 
-test('a taskbar with a start button, a start menu that jumps to the windows and a clock that waits empty; the small pages wear the same bar with one way home', () => {
+test('a taskbar with a start button, a start menu that jumps to the windows and a clock that waits empty; the small pages wear the same bar with a home button and the same three little pictures, and no sound or clock because no script runs them', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)?.[0] ?? '';
   assert.ok(bar, 'add <nav class="taskbar">');
   assert.match(bar, /<button class="start" type="button" aria-expanded="false" aria-controls="start-menu">/, 'add a start button');
@@ -73,12 +72,15 @@ test('a taskbar with a start button, a start menu that jumps to the windows and 
   for (const id of jumps) assert.ok(html.includes(`id="${id}"`), `#${id} is on the page`);
   assert.match(bar, /class="tray-clock"/, 'add a clock in the corner');
   assert.match(bar, /<time class="tray-clock"><\/time>/, 'the clock waits empty for the real time, no ticking timer');
-  for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.match(read(f), /<nav class="taskbar" aria-label="Taskbar">\s*<a class="start" href="\/"><img src="img\/bar-start\.svg" width="16" height="16" alt="" decoding="async">Home<\/a>\s*<\/nav>/, f);
+  const pieces = [...bar.matchAll(/^  (<i class="grip"[^\n]*|<a class="quick"[^\n]*)$/gm)].map((m) => m[1]).slice(0, 4);
+  assert.deepEqual(pieces.map((p) => p.match(/bar-\w+|grip/)[0]), ['grip', 'bar-globe', 'bar-mail', 'bar-notes']);
+  const small = pieces.map((p) => p.replace('href="#top" aria-label="back to the top" title="back to the top"', 'href="/" aria-label="back home" title="back home"').replace('href="#notes"', 'href="/#notes"'));
+  const home = '<a class="start" href="/"><img src="img/bar-start.svg" width="16" height="16" alt="" decoding="async">Home</a>';
+  for (const f of ['privacy.html', 'terms.html', 'confirm.html']) assert.deepEqual(read(f).match(/<nav class="taskbar" aria-label="Taskbar">\n([\s\S]*?)\n<\/nav>/)[1].split('\n').map((line) => line.trim()), [home, ...small], f);
 });
 
 test('boxes look pressed in, buttons sink when you press them, and John 2026-12-27, "make it look exactly like that": start stays pushed in two pixels deep while its menu is open', () => {
   assert.match(css, /(^|})\s*input\s*\{[^}]*box-shadow:\s*var\(--bevel-in\)/, 'text boxes look sunken');
-  assert.match(rule('.glossy:active'), /transform:\s*scale\(\.97\)/, 'a pressed pill shrinks a little');
   assert.match(rule('.drawn:active'), /scale:\s*\.97/, 'a pressed drawing shrinks a little too');
   assert.match(rule('.bevel:active,.bevel[aria-pressed=true]'), /box-shadow:\s*var\(--btn-in\)/, 'a pressed bevel is sunk');
   assert.equal(rule('.start[aria-expanded=true]'), 'box-shadow:inset 2px 2px #808080,inset -2px -2px #fff', 'start stays sunk while its menu is open: gray on the top and left, white on the bottom and right');
@@ -86,7 +88,7 @@ test('boxes look pressed in, buttons sink when you press them, and John 2026-12-
 });
 
 test('keyboard focus is a dotted ink ring in the light windows, and white on the dark footer', () => {
-  for (const sel of ['.glossy', '.glossy.button-main', '.drawn', '.google', '.start', '.start,.quick']) assert.doesNotMatch(rule(sel) || 'outline', /outline/, `${sel} never turns its focus ring off`);
+  for (const sel of ['.bevel', '.drawn', '.google', '.start', '.start,.quick']) assert.doesNotMatch(rule(sel) || 'outline', /outline/, `${sel} never turns its focus ring off`);
   assert.match(css, /:focus-visible\{outline:2px dotted var\(--words\);outline-offset:2px\}/);
   assert.match(css, /\.foot a:focus-visible,\.foot summary:focus-visible\{outline-color:var\(--white\)\}/, 'a white ring on the dark footer links and its licences drawer');
 });

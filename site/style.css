@@ -24,19 +24,10 @@ p,li{text-wrap:pretty}
 .caption{margin:0;font-size:.875rem;font-weight:400;line-height:round(1.4em,1px);color:var(--label)}
 .meta{margin:0 0 var(--s3);font-size:.875rem;font-weight:400;color:var(--white)}
 
-.glossy{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:40px;padding:0 20px 1px 16px;isolation:isolate;border:1px solid rgb(98,98,98);border-radius:999px;font:400 1.125rem/27px var(--sans);white-space:nowrap;color:#000;text-decoration:none;text-shadow:0 2px 2px rgba(255,255,255,.8);background:linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%);box-shadow:0 10px 24px rgba(0,0,0,.12)}
-.glossy.button-main{background:linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%);border-color:rgb(34,24,152)}
-.glossy::before,.glossy::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
-.glossy::before{box-shadow:inset 0 -15px 2px -12px rgba(255,255,255,.25);mix-blend-mode:screen}
-.glossy::after{box-shadow:inset 0 -8px 0 4px rgb(179,179,179);mix-blend-mode:color-burn}
-.pill-shine{position:absolute;top:3px;left:12px;right:12px;height:12px;border-radius:999px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.5),rgba(255,255,255,.04))}
-.pill-shine::after{content:"";position:absolute;inset:-6px -13px -26px;pointer-events:auto}
-.glossy:disabled{cursor:wait}
 .bevel{--px:1rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:0 var(--px);border:0;border-radius:0;font:400 1rem/1 var(--sans);color:var(--words);text-decoration:none;background:var(--icy);box-shadow:var(--btn)}
 .bevel:active,.bevel[aria-pressed=true]{padding:2px calc(var(--px) - 2px) 0 calc(var(--px) + 2px);box-shadow:var(--btn-in)}
 .bevel:focus-visible{outline:1px dotted var(--words);outline-offset:-5px}
 @media (hover:hover){
-  .glossy:not(:disabled):hover{opacity:.8}
   .nav-links a:hover{text-decoration:underline}
   .start-menu a:hover{color:#fff;background:#000080}
   .window-bar i:nth-of-type(3):hover{background:var(--pink)}
@@ -309,6 +300,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .legal li{margin-bottom:var(--s2)}
 .legal .window-body>.button{margin-top:var(--s4)}
 .legal .button[hidden]{display:none}
+.legal .button:disabled{cursor:wait}
 .legal .form-note[data-state]{margin-top:var(--s3)}
 .legal a,.legal code{overflow-wrap:anywhere}
 
@@ -361,8 +353,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @keyframes bob{0%,100%{translate:0 var(--bob-down,0px)}50%{translate:0 var(--bob-up,-.2rem)}}
 @media (prefers-reduced-motion:no-preference){
   .stage{animation:enter .45s ease-out .25s backwards}
-  .glossy{transition:transform .12s,opacity .15s}
-  .glossy:active{transform:scale(.97)}
   .drawn{transition:rotate .2s var(--spring),scale .12s}
   @media (hover:hover){.drawn:not(:disabled):hover{rotate:-1.5deg}}
   .drawn:active{scale:.97}

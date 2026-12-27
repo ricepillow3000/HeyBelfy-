@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { html, css, motion, blocks, offDesk } from './source.mjs';
+import { html, css, motion, blocks, offDesk, outsideMedia } from './source.mjs';
 import { declared, declaredAt, rulesIn, strays, smooth } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 
@@ -90,7 +90,7 @@ test('a focused bevel shows a 1px dotted Win98 ring inside the face, and nothing
 
 test('bevels never get a pill radius, a shine, a drop shadow or a hover glow, so they stay old Windows', () => {
   for (const r of rulesIn()) {
-    if (!r.sels.some((s) => /(^|[\s,])\.(bevel|start|quick|task|note-tab|start-menu a)(?![\w-])/.test(s) && !/glossy/.test(s))) continue;
+    if (!r.sels.some((s) => /(^|[\s,])\.(bevel|start|quick|task|note-tab|start-menu a)(?![\w-])/.test(s))) continue;
     for (const [k, v] of Object.entries(r.decls)) {
       if (k === 'border-radius') assert.equal(v, '0', r.sels.join());
       if (k === 'box-shadow') for (const s of sides(v.replace(/var\((--[\w-]+)\)/g, (_, name) => declared(':root')[name]))) assert.match(s, /^inset -?\d+px -?\d+px #(?:[0-9A-F]{6}|fff)$/, `${r.sels.join()} has only hard inset bevel shadows`);
@@ -112,7 +112,7 @@ const spans = (file) => {
 
 test('the hero has one loud button: join the waitlist is the only drawn button in the form, and see the alarm is a quiet underlined link in the colour of the words around it, still a 44px tap', () => {
   const form = html.match(/<form class="waitlist"[\s\S]*?<\/form>/)?.[0] ?? '';
-  assert.equal((form.match(/class="[^"]*\b(drawn|glossy|bevel)\b/g) || []).length, 1, 'one loud button in the hero form');
+  assert.equal((form.match(/class="[^"]*\b(drawn|bevel)\b/g) || []).length, 1, 'one loud button in the hero form');
   assert.match(form, /<button class="drawn" type="submit">/);
   assert.match(form, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span>/);
   const link = declared('.see-alarm');
@@ -128,22 +128,21 @@ test('the song and play buttons are the plain light drawings: they get no look o
   assert.deepEqual(Object.keys(declared('.drawn.song')), ['width'], 'the song really is styled by this rule');
 });
 
-test('John 2026-12-23: gradients are fenced: none on any bevel button, only title bars and the pills on the small pages may shine, plus the shade that puts Belfy in her room and the hard red slash on a muted sound dish', () => {
+test('John 2026-12-23: gradients are fenced: none on any bevel button, only title bars may shine, plus the shade that puts Belfy in her room and the hard red slash on a muted sound dish', () => {
   assert.deepEqual(strays(), ['.stage::before background', '.tile-ask .tile-body background', '.belfy-px::after background', '.speaker[aria-pressed=false] background']);
   assert.match(declared('.speaker[aria-pressed=false]').background, /^linear-gradient\(to top right,#0000 calc\(50% - 1px\),#[0-9A-F]{6} 0 calc\(50% \+ 1px\),#0000 0\) /, 'the slash is a flat 2px line, not a fade');
   assert.doesNotMatch(JSON.stringify([declared('.bevel'), declared('.bevel::before')]), /gradient/);
   assert.doesNotMatch(css, /--bands-/);
 });
 
-test('a pill presses to .97 in .12s and dims to .8 on hover, a bevel presses to .97 in .12s, with motion allowed only, and hover only on mouse devices', () => {
-  assert.equal(declared('.glossy:active', motion).transform, 'scale(.97)');
+test('a bevel presses to .97 in .12s, with motion allowed only', () => {
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.scale, '.97', 'the bevel press uses the separate scale property, so a dragged piece keeps its translate while held');
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel:active'))?.decls.transform, undefined, 'a held bevel never replaces its transform');
   const spring = declared(':root')['--spring'];
   assert.match(spring, /^linear\(/, 'a linear() spring curve');
   const peak = Math.max(...[...spring.matchAll(/(\d*\.?\d+)(?= \d+%|[,)])/g)].map((m) => parseFloat(m[1])));
   assert.ok(peak > 1.1 && peak < 1.5, `the spring overshoots to ${peak}`);
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.glossy')).decls.transition, 'transform .12s,opacity .15s', 'the pill only eases when motion is allowed');
+  assert.equal(declared('.bevel:active', outsideMedia).scale, undefined, 'no press motion for reduced motion');
 });
 
 test('links inside sentences get a 44px tall touch area at every width, not just on phones', () => {
@@ -170,15 +169,10 @@ const spill = (sel) => {
   const [t, r = t, b = t, l = r] = inset;
   return { width: r + l, height: t + b };
 };
-const tapReach = () => {
-  const [top, , bottom] = declared('.pill-shine::after').inset.split(' ').map(parseFloat);
-  const shine = declared('.pill-shine');
-  return -top - parseFloat(shine.top) - 1 + (-bottom - (40 - parseFloat(shine.top) - parseFloat(shine.height) - 1));
-};
 
 test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": on the laptop desk only the thin bar is less, never under 24px, and the start menu rows, which are exactly 36px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
-  for (const c of ['glossy', 'google', 'see-alarm', 'wordmark']) worn.add(c);
+  for (const c of ['google', 'see-alarm', 'wordmark']) worn.add(c);
   for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'mountain', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
   const thin = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
@@ -193,12 +187,12 @@ test('every size set on a button, tab, menu link, pop-up close or switch is at l
       const px = side(r.decls[k] ?? '');
       if (px === null || (px === 0 && k.startsWith('min'))) continue;
       looked++;
-      const reach = mine.includes('.glossy') ? (k === 'height' ? tapReach() : 0) : Math.min(...mine.map((s) => spill(s)[k.replace('min-', '')]));
+      const reach = Math.min(...mine.map((s) => spill(s)[k.replace('min-', '')]));
       assert.ok(px + reach >= least, `${mine.join()} sets ${k}:${r.decls[k]}, under ${least}px to tap`);
     }
   }
   assert.ok(looked >= 8, `${looked} sizes looked at`);
-  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.glossy', rem).height, '40px', `${rem}rem: a pill looks 40px tall at every width, on every pointer, and taps 44px`);
+  for (const rem of [23.4, 48, 90]) assert.equal(declaredAt('.bevel', rem)['min-height'], '2.75rem', `${rem}rem: a bevel is 44px tall at every width`);
 });
 
 test('John 2026-12-27: every drawn button is at least 44px tall and wide at every width, measured from the size it is given and the shape of the picture', () => {

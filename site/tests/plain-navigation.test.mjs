@@ -90,9 +90,8 @@ test('nothing important hides behind hover, double click, long press or typing: 
         assert.ok(parseFloat(r.decls.transform.match(/translateY\((-?[\d.]+)px\)/)[1]) >= -4, 'by a few pixels at most, it never moves out of reach');
         continue;
       }
-      const hide = sel.includes('.glossy') ? /^(display|visibility|height|width|max-height|translate|scale)$/ : /^(display|visibility|opacity|height|width|max-height|translate|scale)$/;
+      const hide = /^(display|visibility|opacity|height|width|max-height|translate|scale)$/;
       assert.deepEqual(Object.keys(r.decls).filter((k) => hide.test(k)), [], `${sel} reveals or hides things on hover`);
-      if (sel.includes('.glossy')) assert.equal(r.decls.opacity, '.8', 'a pill only dims a little on hover and never disappears');
     }
   }
   for (const form of html.match(/<form[\s\S]*?<\/form>/g)) assert.doesNotMatch(form, /matterhorn/);

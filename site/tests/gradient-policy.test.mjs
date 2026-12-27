@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { css, offDesk } from './source.mjs';
-import { declared, gradientRules, gradients, strays, SCAN, PILL, looseGradients } from './css.mjs';
+import { declared, gradientRules, gradients, strays, SCAN, looseGradients } from './css.mjs';
 import { palette, resolve, ratio, lum } from './colour.mjs';
 
 const NAMES = new Set(['sea', 'peri', 'edge', 'deep', 'indigo', 'icy', 'ink', 'pink', 'white', 'page', 'glow', 'glow-to']);
@@ -11,12 +11,12 @@ const SLASH = '.speaker[aria-pressed=false] background';
 const REACH = 80;
 const stops = (value) => [...value.matchAll(/color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)|var\(--[\w-]+\)/g)].map((m) => m[0]);
 
-test('John 2026-12-27: soft gradients are allowed only on title bars and the pills, plus three that put Belfy in a real room: her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo; windows are flat gray, her glass is gone, and one hard red line crosses out the sound dish when it is off', () => {
+test('John 2026-12-27: soft gradients are allowed only on title bars, plus three that put Belfy in a real room: her shadow on the carpet, the same shadow under each little Belfy and the wash over the room photo; windows are flat gray, her glass is gone, and one hard red line crosses out the sound dish when it is off', () => {
   assert.deepEqual(strays(), [...WASHES, SLASH], 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.pill-shine', '.window-bar', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after', '.speaker[aria-pressed=false]'].sort(), 'the title bars, the pill rules, the three washes and the line over the dish');
+  assert.deepEqual([...where].sort(), ['.window-bar', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after', '.speaker[aria-pressed=false]'].sort(), 'the title bars, the three washes and the line over the dish');
   assert.deepEqual(SCAN, [], 'the tape effect is gone');
-  for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.window', '.tile', 'body', '.hero', '.taskbar', '.start', '.tray', '.drawn', '.google', '.mode-switch', '.meet', '.note', '.foot', 'input']) {
+  for (const sel of ['.bevel', '.button', '.window', '.tile', 'body', '.hero', '.taskbar', '.start', '.tray', '.drawn', '.google', '.mode-switch', '.meet', '.note', '.foot', 'input']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);
     assert.equal(/gradient\(/.test(declared(sel)['background-image'] ?? ''), false, `${sel} stays flat`);
   }
@@ -31,7 +31,7 @@ test('John 2026-12-27: the line over the sound dish is a real line, not a fade: 
 });
 
 test('every gradient is linear or radial, two or three stops, in palette colours only, and so gentle that neighbours stay under 2.5 to 1, apart from the navy to blue title bar John picked off the notepad (2026-12-27)', () => {
-  const plain = gradientRules().filter((r) => !r.sels.some((s) => PILL.includes(s)) && ![...WASHES, SLASH].includes(`${r.sels.join()} ${r.prop}`));
+  const plain = gradientRules().filter((r) => ![...WASHES, SLASH].includes(`${r.sels.join()} ${r.prop}`));
   assert.ok(plain.length >= 1);
   for (const g of plain) {
     assert.match(g.value, /^(linear|radial)-gradient\(/, `${g.sels}`);
@@ -88,12 +88,6 @@ test('John 2026-12-27: words on the title bars, the gray windows and the white b
     assert.ok(ratio(resolve('var(--words)', vars), resolve(declared('.window').background, vars)) >= 4.5, 'window ink text on the gray');
   }
   assert.deepEqual([declared('.taskbar', offDesk).color, declared('.taskbar', offDesk).background], ['#000', '#fff'], 'black on white is 21 to 1');
-});
-
-test('John 2026-12-12: buttons are an exact heyclicky copy, so the pill gradients are the measured heyclicky ones, not logo palette colours, white three stops and aqua five stops, and nothing else gets them', () => {
-  assert.equal(declared('.glossy').background, 'linear-gradient(rgb(251,251,251) 0%,rgb(237,237,237) 42%,rgb(228,228,228) 100%)');
-  assert.equal(declared('.glossy.button-main').background, 'linear-gradient(rgb(237,244,255) 0%,rgb(214,231,255) 18%,rgb(162,199,255) 50%,rgb(153,203,248) 80%,rgb(162,210,247) 100%)');
-  for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile']) assert.equal(/gradient/.test(JSON.stringify(declared(sel))), false, sel);
 });
 
 test('no gradient hides outside the rules: not in a style attribute, a style element, a data picture in the css or the page, nor in the script', () => {

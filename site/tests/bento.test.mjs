@@ -53,11 +53,11 @@ const blurred = (shadow) => parts(shadow.replace(/var\((--[\w-]+)\)/g, (all, nam
   return !s.startsWith('inset') && parseFloat(blur) !== 0;
 });
 
-test('John 2026-12-27: no window, card, toy or sticker has a soft shadow, they are flat like the page he sent; only the pills on the small pages lift', () => {
+test('John 2026-12-27: no window, card, button, toy or sticker has a soft shadow, they are flat like the page he sent, on the small pages too', () => {
   assert.equal(blurred('var(--bevel),0 2px 6px rgba(0,0,0,.2)').length, 1, 'a soft shadow is found');
   assert.equal(blurred('0 0 0 2px var(--ink),var(--btn)').length, 0, 'a hard ring and a bevel are not soft');
   const soft = rulesIn().filter((r) => blurred(r.decls['box-shadow'] ?? '').length).flatMap((r) => r.sels);
-  assert.deepEqual(soft, ['.glossy']);
+  assert.deepEqual(soft, []);
   const tinted = rulesIn().filter((r) => /drop-shadow\(/.test(JSON.stringify(r.decls)));
   assert.deepEqual(tinted.map((r) => [r.sels, r.decls]), [[['.desk-icon:focus img', '.desk-icons .toy:focus img'], { filter: 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)' }]], 'the one tint is a picked desktop icon turning navy, with no blur and no offset');
   assert.equal(css.match(/drop-shadow\(/g).length, 2, 'and no other shadow hides outside a plain rule');

@@ -111,13 +111,11 @@ export const declaredAt = (sel, rem, text = css) => {
 
 const GLASS = ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'];
 export const SCAN = [];
-export const PILL = ['.glossy', '.glossy.button-main', '.glossy.join-now', '.pill-shine'];
-export const noPills = (text = css) => text.replace(/(^|})\s*(?:\.glossy[^{}]*|\.google|\.pill-shine)\{[^}]*}/gm, '$1');
 export const gradientRules = (text = css) => rulesIn(text).flatMap((r) => Object.entries(r.decls).filter(([, v]) => /gradient\(/.test(v)).map(([prop, value]) => ({ sels: r.sels, prop, value })));
 export const strays = (text = css) => {
   const own = gradientRules(text);
   const hidden = gradients(text).length - own.reduce((n, g) => n + gradients(g.value).length, 0);
-  return [...own.filter((g) => !g.sels.every((s) => GLASS.includes(s) || SCAN.includes(s) || PILL.includes(s))).map((g) => `${g.sels.join()} ${g.prop}`), ...(hidden ? [`${hidden} gradient(s) outside a plain rule`] : [])];
+  return [...own.filter((g) => !g.sels.every((s) => GLASS.includes(s) || SCAN.includes(s))).map((g) => `${g.sels.join()} ${g.prop}`), ...(hidden ? [`${hidden} gradient(s) outside a plain rule`] : [])];
 };
 
 const GRADIENT = /gradient\(|<(linear|radial)Gradient|<meshgradient/i;

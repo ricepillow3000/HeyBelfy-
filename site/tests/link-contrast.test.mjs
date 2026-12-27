@@ -23,7 +23,7 @@ test('every link on the page has a colour that holds 4.5 to 1 on the face behind
   const checks = [];
   for (const s of sections()) {
     for (const link of links(s.html)) {
-      if (/glossy|bevel/.test(link.cls)) continue;
+      if (/bevel/.test(link.cls)) continue;
       const at = link.before.lastIndexOf('<p class="privacy">');
       const inPrivacy = at >= 0 && !link.before.slice(at).includes('</p>');
       const faces = s.cls === 'hero' ? FACES.hero : ['var(--white)', 'var(--icy)'];

@@ -95,15 +95,13 @@ test('M61: the ringing clock flashes once and not more', () => {
 
 const NAVY = 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)';
 const PICKED = '.desk-icon:focus img,.desk-icons .toy:focus img';
-test('M63/M83: nothing on the page casts a drop shadow but the glossy buttons, not even the cards, the windows or the logo: every rule with a box-shadow, found by looking, not by a list; John 2026-12-27: a picked desk icon turns navy, a tint with no offset and no blur', () => {
-  const softButtons = new Set(['.glossy', '.glossy.button-main']);
+test('M63/M83: nothing on the page casts a drop shadow, not even the buttons, the cards, the windows or the logo: every rule with a box-shadow, found by looking, not by a list; John 2026-12-27: a picked desk icon turns navy, a tint with no offset and no blur', () => {
   let seen = 0;
   for (const r of rulesIn()) {
     if (!r.decls['box-shadow']) continue;
     seen++;
     const outer = r.decls['box-shadow'].split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'none' && !x.startsWith('inset') && !/^var\(--(bevel|btn)(-in)?\)$/.test(x));
     for (const o of outer) {
-      if (r.sels.every((s) => softButtons.has(s))) continue;
       if (['0 0 0 .75rem var(--white)', '0 0 0 calc(.75rem + 6px) var(--white)'].includes(o) && r.sels.join() === '.win-logo:focus-visible') continue;
       assert.match(o, /^0 0 0 ([12]px|\.5rem var\(--indigo\))/, `${r.sels.join(', ')} has an outer shadow: ${o}`);
     }

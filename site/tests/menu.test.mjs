@@ -143,7 +143,7 @@ test('the whole menu can be reached on every screen, also a phone on its side: i
 
 test('on a phone the menu links are shown at full width and are not hidden by any phone rule', () => {
   const rules = [...css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{([^{}]*\bdisplay:none[^{}]*)\}/g)].map((m) => m[1]);
-  for (const sels of rules) for (const sel of sels.split(',')) assert.doesNotMatch(sel.trim(), /^\.(bevel|button|button-soft|glossy|start-menu)\b|start-menu a/, `${sel.trim()} must not hide menu links`);
+  for (const sels of rules) for (const sel of sels.split(',')) assert.doesNotMatch(sel.trim(), /^\.(bevel|button|button-soft|start-menu)\b|start-menu a/, `${sel.trim()} must not hide menu links`);
   for (const rem of [20, 23.4, 41.7]) {
     assert.equal(declaredAt('.start-menu a', rem).display, 'flex', 'a block level row fills its line, so the whole line can be tapped');
     assert.equal(declaredAt('.start-menu ul', rem).flex, '1', 'and the list fills the menu beside the blue strip');
