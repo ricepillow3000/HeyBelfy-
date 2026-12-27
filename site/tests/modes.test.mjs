@@ -80,6 +80,7 @@ const RINGS = [
   ['a taped photo', ring('.stick:focus-visible'), 'var(--desk)'],
   ['a footer link', ring('.foot a:focus-visible'), face('.foot')],
   ['the alarm link', ring('.see-alarm:focus-visible'), 'var(--desk)'],
+  ['the Google button', ring('.google:focus-visible'), 'var(--desk)'],
   ['start on a laptop', ring('.taskbar .start:focus-visible', laptop), 'var(--pink)'],
   ['join on a laptop', ring('.taskbar .glossy:focus-visible', laptop), face('.taskbar .join-now', laptop)],
 ];

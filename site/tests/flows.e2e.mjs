@@ -614,6 +614,27 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   }
 }
 
+for (const [w, h] of [[1440, 900], [1280, 720], [390, 844]]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(base);
+  const free = await page.locator('.google').click({ trial: true, timeout: 5000 }).then(() => true, () => false);
+  check(`${w}x${h} with JavaScript off nothing covers the Google button`, free);
+  await context.close();
+}
+
+for (const [w, h] of [[320, 640], [360, 640], [375, 667], [390, 664]]) {
+  for (const query of ['?joined=1', '?sent=1', '?error=google']) {
+    const context = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await context.newPage();
+    await page.goto(`${base}${query}`);
+    await frames(page, 30);
+    const at = await page.evaluate(() => { const note = document.querySelector('#note-hero').getBoundingClientRect(); return { top: Math.round(note.top), under: Math.round(document.querySelector('.taskbar').getBoundingClientRect().top - note.bottom) }; });
+    check(`${w}x${h} coming back with ${query} shows the whole message above the taskbar`, at.top >= 0 && at.under >= 0, JSON.stringify(at));
+    await context.close();
+  }
+}
+
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();

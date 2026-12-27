@@ -8,7 +8,7 @@ import { resolve, ratio } from './colour.mjs';
 const read = (f) => (existsSync(new URL(`../${f}`, import.meta.url)) ? readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n') : '');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
-const worker = read('worker.js') + read('email-link.js');
+const worker = read('worker.js') + read('email-link.js') + read('google.js');
 const sound = read('sound.js');
 const headers = read('_headers');
 const wrangler = read('wrangler.toml');
@@ -88,7 +88,7 @@ test('the privacy page tells the truth about what the worker saves: the email, w
   const text = words(privacy);
   assert.match(text, /your email/i);
   assert.match(text, /the date and time you joined/i);
-  assert.match(text, /we email you a link first\. You're on the waitlist only after you open it and say yes\. Then we save your email, when you asked and when you said yes\./);
+  assert.match(text, /When you type your email to join, we email you a link first\. You're on the waitlist only after you open it and say yes\. Then we save your email, when you asked and when you said yes\./);
   assert.match(worker, /createdAt: new Date\(asked\.at\)\.toISOString\(\)/);
   assert.match(worker, /confirmedAt: new Date\(\)\.toISOString\(\)/);
   assert.doesNotMatch(text, /the day you joined/i, 'the worker saves the full time, so the page must not say day');
@@ -103,10 +103,12 @@ test('the privacy page tells the truth about what the worker saves: the email, w
 });
 
 test('both pages say a link comes first, who sends the email, and that a link you did not ask for can be ignored', () => {
-  assert.deepEqual([...new Set([...worker.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]))].sort(), ['api.resend.com', 'cloudflare-dns.com', 'heybelfy.com'], 'the worker talks to someone new: name them on the privacy page');
+  assert.deepEqual([...new Set([...worker.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]))].sort(), ['accounts.google.com', 'api.resend.com', 'cloudflare-dns.com', 'heybelfy.com', 'oauth2.googleapis.com'], 'the worker talks to someone new: name them on the privacy page');
   assert.match(words(privacy), /Resend , a company in the United States, sends our emails\. It gets your email address and the message\./);
+  assert.match(words(privacy), /Google only hears from this site if you press Continue with Google\. Then it knows you came from here, and it tells us your email\. We don't ask it for anything else, and we never see your password\./);
   for (const page of [privacy, terms]) {
-    assert.match(words(page), /we email you a link first/);
+    assert.match(words(page), /When you type your email to join, we email you a link first\. You're on the (?:waitlist|list) only after you (?:open it and )?say yes\./);
+    assert.match(words(page), /If you press Continue with Google, Google tells us your email\. For Google's own emails and for work or school accounts we usually skip the link\./);
     assert.match(words(page), /every news email will have a way to unsubscribe/);
     assert.match(words(page), /Got a link you didn't ask for\? You can ignore it\./);
   }

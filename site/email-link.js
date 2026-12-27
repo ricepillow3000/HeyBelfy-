@@ -6,7 +6,7 @@ const unpack = (text) => atob(text.replaceAll('-', '+').replaceAll('_', '/'));
 const oops = (name) => Object.assign(new Error(name), { name });
 
 const signingKey = (secret) => {
-  if (!secret) throw oops('no resend key');
+  if (!secret) throw oops('no key');
   return crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 };
 
@@ -39,7 +39,7 @@ export const spotFor = async (ip, secret) => {
   return `sent:from:${hex(await crypto.subtle.sign('HMAC', await signingKey(secret), bytes(`from:${today}:${home}`)))}`;
 };
 
-const HELLO = 'Hi! Someone typed this email into the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.';
+const HELLO = 'Hi! Someone used this email to join the HeyBelfy waitlist. If it was you, tap below and say yes. Belfy is still being built.';
 const BYE = 'Not you? Ignore this.';
 
 export const sendLink = async (email, token, secret) => {

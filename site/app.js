@@ -26,6 +26,7 @@ const SENT_BACK = new Map([
   ['busy', { text: "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again." }],
   ['stuck', { text: "Hmm, something's stuck on our side. Give it a minute and try again?" }],
   ['soon', { text: "Hmm, we just tried that one. Give it a minute and try again?" }],
+  ['google', { text: "Hmm, Google didn't say yes. Want to type your email instead?" }],
   ['crowd', { text: "That's a lot of emails from one spot today. Try again tomorrow?" }],
   ['quota', { text: "We're all out of emails today. Try again another day?" }],
 ]);
@@ -49,10 +50,10 @@ for (const form of document.querySelectorAll('.waitlist')) {
     delete note.dataset.state;
     email.removeAttribute('aria-invalid');
   });
-  if (params.get('sent') === '1') show(SENT_NOTE, true);
-  if (params.get('joined') === '1') show(thanks(), true);
+  if (params.get('sent') === '1') show(SENT_NOTE, true, true);
+  if (params.get('joined') === '1') show(thanks(), true, true);
   const sentBack = SENT_BACK.get(params.get('error'));
-  if (sentBack) show(sentBack.text, false);
+  if (sentBack) show(sentBack.text, false, true);
   if (sentBack?.fix) reject();
 
   form.addEventListener('submit', async (event) => {
@@ -461,7 +462,7 @@ const centre = (stick) => {
   const box = stick.getBoundingClientRect();
   return [box.left + box.width / 2 + scrollX, box.top + box.height / 2 + scrollY];
 };
-const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .time-machine, .mountain';
+const PROTECT = '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .google, .made-by, .nav-join, .privacy, .time-machine, .mountain';
 const GAP = 8;
 const layoutBox = (el) => {
   let left = 0;
