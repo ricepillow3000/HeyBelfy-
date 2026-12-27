@@ -212,7 +212,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .try{display:grid;align-content:center;justify-items:center;gap:var(--s3);padding:var(--s3);background:var(--page);border-top:2px solid #808080}
 .clock-row{display:grid;grid-template-columns:78fr 454fr 51fr;align-items:center;gap:var(--s2);width:min(19rem,100%)}
 .clock{position:relative;margin:0}
-.clock::before{content:"";position:absolute;inset:0;background:var(--face,#CBD4FA);mask:url(img/clock-fill.webp) 0 0/100% 100%}
+.clock::before{content:"";position:absolute;inset:0;background:var(--face,#DDE2FC);mask:url(img/clock-fill.svg) 0 0/100% 100%}
 .clock img{position:relative;display:block;width:100%;height:auto}
 .waves{display:block;width:100%;height:auto}
 

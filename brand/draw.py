@@ -2,10 +2,10 @@ import math, random, sys
 import cv2
 import numpy as np
 
-SRC, SMALL, SONG, PLAY, DAYS, FOOT, OUT = sys.argv[1:8]
+SRC, SMALL, SONG, PLAY, DAYS, FOOT, CLOCK, OUT = sys.argv[1:9]
 INK, WHITE, BLUE, PINK, PERI = '#141C33', '#FFFFFF', '#6086F2', '#FF9DB8', '#A9B4EE'
 UP = 4
-photo, small, song, play, days, foot = (cv2.imread(p) for p in (SRC, SMALL, SONG, PLAY, DAYS, FOOT))
+photo, small, song, play, days, foot, clock = (cv2.imread(p) for p in (SRC, SMALL, SONG, PLAY, DAYS, FOOT, CLOCK))
 
 
 def cut(x0, y0, x1, y1, page=photo):
@@ -162,6 +162,45 @@ def word():
     svg('wordmark.svg', (-2, y0, W2 + 4, y1 - y0), body)
 
 
+def soften(m, by):
+    return (cv2.GaussianBlur(m.astype(np.float32), (0, 0), by) > .5).astype(np.uint8)
+
+
+def moved(m, to, grow=(1, 1), lean=0, about=None):
+    ys, xs = np.nonzero(m)
+    mid = np.array([xs.mean(), ys.mean()]) if about is None else about
+    c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    turn = np.array([[c, -s], [s, c]])
+    grid = turn @ np.diag(grow) @ turn.T
+    shift = np.array(to, float) * UP - grid @ mid
+    out = cv2.warpAffine(m.astype(np.float32), np.column_stack([grid, shift]), m.shape[::-1], flags=cv2.INTER_LINEAR)
+    return (out > .5).astype(np.uint8)
+
+
+def spots(eye):
+    whole = soften(filled(eye, 60), 14)
+    holes = cv2.morphologyEx(cv2.erode(whole, disc(6)) & (1 - eye), cv2.MORPH_OPEN, disc(3))
+    n, tags, stats, mids = cv2.connectedComponentsWithStats(holes)
+    order = sorted(range(1, n), key=lambda i: -stats[i][4])[:2]
+    return whole, [(tags == i).astype(np.uint8) for i in order]
+
+
+def sparkle(eye, to, grow, shines):
+    whole, holes = spots(eye)
+    out = soften(moved(whole, to, grow, 20), 36)
+    for hole, (dx, dy, size) in zip(holes, shines):
+        big = math.sqrt(size * size * math.pi * UP * UP / hole.sum())
+        out &= 1 - soften(moved(hole, (to[0] + dx, to[1] + dy), (big, big)), size * 2)
+    return out
+
+
+def blush(cheek, to, grow, shine):
+    whole, holes = spots(cheek)
+    dx, dy, size = shine
+    big = math.sqrt(size * size * math.pi * UP * UP / holes[0].sum())
+    return soften(moved(whole, to, grow), 18) & (1 - soften(moved(holes[0], (to[0] + dx, to[1] + dy), (big, big)), 6))
+
+
 def seal():
     x0, y0, x1, y1 = 950, 206, 1542, 726
     part = cut(x0, y0, x1, y1)
@@ -197,22 +236,31 @@ def seal():
     fur = cv2.dilate(fur, disc(3 * UP)) & (1 - (rooms == rooms[(300 - y0) * UP, (1300 - x0) * UP]).astype(np.uint8))
     fur |= filled(face | cheekL | cheekR, 60) & round_
     fur |= cv2.dilate(fur, disc(16 * UP)) & (1 - round_)
+    eyeL = sparkle(eyeL, (112, 268), (1.27, 1.1), [(9, -24, 17), (-9, 21, 7.5)])
+    eyeR = sparkle(eyeR, (307, 306), (1.27, 1.1), [(8, -24, 17), (-9, 21, 7.5)])
+    nose = soften(moved(nose, (201, 298), (.74, .8), 12), 7)
+    mouth = soften(cv2.dilate(moved(mouth, (190, 334), (.8, .8)), disc(2)), 5)
+    cheekL = blush(cheekL, (70, 344), (.92, .92), (-14, -11, 5))
+    cheekR = blush(cheekR, (310, 380), (.92, .92), (-17, -3, 5))
+    lines = soften(cv2.dilate(body | bub, disc(1)), 8)
+    body, bub = lines & cv2.dilate(1 - rim, disc(12)) & cv2.dilate(body, disc(12)), lines & cv2.dilate(rim, disc(12)) & cv2.dilate(bub, disc(12))
+    bub[:60 * UP] = soften(rest & rim, 5)[:60 * UP]
     tip = np.zeros((h, w), np.uint8)
     corner = [(1347, 500), (1420, 480), (1420, 640), (1309, 640), (1301, 618)]
     cv2.fillPoly(tip, [np.int32([((a - x0) * UP, (b - y0) * UP) for a, b in corner])], 1)
     lap = cv2.dilate(tip, disc(5 * UP))
     thick = lambda m: cv2.dilate(m, disc(3))
-    clip = path(round_, 4, 3)
+    clip = path(cv2.erode(round_, disc(6)), 7, 3)
     art = (
         '<g class="seal-body" clip-path="url(#bubble)">'
         + shape(clip, PERI, ' fill-opacity=".85"')
         + '<g class="lean">'
-        + '<g class="fin">' + shape(path(fur & lap, 3, 3), WHITE) + shape(path(thick(body & tip)), INK) + '</g>'
-        + shape(path(fur & (1 - tip), 3, 3), WHITE) + shape(path(thick(body & (1 - tip))), INK)
+        + '<g class="fin">' + shape(path(fur & lap, 3, 3), WHITE) + shape(path(body & lap), INK) + '</g>'
+        + shape(path(fur & (1 - tip), 3, 3), WHITE) + shape(path(body & (1 - cv2.erode(tip, disc(3)))), INK)
         + shape(path(cheekL, 2.4, 2.6), PINK, ' class="cheek"') + shape(path(cheekR, 2.4, 2.6), PINK, ' class="cheek"')
         + '<g class="gaze">' + shape(path(eyeL, 2.2, 2.4), INK, ' class="eye"') + shape(path(eyeR, 2.2, 2.4), INK, ' class="eye"') + '</g>'
         + shape(path(nose, 2.4, 2.4), INK) + shape(path(thick(mouth)), INK, ' class="mouth"')
-        + '</g></g>' + shape(path(thick(bub)), INK)
+        + '</g></g>' + shape(path(bub), INK)
     )
     pad = 8
     svg('seal.svg', (-pad, -pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), '<defs><clipPath id="bubble"><path d="%s"/></clipPath></defs>%s' % (clip, art))
@@ -251,6 +299,12 @@ def google():
     svg('google-box.svg', (0, 0, w, h), shape(path(filled(line, 4), 1.6, 1.3), WHITE) + shape(path(line, 1.6, 1.3), INK), ' preserveAspectRatio="none"')
 
 
+def ringer(name, box, close):
+    ink = cv2.morphologyEx(np.pad(inked(cut(*box, clock)), 80), cv2.MORPH_CLOSE, disc(close))[80:-80, 80:-80]
+    svg(name + '.svg', (0, 0, box[2] - box[0], box[3] - box[1]), shape(path(ink, 4, 2.6, 1100), INK))
+    return ink
+
+
 if __name__ == '__main__':
     button('join-round.svg', (352, 4, 1092, 162), '#C7D0F7')
     button('join-square.svg', (364, 208, 1036, 356), '#FFCBD8')
@@ -267,3 +321,7 @@ if __name__ == '__main__':
     button('privacy.svg', (108, 38, 744, 326), '#FFFBF5', foot, 1, 60, 9, 9)
     button('terms.svg', (126, 366, 716, 602), '#FFFBF5', foot, 1, 60, 9, 9)
     button('licences.svg', (804, 54, 1408, 304), '#FFFBF5', foot, 1, 60, 9, 9)
+    box = ringer('clock', (186, 46, 640, 172), 6)
+    svg('clock-fill.svg', (0, 0, 454, 126), shape(path(cv2.erode(filled(box, 40), disc(5)), 5, 4), INK))
+    ringer('wave-left', (100, 40, 178, 172), 16)
+    ringer('wave-right', (645, 48, 696, 190), 16)
