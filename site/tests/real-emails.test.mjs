@@ -113,6 +113,15 @@ test('a name that is never a person is refused, and a small team can still use a
   for (const name of ['admin', 'info', 'hello', 'abuseless']) await welcomed(`${name}@b.co`);
 });
 
+test('John 2026-12-26 "they cant type like bad words": a rude email is refused before any lookup, also with dots, numbers for letters or a rude domain', async () => {
+  for (const email of ['fuckyou@outlook.com', 'go.fuck.yourself@gmail.com', 'f.u.c.k@b.co', 'fuck123@b.co', 'sh1t@b.co', 'big_shit@b.co', 'holyshit99@gmail.com', 'yourabitch@b.co', 'b1tch@b.co', 'a55hole@b.co', 'the-asshole@b.co', 'cunt@b.co', 'slut_4_u@b.co', 'hitler1945@b.co', 'pat+penis@b.co', 'pat@fuckoff.com', 'pat@mail.porn.co', 'f_u_c_k@b.co', 's-h-i-t@b.co', 'fuuuck@b.co', 'shithead@b.co', 'sh1thead@b.co', 'pieceofshit@b.co', 'dickface@b.co', 'dumbass@b.co', 'suckmydick@b.co', 'bigboobs@b.co', 'sexygirl69@b.co', 'pornhub@b.co', 'retarded@b.co']) await refused(email, 400, OTHER, 'other');
+  assert.equal(lookup.asked.length, 0);
+});
+
+test('a real name or place with a rude word hiding inside still gets in', async () => {
+  for (const email of ['ishita.patel@b.co', 'shital@b.co', 'slutsky@b.co', 'wankhede@b.co', 'supaporn@b.co', 'hancock@b.co', 'cockburn@b.co', 'dick.vandyke@b.co', 'jeff.uckerman@b.co', 'jeff.uckerman@gmail.com', 'nazir@b.co', 'cassandra55@b.co', 'draper@b.co', 'penistone@b.co', 'fukuda@b.co', 'niggemann@b.co', 'bitcham@b.co', 'j.k.rowling@b.co', 'magna.cum.laude@b.co', 'pat@scunthorpe.co', 'pat@essex.ac.uk', 'shi78@b.co', 'wei.shi75@b.co', 'joseph.nigg42@b.co', 'as55@b.co', 'john.455@b.co', '4290556455@qq.com', 'pat@455.com', 'dipshita.dhar@b.co', 'whitler@b.co', 'faggotter@b.co', 'babitch@b.co', 'lubitch@b.co', 'bitchell@b.co', 'koeniggabriel@b.co', 'pat@koeniggalerie.com', 'pat@bitchute.com', 'pat@rabbitchannel.co']) await welcomed(email);
+});
+
 test('one good second answer lets the person in', async () => {
   for (const first of [status(2), status(5), down]) {
     answers(first, mail('10 mail.b.co.'));
