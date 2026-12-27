@@ -115,7 +115,7 @@ test('right under the join pills the Google button (John 2026-12-26) and, John 2
 
 test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, the Google button over the made by line on a phone, held by the last grid row so the box itself hugs its words', () => {
   assert.equal(declaredAt('.hero .form-note', 90)['min-height'], '2.75rem');
-  const strip = [declared('.google')['min-height'], declaredAt('.hero .made-by', 23.4)['margin-top'], declared('.made-by a')['min-height']];
+  const strip = [declared('.google')['min-height'], declared(':where([data-phone=tall]) .hero .made-by')['margin-top'], declared('.made-by a')['min-height']];
   assert.deepEqual(strip, ['2.75rem', '.25rem', '2.75rem']);
   const tall = `${strip.reduce((sum, v) => sum + parseFloat(v), 0)}rem`;
   assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], `auto auto minmax(${tall},auto)`, 'the phone row is as tall as the strip a message replaces');
