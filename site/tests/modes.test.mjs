@@ -53,7 +53,7 @@ const WORDS = [
   ['the picture on the knob', words('[data-mode=dark] .moon'), face('.mode-switch::before')],
   ['a hovered speaker', words('.bevel'), declared('.speaker:hover').background],
   ['start on a laptop', words('.taskbar .start', laptop), 'var(--pink)'],
-  ['join on a laptop', words('.taskbar .join-now', laptop), face('.taskbar .join-now', laptop)],
+  ['home on a laptop', words('.taskbar .join-now', laptop), face('.taskbar .join-now', laptop)],
   ['the footer', words('.foot'), face('.foot')],
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
   ['a footer link', words('.credits a'), face('.foot')],
@@ -71,7 +71,6 @@ const RINGS = [
   ['a button', ring('.bevel:focus-visible'), face('.bevel')],
   ['a hovered speaker', ring('.bevel:focus-visible'), 'var(--hover)'],
   ['the switch on a laptop', ring('.mode-switch:focus-visible', laptop), 'var(--desk)'],
-  ['the join pill on a laptop', ring('.nav-join:focus-visible', laptop), 'var(--desk)'],
   ['a note tab', ring('.note-tab:focus-visible'), face('.note-tab')],
   ['a sticker', ring('.gif:focus-visible'), face('.sheet')],
   ['a toy', ring('.toy:focus-visible'), face('.toys')],
@@ -82,7 +81,7 @@ const RINGS = [
   ['the alarm link', ring('.see-alarm:focus-visible'), 'var(--desk)'],
   ['the Google button', ring('.google:focus-visible'), 'var(--desk)'],
   ['start on a laptop', ring('.taskbar .start:focus-visible', laptop), 'var(--pink)'],
-  ['join on a laptop', ring('.taskbar .glossy:focus-visible', laptop), face('.taskbar .join-now', laptop)],
+  ['home on a laptop', ring('.taskbar .glossy:focus-visible', laptop), face('.taskbar .join-now', laptop)],
 ];
 
 for (const mode of MODES) {
@@ -196,23 +195,28 @@ test('John 2026-12-26: a saved dark page starts with a switch that says light mo
   assert.deepEqual([p.mode(), p.attrs['aria-label']], ['dark', 'light mode']);
 });
 
-test('John 2026-12-26: the switch is one real button at the top right beside the join pill, with a sun at one end, a moon at the other and a word that says what a tap gives you, and it stays hidden without JavaScript', () => {
+test('John 2026-12-26: the switch is one real button at the top right, last in the bar, with a sun at one end, a moon at the other and a word that says what a tap gives you, and it stays hidden without JavaScript', () => {
   const nav = html.match(/<header class="nav">[\s\S]*?<\/header>/)[0];
   assert.equal(html.match(/class="[^"]*mode-switch/g).length, 1);
-  const all = nav.match(/<button class="mode-switch"[\s\S]*?<\/button>\s*<a class="glossy nav-join"/)?.[0] ?? '';
+  const all = nav.match(/<button class="mode-switch"[\s\S]*?<\/button>\s*<\/header>/)?.[0] ?? '';
   assert.match(all, /^<button class="mode-switch" type="button" aria-label="dark mode" hidden>/);
   assert.deepEqual([...all.matchAll(/<svg class="(\w+)"[^>]*aria-hidden="true"/g)].map((m) => m[1]), ['sun', 'moon']);
   assert.deepEqual([...all.matchAll(/<span class="([\w-]+)">([^<]+)<\/span>/g)].map((m) => m.slice(1)), [['to-dark', 'dark mode'], ['to-light', 'light mode']]);
   assert.equal(declared('.mode-switch[hidden]').display, 'none');
 });
 
-test('John 2026-12-26: the switch is as tall as the pill beside it, 44px tall on phones where the word goes away, and its knob slides in .2s only when motion is fine', () => {
+test('John 2026-12-26: the switch is as tall as a pill, 44px tall on phones where the word goes away, and its knob slides in .2s only when motion is fine', () => {
   assert.equal(declaredAt('.mode-switch', 60).height, declared('.glossy').height);
   assert.equal(declaredAt('.mode-switch', 20).height, '2.75rem');
   assert.equal(declaredAt('.mode-switch span', 20).display, 'none');
   assert.equal(declared('.mode-switch::before', motion).transition, 'translate .2s ease-out');
   assert.equal(rulesIn(css.replace(motion, '')).some((r) => r.sels.some((s) => s.includes('mode-switch')) && 'transition' in r.decls), false, 'with reduced motion it just jumps');
   assert.notEqual(declared('[data-mode=dark] .mode-switch::before').translate, undefined, 'the knob goes to the other end');
+});
+
+test('John 2026-12-27: on a small laptop the switch takes the empty top right corner, in the same row as the logo, a little closer to the edge so it clears the welcome window', () => {
+  const small = blocks(css, '@media (min-width:80rem) and (max-width:89.99rem) and (min-height:35rem)').join('\n');
+  assert.deepEqual(declared('.mode-switch', small), { 'margin-right': '-.5rem' });
 });
 
 test('John 2026-12-26: the privacy page counts three small notes and says what the new one is for', () => {

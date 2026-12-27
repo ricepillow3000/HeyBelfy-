@@ -46,8 +46,8 @@ test('John 2026-12-23: the phone hero is one centred grid with the room photo be
   assert.notEqual(declaredAt('.capsule', 60).display, 'none', 'a tablet keeps the time machine');
 });
 
-test('the start menu is a 2 by 2 sheet on a phone, inset 16px from the curved edge so the bend never clips it, and on a laptop it sits 56px in', () => {
-  assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(2,minmax(0,1fr))', 'four tiles, two by two, never four cramped in a row');
+test('the start menu is one row of three on a phone, inset 16px from the curved edge so the bend never clips it, and on a laptop it sits 56px in', () => {
+  assert.equal(phone('.start-menu ul')['grid-template-columns'], 'repeat(3,minmax(0,1fr))', 'three tiles in one row, no hole');
   assert.equal(phone('.start-menu').left, '1rem');
   assert.equal(phone('.start-menu').width, 'calc(100vw - 2rem)');
   assert.equal(declared('.start-menu', outsideMedia).left, '3.5rem', 'on a laptop the menu sits well inside the curved edge');

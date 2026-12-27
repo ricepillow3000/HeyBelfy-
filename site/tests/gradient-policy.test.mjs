@@ -12,8 +12,8 @@ test('John 2026-12-23: soft gradients are allowed only on windows, title bars an
   assert.deepEqual(GLASS, ['.window', '.window-bar', '.inactive>.window-bar', '.taskbar'], 'John 2026-12-22: a window you are not in fades its title bar, like Win98');
   assert.deepEqual(strays(), WASHES, 'a gradient anywhere else is a stray');
   const where = new Set(gradientRules().flatMap((g) => g.sels));
-  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.glossy.nav-join', '.pill-shine', '.window', '.window-bar', '.inactive>.window-bar', '.gloss::before', '.gloss::after', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after'].sort(), 'the windows, the pill rules and the four washes');
-  assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.nav-join', '.glossy.join-now', '.pill-shine']);
+  assert.deepEqual([...where].sort(), ['.glossy', '.glossy.button-main', '.glossy.join-now', '.pill-shine', '.window', '.window-bar', '.inactive>.window-bar', '.gloss::before', '.gloss::after', '.stage::before', '.tile-ask .tile-body', '.belfy-px::after'].sort(), 'the windows, the pill rules and the four washes');
+  assert.deepEqual(PILL, ['.glossy', '.glossy.button-main', '.glossy.join-now', '.pill-shine']);
   assert.deepEqual(SCAN, [], 'the tape effect is gone');
   for (const sel of ['.glossy.song', '.glossy.button-soft', '.bevel', '.tile', 'body', '.hero', '.taskbar', '.join', '.meet', '.note', '.foot', 'input', '.noise', '.bubble']) {
     assert.equal(/gradient\(/.test(declared(sel).background ?? ''), false, `${sel} stays flat`);

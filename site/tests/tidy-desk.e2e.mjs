@@ -6,7 +6,7 @@ const look = (page) => page.evaluate(() => {
   const name = (el) => (el.getAttribute('aria-label') || el.className.baseVal || el.className).toString().replace(/:.*/, '').slice(0, 40);
   const list = (q) => [...document.querySelectorAll(q)].filter(shown).map((el) => ({ name: name(el), ...box(el), x: (box(el).l + box(el).r) / 2 }));
   const bar = document.querySelector('.taskbar').getBoundingClientRect();
-  return { windows: list('.welcome, .tile, .win-founder'), nav: list('.nav .wordmark, .nav-join'), icons: list('.desk-icon, .desk-icons .toy-folder'), photos: list('.stick, .cat'), stamps: list('.sheet > *'), mid: document.documentElement.clientWidth / 2, bar: { t: bar.top, h: bar.height } };
+  return { windows: list('.welcome, .tile, .win-founder'), nav: list('.nav .wordmark, .mode-switch'), icons: list('.desk-icon, .desk-icons .toy-folder'), photos: list('.stick, .cat'), stamps: list('.sheet > *'), mid: document.documentElement.clientWidth / 2, bar: { t: bar.top, h: bar.height } };
 });
 
 const reveal = async (page, scrolled, settled) => {
@@ -62,7 +62,7 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     const n = await look(page);
     const solid = [...n.windows, ...n.nav, ...n.icons];
     const crash = n.photos.flatMap((s, i) => [...solid, ...n.photos.slice(i + 1)].filter((o) => hit(s, o)).map((o) => `${s.name} + ${o.name}`));
-    check(`${tag} with the notes open, no taped photo or cat covers a window, the join button, a desk icon or another photo`, n.photos.length === 4 && crash.length === 0, `${n.photos.length} pieces, ${crash.join(', ')}`);
+    check(`${tag} with the notes open, no taped photo or cat covers a window, the light switch, a desk icon or another photo`, n.photos.length === 4 && crash.length === 0, `${n.photos.length} pieces, ${crash.join(', ')}`);
     const outside = n.photos.filter((s) => s.l < 0 || s.r > w);
     check(`${tag} every taped photo and the cat is fully on screen sideways`, outside.length === 0, outside.map((s) => s.name).join());
     const xs0 = n.photos.map((s) => s.x);
@@ -72,12 +72,12 @@ export const tidyDesk = async ({ browser, base, check, scrolled, settled }) => {
     check(`${tag} the taskbar is a thin Win98 bar, 28 to 30px tall`, d.bar.h >= 28 && d.bar.h <= 30.5, `${d.bar.h}`);
     const bar = await page.evaluate(() => [...document.querySelectorAll('.taskbar a, .taskbar button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').map((el) => { const r = el.getBoundingClientRect(); return { name: el.getAttribute('aria-label') || el.textContent.trim(), h: Math.round(r.height), w: Math.round(r.width), inside: r.top >= innerHeight - 31 && r.bottom <= innerHeight }; }));
     check(`${tag} every taskbar control is at least 24px tall and wide and sits inside the bar`, bar.length >= 8 && bar.every((b) => b.h >= 24 && b.w >= 24 && b.inside), JSON.stringify(bar));
-    check(`${tag} John 2026-12-23, the pitch in order: the taskbar keeps start, join, the quick launch icons and a task for each part of the pitch and the notes`, ['start', 'show desktop', 'my room', "john's note", 'join', 'the problem', 'the fix', "who it's for", 'so far', 'the ask', 'notes'].every((n) => bar.some((b) => b.name === n || b.name.startsWith(n))), bar.map((b) => b.name).join(' | '));
+    check(`${tag} John 2026-12-23, the pitch in order: the taskbar keeps start and a task for each part of the pitch and the notes`, ['start', 'the problem', 'the fix', "who it's for", 'so far', 'the ask', 'notes'].every((n) => bar.some((b) => b.name === n || b.name.startsWith(n))), bar.map((b) => b.name).join(' | '));
 
     const xs = d.icons.map((i) => i.x);
     const tops = d.icons.map((i) => i.t);
     const gaps = tops.slice(1).map((t, i) => t - tops[i]);
-    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 8 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
+    check(`${tag} the desk icons and photo files sit in one column, about 70px apart`, d.icons.length === 7 && Math.max(...xs) - Math.min(...xs) <= 1 && gaps.every((s) => s >= 64 && s <= 76), `${xs.map(Math.round)} / ${gaps.map(Math.round)}`);
     const label = await page.evaluate(() => [...document.querySelectorAll('.desk-icon span, .desk-icons .toy-folder span')].map((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, shadow: s.textShadow, color: s.color, text: el.textContent }; }));
     check(`${tag} the icon labels are ink text on the light desk with no box behind them`, label.length === 8 && label.every((l) => l.bg === 'rgba(0, 0, 0, 0)' && l.shadow === 'none' && l.color === 'rgb(31, 35, 71)'), JSON.stringify(label));
     const art = await page.evaluate(() => [...document.querySelectorAll('.desk-icon svg, .desk-icons .toy-folder svg')].map((el) => Math.round(el.getBoundingClientRect().width)));

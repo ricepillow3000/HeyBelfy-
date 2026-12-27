@@ -57,10 +57,10 @@ test('John 2026-12-23: on a laptop the welcome window is one wide window across 
   assert.equal(declared('.hero', desk).padding, '0', 'and the hero adds nothing to it');
   const nav = declared('.nav', desk);
   assert.equal(nav.position, 'absolute', 'the top bar takes no room, so the windows start at the top like the blog');
-  assert.deepEqual([nav.background, nav['border-bottom']], ['none', '0'], 'no ice strip or line across the window tops: the wordmark and join sit right on the desk');
+  assert.deepEqual([nav.background, nav['border-bottom']], ['none', '0'], 'no ice strip or line across the window tops: the wordmark and the light switch sit right on the desk');
   assert.equal(declaredAt('.nav-links', 90).display, 'none', 'the two text links step aside: the desktop icons go to the same places');
   assert.equal(declared('.nav-links', blocks(css, '@media (min-width:80rem) and (max-height:34.99rem)').join('\n')).display, 'flex', 'a short laptop has no desk, so it keeps its top bar links');
-  for (const kept of ['.wordmark', '.nav-join']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
+  for (const kept of ['.wordmark', '.mode-switch']) assert.notEqual(declared(kept, desk).display, 'none', `${kept} stays on the desk`);
 });
 
 test('John 2026-12-23: on a laptop the pitch windows fill both columns under the welcome window with no hole and no overlap: problem beside fix, then mornings, then her day, and the ask last', () => {

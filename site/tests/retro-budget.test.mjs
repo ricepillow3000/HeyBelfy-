@@ -38,15 +38,14 @@ test('after the hero each section has at most one prop, and the whole page has a
   assert.equal(count(by('note'), /class="doodles"/g), 0, 'no doodle strip: the note is one plain window');
 });
 
-test('John 2026-12-23: the taskbar has one button for each part of the pitch, and stays calm: start, join, the sound button and the clock, nothing that counts or moves', () => {
+test('John 2026-12-23: the taskbar has one button for each part of the pitch, and stays calm: start, the sound button and the clock, nothing that counts or moves', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
   assert.equal(count(bar, /class="glossy start"/g), 1);
-  assert.equal(count(bar, /class="glossy join-now"/g), 1);
   assert.equal(count(bar, /class="bevel speaker"/g), 1);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
   assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
   assert.equal(count(bar, /class="bevel task"/g), 6, 'the problem, the fix, who it is for, so far, the ask and the notes');
-  assert.equal(count(bar, /<(a|button)\b/g), 16, 'three controls, four menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and the six tasks');
+  assert.equal(count(bar, /<(a|button)\b/g), 11, 'two controls, three menu links and the six tasks');
 });
 
 test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink', () => {

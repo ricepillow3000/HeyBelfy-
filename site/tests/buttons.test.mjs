@@ -26,15 +26,15 @@ const isButton = (t) =>
   t.tag === 'button' ||
   t.tag === 'summary' ||
   /role="button"/.test(t.attrs) ||
-  t.cls.some((c) => ['button', 'task', 'join-now', 'start'].includes(c)) ||
+  t.cls.some((c) => ['button', 'task', 'start'].includes(c)) ||
   (t.cls.includes('tile') && /secret/.test(t.attrs)) ||
   inNav(t, 'start-menu') ||
   (inNav(t, 'taskbar') && !t.cls.includes('download'));
 
-test('nine buttons wear the one pill class: nav join, hero join, ring the alarm, the join after the founder note, my profile song, the join in the updates window, taskbar start and join, and nothing else but the play on each update', () => {
+test('five buttons wear the one pill class: the join in the form, ring the alarm, a profile song on each note and start, and nothing else but the play on each update', () => {
   const pills = everything().filter((t) => t.cls.includes('glossy') && !t.cls.includes('play'));
-  assert.deepEqual(pills.map((t) => t.text), ['join', 'join the waitlist', 'ring the alarm', 'my profile song', 'join the waitlist', 'my profile song', 'join the waitlist', 'join the waitlist', 'start', 'join']);
-  assert.equal((frame.match(/\bglossy\b/g) || []).length, 10);
+  assert.deepEqual(pills.map((t) => t.text), ['join the waitlist', 'ring the alarm', 'my profile song', 'my profile song', 'start']);
+  assert.equal((frame.match(/\bglossy\b/g) || []).length, 5);
 });
 
 test('John 2026-12-23, with the time machine in place of the phone: every other button, button link, taskbar item, menu item and card button is a Win98 bevel button, and the two exceptions are Belfy herself, whose round bubble is the character, and (2026-12-26) the light and dark switch, which has a knob', () => {
@@ -163,7 +163,7 @@ const tapReach = () => {
 
 test('every size set on a button, tab, menu link, sticker close or switch is at least 44px, so a squeezed one is caught', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
-  for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'join-now', 'ring-btn', 'pet', 'time-machine', 'mountain', 'tile', 'secret']) worn.add(c);
+  for (const c of ['bevel', 'glossy', 'speaker', 'tab', 'task', 'start', 'ring-btn', 'pet', 'time-machine', 'mountain', 'tile', 'secret']) worn.add(c);
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;
   for (const r of rulesIn()) {

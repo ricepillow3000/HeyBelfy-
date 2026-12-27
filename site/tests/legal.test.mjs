@@ -39,6 +39,7 @@ test('both pages carry the site header and taskbar and a way back home', () => {
   for (const [name, page] of [['privacy.html', privacy], ['terms.html', terms]]) {
     assert.match(page, /<header class="nav">[\s\S]*<a class="wordmark" href="\/"/, `${name} header`);
     assert.match(page, /<nav class="taskbar"[\s\S]*<a class="glossy join-now" href="\/">/, `${name} taskbar`);
+    assert.doesNotMatch(page, /#email|>join</, `${name} has a way home and no join button`);
     assert.match(page, /<div class="window[^"]*"[\s\S]*class="window-bar"/, `${name} window`);
     assert.match(page, /<a class="glossy button button-soft" href="\/">/, `${name} back link`);
   }

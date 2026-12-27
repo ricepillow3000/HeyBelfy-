@@ -14,13 +14,13 @@ test('HB-355: the notes window has two big tabs like an old file browser, john f
   assert.match(js, /\[role="tab"\]/, 'tapping a tab swaps the note');
 });
 
-test('HB-355: each note ends with the join button right next to its profile song, and the name under the text is gone', () => {
+test('HB-355: each note ends with its profile song and no join button, and the name under the text is gone', () => {
   for (const who of ['john', 'mj']) {
     const p = panel(`letter-${who}`);
-    const byline = p.slice(p.indexOf('class="byline"'));
-    assert.match(byline, /class="glossy song"[\s\S]*class="glossy button button-main" href="#email"/, `${who}'s join button sits by the song`);
-    assert.doesNotMatch(p.slice(0, p.indexOf('class="byline"')), /button-main/, `${who}'s letter no longer ends in its own join button`);
+    assert.match(p.slice(p.indexOf('class="byline"')), /class="glossy song"/, `${who}'s song`);
+    assert.doesNotMatch(p, /button-main/, `${who}'s letter has no join button`);
   }
+  assert.doesNotMatch(css, /\.song\{[^}]*margin-left:auto/, 'the song starts at the left under the name, never alone at the far right');
   assert.doesNotMatch(note, /class="signature"/, 'the extra "john" under the note is gone');
 });
 

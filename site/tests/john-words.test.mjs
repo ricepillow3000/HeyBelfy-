@@ -10,8 +10,8 @@ test('the letter ships only the words John has settled: no hidden draft paragrap
   assert.doesNotMatch(plain(html), /helium/i, 'no helium anywhere in the words');
 });
 
-test('my letter ends on its last line and the join pill sits by my song', () => {
-  assert.match(founder, /lmk what you think[\s\S]*class="glossy song"[\s\S]*class="glossy button button-main"/);
+test('my letter ends on its last line and my song sits under it', () => {
+  assert.match(founder, /lmk what you think[\s\S]*class="glossy song"/);
 });
 
 test('no startup filler anywhere in the words on the page', () => {

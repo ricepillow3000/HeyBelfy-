@@ -37,7 +37,6 @@ test('there is one join form, in the hero, and one join button in the taskbar', 
     assert.match(f, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>/);
     assert.equal((f.match(/<input\b/g) || []).length, 2, 'only the email and the trap');
   }
-  assert.equal((html.match(/class="glossy join-now"/g) || []).length, 1);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'no id is used twice');
   const labels = [...html.matchAll(/<label[^>]*\sfor="([^"]+)"/g)].map((m) => m[1]);

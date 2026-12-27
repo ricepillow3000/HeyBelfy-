@@ -355,6 +355,7 @@ test('the link page looks like the other small pages, is kept out of search, and
   assert.deepEqual(page.match(/<script[^>]*>/g), ['<script src="pin.js">', '<script src="confirm.js" defer>']);
   assert.equal(page.match(/<button/g).length, 1);
   assert.match(page, /<button class="glossy button button-main" type="button" hidden>.*yes, that&#39;s me<\/button>/);
+  assert.doesNotMatch(page, /#email|>join</, 'one yes button, no join button');
   assert.match(read('style.css'), /\n\.legal \.button\[hidden\]\{display:none\}/, 'with no JavaScript there is no dead button');
   assert.match(page, /<p class="form-note" role="status" aria-live="polite"><\/p>/);
   assert.match(page, /<noscript><p>[^\n]*mailto:hello@heybelfy\.com[^\n]*<\/noscript>/);
