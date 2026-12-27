@@ -37,6 +37,7 @@ SINGLES = {
     "gif": ("demos", "gif"),
     "ring-btn": ("demos", "ring-alarm"),
     "belfy-px": ("demos", "pixel-belfy"),
+    "phone": ("demos", "phone"),
     "px-seal": ("toys", "pixel-seal"),
 }
 LAPTOP = {"width": 1440, "height": 900, "hover": "hover"}

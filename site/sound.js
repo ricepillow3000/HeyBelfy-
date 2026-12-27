@@ -147,6 +147,7 @@ export const table = [
   ['click', '.ring-btn', 'call'],
   ['click', '.time-machine', 'hum'],
   ['click', '.toy', 'pick'],
+  ['click', '.phone', 'pick'],
   ['click', '.note-tab', 'pick'],
   ['click', '.photo .bevel', 'winbtn'],
   ['click', '.task', 'winbtn'],

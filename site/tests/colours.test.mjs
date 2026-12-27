@@ -35,7 +35,7 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
 });
 
 const FILES = [
-  [/^(?:good-day|bad-day|song|play|privacy|terms|licences)$/, ['141c33', 'fffbf5']],
+  [/^(?:bad-day|song|play|privacy|terms|licences)$/, ['141c33', 'fffbf5']],
   [/^(?:clock|clock-fill|wave-left|wave-right|see-alarm)$/, ['141c33']],
   [/^read-notes$/, ['141c33', 'dde2fc']],
   [/^ring-alarm$/, ['141c33', 'ffc9d6']],
@@ -108,7 +108,7 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
     ['.tile', '.tile-body', 4.5],
     ['.say .soon', '.tile-body', 4.5],
     ['.chat dt', '.chat', 4.5],
-    ['.chat time', '.chat', 4.5],
+    ['.chat .unheard', '.chat', 4.5],
     ['.status', '.tile', 4.5],
     ['.meta', '.foot', 4.5],
     ['.tray-clock', '.taskbar', 4.5],

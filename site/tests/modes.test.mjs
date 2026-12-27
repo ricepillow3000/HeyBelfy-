@@ -18,7 +18,7 @@ const words = (sel, text = outsideMedia) => declared(sel, text).color;
 const face = (sel, text = outsideMedia) => declared(sel, text).background ?? declared(sel, text)['background-color'];
 const long = (v) => v.replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
 const drawing = (name) => [...new Set(read(`img/${name}.svg`).match(/#[0-9A-F]{6}/g))].sort((a, b) => lum(resolve(a)) - lum(resolve(b)));
-const BUTTONS = ['join-round', 'join-square', 'ring-alarm', 'read-notes', 'song', 'play', 'good-day', 'bad-day', 'privacy', 'terms', 'licences'];
+const BUTTONS = ['join-round', 'join-square', 'ring-alarm', 'read-notes', 'song', 'play', 'bad-day', 'privacy', 'terms', 'licences'];
 const veil = declared('.tile-ask .tile-body').background.match(/rgb\((\d+) (\d+) (\d+)\/(\.\d+)\)/).slice(1).map(Number);
 const under = (spot) => `#${veil.slice(0, 3).map((c) => Math.round(c * veil[3] + spot * (1 - veil[3])).toString(16).padStart(2, '0')).join('')}`;
 const askPhoto = `linear-gradient(${under(0)},${under(255)})`;
@@ -43,9 +43,11 @@ const WORDS = [
   ['a card page', words('.tile'), face('.tile-body')],
   ['the soon line', words('.say .soon'), face('.tile-body')],
   ['the chat names', words('.chat dt'), face('.chat')],
-  ['the chat months', words('.chat time'), face('.chat')],
+  ['the chat lines about who has not heard', words('.chat .unheard'), face('.chat')],
   ['the chat', words('.tile'), face('.chat')],
   ...BUTTONS.map((name) => [`his drawing ${name}`, ...drawing(name)]),
+  ['the words beside a step', words('.tile'), face('.tile-far .tile-body')],
+  ['the notification', words('.reply'), '#FFFFFF'],
   ['the clock', drawing('clock')[0], face('.clock::before').match(/#\w{6}/)[0]],
   ['the ringing clock', drawing('clock')[0], 'var(--pink)'],
   ['Continue with Google', words('.google'), drawing('google-box').at(-1)],

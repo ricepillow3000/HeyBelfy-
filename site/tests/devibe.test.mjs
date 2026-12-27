@@ -135,9 +135,10 @@ test('John 2026-12-23: the little Belfys in the rooms drift slowly, once every f
   assert.equal(declared('.belfy-px img', motion).animation, 'bob 4.8s ease-in-out infinite');
   assert.match(declared('.in .belfy-px', motion).animation, /^var\(--act,none\) var\(--pace,5s\) ease-in-out \.8s 3 both$/, 'she acts 3 times once her window shows');
   for (const [, pace] of html.matchAll(/--pace:([\d.]+)s/g)) assert.ok(+pace >= 3 && +pace <= 10, `one act in ${pace}s is calm`);
-  assert.equal(declared('.in .belfy-px[aria-label*="bad day"]', motion)['animation-iteration-count'], '1', 'on a bad day she comes closer once and stays');
+  assert.equal(declared('.visit .belfy-px', motion)['animation-iteration-count'], '1', 'after the fish she comes closer to you once and stays');
+  assert.equal(declared('.visit:not(.in) .belfy-px', motion)['animation-play-state'], 'paused', 'and she waits until the picture is seen');
   const acts = [...html.matchAll(/--act:([\w-]+)/g)].map((m) => m[1]);
-  assert.deepEqual(acts, ['cheer', 'near', 'nudge', 'hello', 'lookout']);
+  assert.deepEqual(acts, ['near', 'nudge', 'hello', 'lookout']);
   for (const act of acts) assert.ok(keyframes(act).length, `${act} is a real move`);
 });
 

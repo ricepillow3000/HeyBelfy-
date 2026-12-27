@@ -363,7 +363,6 @@ if __name__ == "__main__":
     little()
     button("song.svg", (112, 172, 914, 382), "#FFFBF5", song, 1)
     button("play.svg", (166, 12, 700, 232), "#FFFBF5", play, 1)
-    button("good-day.svg", (52, 58, 642, 308), "#FFFBF5", days, 1, 96, 6, 9)
     button("bad-day.svg", (696, 46, 1208, 296), "#FFFBF5", days, 1, 96, 6, 9)
     button("privacy.svg", (108, 38, 744, 326), "#FFFBF5", foot, 1, 60, 9, 9)
     button("terms.svg", (126, 366, 716, 602), "#FFFBF5", foot, 1, 60, 9, 9)

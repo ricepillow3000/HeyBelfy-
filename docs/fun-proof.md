@@ -3,11 +3,11 @@
 ## Read this first
 These numbers are stand-ins. The real proof is the playtest sheet at the bottom, where my co-founder and I poke the page for 5 minutes and fill it in. A script can't tell us if it's fun.
 
-I measured everything again on 27 Dec 2026, on the Windows 98 desk with the new toys and no mountain. Later that day I fixed the alarm clock sticker and counted only that one again.
+I measured everything again on 27 Dec 2026, on the Windows 98 desk with the new toys and no mountain. Later that day I fixed the alarm clock sticker and counted only that one again. Then I drew a phone with a send button, and timed only that one, on the page before I saved it.
 
-- **Laptop.** All 11 rows answer in 100 ms or less. The slowest is belfy (31.5 ms).
-- **Phone.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (77.8 ms).
-- **Slow machine, no graphics chip.** All 11 rows answer in 100 ms or less. The slowest is pixel-belfy (30.3 ms). This one is only a worst case, so it can't fail the page.
+- **Laptop.** All 12 rows answer in 100 ms or less. The slowest is belfy (31.5 ms).
+- **Phone.** All 12 rows answer in 100 ms or less. The slowest is pixel-belfy (77.8 ms).
+- **Slow machine, no graphics chip.** All 12 rows answer in 100 ms or less. The slowest is pixel-belfy (30.3 ms). This one is only a worst case, so it can't fail the page.
 - **Loops.** None in the list flashes more than 3 times a second. The highest is 1.5. The alarm clock sticker went over at 3.5, so I slowed it down. Now it's at 1.
 - **Reduced motion.** The page holds still on both sizes.
 - **Sound.** Off means off. It stays off after a reload.
@@ -28,9 +28,10 @@ This is how long the page takes to show a change after I poke it. p50 is the mid
 | gif | click the baby seal sticker: it hops | 21.6 | 23.7 |
 | ring-alarm | click ring the alarm: the clock flashes pink | 26.8 | 28.6 |
 | pixel-belfy | click the little Belfy in the desk card: she squishes | 23.5 | 28.5 |
+| phone | click send on the drawn phone: Belfy's old message goes away and the fish leaves again | 27.8 | 30.9 |
 
 ## Latency, phone (375x812, dpr 2, touch)
-Same test with taps, 3 runs each. The limit is the same. The folders and the clippings don't show on a phone, so they have no row. This is the first full set I ran, and I kept all 33 taps. None was over 100 ms.
+Same test with taps, 3 runs each. The limit is the same. The folders and the clippings don't show on a phone, so they have no row. This is the first full set I ran, and I kept all 33 taps. The phone row is from later, with 3 taps of its own. None was over 100 ms.
 
 | thing | what I did | p50 ms | max ms |
 |---|---|---|---|
@@ -44,6 +45,7 @@ Same test with taps, 3 runs each. The limit is the same. The folders and the cli
 | gif | tap the baby seal sticker: it hops | 60.2 | 61.6 |
 | ring-alarm | tap ring the alarm: the clock flashes pink | 54.8 | 58.6 |
 | pixel-belfy | tap the little Belfy in the desk card: she squishes | 61.6 | 77.8 |
+| phone | tap send on the drawn phone: Belfy's old message goes away and the fish leaves again | 59.4 | 62.1 |
 | cat | tap the pixel cat: it hops | 60.3 | 64.6 |
 
 The swimming seal sticker is new, so I poked it on its own too, 3 runs each: 30.2 ms in the middle and 31.8 ms at the slowest on a laptop, 64.1 ms and 75.5 ms on a phone. The gif rows are the baby seal.
@@ -64,9 +66,10 @@ The laptop test again in a browser that draws everything without a graphics chip
 | gif | 17.8 | 17.8 |
 | ring-alarm | 25.8 | 25.8 |
 | pixel-belfy | 30.3 | 30.3 |
+| phone | 23.5 | 23.5 |
 
 ## Phone at dpr 3 (info only, needs a real phone)
-Newer phones have even sharper screens. I tried 4 of the 11 phone rows that way, 4 runs each. All 4 rows answer in 100 ms or less. The slowest is pixel-belfy (79.4 ms). My test browser only pretends to be a phone, so this needs a real phone before it counts.
+Newer phones have even sharper screens. I tried 4 of the 12 phone rows that way, 4 runs each. All 4 rows answer in 100 ms or less. The slowest is pixel-belfy (79.4 ms). My test browser only pretends to be a phone, so this needs a real phone before it counts.
 
 | thing | p50 ms | max ms |
 |---|---|---|
@@ -122,10 +125,10 @@ I counted each kind of thing once, even when the page has a few of them, like th
 | props | 0 | 1 |
 | time machine | 1 | 1 |
 | belfy | 1 | 1 |
-| demos | 3 | 3 |
-| total | 11 | 11 |
+| demos | 4 | 4 |
+| total | 12 | 12 |
 
-The toys are the folder, the old computer, the mine, the floppy, the bin and the small seal. The prop is the pixel cat, and it only shows on the phone here. The clippings show on neither of these two sizes. The demos are ring the alarm, the little Belfy and the seal GIFs.
+The toys are the folder, the old computer, the mine, the floppy, the bin and the small seal. The prop is the pixel cat, and it only shows on the phone here. The clippings show on neither of these two sizes. The demos are ring the alarm, the little Belfy, the seal GIFs and the drawn phone.
 
 ## Sound on and off
 I counted the sounds that started while I poked 8 things: the big Belfy, the time machine, the start button, ring the alarm, a little Belfy, the baby seal sticker, the swimming seal sticker and the mine. The Belfys and the stickers made no sound, so none of these come from them.

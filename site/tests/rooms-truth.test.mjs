@@ -12,13 +12,13 @@ test('the bedroom and desk lines say what she really does: she hides in your roo
 });
 
 test('John 2026-12-23: each small Belfy has her own label that says what she is doing in that room, and a tap gives her a squish like the label says (2026-12-24: the seals are silent)', () => {
-  const doing = { good: /good day/, bad: /bad day/, bed: /hiding/, desk: /nudging/, door: /saying hi/, shelf: /up/ };
-  const labels = Object.fromEntries([...html.matchAll(/src="img\/place-(\w+)\.webp"[^>]*>(?:<img class="label"[^>]*>)?<button class="belfy-px" type="button" aria-label="([^"]+)">/g)].map((m) => m.slice(1)));
+  const doing = { bad: /checking up on duncan/, bed: /hiding/, desk: /nudging/, door: /saying hi/, shelf: /up/ };
+  const labels = Object.fromEntries([...html.matchAll(/src="img\/place-(\w+)\.webp"[^>]*>(?:<img class="person"[^>]*>)?(?:<img class="fish"[^>]*>)?<button class="belfy-px" type="button" aria-label="([^"]+)">/g)].map((m) => m.slice(1)));
   assert.deepEqual(Object.keys(labels), Object.keys(doing));
   for (const [name, label] of Object.entries(labels)) {
     assert.match(label, /^Belfy .+: tap to give her a squish$/);
     assert.match(label, doing[name], `${name}: ${label}`);
   }
-  assert.equal(new Set(Object.values(labels)).size, 6, 'no two sound the same');
+  assert.equal(new Set(Object.values(labels)).size, 5, 'no two sound the same');
   assert.match(js, /closest\('\.belfy-px'\);\n\s*if \(px\) \{\n\s*pulse\(px, 'squish', 'squish'\)/);
 });

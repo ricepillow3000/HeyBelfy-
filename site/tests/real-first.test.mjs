@@ -78,7 +78,7 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.match(footer, /<p>Belfy is a prototype and can(&#39;|')t float yet\.<\/p>/);
   assert.match(page, /<p>joining is free\. no price yet\.<\/p>/);
   assert.doesNotMatch(html, /concept|exist yet/i);
-  assert.equal(page.match(/college students/g).length, 1, 'said once, at the top');
+  assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
 test('the page has 634 words at most: the 626 rule, plus his own story and the study named out loud (John 2026-12-27)', () => {

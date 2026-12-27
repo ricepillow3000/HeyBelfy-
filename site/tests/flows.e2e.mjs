@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tidyDesk } from './tidy-desk.e2e.mjs';
 import { modes } from './modes.e2e.mjs';
 import { calmDesk } from './calm-desk.e2e.mjs';
+import { story } from './story.e2e.mjs';
 import { updateGallery } from './update-gallery.e2e.mjs';
 import { movedPhotos, notesManners, properties } from './properties.e2e.mjs';
 
@@ -50,7 +51,7 @@ const scrolled = (page, y) => page.evaluate((y) => new Promise((done) => {
   const tick = () => { if (scrollY === last) { if (++still > 3) return done(); } else { still = 0; last = scrollY; } requestAnimationFrame(tick); };
   tick();
 }), y);
-const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.effect.getComputedTiming().iterations === Infinity || a.playState === 'finished' || ['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)));
+const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.effect.getComputedTiming().iterations === Infinity || a.playState === 'finished' || ['near', 'nudge', 'hello', 'lookout', 'swim', 'arrive'].includes(a.animationName)));
 const centre = async (page, sel, nth = 0, dy = null) => {
   await page.locator(sel).nth(nth).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await scrolled(page);
@@ -231,7 +232,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await page.waitForFunction(() => document.querySelectorAll('.stick.rive-on').length >= (innerWidth < 1024 ? 0 : 3) && document.querySelector('.time-machine').matches('.rive-on'), null, { timeout: 30000 });
   await settled(page);
-  const limit = { 1440: 3320, 1024: 6030, 375: 6660, 360: 6640 }[w];
+  const limit = { 1440: 3350, 1024: 6030, 375: 6660, 360: 6640 }[w];
   if (w < 500) {
     const fold = await page.evaluate(() => document.querySelector('.taskbar').getBoundingClientRect().top - document.querySelector('.hero .privacy').getBoundingClientRect().bottom);
     check(`${tag} the hero footnote ends 16px or more above the taskbar on the first screen`, fold >= 16, `${Math.round(fold)}px`);
@@ -284,23 +285,23 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 });
   check(`${tag} ring: no page error`, errors.length === 0, errors.join('|'));
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     const px = page.locator('.belfy-px').nth(i);
     const label = await px.getAttribute('aria-label');
     await centre(page, '.belfy-px', i);
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
     await settled(page);
-    const act = () => px.evaluate((el) => el.getAnimations().filter((a) => ['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)).map((a) => [a.animationName, a.playState, a.currentTime]).flat());
+    const act = () => px.evaluate((el) => el.getAnimations().filter((a) => ['near', 'nudge', 'hello', 'lookout'].includes(a.animationName)).map((a) => [a.animationName, a.playState, a.currentTime]).flat());
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].getAnimations().every((a) => a.currentTime > 2500), i);
-    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) { a.currentTime = 3000; a.play(); } });
+    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) { a.currentTime = 3000; a.play(); } });
     const before = await act();
     const flat = await squashes(page, i, async () => page.mouse.click(...(await centre(page, '.belfy-px', i))));
     const after = await act();
-    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['cheer', 'near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) a.finish(); });
+    await px.evaluate((el) => { for (const a of el.getAnimations()) if (['near', 'nudge', 'hello', 'lookout'].includes(a.animationName)) a.finish(); });
     await frames(page, 2);
     await page.mouse.click(...(await centre(page, '.belfy-px', i)));
     const again = await act();
-    check(`${tag} John 2026-12-23, Belfy is in all six rooms: "${label}" squashes flat when you tap her`, flat);
+    check(`${tag} John 2026-12-23, Belfy is in all five rooms: "${label}" squashes flat when you tap her`, flat);
     if (before.length) check(`${tag} John 2026-12-24, no jumping: that tap never rewinds her ${before[0]}, and a tap once she is done ${before[0] === 'near' ? 'leaves her close' : 'starts it again'}`, after[2] >= before[2] && (before[0] === 'near' ? again[1] === 'finished' : again[1] === 'running'), JSON.stringify([before, after, again]));
     const size = await px.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
     check(`${tag} "${label}" is a 44px tap or bigger`, size.every((n) => n >= 44), size.join());
@@ -665,7 +666,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 568]]) {
   const page = await context.newPage();
   await page.goto(base);
   const rooms = await page.evaluate(() => [...document.querySelectorAll('.belfy-px')].map((px) => { const r = px.getBoundingClientRect(); const p = px.parentElement.getBoundingClientRect(); return { name: px.getAttribute('aria-label'), inside: r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1, still: px.getAnimations({ subtree: true }).length === 0 }; }));
-  check(`${w}x${h} John 2026-12-23, reduced motion: six pixel Belfys, each with her own label, sit still inside their photos`, rooms.length === 6 && new Set(rooms.map((r) => r.name)).size === 6 && rooms.every((r) => r.inside && r.still), JSON.stringify(rooms));
+  check(`${w}x${h} John 2026-12-23, reduced motion: five little Belfys, each with her own label, sit still inside their photos`, rooms.length === 5 && new Set(rooms.map((r) => r.name)).size === 5 && rooms.every((r) => r.inside && r.still), JSON.stringify(rooms));
   await centre(page, '.ring-btn');
   const look = () => page.evaluate(() => ({ belfy: getComputedStyle(document.querySelector('.tile-alarm .belfy-px')).clipPath, spot: (() => { const px = document.querySelector('.tile-alarm .belfy-px'); const p = px.parentElement.getBoundingClientRect(); const r = px.getBoundingClientRect(); const css = getComputedStyle(px); return Math.round(Math.hypot((r.left + r.width / 2 - p.left) / p.width * 160 - css.getPropertyValue('--px'), (r.top + r.height / 2 - p.top) / p.width * 160 - css.getPropertyValue('--py'))); })(), light: getComputedStyle(document.querySelector('.tile-alarm .room')).filter, mood: document.querySelector('.status .mood').textContent, moving: document.querySelector('.ring-scene').getAnimations({ subtree: true }).length }));
   const before = await look();
@@ -1379,7 +1380,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 }
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.addInitScript(() => { const slow = new CSSStyleSheet(); slow.replaceSync('.js-reveal .reveal.in::after{animation-duration:600s!important}'); document.adoptedStyleSheets = [slow]; });
@@ -1400,7 +1401,7 @@ for (const [w, h] of [[1024, 768], [1200, 800], [1279, 800]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   await page.goto(base);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.locator('.belfy-px').nth(i).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForFunction((i) => document.querySelectorAll('.belfy-px')[i].closest('.reveal').classList.contains('in'), i);
     await settled(page);
@@ -1931,6 +1932,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 await modes({ browser, base, check, settled });
 await tidyDesk({ browser, base, check, scrolled, settled });
 await calmDesk({ browser, base, check, settled });
+await story({ browser, base, check });
 await updateGallery({ browser, base, check, settled });
 await movedPhotos({ browser, base, check });
 await notesManners({ browser, base, check });

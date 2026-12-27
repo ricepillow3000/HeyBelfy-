@@ -28,8 +28,8 @@ test('John 2026-12-24, nothing glitches: the seal photos draw again when the not
   assert.match(js, /stateMachine: 'Clipping', drawingOptions: 'alwaysDraw' \}/);
 });
 
-test('John 2026-12-24, nothing glitches: a tap never rewinds a room Belfy who is still moving, and never makes the bad day one jump back', () => {
-  assert.match(js, /const ACTS = \['nudge', 'hello', 'lookout', 'cheer'\];/);
+test('John 2026-12-24, nothing glitches: a tap never rewinds a room Belfy who is still moving, and never makes the one who came close to you jump back', () => {
+  assert.match(js, /const ACTS = \['nudge', 'hello', 'lookout'\];/);
   assert.match(js, /if \(act\.playState === 'finished' && ACTS\.includes\(act\.animationName\)\) act\.currentTime = 0;/);
 });
 
