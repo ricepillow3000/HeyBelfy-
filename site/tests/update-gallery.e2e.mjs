@@ -30,7 +30,7 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
     const way = page.locator(link);
     const inMenu = link.startsWith('.start-menu');
     const home = inMenu ? 'Start' : 'updates';
-    const reach = async () => { if (inMenu && !await way.isVisible()) { await page.locator('.start').click(); await settled(page); } };
+    const reach = async () => { if (inMenu && await page.locator('.start').getAttribute('aria-expanded') !== 'true') { await page.locator('.start').click(); await settled(page); } };
     const door = page.locator(inMenu ? '.start' : link);
     const seen = await door.count() === 1 && await door.isVisible() && await door.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight);
     check(`${tag} the way in shows on the first screen`, seen);
@@ -72,8 +72,14 @@ export const updateGallery = async ({ browser, base, check, settled }) => {
 
     await reach();
     await way.click();
+    await page.locator('#updates a[href="#email"]').click();
+    const join = await look(page);
+    check(`${tag} its join button closes it and lands on the email box`, !join.open && join.on === 'email' && join.hash === '#email', JSON.stringify(join));
+    await page.goBack();
+    const back = await look(page);
     await page.goBack();
     const gone = await look(page);
+    check(`${tag} the back button opens it again, then closes it`, back.open && !gone.open, JSON.stringify({ back, gone }));
     await page.goForward();
     const again = await look(page);
     await page.goBack();
