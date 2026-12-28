@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish to say hi. She'll float to you, so you can say hi back. We're building her. We'll email when she can float.");
+  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends can send Belfy a fish to say hi. She'll float over to you. No need to reply. We're building her. We'll email when she can float.");
   assert.ok(lede.split(' ').length <= 46, 'John 2026-12-27: users scan, they do not read');
 });
 
