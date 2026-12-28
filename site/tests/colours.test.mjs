@@ -36,7 +36,8 @@ test('John 2026-12-23: the page wears the cozy palette, not bright pink, and Joh
 
 const FILES = [
   [/^(?:bad-day|song|play|privacy|terms|licences)$/, ['141c33', 'fffbf5']],
-  [/^(?:clock|clock-fill|wave-left|wave-right)$/, ['141c33']],
+  [/^(?:clock-fill|nav-does|nav-notes)$/, ['141c33']],
+  [/^(?:clock|wave-left|wave-right)$/, ['141c33', '38415f']],
   [/^read-notes$/, ['141c33', 'dde2fc']],
   [/^ring-alarm$/, ['141c33', 'ffc9d6']],
   [/^join-round$/, ['141c33', 'c7d0f7']],

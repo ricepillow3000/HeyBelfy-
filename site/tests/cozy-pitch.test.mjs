@@ -57,10 +57,10 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   assert.equal(fix.split('class="belfy-px"').length, 2, 'one Belfy, at duncan\'s home, so nobody wonders which one is talking');
 });
 
-test('John 2026-12-27: the note is a phone notification from belfy, in the last picture only, and it says duncan says hi back', () => {
+test('John 2026-12-27: the note is a phone notification from belfy, in the last picture only. John 2026-12-28: mix the drums back in, as "duncan is playing drums!", and never say hi back twice', () => {
   const fix = windowOf('fix');
   assert.equal(fix.split('class="reply"').length, 2);
-  assert.match(fix, /<img class="near"[^>]*><div class="reply"><img src="img\/note\.webp"[^>]*><img src="img\/belfy-crayon\.webp"[^>]*alt="she says:"[^>]*><span>duncan says hi back<\/span><\/div>/);
+  assert.match(fix, /<img class="near"[^>]*><div class="reply"><img src="img\/note\.webp"[^>]*><img src="img\/belfy-crayon\.webp"[^>]*alt="a note:"[^>]*><span>duncan is playing drums!<\/span><\/div>/);
   assert.doesNotMatch(words(html) + [...html.matchAll(/aria-label="([^"]*)"/g)].join(), /sleeping/i);
 });
 

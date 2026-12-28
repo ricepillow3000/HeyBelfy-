@@ -46,7 +46,7 @@ test('nothing leaves an empty gray gap under the song button, and a song message
 
 test('both notes are named wherever you open them: the icon and the top link say our notes, and both tabs show', () => {
   assert.match(html, /<nav class="desk-icons"[\s\S]*?href="#founder">[\s\S]*?<span>our notes<\/span>/);
-  assert.match(html, /<nav class="nav-links"[\s\S]*?<a href="#founder">our notes<\/a>/);
+  assert.match(html, /<nav class="nav-links"[\s\S]*?<a href="#founder"><img [^>]*alt="our notes"><\/a>/);
   assert.match(note, />john's note<\/button>\s*<button[^>]*>mj's note<\/button>/);
   assert.equal((note.match(/<span class="caption">we(’|&#39;)re building her in public<\/span>/g) ?? []).length, 2, 'the line under both names is the same size');
 });

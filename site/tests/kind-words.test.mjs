@@ -38,7 +38,7 @@ test('John 2026-12-27: the share text and the Google text are the welcome senten
 test('the notes are never called notes from John: the nav and the desk say our notes, and the start menu says notes, once, like the title bar it opens', () => {
   assert.ok(!html.includes('notes from John'));
   const menu = html.match(/<div class="start-menu" id="start-menu"[\s\S]*?<\/ul>/)[0];
-  assert.equal(html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)[0].split('<a href="#founder">our notes</a>').length, 2);
+  assert.equal(html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)[0].split(/<a href="#founder"><img [^>]*alt="our notes"><\/a>/).length, 2);
   assert.match(html.match(/<nav class="desk-icons"[\s\S]*?<\/nav>/)[0], /<span>our notes<\/span>/);
   const rows = [...menu.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
   assert.equal(rows.length, 8);

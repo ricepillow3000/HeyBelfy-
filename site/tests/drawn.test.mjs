@@ -7,7 +7,7 @@ import { boot, node } from './boot.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
-const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'ring-alarm.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
+const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'nav-does.svg', 'nav-notes.svg', 'ring-alarm.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
 
 test('John 2026-12-27: the logo is his drawn letters, one shared picture on every page', () => {
   for (const page of PAGES) {
@@ -131,6 +131,9 @@ test('John 2026-12-27, "replace the alarm with this design, but make sure it wor
   const row = html.match(/<div class="clock-row" aria-hidden="true">[\s\S]*?<\/div>/)[0];
   assert.deepEqual([...row.matchAll(/src="img\/([\w-]+)\.svg"/g)].map((m) => m[1]), ['wave-left', 'clock', 'wave-right']);
   assert.doesNotMatch(row, /<svg|7:00/);
+  const gaps = (name) => read(`img/${name}.svg`).split('M').length;
+  assert.ok(gaps('clock') > 45 && gaps('wave-left') > 8, 'John 2026-12-28: make the 7am look like mine, with his scribbles inside the letters, not solid black');
+  for (const name of ['clock', 'wave-left', 'wave-right']) assert.match(read(`img/${name}.svg`), /^<svg[^>]*><path fill="#38415F"/, 'John 2026-12-28: make sure the 7am is readable, so a solid shape sits behind his scribbles');
   assert.equal(declared('.ringing .clock', motion).animation, 'flash .6s steps(1),shake .6s steps(1)');
   assert.equal(declared('.ringing .waves', motion).animation, 'beep .3s steps(1) 2');
   assert.deepEqual(keyframes('flash').map((k) => k.decls), [{ '--face': 'var(--pink)' }]);
