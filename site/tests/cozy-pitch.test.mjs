@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. When a friend sends a digital fish, your Belfy will float over to say hi for them. We're building her. We'll email when she can float.");
+  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. When a friend sends a digital fish by phone, your Belfy will float over to say hi. We're building her. We'll email when she can float.");
   assert.ok(lede.split(' ').length <= 46, 'John 2026-12-27: users scan, they do not read');
 });
 
@@ -35,7 +35,7 @@ test('John 2026-12-27, "when i am down i isolate myself": the problem starts wit
   const problem = windowOf('problem');
   assert.match(problem, /<h3>it&#39;s late and something&#39;s on your mind<\/h3>/);
   assert.match(problem, /<h2 id="meet-title">on bad days, it&#39;s easy to pull away<\/h2>/);
-  assert.match(problem, /<p>a chatbot can listen\. but it can&#39;t feel what you feel\.<\/p>/);
+  assert.match(problem, /<p>a chatbot can listen\. but your friends still don&#39;t know\.<\/p>/);
   assert.match(problem, /<img class="label" src="img\/bad-day\.svg"[^>]* alt="bad day"><img class="person" src="img\/at-laptop\.webp"/, 'someone alone at a laptop, under his drawn words');
   const chat = problem.match(/<dl class="chat" aria-label="(a made-up chat[^"]*)">([\s\S]*?)<\/dl>/);
   assert.deepEqual([...chat[2].matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map((m) => words(`${m[1]} ${m[2]}`)), ['duncan: rough day', "chatbot: i'm here for you", "nikolai hasn't heard yet", "penelope hasn't heard yet"]);
@@ -51,16 +51,16 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   assert.match(fix, /<p class="soon">belfy can&#39;t do this yet\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
   assert.match(fix, /<p>even when you don&#39;t feel like talking\.<\/p>/);
   const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to say hi to duncan', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
+  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to say hi to duncan', "duncan sends a hi back when he's ready"], 'John: all one plain font, no bold');
   assert.deepEqual(steps.map((step) => ['penelope', 'phone', 'at-drums', 'fish', 'phone-blank', 'note'].filter((name) => step.includes(`src="img/${name}.webp"`))), [['penelope', 'phone'], ['at-drums', 'fish'], ['phone-blank', 'note']], 'each picture shows only its own step');
   assert.match(steps[0], /<button class="phone" type="button" aria-label="send belfy a fish"><img src="img\/phone\.webp"[^>]*><span>send<\/span><\/button>/);
   assert.equal(fix.split('class="belfy-px"').length, 2, 'one Belfy, at duncan\'s home, so nobody wonders which one is talking');
 });
 
-test('John 2026-12-27: the note is a phone notification from belfy, in the last picture only, and it says duncan is playing drums', () => {
+test('John 2026-12-27: the note is a phone notification from belfy, in the last picture only, and it says duncan says hi back', () => {
   const fix = windowOf('fix');
   assert.equal(fix.split('class="reply"').length, 2);
-  assert.match(fix, /<img class="near"[^>]*><div class="reply"><img src="img\/note\.webp"[^>]*><img src="img\/belfy-crayon\.webp"[^>]*alt="she says:"[^>]*><span>duncan is playing drums<\/span><\/div>/);
+  assert.match(fix, /<img class="near"[^>]*><div class="reply"><img src="img\/note\.webp"[^>]*><img src="img\/belfy-crayon\.webp"[^>]*alt="she says:"[^>]*><span>duncan says hi back<\/span><\/div>/);
   assert.doesNotMatch(words(html) + [...html.matchAll(/aria-label="([^"]*)"/g)].join(), /sleeping/i);
 });
 
@@ -83,7 +83,7 @@ test('John 2026-12-27: too many words, so each window says one thing in a line o
 
 test('John 2026-12-27: so far is three short lines, what works, what she is learning and what is next, and nothing bigger than the truth', () => {
   const lines = [...windowOf('so-far').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => words(m[1]));
-  assert.deepEqual(lines, ['works now: she beeps when a hand comes close.', 'learning: flying in a simulator.', 'next: her first float.']);
+  assert.deepEqual(lines, ['works now: she beeps when a hand comes close.', 'learning: floating in a simulator.', 'next: her first float.']);
 });
 
 test('John 2026-12-23: she never talks, so no speech bubble sits over her anywhere', () => {
@@ -190,4 +190,8 @@ test('John 2026-12-27, "its not an emoji": the fish is never called an emoji', (
 
 test('John 2026-12-27, "it looks too bloated": the picture holds only the seal and the clock, no snapshot on top', () => {
   assert.doesNotMatch(html, /class="proof"|first-parts-small/);
+});
+
+test('John 2026-12-27, "sounds like were watching them": no words on the page say belfy checks on people', () => {
+  assert.doesNotMatch(html, /\bcheck(s|ed|ing)?( up)? on (you|him|her|them|duncan|penelope)\b/i, 'say she comes to say hi');
 });

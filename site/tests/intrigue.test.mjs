@@ -9,7 +9,7 @@ const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&
 test('John 2026-12-23: the headline says what Belfy is first, and 2026-12-27: the line under it says what she does, and ends by saying you cannot buy her yet', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
   assert.match(html, /<h1 id="hero-title">a floating robot seal /);
-  assert.equal(lede.trim(), "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. When a friend sends a digital fish, your Belfy will float over to say hi for them. We're building her. We'll email when she can float.");
+  assert.equal(lede.trim(), "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. When a friend sends a digital fish by phone, your Belfy will float over to say hi. We're building her. We'll email when she can float.");
   assert.doesNotMatch(lede, /\u2014/);
 });
 
