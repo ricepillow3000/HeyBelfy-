@@ -13,7 +13,7 @@ test('John 2026-12-27: says clearly in the footer that Belfy is a prototype that
   const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.match(note, /<span class="caption">we(’|')re building her in public<\/span>/, 'John\'s words, under his picture');
   assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /<p>Belfy is a prototype and can't float yet\.<\/p>/);
-  assert.match(text, /We're still building her\. Join for first news\./, 'the first screen says it too');
+  assert.match(text, /We're building her\. We'll email when she can float\./, 'the first screen says it too');
   assert.match(text, /belfy can&#39;t do this yet\./, 'and so does the fix');
 });
 
@@ -54,7 +54,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 
 test('John 2026-12-27: has the slogan, the welcome sentence, the alarm story and the cheering line in his letter', () => {
   assert.match(html, /<h1 id="hero-title">a floating robot seal that keeps you company<\/h1>/);
-  assert.match(html, /<p class="lede"><strong class="why">On bad days, your friends can still reach you\.<\/strong> <span class="row"><img src="img\/belfy-crayon\.webp"[^>]*alt=""[^>]*>Belfy will float around your home to cheer you up\.<\/span> <span class="row"><img src="img\/phone\.webp"[^>]*alt=""[^>]*>Friends send Belfy a fish to say hi\. She'll float over to you\.<\/span>/, 'John 2026-12-27, "i like the older design": two short lines, a little picture each');
+  assert.match(html, /<p class="lede"><strong class="why">On bad days, your friends can still reach you\.<\/strong> <span class="row"><img src="img\/belfy-crayon\.webp"[^>]*alt=""[^>]*>Belfy will float around your home to cheer you up\.<\/span> <span class="row"><img src="img\/phone\.webp"[^>]*alt=""[^>]*>Friends send Belfy a fish from their phone to say hi\. She'll float to you\. Say hi back\.<\/span>/, 'John 2026-12-27, "i like the older design": two short lines, a little picture each');
   assert.match(html, /she\'d hide and hum to wake you up/);
   assert.match(html, /she&#39;ll cheer you on even when no one&#39;s watching\./);
 });

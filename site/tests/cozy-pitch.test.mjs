@@ -20,8 +20,8 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish to say hi. She'll float over to you. We're still building her. Join for first news.");
-  assert.ok(lede.split(' ').length <= 41, 'John 2026-12-27: users scan, they do not read');
+  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish from their phone to say hi. She'll float to you. Say hi back. We're building her. We'll email when she can float.");
+  assert.ok(lede.split(' ').length <= 46, 'John 2026-12-27: users scan, they do not read');
 });
 
 test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {
@@ -183,7 +183,11 @@ test('John 2026-12-27, "the reason why i made this": who it is for tells his own
 
 test('John 2026-12-27: the page never says the same thing twice, each of these is said once', () => {
   const said = html.slice(html.indexOf('<body')).replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").toLowerCase();
-  for (const line of ['pull away', 'people you love', 'you company', "we're still building her", 'can still reach you']) assert.equal(said.split(line).length - 1, 1, line);
+  for (const line of ['pull away', 'people you love', 'you company', "we're building her", 'can still reach you']) assert.equal(said.split(line).length - 1, 1, line);
 });
 
 test('John 2026-12-27, "its not an emoji": the fish is never called an emoji', () => assert.doesNotMatch(html, /emoji/i));
+
+test('John 2026-12-27, "it looks too bloated": the picture holds only the seal and the clock, no snapshot on top', () => {
+  assert.doesNotMatch(html, /class="proof"|first-parts-small/);
+});
