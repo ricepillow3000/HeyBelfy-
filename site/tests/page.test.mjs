@@ -13,7 +13,7 @@ test('John 2026-12-27: says clearly in the footer that Belfy is a prototype that
   const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.match(note, /<span class="caption">we(’|')re building her in public<\/span>/, 'John\'s words, under his picture');
   assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /<p>Belfy is a prototype and can't float yet\.<\/p>/);
-  assert.match(text, /We're building her now\./, 'the first screen says it too');
+  assert.match(text, /She's not for sale yet\./, 'the first screen says it too');
   assert.match(text, /she can&#39;t do this yet\. we&#39;re building her\./, 'and so does the fix');
 });
 
@@ -54,7 +54,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 
 test('John 2026-12-27: has the slogan, the welcome sentence, the alarm story and the cheering line in his letter', () => {
   assert.match(html, /<h1 id="hero-title">a floating robot seal that keeps you company<\/h1>/);
-  assert.match(html, /<p class="lede"><strong class="why">On bad days, it's easy to pull away from the people you love\.<\/strong> <span class="how">Belfy will float around on her own and learn what cheers you up\.<\/span> <span class="pal">When a friend misses you, /);
+  assert.match(html, /<p class="lede"><strong class="why">On bad days, it's easy to pull away from the people you love\.<\/strong> <span class="how">Belfy is a robot, not an app\. She'll float around your home on her own and learn what cheers you up\.<\/span> <span class="pal">When a friend misses you, /);
   assert.match(html, /she\'d hide and hum to wake you up/);
   assert.match(html, /she&#39;ll cheer you on even when no one&#39;s watching\./);
 });

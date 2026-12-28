@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, it's easy to pull away from the people you love. Belfy will float around on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish from their phone, and she'll come say hi. We're building her now. Join for updates.");
+  assert.equal(lede, "On bad days, it's easy to pull away from the people you love. Belfy is a robot, not an app. She\'ll float around your home on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish emoji, and she\'ll come say hi to you. She's not for sale yet. Join and we'll email you.");
 });
 
 test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {
@@ -48,7 +48,7 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   assert.match(fix, /<h3>a gentle seal, no pressure<\/h3>/);
   assert.match(fix, /<h2 id="far-title">stay close to the people you love<\/h2>/);
   assert.match(fix, /<p class="soon">she can&#39;t do this yet\. we&#39;re building her\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
-  assert.match(fix, /<p>belfy would keep you company, and come say hi when a friend misses you\.<\/p>/);
+  assert.match(fix, /<p>belfy would keep you company, and say hi for your friends\.<\/p>/);
   const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to say hi to duncan', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
   assert.deepEqual(steps.map((step) => ['penelope', 'phone', 'at-drums', 'fish', 'phone-blank', 'note'].filter((name) => step.includes(`src="img/${name}.webp"`))), [['penelope', 'phone'], ['at-drums', 'fish'], ['phone-blank', 'note']], 'each picture shows only its own step');

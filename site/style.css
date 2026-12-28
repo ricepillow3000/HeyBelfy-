@@ -513,6 +513,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .hero [data-state=error]+.extras{margin-bottom:2.5rem}
 }
 @media (max-width:22.49rem) and (max-height:39rem){
+  .hero-copy h1{font-size:1.25rem}
   .hero-copy .lede{line-height:1rem}
   .lede>*+*{margin-top:0}
 }
@@ -546,8 +547,9 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 @media (min-width:80rem) and (min-height:35rem){
   .hero{grid-area:1/1/2/-1;display:grid;grid-template-columns:subgrid;padding:0;background:none}
 }
-@media (min-width:48rem) and (max-width:79.99rem) and (min-height:30.01rem) and (max-height:46rem){
+@media (min-width:48rem) and (min-height:30.01rem) and (max-height:46rem){
   .hero-copy .lede{font-size:1rem}
+  .lede>*+*{margin-top:0}
   .why{font-size:1.125rem}
 }
 @media (orientation:landscape) and (max-height:30rem){

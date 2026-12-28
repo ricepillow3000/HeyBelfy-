@@ -8,7 +8,7 @@ const worker = ['worker.js', 'email-check.js', 'email-link.js', 'google.js'].map
 const SERVER = "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
-const SHARE = "On bad days, it's easy to pull away from the people you love. Belfy will float around on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish from their phone, and she'll come say hi. We're building her now. Join for updates.";
+const SHARE = "On bad days, it's easy to pull away from the people you love. Belfy is a robot, not an app. She\'ll float around your home on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish emoji, and she\'ll come say hi to you. She's not for sale yet. Join and we'll email you.";
 
 test('a failed send never claims the email did not save, since it may have, and says sending twice is fine', () => {
   assert.equal(js.split(SERVER).length - 1, 2, 'both failure paths in app.js');
