@@ -74,10 +74,10 @@ export const calmDesk = async ({ browser, base, check, settled }) => {
     }
 
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await page.locator('.hero .see-alarm').click();
-    await page.waitForFunction(() => { const top = document.querySelector('#alarm').getBoundingClientRect().top; return document.activeElement?.id === 'alarm-title' && top >= 0 && top < document.querySelector('.taskbar').getBoundingClientRect().top; }, null, { timeout: 10000 });
-    const alarm = await page.evaluate(() => { const r = document.querySelector('#alarm').getBoundingClientRect(); return { top: r.top, bar: document.querySelector('.taskbar').getBoundingClientRect().top, focus: document.activeElement?.id }; });
-    check(`${tag} "see the alarm" still takes you to the bedroom window`, alarm.top >= 0 && alarm.top < alarm.bar && alarm.focus === 'alarm-title', JSON.stringify(alarm));
+    await page.locator('.hero .see-how').click();
+    await page.waitForFunction(() => { const top = document.querySelector('#fix').getBoundingClientRect().top; return document.activeElement?.id === 'fix' && top >= 0 && top < document.querySelector('.taskbar').getBoundingClientRect().top; }, null, { timeout: 10000 });
+    const alarm = await page.evaluate(() => { const r = document.querySelector('#fix').getBoundingClientRect(); return { top: r.top, bar: document.querySelector('.taskbar').getBoundingClientRect().top, focus: document.activeElement?.id }; });
+    check(`${tag} "see how it works" takes you to the comic`, alarm.top >= 0 && alarm.top < alarm.bar && alarm.focus === 'fix', JSON.stringify(alarm));
     await context.close();
   }
 

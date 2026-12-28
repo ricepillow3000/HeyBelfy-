@@ -13,7 +13,7 @@ const share = `<style>
   img,p{position:absolute;margin:0}
 </style>
 <img src="${src(read('../site/img/wordmark.svg'))}" style="left:64px;top:150px;width:580px">
-<p style="left:72px;top:368px">a floating companion,<br>not a chatbot</p>
+<p style="left:72px;top:368px">a floating robot seal<br>that keeps you company</p>
 <img src="${src(read('belfy-logo.svg'))}" style="left:668px;top:108px;width:470px">`;
 const icon = `<style>body{margin:0}img{display:block;width:180px}</style><img src="${src(read('../site/img/favicon.svg').replace(' rx="90"', ''))}">`;
 

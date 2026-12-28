@@ -85,7 +85,7 @@ export const modes = async ({ browser, base, check, settled }) => {
   await slow.route('**/img/**', async (route) => { await held; await route.continue(); });
   await slow.goto(base, { waitUntil: 'domcontentloaded' });
   await settled(slow);
-  const seats = () => slow.evaluate(() => ['.wordmark', '#email', 'button[type=submit]', '.see-alarm', '.google'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(' '); }).join());
+  const seats = () => slow.evaluate(() => ['.wordmark', '#email', 'button[type=submit]', '.see-how', '.google'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(' '); }).join());
   const early = await seats();
   release();
   await slow.waitForLoadState('load');

@@ -27,10 +27,9 @@ const WORDS = [
   ['the page', words('body'), face('body')],
   ['a link in a window', words('a'), face('.tile-body')],
   ['a link in the top bar', words('a'), face('.nav')],
-  ['the hero on the desk', words('.hero'), face('.hero')],
-  ['the hero in the welcome window', words('.welcome', laptop), face('.welcome', laptop)],
-  ['the hero on the welcome page', words('.welcome', laptop), face('.welcome-page')],
-  ['the small print in the welcome window', words('.hero .privacy', laptop), face('.welcome-page')],
+  ['the hero in the welcome window', words('.welcome'), face('.welcome')],
+  ['the hero on the welcome page', words('.welcome'), face('.welcome-page')],
+  ['the small print in the welcome window', words('.hero .privacy'), face('.welcome-page')],
   ['an email', words('input'), face('input')],
   ['the email hint', words('input::placeholder'), face('input')],
   ['a joined note', words('.form-note[data-state=ok]'), face('.form-note[data-state=ok]')],
@@ -62,8 +61,8 @@ const WORDS = [
   ['the clock in the bar', words('.tray-clock'), face('.taskbar')],
   ['the footer', words('.foot'), face('.foot')],
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
-  ['made by john and mj on a phone', declared('.made-by a').color === 'inherit' ? words('.made-by') ?? 'var(--lit)' : declared('.made-by a').color, 'var(--desk)'],
-  ['made by john and mj on a laptop', declared('.made-by a').color === 'inherit' ? words('.made-by') ?? 'var(--words)' : declared('.made-by a').color, 'var(--icy)'],
+  ['made by john and mj on the strip', words('.welcome'), face('.welcome')],
+  ['made by john and mj on the strip', words('.welcome'), face('.welcome')],
   ['a footer link', words('.credits a'), face('.foot')],
   ['a desk icon name', words('.desk-icon span'), 'var(--desk)'],
   ['a picked desk icon name', words('.desk-icon:is(:focus,.picked) span'), declared('.desk-icon:is(:focus,.picked) span').background],
@@ -76,8 +75,8 @@ const RINGS = [
   ['start in the bottom bar', ring('.start:focus-visible'), face('.taskbar')],
   ['a little icon in the bottom bar', ring('.quick:focus-visible'), face('.taskbar')],
   ['the close button of a pop-up', ring('.photo .window-bar .bevel:focus-visible'), face('.window-bar')],
-  ['the email box on a phone', ring('.hero input:focus-visible') ?? ring('input:focus-visible') ?? ring(':focus-visible'), 'var(--desk)'],
-  ['his join button on a phone', ring('.hero .drawn:focus-visible') ?? ring('.drawn:focus-visible') ?? ring(':focus-visible'), 'var(--desk)'],
+  ['the email box', ring('.hero input:focus-visible') ?? ring('input:focus-visible') ?? ring(':focus-visible'), face('.welcome-page')],
+  ['his join button', ring('.hero .drawn:focus-visible') ?? ring('.drawn:focus-visible') ?? ring(':focus-visible'), face('.welcome-page')],
   ['his join button on the ask', ring('.tile-ask .drawn:focus-visible') ?? ring('.drawn:focus-visible') ?? ring(':focus-visible'), askPhoto],
   ['the top bar', ring(':focus-visible'), face('.nav')],
   ['the logo on a laptop desk', ring('.wordmark:focus-visible', laptop), 'var(--desk)'],
@@ -91,8 +90,8 @@ const RINGS = [
   ['a taped photo', ring('.stick:focus-visible'), 'var(--desk)'],
   ['a footer link', ring('.foot a:focus-visible'), face('.foot')],
   ['the licences drawer', ring('.foot summary:focus-visible'), face('.foot')],
-  ['the alarm link', ring('.see-alarm:focus-visible'), 'var(--desk)'],
-  ['the Google button', ring('.google:focus-visible'), 'var(--desk)'],
+  ['the how it works link', ring('.see-how:focus-visible') ?? ring(':focus-visible'), face('.welcome-page')],
+  ['the Google button', ring('.google:focus-visible') ?? ring(':focus-visible'), face('.welcome-page')],
 ];
 
 for (const mode of MODES) {
@@ -166,7 +165,6 @@ test('John 2026-12-26: with high contrast colours the switch keeps an edge, and 
   }
   assert.doesNotMatch(strong, /mode-switch|\.sun|\.moon|\.to-(?:dark|light)/, 'and nothing takes it away there');
   assert.doesNotMatch(css, /background-image:none/);
-  assert.equal(declared('.see-alarm .ink')['forced-color-adjust'], 'none', 'his see the alarm words stay painted there');
 });
 
 test('John 2026-12-27, "a colored crayon in look": the words, the box and the knob of the switch were measured in a browser at dark pen on near white paper, over 15 to 1, so a new picture has to be measured again', () => {

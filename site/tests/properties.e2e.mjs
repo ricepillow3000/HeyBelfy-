@@ -201,7 +201,7 @@ export const movedPhotos = async (kit) => {
   await tall.page.evaluate(() => { document.querySelector('.stick-tr').style.top = `${document.documentElement.scrollHeight - 200}px`; });
   await tall.page.setViewportSize({ width: 1440, height: 900 });
   await tall.page.evaluate(painted);
-  kit.check('John 2026-12-27, no clutter: turning a tablet into a laptop pops the notes up in the middle and puts the taped photos away', !(await tall.stick.isVisible()) && await tall.page.locator('.win-founder.open:modal').isVisible());
+  kit.check('John 2026-12-27, no clutter: turning a tablet into a laptop pops the notes up in the middle and puts the taped photos away', await tall.page.locator('.win-founder.open:modal').waitFor({ timeout: 5000 }).then(() => true, () => false) && !(await tall.stick.isVisible()));
   await tall.rule('a photo left at the bottom of a tall page comes along when the page gets shorter');
   await tall.done();
 

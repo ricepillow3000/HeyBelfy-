@@ -84,13 +84,12 @@ test('turning a dark phone never lets the page slide sideways', { skip }, async 
   assert.equal(await page.evaluate(() => window.most), 0);
 });
 
-test('Google and join sit level on laptops', { skip }, async (t) => {
+test('John 2026-12-27, "one main thing you want people to tap": on laptops Google sits small under the big join button', { skip }, async (t) => {
   for (const mode of ['light', 'dark']) for (const size of [[1280, 640], [1366, 768], [1440, 900], [1920, 1080]]) {
     const page = await visit(t, size, { mode });
     const [google, join] = [await box(page, '.google'), await box(page, '.join-row .drawn')];
-    const off = Math.abs(google.top + google.bottom - join.top - join.bottom) / 2;
-    assert.ok(off <= 2, `${size} ${mode}: ${off}px apart`);
-    assert.ok(google.left >= join.right, `${size} ${mode}: side by side`);
+    assert.ok(google.top >= join.bottom, `${size} ${mode}: under it`);
+    assert.ok(join.width >= google.width * 1.4, `${size} ${mode}: join ${join.width}, Google ${google.width}`);
   }
 });
 

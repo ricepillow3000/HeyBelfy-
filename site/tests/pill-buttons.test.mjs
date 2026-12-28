@@ -57,7 +57,7 @@ test('the drawn buttons are never stretched: no grow in the join row at any widt
   assert.deepEqual(inRow.filter((c) => !new RegExp(`class="(?:[^"]* )?${c}[ "]`).test(row)), [], 'dead rules in the join row');
 });
 
-test('the ink in every drawn button holds 4.5 to 1 on the colour inside its lines, and the handwriting on the see the alarm link holds it on the desk and on the page, light and dark', () => {
+test('the ink in every drawn button holds 4.5 to 1 on the colour inside its lines, and the see how it works link holds it on the desk and on the page, light and dark', () => {
   const art = [...new Set([...html.matchAll(/class="drawn[^"]*"[^>]*><img src="(img\/[\w-]+\.svg)"/g)].map((m) => m[1]))];
   assert.equal(art.length, 9);
   for (const file of art) {

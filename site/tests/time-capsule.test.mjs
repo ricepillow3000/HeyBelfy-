@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blocks, css, html, js, outsideMedia } from './source.mjs';
+import { css, html, js, outsideMedia } from './source.mjs';
 import { declared, declaredAt } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 import { readFileSync } from 'node:fs';
@@ -112,19 +112,16 @@ test('HB-337: the day lands in one live line under the privacy paragraph, in the
 
 test('John 2026-12-23: the time machine stands beside Belfy at every width, in a layer that lets every touch through to the page, and the stickers live in their own window so the first screen is calm (2026-12-27: a swimming seal took the place of the matterhorn)', () => {
   const layer = declared('.capsule', outsideMedia);
-  assert.equal(layer.position, 'absolute', 'on a tablet or laptop; a phone gives it a spot beside Belfy instead');
-  assert.equal(layer.inset, '0');
+  assert.equal(layer.position, 'relative', 'it lies over the room photo');
   assert.equal(layer['pointer-events'], 'none');
   assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'it still takes presses');
   const phone = declaredAt('.time-machine', 23.4);
-  assert.deepEqual([phone.display, phone['grid-area'], phone['min-width'], phone['min-height']], ['grid', '3 / 1', '2.75rem', '2.75rem'], 'a phone puts it left of Belfy, never under 44px');
-  assert.equal(declaredAt('.time-machine img', 23.4).height, '4.5rem');
+  assert.deepEqual([phone.display, phone.width, phone.height], ['grid', '3.25rem', '3.25rem'], 'never under 44px');
+  assert.equal(declaredAt('.time-machine img', 23.4).height, '3.5rem');
   for (const rem of [48, 64, 79.9, 80]) {
     const wide = declaredAt('.time-machine', rem);
-    assert.deepEqual([wide.display, wide.width, wide.height, wide.top, wide.right], ['grid', '5rem', '5rem', 'var(--my)', 'var(--mx)'], `it shows at ${rem}rem`);
+    assert.deepEqual([wide.display, wide.width, wide.height, wide.bottom, wide.right], ['grid', '5rem', '5rem', '.25rem', '.5rem'], `it shows at ${rem}rem`);
   }
-  const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
-  assert.deepEqual([declared('.capsule', laptop)['--my'], declared('.capsule', laptop)['--mx'], declared('.time-machine', laptop).bottom], ['auto', '.75rem', '.5rem'], 'on a laptop it stands in the bottom right corner of the room');
   const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
   assert.match(stickers, /<button class="gif"[^>]* data-video="gif\/swimseal"/);
   assert.doesNotMatch(html + css + js, /mountain|matterhorn/i, 'the matterhorn is gone for good');
@@ -145,13 +142,6 @@ test('John 2026-12-23: the time machine stays pressed in while its line shows, l
 test('HB-337, John 2026-12-23: the time machine gets no bubble and no painted label, just like the phone before it', () => {
   assert.doesNotMatch(css, /nokia-note|data-state=capsule/, 'no bubble rules are left');
   assert.doesNotMatch(css, /\.time-machine::(before|after)/, 'and no label is painted on it');
-});
-
-test('John 2026-12-23: from 64rem the time machine stands in the side gutter at Belfy height, 2rem in, clear of the nav', () => {
-  for (const rem of [64, 70, 79.9]) {
-    assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'it stands on the globe line');
-  }
 });
 
 test('HB-337, John 2026-12-23: a tap on the time machine brings its line into view, nearest, and closing it scrolls nothing', () => {

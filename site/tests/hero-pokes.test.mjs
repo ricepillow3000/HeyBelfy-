@@ -27,7 +27,7 @@ test('there is something to poke at every width: the stickers and the time machi
     assert.notEqual(declaredAt('.gif', rem).display, 'none', `${rem}rem: the stickers show`);
   }
   const machine = declaredAt('.time-machine', 23.4);
-  assert.ok(parseFloat(machine['min-width']) * 16 >= 44 && parseFloat(machine['min-height']) * 16 >= 44);
+  assert.ok(parseFloat(machine.width) * 16 >= 44 && parseFloat(machine.height) * 16 >= 44);
 });
 
 test('when you tap her she gives a quick squish, every time, with motion allowed only (John 2026-12-23: no speech bubble pops, she never talks)', () => {

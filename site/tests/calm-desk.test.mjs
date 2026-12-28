@@ -42,10 +42,10 @@ test('John 2026-12-23: the white seal moved into the stickers window, where it a
 });
 
 test('John 2026-12-23: the legal line under the email keeps every word, stays 14px, reads 4.5 to 1 everywhere, and is softer than the other words in the white laptop window', () => {
-  assert.equal(declared('.privacy').color, undefined, 'on a phone it sits on the blue desk, so it keeps the white of the words around it');
+  assert.equal(declared('.privacy').color, undefined, 'on its own it keeps the colour of the words around it');
   assert.equal(declared('.privacy a').color, 'inherit', 'and so do its links');
-  const soft = declared('.hero .privacy', desk).color;
-  for (const [where, colour, face] of [['phone', declared('.hero').color, 'var(--desk)'], ['laptop', soft, 'var(--white)']]) {
+  const soft = declared('.hero .privacy').color;
+  for (const [where, colour, face] of [['the welcome window', soft, 'var(--white)']]) {
     const r = ratio(resolve(colour), resolve(face));
     assert.ok(r >= 4.5, `${where}: ${colour} on ${face} is ${r.toFixed(2)}`);
   }

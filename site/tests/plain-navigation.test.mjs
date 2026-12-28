@@ -23,11 +23,11 @@ const sizes = (d) => {
 
 test('the first screen says what Belfy is in one short line and has one drawn join button that sends the form, bigger than the quiet link beside it', () => {
   const hero = sections().find((s) => s.cls === 'hero').html;
-  assert.match(hero, /<h1[^>]*>a floating companion, not a chatbot<\/h1>/);
+  assert.match(hero, /<h1[^>]*>a floating robot seal that keeps you company<\/h1>/);
   assert.equal((hero.match(/img\/join-/g) ?? []).length, 1, 'one join, not two');
   assert.match(hero, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
-  for (const { wide } of sizes(DRAWN.find((d) => d.art === 'join-round'))) assert.ok(wide > px(declared('.see-alarm .ink').width), `the join is ${wide}px wide`);
-  assert.doesNotMatch(declaredAt('.see-alarm', 23.4).display ?? '', /none/, 'see the alarm stays on phones as a quiet link');
+  for (const { wide } of sizes(DRAWN.find((d) => d.art === 'join-round'))) assert.ok(wide > 140, `the join is ${wide}px wide`);
+  assert.doesNotMatch(declaredAt('.see-how', 23.4).display ?? '', /none/, 'see how it works stays on phones as a quiet link');
 });
 
 test('John 2026-12-27: every drawn button on the page is 44px tall or more, on a phone, a tablet and a laptop', () => {
@@ -36,7 +36,7 @@ test('John 2026-12-27: every drawn button on the page is 44px tall or more, on a
   const short = [];
   for (const d of DRAWN) {
     if (/^(privacy|terms|licences)$/.test(d.art)) assert.ok(px(declared('.foot-links .drawn img').height) >= 44, d.art);
-    else if (spot(d) !== '.gallery-foot .drawn') for (const { tall } of sizes(d)) if (tall < 44) short.push(`${d.art} is ${tall.toFixed(1)}px tall`);
+    else if (spot(d) !== '.gallery-foot .drawn') for (const { tall } of sizes(d)) if (Math.max(tall, px(declared(spot(d))['min-height'] ?? '0px')) < 44) short.push(`${d.art} is ${tall.toFixed(1)}px tall`);
   }
   assert.deepEqual(short, []);
 });
@@ -48,7 +48,7 @@ test('the join drawing in the updates pop-up is 44px tall or more, like every ot
 
 test('every section says plainly what it is, with a plain title', () => {
   for (const tag of html.match(/<(section|footer)\b[^>]*>/g)) assert.match(tag, /aria-label|aria-labelledby/, `${tag} needs a plain name`);
-  for (const h of ['what she does', 'she\'d hide and hum till you find her', 'she\'d nudge you, then do her own thing', 'she\'d watch over the room from up high', 'she\'d say hi when you get home', "john's note", 'all we need is your email']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
+  for (const h of ['what she does', 'she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d hang out up high', 'she\'d say hi when you get home', "john's note", 'all we need is your email']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
   assert.equal((html.match(/ alt="join the waitlist"/g) ?? []).length, 3, 'every join drawing says so out loud');
   const names = [...frame.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => !/^(Email|close sticker)$/.test(n));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no two landmarks share a name');

@@ -7,7 +7,7 @@ import { boot, node } from './boot.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
-const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'see-alarm.svg', 'ring-alarm.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
+const ART = ['wordmark.svg', 'join-round.svg', 'join-square.svg', 'google-box.svg', 'favicon.svg', 'belfy-small.svg', 'read-notes.svg', 'ring-alarm.svg', 'bad-day.svg', 'song.svg', 'play.svg', 'clock.svg', 'clock-fill.svg', 'wave-left.svg', 'wave-right.svg', 'privacy.svg', 'terms.svg', 'licences.svg'];
 
 test('John 2026-12-27: the logo is his drawn letters, one shared picture on every page', () => {
   for (const page of PAGES) {
@@ -110,12 +110,8 @@ test('John 2026-12-27, his second drawing: every little Belfy is the one he drew
   assert.doesNotMatch(declared('.belfy-px img')['image-rendering'] ?? '', /pixelated/);
 });
 
-test('John 2026-12-27: read our notes and see the alarm are in his own handwriting, still real links with real words', () => {
+test('John 2026-12-27: read our notes is in his own handwriting, still a real link with real words', () => {
   assert.match(html, /<a class="drawn drawn-notes" href="#founder"><img src="img\/read-notes\.svg" width="\d+" height="\d+" alt="read our notes"><\/a>/);
-  assert.match(html, /<a class="see-alarm" href="#alarm"><span class="sr">see the alarm<\/span><span class="ink" aria-hidden="true"><\/span><\/a>/);
-  const ink = declared('.see-alarm .ink');
-  assert.equal(ink.background, 'currentColor', 'the writing takes the colour of the words around it, so dark mode can read it');
-  assert.match(ink.mask, /url\(img\/see-alarm\.svg\)/);
 });
 
 test('John 2026-12-27, "put this in the privacy or terms area": one short line stays by the button, and the pages carry the rest', () => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { declaredAt, rulesIn } from './css.mjs';
+import { rulesIn } from './css.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
@@ -40,9 +40,7 @@ test('John 2026-12-23: the hero keeps his time machine at its edge; John 2026-12
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('John 2026-12-23: on a short wide screen the time machine hugs Belfy on its own, and all nine toys are still on the page', () => {
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'it stands on the same line as her bottom edge');
+test('John 2026-12-23: all nine toys are still on the page', () => {
   assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 9, 'the mine, the five photo folders, the bin, the floppy and the computer');
   assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });

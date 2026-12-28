@@ -10,14 +10,6 @@ test('the J piece is gone everywhere: no element, no picture file, no style, no 
   assert.equal(existsSync(new URL('../img/john-j.png', import.meta.url)), false);
 });
 
-test('John 2026-12-23: the toy phone is a time machine now, and it stands at the right of Belfy level with the bottom of her bubble, 5rem big', () => {
-  const machine = declaredAt('.time-machine', 90);
-  assert.deepEqual([machine.position, machine.top, machine.right], ['absolute', 'var(--my)', 'var(--mx)']);
-  assert.deepEqual([machine.width, machine.height], ['5rem', '5rem']);
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'it hugs Belfy');
-});
-
 test('everything sits in one content column: every window on the laptop desk starts at the same left line or ends at the same right line, so their edges line up', () => {
   const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const spans = ['.tile-problem', '.tile-far', '.tile-alarm', '.day', '.tile-who', '.tile-sofar', '.tile-stickers', '.tile-why', '.tile-ask'].map((sel) => [sel, declared(sel, desk)['grid-area'].split('/').map(Number)]);

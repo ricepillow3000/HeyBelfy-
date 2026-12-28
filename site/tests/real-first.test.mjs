@@ -10,10 +10,10 @@ const footer = page.match(/<footer[\s\S]*?<\/footer>/)[0];
 const sofar = page.match(/<article class="tile tile-sofar[\s\S]*?<\/article>/)[0];
 const LINE = page.match(/<p class="lede">([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
 
-test('the line a friend sees when the link is shared is the welcome sentence on the page, and it says robot', () => {
+test('the line a friend sees when the link is shared is the welcome sentence on the page, and the title above it says robot seal', () => {
   assert.ok(html.includes(`<meta name="description" content="${LINE}">`), 'the Google line');
   assert.ok(html.includes(`<meta property="og:description" content="${LINE}">`), 'the share line');
-  assert.match(LINE, /robot seal/);
+  assert.match(html, /<meta property="og:title" content="[^"]*robot seal/);
   assert.doesNotMatch(html, /hums back/, 'she cannot hum yet');
 });
 
@@ -68,10 +68,8 @@ test('who makes her is on the first screen, with faces big enough to see, and th
   const face = declared('.made-by .founder-photo', outsideMedia);
   assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
   assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
-  assert.equal(declared(':where([data-phone=tall]) .hero .made-by', css)['margin-top'], '.25rem', 'on a tall phone it stays clear of the Google button');
-  assert.equal(declaredAt('.hero .made-by', 23.4)['margin-top'], undefined, 'on a short phone the bottom bar must not cut the faces');
-  assert.equal(declared('.hero .made-by', desk).top, '-2.75rem');
-  assert.equal(declared('.welcome>.window-bar', desk)['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
+  assert.equal(declared('.made-by').top, '-2.75rem');
+  assert.equal(declared('.welcome>.window-bar')['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
 });
 
 test('the last lines match the rest of the page: a prototype that cannot float yet, and free', () => {
@@ -81,9 +79,9 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
-test('the page has 634 words at most: the 626 rule, plus his own story and the study named out loud (John 2026-12-27)', () => {
+test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important")', () => {
   const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
-  assert.ok(words.length <= 634, `${words.length} words`);
+  assert.ok(words.length <= 688, `${words.length} words`);
 });
 
 test('on a tablet the photo sits beside the words, so it is never stretched bigger than it is', () => {
@@ -94,7 +92,7 @@ test('on a tablet the photo sits beside the words, so it is never stretched bigg
 
 test('on a tablet the stickers stand beside the shelf and who it is for, not across the whole page', () => {
   const bento = page.slice(page.indexOf('<div class="bento">'), page.indexOf('<div class="day">'));
-  const shelf = bento.match(/tile-wide/g).length + 2;
+  const shelf = bento.match(/tile-wide|days-title/g).length + 2;
   assert.equal(declaredAt('.tile-stickers', 48)['grid-area'], `${shelf}/2/${shelf + 2}`, 'its top lines up with the shelf, so no hole is left');
 });
 

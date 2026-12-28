@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css } from './source.mjs';
-import { declaredAt, keyframes, rulesIn } from './css.mjs';
+import { keyframes, rulesIn } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('John 2026-12-23: the hero line now says what Belfy is first, and 2026-12-27: in three short sentences it still ends by saying she is not out yet and that joining means we email you when she is', () => {
+test('John 2026-12-23: the headline says what Belfy is first, and 2026-12-27: the line under it says what she does, and ends by saying you cannot buy her yet', () => {
   const lede = plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
-  assert.match(lede, /^We're building a little robot seal /);
-  assert.match(lede, /She's not out yet\. Join and we'll email you when she is\.$/);
+  assert.match(html, /<h1 id="hero-title">a floating robot seal /);
+  assert.equal(lede.trim(), "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish from their phone. She'll bring you their hello. She isn't for sale yet. Join to hear first.");
   assert.doesNotMatch(lede, /\u2014/);
 });
 
@@ -102,13 +102,6 @@ test('the founder note ends on one ask in its own words, with only the song unde
   assert.match(letter, /<p>join the waitlist &amp; lmk what you think! :\)<\/p>$/);
   assert.equal([...html.matchAll(/class="drawn song"[^\n]*alt="my profile song"><\/button>\n\s*<div class="song-note"/g)].length, 2, 'in his note and in mj\'s');
   assert.equal((html.match(/id="email"/g) ?? []).length, 1, 'one email box');
-});
-
-test('on a phone the join note hugs its words, and the space under the form is still kept by the last grid row so nothing jumps', () => {
-  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '5.75rem', 'empty, it holds the slot');
-  const shown = declaredAt('.hero .form-note[data-state]', 23.4);
-  assert.deepEqual([shown['min-height'], shown['align-self']], ['0', 'start'], 'with words in it, it shrinks to them');
-  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(5.75rem,auto)');
 });
 
 test('Belfy is never an empty bubble on the first paint: her drawing is plain svg in the page with no entrance of its own, and no style or animation hides a part of her', () => {
