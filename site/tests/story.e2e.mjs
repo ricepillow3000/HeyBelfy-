@@ -31,7 +31,7 @@ export const story = async ({ browser, base, check }) => {
     check(`${w}x${h} John 2026-12-27, "one same letter font": the numbers and words of the steps share one font, size, weight and color`, g.plain === 1, JSON.stringify(g));
     check(`${w}x${h} John 2026-12-27, "not even fitting the phone": the whole notification sits in the middle of the phone screen, and its words inside the notification`, g.fits && g.wordsFit && Math.max(...g.middle) <= 3, JSON.stringify(g));
     check(`${w}x${h} the problem and the fix: no word spills out of its box and the page never scrolls sideways`, !g.spill.length && g.sideways <= 0, JSON.stringify(g));
-    check(`${w}x${h} the fix, reduced motion: the whole story shows at once, still, with the notification from belfy`, g.seen === '1,1,1' && g.lines === 'duncan is playing drums', JSON.stringify(g));
+    check(`${w}x${h} the fix, reduced motion: the whole story shows at once, still, with the notification from belfy`, g.seen === '1,1,1' && g.lines === 'duncan says hi back', JSON.stringify(g));
     await context.close();
   }
   for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {

@@ -48,7 +48,7 @@ test('the join drawing in the updates pop-up is 44px tall or more, like every ot
 
 test('every section says plainly what it is, with a plain title', () => {
   for (const tag of html.match(/<(section|footer)\b[^>]*>/g)) assert.match(tag, /aria-label|aria-labelledby/, `${tag} needs a plain name`);
-  for (const h of ['what she does', 'she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d hang out up high', 'she\'d say hi when you get home', "john's note", 'all we need is your email']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
+  for (const h of ['what she does', 'she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d keep out of your way', 'she\'d say hi when you get home', "john's note", 'all we need is your email']) assert.ok(html.includes(`>${h}<`), `a plain title: ${h}`);
   assert.equal((html.match(/ alt="join the waitlist"/g) ?? []).length, 3, 'every join drawing says so out loud');
   const names = [...frame.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => !/^(Email|close sticker)$/.test(n));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no two landmarks share a name');

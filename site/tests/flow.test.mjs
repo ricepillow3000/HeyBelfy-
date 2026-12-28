@@ -64,7 +64,7 @@ test('John 2026-12-23: what she does is four rooms, each a photo with one title:
   assert.deepEqual(rooms.map((c) => c.body.match(/src="img\/place-(\w+)\.webp"/)?.[1]), ['bed', 'desk', 'door', 'shelf']);
   for (const c of rooms) assert.equal(tags(c.body, 'h3').length, 1);
   assert.match(rooms[0].body, /<button class="drawn ring-btn" type="button"><img [^>]*alt="ring the alarm"><\/button>/, 'the alarm card has the one thing to press');
-  assert.deepEqual(rooms.map((c) => tags(c.body, 'h3')[0].text), ['she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d say hi when you get home', 'she\'d hang out up high']);
+  assert.deepEqual(rooms.map((c) => tags(c.body, 'h3')[0].text), ['she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d say hi when you get home', 'she\'d keep out of your way']);
   assert.equal(tags(html.match(/<div class="day">[\s\S]*?<\/article>\s*<\/div>/)[0], 'article').length, 3, 'the row holds the three small rooms');
 });
 

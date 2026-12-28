@@ -12,7 +12,7 @@ test('the bedroom and desk lines say what she really does: she hides in your roo
 });
 
 test('John 2026-12-23: each small Belfy has her own label that says what she is doing in that room, and a tap gives her a squish like the label says (2026-12-24: the seals are silent)', () => {
-  const doing = { bad: /checking up on duncan/, bed: /hiding/, desk: /nudging/, door: /saying hi/, shelf: /up/ };
+  const doing = { bad: /saying hi to duncan/, bed: /hiding/, desk: /nudging/, door: /saying hi/, shelf: /up/ };
   const labels = Object.fromEntries([...html.matchAll(/src="img\/place-(\w+)\.webp"[^>]*>(?:<img class="person"[^>]*>)?(?:<img class="fish"[^>]*>)?<button class="belfy-px" type="button" aria-label="([^"]+)">/g)].map((m) => m.slice(1)));
   assert.deepEqual(Object.keys(labels), Object.keys(doing));
   for (const [name, label] of Object.entries(labels)) {

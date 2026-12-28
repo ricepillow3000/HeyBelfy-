@@ -59,7 +59,7 @@ test('the first parts photo is a real webp that carries no EXIF or other hidden 
 });
 
 test('it says she beeps, not that she answers', () => {
-  assert.match(sofar, /<h2 id="sofar-title">she already beeps back<\/h2>/);
+  assert.match(sofar, /<h2 id="sofar-title">what she can do today<\/h2>/);
   assert.doesNotMatch(html, /answers back/);
 });
 

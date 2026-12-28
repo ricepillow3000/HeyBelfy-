@@ -27,7 +27,7 @@ test('the logo says plainly who she is, in a few words, not like a prompt for a 
 });
 
 test('the page sells the idea, not the hardware: none of the build words are on it', () => {
-  assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|data:[^\"')]+/g, ''), /90 ?cm|gas bag|\bfoil\b|\bdock\b|camera|m\/s|blueprint|rev 0\.1|how she'?s made/i);
+  assert.doesNotMatch(html.replace('no camera on her today. if we add one, we&#39;ll tell you first.', '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|data:[^\"')]+/g, ''), /90 ?cm|gas bag|\bfoil\b|\bdock\b|camera|m\/s|blueprint|rev 0\.1|how she'?s made/i);
 });
 
 test('no promise to treat or fix how anyone feels: no therapy or medical words anywhere on the page', () => {

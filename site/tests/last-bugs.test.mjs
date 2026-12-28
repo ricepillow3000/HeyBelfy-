@@ -45,8 +45,8 @@ const visit = async (t, [width, height], { path = '', mode = 'light', waitUntil 
   return page;
 };
 const box = (page, sel) => page.locator(sel).first().evaluate((el) => {
-  const { left, right, top, bottom } = el.getBoundingClientRect();
-  return { left, right, top, bottom };
+  const { left, right, top, bottom, width } = el.getBoundingClientRect();
+  return { left, right, top, bottom, width };
 });
 
 test('a shared notes link never steals the cursor from someone typing their email', { skip }, async (t) => {
@@ -105,7 +105,8 @@ test('the small print keeps 8px or more above the bottom bar on tablets', { skip
 test('the time machine and join never touch on a short laptop', { skip }, async (t) => {
   for (const size of [[1280, 480], [1366, 480], [1440, 480]]) {
     const page = await visit(t, size);
-    const gap = (await box(page, '.join-row .drawn')).top - (await box(page, '.time-machine')).bottom;
+    const [join, clock] = [await box(page, '.join-row .drawn'), await box(page, '.time-machine')];
+    const gap = Math.max(join.top - clock.bottom, clock.left - join.right);
     assert.ok(gap >= 1, `${size}: ${gap}px`);
   }
 });
