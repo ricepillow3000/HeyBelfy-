@@ -74,7 +74,7 @@ test('no other product is named or hinted at anywhere on the page', () => {
 });
 
 test('John 2026-12-27: too many words, so each window says one thing in a line or two and the pictures do the rest', () => {
-  const most = { problem: 14, fix: 62, mornings: 14, who: 34, 'so-far': 20, ask: 12 };
+  const most = { problem: 14, fix: 62, mornings: 14, who: 34, 'so-far': 31, ask: 12 };
   for (const [id, limit] of Object.entries(most)) {
     const said = [...windowOf(id).split('</section>')[0].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => words(m[2])).join(' ').split(' ').filter((w) => /\w/.test(w));
     assert.ok(said.length <= limit, `${id} has ${said.length} words, ${limit} at most: ${said.join(' ')}`);
@@ -194,4 +194,8 @@ test('John 2026-12-27, "it looks too bloated": the picture holds only the seal a
 
 test('John 2026-12-27, "sounds like were watching them": no words on the page say belfy checks on people', () => {
   assert.doesNotMatch(html, /\bcheck(s|ed|ing)?( up)? on (you|him|her|them|duncan|penelope)\b/i, 'say she comes to say hi');
+});
+
+test('John 2026-12-28, "Add it": the so far window answers the camera question honestly', () => {
+  assert.match(words(windowOf('so-far')), /no camera on her today\. if we add one, we'll tell you first\./);
 });

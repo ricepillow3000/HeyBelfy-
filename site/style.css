@@ -197,6 +197,7 @@ dialog.gallery{width:clamp(min(34rem,106svh),calc((100svh - 32rem) * 16 / 9),52r
 .unheard img{width:2.25rem;height:auto}
 .chat :not(.unheard)+.unheard{padding-top:var(--s3);border-top:2px solid var(--rule)}
 .say .soon{color:var(--soft)}
+.tile-sofar .say ul + p{margin-top:.6em}
 .day{display:contents}
 .days-title{grid-column:1/-1;margin:var(--s4) 0 0;text-align:center;color:var(--lit)}
 .snap{position:relative;isolation:isolate;flex:1;aspect-ratio:5/3;overflow:hidden;border-top:2px solid var(--rule)}
