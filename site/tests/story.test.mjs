@@ -8,7 +8,7 @@ const part = (cls) => sections().find((s) => s.cls === cls)?.html ?? '';
 test('the pitch ends on a question that pulls you down into the notes (John 2026-12-23: it has its own window, "why a seal")', () => {
   const hook = part('meet').match(/<p class="cue">([\s\S]*?)<\/p>\s*<\/div>\s*<\/div>\s*<\/section>$/);
   assert.ok(hook, 'the question is the last thing in the section, after the other windows');
-  assert.equal(plain(hook[1]), 'so why would two college kids build a floating seal? read our notes');
+  assert.equal(plain(hook[1]), 'why would two college kids build a floating seal? read our notes');
   assert.match(hook[1], /<a class="drawn drawn-notes" href="#founder"><img src="img\/read-notes\.svg"[^>]* alt="read our notes"><\/a>/, 'his drawn button that jumps to the notes');
 });
 

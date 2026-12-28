@@ -31,7 +31,7 @@ test('the headline sells a companion, not just an alarm', () => {
 });
 
 test('John 2026-12-23: the page names what she does: floats and keeps you company, hums, cheers you on, watches over the room', () => {
-  for (const word of [/floating robot seal that keeps you company/i, /hear her hum/i, /cheers? you on/i, /hang out up high/i]) assert.match(text, word);
+  for (const word of [/floating robot seal that keeps you company/i, /hear her hum/i, /cheers? you on/i, /keep out of your way/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 

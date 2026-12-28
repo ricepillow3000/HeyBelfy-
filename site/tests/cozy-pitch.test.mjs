@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish from their phone. She'll bring you their hello. She isn't for sale yet. Join to hear first.");
+  assert.equal(lede, "On bad days, your friends can still reach you. Belfy will float around your home to cheer you up. Friends send Belfy a fish to say hi. She'll float over to you. We're still building her. Join for first news.");
   assert.ok(lede.split(' ').length <= 41, 'John 2026-12-27: users scan, they do not read');
 });
 
@@ -34,8 +34,8 @@ test('John 2026-12-27: the page tells the whole pitch in order, with what is rea
 test('John 2026-12-27, "when i am down i isolate myself": the problem starts with his bad day, not with the product, and blames nobody for talking to a chatbot', () => {
   const problem = windowOf('problem');
   assert.match(problem, /<h3>it&#39;s late and something&#39;s on your mind<\/h3>/);
-  assert.match(problem, /<h2 id="meet-title">on bad days, i pull away<\/h2>/);
-  assert.match(problem, /<p>a chatbot can listen\. but it can&#39;t feel what i feel\.<\/p>/);
+  assert.match(problem, /<h2 id="meet-title">on bad days, it&#39;s easy to pull away<\/h2>/);
+  assert.match(problem, /<p>a chatbot can listen\. but it can&#39;t feel what you feel\.<\/p>/);
   assert.match(problem, /<img class="label" src="img\/bad-day\.svg"[^>]* alt="bad day"><img class="person" src="img\/at-laptop\.webp"/, 'someone alone at a laptop, under his drawn words');
   const chat = problem.match(/<dl class="chat" aria-label="(a made-up chat[^"]*)">([\s\S]*?)<\/dl>/);
   assert.deepEqual([...chat[2].matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map((m) => words(`${m[1]} ${m[2]}`)), ['duncan: rough day', "chatbot: i'm here for you", "nikolai hasn't heard yet", "penelope hasn't heard yet"]);
@@ -48,7 +48,7 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   const fix = windowOf('fix');
   assert.match(fix, /<h3>a gentle seal, no pressure<\/h3>/);
   assert.match(fix, /<h2 id="far-title">stay close to the people you love<\/h2>/);
-  assert.match(fix, /<p class="soon">she can&#39;t do this yet\. we&#39;re building her\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
+  assert.match(fix, /<p class="soon">belfy can&#39;t do this yet\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
   assert.match(fix, /<p>even when you don&#39;t feel like talking\.<\/p>/);
   const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to say hi to duncan', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
@@ -183,7 +183,7 @@ test('John 2026-12-27, "the reason why i made this": who it is for tells his own
 
 test('John 2026-12-27: the page never says the same thing twice, each of these is said once', () => {
   const said = html.slice(html.indexOf('<body')).replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").toLowerCase();
-  for (const line of ['pull away', 'people you love', 'you company', 'for sale yet', "we're building her.", 'can still reach you']) assert.equal(said.split(line).length - 1, 1, line);
+  for (const line of ['pull away', 'people you love', 'you company', "we're still building her", 'can still reach you']) assert.equal(said.split(line).length - 1, 1, line);
 });
 
 test('John 2026-12-27, "its not an emoji": the fish is never called an emoji', () => assert.doesNotMatch(html, /emoji/i));
