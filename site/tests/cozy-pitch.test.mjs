@@ -20,7 +20,7 @@ const windowOf = (id) => {
 
 test('John 2026-12-23: the first lines say what Belfy is, what she does and what to do next', () => {
   const lede = words(html.match(/<p class="lede">[\s\S]*?<\/p>/)[0]);
-  assert.equal(lede, "On bad days, it's easy to pull away from the people you love. Belfy will float around on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish from their phone, and she'll come say hi. She's not out yet. Join and we'll email you.");
+  assert.equal(lede, "On bad days, it's easy to pull away from the people you love. Belfy will float around on her own and learn what cheers you up. When a friend misses you, they'll send Belfy a fish from their phone, and she'll come say hi. We're building her now. Join for updates.");
 });
 
 test('John 2026-12-27: the page tells the whole pitch in order, with what is real right after the fix: problem, fix, so far, who, ask', () => {
@@ -48,9 +48,9 @@ test('John 2026-12-27: the fix is three pictures in order, each with its own num
   assert.match(fix, /<h3>a gentle seal, no pressure<\/h3>/);
   assert.match(fix, /<h2 id="far-title">stay close to the people you love<\/h2>/);
   assert.match(fix, /<p class="soon">she can&#39;t do this yet\. we&#39;re building her\.<\/p>\s*<\/div>\s*<ol class="visit">/, 'the honest line comes before the pictures');
-  assert.match(fix, /<p>belfy would keep you company, and help your friends check on you\.<\/p>/);
+  assert.match(fix, /<p>belfy would keep you company, and come say hi when a friend misses you\.<\/p>/);
   const steps = [...fix.match(/<ol class="visit">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to see how duncan is doing', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
+  assert.deepEqual(steps.map((step) => words(step.match(/<p>([^<]+)<\/p>$/)[1])), ['penelope misses duncan, so she sends belfy a fish from her phone', 'belfy floats over to say hi to duncan', "belfy tells penelope he's playing drums. they can call when he's ready"], 'John: all one plain font, no bold');
   assert.deepEqual(steps.map((step) => ['penelope', 'phone', 'at-drums', 'fish', 'phone-blank', 'note'].filter((name) => step.includes(`src="img/${name}.webp"`))), [['penelope', 'phone'], ['at-drums', 'fish'], ['phone-blank', 'note']], 'each picture shows only its own step');
   assert.match(steps[0], /<button class="phone" type="button" aria-label="send belfy a fish"><img src="img\/phone\.webp"[^>]*><span>send<\/span><\/button>/);
   assert.equal(fix.split('class="belfy-px"').length, 2, 'one Belfy, at duncan\'s home, so nobody wonders which one is talking');
@@ -168,13 +168,13 @@ test('room.riv and the still time machine are exactly what their builder makes',
 });
 
 test('John 2026-12-23: the alarm words only promise what the button does, and nobody can pick a time here', () => {
-  assert.match(words(windowOf('mornings')), /ring it to hear her hum[\s\S]*ring the alarm/);
+  assert.match(words(windowOf('mornings')), /press the button to hear her hum[\s\S]*ring the alarm/);
   assert.doesNotMatch(words(html), /pick a time/);
 });
 
 test('John 2026-12-27, "the reason why i made this": who it is for tells his own story, never says she fixes a bad day, and says what is not built yet', () => {
   const words = windowOf('who').replace(/^[\s\S]*?<h2/, '<h2').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
-  assert.match(words, /people whose days go up and down/);
+  assert.match(words, /anyone who has bad days sometimes/);
   assert.match(words, /without bad, good could never exist\. belfy would make the bad easier\./);
   assert.match(words, /would make the bad easier\. john/);
   assert.doesNotMatch(words, /like mine|one day, friends/, 'the problem and the fix show those two now');

@@ -267,7 +267,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   const rest = await page.evaluate(() => window.peek());
   const rung = await ring();
   check(`${tag} John 2026-12-23, the rooms are photos now: ring flashes and shakes the clock and brightens the bedroom photo like dawn`, ['flash', 'shake', 'dawn'].every((n) => rung.moves.includes(n)) && rest.light === 'none' && parseFloat(rung.light.slice(11)) > 1.2, JSON.stringify([rest, rung]));
-  check(`${tag} John 2026-12-23, "she\'d hide and hum till you find her": at rest her side is tucked behind the door frame, and while it rings all of her floats out to her spot`, !rest.whole && rest.home <= 1 && rung.whole && rung.out <= 2, JSON.stringify([rest, rung]));
+  check(`${tag} John 2026-12-23, "she\'d hide and hum to wake you up": at rest her side is tucked behind the door frame, and while it rings all of her floats out to her spot`, !rest.whole && rest.home <= 1 && rung.whole && rung.out <= 2, JSON.stringify([rest, rung]));
   check(`${tag} ring: a screen reader hears that Belfy is awake`, rung.mood === 'awake', rung.mood);
   await page.evaluate(() => { for (const a of document.querySelector('.clock').getAnimations()) a.finish(); });
   const again = await ring();

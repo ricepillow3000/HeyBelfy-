@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, js } from './source.mjs';
 
-const BED = 'she\'d hide and hum till you find her';
-const DESK = 'she\'d nudge you, then do her own thing';
+const BED = 'she\'d hide and hum to wake you up';
+const DESK = 'she\'d nudge you to take a break';
 
 test('the bedroom and desk lines say what she really does: she hides in your room, and she checks in then does her own thing', () => {
   assert.match(html, new RegExp(`<h3 id="alarm-title">${BED}</h3>`));
