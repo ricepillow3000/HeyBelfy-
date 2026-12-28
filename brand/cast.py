@@ -185,69 +185,79 @@ for mood in (sad, glad):
         mood.lay(SKIN, mood.inside(curve(oval(x, 317, 5, 7), True)))
 glad.paste(lifted(box(262, 885, 336, 926), 452, -512), (0, 0), 1)
 
-hair = curve([(126, 962), (108, 930), (112, 850), (134, 788), (186, 752), (256, 740), (326, 756), (374, 800), (394, 862), (398, 926), (384, 960), (330, 972), (256, 962), (180, 974)], True)
-gown = curve([(222, 962), (254, 968), (288, 960), (294, 990), (288, 1018), (304, 1056), (320, 1092), (256, 1099), (190, 1092), (206, 1056), (222, 1018), (216, 990)], True)
-cheek = curve([(156, 905), (156, 864), (200, 822), (266, 786), (314, 794), (352, 832), (362, 880), (358, 900), (336, 940), (292, 964), (238, 968), (188, 948)], True)
+head = box(105, 735, 402, 972)
+ball = area(*curve([(150, 872), (146, 904), (152, 924), (186, 954), (236, 966), (300, 958), (346, 928), (361, 890), (358, 850), (330, 800), (250, 790), (180, 830)], True))
+bob = solid((black > 0.35) * area((105, 735), (402, 735), (402, 945), (362, 936), (366, 905), (352, 850), (336, 822), (300, 812), (256, 806), (236, 838), (196, 866), (152, 878), (146, 922), (105, 950)) * (1 - box(240, 814, 338, 874)), 8) | area((356, 838), (375, 850), (382, 930), (370, 934), (350, 926), (362, 895))
+gown = area(*edges([(195, 960), (236, 966), (303, 957), (318, 1000), (321, 1040), (319, 1086), (262, 1078), (217, 1073), (194, 1080), (172, 1082), (178, 1040), (182, 1000)]).astype(int))
+girl = cut(head, box(240, 814, 338, 874), ball, bob, gown, LILAC)
+face = cut(head, box(240, 814, 338, 874), ball, bob)
+for whole in (girl, face):
+    whole.lay(INK, whole.inside(curve(oval(325, 851, 4, 5), True)))
+limbs = Sheet(page.shape[1], page.shape[0])
+limbs.lay(INK, cv2.dilate(black * (box(140, 990, 184, 1036) | box(320, 992, 362, 1046) | box(208, 1072, 226, 1126) | box(268, 1080, 284, 1130)), np.ones((3, 3))))
+limbs.paste(girl, (0, 0), 1)
+limbs.save("penelope.webp", (106, 738, 292, 396))
+face.save("penelope-face.webp", (106, 738, 292, 236))
+
+def traced(name, *parts):
+    his = cv2.imread(str(SRC.with_name(name))).astype(np.float32)
+    cream = np.median(his.reshape(-1, 3), 0)
+    dark = np.clip((165 - his.max(2)) / 80, 0, 1) * (his.max(2) - his.min(2) < 75)
+    s = Sheet(his.shape[1], his.shape[0])
+    whole = np.zeros(his.shape[:2], np.float32)
+    for line, colour in parts:
+        mask = cv2.GaussianBlur(s.inside(edges(line)), (0, 0), 0.8)
+        way = colour - cream
+        rubs = np.clip(((his - cream) @ way) / (way @ way), 0, 1) if way @ way > 9000 else np.ones(whole.shape)
+        s.lay(shade(colour) + (colour - shade(colour)) * rubs[..., None], mask)
+        whole = np.maximum(whole, mask)
+    s.lay(INK, cv2.dilate(dark * cv2.dilate(whole, np.ones((25, 25))), np.ones((5, 5))))
+    return s, his
 
 
-def penelope(name, crop, dressed):
-    p = Sheet(page.shape[1], page.shape[0])
-    p.rub(hair, INK, strands, 7, 0.03)
-    own = solid((black > 0.4) * area((105, 745), (400, 745), (400, 945), (105, 945)), 6)
-    p.lay(shade(INK) + (INK - shade(INK)) * black[..., None], own * p.inside(hair))
-    p.stroke(hair, 5)
-    if dressed:
-        for limb in ([(220, 978), (200, 1000), (184, 1022)], [(292, 976), (314, 992), (334, 984)], [(238, 1096), (238, 1118), (234, 1138)], [(274, 1096), (275, 1118), (279, 1138)]):
-            p.stroke(curve(limb), 5.5)
-        p.shape(gown, LILAC, 6, violet, 8)
-    p.lay(SKIN, p.inside(cheek))
-    p.stroke(cheek, 5.5)
-    for x in (254, 307):
-        p.lay(INK, p.rough(p.inside(curve(oval(x, 845, 18, 27), True)), 0.4))
-        p.lay(SKIN, p.inside(curve(oval(x + 6, 834, 6, 9), True)))
-        p.lay(SKIN, p.inside(curve(oval(x - 5, 861, 4, 5), True)))
-    p.paste(lifted(box(262, 885, 336, 926), -14, -2), (0, 0), 1)
-    for flick in ([(242, 829), (234, 825), (228, 817)], [(238, 840), (229, 838), (221, 832)]):
-        p.stroke(curve(flick), 4)
-        p.stroke(curve([(561 - x, y) for x, y in flick]), 4)
-    for x in (204, 337):
-        p.rub(curve(oval(x, 890, 14, 8), True), PINK, over=0)
-    for loop in ([(166, 780), (146, 752), (124, 756), (122, 786), (134, 810), (158, 800)], [(170, 780), (182, 750), (206, 744), (214, 770), (204, 796), (180, 798)], [(156, 782), (168, 772), (181, 782), (170, 796)]):
-        p.shape(curve(loop, True), PINK, 5, over=5)
-    p.save(name, crop)
+TEAL, RED, SUN = map(rgb, ("4BBAD3", "E2483F", "F0923C"))
+stool, _ = traced("john-drawing-11.webp", ([(712, 336), (762, 336), (692, 484), (654, 512), (642, 500)], INK), ([(876, 338), (912, 338), (990, 504), (976, 522), (960, 516)], INK), ([(678, 264), (840, 257), (930, 268), (1007, 265), (1001, 349), (900, 336), (800, 332), (670, 328)], TEAL))
+table, _ = traced("john-drawing-11.webp", ([(1366, 236), (1457, 244), (1434, 512), (1353, 514)], NAVY), ([(1752, 268), (1829, 268), (1829, 514), (1736, 514)], NAVY), ([(1172, 162), (1270, 157), (1340, 168), (1905, 180), (1903, 270), (1700, 270), (1500, 257), (1360, 236), (1172, 264)], NAVY))
+table.alpha[:150] = 0
+laptop, _ = traced("john-drawing-11.webp", ([(1757, 14), (1802, 24), (1732, 138), (1684, 138)], TEAL), ([(1558, 140), (1728, 142), (1728, 174), (1553, 172)], SKIN))
+laptop.alpha[178:] = 0
+pane, room = traced("john-drawing-11.webp", ([(66, 268), (270, 256), (468, 270), (477, 630), (270, 628), (76, 634)], NAVY))
+pane.lay(SKIN, cv2.GaussianBlur(((room.min(2) > 215) * (cv2.inRange(room, (249, 249, 249), (255, 255, 255)) > 0)).astype(np.float32), (0, 0), 0.8) * pane.inside(edges([(284, 264), (436, 264), (436, 420), (284, 420)])))
 
-
-penelope("penelope.webp", (100, 736, 304, 410), True)
-penelope("penelope-face.webp", (100, 736, 304, 246), False)
+ring = [(300, 425), (328, 386), (400, 360), (520, 354), (602, 374), (618, 402), (610, 452), (560, 498), (480, 518), (400, 522), (322, 506), (298, 466)]
+plate_top = [(606, 256), (640, 214), (705, 194), (750, 206), (747, 246), (708, 276), (640, 288), (614, 281)]
+drums, kit = traced(
+    "john-drawing-12.png",
+    ([(673, 284), (686, 284), (716, 520), (700, 522)], INK),
+    (ring, SKY),
+    ([(353, 430), (388, 401), (450, 391), (520, 400), (545, 430), (518, 465), (450, 474), (385, 464)], SKIN),
+    ([(346, 338), (480, 328), (638, 332), (642, 358), (622, 373), (520, 353), (420, 359), (355, 370)], RED),
+    ([(345, 278), (385, 270), (540, 274), (600, 292), (643, 325), (638, 336), (480, 330), (346, 336), (334, 312)], SKIN),
+    (plate_top, GOLD),
+)
+swirl = np.clip(((kit - np.median(kit[200:270, 620:740].reshape(-1, 3), 0)) @ (SUN - GOLD)) / ((SUN - GOLD) @ (SUN - GOLD)), 0, 1) * (kit.max(2) > 190)
+drums.lay(SUN, swirl.astype(np.float32) * drums.inside([(622, 262), (650, 224), (704, 205), (738, 214), (736, 242), (704, 266), (645, 278)]))
 
 HOME = ((-200, -73), 0.41)
-s = Sheet(250, 240, 2.4)
-for leg in ([(48, 190), (43, 235)], [(96, 190), (101, 235)]):
-    s.stroke(curve(leg), 4.4)
-s.shape(edges([(36, 183), (108, 183), (107, 192), (37, 192)]), PERI, 3)
-for hip, knee, tip in np.array([[(92, 174), (127, 182), (133, 216)], [(98, 167), (147, 177), (155, 212)]], float):
+s = Sheet(284, 240, 2.4)
+s.paste(stool, (-98, 128), 0.205)
+for hip, knee, tip in np.array([[(92, 174), (122, 184), (125, 215)], [(98, 167), (133, 178), (136, 211)]], float):
     into, out = (knee + (end - knee) * 10 / np.hypot(*(end - knee)) for end in (hip, tip))
     t = np.linspace(0, 1, 40)[:, None]
     s.stroke(np.vstack([np.linspace(hip, into, 60), (1 - t) ** 2 * into + 2 * t * (1 - t) * knee + t * t * out, np.linspace(out, tip, 60)]), 3.4)
 s.paste(sad, *HOME)
-for leg in ([(172, 172), (182, 172), (181, 236), (172, 236)], [(222, 172), (232, 172), (233, 236), (224, 236)], [(126, 158), (244, 158), (244, 172), (126, 172)]):
-    s.shape(edges(leg), PERI, 3)
-s.stroke(curve([(114, 128), (136, 146), (162, 151)]), 2.8)
-s.shape(edges([(152, 152), (210, 152), (210, 159), (152, 159)]), SKIN, 2.8, over=0)
-s.shape(edges([(204, 153), (213, 153), (234, 102), (225, 99)]), BLUE, 2.8)
+s.paste(table, (-72, 141), 0.185)
+s.stroke(curve([(114, 128), (143, 150), (184, 167)]), 2.8)
+s.paste(laptop, (-124, 137), 0.196)
 s.save("at-laptop.webp")
 
-s = Sheet(250, 240, 2.4)
-for leg in ([(54, 166), (52, 200), (50, 235)], [(96, 166), (97, 200), (98, 235)], [(226, 84), (228, 150), (226, 234)]):
+s = Sheet(266, 240, 2.4)
+for leg in ([(54, 166), (52, 200), (50, 235)], [(96, 166), (97, 200), (98, 235)]):
     s.stroke(curve(leg), 6.4, PERI)
     s.stroke(curve(leg), 3.4)
-s.shape(curve(oval(224, 82, 22, 6.5, -0.18), True), GOLD, 2.8)
+s.paste(drums, (35, 78), 0.3)
 s.paste(glad, *HOME)
-s.shape(curve(oval(176, 192, 40, 40), True), BLUE, 3)
-s.shape(curve(oval(176, 192, 27, 27), True), SKIN, 2.8, over=11)
-s.shape(edges([(146, 134), (206, 134), (202, 158), (150, 158)]), PINK, 2.8)
-s.shape(curve(oval(176, 134, 31, 9), True), SKIN, 2.8, over=11)
-for arm, stick in (([(113, 124), (138, 122), (156, 106)], [(152, 110), (204, 70)]), ([(60, 140), (84, 160), (116, 154)], [(112, 156), (166, 130)])):
+for arm, stick in (([(113, 124), (138, 122), (156, 108)], [(152, 112), (204, 74)]), ([(60, 140), (84, 160), (116, 150)], [(112, 149), (176, 164)])):
     s.stroke(curve(arm), 2.8)
     a, b = np.array(stick, float)
     for along, side in ((0.32, -1), (0.38, -1), (0.74, 1)):
@@ -328,12 +338,8 @@ for line in (curve([(238, 184), (252, 193), (254, 208)]), curve([(252, 364), (25
         s.stroke(dash, 4, SKIN)
 s.save("string.webp")
 
-s = Sheet(100, 110, 2.4)
-s.shape(edges([(8, 8), (92, 6), (93, 100), (7, 102)]), DEEP, 4, over=0)
-moon, bite = (s.inside(curve(oval(x, y, r, r), True)) for x, y, r in ((66, 34, 13), (60, 30, 11)))
-s.lay(SKIN, s.rough(moon * (1 - bite), 0.4))
-for bar in ([(50, 9), (50, 54), (50, 101)], [(9, 56), (50, 55), (92, 55)]):
-    s.stroke(curve(bar), 3.4)
+s = Sheet(110, 102, 2.4)
+s.paste(pane, (-13, -61), 0.25)
 s.save("moon-window.webp")
 
 def loops(d, k):

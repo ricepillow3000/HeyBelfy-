@@ -9,9 +9,9 @@ import { boot, node } from './boot.mjs';
 const ROOMS = ['bed', 'desk', 'door', 'shelf'];
 const cards = [...html.matchAll(/<article class="tile tile-(?:alarm|study|checkin|cheer)\b[^>]*>([\s\S]*?)<\/article>/g)].map((m) => m[1]);
 const ALARM = [
-  '<img class="waves l" src="img/wave-left.svg" width="78" height="132" alt="">',
-  '<img src="img/clock.svg" width="454" height="126" alt="">',
-  '<img class="waves r" src="img/wave-right.svg" width="51" height="142" alt="">',
+  '<img class="waves l" src="img/wave-left.svg" width="128" height="214" alt="">',
+  '<img src="img/clock.svg" width="764" height="210" alt="">',
+  '<img class="waves r" src="img/wave-right.svg" width="86" height="238" alt="">',
   '<img src="img/ring-alarm.svg" width="466" height="102" alt="ring the alarm">',
 ];
 const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, 'x').trim().split(/\s+/).filter(Boolean).length;

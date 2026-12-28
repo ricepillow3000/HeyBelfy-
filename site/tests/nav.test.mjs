@@ -13,8 +13,9 @@ const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
 test('John 2026-12-23: a minimal top bar sits above the page: the wordmark at the left, then two plain links, and "what she does" goes to her mornings because the page opens with the problem now', () => {
   assert.ok(header, 'a <header class="nav">');
   assert.ok(html.indexOf('<header class="nav"') < html.indexOf('<main'), 'the bar comes before the main part');
-  const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
+  const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ attrs: m[1], text: (m[2].match(/ alt="([^"]*)"/)?.[1] ?? m[2]).trim(), art: m[2].match(/src="([^"]+)"/)?.[1] }));
   assert.deepEqual(links.map((l) => l.text), ['', 'what she does', 'our notes']);
+  assert.deepEqual(links.map((l) => l.art), ['img/wordmark.svg', 'img/nav-does.svg', 'img/nav-notes.svg'], 'John 2026-12-28: replace the two header links with my handwriting');
   assert.deepEqual(links.map((l) => l.attrs.match(/href="([^"]+)"/)[1]), ['#top', '#alarm', '#founder']);
   assert.match(links[0].attrs, /class="wordmark"/);
   assert.match(links[0].attrs, /aria-label="heybelfy, back to the top"/, 'the picture-only link has a name');
@@ -65,16 +66,18 @@ test('link text meets 4.5 to 1: the two bar links on the gray bar a tablet shows
   const low = [];
   for (const mode of ['light', 'dark']) {
     const vars = palette(mode);
-    const got = ratio(resolve(declared('.nav-links a').color ?? declared('a').color, vars), resolve(declared('.nav', offDesk).background, vars));
+    const pen = mode === 'light' ? file('img/nav-does.svg').match(/fill="(#[0-9A-F]{6})"/)[1] : '#FFFFFF';
+    const got = ratio(resolve(pen, vars), resolve(declared('.nav', offDesk).background, vars));
     if (got < 4.5) low.push(`${mode} ${got.toFixed(2)}`);
   }
   assert.deepEqual(low, []);
+  assert.equal(declared(':root[data-mode=dark] .nav-links img').filter, 'brightness(0) invert(1)', 'white handwriting on the night blue');
 });
 
 test('links on a page take the link blue at 4.5 to 1 in light and dark, and the bar link under the pointer is underlined', () => {
   assert.equal(declared('a').color, 'var(--link)', 'links take the link blue');
   for (const mode of ['light', 'dark']) assert.ok(ratio(resolve('var(--link)', palette(mode)), resolve('var(--page)', palette(mode))) >= 4.5, mode);
-  assert.match(css, /@media \(hover:hover\)\{[^]*\.nav-links a:hover\{[^}]*text-decoration:underline/);
+  assert.match(css, /@media \(hover:hover\)\{[^]*\.nav-links a:hover img\{[^}]*border-color:currentColor/);
 });
 
 test('a click on a bar link plays the click sound', () => {

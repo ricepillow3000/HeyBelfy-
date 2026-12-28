@@ -346,20 +346,47 @@ def google():
     svg("google-box.svg", (0, 0, w, h), shape(path(filled(line, 4), 1.6, 1.3), WHITE) + shape(path(line, 1.6, 1.3), INK), ' preserveAspectRatio="none"')
 
 
-def ringer(name, box, close):
-    ink = cv2.morphologyEx(np.pad(inked(cut(*box, clock)), 80), cv2.MORPH_CLOSE, disc(close))[80:-80, 80:-80]
-    svg(name + ".svg", (0, 0, box[2] - box[0], box[3] - box[1]), shape(path(ink, 4, 2.6, 1100), INK))
+def plugged(mask):
+    _n, tags, stats, _ = cv2.connectedComponentsWithStats(1 - mask, connectivity=4)
+    return (mask | (stats[tags, cv2.CC_STAT_AREA] < 400 * UP * UP)).astype(np.uint8)
+
+
+def ringer(name, box, *shaded, top=76, low=222):
+    part = cut(*box, clock)
+    ink = inked(part, 170)
+    solid = np.zeros_like(ink)
+    for x0, x1 in shaded:
+        spot = np.s_[(top - box[1]) * UP : (low - box[1]) * UP, (x0 - box[0]) * UP : (x1 - box[0]) * UP]
+        solid[spot] = plugged(cv2.morphologyEx(ink[spot], cv2.MORPH_CLOSE, disc(11)))
+        ink[spot] = inked(part, 125)[spot]
+    svg(name + ".svg", (0, 0, box[2] - box[0], box[3] - box[1]), shape(path(solid, 4, 4, 900), "#38415F") + shape(path(ink, 3.8, 4, 420), INK))
     return ink
+
+
+def ask():
+    box = (96, 62, 956, 246)
+    part = cut(*box, cv2.imread(str(Path(__file__).with_name("john-drawing-13.png"))))
+    ink = inked(part, 178)
+    ink[(138 * UP) :, (828 * UP) :] = 0
+    whole = filled(ink, 14)
+    svg("join-square.svg", (0, 0, box[2] - box[0], box[3] - box[1]), shape(path(whole, 6, 5), "#FFCBD8") + shape(path(cv2.dilate(ink, disc(4)), 3.4, 3), INK))
+
+
+def links():
+    page = cv2.imread(str(Path(__file__).with_name("john-drawing-12.png")))
+    for name, box in (("nav-does", (100, 14, 768, 132)), ("nav-notes", (54, 146, 556, 254))):
+        svg(name + ".svg", (0, 0, box[2] - box[0], box[3] - box[1]), shape(path(cv2.dilate(inked(cut(*box, page), 178), disc(5)), 3, 2.6), INK))
 
 
 if __name__ == "__main__":
     button("join-round.svg", (352, 4, 1092, 162), "#C7D0F7")
-    button("join-square.svg", (364, 208, 1036, 356), "#FFCBD8")
+    ask()
     word()
     seal()
     google()
     button("read-notes.svg", (228, 18, 694, 120), "#DDE2FC", small, 1)
     alarm()
+    links()
     little()
     button("song.svg", (112, 172, 914, 382), "#FFFBF5", song, 1)
     button("play.svg", (166, 12, 700, 232), "#FFFBF5", play, 1)
@@ -367,7 +394,7 @@ if __name__ == "__main__":
     button("privacy.svg", (108, 38, 744, 326), "#FFFBF5", foot, 1, 60, 9, 9)
     button("terms.svg", (126, 366, 716, 602), "#FFFBF5", foot, 1, 60, 9, 9)
     button("licences.svg", (804, 54, 1408, 304), "#FFFBF5", foot, 1, 60, 9, 9)
-    box = ringer("clock", (186, 46, 640, 172), 6)
-    svg("clock-fill.svg", (0, 0, 454, 126), shape(path(cv2.erode(filled(box, 40), disc(5)), 5, 4), INK))
-    ringer("wave-left", (100, 40, 178, 172), 16)
-    ringer("wave-right", (645, 48, 696, 190), 16)
+    box = ringer("clock", (188, 50, 952, 260), (256, 924))
+    svg("clock-fill.svg", (0, 0, 764, 210), shape(path(cv2.erode(filled(box, 40), disc(5)), 5, 4), INK))
+    ringer("wave-left", (44, 44, 172, 258), (44, 172), top=44, low=258)
+    ringer("wave-right", (964, 54, 1050, 292), (964, 1050), top=54, low=292)
