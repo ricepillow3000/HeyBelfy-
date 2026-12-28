@@ -54,7 +54,7 @@ test('has lang, viewport, h1, and a live region for messages', () => {
 
 test('John 2026-12-27: has the slogan, the welcome sentence, the alarm story and the cheering line in his letter', () => {
   assert.match(html, /<h1 id="hero-title">a floating robot seal that keeps you company<\/h1>/);
-  assert.match(html, /<p class="lede"><strong class="why">On bad days, it's easy to pull away from the people you love\.<\/strong> <span class="how">Belfy will float around and pick things up on her own\.<\/span> <span class="pal">When a friend misses you, /);
+  assert.match(html, /<p class="lede"><strong class="why">On bad days, it's easy to pull away from the people you love\.<\/strong> <span class="how">Belfy will float around on her own and learn what cheers you up\.<\/span> <span class="pal">When a friend misses you, /);
   assert.match(html, /she\'d hide and hum till you find her/);
   assert.match(html, /she&#39;ll cheer you on even when no one&#39;s watching\./);
 });
