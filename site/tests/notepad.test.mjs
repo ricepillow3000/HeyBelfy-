@@ -65,7 +65,7 @@ test('John 2026-12-27: each notepad page is a sunken white page with an empty ch
     }
   }
   const gutters = rulesIn(onScreen).flatMap((r) => r.sels.filter((s) => /\.(?:tile-body|letter|window-body|note-pages|welcome-page)$/.test(s)).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^border(?!-radius)/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
-  assert.deepEqual(gutters, [...PAGES, '.welcome-page'].flatMap((s) => ['right', 'bottom'].map((side) => `${s} border-${side}:18px solid transparent`)), 'and no other rule, at any width or height, touches a gutter');
+  assert.deepEqual(gutters, [...PAGES, '.welcome-page'].flatMap((s) => ['right', 'bottom'].map((side) => `${s} border-${side}:18px solid transparent`)).concat('.welcome-page border-width:0 12px 0 0', '.welcome-page border-bottom-width:0'), 'and only the first window on the tiniest phones and on a phone held sideways gives its gutter back, so no other rule, at any width or height, touches a gutter');
   const look = declared(`${PAGES[0]}::after`, onScreen);
   for (const sel of PAGES) assert.deepEqual(declared(`${sel}::after`, onScreen), look, `${sel} shares the one track`);
   assert.equal(look.content, '""');

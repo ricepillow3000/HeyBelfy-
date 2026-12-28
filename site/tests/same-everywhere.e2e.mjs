@@ -1,0 +1,49 @@
+const SCREENS = [[320, 568], [360, 640], [375, 667], [390, 664], [390, 844], [412, 780], [430, 932], [667, 375], [844, 390], [932, 430], [768, 1024], [820, 1180], [1024, 768], [1024, 1366], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]];
+
+const look = (page) => page.evaluate(() => {
+  const box = (q) => document.querySelector(q).getBoundingClientRect();
+  const parts = {
+    'title bar': '.welcome>.window-bar', 'made by': '.hero .made-by', headline: '.hero h1', 'the why': '.hero .why', words: '.hero .lede', email: '#email',
+    join: '.hero button[type=submit]', google: '.hero .google', 'how it works': '.hero .see-how', 'small print': '.hero .privacy', belfy: '.win-logo', clock: '.time-machine',
+  };
+  const at = Object.fromEntries(Object.entries(parts).map(([name, q]) => [name, box(q)]));
+  const bar = box('.taskbar').top;
+  const frame = box('.welcome');
+  const names = Object.keys(at);
+  const cut = names.filter((n) => !at[n].height || at[n].bottom > bar || at[n].top < 0 || at[n].left < frame.left || at[n].right > frame.right);
+  const hits = [];
+  for (const [i, a] of names.entries()) for (const b of names.slice(i + 1).filter((n) => a !== 'the why' || n !== 'words')) {
+    if (at[a].right > at[b].left + 1 && at[a].left < at[b].right - 1 && at[a].bottom > at[b].top + 1 && at[a].top < at[b].bottom - 1) hits.push(`${a} + ${b}`);
+  }
+  const middle = (r) => (r.top + r.bottom) / 2;
+  const reading = ['title bar', 'made by', 'headline', 'words', 'email', 'small print'];
+  return {
+    cut, hits, spare: Math.round(bar - frame.bottom),
+    order: reading.every((n, i) => !i || at[n].top >= at[reading[i - 1]].top) && at.join.top >= at.email.top - 1 && at['how it works'].top >= at.join.top - 1,
+    row: Math.round(Math.abs(middle(at['how it works']) - middle(at.google))),
+    main: [Math.round(at.join.width), Math.round(at.google.width)],
+    why: Math.abs(at['the why'].top - at.words.top) <= 4 && getComputedStyle(document.querySelector('.hero .why')).textShadow !== 'none',
+    belfy: Math.round(at.belfy.width),
+    small: ['join', 'google', 'how it works'].filter((n) => at[n].height < 44),
+    sideways: document.documentElement.scrollWidth > innerWidth,
+  };
+});
+
+export const sameEverywhere = async ({ browser, base, check, settled }) => {
+  for (const [w, h] of SCREENS) {
+    const touch = w < 1200;
+    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', hasTouch: touch });
+    const page = await context.newPage();
+    await page.goto(base);
+    await settled(page);
+    const g = await look(page);
+    const tag = `${w}x${h} John 2026-12-27, "all devices have the same formula and everything fits":`;
+    check(`${tag} the whole welcome window sits above the bottom bar with nothing cut off`, g.cut.length === 0 && g.spare >= 0 && !g.sideways, JSON.stringify([g.cut, g.spare, g.sideways]));
+    check(`${tag} the pieces come in the same order, with Google on the small line beside "see how it works"`, g.order && g.row <= 3, JSON.stringify([g.order, g.row]));
+    check(`${tag} nothing overlaps and every button is an easy tap`, g.hits.length === 0 && g.small.length === 0, JSON.stringify([g.hits, g.small]));
+    check(`${tag} "the why is extremely important": the reason is the first thing under the headline, in bold`, g.why, String(g.why));
+    check(`${tag} "one main thing you want people to tap": join is the widest button`, g.main[0] >= g.main[1] + 8, g.main.join(" vs "));
+    check(`${tag} Belfy is easy to see, 64px or wider, 48px on the tiniest phone`, g.belfy >= (w < 360 ? 48 : 64), `${g.belfy}px`);
+    await context.close();
+  }
+};

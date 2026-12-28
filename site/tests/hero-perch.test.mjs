@@ -9,16 +9,6 @@ test('John, 2026-12-12: "remove the table thing under the logo, makes no sense."
   assert.equal((html.match(/<g class="seal-body"/g) || []).length, 1, 'still one Belfy');
 });
 
-test('John 2026-12-23: on a phone the time machine sits beside Belfy in the room row, never over a button, and the matterhorn moved to the stickers', () => {
-  const row = (sel, rem) => declaredAt(sel, rem)['grid-area'].split('/')[0].trim();
-  assert.equal(declaredAt('.capsule', 23.4).display, 'contents');
-  assert.equal(declaredAt('.time-machine', 23.4).position, 'relative', 'it takes its own cell instead of floating');
-  assert.deepEqual([declaredAt('.time-machine', 23.4)['grid-area'], declaredAt('.stage', 23.4)['grid-area']], ['3 / 1', '3 / 2'], 'left of Belfy, same row');
-  assert.equal(declaredAt('.hero-copy .waitlist', 23.4)['grid-row'], '5', 'the form and its buttons are further down');
-  assert.equal(declaredAt('.capsule', 60).position, 'relative');
-  assert.equal(row('.capsule', 60), row('.stage', 60), 'on a tablet it floats in the margin of the same row');
-});
-
 test('John 2026-12-27, "copy exactly that for the whole site": one Windows 98 font stack for the whole page, every button takes it too, and no rule sneaks in another font', () => {
   assert.equal(declared(':root')['--sans'], 'W95FA,"W95FA stand-in","MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
   assert.equal(declared('body')['font-family'], 'var(--sans)');

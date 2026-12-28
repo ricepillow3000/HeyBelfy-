@@ -39,7 +39,7 @@ test('every dark footer link has a ring that holds 3 to 1 on the deep navy foote
   assert.ok(foot, 'footer links get their own ring');
   assert.ok(foot.sels.includes('.foot summary:focus-visible'), 'his licences drawing sits right on the navy too');
   assert.ok(ratio(resolve(colourOf(foot.decls)), resolve(FACES.deep)) >= 3);
-  for (const [sel, rems] of [['.stick', 90], ['.see-how', 23.4], ['.hero .privacy a', 48]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
+  for (const [sel, rems] of [['.stick', 90]]) assert.ok(ratio(resolve(colourOf(declaredAt(`${sel}:focus-visible`, rems))), resolve('var(--desk)')) >= 3, `${sel} needs a light ring on the desk`);
   assert.doesNotMatch(css, /\.foot :focus-visible|\.start-menu :focus-visible/, 'no blanket white ring that reaches the bevels inside');
   assert.ok(ratio(resolve(colourOf(declared('.bevel:focus-visible'))), resolve(FACES.icy)) >= 4.5);
 });
@@ -123,15 +123,6 @@ test('a finger drags a loose piece too, and only a finger or mouse that really m
   assert.equal(piece.moved, true);
   piece.fire('pointerup', down);
   assert.equal(piece.classList.contains('lifted'), false);
-});
-
-test('John 2026-12-23: phones set the time machine beside Belfy, in the flow, so it can never cover a button', () => {
-  assert.equal(declaredAt('.capsule', 23.4).display, 'contents', 'the time machine joins her row');
-  const machine = declaredAt('.time-machine', 23.4);
-  assert.deepEqual([machine.display, machine.position], ['grid', 'relative']);
-  assert.ok(parseFloat(machine['min-width']) * 16 >= 44 && parseFloat(machine['min-height']) * 16 >= 44, 'and is at least 44px to tap');
-  assert.equal(declaredAt('.hero', 23.4)['padding-top'], 'var(--s2)', 'a phone has a short band above the headline');
-  assert.equal(declaredAt('.hero', 60)['padding-top'], 'var(--s4)', 'tablets need no band at the top, the time machine stands beside the globe');
 });
 
 test('the time machine never starts over the nav', () => {

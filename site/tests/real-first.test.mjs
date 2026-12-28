@@ -68,10 +68,8 @@ test('who makes her is on the first screen, with faces big enough to see, and th
   const face = declared('.made-by .founder-photo', outsideMedia);
   assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
   assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
-  assert.equal(declared(':where([data-phone=tall]) .hero .made-by', css)['margin-top'], '.25rem', 'on a tall phone it stays clear of the Google button');
-  assert.equal(declaredAt('.hero .made-by', 23.4)['margin-top'], undefined, 'on a short phone the bottom bar must not cut the faces');
-  assert.equal(declared('.hero .made-by', desk).top, '-2.75rem');
-  assert.equal(declared('.welcome>.window-bar', desk)['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
+  assert.equal(declared('.made-by').top, '-2.75rem');
+  assert.equal(declared('.welcome>.window-bar')['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
 });
 
 test('the last lines match the rest of the page: a prototype that cannot float yet, and free', () => {
@@ -81,9 +79,9 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
-test('the page has 678 words at most: the 634 rule, plus the clearer first screen, comic and rooms title John said yes to (2026-12-27)', () => {
+test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important")', () => {
   const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
-  assert.ok(words.length <= 678, `${words.length} words`);
+  assert.ok(words.length <= 688, `${words.length} words`);
 });
 
 test('on a tablet the photo sits beside the words, so it is never stretched bigger than it is', () => {

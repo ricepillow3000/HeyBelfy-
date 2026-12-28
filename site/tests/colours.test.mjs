@@ -79,7 +79,7 @@ test('John 2026-12-27: title bars fade from the Win98 navy to the lighter blue, 
   assert.equal(declared('.window-name').color, 'var(--name)');
   assert.deepEqual([declared('.foot', offDesk).background, declared('.foot', offDesk).color], ['var(--deep)', 'var(--white)']);
   assert.deepEqual([flat(declared('.taskbar').background), flat(declared('.taskbar').color)], ['#FFFFFF', '#000000']);
-  assert.doesNotMatch(css.match(/^@media [\s\S]*?^\}/gm).join('\n'), /\.(?:taskbar|start|quick|tray)(?!\w|-menu)[^{}]*\{[^}]*(?:color|background)/, 'and no screen size paints it another way');
+  assert.doesNotMatch(blocks(css, '@media (').join('\n'), /\.(?:taskbar|start|quick|tray)(?!\w|-menu)[^{}]*\{[^}]*(?:color|background)/, 'and no screen size paints it another way');
   assert.equal(declared('.credits a').color, 'var(--white)');
   assert.equal(declared('.foot a:focus-visible')['outline-color'], 'var(--white)', 'the focus ring on the dark footer links is white');
 });
@@ -133,6 +133,5 @@ test('every text colour reads on the colour behind it: 4.5 to 1, and 3 to 1 only
   const ask = declared('.tile-ask .tile-body');
   const [tint, solid] = [ask.background.match(/rgb\((\d+) (\d+) (\d+)\//).slice(1).map(Number), +ask.background.match(/\/(\.\d+)\)/)[1]];
   assert.ok(ratio(resolve(ask.color), tint.map((v) => v * solid + 255 * (1 - solid))) >= 4.5, 'the ask reads even over the brightest spot of the room photo');
-  const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
-  assert.ok(ratio(resolve(declared('.welcome', desk).color), resolve(declared('.welcome-page').background)) >= 4.5, 'the laptop welcome window words on its white page');
+  assert.ok(ratio(resolve(declared('.welcome').color), resolve(declared('.welcome-page').background)) >= 4.5, 'the welcome window words on its white page');
 });

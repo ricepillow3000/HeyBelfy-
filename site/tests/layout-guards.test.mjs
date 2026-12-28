@@ -59,8 +59,8 @@ test('an empty status line under a form takes no room', () => {
   assert.equal(note.margin, '0');
 });
 
-test('no word on the page is smaller than 14px, except the 13px names on the title bars, the tiny glyphs inside the window buttons, the 12px clock John drew small in the corner, and (John 2026-12-27, "exactly how Nostalgia is") on the laptop desk only the 12px icon names and the 11px start menu', () => {
-  const allowed = { '.window-name': 13, '.window-bar i': 12, '.photo .window-bar .bevel': 12, '.tray-clock': 12 };
+test('no word on the page is smaller than 14px, except the 13px small print on the tiniest phones so it all fits (John 2026-12-27), the 13px names on the title bars, the tiny glyphs inside the window buttons, the 12px clock John drew small in the corner, and (John 2026-12-27, "exactly how Nostalgia is") on the laptop desk only the 12px icon names and the 11px start menu', () => {
+  const allowed = { '.window-name': 13, '.window-bar i': 12, '.photo .window-bar .bevel': 12, '.tray-clock': 12, '.hero .privacy': 13 };
   const deskOnly = { '.start-menu a': 11 };
   for (const sel of ['.desk-icon span', '.desk-icons .toy span']) allowed[sel] = 12;
   assert.equal(declared('.desk-icons', offDesk).display, 'none', 'the small icon names are never on a phone or a tablet');

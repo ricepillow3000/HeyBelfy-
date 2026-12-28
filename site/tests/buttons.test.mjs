@@ -113,10 +113,9 @@ test('the hero has one loud button: join the waitlist is the only drawn button i
 });
 
 test('John 2026-12-27, a bigger join button: on a laptop the join in the first window is wider than the one on a phone', () => {
-  const laptop = blocks(css, '@media (min-width:80rem) and (min-height:35rem){').join('\n');
-  const [wide, phone] = [declared('.hero .join-row .drawn', laptop).width, declaredAt('.join-row .drawn', 23.4).width];
-  assert.deepEqual([wide, phone], ['15.5rem', '13rem']);
-  assert.ok(parseFloat(wide) > parseFloat(phone));
+  const laptop = blocks(css, '@media (min-width:80rem){').join('\n');
+  const [wide, phone] = [declared('.hero .waitlist .join-row .drawn', laptop).width, declaredAt('.join-row .drawn', 48).width];
+  assert.deepEqual([wide, phone], ['15.5rem', '12.75rem']);
 });
 
 test('the song and play buttons are the plain light drawings: they get no look of their own', () => {
@@ -198,7 +197,7 @@ test('John 2026-12-27: every drawn button is at least 44px tall and wide at ever
   const thin = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const inside = (head, tail) => { const [a, b] = region(head, tail); return (at) => at > a && at < b; };
   const homes = { '.join-row': inside('<div class="join-row">', '</div>'), '.foot-links': inside('<div class="foot-links">', '</footer>'), '.gallery-foot': inside('<div class="gallery-foot">', '</div>') };
-  const rems = (v) => parseFloat(v.replace(/^min\(/, '')) * 16;
+  const rems = (v) => (v.startsWith('calc(100%') ? (320 - 28) / 16 - parseFloat(v.split('- ')[1]) : parseFloat(v.replace(/^min\(/, ''))) * 16;
   const slim = new Set();
   let looked = 0;
   for (const m of html.matchAll(/class="(drawn[^"]*)"[^>]*><img src="img\/([\w-]+)\.svg" width="(\d+)" height="(\d+)"/g)) {
@@ -208,7 +207,7 @@ test('John 2026-12-27: every drawn button is at least 44px tall and wide at ever
     for (const rem of [20, 23.4, 30, 48, 64, 90, 'desk']) {
       const got = Object.assign({}, ...sels.map((s) => declaredAt(s, rem === 'desk' ? 90 : rem)), ...(rem === 'desk' ? sels.map((s) => declared(s, thin)) : []));
       const fixed = home && declaredAt(`${home} .drawn img`, rem === 'desk' ? 90 : rem).height;
-      const tall = fixed ? rems(fixed) : (rems(got.width) * m[4]) / m[3];
+      const tall = fixed ? rems(fixed) : Math.max((rems(got.width) * m[4]) / m[3], rems(got['min-height'] ?? '0'));
       const wide = fixed ? (tall * m[3]) / m[4] : rems(got.width);
       assert.ok(tall > 0 && wide > 0, `${m[2]} at ${rem}: ${got.width}`);
       looked++;

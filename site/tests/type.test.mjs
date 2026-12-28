@@ -29,18 +29,17 @@ test('John 2026-12-23: title bars are bold, not pixels, so they are easy to read
 
 test('John 2026-12-27, headings bold, the rest normal, body 16px on every screen: the type scale: display, h2, h3, lede, body, caption on a laptop and on a phone', () => {
   const table = [
-    ['h1', [72, 40], '700', '1.02', undefined],
+    ['h1', [40, 40], '700', '1.02', undefined],
     ['h2', [44, 32], '700', '1.1', undefined],
     ['h3', [20, 18], '700', '1.3', undefined],
-    ['.lede', [20, 18], '400', '1.5', undefined],
+    ['.lede', [18, 18], '400', '1.5', undefined],
     ['body', [16, 16], '400', '1.55', undefined],
     ['.caption', [14, 14], '400', '1.4', undefined],
   ];
   for (const [sel, [big, small], weight, line, track] of table) {
     for (const [rem, size] of [[LAPTOP, big], [PHONE, small]]) {
       const f = face(sel, rem);
-      if (sel === 'h1' && rem === LAPTOP) assert.equal(declaredAt(sel, rem)['font-size'], 'var(--f)', 'the laptop headline is 64 to 112px by the screen');
-      else assert.equal(f.size, size, `${sel} at ${rem}rem wide`);
+      assert.equal(f.size, size, `${sel} at ${rem}rem wide`);
       assert.equal(f.weight, weight, `${sel} weight`);
       assert.equal(f.line, line, `${sel} line height, unitless`);
       assert.equal(f.track, track, `${sel} tracking`);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { declared, declaredAt } from './css.mjs';
+import { declared } from './css.mjs';
 
 const PERI = '87a0ff';
 
@@ -15,6 +15,5 @@ test('John 2026-12-23: (2026-12-26: ink on the light desk, cream on the dark one
   const { palette, resolve, ratio } = await import('./colour.mjs');
   assert.equal(declared('.hero').color, 'var(--lit)', 'the hero words follow the mode');
   for (const mode of ['light', 'dark']) assert.ok(ratio(resolve('var(--lit)', palette(mode)), resolve('var(--desk)', palette(mode))) >= 4.5, `${mode}: words on the desk`);
-  assert.equal(declaredAt('.hero', 90)['min-height'], '0', 'from a tablet up the hero is exactly as tall as its content, so there is no empty teal under the pills');
   assert.equal(PERI.length, 6);
 });

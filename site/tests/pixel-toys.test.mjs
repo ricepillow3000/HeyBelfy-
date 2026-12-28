@@ -23,13 +23,13 @@ test('John 2026-12-23: the toy phone is a clean time machine, a frameless pictur
   }
 });
 
-test('John 2026-12-23: the time machine is a bit bigger than the toy phone was so its clock face reads, 72px on a phone and 88px from a tablet up, and every sticker and toy is at least 44px to tap', () => {
-  for (const [rem, size] of [[23.4, 72], [48, 88], [64, 88], [90, 88]]) {
+test('John 2026-12-23: the time machine is a bit bigger than the toy phone was so its clock face reads, 56px on a phone and 88px from a tablet up, and every sticker and toy is at least 44px to tap', () => {
+  for (const [rem, size] of [[23.4, 56], [48, 88], [64, 88], [90, 88]]) {
     const art = declaredAt('.time-machine img', rem);
     assert.deepEqual([px(art.width), px(art.height)], [size, size], `time machine art at ${rem}rem`);
   }
   const phone = declaredAt('.time-machine', 23.4);
-  assert.ok(px(phone['min-width']) >= 44 && px(phone['min-height']) >= 44, 'the time machine is at least 44px');
+  assert.ok(px(phone.width) >= 44 && px(phone.height) >= 44, 'the time machine is at least 44px');
   for (const rem of SIZES) {
     const toy = declaredAt('.toys>*', rem);
     assert.ok(px(toy['min-width']) >= 44 && px(toy['min-height']) >= 44, `the seal and the toys get a 44px tap at ${rem}rem, not bigger art`);

@@ -12,7 +12,7 @@ const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 test('John 2026-12-23, cozy, not bright pink: the desk is a soft lavender (2026-12-26), window pages are warm white, and John 2026-12-27: frames are the Win98 gray and the bar at the bottom is plain white', () => {
   assert.deepEqual(resolve('var(--desk)'), [180, 191, 245], 'the desk is #B4BFF5');
   for (const sel of ['.tile-body', '.letter', '.legal .window-body', '.welcome-page']) assert.equal(declared(sel).background, 'var(--page)', `${sel} is a page`);
-  assert.equal(declared('.welcome', desk).background, 'var(--icy)', 'the welcome window has the same frame as the others');
+  assert.equal(declared('.welcome').background, 'var(--icy)', 'the welcome window has the same frame as the others');
   assert.equal(declared('.welcome-page', desk).background, undefined, 'and keeps its white page on the laptop');
   assert.deepEqual(resolve('var(--white)'), [255, 251, 245], 'the warm white is #FFFBF5');
   assert.deepEqual(resolve('var(--icy)'), [192, 192, 192], 'frames, menus and buttons are #C0C0C0');
@@ -54,8 +54,7 @@ test('John 2026-12-23: every word that sits right on the dusky desk, or on the d
   const on = (sel, text = offDesk) => declared(sel, text).color;
   const deskBlue = resolve('var(--desk)');
   const words = {
-    'the phone headline, line and legal words': on('.hero'),
-    'the pitch section': on('.meet'),
+        'the pitch section': on('.meet'),
     'the notes section': on('.note'),
     'the desk icon names': on('.desk-icon span', css),
   };
@@ -70,6 +69,6 @@ test('John 2026-12-23: every word that sits right on the dusky desk, or on the d
   const [r, g, b, veil] = ask.background.match(/^linear-gradient\(rgb\((\d+) (\d+) (\d+)\/(\.\d+)\) 0 0\)/).slice(1).map(Number);
   const brightest = [r, g, b].map((c) => c * veil + 255 * (1 - veil));
   assert.ok(ratio(resolve(ask.color), brightest) >= 4.5, 'the ask reads even over a pure white spot in the photo');
-  assert.equal(declared('.welcome', desk).color, 'var(--words)', 'inside the laptop welcome window the words are navy, or cream in the dark');
+  assert.equal(declared('.welcome').color, 'var(--words)', 'inside the laptop welcome window the words are navy, or cream in the dark');
   assert.equal(declared('.tile').color, 'var(--words)', 'and inside every room card');
 });

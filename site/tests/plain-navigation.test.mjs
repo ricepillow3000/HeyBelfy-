@@ -36,7 +36,7 @@ test('John 2026-12-27: every drawn button on the page is 44px tall or more, on a
   const short = [];
   for (const d of DRAWN) {
     if (/^(privacy|terms|licences)$/.test(d.art)) assert.ok(px(declared('.foot-links .drawn img').height) >= 44, d.art);
-    else if (spot(d) !== '.gallery-foot .drawn') for (const { tall } of sizes(d)) if (tall < 44) short.push(`${d.art} is ${tall.toFixed(1)}px tall`);
+    else if (spot(d) !== '.gallery-foot .drawn') for (const { tall } of sizes(d)) if (Math.max(tall, px(declared(spot(d))['min-height'] ?? '0px')) < 44) short.push(`${d.art} is ${tall.toFixed(1)}px tall`);
   }
   assert.deepEqual(short, []);
 });

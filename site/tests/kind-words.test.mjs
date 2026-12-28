@@ -8,7 +8,7 @@ const worker = ['worker.js', 'email-check.js', 'email-link.js', 'google.js'].map
 const SERVER = "Hmm, that didn't go through. Try again in a minute? It's fine to send it twice.";
 const BAD = "Hmm, that email doesn't look quite right. Is the @ or the dot missing?";
 const BUSY = "Whoa, that's a lot of tries in a row. Your email didn't save, so give it a minute and try again.";
-const SHARE = "She'll say hi when you get home. When a friend is thinking of you, they can send her a fish from their phone, and she'll float over to check on you. We're still building her. Join and we'll email you when she's out.";
+const SHARE = "On bad days, it's easy to pull away from the people you love. Belfy will float around and pick things up on her own. When a friend misses you, they'll send her a fish from their phone, and she'll come say hi. She's not out yet. Join and we'll email you.";
 
 test('a failed send never claims the email did not save, since it may have, and says sending twice is fine', () => {
   assert.equal(js.split(SERVER).length - 1, 2, 'both failure paths in app.js');
@@ -29,7 +29,7 @@ test('the too-many-tries message is about one visitor, not a crowd', () => {
 });
 
 test('John 2026-12-27: the share text and the Google text are the welcome sentence, word for word', () => {
-  assert.equal(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1].replace(/<\/?span[^>]*>/g, ''), SHARE);
+  assert.equal(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1].replace(/<\/?(?:span|strong)[^>]*>/g, ''), SHARE);
   assert.ok(html.includes(`<meta name="description" content="${SHARE}">`));
   assert.ok(html.includes(`<meta property="og:description" content="${SHARE}">`));
   assert.ok(!html.includes('building in public'));
