@@ -1,6 +1,6 @@
 # HeyBelfy 🦭
 
-Meet Belfy: a floating robot seal that keeps you company. On bad days, it's easy to pull away from the people you love. She'll learn what cheers you up, and when a friend misses you, she'll come say hi. Two college friends are building her from scratch, in public.
+Meet Belfy: a floating robot seal that keeps you company. On bad days, your friends can still reach you. She'll learn what cheers you up, and when a friend misses you, she'll come say hi. Two college friends are building her from scratch, in public.
 
 Belfy is a **concept**. Right now she lives in a simulator while we teach her to fly. Real hardware comes later, if the numbers say go.
 
