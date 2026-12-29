@@ -4,8 +4,9 @@ const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').re
 export const html = read('index.html');
 export const css = read('style.css');
 export const js = read('app.js');
+export const frame = html.replace(/<article class="update">[\s\S]*?<\/article>/g, '');
 
-export const still = css.replace('  .hop,.wobble,.flicker,.squish,.poked{animation:tap-blink .15s}\n', '').replace('@keyframes tap-blink{from{filter:brightness(1.6)}}\n', '');
+export const still = css.replace('  .hop,.wobble,.squish,.poked{animation:tap-blink .15s}\n', '').replace('@keyframes tap-blink{from{filter:brightness(1.6)}}\n', '');
 
 export const rule = (sel, text = css) => (text.match(new RegExp(`(^|})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm')) || [])[2] || '';
 

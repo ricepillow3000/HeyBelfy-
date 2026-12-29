@@ -233,9 +233,8 @@ class Day:
         self.nest = np.array(home["nest"], float)
         self.crowd = people.Crowd(home["people"], E.DT, make_way=True)
         self.env = env = GentleEnv(len(home["people"]))
-        env.reset(seed=seed)
-        env.room, env.boxes = np.array(home["size"], float), homes.boxes(home)
-        env.pos, env.goal, env.vel, env.max_steps = self.nest.copy(), np.array([-9.0, -9.0]), np.zeros(2), steps + 1
+        env.reset(seed=seed, options={**home, "boxes": homes.boxes(home), "start": self.nest, "nest": (-9, -9)})
+        env.max_steps = steps + 1
         self.still = len(env.boxes) - len(home["people"])
         self.plan = mapper.FeelerMap(env.pos)
         space = getattr(pilot, "observation_space", None)
@@ -292,8 +291,7 @@ class Day:
         self.battery = max(self.battery - power.battery_ma(int(action)) * E.DT / 3600 / power.USABLE_MAH, 0.0)
         self.save(int(action))
         for k in sorted(self.touching - before):
-            speed = meeting(self.path, self.walks[k], self.now)
-            self.hits.append((k, self.now, bool(env.bump) and speed > E.GENTLE_SPEED))
+            self.hits.append((k, self.now, 4 + self.still + k in env.hit_hard))
         self.pressed = [[start if self.now - end <= LULL else self.now, self.now] if clear(env.pos, spot) <= SKIN else [start, end] for (start, end), spot in zip(self.pressed, self.crowd.poses)]
         self.leaving = next((i for i, (start, end) in enumerate(self.pressed) if end == self.now and end - start >= BRUSH - 1 and i != self.visiting), self.leaving)
         if self.leaving is not None and clear(env.pos, self.crowd.poses[self.leaving]) > APART:

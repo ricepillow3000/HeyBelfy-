@@ -170,6 +170,10 @@ def main():
     scene.camera.location.z += 0.42
     scene.camera.data.lens, scene.render.filepath = 420, str(out / "tank.png")
     bpy.ops.render.render(write_still=True)
+    aim("Person0", 6.0)
+    scene.camera.location.z += 0.72
+    scene.camera.data.lens, scene.render.filepath = 420, str(out / "hair.png")
+    bpy.ops.render.render(write_still=True)
 
 
 main()

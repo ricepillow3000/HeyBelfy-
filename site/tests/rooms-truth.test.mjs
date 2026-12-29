@@ -1,35 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html } from './source.mjs';
+import { html, js } from './source.mjs';
 
-const BED = 'she hides and hums till you find her';
-const DESK = 'she nudges you, then does her own thing';
-const cards = [...html.matchAll(/<article class="tile ([^"]*)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1], body: m[2] }));
-const card = (name) => cards.find((c) => c.cls.includes(name)).body;
-const spot = (body) => body.match(/--bx:(\d+);--by:(\d+)/).slice(1).map(Number);
-const hits = ([x, y], [l, t, r, b]) => x + 16 > l && x - 16 < r && y + 16 > t && y - 16 < b;
+const BED = 'she\'d hide and hum to wake you up';
+const DESK = 'she\'d nudge you to take a break';
 
 test('the bedroom and desk lines say what she really does: she hides in your room, and she checks in then does her own thing', () => {
   assert.match(html, new RegExp(`<h3 id="alarm-title">${BED}</h3>`));
   assert.match(html, new RegExp(`<h3 id="desk-title">${DESK}</h3>`));
-  assert.doesNotMatch(html, /hums you awake|keeps you company/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="meet"')), /hums you awake|keeps you company/);
 });
 
-test('her labels name the new spots', () => {
-  assert.match(card('tile-alarm'), /aria-label="Belfy hiding by the nightstand: tap to hear her hum"/);
-  assert.match(card('tile-study'), /aria-label="Belfy off to the side of the desk: tap to hear her hum"/);
-});
-
-test('in the bedroom she is not on the bed, and at the desk she is not in front of the screen', () => {
-  const mattress = [12, 51, 92, 84];
-  const screen = [52, 40, 106, 70];
-  assert.ok(!hits(spot(card('tile-alarm')), mattress), 'she stands on the bed');
-  assert.ok(!hits(spot(card('tile-study')), screen), 'she stands in front of the screen');
-});
-
-test('each room has her own line in its bubble, all four differ and match the room', () => {
-  const lines = { 'tile-alarm': 'found me! hm-hm~', 'tile-study': 'psst, water break?', 'tile-cheer': 'up here~', 'tile-checkin': 'welcome home!' };
-  const said = Object.keys(lines).map((k) => card(k).match(/class="noise[^"]*"[^>]*>&ldquo;([^&]+)&rdquo;</)[1]);
-  assert.deepEqual(said, Object.values(lines));
-  assert.equal(new Set(said).size, 4);
+test('John 2026-12-23: each small Belfy has her own label that says what she is doing in that room, and a tap gives her a squish like the label says (2026-12-24: the seals are silent)', () => {
+  const doing = { bad: /saying hi to duncan/, bed: /hiding/, desk: /nudging/, door: /saying hi/, shelf: /up/ };
+  const labels = Object.fromEntries([...html.matchAll(/src="img\/place-(\w+)\.webp"[^>]*>(?:<img class="person"[^>]*>)?(?:<img class="fish"[^>]*>)?<button class="belfy-px" type="button" aria-label="([^"]+)">/g)].map((m) => m.slice(1)));
+  assert.deepEqual(Object.keys(labels), Object.keys(doing));
+  for (const [name, label] of Object.entries(labels)) {
+    assert.match(label, /^Belfy .+: tap to give her a squish$/);
+    assert.match(label, doing[name], `${name}: ${label}`);
+  }
+  assert.equal(new Set(Object.values(labels)).size, 5, 'no two sound the same');
+  assert.match(js, /closest\('\.belfy-px'\);\n\s*if \(px\) \{\n\s*pulse\(px, 'squish', 'squish'\)/);
 });

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Opening the simulator puts Belfy in the real apartment, and a saved flight there keeps her big and in view.
 # Run: godot --headless --path sim/godot -s res://tests/test_home.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -8,8 +8,6 @@ const EVERY := 10
 const TICK := 1.0 / 60
 const Body := preload("res://belfy.gd")
 
-var fails := 0
-var checks := 0
 var dice := RandomNumberGenerator.new()
 var ear := Ear.new()
 var look := preload("res://tests/look.gd").new()
@@ -22,17 +20,6 @@ class Ear extends Logger:
 		heard.append(code + rationale)
 
 
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
-
-
-func rule(what: String, tried: int, broken: Array) -> void:
-	check(tried > 0 and broken.is_empty(), "%s (%d cases%s)" % [what, tried, "" if broken.is_empty() else ", %d broke it, first: %s" % [broken.size(), broken[0]]])
-
-
 func _initialize() -> void:
 	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	OS.add_logger(ear)
@@ -43,11 +30,7 @@ func _initialize() -> void:
 	await _live()
 	await _flight()
 	DirAccess.remove_absolute(BelfySave.path)
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _live() -> void:
