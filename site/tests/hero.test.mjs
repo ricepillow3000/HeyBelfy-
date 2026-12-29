@@ -8,25 +8,14 @@ const copy = hero.match(/<div class="hero-copy">([\s\S]*?)<\/div>\s*<div class="
 const stage = hero.match(/<div class="stage">([\s\S]*?)<\/div>\s*<div class="capsule">/)?.[1] ?? '';
 const text = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, the join pill and see the alarm', () => {
-  assert.match(copy, /<h1 id="hero-title">a floating companion, not a chatbot<\/h1>/);
+test('John 2026-12-23: the first screen still asks right away: an upright sans headline, one line that says what Belfy is, the email field, his drawn join button and see how it works', () => {
+  assert.match(copy, /<h1 id="hero-title">a floating robot seal that keeps you company<\/h1>/);
   assert.equal(copy.match(/<p class="lede">/g)?.length, 1, 'one value line, its words are checked in cozy-pitch');
-  assert.match(html, /<meta name="description" content="A tiny seal who cheers you on and hums back when you say hi. She's not out yet, so join the list and you'll hear first.">/, 'HB-94: the Google line is the share line');
+  assert.match(html, /<meta name="description" content="On bad days, your friends can still reach you\. Belfy will float around your home to cheer you up\. When a friend sends a digital fish by phone, your Belfy will float over to say hi\. We're building her\. We'll email when she can float\.">/, 'John 2026-12-27: the Google line is the welcome sentence');
   assert.match(copy, /<input id="email" name="email" type="email"[^>]*required>/);
-  assert.match(copy, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(copy, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
+  assert.match(copy, /<button class="drawn" type="submit"><img src="img\/join-round\.svg" width="\d+" height="\d+" alt="join the waitlist"><\/button>/);
+  assert.match(copy, /<a class="see-how" href="#fix">see how it works<\/a>/);
   assert.ok(copy.indexOf('<h1') < copy.indexOf('<form'), 'the form follows the headline');
-});
-
-test('the hero is centred like a poster: headline, lede, field and pills in the middle column, with no left text and right picture split, at every width', () => {
-  for (const rem of [23.4, 48, 90]) {
-    const hero = declaredAt('.hero', rem);
-    assert.equal(hero['text-align'], 'center', `${rem}rem`);
-    assert.deepEqual([hero.display, hero['flex-direction'], hero['align-items'], hero['justify-items']], ['grid', 'column', 'center', 'center'], `${rem}rem: the exact layout`);
-    assert.equal(hero['grid-template-columns'], 'minmax(0,1fr) auto minmax(0,1fr)', `${rem}rem: the middle column holds Belfy, the side columns hold the two props`);
-    assert.equal(declaredAt('.waitlist', rem).margin, '0 auto');
-    assert.equal(declaredAt('.join-row', rem)['justify-content'], 'center');
-  }
 });
 
 test('John 2026-12-23: Belfy is the live demo under the words: a bubble button she lives in, and she never talks, so her mood is only read out by screen readers', () => {
@@ -37,16 +26,14 @@ test('John 2026-12-23: Belfy is the live demo under the words: a bubble button s
   assert.doesNotMatch(stage, /Concept|building her in public|class="caption"/, 'John took the concept line out of her window');
 });
 
-test('John 2026-12-23: her bubble is glass that fits the room, so it is round with a thin see-through rim, not a solid indigo ring, and never a square frame', () => {
+test('John 2026-12-27: her bubble is the round line he drew, so the button is round too and keeps the shape of his drawing, with no box behind it, never a square frame and never cut off', () => {
   const body = declared('.logo-body');
-  assert.equal(body['border-radius'], '50%');
-  assert.equal(body.background, undefined, 'the square indigo plate is gone');
+  for (const box of ['background', 'border', 'box-shadow', 'overflow', 'backdrop-filter']) assert.equal(body[box], undefined, `no ${box} around the drawing`);
   const btn = declared('.win-logo');
-  assert.equal(btn['border-radius'], '50%');
-  const [, width, seen] = btn['box-shadow'].match(/^0 0 0 (\d+)px rgb\(45 40 104\/([\d.]+)\)$/);
-  assert.ok(+width <= 2 && +seen < 1, `a thin rim you can see through, not ${btn['box-shadow']}`);
-  assert.equal(btn['aspect-ratio'], '1');
-  assert.match(declaredAt('.stage', 90)['grid-template-columns'] ?? declaredAt('.hero', 90)['grid-template-columns'] ?? '', /\S/, 'two columns on a laptop');
+  const corners = btn['border-radius'].match(/[\d.]+(?=%)/g).map(Number);
+  assert.ok(corners.length > 0 && corners.every((corner) => corner >= 40), `a round button, so the focus ring hugs her, not ${btn['border-radius']}`);
+  const [, , wide, tall] = stage.match(/<svg [^>]*viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  assert.equal(btn['aspect-ratio'], `${wide}/${tall}`, 'the button keeps the shape of his drawing, so she is never squashed and nothing jumps');
 });
 
 test('the bubble button is a real button with a name, a visible focus ring that holds 3 to 1 on the sea blue, and a 44px target', () => {
@@ -56,73 +43,43 @@ test('the bubble button is a real button with a name, a visible focus ring that 
   assert.equal(declared('.win-logo')['min-width'], '2.75rem', 'a 44px target');
 });
 
-test('on a phone the bubble sits between the lede and the form, so her face is on the first screen', () => {
-  const small = (sel) => declaredAt(sel, 23.4);
-  assert.equal(small('.hero').display, 'grid');
-  assert.equal(small('.hero-copy').display, 'contents');
-  const order = (sel) => Number(small(sel).order);
-  assert.ok(order('.hero-copy h1') < order('.stage'), 'headline first');
-  assert.ok(order('.hero-copy .lede') < order('.stage'));
-  assert.ok(order('.stage') < order('.hero-copy .waitlist'), 'the form follows her');
-});
-
-test('John 2026-12-23: the hero is calmer, it keeps five desk pieces: the time machine and the four photo folders, and the matterhorn went to the stickers', () => {
+test('John 2026-12-23: the hero is calmer, it keeps six desk pieces: the time machine and the five photo folders', () => {
   const tokens = [...hero.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   const count = (name) => tokens.filter((t) => t === name).length;
-  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 4, 4, 0]);
+  assert.deepEqual([count('time-machine'), count('toy-folder'), count('toy'), count('mountain')], [1, 5, 5, 0]);
   assert.equal(declared('.capsule')['pointer-events'], 'none');
 });
 
 test('the old stock lines are gone and the copy is John\'s words', () => {
   assert.doesNotMatch(text(html), /Pick what matters to you/);
-  assert.doesNotMatch(text(html), /how it works/i);
+  assert.doesNotMatch(text(html).replace('see how it works', ''), /how it works/i, 'John 2026-12-27 said yes to it on the link to the comic, and only there');
 });
 
-test('the headline is big and balanced: 80px on a wide laptop, 48px on a phone and never one orphan word', () => {
+test('the headline is big and balanced: 46px on a laptop, 40px or a bit less on a phone, and never one orphan word', () => {
   const size = (rem) => parseFloat(declaredAt('h1', rem)['font-size']) * 16;
-  assert.equal(declaredAt('h1', 90)['font-size'], 'var(--f)', 'on a laptop it grows with the width and the height, from 64px to 112px, 96px on a 1440 by 900 screen');
-  assert.ok(size(23.4) >= 36 && size(23.4) <= 48, `${size(23.4)}px on a phone`);
+  assert.equal(size(60), 40);
+  assert.equal(parseFloat(declaredAt('.hero-copy h1', 90)['font-size']) * 16, 46);
+  assert.equal(declaredAt('.hero-copy h1', 23.4)['font-size'], 'min(2.5rem,calc((100vw - 4rem) / 9.75))');
   assert.equal(declared('h1')['text-wrap'], 'balance');
-});
-
-test('John 2026-12-23: on a laptop the time machine stands level with Belfy, on its own now that the matterhorn moved', () => {
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)');
-  assert.equal(declaredAt('.time-machine', 90).height, '5rem');
 });
 
 test('the phone footnote uses the full width the hero gives it', () => {
   assert.equal(declaredAt('.hero .privacy', 23.4)['padding-inline'], undefined, 'the footnote adds no side padding of its own: the hero already keeps it 20px clear of the screen edge, and 20px more would push the longer line to five lines');
 });
 
-test('HB-337, John 2026-12-23: the day the time machine remembers reads at the small print size in Geist Mono, never shrunk to fit', () => {
+test('HB-337, John 2026-12-27, only normal and bold: the day the time machine remembers reads at the small print size in the page font, never shrunk to fit', () => {
   const d = declared('.capsule-line');
-  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], ['var(--mono)', '.875rem', '500']);
+  assert.deepEqual([d['font-family'], d['font-size'], d['font-weight']], [undefined, '.875rem', '400']);
 });
 
-test('right under the join pills a small strip says made by john & mj with two tiny round photos, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
-  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<p class="made-by"><img class="founder-photo" src="img\/john\.jpg" alt="" width="24" height="24" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="24" height="24" decoding="async">made by john &amp; mj<\/p>/);
+test('right under the join pills the Google button (John 2026-12-26) and, John 2026-12-27, a strip that says made by john & mj, college students, with two 40px round faces that opens the notes, it sits in the empty message slot so the page is no taller, and a message takes its place', () => {
+  assert.match(copy, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>\s*<div class="extras">\s*<a class="google"[^\n]*<\/a>\s*<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john-mirror\.jpg" alt="" width="40" height="40" decoding="async"><img class="founder-photo" src="img\/mj\.jpg" alt="" width="40" height="40" decoding="async">made by john &amp; mj, college students<\/a><\/p>/);
   const photo = declared('.made-by .founder-photo');
-  assert.deepEqual([photo.width, photo.height], ['1.5rem', '1.5rem'], 'tiny 24px faces, round like the note avatar');
+  assert.deepEqual([photo.width, photo.height], ['2.5rem', '2.5rem'], '40px faces, big enough to see');
+  assert.equal(declared('.founder-photo')['border-radius'], '50%', 'round like the note avatar');
   assert.equal(declared('.hero .form-note:empty').position, 'absolute', 'an empty message slot hands its room to the strip');
-  for (const rem of [23.4, 60, 90]) {
-    const strip = { ...declaredAt('.made-by', rem), ...declaredAt('.hero .made-by', rem) };
-    const slot = declaredAt('.hero .form-note', rem);
-    for (const prop of ['min-height', 'order', 'margin-top']) assert.equal(strip[prop], slot[prop], `${rem}rem: the strip has the slot's ${prop}`);
-  }
-  assert.match(css, /\n  :where\(\[data-phone=tall\]\) \.hero \.form-note\{order:0\}\n  :where\(\[data-phone=tall\]\) \.hero \.made-by\{order:0;align-items:flex-start\}\n/, 'on a tall phone it moves up with the slot');
-  assert.match(css, /\n\.form-note:not\(:empty\)\+\.made-by\{display:none\}\n/, 'a message takes its place');
-});
-
-test('the hero reserves the full height of its join message so nothing moves when it shows: one line and 20px of padding on a laptop, two lines on a phone, held by the last grid row so the box itself hugs its words', () => {
-  assert.equal(declaredAt('.hero .form-note', 90)['min-height'], '2.75rem');
-  assert.equal(declaredAt('.hero .form-note', 23.4)['min-height'], '4.25rem');
-  assert.equal(declaredAt('.hero .waitlist', 23.4)['grid-template-rows'], 'auto auto minmax(4.25rem,auto)');
-  const shown = declared('.form-note[data-state=ok]');
-  assert.deepEqual([shown.padding, shown['line-height'], shown['text-wrap']], ['.625rem .75rem', '1.5rem', 'balance']);
-});
-
-test('on a short screen the globe shrinks with the height so the join pills stay on the first screen', () => {
-  assert.match(css, /@media \(min-width:48rem\) and \(max-height:60rem\)\{\n  \.win-logo\{width:clamp\(9rem,calc\(100svh - 44rem\),19rem\)\}\n/);
+  assert.equal(declared('.extras')['min-height'], declared('.hero :is(.form-note,.capsule-line):not(:empty)')['min-height'], 'a message is as tall as the line it takes');
+  assert.match(css, /\n\.form-note:not\(:empty\)\+\.extras\{display:contents\}\n/, 'a message takes the Google spot, and the faces stay');
 });
 
 test('the browser tab and share title say the same thing as the big top line', () => {

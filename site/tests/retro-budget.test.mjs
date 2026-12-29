@@ -9,10 +9,10 @@ const count = (text, re) => (text.match(re) || []).length;
 const tokens = (text) => [...text.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
 const has = (text, name) => tokens(text).filter((t) => t === name).length;
 
-test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the four photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own', () => {
-  assert.equal(has(html, 'window'), 6, 'the notes, the four photos and the updates');
+test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for each part, plus the five photo windows that only open from their folders and the updates window that only opens when asked; Belfy floats in the welcome window, with no window of her own, and so far comes right after the fix since 2026-12-27', () => {
+  assert.equal(has(html, 'window'), 7, 'the notes, the five photos and the updates');
   const names = [...html.matchAll(/<span class="window-name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'so far', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'lab day.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg'], 'every window, in order');
+  assert.deepEqual(names, ['welcome', 'the problem', 'the fix', 'so far', 'mornings', 'desk', 'front door', 'shelf', 'who it&#39;s for', 'stickers', 'why a seal', 'notes', 'the ask', 'updates', 'sandworm.jpg', 'nap time.jpg', 'mirror check.jpg', 'mj.jpg', 'where we build.jpg'], 'every window, in order');
   assert.equal(has(html, 'window-bar'), names.length, 'each window has its own title bar and no bar is spare');
   assert.equal(has(by('hero'), 'window'), 0, 'John 2026-12-22: no software window behind Belfy');
   assert.equal(has(by('note'), 'window'), 1, 'one frame around the notes');
@@ -20,11 +20,13 @@ test('John 2026-12-23: the page is a pitch told in small Win98 windows, one for 
   assert.equal(has(by('meet'), 'tile-doodle'), 0, 'and no doodle tile');
 });
 
-test('HB-337, John 2026-12-23: the hero stays calm with the time machine and four folders, and the matterhorn and the other toys wait in the stickers window', () => {
+test('HB-337, John 2026-12-23: the hero stays calm with the time machine and five folders, the four Windows 98 toys wait in the stickers window, and John 2026-12-27: the matterhorn is gone', () => {
   const hero = by('hero');
   const later = by('meet') + by('note');
-  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy'), has(hero, 'mountain')], [1, 4, 0]);
-  assert.deepEqual([has(later, 'time-machine'), has(later, 'toy'), has(later, 'mountain')], [0, 4, 1]);
+  assert.deepEqual([has(hero, 'time-machine'), has(hero, 'toy')], [1, 5]);
+  assert.deepEqual([has(later, 'time-machine'), has(later, 'toy')], [0, 4]);
+  assert.deepEqual([...later.matchAll(/class="toy (toy-[\w-]+)"[^>]*><img src="img\/([\w-]+)\.svg"/g)].map((m) => [m[1], m[2]]), ['toy-pc', 'toy-mine', 'toy-floppy', 'toy-bin'].map((name) => [name, name]), 'each toy wears its own drawing');
+  assert.doesNotMatch(html + css, /matterhorn|mountain|note-peak|#peak/);
   const centre = declaredAt('.hero-copy', 23.4);
   assert.equal(centre.display, 'contents', 'the copy has no box of its own: its words are the flex items on a phone');
   assert.equal(declared('.toy')['pointer-events'], undefined);
@@ -34,19 +36,21 @@ test('after the hero each section has at most one prop, and the whole page has a
   for (const p of parts) assert.ok(has(p.html, 'stick') <= (p.cls === 'note' ? 4 : 1), `${p.cls} has too many clippings: only the note wears four, a mirrored pair on top and a mirrored pair below`);
   assert.equal(count(html, /sparkle|<svg class="gem"|<svg class="bub"|class="px-art"/g), 0, 'no scattered stars, gems or bubbles');
   assert.equal(count(html, /class="sticky|class="note-it|class="scribble|class="polaroid/g), 0, 'no sticky notes at all');
-  assert.equal(count(by('note'), /class="prop /g), 3, 'one small cat to find by the note, and John\'s small matterhorn on each side in the bare sky on a laptop');
+  assert.equal(count(by('note'), /class="prop /g), 1, 'one small cat to find by the note');
   assert.equal(count(by('note'), /class="doodles"/g), 0, 'no doodle strip: the note is one plain window');
 });
 
-test('John 2026-12-23: the taskbar has one button for each part of the pitch, and stays calm: start, join, the sound button and the clock, nothing that counts or moves', () => {
+test('John 2026-12-27, "make the bottom bar exactly like this": the bar stays calm: start, four little icons and the clock, with the eight links tucked in the start menu, and nothing that counts or moves', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
-  assert.equal(count(bar, /class="glossy start"/g), 1);
-  assert.equal(count(bar, /class="glossy join-now"/g), 1);
-  assert.equal(count(bar, /class="bevel speaker"/g), 1);
+  assert.equal(count(bar, /<button class="start"/g), 1);
+  assert.equal(count(bar, /class="quick( speaker)?"/g), 4);
   assert.equal(count(bar, /<time class="tray-clock"/g), 1);
-  assert.doesNotMatch(bar, /class="task"|download|progressbar|secrets/);
-  assert.equal(count(bar, /class="bevel task"/g), 6, 'the problem, the fix, who it is for, so far, the ask and the notes');
-  assert.equal(count(bar, /<(a|button)\b/g), 16, 'three controls, four menu links, three quick launch icons (John 2026-12-22, "mimic the menu bar") and the six tasks');
+  assert.doesNotMatch(bar, /download|progressbar|secrets/);
+  const tasks = [...bar.matchAll(/<a class="task" href="#([\w-]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(tasks, ['problem', 'fix', 'so-far', 'who', 'ask', 'notes']);
+  assert.equal(count(bar, /\btask\b/g), tasks.length, 'every window row is a plain flat row');
+  assert.equal(count(bar, /<(a|button)\b/g), 13, 'start, the four icons and the eight menu links');
+  for (const r of rulesIn(css)) if (r.sels.some((s) => /\.(taskbar|start|quick|speaker|grip|tray|tray-clock)(?![\w-])/.test(s))) assert.equal(r.decls.animation, undefined, `${r.sels.join()} stays still`);
 });
 
 test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink', () => {
@@ -96,11 +100,13 @@ test('Belfy and her window rise 0.25s behind the first words, with motion allowe
   assert.equal(rise?.decls.animation, 'enter .45s ease-out .25s backwards');
 });
 
-test('every bevel presses in .12s and every hover fade is .2s, the pills ease .12s and .15s, with motion allowed', () => {
-  assert.equal(rulesIn(motion).find((r) => r.sels.includes('.glossy'))?.decls.transition, 'transform .12s,opacity .15s');
+test('every bevel presses in .12s and every hover fade is .2s, with motion allowed', () => {
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.bevel'))?.decls.transition, 'transform .12s ease,scale .12s ease,background .2s');
 });
 
-test('the matterhorn flag and the held toys wave a few times and stop, they never loop', () => {
-  assert.doesNotMatch(motion, /\.planted \.flag\{[^}]*infinite|\.mountain\.lifted\{[^}]*infinite/);
+test('the toys and stickers hop or wobble once when tapped and stop, they never loop', () => {
+  const moves = rulesIn(motion).filter((r) => r.decls.animation && r.sels.some((s) => /\.(?:hop|wobble|lifted|toy|gif|stick|time-machine)(?![\w-])/.test(s)));
+  const named = moves.flatMap((r) => r.sels);
+  for (const sel of ['.hop', '.toy-bin.wobble']) assert.ok(named.includes(sel), `${sel} still moves`);
+  for (const r of moves) assert.doesNotMatch(r.decls.animation, /infinite/, r.sels.join());
 });

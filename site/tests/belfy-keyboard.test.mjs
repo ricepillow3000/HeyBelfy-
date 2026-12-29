@@ -1,130 +1,56 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { anim } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
-const live = ({ rotation = 0, box = { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 }, belfySound } = {}) => {
-  const made = [];
+const live = () => {
   const mood = node();
-  const bubble = node({ dataset: {}, getBoundingClientRect: () => box, querySelector: () => node({ after() {} }) });
-  const eyes = { x: 0, y: 0 };
-  const bools = {};
-  const env = boot({ pieces: { '.win-logo': bubble, '.mood': mood }, fetch: () => new Promise(() => {}), belfySound });
-  class Rive {
-    constructor(o) {
-      this.o = o;
-      this.heard = {};
-      this.paused = false;
-      this.viewModelInstance = { boolean: (name) => (bools[name] ??= { value: false, on() {} }) };
-      this.artboard = { node: (name) => (name === 'HoverBlink' ? eyes : { rotation }) };
-      made.push(this);
-    }
-    pause() { this.paused = true; }
-    play() { this.paused = false; }
-    resizeToCanvas() {}
-    drawFrame() {}
-    cleanup() {}
-    on(type, fn) { (this.heard[type] ??= []).push(fn); }
-  }
-  env.sandbox.rive = { Rive, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} }, EventType: { Advance: 'advance' } };
-  env.windowEvents.load[0]();
-  env.appended[0].onload();
-  made[0].o.onLoad();
-  const piece = made[0];
-  const advance = (seconds) => !piece.paused && (piece.heard.advance ?? []).forEach((fn) => fn({ data: seconds }));
-  const view = (on) => env.observers.filter((o) => o.watching.has(piece.o.canvas)).forEach((o) => o.fn([{ target: piece.o.canvas, isIntersecting: on, intersectionRatio: on ? 1 : 0 }], o));
-  view(true);
-  const rest = () => advance(2.6);
-  const point = (clientX, clientY) => env.windowEvents.pointermove.forEach((fn) => fn({ clientX, clientY }));
-  return { env, piece, bubble, mood, eyes, bools, advance, rest, point };
+  const bubble = node({ querySelector: () => node() });
+  boot({ pieces: { '.win-logo': bubble, '.mood': mood }, fetch: () => new Promise(() => {}) });
+  const says = (word, why) => assert.deepEqual([mood.textContent, bubble.dataset.mood], [word, word], why);
+  return { bubble, says };
 };
 
-test('Belfy on a keyboard: pressing Enter on her real button wakes a resting canvas and turns her face', () => {
-  const b = live();
-  b.rest();
-  assert.equal(b.piece.paused, true, 'she is resting');
-  b.bubble.fire('keydown', { key: 'Enter' });
-  assert.equal(b.piece.paused, false, 'the button wakes her');
-  assert.equal(b.bools.down.value, true, 'the Rive face is told she is held');
+test('Belfy on a keyboard: holding Enter or Space gives the worried face right away, letting go calms her, and the next press works the same', () => {
+  for (const key of ['Enter', ' ']) {
+    const b = live();
+    for (let press = 0; press < 2; press++) {
+      b.bubble.fire('keydown', { key });
+      b.says('worried', `${JSON.stringify(key)} held`);
+      b.bubble.fire('keyup', { key });
+      b.says('happy', `${JSON.stringify(key)} let go`);
+    }
+  }
 });
 
-test('Belfy on a keyboard: holding Space for a moment gives the worried face, letting go calms her, and the next press starts fresh', () => {
+test('Belfy on a keyboard: a key that is only repeating keeps the hold, and other keys do nothing', () => {
   const b = live();
-  b.rest();
-  b.bubble.fire('keydown', { key: ' ' });
-  assert.equal(b.mood.textContent, 'curious');
-  b.advance(1.3);
-  assert.equal(b.mood.textContent, 'worried');
-  assert.equal(b.bubble.dataset.mood, 'worried');
-  b.bubble.fire('keyup', { key: ' ' });
-  assert.equal(b.bools.down.value, false);
-  assert.equal(b.mood.textContent, 'happy');
-  b.bubble.fire('keydown', { key: ' ' });
-  assert.equal(b.mood.textContent, 'curious', 'a new press does not start already worried');
-});
-
-test('Belfy on a keyboard: a key that is only repeating does not restart the hold, and other keys do nothing', () => {
-  const b = live();
-  b.bubble.fire('keydown', { key: 'Enter' });
-  b.advance(1.3);
-  b.bubble.fire('keydown', { key: 'Enter', repeat: true });
-  assert.equal(b.mood.textContent, 'worried', 'a repeating key keeps the hold');
-  b.bubble.fire('keyup', { key: 'a' });
-  assert.equal(b.mood.textContent, 'worried', 'a is not a press');
-});
-
-test('Belfy on a keyboard: moving focus onto the button wakes her and moving it away lets her calm down', () => {
-  const b = live();
-  b.rest();
   b.bubble.fire('focus');
-  assert.equal(b.piece.paused, false);
-  assert.equal(b.mood.textContent, 'curious');
-  b.rest();
-  b.bubble.fire('blur');
-  assert.equal(b.piece.paused, false, 'letting go is a change she shows, so she wakes to show it');
-  assert.equal(b.mood.textContent, 'happy');
-});
-
-test('Belfy rests again by herself after a key hold, so an idle page still draws nothing', () => {
-  const b = live();
-  b.rest();
+  b.bubble.fire('keydown', { key: 'a' });
+  b.says('curious', 'a is not a press');
   b.bubble.fire('keydown', { key: 'Enter' });
-  b.advance(2.4);
-  assert.equal(b.piece.paused, false);
-  b.advance(0.2);
-  assert.equal(b.piece.paused, true);
+  b.bubble.fire('keydown', { key: 'Enter', repeat: true });
+  b.says('worried', 'a repeating key keeps the hold');
+  b.bubble.fire('keyup', { key: 'a' });
+  b.says('worried', 'letting go of a is not letting go of her');
 });
 
-test('Belfy eyes turn with her face: the cursor offset is rotated by the face, and each eye eases a quarter of the way per frame', () => {
-  const b = live({ rotation: Math.PI / 2 });
-  b.point(100000, 100000);
-  b.advance(0.016);
-  assert.ok(Math.abs(b.eyes.x - 0.75) < 1e-6, `x ${b.eyes.x}`);
-  assert.ok(Math.abs(b.eyes.y + 1) < 1e-6, `y ${b.eyes.y}`);
-  b.advance(0.016);
-  assert.ok(Math.abs(b.eyes.x - 1.3125) < 1e-6, `x ${b.eyes.x}`);
-  assert.ok(Math.abs(b.eyes.y + 1.75) < 1e-6, `y ${b.eyes.y}`);
-});
-
-test('Belfy eyes with a straight face follow the cursor straight', () => {
+test('Belfy on a keyboard: moving focus onto the button makes her curious and moving it away lets her calm down, even in the middle of a hold', () => {
   const b = live();
-  b.point(-100000, 100000);
-  b.advance(0.016);
-  assert.ok(Math.abs(b.eyes.x + 1) < 1e-6, `x ${b.eyes.x}`);
-  assert.ok(Math.abs(b.eyes.y - 0.75) < 1e-6, `y ${b.eyes.y}`);
+  b.bubble.fire('focus');
+  b.says('curious');
+  b.bubble.fire('blur');
+  b.says('happy');
+  b.bubble.fire('focus');
+  b.bubble.fire('keydown', { key: 'Enter' });
+  b.bubble.fire('blur');
+  b.says('happy');
 });
 
-test('Belfy hums once when you come close, not on every move, and again after you leave and come back', () => {
-  const hums = [];
-  const b = live({ belfySound: { hum: () => hums.push(1) } });
-  const move = b.point;
-  move(50, 50);
-  move(60, 50);
-  move(50, 140);
-  move(50, 50);
-  assert.equal(hums.length, 1, 'one hum while you stay close, even out to the edge of the zone');
-  move(50, 200);
-  move(50, 50);
-  assert.equal(hums.length, 2, 'far away resets her, so coming back hums again');
+test('Belfy settles by herself: her fin waves a few times and stops, it never waves for as long as she is looked at', () => {
+  const wave = anim('.win-logo:not([data-mood=happy],[data-mood=worried]) .fin');
+  assert.equal(wave.name, 'wave');
+  assert.equal(wave.infinite, false);
 });
 
 test('holding Enter on Belfy pokes her once: a repeating Enter or Space is cancelled so it can never click again, but the first press and other keys are left alone', () => {

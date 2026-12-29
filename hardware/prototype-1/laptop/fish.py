@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGES = {"/": ("text/html; charset=utf-8", HERE / "fish.html"),
-         "/belfy.svg": ("image/svg+xml", HERE.parents[2] / "site/img/belfy-pixel.svg")}
+         "/belfy.svg": ("image/svg+xml", HERE.parents[2] / "rive/room/belfy-pixel.svg")}
 NAME_LETTERS, WAIT_S, ANSWER_S = 20, 2, 2
 clock = time.monotonic
 
