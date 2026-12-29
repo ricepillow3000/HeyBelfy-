@@ -14,7 +14,7 @@ const NOTE = [
   'that&#39;s belfy: she can&#39;t fold your laundry or walk your dog (we asked, she just blinked at us), but she&#39;ll cheer you on even when no one&#39;s watching.',
   'she&#39;d never say it out loud, but she&#39;s totally rooting for you.',
   'honestly, we&#39;re a lot like her.',
-  'we&#39;re not the biggest team or the fastest, just two people set on making physical AI cute, for millions of people to use.',
+  'we&#39;re not the biggest team or the fastest, just three people set on making physical AI cute, for millions of people to use.',
   'she&#39;s being built right now, and as long as we keep going, we&#39;re still in the game. (not that i&#39;m getting sentimental or anything.)',
   'join the waitlist &amp; lmk what you think! :)',
 ];
@@ -23,7 +23,7 @@ test('John\'s note is on the page in his exact words and in order, plain, with n
   const shown = [...letter.matchAll(/<p(?: class="hi")?>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1]));
   assert.deepEqual(shown, NOTE);
   assert.equal((letter.match(/data-draft|<p hidden/g) || []).length, 0, 'no draft paragraph ships: their words wait in copy-for-john.md');
-  assert.doesNotMatch(section, /<details|<summary|read more|read the whole note|<mark|<b>|<strong>(?!john, founder|mj, co-founder)/);
+  assert.doesNotMatch(section, /<details|<summary|read more|read the whole note|<mark|<b>|<strong>(?!john, founder|(?:mj|ritojit), co-founder)/);
 });
 
 test('nothing in the css clips, folds or hides the note: no line clamp, no max height, no overflow hidden, no display none on the window (the laptop pop-up stops at the screen edge and scrolls its letter instead), the letter or its paragraphs', () => {
