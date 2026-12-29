@@ -150,4 +150,5 @@ To run it: `python sim/runs/real_body/air_rule2.py fly 26000 26999 part1.npy`, t
 
 - **One error is real, just small:** at 5 cm/s her share of time touching things comes out about 2% too high, both ways. The old 400 homes missed on that same number.
 - **What the fault in the first try did:** no number changed sides, but the new Belfy and the new homes changed too, so this doesn't show the fault's own size.
+- **The air changed a bit since.** `home_air.py` rolls one die less for each wave now, so the same home gets other air. I didn't fly these 3,000 homes again. I checked 45 homes in the newer air, and the quick copy still ends exactly where `fast.py` does.
 - **Not proven:** a Belfy who flaps, and whether this air is like the air in a real home. Someone else still has to check this result.

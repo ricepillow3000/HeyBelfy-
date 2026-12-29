@@ -153,7 +153,7 @@ def test_air_rule_2_only_passes_a_way_whose_whole_range_fits_inside_the_limits()
             assert air_rule2.judge(bad) == [True, False], (score, wrong)
 
 
-@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595, 38_617), [9]), ids=lambda home: str(home["seed"]))
+@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595, 38_606), [9]), ids=lambda home: str(home["seed"]))
 def test_the_quick_copy_ends_where_fast_py_does_when_she_touches_two_things_at_once(home):
     ours, both = air_rule2.WAYS["0.3 s, for the middle (today's fix)"], 0
     for air in air_rule2.AIRS:
