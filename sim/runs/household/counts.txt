@@ -1,0 +1,54 @@
+200 practice houses, seeds 10000 to 10199, 9528 pieces, 7501 solid
+
+room: how many
+bathroom: 299
+bedroom: 200
+hallway: 200
+living_room: 200
+kitchen: 200
+dining_room: 200
+kids_room: 183
+laundry: 112
+office: 96
+
+piece: how many, how many are solid boxes for her
+dining_chair: 800, 800
+bookshelf: 496, 496
+bar_stool: 390, 0
+nightstand: 383, 383
+house_plant: 381, 381
+shower: 299, 299
+toilet: 299, 0
+vanity: 299, 299
+towel_rail: 299, 299
+desk: 296, 296
+chair: 296, 296
+coat_stand: 201, 201
+bed: 200, 200
+dresser: 200, 0
+pc_tower: 200, 0
+figure_shelf: 200, 200
+sofa: 200, 200
+coffee_table: 200, 0
+tv_stand: 200, 0
+tv: 200, 200
+armchair: 200, 200
+fridge: 200, 200
+kitchen_counter: 200, 200
+wall_cabinet: 200, 200
+stove: 200, 200
+range_hood: 200, 200
+dining_table: 200, 0
+hanging_lamp: 200, 200
+sideboard: 200, 200
+floor_lamp: 196, 196
+kitchen_island: 195, 195
+fish_tank: 187, 187
+twin_bed: 183, 183
+wardrobe: 183, 183
+toy_storage: 183, 0
+standing_mirror: 183, 183
+bathtub: 129, 0
+washing_machine: 112, 112
+drying_rack: 112, 112
+side_table: 26, 0
