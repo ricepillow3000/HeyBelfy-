@@ -22,6 +22,7 @@ class Her(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Page)
         self.mode, self.got, self.held, self.route = "idle", [], [], lambda go: "fine"
+        self.extra = {}
 
     def let_go(self):
         while self.held:
@@ -34,7 +35,7 @@ class Page(BaseHTTPRequestHandler):
 
     def do_GET(self):
         her, url = self.server, urlsplit(self.path)
-        body = {"mode": her.mode, "forward_mm": 1, "angled_mm": 1, "battery_v": 0, "rssi": 0}
+        body = {"mode": her.mode, "forward_mm": 1, "angled_mm": 1, "battery_v": 0, "rssi": 0, **her.extra}
         if url.path == "/cmd":
             go = parse_qs(url.query)["go"][0]
             way = her.route(go)
@@ -57,8 +58,8 @@ class Window:
 
     def __init__(self, her):
         self.her, self.buttons, self.keys, self.later, self.now = her, {}, {}, [], 0
-        self.sound, self.reading, self.sending = queue.Queue(), False, []
-        widget = SimpleNamespace(pack=lambda **_: None, config=lambda **_: None)
+        self.sound, self.reading, self.sending, self.said, self.tab = queue.Queue(), False, [], [], {}
+        widget = SimpleNamespace(pack=lambda **_: None, config=lambda text: self.said.append(text))
         self.tk = SimpleNamespace(Tk=lambda: self, Label=lambda *_, **__: widget, Frame=lambda *_: widget, Button=self.button)
         self.mic = SimpleNamespace(InputStream=lambda **_: self)
         self.threading = SimpleNamespace(Thread=self.thread, Lock=threading.Lock)
@@ -69,8 +70,8 @@ class Window:
             self.sending.append(thread)
         return thread
 
-    def button(self, _, text, command, **__):
-        self.buttons[text] = command
+    def button(self, _, text, command, **options):
+        self.buttons[text], self.tab[text] = command, options.get("takefocus")
         return SimpleNamespace(pack=lambda **_: None)
 
     def bind(self, event, do):
@@ -264,17 +265,92 @@ def test_after_an_answered_stop_her_own_web_page_can_drive_her(window):
     assert window.her.mode == "wander"
 
 
-def test_a_held_move_wins_over_an_unanswered_stop_until_it_is_let_go(window):
+def test_a_move_pressed_after_an_unanswered_stop_waits_until_she_has_stopped(window):
     window.her.route = lambda go: "lost" if go == "stop" else "fine"
     window.buttons["STOP"]()
     window.down("w")
-    window.run(until=lambda: window.her.mode == "manual")
-    window.her.route = lambda go: "fine"
     count = len(window.her.got)
     window.run(0.5)
-    assert set(window.her.got[count:]) == {"forward"}
-    window.up("w")
+    assert window.her.got[count:] == []
+    link_back(window)
+    window.run(until=lambda: window.her.mode == "manual")
+    assert window.her.got[count:] == ["stop", "forward"]
+
+
+@pytest.mark.parametrize("press", ["STOP", "space"])
+@pytest.mark.parametrize(("key", "mode"), [("w", "manual"), ("r", "wander")])
+def test_a_key_still_down_after_stop_cannot_drive_her_until_it_is_pressed_fresh(window, press, key, mode):
+    window.down(key)
+    window.run(until=lambda: window.her.mode == mode)
+    count = len(window.her.got)
+    window.tap(press)
+    for _ in range(20):
+        window.down(key)
+        window.run(0.05)
+    assert set(window.her.got[count:]) == {"stop"}
+    window.up(key)
+    window.down(key)
+    window.run(until=lambda: window.her.mode == mode)
+
+
+def test_space_still_stops_her_if_its_last_let_go_was_never_seen(window):
+    window.down("space")
     window.run(until=lambda: window.her.mode == "idle")
+    window.tap("r")
+    window.run(until=lambda: window.her.mode == "wander")
+    window.down("space")
+    window.run(until=lambda: window.her.mode == "idle")
+
+
+def test_the_tab_key_skips_every_button_so_space_cannot_press_wander_after_stop(window):
+    assert window.tab == {"hello": 0, "wander": 0, "STOP": 0}
+
+
+def test_losing_the_window_lets_go_of_a_key_until_it_is_pressed_fresh(window):
+    window.down("w")
+    window.run(until=lambda: window.her.mode == "manual")
+    count = len(window.her.got)
+    window.keys["<FocusOut>"](None)
+    for _ in range(10):
+        window.down("w")
+        window.run(0.05)
+    assert window.her.got[count:] == []
+    window.up("w")
+    window.down("w")
+    window.run(until=lambda: window.her.got[count:] == ["forward"])
+
+
+@pytest.mark.parametrize(("extra", "last"), [({}, "battery: 0 V   Wi-Fi: 0 dBm"), ({"why": ""}, "battery: 0 V   Wi-Fi: 0 dBm"),
+                                             ({"why": "the battery is flat", "version": "1"}, "she stopped: the battery is flat")])
+def test_the_window_says_why_she_stopped_when_her_board_tells(window, extra, last):
+    window.her.extra = extra
+    window.run(1.5)
+    assert [text for text in window.said if text.startswith("mode")][-1].splitlines()[-1] == last
+
+
+@pytest.mark.parametrize("opens", [False, True])
+def test_a_mic_that_wont_open_or_dies_is_not_called_on(monkeypatch, opens):
+    class Broken(Exception):
+        pass
+
+    class Mic:
+        def __init__(self, **_):
+            if not opens:
+                raise Broken("no input device")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self, _):
+            raise Broken("unplugged")
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(InputStream=Mic, PortAudioError=Broken))
+    said = []
+    belfy_remote.listen(None, SimpleNamespace(config=lambda text: said.append(text)))
+    assert [text.split(":")[0] for text in said] == ["Mic on"] * opens + ["Mic off"]
 
 
 class Shuffled(belfy_remote.Belfy):

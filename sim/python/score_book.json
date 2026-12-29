@@ -1,0 +1,733 @@
+{
+ "worlds": {
+  "w1": {
+   "physics": "194dbf4b540c",
+   "changed": "The first simulator with the two stacked 28 inch balloons. Drag grows with speed squared.",
+   "broken": "She turned 66 to 92% too slow. Her drag was a guess for the 36 inch body.",
+   "replaced": ""
+  },
+  "w2": {
+   "physics": "7a306cc69720",
+   "changed": "She now really turns as fast as drawn, within 2.1%.",
+   "broken": "Her drag was a guess for the 36 inch body.",
+   "replaced": ""
+  },
+  "w3": {
+   "physics": "1fadb0cc5df6",
+   "changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
+   "broken": "",
+   "replaced": "At her 4.5 cm/s the straight line gives about 5 times too much drag. w4 takes over."
+  }
+ },
+ "best": {},
+ "ideas": [
+  {
+   "idea": "10 trips a try in the pilot's search",
+   "change": "Tuned pilot's search with 10 trips a try, a whole 10 million move run, seed 900, front only, 600 fresh trips on homes 10000 to 10199",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [
+    900
+   ],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 900,
+     "score": "pay 4.64 (-0.05 +-0.12)",
+     "trips": "not recorded",
+     "note": "before: pay 4.69"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "loses: luck in a 10 trip score (0.92) is about 4 times the real spread between tries (0.24)",
+   "proof": "sim/runs/notes-1224/TRIED.md line 3"
+  },
+  {
+   "idea": "10 minute trips plus 5 pay a room, hand pilot",
+   "change": "Practise on 10 minute trips in whole homes, plus 5 pay a new room (careful pilot, knob search, 1 seed, nose only, old wide cone, homes 44500 to 44699)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "0.20 doors a trip, gap +0.04 +-0.08",
+     "trips": "not recorded",
+     "note": "before: 0.17 doors a trip"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped for the hand pilot (tie), untested for memory networks",
+   "proof": "sim/runs/notes-1224/TRIED.md line 10"
+  },
+  {
+   "idea": "hear flap strength from the nose alone",
+   "change": "Hear weaker or stronger flaps from the nose readings alone (john/sim-or-real)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "missed 10 times weaker and 3 times stronger in 36 pretend minutes",
+     "trips": "not recorded",
+     "note": "before: no moves clue"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, play her real moves again in the simulator instead",
+   "proof": "sim/runs/notes-1224/TRIED.md line 21"
+  },
+  {
+   "idea": "hang her on edge",
+   "change": "Hang her on edge like a coin instead of flat",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "on edge: 4.8 cm/s, 0.61 m, 133 cm (all worked out)",
+     "trips": "not recorded",
+     "note": "before: flat: 4.8 cm/s, 0.90 m wide flapping, 0.1 g sinks 50 cm in 30 s"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped for prototype 1, it's the only way that fits a door while flapping",
+   "proof": "sim/runs/notes-1224/TRIED.md line 25"
+  },
+  {
+   "idea": "3 folding panes on each flap",
+   "change": "3 narrow folding panes on each flap",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "10.3 cm/s, but pushes forward 0.8 mN when told to back up (worked out)",
+     "trips": "not recorded",
+     "note": "before: 4.9 cm/s, backs up with 1.5 mN"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, she couldn't leave a wall",
+   "proof": "sim/runs/notes-1224/TRIED.md line 27"
+  },
+  {
+   "idea": "fit a fading push to the stick clips",
+   "change": "Fit a push that fades to the hanging stick clips",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "steady speed of the last half: 2.3% off",
+     "trips": "not recorded",
+     "note": "before: fitting: up to 29% off"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "fitting dropped, steady speed kept",
+   "proof": "sim/runs/notes-1224/TRIED.md line 28"
+  },
+  {
+   "idea": "turn or lean her through the door",
+   "change": "Turn or lean her to fit a 0.71 m door",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "sideways 0.81 and 0.70 m, leaning 50 degrees 0.66 and 0.61 m (worked out)",
+     "trips": "not recorded",
+     "note": "before: nose first, 17 cm flaps: 0.90 m flapping, 0.81 m at rest"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "not kept, her flaps cannot push her sideways or lean her",
+   "proof": "sim/runs/notes-1224/TRIED.md line 30"
+  },
+  {
+   "idea": "successive halving",
+   "change": "Successive halving, 32 tries with half dropped 5 times, on a made up score with a known best answer",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "2% to 9% when it's easy to see, worse than untuned when it's hard to see",
+     "trips": "not recorded",
+     "note": "before: untuned 0% of the gain"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped",
+   "proof": "sim/runs/notes-1224/TRIED.md line 34"
+  },
+  {
+   "idea": "turn away instead of backing off",
+   "change": "Turn away from a wall instead of backing off, for flaps that fold one way",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "turning: 28, 55 and 98",
+     "trips": "not recorded",
+     "note": "before: backing off: 22, 48 and 113 hard hits in 100 trips at fold 0.5, 0.25 and 0"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, her flaps push her ahead to turn her. Stopping them at 0.9 m gave 11, 16 and 22, but 13 to 30% less floor, so that one is John's choice",
+   "proof": "sim/runs/notes-1224/TRIED.md line 39"
+  },
+  {
+   "idea": "sad faces, brows stand out",
+   "change": "Sad faces, make brows and mouth stand out before a second look (CLAHE 2, 4x4)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "new 3D 24 of 30, real 53 of 221",
+     "trips": "not recorded",
+     "note": "before: new 3D 20 of 30 sad, real 53 of 221"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped: helps drawn faces only, nothing on real people",
+   "proof": "sim/runs/notes-1224/TRIED.md line 43"
+  },
+  {
+   "idea": "sad faces, small picture changes",
+   "change": "Sad faces, brighter or darker, cubic or bigger cut, 5 small steps, mirror, 3 sizes",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "10 to 22 of 30",
+     "trips": "not recorded",
+     "note": "before: 19 of 30 sad on the picking pictures"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped",
+   "proof": "sim/runs/notes-1224/TRIED.md line 44"
+  },
+  {
+   "idea": "sad faces, kinder cutoff",
+   "change": "Sad faces, a cutoff 1 point kinder to sad",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "real sad 66, plain 190",
+     "trips": "not recorded",
+     "note": "before: real sad 47 of 278, plain 197 of 269"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped: it moves the line, it doesn't see better. New 3D plain fell 26 to 24",
+   "proof": "sim/runs/notes-1224/TRIED.md line 45"
+  },
+  {
+   "idea": "sad faces, new last step",
+   "change": "Sad faces, a newly trained last step on the small model (926 real photos, split by person)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "67 to 70",
+     "trips": "not recorded",
+     "note": "before: 67 of 221 sad at 127 plain"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, and 3D plain fell to 1 to 5 of 30",
+   "proof": "sim/runs/notes-1224/TRIED.md line 46"
+  },
+  {
+   "idea": "sad faces, enet settles it",
+   "change": "Sad faces, enet_b2_7 settles sad against plain (30 MB, already on disk)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "real sad 125, plain 169, new 3D sad 30",
+     "trips": "not recorded",
+     "note": "before: real sad 47 of 278, plain 197 of 269, new 3D sad 20 of 30"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "not wired in: studio plain fell 112 to 87 of 127, and it learned from AffectNet, which is for research only",
+   "proof": "sim/runs/notes-1224/TRIED.md line 47"
+  },
+  {
+   "idea": "count changed minds 5 times",
+   "change": "Count the looks where the pilot changes its mind 5 times as much when copying it (race trainer)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "0.434, gap 0.015 +- 0.034",
+     "trips": "not recorded",
+     "note": "before: changes right while she flies 0.421, 20 new homes"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped",
+   "proof": "sim/runs/notes-1224/TRIED.md line 52"
+  },
+  {
+   "idea": "let her fly and ask the pilot",
+   "change": "Let her fly and ask the pilot, 6 rounds (DAgger, race trainer)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "0.515 and 0.502, gaps 0.094 +- 0.044 and 0.047 +- 0.054",
+     "trips": "not recorded",
+     "note": "before: same moves while she flies 0.421, changes 0.443, 20 new homes, one seed"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, my rule needed both, but the best way seen so far to copy",
+   "proof": "sim/runs/notes-1224/TRIED.md line 53"
+  },
+  {
+   "idea": "copy a simple pilot",
+   "change": "Copy a simple pilot at all (race trainer)",
+   "world": "not recorded",
+   "recipes": [],
+   "pass_line": "not recorded",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": "not recorded",
+     "score": "always forward 0.518 rooms and 1.09 hits, 600 homes",
+     "trips": "not recorded",
+     "note": "before: wall pilot 0.382 rooms and 0.44 hits, random 0.315 and 0.28, never moves 0.170 and 0"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "dropped, both hit too much, the leash is deleted",
+   "proof": "sim/runs/notes-1224/TRIED.md line 54"
+  },
+  {
+   "idea": "door",
+   "change": "practice in the stacked body, air up to 0.10 m/s",
+   "world": "w1",
+   "recipes": [
+    "bf52d0f2d88a"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, hard hits 1 in 1,000 trips or fewer, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.102,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 0aead47321db",
+     "note": ""
+    },
+    {
+     "seed": 2,
+     "score": 0.288,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 0aead47321db",
+     "note": ""
+    }
+   ],
+   "verdict": "void",
+   "reason": "She turned 66 to 92% too slow. It was failed before that. The brains that didn't practise there got 0.411 and 0.493.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air",
+   "world": "w1",
+   "recipes": [
+    "6e51643fdb29"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, hard hits 1 in 1,000 trips or fewer, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "wind she can't fight is the main cause",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "void",
+   "reason": "She turned 66 to 92% too slow. It was failed before that. Its score here is not recorded.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "door",
+   "change": "practice in the stacked body, air up to 0.10 m/s",
+   "world": "w2",
+   "recipes": [
+    "bf52d0f2d88a"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "She now really turns as fast as drawn, within 2.1%.",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.064,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    },
+    {
+     "seed": 2,
+     "score": 0.114,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    }
+   ],
+   "verdict": "void",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "half",
+   "change": "practice in air up to 0.05 m/s",
+   "world": "w2",
+   "recipes": [
+    "d1d2490b1752"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "wind she can't fight is the main cause",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.188,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    },
+    {
+     "seed": 2,
+     "score": 0.106,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    }
+   ],
+   "verdict": "void",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air",
+   "world": "w2",
+   "recipes": [
+    "6e51643fdb29"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "wind she can't fight is the main cause",
+   "tests_belief": false,
+   "what_changed": "She now really turns as fast as drawn, within 2.1%.",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.095,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    },
+    {
+     "seed": 2,
+     "score": 0.158,
+     "trips": "0.71 m doors, still air, 1,200 trips, met c48ed62cdd65",
+     "note": ""
+    }
+   ],
+   "verdict": "void",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "door",
+   "change": "practice in the stacked body, air up to 0.10 m/s",
+   "world": "w3",
+   "recipes": [
+    "bf52d0f2d88a"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.046,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.176 at 0.05 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.028,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.172 at 0.05 m/s"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "Under base (0.181 and 0.186) and always forward (0.186) in still air. 0.10 m/s air is faster than she flies, so she learned to do little.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air",
+   "world": "w3",
+   "recipes": [
+    "6e51643fdb29"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than always forward at 0 and 0.03 m/s, hard hits 1 in 1,000 trips or fewer at 0.03 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "plain practice is enough, without telling her where doors are",
+   "tests_belief": false,
+   "what_changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.338,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.289 and 81 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.346,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.266 and 92 hard hits at 0.03 m/s"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "Over the still air line, but at 0.03 m/s only 0.094 and 0.071 over always forward (0.195), with 81 and 92 hard hits. The map pilot has 112 there too, so that hit line may be impossible.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "gentle",
+   "change": "practice in air up to 0.03 m/s",
+   "world": "w3",
+   "recipes": [
+    "d0a332ad96c5"
+   ],
+   "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than always forward at 0 and 0.03 m/s, hard hits 1 in 1,000 trips or fewer at 0.03 m/s.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "plain practice is enough, without telling her where doors are",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.27,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.242 and 113 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.26,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.223 and 46 hard hits at 0.03 m/s"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "Under 0.30 in still air.",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "sure",
+   "change": "calm, with the simulator's perfect doorway note. Not something she can have",
+   "world": "w3",
+   "recipes": [
+    "58ae55d2e8fe"
+   ],
+   "pass_line": "Both seeds 0.496 rooms or more in still air at 0.71 m, 0.15 above both calm runs.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 1.073,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.815 and 104 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.931,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.726 and 102 hard hits at 0.03 m/s"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "Both seeds over the line. The note is the simulator's own, so this shows how much a note is worth, not a brain she can fly.",
+   "proof": "sim/runs/notes-1224/real/door-note-1228/RULE.md"
+  },
+  {
+   "idea": "look",
+   "change": "no practice: turn slowly on the spot, stop when the note says doorway, fly at it",
+   "world": "w3",
+   "recipes": [],
+   "pass_line": "0.64 rooms or more with the simulator's true note, still air, 0.71 m, 1,200 trips. Then the real spotter's note has to add 0.10 over the same brain without the rule, both runs, whole 95% range above 0, no more hard hits.",
+   "seeds": [],
+   "belief": "not recorded",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "far",
+   "change": "calm, with smooth at 0.99 in place of 0.95",
+   "world": "w3",
+   "recipes": [
+    "65c2fb019c8f"
+   ],
+   "pass_line": "Both seeds 0.44 rooms or more in still air at 0.71 m. Dropped if the average is under 0.38. In between isn't settled: two more seeds.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "credit that reaches about 80 s back, in place of 22, helps her find rooms",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.333,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.285 and 97 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.322,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": ""
+    }
+   ],
+   "verdict": "failed",
+   "reason": "0.333 and 0.322, average 0.328, under the 0.38 drop line. Plain calm had 0.338 and 0.346.",
+   "proof": "sim/runs/notes-1224/real/door-practice-1228/score_far_1.log and score_far_2.log"
+  }
+ ]
+}

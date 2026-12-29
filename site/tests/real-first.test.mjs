@@ -64,12 +64,20 @@ test('it says she beeps, not that she answers', () => {
 });
 
 test('who makes her is on the first screen, with faces big enough to see, and the whole line opens the notes', () => {
-  assert.match(page, /<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john-mirror\.jpg"[^>]*><img class="founder-photo" src="img\/mj\.jpg"[^>]*>made by john &amp; mj, college students<\/a><\/p>/);
+  assert.match(page, /<p class="made-by"><a href="#founder"><img class="founder-photo" src="img\/john-mirror\.jpg"[^>]*><img class="founder-photo" src="img\/mj\.jpg"[^>]*><img class="founder-photo" src="img\/ritojit\.jpg"[^>]*>made by john, mj &amp; ritojit, college students<\/a><\/p>/);
   const face = declared('.made-by .founder-photo', outsideMedia);
   assert.deepEqual([face.width, face.height], ['2.5rem', '2.5rem']);
   assert.equal(declared('.made-by a', outsideMedia)['min-height'], '2.75rem', 'a full size tap');
   assert.equal(declared('.made-by').top, '-2.75rem');
   assert.equal(declared('.welcome>.window-bar')['margin-bottom'], '2.75rem', 'the grey strip is as tall as the line');
+});
+
+test('John 2026-12-28, three founders on the strip: on a phone the faces overlap a little and two lines still fit the 44px strip, so no name runs off the window', () => {
+  for (const rem of [20, 23.4, 24.4, 30]) {
+    assert.equal(declaredAt('.made-by .founder-photo+.founder-photo', rem)['margin-left'], '-1rem', `${rem}rem`);
+    assert.deepEqual([declaredAt('.made-by a', rem)['line-height'], declaredAt('.hero .made-by a', rem)['white-space']], ['1.25rem', undefined], `${rem}rem`);
+  }
+  assert.equal(declaredAt('.made-by .founder-photo+.founder-photo', 80)['margin-left'], undefined, 'side by side on a laptop');
 });
 
 test('the last lines match the rest of the page: a prototype that cannot float yet, and free', () => {
@@ -79,8 +87,8 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
-test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important")', () => {
-  const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
+test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important"), not counting the note Ritojit wrote (John 2026-12-28)', () => {
+  const words = page.replace(/<button[^>]*id="tab-ritojit"[\s\S]*?<\/button>|<div class="window-body" id="letter-ritojit"[\s\S]*?(?=<\/dialog>)|<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
   assert.ok(words.length <= 688, `${words.length} words`);
 });
 
