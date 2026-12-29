@@ -18,7 +18,6 @@ import sys
 import tempfile
 import threading
 import time
-import tkinter as tk
 import urllib.request
 from http.client import HTTPException
 
@@ -141,6 +140,7 @@ def words(pilot):
 
 
 def main():
+    import tkinter as tk
     parser = argparse.ArgumentParser(description="Belfy's real-room brain")
     parser.add_argument("--ip", default="belfy.local", help="Belfy's address, printed at boot")
     parser.add_argument("--flaps", action="store_true", help="also send each move to the real flaps")

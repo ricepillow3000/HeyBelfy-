@@ -8,7 +8,7 @@ test('the whole page turns off the dark tap box iOS draws on a touch', () => {
 });
 
 test('a plain :focus never draws anything, only :focus-visible does, so a tap leaves no ring; the laptop desk icons light up when picked, like Windows 98', () => {
-  const plain = rulesIn().flatMap((r) => r.sels).filter((s) => /:focus(?![-\w])/.test(s) && !/^\.desk-icon:focus |^\.desk-icons \.toy:focus /.test(s));
+  const plain = rulesIn().flatMap((r) => r.sels).filter((s) => /:focus(?![-\w])/.test(s) && !/^\.desk-icons?(?: \.toy)?:is\(:focus,\.picked\) (?:span|img)$/.test(s));
   assert.deepEqual(plain, []);
 });
 
@@ -19,7 +19,7 @@ test('pressing a button or toy never draws an outline or a filled box, only a sm
 });
 
 test('John 2026-12-23: a keyboard user still gets a ring on every toy, sticker and photo: 2px or more, and 3 to 1 on the new darker blues behind it', () => {
-  for (const [sel, behind] of [['.toy', '.toys'], ['.gif', '.sheet'], ['.mountain', '.sheet'], ['.stick', '.note']]) {
+  for (const [sel, behind] of [['.toy', '.toys'], ['.gif', '.sheet'], ['.stick', '.note']]) {
     const rule = rulesIn().find((r) => r.sels.includes(`${sel}:focus-visible`));
     assert.ok(rule, `${sel} has a ring rule`);
     const ring = (rule.decls.outline ?? '').match(/^(?:[2-9]|\d\d+)px solid (var\(--[\w-]+\))$/);

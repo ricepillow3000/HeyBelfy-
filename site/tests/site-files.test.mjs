@@ -11,18 +11,24 @@ const walk = (dir = '', base = root) => readdirSync(new URL(dir, base)).filter((
   return statSync(new URL(rel, base)).isDirectory() ? (['tests', 'node_modules'].includes(name) ? [] : walk(`${rel}/`, base)) : [rel];
 });
 const sound = readFileSync(new URL('sound.js', root), 'utf8');
-const sources = html + css + js + sound + [...html.matchAll(/data-video="([^"]+)"/g)].flatMap((m) => ['webm', 'mp4'].map((ext) => `${m[1]}.${ext}`)).join() + [...html.matchAll(/data-film="([^"]+)"/g)].flatMap((m) => ['wide.mp4', 'wide.webp', 'tall.mp4', 'tall.webp'].map((end) => `${m[1]}-${end}`)).join();
-const NOT_REQUESTED = new Set(['index.html', 'worker.js', 'wrangler.toml', '.assetsignore', '_headers', 'vendor/rive/LICENSE']);
+const link = readFileSync(new URL('email-link.js', root), 'utf8') + readFileSync(new URL('confirm.html', root), 'utf8');
+const sources = html + css + js + sound + link + [...html.matchAll(/data-video="([^"]+)"/g)].flatMap((m) => ['webm', 'mp4'].map((ext) => `${m[1]}.${ext}`)).join() + [...html.matchAll(/data-film="([^"]+)"(?: data-cut="(\w+)")?/g)].flatMap((m) => (m[2] ? [`${m[2]}.mp4`, `${m[2]}.webp`] : ['wide.mp4', 'wide.webp', 'tall.mp4', 'tall.webp']).map((end) => `${m[1]}-${end}`)).join();
+const NOT_REQUESTED = new Set(['index.html', 'worker.js', 'email-check.js', 'email-link.js', 'google.js', 'wrangler.toml', '.assetsignore', '_headers', 'vendor/rive/LICENSE']);
 
 test('the site folder holds only files the page really asks for', () => {
   const idle = walk().filter((f) => !NOT_REQUESTED.has(f) && !sources.includes(f));
   assert.deepEqual(idle, [], 'delete these, or use them: nothing in the page, the styles or the scripts names them');
 });
 
-test('the pixel seals and the three seal photos are all shipped and used', () => {
-  assert.ok(existsSync(new URL('rive/sea.riv', root)), 'rive/sea.riv');
-  for (const kept of ['img/seal-swim.png', 'img/seal-rock.png', 'img/seal-harp-pup.png']) assert.ok(existsSync(new URL(kept, root)), kept);
-  assert.match(js, /rive\/sea\.riv/);
+test('the three seal photos are shipped and used, and the pixel seals his drawing replaced (John 2026-12-27) are not', () => {
+  for (const kept of ['img/seal-swim.png', 'img/seal-rock.png', 'img/seal-harp-pup.png']) {
+    assert.ok(existsSync(new URL(kept, root)), kept);
+    assert.ok(html.includes(`src="${kept}"`), `${kept} is on the page`);
+  }
+  for (const gone of ['rive/sea.riv', 'rive/belfy.riv', 'img/belfy-pixel.svg']) {
+    assert.ok(!existsSync(new URL(gone, root)), `${gone} is still shipped`);
+    assert.ok(!sources.includes(gone), `${gone} is still asked for`);
+  }
 });
 
 test('the Rive source folders stay in the repo, untouched', () => {

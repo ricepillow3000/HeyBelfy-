@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { declared } from './css.mjs';
+import { declared, declaredAt } from './css.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const note = html.match(/<section class="note"[\s\S]*?<\/section>/)?.[0] ?? '';
 
 test('John 2026-12-23: the notes are one centred window with a plain name and no big heading, and the ask comes right after them, last before the footer', () => {
-  assert.match(note, /^<section class="note" id="founder" aria-label="a note from john">/);
+  assert.match(note, /^<section class="note" id="founder" aria-label="notes from john and mj">/);
   assert.match(note, /<span class="window-name">notes<\/span>/, 'a small plain label in the title bar, nothing else');
   const ask = note.indexOf('<div class="tile tile-ask');
   assert.ok(ask > note.indexOf('class="window win-founder'), 'the ask follows the notes');
@@ -25,28 +25,30 @@ test("the note says what John wrote, in his casual voice, in plain words: no bol
   assert.doesNotMatch(note, /—/, 'no em dashes');
 });
 
-test('the bottom of the window: John\'s round avatar, "john, founder" with his GitHub, and his signature in Geist Mono', () => {
-  assert.match(note, /<img class="founder-photo" src="img\/john\.jpg" alt="" width="48" height="48"/);
+test('the bottom of the window: John\'s round avatar, "john, founder" with his GitHub, and no extra name under the note', () => {
+  assert.match(note, /<img class="founder-photo" src="img\/john-mirror\.jpg" alt="" width="48" height="48"/);
   assert.match(css, /\.founder-photo\{[^}]*width:3rem;height:3rem;border-radius:50%/, 'a small round avatar');
   assert.match(note, /<a class="founder" href="https:\/\/github\.com\/ricepillow3000" target="_blank" rel="noopener" aria-label="john, founder, on GitHub \(opens in a new tab\)">/);
   assert.match(note, /<strong>john, founder<\/strong>/);
   assert.doesNotMatch(note, /class="signature"/, 'no extra name under the note');
   assert.ok(note.indexOf('class="letter"') < note.indexOf('class="byline"'), 'the byline is at the bottom');
-  const size = statSync(new URL('../img/john.jpg', import.meta.url)).size;
-  assert.ok(size > 2000 && size < 40000, `john.jpg is ${size} bytes`);
+  const size = statSync(new URL('../img/john-mirror.jpg', import.meta.url)).size;
+  assert.ok(size > 2000 && size < 40000, `john-mirror.jpg is ${size} bytes`);
 });
 
 test('the note window is the whole content column and its letter is about 640px wide, one column, with a comfortable line height, and does not animate on its own', () => {
-  assert.match(css, /\.win-founder\{max-width:45rem;margin:0 auto\}/, 'the window is 720px, centred, and the letter fills it');
+  assert.match(css, /\.win-founder\{width:auto;max-width:45rem;margin:0 auto;border:0\}/, 'the window is 720px, centred, and the letter fills it');
   assert.match(css, /\.letter\{[^}]*line-height:round\(1\.65em,1px\)/);
   assert.doesNotMatch(css, /\.letter-grid|\.note-side|\.doodles/, 'no side column');
   assert.doesNotMatch(css, /\.win-founder\{[^}]*animation/);
 });
 
-test('the letter reads in dark ink at a firm weight, never thin or grey', () => {
-  const letter = declared('.letter');
-  assert.equal(letter['font-weight'], '500', 'a firm 500 weight so the scanlines never thin it out');
-  assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--ink)', 'the dark ink colour');
+test('John 2026-12-27, only normal and bold: the letter reads in dark ink at normal weight and 16px on every screen, never thin or grey', () => {
+  for (const rem of [20, 23.4, 48, 60, 80, 90]) {
+    const letter = declaredAt('.letter', rem);
+    assert.deepEqual([letter['font-weight'], letter['font-size'], letter.color, letter.opacity], ['400', '1rem', undefined, undefined], `letter at ${rem}rem`);
+  }
+  assert.equal(declared('.window-body').color ?? declared('body').color, 'var(--words)', 'ink in light mode, cream in the dark');
 });
 
 test('the footnote line wraps in balanced lines', () => {
