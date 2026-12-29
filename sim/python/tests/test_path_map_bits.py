@@ -58,3 +58,40 @@ def test_the_path_map_is_byte_identical(monkeypatch):
 def test_the_path_map_is_byte_identical_in_homes(monkeypatch):
     for goal, boxes, room in _home_rooms():
         _same_map(monkeypatch, goal, boxes, room)
+
+
+def _slow_floor(gx, gy, boxes, room):
+    radius = belfy_env.RADIUS
+    free = (gx >= radius) & (gx <= room[0] - radius) & (gy >= radius) & (gy <= room[1] - radius)
+    for x0, y0, x1, y1 in boxes:
+        free &= np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0)) >= radius - belfy_env.TOUCH
+    return free
+
+
+def _slow_spread(free, reached):
+    while True:
+        grown = reached.copy()
+        grown[1:] |= reached[:-1]
+        grown[:-1] |= reached[1:]
+        grown[:, 1:] |= reached[:, :-1]
+        grown[:, :-1] |= reached[:, 1:]
+        grown &= free
+        if np.array_equal(grown, reached):
+            return reached
+        reached = grown
+
+
+def test_the_open_floor_and_what_she_can_reach_match_the_plain_loops():
+    homes = pytest.importorskip("homes")
+    rng = np.random.default_rng(0)
+    for goal, boxes, room in [*_rooms(), *_home_rooms()]:
+        axes = belfy_env._axes(room)
+        grid = np.meshgrid(*axes, indexing="ij")
+        free = belfy_env.free_grid(boxes, room)
+        assert np.array_equal(free, _slow_floor(*grid, boxes, room))
+        x, y = rng.uniform(0, room, size=(5000, 2)).T
+        assert np.array_equal(belfy_env.legal_points(x, y, boxes, room), _slow_floor(x, y, boxes, room))
+        for floor in (free, rng.random(free.shape) < 0.6):
+            seeds = np.zeros_like(floor)
+            seeds[tuple(int(np.argmin(np.abs(axis - c))) for axis, c in zip(axes, goal))] = True
+            assert np.array_equal(homes.spread(floor, seeds), _slow_spread(floor, seeds & floor))

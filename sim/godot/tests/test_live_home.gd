@@ -117,6 +117,9 @@ func _light(live: Node3D) -> void:
 	var env: Environment = live.house.get_node("Mood").environment
 	check(env.tonemap_mode == Environment.TONE_MAPPER_ACES and env.sdfgi_enabled and env.ssao_enabled and env.ssr_enabled and env.glow_enabled and env.fog_enabled, "ACES, bounced light, corner shade, reflections, glow and fog are on")
 	check(env.tonemap_white > 1.0 and env.glow_blend_mode != Environment.GLOW_BLEND_MODE_ADDITIVE and not root.use_hdr_2d and not root.hdr_output_requested, "nothing asks an HDR screen for extra bright whites")
+	var sun: DirectionalLight3D = live.house.get_node("Sun")
+	var thin: Array = live.house.find_children("Wall*", "MeshInstance3D", false, false).filter(func(w): return w.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	check(sun.shadow_opacity == 1.0 and thin.is_empty(), "the sun comes in through the windows, not through the walls (%d walls let it through, shadows are %.1f dark)" % [thin.size(), sun.shadow_opacity])
 
 
 func _box(node: Node) -> AABB:

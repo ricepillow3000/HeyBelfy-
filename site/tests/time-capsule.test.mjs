@@ -14,13 +14,13 @@ const pressable = () => {
   return node({ attrs, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; } });
 };
 const setup = ({ fetch, ...rest } = {}) => {
-  const phone = pressable();
+  const machine = pressable();
   const line = node({ textContent: '' });
-  return { phone, line, ...boot({ fetch, pieces: { '.nokia': phone, '.capsule-line': line }, ...rest }) };
+  return { machine, line, ...boot({ fetch, pieces: { '.time-machine': machine, '.capsule-line': line }, ...rest }) };
 };
 const answer = (ok) => async () => ({ ok, json: async () => ({ message: 'saved', error: 'nope' }) });
 const send = async (env) => { env.form.fire('submit'); await flush(); };
-const press = (env) => { env.phone.fire('click'); return env.line.textContent; };
+const press = (env) => { env.machine.fire('click'); return env.line.textContent; };
 
 test('a join that fails saves nothing: not on a server no, not on a network error', async () => {
   for (const fetch of [answer(false), async () => { throw new TypeError('offline'); }]) {
@@ -30,17 +30,17 @@ test('a join that fails saves nothing: not on a server no, not on a network erro
   }
 });
 
-test('a join that works saves the join time once, as a date string, and never the email', async () => {
-  const env = setup({ fetch: answer(true) });
-  await send(env);
+test('a yes saves the join time once, as a date string, and never the email, and just sending the form saves nothing', async () => {
+  const asked = setup({ fetch: answer(true) });
+  await send(asked);
+  assert.deepEqual(asked.storage, {});
+  const env = setup({ search: '?joined=1' });
   const saved = env.storage[KEY];
   assert.ok(Math.abs(Date.parse(saved) - Date.now()) < 5000, `saved ${saved}`);
   assert.doesNotMatch(saved, /@/);
   assert.deepEqual(Object.keys(env.storage), [KEY]);
   const first = new Date(Date.now() - 5 * 86_400_000).toISOString();
-  env.storage[KEY] = first;
-  await send(env);
-  assert.equal(env.storage[KEY], first, 'the first day is the one we keep');
+  assert.equal(setup({ search: '?joined=1', storage: { [KEY]: first } }).storage[KEY], first, 'the first day is the one we keep');
 });
 
 const joinedAt = (h, m) => {
@@ -50,7 +50,7 @@ const joinedAt = (h, m) => {
   return { iso: when.toISOString(), day: `${when.getDate()} ${months[when.getMonth()]} ${when.getFullYear()}` };
 };
 
-test('the phone says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
+test('John 2026-12-23: the toy phone is a clean time machine now, and it does the same job: it says the day and time you joined, like 10 Dec 2026 at 7:42 PM, on a 12 hour clock with a zero in the minutes', () => {
   for (const [h, m, text] of [[19, 42, '7:42 PM'], [0, 5, '12:05 AM'], [9, 0, '9:00 AM'], [12, 30, '12:30 PM'], [23, 59, '11:59 PM']]) {
     const { iso, day } = joinedAt(h, m);
     assert.equal(press(setup({ storage: { [KEY]: iso } })), `You joined on ${day} at ${text}`);
@@ -61,13 +61,13 @@ test('HB-337: a second tap clears the line again, joined or not, and nothing is 
   for (const storage of [{}, { [KEY]: joinedAt(19, 42).iso }]) {
     const env = setup({ storage });
     assert.ok(press(env), 'the first tap writes the day');
-    assert.equal(env.phone.attrs['aria-pressed'], 'true');
+    assert.equal(env.machine.attrs['aria-pressed'], 'true');
     assert.equal(press(env), '', 'the second tap clears it');
-    assert.equal(env.phone.attrs['aria-pressed'], 'false');
+    assert.equal(env.machine.attrs['aria-pressed'], 'false');
   }
 });
 
-test('before joining, or with bad or blocked storage, the phone gives the join line', () => {
+test('John 2026-12-23: the time machine took over from the phone, so before joining, or with bad or blocked storage, it gives the join line', () => {
   assert.equal(press(setup()), BEFORE);
   assert.equal(press(setup({ storage: { [KEY]: 'not a date' } })), BEFORE);
   assert.equal(press(setup({ storage: { [KEY]: '' } })), BEFORE);
@@ -80,8 +80,8 @@ test('a blocked storage never breaks a join: the thank you still shows', async (
   assert.equal(press(env), BEFORE);
 });
 
-test('the save sits only inside the res.ok branch, and the server sees nothing new', () => {
-  const ok = js.slice(js.indexOf('if (res.ok) {'), js.indexOf('} else {', js.indexOf('if (res.ok) {')));
+test('the save happens only on the way back from the yes, and the server sees nothing new', () => {
+  const ok = js.slice(js.indexOf("if (params.get('joined') === '1') {"), js.indexOf('\n}', js.indexOf("if (params.get('joined') === '1') {")));
   assert.match(ok, /localStorage\.setItem\(JOINED,/);
   assert.equal(js.split('setItem(JOINED,').length - 1, 1);
   assert.match(js, /const JOINED = 'heybelfy-joined';/);
@@ -90,84 +90,79 @@ test('the save sits only inside the res.ok branch, and the server sees nothing n
   assert.match(js, /body: JSON\.stringify\(Object\.fromEntries\(new FormData\(form\)\)\)/, 'the body is the form and nothing else');
 });
 
-test('HB-337: the time capsule is a real labelled button with a flat pixel Nokia in logo colours, and no words painted beside it', () => {
-  const art = html.match(/<button class="nokia"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
-  assert.match(art, /type="button"/);
-  assert.match(art, /aria-label="[^"]*time capsule[^"]*"/i, 'a screen reader still hears what it does');
-  assert.doesNotMatch(art, /\stitle=/, 'no tooltip label: the phone speaks for itself');
-  const fills = new Set([...art.matchAll(/fill="(#[0-9A-F]{6})"/g)].map((m) => m[1]));
-  assert.deepEqual([...fills].sort(), ['#141C33', '#23207A', '#6086F2', '#87A0FF', '#CFE2FA', '#FF9DB8'].sort(), 'body, screen, pixels, keys, antenna and call key');
-  assert.match(art, /shape-rendering="crispEdges"/);
+test('John 2026-12-23: he wanted a clean time machine, not a toy phone, so it is one clock drawing in the cozy colours on a real button, and HB-337 still holds: no words beside it', () => {
+  const button = html.match(/<button class="time-machine"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+  assert.match(button, /type="button"/);
+  assert.match(button, /><img src="img\/time-machine\.svg" width="96" height="96" alt="" decoding="async"><\/button>$/, 'one picture inside and no words');
+  const art = readFileSync(new URL('../img/time-machine.svg', import.meta.url), 'utf8');
+  const colours = new Set([...art.matchAll(/(?:fill|stroke)="(#[0-9A-F]{6})"/g)].map((m) => m[1]));
+  assert.deepEqual([...colours].sort(), ['#120C9E', '#8C97C9', '#C5CCE8', '#FFFAF1'], 'the clock rim and hands, the small ticks, the far side of the ring and the face');
+  assert.doesNotMatch(art, /<text|Gradient/, 'flat, with no letters');
+  assert.doesNotMatch(button, /\stitle=/, 'no tooltip label: the time machine speaks for itself');
 });
 
-test('HB-337: the day lands in one live line under the privacy paragraph, in the small mono type', () => {
+test('HB-337: the day lands in one live line under the privacy paragraph, in the small page type', () => {
   assert.match(html, /<p class="privacy">[\s\S]*?<\/p>\s*<p class="capsule-line" id="capsule-note" role="status"><\/p>/);
   const line = declared('.capsule-line');
-  assert.equal(line['font-family'], 'var(--mono)');
+  assert.equal(line['font-family'], undefined, 'John 2026-12-27: Arial everywhere, so it takes the page font');
   assert.equal(line['font-size'], '.875rem', 'the same small type as the privacy note');
   assert.equal(declared('.capsule-line:empty').height, '0', 'an empty line takes no room, so the page never grows for it');
   assert.match(js, /capsuleLine\.textContent = ''/, 'tapping again empties it');
 });
 
-test('the capsule is a layer over the hero that lets every touch through to the page, the Nokia shows from tablets up and the matterhorn on every width', () => {
+test('John 2026-12-23: the time machine stands beside Belfy at every width, in a layer that lets every touch through to the page, and the stickers live in their own window so the first screen is calm (2026-12-27: a swimming seal took the place of the matterhorn)', () => {
   const layer = declared('.capsule', outsideMedia);
-  assert.equal(layer.position, 'absolute', 'on a tablet or laptop; phones lay the toys in a row instead');
-  assert.equal(layer.inset, '0');
+  assert.equal(layer.position, 'relative', 'it lies over the room photo');
   assert.equal(layer['pointer-events'], 'none');
-  assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'its pieces still take presses');
-  assert.equal(declaredAt('.nokia', 23.4).display, 'grid', 'the Nokia is a 44px button at the bottom right of a phone hero');
-  for (const rem of [64, 79.9, 80]) assert.equal(declaredAt('.nokia', rem).display, 'grid', `the Nokia shows at ${rem}rem`);
-  assert.equal(declaredAt('.nokia svg', 48).height, '4.3125rem', 'a tablet sized Nokia');
-  assert.equal(declaredAt('.nokia svg', 23.4).height, '2.875rem', 'and a smaller one on a phone');
-  assert.equal(declaredAt('.nokia', 48).top, 'var(--my)');
-  assert.equal(declaredAt('.nokia', 48).right, 'var(--mx)');
-  assert.equal(declaredAt('.mountain', 23.4).top, 'var(--my)');
-  assert.equal(declaredAt('.mountain', 23.4).left, 'var(--mx)');
-  assert.notEqual(declared('.mountain', outsideMedia).display, 'none');
+  assert.equal(declared('.capsule>*')['pointer-events'], 'auto', 'it still takes presses');
+  const phone = declaredAt('.time-machine', 23.4);
+  assert.deepEqual([phone.display, phone.width, phone.height], ['grid', '3.25rem', '3.25rem'], 'never under 44px');
+  assert.equal(declaredAt('.time-machine img', 23.4).height, '3.5rem');
+  for (const rem of [48, 64, 79.9, 80]) {
+    const wide = declaredAt('.time-machine', rem);
+    assert.deepEqual([wide.display, wide.width, wide.height, wide.bottom, wide.right], ['grid', '5rem', '5rem', '.25rem', '.5rem'], `it shows at ${rem}rem`);
+  }
+  const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
+  assert.match(stickers, /<button class="gif"[^>]* data-video="gif\/swimseal"/);
+  assert.doesNotMatch(html + css + js, /mountain|matterhorn/i, 'the matterhorn is gone for good');
+  for (const rem of [23.4, 48, 80]) assert.equal(declaredAt('.gif', rem).display, 'grid', `the stickers show at ${rem}rem`);
 });
 
-test('HB-337: the phone lights up while its line shows, and the line is the only place the day is written', () => {
+test('John 2026-12-23: the time machine stays pressed in while its line shows, like the phone did, and the line is the only place the day is written', () => {
   const env = setup();
-  env.phone.fire('click');
-  assert.equal(env.phone.attrs['aria-pressed'], 'true', 'first press: lit');
+  env.machine.fire('click');
+  assert.equal(env.machine.attrs['aria-pressed'], 'true', 'first press: in');
   assert.equal(env.line.textContent, BEFORE);
-  env.phone.fire('click');
-  assert.equal(env.phone.attrs['aria-pressed'], 'false', 'second press: back to rest');
-  assert.match(html, /<button class="nokia" type="button" aria-pressed="false"/);
+  env.machine.fire('click');
+  assert.equal(env.machine.attrs['aria-pressed'], 'false', 'second press: back to rest');
+  assert.match(html, /<button class="time-machine" type="button" aria-pressed="false"/);
   assert.doesNotMatch(js, /data-open|nokia-note|slotNote/, 'the old floating bubble is gone from the script');
 });
 
-test('HB-337: nothing styles a bubble beside the phone any more', () => {
+test('HB-337, John 2026-12-23: the time machine gets no bubble and no painted label, just like the phone before it', () => {
   assert.doesNotMatch(css, /nokia-note|data-state=capsule/, 'no bubble rules are left');
-  assert.doesNotMatch(css, /\.nokia::after/, 'and no label is painted on the phone');
+  assert.doesNotMatch(css, /\.time-machine::(before|after)/, 'and no label is painted on it');
 });
 
-test('from 64rem the two props stand in the side gutters at Belfy height, 2rem in, clear of the nav', () => {
-  for (const rem of [64, 70, 79.9]) {
-    assert.equal(declaredAt('.hero', rem)['--gutter'], '2rem', `${rem}rem`);
-    assert.equal(declaredAt('.capsule', rem)['--my'], 'calc(50% - 2.5rem)', 'they stand on the globe line');
-  }
-});
-
-test('HB-337: a tap on the phone brings its line into view, nearest, and closing it scrolls nothing', () => {
+test('HB-337, John 2026-12-23: a tap on the time machine brings its line into view, nearest, and closing it scrolls nothing', () => {
   const env = setup();
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(JSON.stringify(env.line.scrolled), '["{\\"block\\":\\"nearest\\"}"]');
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(env.line.scrolled.length, 1, 'closing it scrolls nothing');
 });
 
-test('HB-337: the join message and the capsule line are two separate lines, so neither erases the other', async () => {
+test('HB-337: the form message and the capsule line are two separate lines, so neither erases the other', async () => {
   const env = setup({ fetch: answer(true) });
-  env.phone.fire('click');
+  env.machine.fire('click');
   assert.equal(env.line.textContent, BEFORE);
   await send(env);
-  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ["you're in. 1. joined. 2. news only. 3. tap the phone.", 'ok']);
+  assert.deepEqual([env.formNote.textContent, env.formNote.dataset.state], ['almost there! tap the link in your email. if it\'s not there, check spam or try tomorrow.', 'ok']);
   assert.equal(env.line.textContent, BEFORE, 'the capsule line is left alone');
   assert.doesNotMatch(js, /data-from/, 'nobody has to own the message slot any more');
 });
 
-test('a join message scrolls its slot into view, nearest, when a join is sent, and never when the page opens with a message already in the address', async () => {
+test('a join message scrolls its slot into view, nearest, when a join is sent and when the page opens with a message already in the address, so a small phone never hides it', async () => {
   const send = async (env) => { env.form.fire('submit'); await flush(); return env.formNote.scrolled; };
   assert.deepEqual(await send(boot({ fetch: answer(true) })), ['{"block":"nearest"}'], 'a saved join scrolls the message into view');
   assert.deepEqual(await send(boot({ fetch: answer(false) })), ['{"block":"nearest"}'], 'so does a failed one');
@@ -175,21 +170,22 @@ test('a join message scrolls its slot into view, nearest, when a join is sent, a
   const bad = boot({ fetch: answer(true) });
   bad.form.email.validity.valid = false;
   assert.deepEqual(await send(bad), ['{"block":"nearest"}'], 'and a bad email, which never reaches the network');
-  for (const search of ['?joined=1', '?error=email']) {
+  for (const search of ['?sent=1', '?joined=1', '?error=email']) {
     const env = boot({ search });
     assert.ok(env.formNote.dataset.state, `${search} shows its message`);
-    assert.equal(env.formNote.scrolled, undefined, `${search} never moves the page`);
+    assert.deepEqual(env.formNote.scrolled, ['{"block":"nearest"}'], `${search} moves the page only if its message is hidden`);
   }
 });
 
-test('tapping the matterhorn plants its flag and never writes into the capsule line', () => {
-  const mountain = node();
-  const phone = pressable();
+test('tapping a sticker or a toy makes it hop and never writes into the capsule line', () => {
+  const machine = pressable();
   const line = node({ textContent: '' });
-  boot({ pieces: { '.nokia': phone, '.capsule-line': line, '.mountain': mountain } });
-  mountain.fire('click', { detail: 1 });
-  assert.ok(mountain.classList.contains('planted'), 'the flag is up');
-  assert.equal(line.textContent, '', 'no words in the capsule line');
-  mountain.fire('click', { detail: 1 });
-  assert.ok(mountain.classList.contains('planted'), 'a found flag stays up');
+  const env = boot({ pieces: { '.time-machine': machine, '.capsule-line': line } });
+  for (const cls of ['.gif', '.toy']) {
+    const toy = node({ matches: (sel) => sel === cls });
+    const target = { closest: (sel) => (sel.split(', ').includes(cls) ? toy : null) };
+    for (const fn of env.windowEvents.click) fn({ target, detail: 1 });
+    assert.ok(toy.classList.contains('hop'), `${cls} hops`);
+    assert.equal(line.textContent, '', 'no words in the capsule line');
+  }
 });

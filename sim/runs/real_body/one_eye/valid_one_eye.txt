@@ -1,0 +1,9 @@
+settings: valid judged PEOPLE=0 LEVELS=0,9 BODY=one_eye/body_36in_one_eye.json brain=C:\Users\john4\Claude\Projects\HeyBelfy\.claude\worktrees\agent-a3281bcb3035d0da7\sim\runs\real_body\real_body_brain.json
+middle body, 0.05 m/s draft L0 brain: 200 trips, floor seen 6.43 m2 per trip, hard hits 0.000 per trip, flapping 39% of moves
+middle body, 0.05 m/s draft L0 random: 200 trips, floor seen 6.08 m2 per trip, hard hits 0.000 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L0 always_forward: 200 trips, floor seen 9.23 m2 per trip, hard hits 0.605 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L0 bar: hard hits 0.000 = 0, floor 6.43 >= 36 inch brain's 7.59: FAIL
+middle body, 0.05 m/s draft L9 brain: 200 trips, floor seen 3.83 m2 per trip, hard hits 0.000 per trip, flapping 44% of moves
+middle body, 0.05 m/s draft L9 random: 200 trips, floor seen 3.86 m2 per trip, hard hits 0.005 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L9 always_forward: 200 trips, floor seen 5.45 m2 per trip, hard hits 0.410 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L9 bar: hard hits 0.000 = 0, floor 3.83 >= 36 inch brain's 4.30: FAIL

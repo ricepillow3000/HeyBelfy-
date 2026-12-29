@@ -1,30 +1,50 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css } from './source.mjs';
+import { html, css, outsideMedia, offDesk, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { resolve, ratio, palette } from './colour.mjs';
 
+const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
 const px = (v) => (v?.endsWith('rem') ? parseFloat(v) * 16 : v?.endsWith('px') ? parseFloat(v) : NaN);
 
 test('the page never scrolls sideways: the main column clips what pokes out', () => {
   assert.equal(declared('main')['overflow-x'], 'clip', 'a scrollbar makes 100vw wider than the page, clip the overflow');
 });
 
-test('text colours keep 4.5 to 1 on every zone of the light map and on the ice', () => {
-  for (const [zone, ink] of [['--peri', '--ink'], ['--sea', '--ink'], ['--icy', '--ink'], ['--icy', '--deep'], ['--white', '--ink'], ['--edge', '--white'], ['--indigo', '--white']]) {
+test('John 2026-12-27: his colours keep words at 4.5 to 1 on every face that holds words, the gray window frame too, and the two mid blues that cannot do that hold only pictures', () => {
+  for (const [zone, ink] of [['--icy', '--ink'], ['--icy', '--deep'], ['--white', '--ink'], ['--white', '--edge'], ['--white', '--link'], ['--pink', '--ink'], ['--desk', '--ink'], ['--edge', '--white'], ['--deep', '--white'], ['--indigo', '--white'], ['--glow', '--white']]) {
     assert.ok(ratio(resolve(`var(${ink})`), resolve(`var(${zone})`)) >= 4.5, `${ink} on ${zone}`);
   }
+  const gray = [['.tile>h3', '.tile'], ['.note-tab', '.note-tab'], ['.founder', '[role="tabpanel"]'], ['.founder span', '[role="tabpanel"]'], ['.founder strong', '[role="tabpanel"]'], ['.caption', '[role="tabpanel"]'], ['.song-note', '[role="tabpanel"]'], ['.gallery-foot', '.gallery-foot'], ['.bevel', '.bevel'], ['.start-menu', '.start-menu'], ['.window-bar i', '.window-bar i']];
+  for (const mode of ['light', 'dark']) for (const [sel, face] of gray) {
+    const vars = palette(mode);
+    assert.equal(declared(face).background, 'var(--icy)', `${face} is the gray`);
+    const got = ratio(resolve((declared(sel).color ?? 'var(--words)').replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3'), vars), resolve('var(--icy)', vars));
+    assert.ok(got >= 4.5, `${mode}: ${sel} on the gray is ${got.toFixed(2)}`);
+  }
+  assert.equal(declared('.start-menu a').color, 'inherit', 'every menu row takes the black of the menu');
+  for (const sel of ['.start-menu a:hover', '.start-menu a:focus-visible']) assert.deepEqual([declared(sel).color, declared(sel).background], ['#fff', '#000080'], `${sel} is white on navy, 16 to 1`);
+  for (const pictures of ['.sheet', '.toys']) assert.match(declared(pictures).background, /^var\(--(sea|peri)\)$/);
+  const stickers = html.match(/<div class="tile-body">\s*<div class="sheet">[\s\S]*?<\/article>/)[0];
+  assert.equal(stickers.replace(/<[^>]+>/g, '').trim(), '', 'no loose words on the blue sticker sheet');
   assert.ok(ratio(resolve(declared('.caption').color), resolve('var(--icy)')) >= 4.5, 'captions read on the ice');
   assert.ok(ratio(resolve(declared('.caption').color), resolve('var(--white)')) >= 4.5, 'and on white');
 });
 
-test('the taskbar start and join are pills and the speaker is a Win98 bevel, one join button sits at the right beside the tray, and the menu opens from start', () => {
+test('John 2026-12-27: start is a flat button big enough for a thumb on a phone and never under 24px for a mouse, the menu opens from start, and every line in the menu is a flat Win98 row, 44px for a thumb and 36px on the laptop desk', () => {
   const bar = html.match(/<nav class="taskbar"[\s\S]*?<\/nav>/)[0];
-  for (const [kind, sel] of [['glossy', 'start'], ['glossy', 'join-now'], ['bevel', 'speaker']]) assert.match(bar, new RegExp(`class="${kind} ${sel}"`), `${sel} wears the ${kind}`);
-  assert.ok(bar.indexOf('class="glossy join-now"') < bar.indexOf('class="tray"'), 'join sits next to the tray');
-  assert.equal((bar.replace(/<div class="start-menu"[\s\S]*?<\/ul>/, '').match(/href="#email"/g) || []).length, 1, 'one join button');
-  assert.notEqual(declared('.join-now').display, 'none', 'phones get it too');
-  assert.ok(px(declared('.bevel')['min-height']) >= 44);
+  assert.match(bar, /<button class="start" type="button" aria-expanded="false" aria-controls="start-menu">/);
+  assert.match(bar, /<div class="start-menu" id="start-menu"[^>]* hidden>/);
+  for (const sel of ['.start', '.quick']) {
+    const [phone, laptop] = [declared(sel, outsideMedia), declared(sel)];
+    for (const side of ['min-width', 'min-height']) {
+      assert.ok(px(phone[side]) >= 44, `${sel} ${side} on a phone`);
+      assert.ok(px(laptop[side]) >= 24, `${sel} ${side} on a laptop`);
+    }
+  }
+  const lines = [...bar.matchAll(/<li(?: class="etched")?><a(?: class="([^"]*)")? href="#/g)].map((m) => m[1] ?? 'plain');
+  assert.deepEqual(lines, ['plain', 'task', 'task', 'task', 'plain', 'task', 'task', 'task']);
+  assert.deepEqual([px(declared('.start-menu a', offDesk)['min-height']), px(declared('.start-menu a', desk)['min-height'])], [44, 36]);
 });
 
 test('no lonely last words: the headline and lede balance, the letter lines pretty-wrap', () => {
@@ -39,18 +59,32 @@ test('an empty status line under a form takes no room', () => {
   assert.equal(note.margin, '0');
 });
 
-test('no word on the page is smaller than 14px, except the 13px mono captions, props labels and pixel labels, and the tiny glyphs inside the window buttons', () => {
-  const allowed = new Set(['.window-name', '.caption', '.window-bar i']);
+test('no word on the page is smaller than 14px, except the 13px small print on the tiniest phones so it all fits (John 2026-12-27), the 13px names on the title bars, the tiny glyphs inside the window buttons, the 12px clock John drew small in the corner, and (John 2026-12-27, "exactly how Nostalgia is") on the laptop desk only the 12px icon names and the 11px start menu', () => {
+  const allowed = { '.window-name': 13, '.window-bar i': 12, '.photo .window-bar .bevel': 12, '.tray-clock': 12, '.hero .privacy': 13 };
+  const deskOnly = { '.start-menu a': 11 };
+  for (const sel of ['.desk-icon span', '.desk-icons .toy span']) allowed[sel] = 12;
+  assert.equal(declared('.desk-icons', offDesk).display, 'none', 'the small icon names are never on a phone or a tablet');
+  const small = [];
   let looked = 0;
-  for (const r of rulesIn()) {
-    const size = px(r.decls['font-size'] ?? '');
-    if (Number.isNaN(size) || r.sels.every((s) => allowed.has(s))) continue;
+  for (const [r, sizes] of [...rulesIn(offDesk).map((x) => [x, allowed]), ...rulesIn(desk).map((x) => [x, { ...allowed, ...deskOnly }])]) {
+    const size = px(r.decls['font-size'] ?? r.decls.font?.match(/[\d.]+(?:rem|px)/)?.[0] ?? '');
+    if (Number.isNaN(size)) continue;
     looked++;
-    assert.ok(size >= 14, `${r.sels.join()} is ${size}px`);
+    for (const sel of r.sels) if (size < (sizes[sel] ?? 14)) small.push(`${sel} is ${size}px`);
   }
+  assert.deepEqual(small, []);
   assert.ok(looked >= 15, `${looked} sizes looked at`);
   for (const sel of ['.window-name', '.caption', '.capsule-line']) {
     for (const rem of [23.4, 48, 90]) assert.ok(px(declaredAt(sel, rem)['font-size']) >= 13, `${sel} is 13px at the least at ${rem}rem`);
   }
   assert.match(css, /\.window-bar i\{[^}]*font-size:\.75rem/);
+});
+
+test('words that are drawn as pictures keep a size you can read, at every width and height: the bad day label, the alarm clock and the dark mode words', () => {
+  const sizes = (end) => rulesIn(css).flatMap((r) => r.sels.filter((s) => end.test(s)).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|aspect-ratio|scale|zoom|transform|padding.*|grid-template.*)$/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
+  assert.deepEqual(sizes(/\.label$/), ['.label width:auto', '.label height:2.75rem'], 'bad day is 44px tall');
+  assert.deepEqual(sizes(/\.clock(?:-row| img)?$/), ['.clock-row grid-template-columns:128fr 764fr 86fr', '.clock-row width:min(24rem,100%)', '.clock img width:100%', '.clock img height:auto'], 'the clock fills its 24rem row, John 2026-12-28: make the 7am more readable');
+  assert.deepEqual(sizes(/\.to-(?:dark|light)$|\.mode-switch (?:img|>\s*img)$/), [], 'the dark mode words show at their own size');
+  const drawn = [...html.matchAll(/<img class="to-(\w+)" src="[^"]+" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1));
+  assert.deepEqual(drawn, [['dark', '62', '17'], ['light', '67', '23']]);
 });

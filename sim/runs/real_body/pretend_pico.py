@@ -38,13 +38,11 @@ except ImportError:
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python")]
 
-from lidar import lidar
-
 import body
-from real_body import GENTLE, MAX_M, RealBodyEnv, pool
+from real_body import GENTLE, RealBodyEnv, pool
 from twin_room import Room
 
-INO = (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8")
+INO = re.sub("//.*", "", (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8"))
 TUNING = {name: float(value) for name, value in re.findall(r"const (?:int|float|uint32_t) (\w+) = (-?[\d.]+)f?;", INO)}
 STOP_MM, SLOW_MM, ESCAPE_MS, QUIET_MS, WANDER_MS, HELLO_MS, WANDER_SPEED, RAMP_PER_S, SIDE = (TUNING[name] for name in (
     "STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "WANDER_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE"))
@@ -148,9 +146,7 @@ class World:
             return 0, HARDWARE
         if rng.random() < mess["sensor_dropout"]:
             return 0, SIGNAL
-        reach = MAX_M + env.radius
-        heading = env.heading + rng.normal(0.0, np.radians(mess["sensor_wobble_deg"]))
-        skin = lidar(env._balloons(env.pos, env.heading)[0], heading, env.room, env.boxes, 8, reach)[i] * reach - env.radius
+        skin = env.gaps(rng.normal(0.0, np.radians(mess["sensor_wobble_deg"])))[i]
         mm = round((skin + rng.normal(0.0, mess["sensor_noise_m"])) * 1000)
         if mm > mess["sensor_max_m"] * 1000:
             return mm, OUT_OF_BOUNDS

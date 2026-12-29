@@ -102,7 +102,11 @@ func _light() -> void:
 	sun.light_color = SUN_DAY
 	sun.light_energy = 2.2
 	sun.light_angular_distance = 1.0
+	sun.shadow_opacity = 1.0
 	sun.directional_shadow_max_distance = 30.0
+	for mesh in find_children("*", "MeshInstance3D", true, false):
+		if SUN_BLOCKERS.any(func(n): return mesh.name.begins_with(n)):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var env: Environment = get_node("Mood").environment
 	env.sky.sky_material.sky_top_color = Color(0.3, 0.48, 0.78)
 	env.sky.sky_material.sky_horizon_color = Color(0.86, 0.82, 0.76)

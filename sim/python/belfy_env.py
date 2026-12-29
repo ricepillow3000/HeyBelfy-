@@ -63,8 +63,10 @@ def legal_points(gx, gy, boxes, room=(ROOM, ROOM)):
     """Which of these points can her center be at without touching a wall or box."""
     free = (gx >= RADIUS) & (gx <= room[0] - RADIUS) & (gy >= RADIUS) & (gy <= room[1] - RADIUS)
     for x0, y0, x1, y1 in boxes:
-        gap = np.hypot(np.maximum(np.maximum(x0 - gx, gx - x1), 0), np.maximum(np.maximum(y0 - gy, gy - y1), 0))
-        free &= gap >= RADIUS - TOUCH
+        near = np.nonzero((gx > x0 - RADIUS) & (gx < x1 + RADIUS) & (gy > y0 - RADIUS) & (gy < y1 + RADIUS))
+        px, py = gx[near], gy[near]
+        gap = np.hypot(np.maximum(np.maximum(x0 - px, px - x1), 0), np.maximum(np.maximum(y0 - py, py - y1), 0))
+        free[near] &= gap >= RADIUS - TOUCH
     return free
 
 
@@ -76,8 +78,13 @@ def _gaps(boxes, p):
 
 def free_grid(boxes, room=(ROOM, ROOM)):
     """Grid points where her center can be without touching a wall or box."""
-    gx, gy = np.meshgrid(*_axes(room), indexing="ij")
-    return legal_points(gx, gy, boxes, room)
+    axes = _axes(room)
+    gx, gy = np.meshgrid(*axes, indexing="ij")
+    free = legal_points(gx, gy, [], room)
+    for box in boxes:
+        near = tuple(slice(*np.searchsorted(axis, (box[k] - RADIUS, box[k + 2] + RADIUS))) for k, axis in enumerate(axes))
+        free[near] &= legal_points(gx[near], gy[near], [box], room)
+    return free
 
 
 def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
@@ -105,6 +112,7 @@ def nest_reachable(start, goal, boxes, room=(ROOM, ROOM)):
 
 
 _STEP = ROOM / 80
+TILE = 40
 _MOVES = [(di, dj) for di in range(-2, 3) for dj in range(-2, 3)
           if (di, dj) != (0, 0) and np.gcd(abs(di), abs(dj)) == 1]
 
@@ -136,16 +144,20 @@ def _clear(p, q, boxes, room=(ROOM, ROOM)):
 
 
 def _clear_many(p, q, boxes, valid, room=(ROOM, ROOM)):
-    """_clear for many segments, only where valid: ones away from every box only need the wall test."""
-    w, r = RADIUS - TOUCH, RADIUS - TOUCH + 1e-6
+    """_clear for many segments, only where valid: ones away from every box only need the wall test, the rest go tile by tile with just the boxes near that tile."""
+    w, r, reach = RADIUS - TOUCH, RADIUS - TOUCH + 1e-6, 2 * RADIUS + 1e-6
     lo, hi = np.minimum(p, q), np.maximum(p, q)
     away = np.ones(valid.shape, bool)
     for x0, y0, x1, y1 in boxes:
         away &= (hi[..., 0] < x0 - r) | (lo[..., 0] > x1 + r) | (hi[..., 1] < y0 - r) | (lo[..., 1] > y1 + r)
     room = np.asarray(room)
     ok = away & valid & ((p >= w) & (p <= room - w) & (q >= w) & (q <= room - w)).all(-1)
-    todo = valid & ~away
-    ok[todo] = _clear(p[todo], q[todo], boxes, room)
+    todo = np.argwhere(valid & ~away)
+    tiles = np.unique(todo // TILE, axis=0, return_inverse=True)[1].ravel()
+    for k in range(tiles.max(initial=-1) + 1):
+        at = tuple(todo[tiles == k].T)
+        near = (boxes[:, :2] <= hi[at].max(0) + reach).all(1) & (boxes[:, 2:] >= lo[at].min(0) - reach).all(1)
+        ok[at] = _clear(p[at], q[at], boxes[near], room)
     return ok
 
 
@@ -265,7 +277,7 @@ class BlankRoomEnv(gym.Env):
         held_out=True lets reset use the exam and validation rooms (EXAM_SEEDS, VALIDATION_SEEDS), which training must never see.
         homes is a list of layouts {"seed", "size", "boxes", "nest"}: each reset picks one and starts her on a random
         cell at least APART meters of walking from the nest. A layout keeps its path map under "map", built once, and may
-        say which boxes are soft under "soft". feel_soft=True adds one last number a look: her last touch was soft (1), hard (-1) or none yet (0)."""
+        say which boxes are soft under "soft", or under "wider" how many meters more than RADIUS she needs on each side to start there. feel_soft=True adds one last number a look: her last touch was soft (1), hard (-1) or none yet (0)."""
         super().__init__()
         self.held_out = held_out
         self.homes = homes
@@ -273,21 +285,24 @@ class BlankRoomEnv(gym.Env):
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK[senses] + feel_soft,), dtype=np.float32)
         self.n_boxes = n_boxes
         self.room_sizes = room_sizes
-        self.room = np.array([ROOM, ROOM])
         self.max_steps = MAX_STEPS
         self.path_progress, self.knobs = path_progress, Knobs(step_cost, hit_penalty, zone_k)
-        self.see_floor, self.repeat_hits, self._hard_hits = see_floor, repeat_hits, []
-        self.boxes, self.soft = np.zeros((0, 4)), np.zeros(0, bool)
-        self._last = None
+        self.see_floor, self.repeat_hits = see_floor, repeat_hits
+        self._fresh()
+
+    def _fresh(self):
+        self.room, self.boxes, self.soft = np.array([ROOM, ROOM]), np.zeros((0, 4)), np.zeros(0, bool)
+        self.vel, self.steps, self._last = np.zeros(2), 0, None
         self.nest_seen_at, self.nest_since = None, 0.0
         self.bump, self.in_contact, self.touch = 0.0, set(), 0.0
-        self.box_vel, self.hit_speed = np.zeros((0, 2)), 0.0
-        self.stuck, self._trail = 0, []
+        self.box_vel, self.hit_speed, self.hit_hard, self.slid = np.zeros((0, 2)), 0.0, set(), set()
+        self.stuck, self._trail, self._hard_hits = 0, [], []
         self.person = (0.0, 0.0, 0.0)
 
     def reset(self, seed=None, options=None):
         self._refuse_held_out(seed)
         super().reset(seed=seed)
+        self._fresh()
         rng = self.np_random
         if self.homes:
             self._enter_home(rng)
@@ -297,20 +312,14 @@ class BlankRoomEnv(gym.Env):
             self.pos = rng.uniform(0.5, self.room - 0.5, size=2)
             self.goal = rng.uniform(0.5, self.room - 0.5, size=2)
             self.boxes = self._place_boxes(rng)
+            if options:
+                self.room, self.boxes, self.pos, self.goal = (np.array(options[k], dtype=float) for k in ("size", "boxes", "start", "nest"))
             self.soft = np.zeros(len(self.boxes), bool)
         self.heading = rng.uniform(-np.pi, np.pi)
-        self.vel = np.zeros(2)
-        self.steps = 0
-        self.bump, self.in_contact, self.touch = 0.0, set(), 0.0
-        self.box_vel, self.hit_speed = np.zeros((0, 2)), 0.0
-        self.stuck, self._trail = 0, [self.pos.copy()]
-        self._last = None
-        self.nest_seen_at, self.nest_since = None, 0.0
         self.max_steps = round(MAX_STEPS * BAR_SPEED / MAX_SPEED * room_scale(self.room))
         if self.path_progress and not self.homes:
             self._dmap = path_distance_map(self.goal, self.boxes, self.room)
         self._remember_nest()
-        self._hard_hits = []
         if self.see_floor:
             gx, gy = np.meshgrid(*(np.arange(FLOOR_CELL / 2, size, FLOOR_CELL) for size in self.room), indexing="ij")
             free = legal_points(gx, gy, self.boxes, self.room)
@@ -330,7 +339,7 @@ class BlankRoomEnv(gym.Env):
         room, goal = np.array(home["size"], dtype=float), np.array(home["nest"], dtype=float)
         boxes = np.asarray(home["boxes"], dtype=float).reshape(-1, 4)
         if "map" not in home:
-            home["map"] = path_distance_map(goal, boxes, room)
+            home["map"] = path_distance_map(goal, boxes + home.get("wider", 0.0) * np.array([-1, -1, 1, 1]), room)
         d, rep = home["map"]
         cells = np.argwhere(np.isfinite(d) & (d >= APART))
         if not len(cells):
@@ -383,9 +392,9 @@ class BlankRoomEnv(gym.Env):
         return int(near)
 
     def step(self, action):
-        before = self._last[1] if self._last and self._last[0] == self._distance_key() else self._goal_distance()
+        here = self._distance_key()
+        before = self._last[1] if self._last and self._last[0] == here else self._goal_distance()
         gap_before = self._clearance() if self.knobs.zone_k else 0.0
-        was = self.vel.copy()
         prev = self.pos.copy()  # she was legal here
 
         if action == LEFT:
@@ -416,24 +425,26 @@ class BlankRoomEnv(gym.Env):
         reached = after < GOAL_RADIUS and np.linalg.norm(self.vel) < GENTLE_SPEED
         new = contacts.keys() - self.in_contact
         closing = {k: -((moving - self._drift(k)) @ contacts[k]) for k in new}
-        impact = max([0.0, *closing.values()])
-        self.bump = float(bool(new) and impact >= BUMP_MIN_SPEED_CHANGE)
+        self.hit_speed = float(max([0.0, *closing.values()]))
+        self.hit_hard = {k for k in new if closing[k] > GENTLE_SPEED}
+        self.slid = {k for k in new - self.hit_hard if np.linalg.norm(moving - self._drift(k)) > GENTLE_SPEED}
+        self.bump = float(self.hit_speed >= BUMP_MIN_SPEED_CHANGE)
         if new:
             k = max(new, key=closing.get)
             self.touch = 1.0 if 4 <= k < 4 + len(self.soft) and self.soft[k - 4] else -1.0
-        self.hit_speed = float(np.linalg.norm(was - self._drift(k))) if new else 0.0
         self.in_contact = set(contacts)
         self.steps += 1
         self._remember_nest()
 
-        distance = self._goal_distance()
-        self._last = self._distance_key(), distance
+        there = self._distance_key()
+        distance = before if there == here else self._goal_distance()
+        self._last = there, distance
         closed_in = nearness = 0.0
         if self.knobs.zone_k:
             gap = max(self._clearance(), 0.0)
             if gap < ZONE_GAP:
                 closed_in, nearness = max(gap_before - gap, 0.0), 1 - gap / ZONE_GAP
-        hard = wall_hit and bool(self.bump) and self.hit_speed > GENTLE_SPEED
+        hard = bool(self.hit_hard)
         events = Events(DT, progress=before - distance, new_floor=self._new_floor() if self.see_floor else 0.0, closed_in=closed_in,
                         nearness=nearness, hit=wall_hit, hard=hard, repeats=self._repeats(hard), landed=bool(reached))
         reward, level, reason = judge(events, self.knobs)

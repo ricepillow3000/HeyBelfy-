@@ -1,0 +1,2 @@
+FILL=far HOUSES=10200-10239 L0: 40 trips, floor 6.58 m2 per trip (sd 1.59), 0 hard hits, stalled 8% of moves
+FILL=far HOUSES=10200-10239 L9: 40 trips, floor 4.24 m2 per trip (sd 1.62), 0 hard hits, stalled 12% of moves

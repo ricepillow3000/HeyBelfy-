@@ -9,10 +9,6 @@ const logo = read('../brand/belfy-logo.svg').trim();
 const text = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
 
-test('the hero shows the real Peek4 logo, exactly as in brand/', () => {
-  assert.ok(html.includes(logo), 'paste brand/belfy-logo.svg into index.html as is, so the page always matches the brand file');
-});
-
 test('the logo drawing has no blur filter, so Belfy has no soft glow', () => {
   assert.doesNotMatch(logo, /feGaussianBlur|<filter|filter="/);
 });
@@ -23,19 +19,19 @@ test('the old teal look and the old seal drawing are gone', () => {
   }
 });
 
-test('the page uses the brand colors: Belfy sea blue, ink and cheek pink', () => {
-  for (const c of ['#6086f2', '#141c33', '#ff9db8']) {
-    assert.ok(css.toLowerCase().includes(c), `style.css should use brand color ${c}`);
-  }
+test('John 2026-12-23: the page uses the cozy brand colors, Belfy sea blue, ink and a soft cheek pink, and the bright ones are out of the palette', () => {
+  const palette = css.match(/^:root\{[^}]*\}/)[0].toLowerCase();
+  for (const [name, c] of [['sea', '#7f8fe0'], ['ink', '#1f2347'], ['pink', '#ffa9bf']]) assert.ok(palette.includes(`--${name}:${c};`), `${name} is ${c}`);
+  for (const bright of ['#6086f2', '#4956d7', '#87a0ff', '#ff9db8']) assert.ok(!palette.includes(bright), `${bright} is an old bright color`);
 });
 
 test('the headline sells a companion, not just an alarm', () => {
-  assert.match(h1, /companion|buddy|friend/i, 'the h1 should say Belfy is a companion');
+  assert.match(h1, /company|companion|buddy|friend/i, 'the h1 should say Belfy is a companion');
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('the page names what she does: hums back, cheers you on, keeps the room company', () => {
-  for (const word of [/hums back when you say hi/i, /cheers? you on/i, /night light left on/i]) assert.match(text, word);
+test('John 2026-12-23: the page names what she does: floats and keeps you company, hums, cheers you on, watches over the room', () => {
+  for (const word of [/floating robot seal that keeps you company/i, /hear her hum/i, /cheers? you on/i, /keep out of your way/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 

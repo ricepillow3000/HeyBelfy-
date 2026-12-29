@@ -37,14 +37,14 @@ def test_a_visit_costs_a_little_and_being_turned_away_restarts_the_wait():
     obs, reward, _, _, _ = env.step(COME)
     assert 0 < v.VISIT_COST < 1
     assert reward == 2 - v.VISIT_COST
-    assert v.BUCKETS[obs[1]] == "just_now"
+    assert v.BUCKETS[obs[1]] == "visited_last_look"
     obs, again, _, _, _ = env.step(COME)
     assert again <= -1 - v.VISIT_COST
     buckets = []
     for _ in range(v.GAP):
         obs, *_ = env.step(WAIT)
         buckets.append(v.BUCKETS[obs[1]])
-    assert buckets == ["1_step_ago", "2_steps_ago", "ready"]
+    assert buckets == ["visited_2_looks_ago", "visited_3_looks_ago", "ready"]
 
 
 @pytest.mark.parametrize(("noise", "unsure"), [(0.0, 0.0), (0.2, 0.1)])

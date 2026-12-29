@@ -1,0 +1,25 @@
+settings: practice judged still shaken PEOPLE=0 LEVELS=0,9 BODY=C:/Users/john4/Claude/Projects/HeyBelfy/.claude/worktrees/agent-a3281bcb3035d0da7/sim/runs/real_body/one_eye/body_twin28_two_eyes.json brain=C:\Users\john4\AppData\Local\Temp\tmp.yAFdA6czhT\base\sim\runs\real_body\real_body_brain.json
+middle body, 0.05 m/s draft L0 brain: 40 trips, floor seen 7.03 m2 per trip, hard hits 0.025 per trip, flapping 40% of moves
+middle body, 0.05 m/s draft L0 random: 40 trips, floor seen 6.27 m2 per trip, hard hits 0.075 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L0 always_forward: 40 trips, floor seen 9.83 m2 per trip, hard hits 0.950 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L0 bar (not judged): hard hits 0.025 = 0, floor 7.03 >= 36 inch brain's 7.59: FAIL
+middle body, 0.05 m/s draft L9 brain: 40 trips, floor seen 4.30 m2 per trip, hard hits 0.000 per trip, flapping 44% of moves
+middle body, 0.05 m/s draft L9 random: 40 trips, floor seen 4.29 m2 per trip, hard hits 0.050 per trip, flapping 80% of moves
+middle body, 0.05 m/s draft L9 always_forward: 40 trips, floor seen 6.30 m2 per trip, hard hits 0.525 per trip, flapping 100% of moves
+middle body, 0.05 m/s draft L9 bar (not judged): hard hits 0.000 = 0, floor 4.30 >= 36 inch brain's 4.30: PASS
+middle body, still air L0 brain: 40 trips, floor seen 7.43 m2 per trip, hard hits 0.025 per trip, flapping 39% of moves
+middle body, still air L0 random: 40 trips, floor seen 6.35 m2 per trip, hard hits 0.025 per trip, flapping 80% of moves
+middle body, still air L0 always_forward: 40 trips, floor seen 9.56 m2 per trip, hard hits 1.025 per trip, flapping 100% of moves
+middle body, still air L0 bar (not judged): hard hits 0.025 = 0, floor 7.43 >= 36 inch brain's 7.59: FAIL
+middle body, still air L9 brain: 40 trips, floor seen 4.71 m2 per trip, hard hits 0.025 per trip, flapping 43% of moves
+middle body, still air L9 random: 40 trips, floor seen 4.48 m2 per trip, hard hits 0.025 per trip, flapping 80% of moves
+middle body, still air L9 always_forward: 40 trips, floor seen 6.15 m2 per trip, hard hits 0.725 per trip, flapping 100% of moves
+middle body, still air L9 bar (not judged): hard hits 0.025 = 0, floor 4.71 >= 36 inch brain's 4.30: FAIL
+body and draft from the training ranges L0 brain: 40 trips, floor seen 7.40 m2 per trip, hard hits 0.075 per trip, flapping 38% of moves
+body and draft from the training ranges L0 random: 40 trips, floor seen 6.13 m2 per trip, hard hits 0.050 per trip, flapping 80% of moves
+body and draft from the training ranges L0 always_forward: 40 trips, floor seen 10.15 m2 per trip, hard hits 1.400 per trip, flapping 100% of moves
+body and draft from the training ranges L0 bar (not judged): hard hits 0.075 = 0, floor 7.40 >= 36 inch brain's 7.59: FAIL
+body and draft from the training ranges L9 brain: 40 trips, floor seen 4.62 m2 per trip, hard hits 0.100 per trip, flapping 43% of moves
+body and draft from the training ranges L9 random: 40 trips, floor seen 4.46 m2 per trip, hard hits 0.300 per trip, flapping 80% of moves
+body and draft from the training ranges L9 always_forward: 40 trips, floor seen 6.21 m2 per trip, hard hits 1.025 per trip, flapping 100% of moves
+body and draft from the training ranges L9 bar (not judged): hard hits 0.100 = 0, floor 4.62 >= 36 inch brain's 4.30: FAIL

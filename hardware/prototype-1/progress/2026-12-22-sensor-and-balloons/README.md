@@ -47,7 +47,7 @@ MJ wants everything taped on her body, spread evenly, with nothing hanging and n
 - **One 36 inch round balloon instead of two 28 inch ones.** John said yes for the sim. Two 28s lift about 52 g, and she should weigh about 52 g, so there's nothing to spare. Qualatex says a 36 inch round lifts 66 g. We haven't tested one.
 - **The ring of parts sits about 2 in (5 cm) below the seam.** If the weight is even top and bottom, she could flip and stay flipped.
 - **The sim.** Done: John picked one 36 inch balloon, so [the sim flies that now](../../../../sim/runs/real_body/LAPTOP.md).
-- **The order.** It's in the [shopping list](../../shopping-list.md), about $82 plus shipping. We still need a store that will fill a balloon we bring in.
+- **The order.** It's in the [shopping list](../../shopping-list.md), prices too. We still need a store that will fill a balloon we bring in.
 
 Her 52 g is part measured and part guess. The motors, battery and booster use the sellers' numbers. The flaps, tape and long wires are guesses.
 
