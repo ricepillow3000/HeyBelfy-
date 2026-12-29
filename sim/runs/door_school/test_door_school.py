@@ -593,7 +593,7 @@ def test_only_one_program_at_a_time_practises_a_brain_and_a_killed_one_lets_go(t
             night.practise(night.PAIRS, ["learn"], tmp_path / "logs", tmp_path)
     finally:
         other.kill()
-        other.wait()
+        other.communicate()
     assert not flown and not (tmp_path / "logs").exists()
     held = night.claim(saved)
     assert held
