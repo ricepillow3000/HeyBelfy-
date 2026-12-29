@@ -141,7 +141,7 @@ def window(monkeypatch):
     her = Her()
     threading.Thread(target=her.serve_forever, daemon=True).start()
     window = Window(her)
-    monkeypatch.setattr(belfy_remote, "tk", window.tk)
+    monkeypatch.setitem(sys.modules, "tkinter", window.tk)
     monkeypatch.setattr(belfy_remote, "threading", window.threading)
     monkeypatch.setitem(sys.modules, "sounddevice", window.mic)
     monkeypatch.setattr(sys, "argv", ["belfy_remote.py", "--ip", f"127.0.0.1:{her.server_address[1]}"])

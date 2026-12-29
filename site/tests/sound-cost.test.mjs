@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSound } from '../sound.js';
-import { FakeCtx, memory } from './fake-audio.mjs';
+import { Buf, FakeCtx, memory } from './fake-audio.mjs';
 
 const rig = () => {
   const mine = [];
@@ -32,7 +32,10 @@ test('the first noise sound builds one half second buffer, and every later one r
   assert.equal(channels, 1);
   assert.ok(length <= rate / 2, `${length} samples, at most half a second`);
   r.ctx().currentTime += 5;
-  r.engine.whoosh();
+  r.engine.swoosh();
+  const noisy = r.ctx().nodes.filter((n) => n instanceof Buf);
+  assert.equal(noisy.length, 2, 'the later one really played');
+  assert.equal(noisy[1].buffer, noisy[0].buffer, 'from the same static');
   assert.equal(r.ctx().buffers.length, 1, 'still the one buffer');
 });
 

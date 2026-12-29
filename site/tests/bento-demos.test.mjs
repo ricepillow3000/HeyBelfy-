@@ -6,7 +6,7 @@ import { declared, declaredAt, rulesIn, keyframes } from './css.mjs';
 const meet = sections().find((s) => s.cls === 'meet').html;
 const tile = (name) => meet.match(new RegExp(`<article class="tile tile-${name} [\\s\\S]*?</article>`))?.[0] ?? '';
 
-test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and sound waves beep on each side of it', () => {
+test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and his two drawn sound waves beep on each side of it', () => {
   const shake = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
   assert.ok(shake, 'the clock shakes while its scene is ringing');
   assert.match(shake.decls.animation, /shake \.6s steps\(1\)/);
@@ -17,7 +17,8 @@ test('ringing the alarm shakes the 7:00 and flashes the display, with motion on,
   assert.match(css, /\.ringing \.waves\{/, 'sound waves show while it rings');
   const scene = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0];
   assert.doesNotMatch(scene, /<button/);
-  assert.equal((scene.match(/<svg class="waves/g) || []).length, 2, 'a wave on each side of the clock');
+  assert.deepEqual([...scene.matchAll(/class="(waves l|clock|waves r)"/g)].map((m) => m[1]), ['waves l', 'clock', 'waves r'], 'a wave on each side of the clock');
+  assert.equal((scene.match(/\bwaves\b/g) || []).length, 2);
 });
 
 test('every card body grows to the bottom of its card; on a laptop desk, shelf and door share one top edge and one height, no stagger', () => {
