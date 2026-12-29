@@ -233,10 +233,3 @@ def test_the_title_is_checked_at_the_gate_and_again_right_before_the_merge():
     assert "TITLE: ${{ github.event.pull_request.title }}" in gate and 'eval "$TITLE_CHECK"' in gate, "pass the title in through env, never pasted into the script"
     merge = _step(wf, "name: Squash-merge")
     assert 'eval "$TITLE_CHECK"' in merge and merge.index('eval "$TITLE_CHECK"') < merge.index("gh pr merge"), "a title renamed after the gate must be checked again right before the merge, since the merge uses the live title"
-
-
-if __name__ == "__main__":
-    for name, test in list(globals().items()):
-        if name.startswith("test_"):
-            test()
-            print("ok:", name.removeprefix("test_").replace("_", " "))

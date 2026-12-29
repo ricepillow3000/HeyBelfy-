@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './mail-lookup.mjs';
-import worker from '../worker.js';
+import { sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
+
+const worker = sayingYes(site);
 
 const post = (email, WAITLIST) =>
   worker.fetch(new Request('https://heybelfy.test/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) }), { WAITLIST });

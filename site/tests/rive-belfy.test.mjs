@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const at = (p) => new URL(p, import.meta.url);
@@ -8,9 +8,10 @@ const html = readFileSync(at('../index.html'), 'utf8');
 const css = readFileSync(at('../style.css'), 'utf8');
 const js = readFileSync(at('../app.js'), 'utf8');
 
-test('the Rive file is the paid export: under 10000 bytes, so no splash or watermark slips in', () => {
-  assert.ok(existsSync(at('../rive/belfy.riv')), 'copy rive/belfy/build/belfy.riv to site/rive/belfy.riv');
-  assert.ok(statSync(at('../rive/belfy.riv')).size < 10000, 'the splash version was 18012 bytes');
+test('the site ships only the Rive files it plays, each fetched once by app.js: no old Belfy file is left behind', () => {
+  const asked = [...js.matchAll(/'rive\/([\w-]+\.riv)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(asked, ['clippings.riv', 'room.riv']);
+  assert.deepEqual(readdirSync(at('../rive')).sort(), asked);
 });
 
 test('the Rive player is the untouched @rive-app/webgl2 2.59.0, byte for byte, and git never rewrites it', () => {
@@ -39,30 +40,29 @@ test('the runtime never reaches for a CDN', () => {
   assert.doesNotMatch(js, /https?:\/\//, 'no outside address in app.js');
 });
 
-test('Belfy plays her Belfy state machine with moods, on a sharp canvas that resizes', () => {
-  assert.match(js, /src: 'rive\/belfy\.riv'/);
-  assert.match(js, /stateMachine: 'Belfy'/, 'stateMachines is deprecated and warns on every load');
-  assert.match(js, /autoBind: true/, 'the moods need the view model bound');
+test('every Rive piece draws on a sharp canvas that resizes, lets a finger scroll, and stays out of the way of a screen reader', () => {
+  assert.doesNotMatch(js, /stateMachines:/, 'stateMachines is deprecated and warns on every load');
+  assert.match(js, /autoBind: true/, 'the clippings need the view model bound');
   assert.match(js, /isTouchScrollEnabled: true/, 'without it the runtime blocks page scroll on a phone swipe');
-  assert.match(js, /onLoad:/, 'swap the logo only once the file loaded');
+  assert.match(js, /onLoad:/, 'swap the picture only once the file loaded');
   assert.match(js, /const width = Math\.round\(\(canvas\.offsetWidth - \(parseFloat\(pad\.paddingLeft\) \|\| 0\) \* 2\) \* devicePixelRatio\)/, 'size from the unrotated box, less its hit padding, times devicePixelRatio, never getBoundingClientRect');
   assert.match(js, /new ResizeObserver/, 'resize with the window');
-  assert.match(js, /setAttribute\('aria-hidden', 'true'\)/, 'the canvas is decoration, the logo keeps the name');
+  assert.match(js, /setAttribute\('aria-hidden', 'true'\)/, 'the canvas is decoration, the picture keeps the name');
 });
 
-test('the canvas swaps in over the logo, and touch holds do not open menus', () => {
-  assert.match(css, /\.win-logo\.rive-on \.logo-body>svg\{[^}]*clip-path:inset\(50%\)/, 'hide the svg visually but keep its accessible name');
-  const canvas = css.match(/\n\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
-  const frame = css.match(/\.logo-body svg,\.logo-body canvas\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(frame, /left:0;top:0;[^}]*width:100%/, 'the same size as the frame, so the whole bubble shows uncropped');
-  assert.match(frame, /aspect-ratio:1/);
-  assert.match(canvas, /touch-action:none/, 'a hold or a pull on the bubble stays on the bubble, a swipe anywhere else still scrolls');
-  assert.match(canvas, /user-select:none/);
-  assert.match(canvas, /-webkit-touch-callout:none/);
+test('her drawing fills the bubble uncropped, and holding her on a phone selects nothing and opens no menu', () => {
+  const bubble = css.match(/\n\.win-logo\{([^}]*)\}/)?.[1] ?? '';
+  const drawing = css.match(/\n\.logo-body,\.logo-body svg\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(drawing, /display:block;width:100%;height:auto/);
+  assert.doesNotMatch(bubble + drawing, /overflow:hidden|clip-path/);
+  assert.match(bubble, /touch-action:none/, 'a hold or a pull on the bubble stays on the bubble, a swipe anywhere else still scrolls');
+  assert.match(bubble, /;user-select:none/);
+  assert.match(bubble, /-webkit-user-select:none/);
+  assert.match(bubble, /-webkit-touch-callout:none/);
 });
 
 test('on a load error nothing changes: the swap happens inside onLoad only', () => {
-  assert.equal((js.match(/onLoadError/g) || []).length, 0, 'no handler for Belfy or the toys, the svg just stays');
+  assert.equal((js.match(/onLoadError/g) || []).length, 0, 'no handler for the time machine or the clippings, the picture just stays');
   const before = js.slice(0, js.indexOf('onLoad:'));
   assert.doesNotMatch(before, /rive-on/, 'the class is only added once the file is ready');
 });

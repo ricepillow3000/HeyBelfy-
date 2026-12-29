@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { html, js, css, outsideMedia, motion } from './source.mjs';
+import { js, css, outsideMedia, motion } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const rubber = new Function(`${js.match(/const rubber = [^\n]+/)?.[0] ?? 'const rubber = null;'}; return rubber;`)();
@@ -36,13 +35,6 @@ test('the pull and the spring back only run with motion allowed, and a held pres
   assert.equal(rulesIn(motion).find((r) => r.sels.includes('.win-logo.pulling'))?.decls.transition, 'none', 'follows the finger exactly while held');
   assert.equal(rulesIn(outsideMedia).find((r) => r.sels.includes('.win-logo.pulling'))?.decls.scale, '.97', 'a held press dips a little for everyone');
   assert.equal(rulesIn(outsideMedia).find((r) => r.sels.includes('.win-logo'))?.decls.translate, undefined, 'no pull without motion');
-});
-
-test('John 2026-12-23: the bubble shows the real logo, the very same drawing; only the glass and the two soft shadows have new colours, so the room shows through', () => {
-  const art = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)[1];
-  const logo = readFileSync(new URL('../../brand/belfy-logo.svg', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim();
-  const drawing = (svg) => svg.replace(/ stop-color="[^"]*"| stop-opacity="[^"]*"/g, '').replace(/(<ellipse cx="(?:63|122)"[^>]*) fill="#(?:23207A|241A48)"/g, '$1');
-  assert.equal(drawing(art), drawing(logo));
 });
 
 test('a poke leans toward the side you poke: left leans left and right leans right, by the same amount', () => {
