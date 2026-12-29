@@ -1,14 +1,16 @@
-"""One run of the brain race, by race rule 2 in PLAN.md.
-Run: python trainer.py memory 0 front            (method, seed, and which sensors: front or both)
-     python trainer.py memory 0 front --trial 2  (two minutes on a few homes, never a race result)
+"""One run of the brain race, by race rule 2 and part 4a in PLAN.md.
+Run: python trainer.py memory 0 front          (method, seed, and which sensors: front or both)
+     python trainer.py memory 0 front --trial  (one lesson and one picking on a few homes, never a race result)
 The same command carries on after a crash. Runs live in belfy-brains in your home folder, not in the repo, so deleting a worktree can't delete a brain.
 A run's folder ends up with brain.json and with run.json, which says how that brain was made, and how never moving, random, always forward (the one to beat) and t1 did on the same picking trips.
 memory, the only method so far, is a small network with a memory that learns from zero. Nobody shows her how: no simple pilot was worth copying (saved/copying.txt).
 Rules below is the one place for the budget and for what a new race may change: how long a trip is, which kinds of home she flies in and what she gets paid for.
-ROOM below is the one place for what she practises in: a new body, new air and every fault drawn for each trip. Turn a real home's air (home_air.py) on there, and in judge.py's "as she is" round, where she is picked too.
-Practice moves count for the budget of moves. Picking only counts for the minutes, because fair picking takes more moves than the whole budget.
+ROOM below is the one place for what she practises in: the truer nose the race flies, and a new body, new air, new light, new paint and every fault drawn for each trip. Turn a real home's air (home_air.py) on there, and in judge.py's "as she is" round, where she is picked too.
+Every run gets the same practice moves and the same pickings, however slow the PC is. Picking moves don't count for the budget.
+The clock only stops a stuck run, after 6 hours. That run never counts, and the same command starts over from nothing. It looks at the clock on every move, so it can't stop a program that hangs between two moves.
 The homes and the other players' flights are worked out once and kept in belfy-brains/ready. You can delete that folder any time.
-judge.py flies a finished brain by this name: trainer.py:memory-0-front"""
+judge.py flies a finished brain by this name: trainer.py:memory-0-front
+It lets no brain into a race home that had other rules, moves or pickings, and a brain that learned with the old nose never flies."""
 import argparse
 import contextlib
 import hashlib
@@ -43,20 +45,21 @@ T1 = pathlib.Path.home() / "Claude/Projects/HeyBelfy/sim/runs/notes-1223/models/
 PRACTICE, PICKING = range(10_000, 10_200), range(60_000, 60_400)
 SENSORS = {"front": "front", "both": "28"}
 LOOK = len(SLOTS)
-ROOM = {"like_chip": True, "shake": True, "gaps": fast.GAPS}
+ROOM = {"like_chip": True, "true_nose": True, "shake": True, "gaps": fast.GAPS}
 SAME_ROOM = (0, 1, 2, 1, 3)
 PICKED_IN, SAFE = ("still air", "as she is"), 6 / 400
 clock = time.monotonic
 
 
 class Rules(NamedTuple):
-    """trips are the practice trips in a lesson, picks the trips in each picking home, in each round she's picked in. trip_s is a trip's length in seconds.
+    """moves are the whole budget, and saves how often she is picked. hours is when a run counts as stuck.
+    trips are the practice trips in a lesson, picks the trips in each picking home, in each round she's picked in. trip_s is a trip's length in seconds.
     levels are the kinds of home, 0 empty and 9 furnished. pay is what each thing in step()'s info is worth: 10 for a new room is a guess."""
 
     moves: int = 10_000_000
-    minutes: float = 60.0
     saves: int = 5
-    trips: int = 160
+    hours: float = 6.0
+    trips: int = 200
     practice: range = PRACTICE
     picking: range = PICKING
     picks: int = 3
@@ -69,15 +72,21 @@ class Rules(NamedTuple):
         return round(self.trip_s / TICK)
 
 
-TRIAL = Rules(saves=1, practice=PRACTICE[:20], picking=PICKING[:20], picks=1)
+TRIAL = Rules(moves=400_000, saves=1, practice=PRACTICE[:20], picking=PICKING[:20], picks=1)
+
+
+def written(rules):
+    """The rules the way run.json has them."""
+    return {name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()}
 
 
 class Bell:
-    """Rung on every move, in practice and when picking, so a run stops at its last minute."""
+    """Rung on every move, in practice and when picking. It counts them, and stops a stuck run."""
 
-    end = math.inf
+    end, rung = math.inf, 0
 
     def __call__(self):
+        self.rung += 1
         if clock() > self.end:
             raise TimeoutError
 
@@ -188,7 +197,7 @@ class Net:
             raise SystemExit(f"she can't split a trip of {rules.trip} looks in {parts}, or {rules.trips} trips over {envs} at once")
         self.seed, self.moves = seed, rules.trips * rules.trip
         env = make_vec_env(Practice, n_envs=envs, env_kwargs={"bell": bell, "rules": rules, "homes": homes, "body_path": body, **ROOM})
-        self.model = RecurrentPPO(Remembering, env, n_steps=rules.trip // parts, seed=seed, device="cpu", policy_kwargs={"net_arch": [], "lstm_hidden_size": memory}, **ppo)
+        self.model = RecurrentPPO(Remembering, env, n_steps=rules.trip // parts, seed=seed, device="cpu", stats_window_size=rules.trips, policy_kwargs={"net_arch": [], "lstm_hidden_size": memory}, **ppo)
 
     def lesson(self, number):
         self.model.set_random_seed(int(np.random.default_rng([self.seed, number]).integers(10_000, 1 << 31)))
@@ -200,7 +209,7 @@ class Net:
         return {"layers": [p.tolist() for part in (policy.lstm_actor, policy.action_net) for p in part.parameters()]}
 
 
-METHODS = {"memory": {"envs": 32, "stats_window_size": 160, "parts": 4, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "learning_rate": 3e-4, "ent_coef": 0.01}}
+METHODS = {"memory": {"envs": 40, "parts": 4, "batch_size": 1200, "n_epochs": 5, "gamma": 0.995, "memory": 64, "learning_rate": 3e-4, "ent_coef": 0.01}}
 
 
 def version():
@@ -274,7 +283,7 @@ def alone(out):
 
 def race(method, seed, sensors, out, rules=Rules(), trial=False):
     if not trial and (rules != Rules() or version().endswith("-dirty") or judge.sha([T1]) != judge.T1):
-        raise SystemExit(f"a race run needs the race rules, code that is all committed and t1 in {T1}. For a quick look add --trial 2")
+        raise SystemExit(f"a race run needs the race rules, code that is all committed and t1 in {T1}. For a quick look add --trial")
     out.mkdir(parents=True, exist_ok=True)
     with alone(out):
         run(method, seed, sensors, out, rules, trial)
@@ -282,19 +291,22 @@ def race(method, seed, sensors, out, rules=Rules(), trial=False):
 
 def run(method, seed, sensors, out, rules, trial):
     """Every save is a new file, so nobody who has an old one open can stop the run. The last 2 stay: if a crash cuts one off or a bit goes bad, the one before it counts. Only the very first has none before it.
-    Time flown after the last save and before a crash isn't counted, so run.json says how often the run was started again."""
+    run.json says how often the run was started again, and how often it was stopped for being stuck and began from nothing."""
     body = judge.bodies((SENSORS[sensors],), out)[SENSORS[sensors]]
-    settings = {"method": method, "seed": seed, "sensors": sensors, "trial": trial, "how": METHODS[method], **{name: str(value) if isinstance(value, range) else value for name, value in rules._asdict().items()},
+    settings = {"method": method, "seed": seed, "sensors": sensors, "trial": trial, "how": METHODS[method], **written(rules),
                 "body": {name: value["value"] for name, value in json.loads(pathlib.Path(body).read_text(encoding="utf-8")).items()}, "room": ROOM,
                 "code": version(), "simulator": simulator(), "tools": {name: metadata.version(name) for name in ("numpy", "numba", "torch", "stable_baselines3", "sb3_contrib")}}
-    state = {"settings": settings, "saved": 0, "lessons": 0, "seconds": 0.0, "over": False, "saves": [], "best": None, "restarts": 0}
+    nothing = {"settings": settings, "saved": 0, "lessons": 0, "seconds": 0.0, "saves": [], "best": None, "stopped": 0}
     saved = sorted(out.glob("state-*.save"), reverse=True)
-    state = next(filter(None, map(kept, saved)), state)
+    state = next(filter(None, map(kept, saved)), {**nothing})
     finished = any((out / name).exists() for name in ("brain.json", "run.json"))
-    if finished and not state["over"] or saved and not state["saved"] and saved[0].name != "state-00001.save":
+    if finished and len(state["saves"]) < rules.saves or saved and not state["saved"] and saved[0].name != "state-00001.save":
         raise SystemExit(f"{out} already holds a run, but its saves are missing or damaged. Use another folder with --out")
     if state["settings"] != settings:
         raise SystemExit(f"{out} was started with other settings or other code. Use another folder with --out")
+    lesson = rules.trips * rules.trip
+    if rules.moves % (rules.saves * lesson):
+        raise SystemExit(f"{rules.moves:,} moves don't split into {rules.saves} pickings with the same number of whole lessons of {lesson:,} moves before each")
     practice, picking = houses(rules)
 
     def flights():
@@ -305,54 +317,54 @@ def run(method, seed, sensors, out, rules, trial):
     learner = Net(seed, rules, practice, bell, body, **METHODS[method])
     if "learner" in state:
         learner.model.set_parameters(state["learner"], device="cpu")
-    saves, limit, lesson, picks, took = state["saves"], 60 * rules.minutes, rules.trips * rules.trip, len(PICKED_IN) * len(picking) * rules.picks * rules.trip, {}
-    if not state["over"]:
+    if len(state["saves"]) < rules.saves:
         with open(out / "starts", "ab") as starts:
             starts.write(b".")
-            state["restarts"] = starts.tell() - 1
     began = clock() - state["seconds"]
-    bell.end = began + limit
+    bell.end = began + 3_600 * rules.hours
 
-    def fits():
-        """Is there time for one more lesson and its picking? Each should take as long as the last one of its kind. If none is timed since the last start, it's guessed from the average move so far. Practice moves take longer than picking moves, so that guess for a picking is never too short."""
-        spent = clock() - began
-        a_move = spent / (state["lessons"] * lesson + len(saves) * picks)
-        return spent + took.get("lesson", a_move * lesson) + took.get("picking", a_move * picks) <= limit
+    def save(state, last):
+        keep(out / f"state-{state['saved']:05}.save", state)
+        for old in sorted(out.glob("state-*.save"))[:-last]:
+            with contextlib.suppress(PermissionError):
+                old.unlink()
 
-    while not state["over"]:
-        moves, start = state["lessons"] * lesson, clock()
+    while len(saves := state["saves"]) < rules.saves:
+        moves, rung = state["lessons"] * lesson, bell.rung
         try:
-            if moves + lesson > (len(saves) + 1) * rules.moves / rules.saves or moves > (saves[-1]["moves"] if saves else 0) and not fits():
+            if moves * rules.saves == rules.moves * (len(saves) + 1):
                 text = json.dumps({**learner.brain(), "settings": settings})
-                saves.append({"moves": moves, **exam(Memory(json.loads(text)["layers"]), picking, body, rules, bell)})
-                took["picking"] = clock() - start
+                state["saves"] = saves = [*saves, {"moves": moves, **exam(Memory(json.loads(text)["layers"]), picking, body, rules, bell)}]
                 if min(saves, key=rank) is saves[-1]:
                     state["best"] = text
-                state["over"] = len(saves) == rules.saves or not fits()
                 print(f"save {len(saves)}: {saves[-1]}", flush=True)
             else:
                 pay = learner.lesson(state["lessons"])
-                took["lesson"] = clock() - start
+                if bell.rung - rung != lesson:
+                    raise SystemExit(f"{method} flew {bell.rung - rung:,} moves in a lesson of {lesson:,}, so this run can't be fair")
                 state["lessons"] += 1
                 print(f"{moves + lesson} moves, {(clock() - began) / 60:.1f} min, pay a trip {pay:.2f}", flush=True)
         except TimeoutError:
-            state["over"] = True
+            save({**nothing, "saved": state["saved"] + 1, "stopped": state["stopped"] + 1}, 1)
+            raise SystemExit(f"this run took more than {rules.hours:g} hours, so it was stuck and doesn't count. The same command starts over from nothing") from None
         state.update(saved=state["saved"] + 1, seconds=clock() - began, learner=learner.model.get_parameters())
-        keep(out / f"state-{state['saved']:05}.save", state)
-        for old in sorted(out.glob("state-*.save"))[:-2]:
-            with contextlib.suppress(PermissionError):
-                old.unlink()
-    if not state["best"]:
-        raise SystemExit("the time ran out before one brain was picked")
+        save(state, 2)
     brain = state["best"].encode()
     put(out / "brain.json", brain)
     best = min(saves, key=rank)
-    note = {"trial": trial, "moves": state["lessons"] * lesson, "minutes": state["seconds"] / 60, "restarts": state["restarts"], "saves": saves, "kept": saves.index(best) + 1,
+    note = {"trial": trial, "moves": state["lessons"] * lesson, "minutes": state["seconds"] / 60, "restarts": (out / "starts").stat().st_size - 1, "stopped": state["stopped"], "saves": saves, "kept": saves.index(best) + 1,
             "beside": others, "brain_sha256": hashlib.sha256(brain).hexdigest(), "settings": settings}
     put(out / "run.json", signed(note))
     for name, got in {**others, f"she, save {note['kept']}": best}.items():
         print(f"{name:<14}", ", ".join(f"{trouble}: {got[trouble]['rooms']:.3f} new rooms and {got[trouble]['hits']:.3f} hard hits a trip" for trouble in PICKED_IN))
     print(f"wrote {out / 'brain.json'}", flush=True)
+
+
+def barred(note):
+    """Why the brain with this note can't enter the race, or nothing. Every race run gets the same rules, moves, pickings and practice world."""
+    had = {**note["settings"], "trial": note["trial"], "moves flown": note["moves"], "pickings": len(note["saves"])}
+    race = {**written(Rules()), "room": ROOM, "trial": False, "moves flown": Rules().moves, "pickings": Rules().saves}
+    return ", ".join(f"{name} {had.get(name)}, not {want}" for name, want in json.loads(json.dumps(race)).items() if had.get(name) != want)
 
 
 def __getattr__(name):
@@ -365,7 +377,15 @@ def __getattr__(name):
         note = json.loads(text)
     if signed({name: note[name] for name in note if name != "sha256"}) != text or hashlib.sha256(brain).hexdigest() != note["brain_sha256"]:
         raise SystemExit(f"the brain or the note in {out} changed after its run wrote it")
-    return lambda: Memory(json.loads(brain)["layers"])
+    if not note.get("settings", {}).get("room", {}).get("true_nose"):
+        raise SystemExit(f"the brain in {out} learned with the old nose, and every flight has the truer one now. Train it again from nothing")
+
+    def brain_player():
+        who = Memory(json.loads(brain)["layers"])
+        who.barred = barred(note)
+        return who
+
+    return brain_player
 
 
 def main(argv):
@@ -373,12 +393,11 @@ def main(argv):
     ask.add_argument("method", choices=METHODS)
     ask.add_argument("seed", type=int)
     ask.add_argument("sensors", choices=SENSORS)
-    ask.add_argument("--trial", type=float, metavar="MINUTES")
+    ask.add_argument("--trial", action="store_true")
     ask.add_argument("--out", type=pathlib.Path)
     said = ask.parse_args(argv)
-    trial = said.trial is not None
-    name = f"{'trial-' if trial else ''}{said.method}-{said.seed}-{said.sensors}"
-    race(said.method, said.seed, said.sensors, said.out or RUNS / name, TRIAL._replace(minutes=said.trial) if trial else Rules(), trial)
+    name = f"{'trial-' if said.trial else ''}{said.method}-{said.seed}-{said.sensors}"
+    race(said.method, said.seed, said.sensors, said.out or RUNS / name, TRIAL if said.trial else Rules(), said.trial)
 
 
 if __name__ == "__main__":

@@ -395,6 +395,9 @@ def main(argv):
     if any(seed in RACE for seed in homes) and sha(said.players[:1]) != T1:
         raise SystemExit(f"homes {RACE.start} to {RACE.stop - 1} judge the race, so name t1 first: hb399b_t1.zip, fingerprint {T1}")
     files = opened(said.players)
+    for name in said.players if any(seed in RACE for seed in homes) else ():
+        if why := getattr(player(name), "barred", ""):
+            raise SystemExit(f"{name} can't enter the race: {why}")
     same = [(next((p.resolve() for p in map(pathlib.Path, files[name]) if p.is_file()), name), name.partition(".py:")[2]) for name in said.players]
     for asked in (said.levels, [eye if eye == "front" else float(eye) for eye in said.eyes], same, said.rounds, list(map(short, said.players))):
         if len(set(asked)) < len(asked):
