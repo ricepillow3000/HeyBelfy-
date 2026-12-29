@@ -16,7 +16,7 @@ Go in order, one step at a time. If a step doesn't do what it says, stop there a
 
 **Numbers.** Write each one on paper. Then paste `HARDWARE UPDATE` and your list to Claude. Names like `lift_g` say where each one goes.
 
-**Ask Claude for these before part 9:** the January board program and the laptop fix, both tested. Today's board program turns back too late with one sensor, and it can fly with no front sensor at all.
+**Before part 9:** the January board program and the laptop fix are both in this folder now. Her page says `version` 2026-12-26 when she has the new one. They've only passed pretend tests, so try both on the bench in part 7 first. The older board program turns back too late with one sensor, and it can fly with no front sensor at all.
 
 ## 1. Check what came
 
@@ -148,7 +148,7 @@ Battery out, USB out. Stop at the first wrong answer and find out why.
 57. **Open `http://belfy.local` in a browser and compare `battery_v` with the meter on booster VIN and GND.** They're within 0.05 V. More? Don't fly. Tell Claude both numbers, because her low battery stop uses `battery_v`. Page not found? Don't plug in USB now. Get her address in step 60. After step 61, with USB out, plug the battery in, switch ON and do this step. From here on, `ADDRESS` means `belfy.local` or that address.
 58. **Switch OFF and unplug the battery itself.** Now USB is safe.
 59. **Measure booster VOUT and GND and wait until it's under 1 V.** The capacitor can take a few minutes to empty (W). Then plug in USB and keep measuring. It stays under 1 V (W). If it climbs, the diode lets USB through. Unplug and tell Claude.
-60. **[Load the January board program](README.md#load-the-body-code-arduino-ide).** Not ready yet? Go on with today's program, but only on the bench. The Serial Monitor shows her address when she starts. Her page shows `version`. Check that it matches the `PROGRAM_VERSION` line in the program you loaded.
+60. **[Load the January board program](README.md#load-the-body-code-arduino-ide).** Only use it on the bench until part 7 goes well. The Serial Monitor shows her address when she starts. Her page shows `version`. Check that it matches the `PROGRAM_VERSION` line in the program you loaded.
 61. **Unplug USB.** Wait 5 seconds.
 
 ## 7. Motors, one at a time, on the bench
@@ -229,7 +229,7 @@ With the January program she stops by herself after 60 seconds of flapping. That
 84. **Get the room still, then wake her up.** One room, doors shut, heat, AC and fans off, pets out. Plug in the battery, switch ON and start the Belfy window. Tick every box on the [flight day page](#flight-day-on-one-page).
 85. **Clear 2.5 m in front of her and 2 m behind her.** She can't see behind her, and she backs up.
 86. **Point her at open space, thread in hand. Hold `w` for 2 seconds, then let go.** Nose first, and the flaps stop. If she goes backward or spins, press space and go back to step 62.
-87. **Press `r` once. After 10 seconds, press space.** The STOP button can lose to a held key until the laptop fix is in.
+87. **Press `r` once. After 10 seconds, press space.** With an older laptop program, a held key can beat the STOP button, so use the one in this folder.
 
 Film with the phone on a stand, one shot, no cuts, with her numbers in view. A tight thread is a miss. Keep every try, also the bad ones.
 
