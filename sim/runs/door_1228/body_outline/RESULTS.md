@@ -89,7 +89,7 @@ Practice runs at about 1 million moves a minute with the brain's own work counte
 
 ## How to run it
 
-Everything is in `C:/Users/john4/AppData/Local/Temp/claude/s/219604926906/scratchpad/door-body-1228`, always through `slot.py`:
+These scripts aren't in this repo yet. We always start them through our queue, `slot.py`:
 
 - `slot.py -m pytest test_outline.py` runs the checks, about 7 minutes.
 - `slot.py fly.py` prints the table. Finished flights are kept in `flown_*.npz`, so move those away to fly again.
