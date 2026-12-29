@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <iostream>
+#include <map>
 #include <vector>
 #include "Arduino.h"
 
@@ -13,10 +14,15 @@ inline void hostWrite(int pin, int level) {
 }
 inline float batteryVolts = 0;
 inline int hostRead(int pin) { return batteryVolts > 0 ? (int)std::lround(batteryVolts / 2 / 3.3f * 4095) : analogRead(pin); }
+inline std::string dice;
+inline size_t rolled = 0;
+inline long hostRandom(long most) { return dice.empty() ? random(most) : (dice[rolled++ % dice.size()] - '0') % most; }
+#define random hostRandom
 #define analogWriteFreq hostFreq
 #define analogWrite hostWrite
 #define analogRead hostRead
 #include "belfy_pico.ino"
+#undef random
 #undef analogRead
 #undef analogWrite
 #undef analogWriteFreq
@@ -56,6 +62,7 @@ int main() {
     std::vector<std::string> f = fields(line);
     if (f[0] == "unplug") { tof[std::atoi(f[1].c_str())].plugged = false; continue; }
     if (f[0] == "battery") { batteryVolts = std::strtof(f[1].c_str(), nullptr); continue; }
+    if (f[0] == "dice") { dice = f[1]; rolled = 0; continue; }
     if (f[0] == "wifi") { WiFi.up = f[1] == "1"; continue; }
     if (f[0] == "range") {
       VL53L1X &eye = tof[std::atoi(f[1].c_str())];
@@ -67,6 +74,16 @@ int main() {
     if (f[0] == "until") {
       uint32_t ms = std::strtoul(f[1].c_str(), nullptr, 10);
       while (millis() < ms) loop();
+    } else if (f[0] == "flaps") {
+      uint32_t ms = std::strtoul(f[1].c_str(), nullptr, 10);
+      std::cout << "[";
+      for (bool first = true; millis() < ms; first = false) {
+        loop();
+        std::cout << (first ? "[" : ",[");
+        for (int i = 0; i < 4; i++) std::cout << (i ? "," : "") << (servo[i].attached() ? servo[i].us : 0);
+        std::cout << "]";
+      }
+      std::cout << "]" << std::endl;
     } else if (f[0] == "ask") {
       server.args.clear();
       for (size_t i = 2; i + 1 < f.size(); i += 2) server.args[decoded(f[i])] = String(decoded(f[i + 1]).c_str());

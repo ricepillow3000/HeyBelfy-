@@ -1,0 +1,11 @@
+HB-392, what really ran on this branch, 2026-12-22.
+
+Parked. My shopping list picked one 36 inch round balloon, so I stopped this two balloon brain before it learned anything. A stopped run is not a result.
+
+What ran:
+1. 22:32:12, the HB-392 line in PREREG.md was committed and pushed (commit c3ceb98).
+2. 22:32:21, train.py 4000000 started (the third line of commands.sh): PPO seed 0, 8 envs, practice seeds 10000 to 10199 at levels 0, 5 and 9, her body from body.json (two 28 inch balloons) with shake on.
+3. 22:32:50, I stopped it by hand. The last line of its log said 24,576 moves after 14 s of training, 1,652 moves a second, with another helper's sim running on the same PC. No checkpoint and no brain file were saved. I deleted that partial log and the empty checkpoint folder afterwards, so a file can't show these numbers anymore. They are only what I saw printed.
+4. body_36in.json in this folder came from the second line of commands.sh (balloon.py 36 1). Nothing trained or scored on it. The command writes it with LF line endings, and that file's sha256 is 6370969d890cd8eb3c9c6091dacaf09f2967f7c040fdb74e97d64566eaa31224.
+
+What did not run: no practice check, no VALID score, no brain swap. real_body_brain.json and body.json are the same as main's (git diff origin/main shows nothing for them).

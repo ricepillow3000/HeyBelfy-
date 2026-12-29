@@ -1,0 +1,87 @@
+All of this was timed on 24 December 2026 with the live Blender view paused. The old and new ways took turns on a busy PC, at the lowest priority. One more way, the idea I left out, took turns too. Its lines are not here.
+
+6 turns of 6 rounds
+view paused at 14:19:10
+0 %, 330 MHz, 3965 MiB
+old [3.06, 2.26, 2.11, 2.18, 2.48] card memory 298 MB
+quick [2.49, 2.28, 3.06, 1.95, 2.24] card memory 326 MB
+card [1.78, 1.47, 1.15, 1.11, 1.07] card memory 313 MB
+card_play [1.0, 0.65, 0.45, 0.37, 0.29] card memory 318 MB
+quick [3.42, 2.96, 3.8, 4.97, 2.04] card memory 326 MB
+card [1.89, 1.39, 1.11, 1.1, 1.16] card memory 313 MB
+card_play [1.01, 0.52, 0.28, 0.38, 0.39] card memory 315 MB
+old [2.45, 1.84, 3.09, 1.88, 1.57] card memory 301 MB
+card [1.16, 0.78, 0.85, 1.43, 0.76] card memory 314 MB
+card_play [0.88, 0.41, 0.31, 0.24, 0.23] card memory 320 MB
+old [1.68, 1.52, 1.51, 1.74, 1.48] card memory 301 MB
+quick [1.21, 1.21, 1.67, 1.22, 1.23] card memory 325 MB
+card_play [0.87, 0.41, 0.25, 0.24, 0.34] card memory 316 MB
+old [2.54, 1.7, 2.04, 1.51, 1.7] card memory 301 MB
+quick [1.56, 1.38, 1.81, 1.94, 1.91] card memory 327 MB
+card [1.73, 1.18, 0.83, 0.81, 0.83] card memory 314 MB
+old [2.46, 2.48, 3.39, 2.26, 1.93] card memory 301 MB
+quick [2.19, 1.77, 1.23, 1.21, 1.41] card memory 327 MB
+card [1.2, 0.82, 1.47, 0.99, 0.6] card memory 314 MB
+card_play [0.92, 0.35, 0.27, 0.26, 0.22] card memory 316 MB
+old [1.56, 1.54, 1.78, 1.75, 1.7] card memory 301 MB
+quick [1.39, 1.35, 1.41, 1.21, 1.15] card memory 324 MB
+card [1.11, 1.27, 0.69, 0.88, 1.87] card memory 314 MB
+card_play [0.93, 0.47, 0.38, 0.27, 0.19] card memory 317 MB
+old: middle 1.809 s, from 1.484 to 3.392, 36224 tries a second, 24 rounds in 6 turns, each turn's middle 2.22 1.86 1.52 1.70 2.37 1.72
+quick: middle 1.721 s, from 1.155 to 4.973, 38087 tries a second, 24 rounds in 6 turns, each turn's middle 2.26 3.38 1.22 1.86 1.32 1.28
+card: middle 1.085 s, from 0.598 to 1.873, 60399 tries a second, 24 rounds in 6 turns, each turn's middle 1.13 1.13 0.82 0.83 0.91 1.08
+card_play: middle 0.321 s, from 0.195 to 0.650, 204248 tries a second, 24 rounds in 6 turns, each turn's middle 0.41 0.38 0.27 0.29 0.26 0.33
+quick is 1.05 times as fast as old, turn by turn 0.55 to 1.79
+card is 1.67 times as fast as old, turn by turn 1.60 to 2.61
+card_play is 5.64 times as fast as old, turn by turn 4.85 to 8.95
+card is 1.59 times as fast as quick, turn by turn 1.19 to 2.99
+card_play is 5.36 times as fast as quick, turn by turn 3.90 to 8.84
+card_play is 3.38 times as fast as card, turn by turn 2.75 to 3.42
+view back at 14:23:00 pause file gone: True
+
+5 turns of 14 rounds, all 5 lessons, while other programs used every core
+view paused at 14:26:46
+0 %, 2775 MHz, 5203 MiB
+quick [2.32, 3.71, 1.76, 4.9, 1.75, 1.52, 1.77, 1.44, 1.39, 1.35, 2.28, 1.82, 1.71] card memory 325 MB
+card_play [0.94, 0.75, 0.79, 0.32, 0.36, 0.33, 0.26, 0.26, 0.24, 0.2, 0.23, 0.24, 0.21] card memory 318 MB
+card_play [1.03, 0.98, 1.11, 0.51, 0.39, 0.33, 0.35, 0.37, 0.37, 0.31, 0.4, 0.27, 0.21] card memory 315 MB
+quick [1.26, 1.41, 1.55, 1.82, 1.69, 2.32, 1.81, 1.91, 3.41, 2.58, 4.74, 1.88, 5.32] card memory 326 MB
+quick [2.65, 1.78, 1.86, 1.59, 1.65, 2.54, 2.2, 2.95, 1.71, 1.98, 1.85, 1.53, 1.8] card memory 332 MB
+card_play [2.18, 1.43, 1.76, 1.35, 0.7, 0.61, 1.09, 0.47, 0.66, 0.85, 0.9, 0.69, 0.28] card memory 320 MB
+quick [2.34, 9.52, 9.41, 4.67, 5.54, 13.29, 14.77, 11.44, 4.13, 3.65, 1.49, 1.55, 1.84] card memory 330 MB
+card_play [0.85, 0.81, 0.81, 0.88, 0.38, 0.56, 0.49, 0.31, 0.3, 0.25, 0.28, 0.26, 0.26] card memory 318 MB
+card_play [1.11, 4.98, 6.04, 10.96, 11.7, 0.34, 2.74, 0.95, 2.08, 1.45, 0.79, 0.98, 0.28] card memory 317 MB
+quick [5.79, 12.12, 15.57, 7.57, 3.1, 9.37, 4.78, 5.75, 12.03, 4.78, 4.39, 4.67, 19.69] card memory 331 MB
+quick: middle 2.302 s, from 1.351 to 19.687, 28463 tries a second, 60 rounds in 5 turns, each turn's middle 1.76 1.90 1.83 5.10 6.66
+card_play: middle 0.477 s, from 0.198 to 11.702, 137392 tries a second, 60 rounds in 5 turns, each turn's middle 0.26 0.37 0.78 0.34 1.77
+quick, a round of a whole run: middle 3.394 s, turn by turn 1.84 3.39 1.85 4.79 12.99. In each lesson: 2.74 1.82 2.20 1.85 1.84
+card_play, a round of a whole run: middle 0.393 s, turn by turn 0.32 0.39 0.66 0.39 2.91. In each lesson: 1.04 0.56 0.37 0.31 0.26
+over a whole run card_play is 5.75 times as fast as quick, turn by turn 2.78 to 12.36
+card_play is 4.83 times as fast as quick, turn by turn 2.35 to 14.88
+view back at 14:34:27 pause file gone: True
+
+Where a round's time goes, 3 turns of 6 rounds
+view paused at 14:48:55
+0 %, 630 MHz, 3909 MiB
+old, 15 rounds, seconds a round: middle (least to most)
+  adding up and notes         0.063 (0.046 to 0.113)
+  flying                      1.164 (0.926 to 1.438)
+  learning                    0.682 (0.454 to 2.785)
+  new trips                   0.071 (0.023 to 0.159)
+  picking moves               0.115 (0.073 to 0.167)
+  telling                     0.215 (0.183 to 0.357)
+  all of it                   2.277 (1.850 to 4.613)
+quick, 15 rounds, seconds a round: middle (least to most)
+  adding up and notes         0.055 (0.038 to 2.669)
+  flying                      1.092 (0.795 to 1.470)
+  learning                    0.152 (0.098 to 0.321)
+  new trips                   0.062 (0.019 to 0.108)
+  picking moves               0.117 (0.062 to 0.245)
+  telling                     0.223 (0.157 to 0.265)
+  all of it                   1.732 (1.258 to 4.915)
+card_play, 15 rounds, seconds a round: middle (least to most)
+  a whole piece, played back  0.146 (0.108 to 0.316)
+  adding up and notes         0.000 (0.000 to 0.039)
+  learning                    0.120 (0.092 to 0.177)
+  all of it                   0.273 (0.203 to 0.440)
+view back at 14:51:22 pause file gone: True

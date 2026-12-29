@@ -1,0 +1,2 @@
+made by: sim/godot/live_home.gd (godot 4.7.2 forward_plus, --shot), brain house_safe_seed0, 36 laser beams
+from: sim/godot/fixtures/live_trip.json

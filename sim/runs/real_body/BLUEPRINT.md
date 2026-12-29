@@ -2,7 +2,7 @@
 
 This is the one Belfy every helper and every simulator shares. She has never flown, so most of this is a guess.
 
-**Fingerprint: `a1b11ae1`**. It changes when any of her numbers change. Two results with the same fingerprint used the same Belfy.
+**Fingerprint: `c894b1c9`**. It changes when any of her numbers change. Two results with the same fingerprint used the same Belfy.
 
 **Does she fit through a door? No.** The door is 0.71 m open. She's 0.9 m wide while flapping and 0.81 m with her flaps still. How sure: GUESS. Our flights don't know about the flaps yet. They fly a bare balloon, 0.70 m wide.
 
@@ -44,7 +44,7 @@ Run `blueprint.py --check` before you trust this page.
 
 ## Where our own sums disagree
 
-Nobody has measured these. The newer sums let her flaps push less as she speeds up. The flights still use the older ones. [FLIGHT.md](../sim_to_real/FLIGHT.md) has both.
+Nobody has measured these. The newer sums let her flaps push less as she speeds up. Flights with `like_chip` on use the newer ones, the rest still use the older ones. [FLIGHT.md](../sim_to_real/FLIGHT.md) has both.
 
 - `top_speed_m_s` is 0.14 m/s. `top_speed_flat_m_s` is 0.047, outside our own low and high, 0.075 to 0.29. To settle it: fit_flight.py fly, FLIGHT.md test 6.
 - `turn_rate_rad_s` is 0.48 rad/s. `turn_rate_flat_rad_s` is 0.14, outside our own low and high, 0.22 to 1.0. To settle it: fit_flight.py turn, FLIGHT.md test 7.
@@ -104,7 +104,7 @@ MEASURED is from the real Belfy. CHOSEN is a setting we picked in her chip's pro
 | `sensor2_left_deg` | 28 | 25 | 31 | degrees to her left of her nose | GUESS | yes | tape measure, PARTS-DAY.md step 42 |
 | `sensor_max_m` | 3.0 | 0.76 | 3.0 | m | GUESS | yes | record_nose.py and judge_real.py, but their spots stop at 2.4 m |
 | `sensor_min_m` | 0.04 |  |  | m | GUESS |  | no way yet |
-| `sensor_fov_deg` | 27 |  |  | deg | GUESS |  | record_nose.py's box spots and judge_real.py |
+| `sensor_fov_deg` | 27 | 19.3 | 27 | deg | GUESS | yes | record_nose.py's box spots and judge_real.py |
 | `sensor_noise_m` | 0.02 | 0.0016 | 0.02 | m | GUESS | yes | record_nose.py and judge_real.py |
 | `sensor_dropout` | 0.05 | 0.0 | 0.05 | share of readings | GUESS | yes | record_nose.py and judge_real.py |
 
@@ -119,8 +119,8 @@ MEASURED is from the real Belfy. CHOSEN is a setting we picked in her chip's pro
 
 | Number | Value | Low | High | Unit | How sure | Steers a flight | How to measure it |
 |---|---|---|---|---|---|---|---|
-| `wifi_delay_ms` | 50 |  |  | ms | GUESS |  | record_nose.py saves how long each answer took |
-| `wifi_loss_rate` | 0.02 |  |  | share of messages | GUESS |  | record_nose.py saves which answers never came |
+| `wifi_delay_ms` | 50 | 0 | 100 | ms | GUESS | yes | record_nose.py saves how long each answer took |
+| `wifi_loss_rate` | 0.02 | 0.0 | 0.1 | share of messages | GUESS | yes | record_nose.py saves which answers never came |
 
 ### What's on her today
 
@@ -141,7 +141,7 @@ MEASURED is from the real Belfy. CHOSEN is a setting we picked in her chip's pro
 | `stop_mm` | 450 |  |  | mm | CHOSEN | yes | her program |
 | `slow_mm` | 900 |  |  | mm | CHOSEN | yes | her program |
 | `escape_ms` | 1200 |  |  | ms | CHOSEN | yes | her program |
-| `quiet_ms` | 500 |  |  | ms | CHOSEN |  | her program |
+| `quiet_ms` | 500 |  |  | ms | CHOSEN | yes | her program |
 | `ramp_per_s` | 1.5 |  |  | power/s | CHOSEN | yes | her program |
 | `default_power` | 0.6 |  |  | power | CHOSEN | yes | her program |
 | `escape_power` | 0.6 |  |  | power | CHOSEN | yes | her program |
