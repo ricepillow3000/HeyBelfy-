@@ -8,6 +8,7 @@ import { calmDesk } from './calm-desk.e2e.mjs';
 import { sameEverywhere } from './same-everywhere.e2e.mjs';
 import { story } from './story.e2e.mjs';
 import { updateGallery } from './update-gallery.e2e.mjs';
+import { everyReader } from './every-reader.e2e.mjs';
 import { movedPhotos, notesManners, properties } from './properties.e2e.mjs';
 
 const { chromium, webkit } = await (process.env.PLAYWRIGHT ? import(process.env.PLAYWRIGHT.startsWith('file:') ? process.env.PLAYWRIGHT : pathToFileURL(process.env.PLAYWRIGHT).href) : import('playwright'));
@@ -1923,6 +1924,7 @@ await calmDesk({ browser, base, check, settled });
 await sameEverywhere({ browser, base, check, settled });
 await story({ browser, base, check });
 await updateGallery({ browser, base, check, settled });
+await everyReader({ browser, base, check });
 await movedPhotos({ browser, base, check });
 await notesManners({ browser, base, check });
 await properties({ browser, base, check });

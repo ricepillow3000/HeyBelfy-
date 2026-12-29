@@ -15,7 +15,7 @@ test('John 2026-12-23, still "more organized": the seal, computer, mine, floppy 
   assert.match(shelf, /class="px-seal"[\s\S]*class="toy toy-pc"[\s\S]*class="toy toy-mine"[\s\S]*class="toy toy-floppy"[\s\S]*class="toy toy-bin"/);
   assert.doesNotMatch(between('<section class="note"', '</section>'), /class="toy /);
   assert.equal(declared('.toys').display, 'flex', 'side by side');
-  assert.equal(declared('.toys')['flex-wrap'], undefined, 'on one line');
+  assert.equal(declared('.toys')['flex-wrap'], 'wrap', 'on one line, and a second one only when the text is too big to fit');
 });
 
 const full = (v) => flat(v).replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
