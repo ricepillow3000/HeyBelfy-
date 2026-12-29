@@ -44,7 +44,7 @@ Run `blueprint.py --check` before you trust this page.
 
 ## Where our own sums disagree
 
-Nobody has measured these. The newer sums let her flaps push less as she speeds up. The flights still use the older ones. [FLIGHT.md](../sim_to_real/FLIGHT.md) has both.
+Nobody has measured these. The newer sums let her flaps push less as she speeds up. Flights with `like_chip` on use the newer ones, the rest still use the older ones. [FLIGHT.md](../sim_to_real/FLIGHT.md) has both.
 
 {CLASHES}
 
