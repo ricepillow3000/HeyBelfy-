@@ -28,12 +28,16 @@ import time
 from typing import NamedTuple
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
+import night
+
+CODE = night.version()
+
 import flock
 import numpy as np
 import torch
 from torch import nn
 from real_body import BODY, MAX_M
-from trainer import put, version
+from trainer import put
 
 sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "sim_to_real"))
 import cross_house
@@ -42,6 +46,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES, EARLY = 128, 5, 0.3
+MOST_HITS, T95 = 20, (12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31)
 STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
 HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0, "hit": flock.HIT}
 
@@ -57,6 +62,8 @@ THINGS = ("speed ahead", "speed sideways", "spin", "left flap", "right flap", "b
           *(f"way {far}, {side}" for far in ("soon", "later", "far") for side in ("ahead", "aside")), *(f"wall at {45 * k}" for k in range(8)), *(f"last look {k}" for k in range(10)),
           "time left", "a room left", "door ahead", "door aside", "door faces ahead", "door faces aside", "door width", "power", "fold")
 MOVE_NAMES = ("nothing", "forward", "back", "left", "right")
+LIGHTS = {"d": "dim", "o": "office", "s": "sunny"}
+BRIGHTER = (3.7, 13.6)
 LESSONS = (Lesson(2.0, 0.5, 120), Lesson(2.5, 1.0, 180), Lesson(3.5, 2.0, 300), Lesson(5.0, np.pi, 450), Lesson(np.inf, np.pi, 600))
 
 
@@ -86,6 +93,45 @@ class Net(nn.Module):
         return {name: np.round(p.detach().cpu().numpy().astype(float), 6).tolist() for name, p in self.named_parameters() if not name.startswith(("worth", "guess"))}
 
 
+def plan(senses, seed, tries, seeds, doors, how):
+    """What a run is asked to do, the way it's written in the brain it saves."""
+    return {"senses": senses, "seed": seed, "tries": tries, "homes": str(seeds), "doors": list(doors), "how": how, "lessons": [list(map(float, x)) for x in LESSONS]}
+
+
+def full(asked):
+    """How many moves a run makes in all. It stops after the round that reaches its tries."""
+    round_of = asked["how"]["flock"] * asked["how"]["decisions"]
+    return -(-asked["tries"] // round_of) * round_of
+
+
+def stamp(saved):
+    return hashlib.sha256(json.dumps([saved["layers"], saved["settings"]], sort_keys=True).encode()).hexdigest()[:16]
+
+
+def load(path):
+    """A saved brain, or a plain sentence that says what's wrong with it."""
+    try:
+        saved = json.loads(pathlib.Path(path).read_text())
+        layers, senses = dict(saved["layers"]), str(saved["settings"]["senses"])
+    except (ValueError, KeyError, TypeError):
+        raise SystemExit(f"{path} can't be read as a saved brain") from None
+    if senses not in SENSES:
+        raise SystemExit(f"{path} says it senses {senses}, and I only know {', '.join(SENSES)}")
+    right = {name: p.shape for name, p in Net(SENSES[senses][1]).named_parameters() if not name.startswith(("worth", "guess"))}
+    for name in sorted({*right, *layers}):
+        try:
+            layer = np.array(layers.get(name, []), float)
+        except (ValueError, TypeError):
+            layer = np.empty(0)
+        if layer.shape != right.get(name):
+            raise SystemExit(f"{path} is broken: {name} is the wrong size for a brain that senses {senses}")
+        if not np.isfinite(layer).all():
+            raise SystemExit(f"{path} is broken: something in {name} isn't a real number")
+    if saved.get("fingerprint") != stamp(saved):
+        raise SystemExit(f"{path} changed after it was saved, or it's from before 24 December and has no fingerprint. Those fly at commit 0e5675d")
+    return saved
+
+
 class Brain:
     """Flies a saved brain for a whole flock with numpy only."""
 
@@ -110,7 +156,17 @@ def sight(crew, senses):
     return (told if senses == "told" else crew.looks.copy()), told
 
 
+def keep(path, saved):
+    try:
+        put(path, json.dumps(saved).encode())
+    except OSError as why:
+        raise SystemExit(f"I couldn't save {path}: {why}. What I wrote is still there as {path.with_suffix('.tmp')}, with fingerprint {saved['fingerprint']}") from None
+
+
 def learn(senses, seed, tries, seeds, doors, how, out):
+    held = night.claim(out)
+    if not held:
+        raise SystemExit(f"{out.stem} is still being practised by another program, so I stopped")
     torch.manual_seed(seed)
     dice, device = np.random.default_rng([seed, 1]), "cuda" if torch.cuda.is_available() else "cpu"
     n, length = how["flock"], how["decisions"]
@@ -131,8 +187,10 @@ def learn(senses, seed, tries, seeds, doors, how, out):
     got, began, told_when, decisions = np.zeros(n), time.monotonic(), 0.0, 0
     wall, pull = Wall(), lambda: max(1 - decisions / tries / how["copy"], 0) if how["copy"] else 0
     wall.reset(n)
-    settings = {"senses": senses, "seed": seed, "tries": tries, "homes": str(seeds), "doors": doors, "how": how, "lessons": [list(map(float, x)) for x in LESSONS], "code": version()}
+    settings = {**plan(senses, seed, tries, seeds, doors, how), "code": CODE}
     log = []
+    if (now := night.version()) != CODE:
+        raise SystemExit(f"the code moved from {CODE} to {now} while {out.stem} built its homes, so I didn't start")
     while decisions < tries:
         for group in teacher.param_groups:
             group["lr"] = how["lr"] * max(1 - decisions / tries, 0.1)
@@ -189,10 +247,13 @@ def learn(senses, seed, tries, seeds, doors, how, out):
             stage, since, passed, counted[:] = stage + 1, decisions, [], False
         for at, path in ((EARLY * tries, out.parent / "early" / out.name), (tries, out)):
             if decisions - n * length < at <= decisions:
-                text = json.dumps({"layers": net.layers(), "settings": settings, "log": [*log, [round(spent / 60, 1), decisions, stage]]}).encode()
+                saved = {"layers": net.layers(), "settings": {**settings, "practised": decisions}}
+                saved = {**saved, "fingerprint": stamp(saved), "log": [*log, [round(spent / 60, 1), decisions, stage]]}
                 path.parent.mkdir(parents=True, exist_ok=True)
-                put(path, text)
-                print(f"saved {path}, fingerprint {hashlib.sha256(text).hexdigest()[:16]}", flush=True)
+                keep(path, saved)
+                print(f"saved {path}, fingerprint {load(path)['fingerprint']}", flush=True)
+    print(f"{out.stem} finished at {time.strftime('%d %b %H:%M:%S')}", flush=True)
+    held.close()
 
 
 class Random:
@@ -258,12 +319,13 @@ PLAYERS = {"random": Random, "random held": lambda: Random(True), "forward": For
 
 
 class Trips(NamedTuple):
-    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, the wind then, the share of her moves that the wall pilot would make too, and how often she picked each move until her trip was over."""
+    """One line a home: new rooms, hard hits, where she ended, a fingerprint of where and how she began, the wind then, the light in that home, the share of her moves that the wall pilot would make too, and how often she picked each move until her trip was over."""
     rooms: np.ndarray
     hits: np.ndarray
     ended: np.ndarray
     met: np.ndarray
     wind: str
+    light: str
     alike: float
     picks: np.ndarray
 
@@ -275,12 +337,18 @@ def wind(crew):
     return "".join("d" if p > 0.5 else "u" if p < -0.5 else "s" for p in push)
 
 
+def lights(levels):
+    """One letter for each trip: d for dim, o for like an office, s for sunny."""
+    return "".join("dos"[k] for k in np.digitize(levels, BRIGHTER))
+
+
 def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0, forget=None):
-    """One trip in every home of the town. Every player gets the same starts, the same body and the same air. forget wipes her memory every so many moves."""
+    """One trip in every home of the town. Every player gets the same starts, body, air, light, paint and chip. forget wipes her memory every so many moves."""
     n = len(place.size)
     crew = flock.Flock(place, n, seed, SENSES[senses][0], power, middle, air)
+    crew.light_dice = np.random.default_rng([seed, 3])
     crew.begin(range(n), range(n), *lesson)
-    met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.knobs, crew.draft))).hexdigest()[:8] for e in range(n)])
+    met = np.array([hashlib.sha256(b"".join(part[e].tobytes() for part in (crew.now, crew.drawn, crew.knobs, crew.draft, crew.shine))).hexdigest()[:8] for e in range(n)])
     blows = wind(crew)
     rooms, hits, flying = np.zeros(n, int), np.zeros(n, int), np.ones(n, bool)
     pilot, same, tries, moved, picks = Wall(), 0, 0, 0, np.zeros((n, MOVES), int)
@@ -297,7 +365,7 @@ def trips(place, who, senses, power, lesson, seed=0, middle=True, air=0.0, forge
         rooms += crew.news * flying
         hits += crew.hits * flying
         flying &= ~crew.over
-    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, same / tries, picks)
+    return Trips(rooms, hits, crew.now[:, :2].copy(), met, blows, lights(crew.drawn[:, flock.BODY_ROW + flock.fast.sensor.Chip._fields.index("light")]), same / tries, picks)
 
 
 def knows(place, who, senses, power, lesson):
@@ -329,20 +397,20 @@ def spread(values):
 
 def score(out, names, powers, doors, seeds, airs, kinds, middle, forget):
     """Every player flies every kind of trip on every power, air and door width. One line for each, with every home's rooms as one digit."""
-    rows = []
+    rows, brains = [], {name: load(name) for name in names if name.endswith(".json")}
     for door in doors:
         place = flock.town(seeds, doors=(door,))
         for power, air, kind in itertools.product(powers, airs, kinds):
             met = None
             for name in names:
-                saved = json.loads(pathlib.Path(name).read_text()) if name.endswith(".json") else None
+                saved = brains.get(name)
                 senses = saved["settings"]["senses"] if saved else "nose"
                 done = trips(place, Brain(saved["layers"]) if saved else PLAYERS[name](), senses, power, TRIPS[kind], middle=middle, air=air, forget=forget)
                 met = done.met if met is None else met
                 if (met != done.met).any() and senses != "both":
                     raise RuntimeError(f"{name} didn't get the same trips as {names[0]}")
                 rows.append({"door": door, "power": f"{power:g}" + ", drawn body" * (not middle), "air": air, "kind": kind, "player": pathlib.Path(name).stem, "homes": f"{seeds[0]}-{seeds[-1]}",
-                             "hits": int(done.hits.sum()), "alike": round(float(done.alike), 3), "wind": done.wind, "rooms": "".join(map(str, done.rooms))})
+                             "hits": int(done.hits.sum()), "alike": round(float(done.alike), 3), "wind": done.wind, "light": done.light, "rooms": "".join(map(str, done.rooms))})
                 print(door, power, air, kind, rows[-1]["player"], "{:.2f} +-{:.2f}".format(*spread(done.rooms)), "got out {:.0%} +-{:.0%}".format(*spread(done.rooms > 0)), f"hits {done.hits.sum()}, like the pilot {done.alike:.0%}", flush=True)
     text = io.StringIO()
     table = csv.DictWriter(text, rows[0], lineterminator="\n")
@@ -365,10 +433,10 @@ def rooms(rows):
 
 
 def table(files):
-    """Downwind and upwind say how the air blew at the start. A kind of brain gets a line for all its runs together, then one for each."""
+    """Downwind and upwind say how the air blew at the start. The last three are new rooms a trip in each kind of light, only to look at. A kind of brain gets a line for all its runs together, then one for each."""
     cells = flights(files)
     rivals = [name for name in PLAYERS if name != "still" and any(name in got for got in cells.values())]
-    head = ["door m", "speed m/s or power", "air m/s", "trip", "player", "trips", "got to a new room", "started downwind", "started upwind", "new rooms a trip", *(f"over {name}" for name in rivals), "hard hits", "moves like the wall pilot"]
+    head = ["door m", "speed m/s or power", "air m/s", "trip", "player", "trips", "got to a new room", "started downwind", "started upwind", "new rooms a trip", *(f"over {name}" for name in rivals), "hard hits", "moves like the wall pilot", *(f"in {name} light" for name in LIGHTS.values())]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for cell, got in cells.items():
         for name, rows in got.items():
@@ -376,9 +444,32 @@ def table(files):
                 runs, blows = rooms(some), np.array(list(some[0]["wind"]))
                 over = ["{:+.2f} +-{:.2f}".format(*spread(runs.mean(0) - rooms(got[r])[0])) if r in got and r != name else "" for r in rivals]
                 alike = f"{np.mean([float(row['alike']) for row in some]):.0%}" if "alike" in some[0] else ""
+                lit = np.array(list(some[0].get("light", "")))
+                shone = [f"{runs[:, lit == kind].mean():.2f}" if kind in lit else "" for kind in LIGHTS]
                 lines.append("| " + " | ".join([*cell, label, str(runs.size), "{:.0%} +-{:.0%}".format(*spread((runs > 0).mean(0))), *("{:.0%}".format((runs[:, blows == way] > 0).mean()) for way in "du"),
-                                                "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, str(sum(int(row["hits"]) for row in some)), alike]) + " |")
+                                                "{:.2f} +-{:.2f}".format(*spread(runs.mean(0))), *over, str(sum(int(row["hits"]) for row in some)), alike, *shone]) + " |")
     return "\n".join(lines)
+
+
+def versus(files):
+    """Every kind with guessing against the same kind without, and who wins by RULE.md: hard hits first, then new rooms. Home by home asks if these brains are better, run by run if this way to practise is."""
+    lines = ["| door m | power | air m/s | trip | runs with and without | new rooms over not guessing, home by home | the same, run by run | hard hits in 1,200 trips with | without | winner |", "|" + "---|" * 10]
+    for cell, got in flights(files).items():
+        for kind in [name for name in got if f"{name}_guess" in got]:
+            a, b = rooms(got[f"{kind}_guess"]), rooms(got[kind])
+            each, free = (a.mean(1), b.mean(1)), len(a) + len(b) - 2
+            gap, sure = spread(a.mean(0) - b.mean(0))
+            luck = T95[free - 1] * np.sqrt(sum(np.square(x - x.mean()).sum() for x in each) / free * (1 / len(a) + 1 / len(b))) if free else np.inf
+            hits = [1200 * sum(int(row["hits"]) for row in got[name]) / runs.size for name, runs in ((f"{kind}_guess", a), (kind, b))]
+            rough = [h > MOST_HITS for h in hits]
+            if all(rough):
+                winner = "nobody, both hit too much"
+            elif any(rough):
+                winner = ("without" if rough[0] else "with") + " guessing, the other hits too much"
+            else:
+                winner = "not proven" if abs(gap) <= max(sure, luck) else "with guessing" if gap > 0 else "without guessing"
+            lines.append("| " + " | ".join([*cell, f"{len(a)} and {len(b)}", f"{gap:+.2f} +-{sure:.2f}", f"{gap:+.2f} +-{luck:.2f}" if free else "only 1 run each", *(f"{h:.0f}" for h in hits), winner]) + " |")
+    return "\n".join(lines) if len(lines) > 2 else ""
 
 
 def half(files):
@@ -405,7 +496,21 @@ def half(files):
     return "\n".join(lines)
 
 
-def main(argv=None):
+def idle():
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
+
+
+def homes_in(words):
+    first, _, last = words.partition("-")
+    return range(int(first), int(last) + 1)
+
+
+def order(said):
+    return said.senses, said.seed, int(said.tries * 1e6), homes_in(said.homes), said.doors, {**HOW, "copy": said.copy, "guess": said.guess}
+
+
+def read(argv=None):
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     do = ask.add_subparsers(dest="do", required=True)
     study, exam = do.add_parser("learn"), do.add_parser("score")
@@ -434,16 +539,20 @@ def main(argv=None):
     exam.add_argument("--drawn", action="store_true", help="a drawn body for every trip, not the middle one")
     exam.add_argument("--forget", type=int, help="wipe her memory every so many moves. 64 moves is 77 s, one piece of practice")
     exam.add_argument("--trips", nargs="+", choices=TRIPS, default=list(TRIPS))
-    said = ask.parse_args(argv)
+    return ask.parse_args(argv)
+
+
+def main(argv=None):
+    said = read(argv)
     if said.do in ("table", "half"):
         print({"table": table, "half": half}[said.do](said.files))
+        if said.do == "table" and (against := versus(said.files)):
+            print("\n" + against)
         return
-    if sys.platform == "win32":
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
-    first, _, last = said.homes.partition("-")
-    seeds = range(int(first), int(last) + 1)
+    idle()
+    seeds = homes_in(said.homes)
     if said.do == "knows":
-        place, saved = flock.town(seeds, doors=(0.9,)), [json.loads(pathlib.Path(name).read_text()) for name in said.players]
+        place, saved = flock.town(seeds, doors=(0.9,)), [load(name) for name in said.players]
         share = [knows(place, Brain(one["layers"]), one["settings"]["senses"], 1.0, TRIPS["whole house"]) for one in saved]
         print("| what | " + " | ".join(pathlib.Path(name).stem for name in said.players) + " |\n|" + "---|" * (len(share) + 1))
         for thing, *row in zip(THINGS, *share):
@@ -453,14 +562,14 @@ def main(argv=None):
         place = flock.town(seeds)
         print("| brain | power | " + " | ".join(MOVE_NAMES) + " |\n|" + "---|" * (2 + MOVES))
         for name in said.players:
-            saved = json.loads(pathlib.Path(name).read_text())
+            saved = load(name)
             for power in (0.6, 1.0):
                 picks = trips(place, Brain(saved["layers"]), saved["settings"]["senses"], power, TRIPS["whole house"]).picks.sum(0)
                 print(f"| {pathlib.Path(name).stem} | {power:g} | " + " | ".join(f"{100 * share:.1f}%" for share in picks / picks.sum()) + " |", flush=True)
     elif said.do == "score":
         score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn, said.forget)
     else:
-        learn(said.senses, said.seed, int(said.tries * 1e6), seeds, said.doors, {**HOW, "copy": said.copy, "guess": said.guess}, said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json")
+        learn(*order(said), said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json")
 
 
 if __name__ == "__main__":

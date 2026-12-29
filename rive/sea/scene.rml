@@ -3,7 +3,7 @@
          Seal: 10 by 8 art pixels at 4 units each, same pixels as site/index.html,
          with one art pixel of headroom above her for the hop.
          Ocean: the 15rem by 7rem window, waves in 5 unit pixels, sun in 6.
-         Palette only: 141C33 25335C 6086F2 9FABCF FF9DB8 FFFFFF. -->
+         Palette only: 141C33 25335C 6086F2 9FABCF DE98A4 FFFFFF. -->
 
     <Artboard defaultStateMachineId="0:7" viewModelId="0:60" styleId="0:5" x="0" y="0" width="40" height="36" name="Seal" id="0:2">
         <LayoutComponentStyle name="Artboard Style" id="0:5"/>
@@ -28,7 +28,7 @@
                     <Shape name="Cheeks">
                         <Rectangle x="-16" y="-16" originX="0" originY="0" width="4" height="4" name="Path"/>
                         <Rectangle x="12" y="-16" originX="0" originY="0" width="4" height="4" name="Path"/>
-                        <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                        <Fill name="Fill"><SolidColor colorValue="FFDE98A4" name="Color"/></Fill>
                     </Shape>
                     <Shape name="Nose">
                         <Rectangle x="-4" y="-16" originX="0" originY="0" width="8" height="4" name="Path"/>
@@ -223,7 +223,7 @@
                 <Rectangle x="265" y="30" originX="0" originY="0" width="25" height="10" name="Path"/>
                 <Rectangle x="290" y="25" originX="0" originY="0" width="10" height="15" name="Path"/>
                 <Rectangle x="300" y="20" originX="0" originY="0" width="20" height="20" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="E6FF9DB8" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="E6DE98A4" name="Color"/></Fill>
             </Shape>
         </Node>
         <Node x="0" y="61" name="Back" id="0:120">
@@ -253,7 +253,7 @@
                 <Rectangle x="0" y="6" originX="0" originY="0" width="6" height="12" name="Path"/>
                 <Rectangle x="6" y="0" originX="0" originY="0" width="12" height="24" name="Path"/>
                 <Rectangle x="18" y="6" originX="0" originY="0" width="6" height="12" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFFF9DB8" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFDE98A4" name="Color"/></Fill>
             </Shape>
         </Node>
 

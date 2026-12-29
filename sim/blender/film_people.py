@@ -29,6 +29,7 @@ BOTH_DOWN = 0.1
 SWAY = 0.066
 BEHIND = 0.056
 MAX_TWIST = math.radians(50)
+TUCK, UNDER = 0.3, 0.02
 SPIN, SET_OFF = (0.0, 0.2), (0.12, 0.0)
 
 
@@ -41,7 +42,7 @@ def load(look="a", pose="stand", name="Person"):
     bpy.ops.import_scene.gltf(filepath=str(model(look, pose)), disable_bone_shape=True)
     new = [o for o in bpy.data.objects if o not in before]
     rig = next(o for o in new if o.parent is None)
-    rig.name, rig.rotation_mode = name, "XYZ"
+    rig.name, rig.rotation_mode, rig["pose"] = name, "XYZ", pose
     for mat in {m for o in new if o.type == "MESH" for m in o.data.materials}:
         _dress(mat)
     mood(rig, "neutral")
@@ -66,6 +67,21 @@ def _dress(mat):
 
 def meshes(rig):
     return [o for o in rig.children_recursive if o.type == "MESH"]
+
+
+def tuck(rig):
+    """Pulls the trousers in under the sweater, so walking legs don't push them through it. Below the hem nothing changes."""
+    parts = {o.name.split(".")[0]: o.data for o in meshes(rig)}
+    if rig["pose"] != "stand" or "Top" not in parts:
+        return
+    hem, legs = min(v.co.z for v in parts["Top"].vertices), parts["Pants"].vertices
+    spots = np.empty(len(legs) * 3, np.float32)
+    legs.foreach_get("co", spots)
+    spots = spots.reshape(-1, 3)
+    middle = spots[spots[:, 2] > hem, :2].mean(0)
+    spots[:, :2] -= TUCK * _ease((spots[:, 2:] - hem) / UNDER) * (spots[:, :2] - middle)
+    legs.foreach_set("co", spots.ravel())
+    parts["Pants"].update()
 
 
 def remove(rig):
@@ -335,6 +351,7 @@ def _poses(rig, frames, walks, dt):
 
 
 def walk(rig, frames, walks, dt=0.1, lift=0.0):
+    tuck(rig)
     now, at, turn, moved, rest, strides = _poses(rig, frames, walks, dt)
     rig.animation_data_clear()
     place(rig, *at[0], turn[0], lift)

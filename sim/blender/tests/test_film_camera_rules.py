@@ -9,8 +9,8 @@ from film_check import ROOT, run
 DAY = pathlib.Path(__file__).with_name("hidden_day.json")
 HOMES = ROOT / "sim" / "runs" / "film" / "real_homes"
 SITE85, SITE210 = HOMES / "site85_10aa8e7b.json", HOMES / "site210_3c3b1d6c.json"
-HIDDEN = {"inside, the second shot": (DAY, "inside", "20-288", "154 to 288"), "above, behind a tall wall": ("wall", "above", "0-89", "0 to 89")}
-SHOWN = {"above, out from behind the wall": ("wall", "above", "240-357"), "site85 above, a part": (SITE85, "above", "130-290"),
+HIDDEN = {"above, behind a tall wall": ("wall", "above", "0-89", "0 to 89")}
+SHOWN = {"inside, where the camera once lost her": (DAY, "inside", "20-288"), "above, out from behind the wall": ("wall", "above", "240-357"), "site85 above, a part": (SITE85, "above", "130-290"),
          **{f"{home.stem} {view}": (home, view, None) for home in (SITE85, SITE210) for view in ("above", "inside")}}
 
 
