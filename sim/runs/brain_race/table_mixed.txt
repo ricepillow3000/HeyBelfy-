@@ -1,0 +1,38 @@
+Every fault at once, flown 23 December 2026 like the chip, with the simulator and judge.py from 3ffc4cb. hb399b_t1 is t1, it's only on the desktop PC.
+Run from sim/runs/brain_race:
+python judge.py --homes 13000-13599 --rounds "all mixed" --players pilot forward random still C:/Users/john4/Claude/Projects/HeyBelfy/sim/runs/notes-1223/models/hb399b_t1.zip --jobs 1
+
+homes 13000 to 13599, 180 s trips, second sensor and levels as each block says
+  all mixed: push from body.json's guess range, how it grows with flap speed (a guess), Wi-Fi delay (a guess), sight cut to 0.76 to 3 m, 1 reading in 100 says 0, one side 0 to 20% weaker and 0 to 0.10 m/s air
+
+front sensor only, level 0 (empty room), 600 homes
+round                player       floor m2       over pilot      hard hits a trip (all)   soft touches   flapping
+all mixed            pilot         7.45 +-0.17   +0.00 +-0.00    0.055 +-0.019 (33)        1.31 +-0.12   100% +-0%
+all mixed            forward       7.68 +-0.19   +0.23 +-0.14    0.137 +-0.032 (82)        1.56 +-0.12   100% +-0%
+all mixed            random        6.38 +-0.17   -1.07 +-0.15    0.115 +-0.029 (69)        3.06 +-0.23   80% +-0%
+all mixed            still         4.55 +-0.16   -2.89 +-0.19    0.003 +-0.005 (2)         1.32 +-0.10   0% +-0%
+all mixed            hb399b_t1     6.81 +-0.17   -0.64 +-0.11    0.018 +-0.013 (11)        1.30 +-0.16   63% +-0%
+
+second sensor 28 degrees left, level 0 (empty room), 600 homes
+round                player       floor m2       over pilot      hard hits a trip (all)   soft touches   flapping
+all mixed            pilot         7.24 +-0.18   +0.00 +-0.00    0.078 +-0.022 (47)        1.49 +-0.14   100% +-0%
+all mixed            forward       6.84 +-0.17   -0.41 +-0.11    0.033 +-0.016 (20)        1.20 +-0.13   100% +-0%
+all mixed            random        6.51 +-0.17   -0.73 +-0.13    0.110 +-0.029 (66)        2.07 +-0.17   80% +-0%
+all mixed            still         4.55 +-0.16   -2.69 +-0.20    0.003 +-0.005 (2)         1.32 +-0.10   0% +-0%
+all mixed            hb399b_t1     6.20 +-0.16   -1.04 +-0.12    0.023 +-0.012 (14)        1.74 +-0.18   58% +-0%
+
+front sensor only, level 9 (furnished home), 600 homes
+round                player       floor m2       over pilot      hard hits a trip (all)   soft touches   flapping
+all mixed            pilot         4.56 +-0.15   +0.00 +-0.00    0.133 +-0.032 (80)        3.38 +-0.20   100% +-0%
+all mixed            forward       4.67 +-0.15   +0.12 +-0.11    0.147 +-0.037 (88)        2.93 +-0.19   100% +-0%
+all mixed            random        4.18 +-0.14   -0.38 +-0.11    0.152 +-0.038 (91)        4.83 +-0.26   80% +-0%
+all mixed            still         3.05 +-0.13   -1.51 +-0.14    0.002 +-0.003 (1)         1.99 +-0.13   0% +-0%
+all mixed            hb399b_t1     4.34 +-0.14   -0.22 +-0.11    0.063 +-0.023 (38)        2.73 +-0.19   69% +-0%
+
+second sensor 28 degrees left, level 9 (furnished home), 600 homes
+round                player       floor m2       over pilot      hard hits a trip (all)   soft touches   flapping
+all mixed            pilot         4.32 +-0.15   +0.00 +-0.00    0.242 +-0.055 (145)       3.65 +-0.21   100% +-0%
+all mixed            forward       4.34 +-0.15   +0.02 +-0.10    0.100 +-0.035 (60)        2.61 +-0.20   100% +-0%
+all mixed            random        4.12 +-0.14   -0.19 +-0.10    0.182 +-0.044 (109)       3.81 +-0.22   80% +-0%
+all mixed            still         3.05 +-0.13   -1.27 +-0.13    0.002 +-0.003 (1)         1.99 +-0.13   0% +-0%
+all mixed            hb399b_t1     3.97 +-0.14   -0.34 +-0.10    0.042 +-0.019 (25)        3.75 +-0.23   59% +-0%
