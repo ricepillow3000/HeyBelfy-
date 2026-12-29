@@ -9,6 +9,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parent / "sim_to_real")]
 
 import air_rule2
+import air_step_check
 import belfy_env as E
 import home_air
 from air_race import HomeAir, narrower, rooms_reached
@@ -150,3 +151,17 @@ def test_air_rule_2_only_passes_a_way_whose_whole_range_fits_inside_the_limits()
             bad = rows.copy()
             bad[score % 2, :, 2, 2 + score] += limit * (1 if wrong == "too far off" else dice.normal(0, 10, 400))
             assert air_rule2.judge(bad) == [True, False], (score, wrong)
+
+
+@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595, 38_606), [9]), ids=lambda home: str(home["seed"]))
+def test_the_quick_copy_ends_where_fast_py_does_when_she_touches_two_things_at_once(home):
+    ours, both = air_rule2.WAYS["0.3 s, for the middle (today's fix)"], 0
+    for air in air_rule2.AIRS:
+        env = air_step_check.ready(home, air)
+        assert env.like_chip
+        copy = air_step_check.flown(env, home, ours, env.pos)
+        for _ in range(600):
+            env.step(E.IDLE)
+            both += sum(air_step_check.gap(*env.pos, box) - env.radius < 0.001 for box in env.boxes) > 1
+        assert list(copy[:2]) == list(env.pos), air
+    assert both

@@ -103,6 +103,39 @@ How many trips? For rare things like new rooms, the spread of a gap squared is a
 - To see twice as many rooms as random's 0.228, 4 times in 5: (1.96 + 0.84)^2 x (0.228 + 0.456) / 0.228^2 = 103 trips.
 - 1,200 trips see a gap of 0.06 rooms, so a brain about 25% better than random.
 
+## 4a. The truer nose
+
+Written 24 December 2026, about 18:00, before any race brain flew. Everything above stays as it was. This part says what changes and why.
+
+**Why.** The old nose heard the nearest thing in its view. The real chip averages all the light that comes back, so it misses thin and dark things, and sun shortens its reach. A brain picked with the old nose is the best one for a nose Belfy doesn't have.
+
+**What changes.**
+
+- **Every round flies the truer nose**, from `sim_to_real/sensor.py`. Each home gets its own chip, light and paint, picked from the ranges there by their own fixed dice. Every player meets the same ones, in every round. Most of those ranges are guesses, and nobody has measured John's sensor or rooms.
+- **`all mixed` is a sunny room now.** It was the only round with weak sun, and it cut her sight at 0.76 to 3 m. In the truer nose, sun is the light in the room. In `all mixed` that light goes from 13.6 to 50, the sunniest third of the draws in the other rounds. An office is 5. In the middle one of 4,000 sunny rooms she hears a wall straight ahead up to 1.8 m away. With the old cut it was 1.9 m (worked out).
+- **`lost readings` is gone.** The old nose lost readings at random. The real chip loses one when too little light comes back or the sun is too strong, and the truer nose does that by itself. With it on, this round was `as she is` a second time.
+- **How wide she sees isn't drawn any more** in `wrong body` and `all mixed`. The maker's sheet says 27 degrees corner to corner. How dim the corners are is drawn in every round. Her sensor always sits level, like in door school. If John mounts it turned, this has to fly again.
+- **No peeking is checked now.** In race homes, a player that opens a file its fingerprint doesn't hold gets no table, like in the sealed homes. So a brain has to load everything before its first look.
+- **Random gets its own dice in every home.** It picks its moves from what she hears. With the truer nose she can hear nothing for a while, and then random made the same moves in two homes. In 24 of 100 homes that lasted more than 30 s. With the old nose it was 2 (measured, still air, 10 minutes). Now its dice start from the home's paint.
+- **She can't freeze in a notch any more.** If she couldn't be pushed clear, she lost her turn too and stayed stuck for good. Now she keeps her turn. This came with the truer nose and changes every round.
+
+**What that can change.**
+
+- **Who wins can change.** `still air` decides, and it flies the truer nose now.
+- **The pass limits stay, but they can be easier or harder to meet.** It's still 20 hard hits in 1,200 trips, but she hears less far. t1 is still one to beat, but it learned with the old nose. In `wrong body` the width of her view no longer changes from home to home, and that round has a safety line.
+- **`all mixed` and `lost readings` can't change who wins.** Nobody could fail on them.
+
+**Same budget, in moves.** Decided 24 December 2026, before any race run exists.
+
+- **Every run gets the same 10 million moves and the same 5 pickings.** Minutes don't decide any more. This replaces the "Same budget" line of rule 1 in part 4b, "10 million moves or 60 minutes a run, whichever ends first". It holds for rule 2 too, which has no budget line of its own.
+- **Why.** The old line gave a brain on a slow PC less practice. On a PC 4 times slower, a run got 3.84 million moves, not 9.92 (worked out with a pretend clock). Door school already counts moves.
+- **What counts as a move.** Practice and a search's test flights, like before. The 5 pickings don't, because every run gets the same 5.
+- **A time limit only stops a stuck run: 6 hours.** A run it stops doesn't count, and it's flown again from the start. How I picked it: a run takes about 30 to 36 minutes at normal speed, and the truer nose adds about 2 (worked out from timed lessons, pickings and looks). Ten times that is about 6 hours. A PC 4 times slower needs about 2 and a half hours, so an honest run never gets near it.
+- **Other lines that lean on time.** In the "Stop rule" of part 4b, "no extra time" now means no extra moves, and a stuck run may start again too, not only a crashed one. "About one night" for 40 runs still fits: 4 at once take about 6 and a half hours at normal speed (worked out). In part 4, "Picking each run's best save" didn't say how many saves. It's 5. The minutes in the table of part 3 are guesses of how long a run takes, not limits.
+- **`trainer.py` does this now.** It practises and picks with the truer nose too. A lesson is 400,000 moves, so 25 lessons make exactly 10 million, with a picking after every 5. It used to be 31 lessons of 320,000, which is 9.92 million. A brain whose run had other rules, moves or pickings can't enter a race home, and a brain that learned with the old nose never flies.
+
+**Don't mix old and new.** Every score above this part was flown with the old nose. Today's players have to fly again with the new one before anyone compares. Race brains have to practise with the truer nose too. The air is still the old straight wind.
+
 ## 4b. Race rule 1 (replaced before any training)
 
 

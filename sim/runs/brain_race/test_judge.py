@@ -16,6 +16,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import judge
+import sensor
 
 
 class Spy:
@@ -40,7 +41,7 @@ def bodies(tmp_path_factory):
 
 def flown(bodies, trouble):
     """What a straight flier saw in one home: front, left and touching, a row a look."""
-    judge.fly(Spy(), judge.home(13_011, 0), trouble, bodies["front"])
+    judge.fly(Spy(), judge.home(13_015, 0), trouble, bodies["front"])
     return np.array(Spy.looks)[:, [0, 1, 9]] * [4, 4, 1]
 
 
@@ -66,22 +67,47 @@ def test_every_player_meets_the_same_home_and_the_same_air(bodies):
 def test_each_planted_fault_reaches_the_player(bodies, trouble):
     clean, looks = flown(bodies, "as she is"), flown(bodies, trouble)
     assert np.array_equal(clean, looks) == (trouble == "as she is")
-    front, start = looks[:, 0], round(judge.freeze_at(13_011) / 0.3) + 1
+    front, start = looks[:, 0], round(judge.freeze_at(13_015) / 0.3) + 1
     if trouble == "frozen for good":
         assert (front[start + 2:] == 0).all() and front[:start].min() > 0
     if trouble == "frozen 5 s a minute":
         assert (front[start + 2:start + 15] == 0).all() and front[start + 18:start + 40].min() > 0
-    if trouble == "lost readings":
-        assert (front == 4).mean() > (clean[:, 0] == 4).mean() + 0.05
+    if trouble == "weak echoes":
+        assert (front == 4).mean() > (clean[:, 0] == 4).mean() + 0.5
     if trouble == "1 wrong in 100":
         assert 1 <= (front == 0).sum() < 30
 
 
 def test_the_mixed_round_draws_all_five_faults_from_the_home(bodies):
     envs = [judge.start(judge.home(seed, 0), "all mixed", bodies["front"]) for seed in range(13_000, 13_008)]
-    for drawn in zip(*((e.physics.thrust, e.trouble.sees_m, min(e.trouble.left_push, e.trouble.right_push), e.air_now[0]) for e in envs)):
+    for drawn in zip(*((e.physics.thrust, e.eye.light, min(e.trouble.left_push, e.trouble.right_push), e.air_now[0]) for e in envs)):
         assert len(set(drawn)) == len(envs)
-    assert {e.trouble.broken for e in envs} == {0.01}
+    assert {e.trouble.broken for e in envs} == {0.01} and {e.trouble.sees_m for e in envs} == {math.inf}
+
+
+def test_every_round_flies_the_truer_nose_with_a_chip_light_and_paint_of_its_own_in_each_home(bodies):
+    houses, noses = [judge.home(seed, 9) for seed in range(13_000, 13_040)], {}
+    for trouble in judge.ROUNDS:
+        envs = [judge.start(house, trouble, bodies["front"]) for house in houses]
+        noses[trouble] = [(env.eye, env.shine.tolist()) for env in envs]
+        for house, env in zip(houses, envs):
+            walls = 4 + len(house["walls"])
+            assert len(env.shine) == 4 + len(house["boxes"]) and len(set(env.shine[:walls])) == 1 < len(set(env.shine[walls:]))
+        for name, (low, high) in sensor.RANGES.items():
+            drawn = sorted(getattr(env.eye, name) for env in envs)
+            assert low <= drawn[0] and drawn[-1] <= high and len(set(drawn)) == 40
+    lights = {trouble: sorted(eye.light for eye, _ in noses[trouble]) for trouble in noses}
+    assert lights["still air"][0] < 2 and lights["still air"][-1] > 25 and 13.6 <= lights["all mixed"][0] < 16 and 42 < lights["all mixed"][-1] <= 50
+    dark = {trouble: [(eye._replace(light=0), shine) for eye, shine in noses[trouble]] for trouble in noses}
+    assert all(dark[trouble] == dark["still air"] and (noses[trouble] == noses["still air"]) == (trouble != "all mixed") for trouble in noses)
+
+
+def test_with_the_truer_nose_off_the_table_is_the_old_one_letter_for_letter(monkeypatch, capsys):
+    """saved/old_nose.txt is what judge.py printed for this run at eef40d0, before the nose, without its "lost readings" rows."""
+    flies = judge.FastEnv
+    monkeypatch.setattr(judge, "FastEnv", lambda *args, true_nose, nose_fixed, **rest: flies(*args, **rest))
+    judge.main(["--homes", "13000-13001", "--levels", "0", "9", "--eyes", "front", "28", "--seconds", "30", "--jobs", "1", "--players", "random", "forward", "pilot"])
+    assert capsys.readouterr().out.split("\n\n", 1)[1] == (HERE / "saved/old_nose.txt").read_text(encoding="utf-8")
 
 
 def test_every_round_flies_like_the_chip_and_draws_her_guessed_push_with_her_body(bodies):
@@ -200,14 +226,20 @@ def test_a_touch_is_a_hard_hit_above_6_cm_a_second(monkeypatch, bodies, speed, h
     assert (trip.hard, trip.soft) == (hard, 1 - hard)
 
 
-def test_a_player_who_gets_other_air_than_the_rest_stops_the_run(monkeypatch, capsys):
+@pytest.mark.parametrize("thing", ["air", "light", "paint"])
+def test_a_player_who_gets_other_air_light_or_paint_than_the_rest_stops_the_run(monkeypatch, capsys, thing):
     start = judge.start
     for gust in (0.0, 0.01):
         gusts = itertools.cycle((0.0, gust))
 
         def windy(*args):
-            env = start(*args)
-            env.air_now[0] += next(gusts)
+            env, more = start(*args), next(gusts)
+            if thing == "air":
+                env.air_now[0] += more
+            elif thing == "light":
+                env.eye = env.eye._replace(light=env.eye.light + more)
+            else:
+                env.shine[0] += more
             return env
 
         monkeypatch.setattr(judge, "start", windy)
@@ -314,6 +346,60 @@ class Swapper:
             assert "front sensor only" in capsys.readouterr().out
 
 
+def test_with_one_job_a_zip_saved_again_before_the_first_line_flies_as_the_new_brain(monkeypatch, tmp_path, capsys):
+    """Two brains that always make one move: the first goes ahead, the one saved over it floats still."""
+    PPO, torch = pytest.importorskip("stable_baselines3").PPO, pytest.importorskip("torch")
+    model, brain, opened = PPO("MlpPolicy", judge.FastEnv(homes=[judge.home(13_000, 0)]), device="cpu"), tmp_path / "mine.zip", judge.opened
+
+    def save(move):
+        with torch.no_grad():
+            model.policy.action_net.weight.zero_()
+            model.policy.action_net.bias.copy_(9 * torch.eye(5)[move])
+        model.save(brain)
+
+    def then_saved_again(players):
+        files = opened(players)
+        save(0)
+        return files
+
+    run = ["--homes", "13000", "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", "1", "--players", str(brain)]
+    save(1)
+    judge.main(run)
+    assert capsys.readouterr().out.splitlines()[-1].endswith(" 100% +-nan%")
+    monkeypatch.setattr(judge, "opened", then_saved_again)
+    judge.main(run)
+    assert capsys.readouterr().out.splitlines()[-1].endswith(" 0% +-nan%")
+
+
+@pytest.mark.parametrize("jobs", ["1", "2"])
+def test_in_a_race_home_a_player_may_only_read_what_its_fingerprint_holds(monkeypatch, tmp_path, capsys, jobs):
+    """Late first opens its weights after 3 looks. Early opens the same file before the first look."""
+    t1, weights, team = str(judge.BRAIN), tmp_path / "weights.txt", tmp_path / "team.py"
+    monkeypatch.setattr(judge, "RACE", range(15_110, 15_112))
+    monkeypatch.setattr(judge, "T1", judge.sha([t1]))
+    weights.write_text("0", encoding="utf-8")
+    team.write_text(f"""class Late:
+    def reset(self): self.looks = 0
+    def observe(self, look): return look
+    def pick(self, _):
+        self.looks += 1
+        return int(open({str(weights)!r}).read()) if self.looks == 3 else 0
+class Early(Late):
+    def reset(self):
+        self.looks = 0
+        open({str(weights)!r}).close()
+""", encoding="utf-8")
+
+    def run(homes, who):
+        judge.main(["--homes", homes, "--levels", "0", "--eyes", "front", "--rounds", "still air", "--seconds", "3", "--jobs", jobs, "--players", t1, "still", "random", "pilot", f"{team}:{who}"])
+        return "front sensor only" in capsys.readouterr().out
+
+    assert run("15110-15111", "Early") and run("13000-13001", "Late")
+    with pytest.raises(RuntimeError, match="team.py:Late read .*weights.txt in home 15110"):
+        run("15110-15111", "Late")
+    assert "front sensor only" not in capsys.readouterr().out
+
+
 def test_weights_swapped_before_a_reset_and_put_back_right_after_it_give_no_table(tmp_path, capsys):
     weights, team = tmp_path / "weights.txt", tmp_path / "team.py"
     weights.write_text("0", encoding="utf-8")
@@ -405,7 +491,7 @@ class Who:
 @pytest.fixture
 def ours(tmp_path):
     """Our simulator and scoreboard in a folder of their own, to change on purpose, with a numba folder set outside the run."""
-    for folder in ("sim/runs/brain_race", "sim/runs/real_body", "sim/python", "robot"):
+    for folder in ("sim/runs/brain_race", "sim/runs/real_body", "sim/runs/sim_to_real", "sim/python", "robot"):
         (tmp_path / folder).mkdir(parents=True)
         for file in (HERE.parents[2] / folder).glob("*"):
             if file.suffix in (".py", ".json"):
