@@ -196,12 +196,8 @@ def test_any_body_flies_the_same_trip_from_the_same_seed_whatever_it_flew_before
         assert all(map(env.observation_space.contains, trips[0][0])) and ((readings >= 0) & (readings <= far / MAX_M + 1e-6) | (readings == 1)).all(), (seed, far)
 
 
-BOTH_SIMS = "real_body.py and fast.py share this bug, so fix both together: "
-
-
-@pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "pushed clear of one piece, she is pulled back to the next one and stops dead")
 def test_a_wall_made_of_two_flush_pieces_flies_like_one_wall():
-    env, ways = RealBodyEnv(), []
+    env, ways = RealBodyEnv(like_chip=True), []
     env.reset(seed=10_000)
     for pieces in ([[0, 0, 4, 1]], [[0, 0, 2, 1], [2, 0, 4, 1]], [[2, 0, 4, 1], [0, 0, 2, 1]]):
         ways.append(flown(env, (4.0, 4.0), np.array(pieces, float), (1.99, 1 + env.radius), 0.0, (0.1, -0.01), 0.0, env.draft, (0.0, 0.0)))
@@ -360,13 +356,13 @@ def test_the_pretend_picos_sensors_read_from_her_front_skin_to_the_first_thing_i
 MANUAL = {0: ("idle",), 1: ("manual", 0.6, 0.0), 2: ("manual", -0.6, 0.0), 3: ("manual", 0.0, -0.6), 4: ("manual", 0.0, 0.6)}
 
 
-@pytest.mark.parametrize("escape_ms", (1150, pytest.param(1200, marks=pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "1.2 s of backing off takes 13 ticks, not 12"))))
-def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_all_through_any_run_of_moves_and_readings(escape_ms, monkeypatch):
+@pytest.mark.parametrize(("escape_ms", "like_chip"), [(1150, False), (1150, True), (1200, True)])
+def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_all_through_any_run_of_moves_and_readings(escape_ms, like_chip, monkeypatch):
     monkeypatch.setattr("pretend_pico.ESCAPE_MS", escape_ms)
     for seed, rng in cases(1000):
         side, eyes, log = float(rng.choice([-1, 1])), [bool(v) for v in rng.random(2) < 0.7], []
         values = {**BODY, "front_present": eyes[0], "left_present": eyes[1], "ramp_per_s": 1e6, "escape_ms": escape_ms}
-        sim, pico = Firmware(values), Pico(lambda: 5000, None, Coin(side), values)
+        sim, pico = Firmware(values, like_chip), Pico(lambda: 5000, None, Coin(side), values)
         for tick in range(40):
             if tick == 0 or rng.random() < 0.2:
                 log.append((tick, int(rng.integers(5)), [int(rng.integers(0, 1500)) if fitted and rng.random() < 0.8 else 9999 for fitted in eyes]))

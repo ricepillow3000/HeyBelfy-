@@ -5,7 +5,8 @@ Each look is SLOTS: front and left reading (meters from her skin / MAX_M), how m
 The brain sees the last STACK looks, oldest first, and picks a move every TICK seconds.
 
 Sensor model, from the Pololu VL53L1X page (pololu.com/product/3415) and the prototype 1 firmware (PR 185):
-  confirmed: medium mode reads up to about 3 m in the dark, minimum range 4 cm, 27 degree field of view;
+  confirmed: medium mode reads up to about 3 m in the dark, minimum range 4 cm, a view 27 degrees corner to corner,
+             from the maker's sheet (ST DS12385 rev 8). How it's turned on her nose is a guess;
              the firmware sends 9999 mm when nothing is in range and 0 for a broken reading.
   UNCONFIRMED: noise of 2 cm and 5% "nothing in range" dropouts (ST's datasheet tables were not readable here),
              the 3 m limit in room light, broken readings (left out), and both sensors pointing straight out from the
@@ -25,12 +26,46 @@ Firmware (PR 185): the laptop's move sets power 0.6 (idle = stop, and then no re
 0.6 with a turn for 1.2 s, again while close. Under 0.9 m forward power drops to 30% and she steers right.
 Power ramps at 1.5 per second.
 
+Like the chip (like_chip=True, 2026-12-23): six things her real program (belfy_pico.ino) does that the body above doesn't. It's off unless
+asked for, so every saved flight still flies the same.
+  Push grows with her flap power to the power of curve. That's a GUESS, nobody has measured it: from 1, straight, to 2, squared, because a
+  flap at 60% power swings 60% as fast. The middle body uses 2. It's drawn whenever her body is.
+  Her push fades as she moves, because her flaps row. That's a GUESS too, worked out, not measured. A bit of flap x of the way out moves
+  through the air at tip * x - wind and pushes like a flat plate, with the square of that. Added up along the flap it's
+  (|tip - wind|^3 - |wind|^3) / (3 tip). belfy_pico.ino swings a flap 80 degrees back in 35% of the time and forward again in 65%,
+  1.2 times a second. The tip is 18.5 cm from the hinge (layout.json), so it does 0.185 x 1.396 x 1.2 = 0.31 m/s over 0.35, then over 0.65.
+  MJ's drawing puts the motors 50 and 130 degrees around her, so a flap only meets part of her own wind. That's as if it swung 1.26 times
+  faster (the average of sin over the average of sin squared, from 10 to 90 degrees), 0.39 m/s. Stiff flaps stop pushing at 8.3 cm/s and
+  drag when they're stopped. In a turn they meet the wind 0.54 m from her middle, so she can't turn faster than about 0.15 rad/s.
+  fold is how much flap is left when it swings ahead, the slow way when she flies forward, from 1, stiff, to 0, folded flat. It's drawn
+  whenever her body is. The middle body is stiff: one rod holds the film along the top and one down the motor end, so the wind bends it the
+  same both ways. Less drag on the way back also means more push standing still, so one number moves both. Folded flat she pushes 2.2 times
+  as hard, up to 56 cm/s. A strong body folds less, so none pushes harder than the top of thrust_range_m_s2.
+  Film that folds one way folds when she backs up too. Below about 0.54 "back" pushes her ahead, so backing off doesn't save her. Turning
+  away doesn't either, because it pushes her ahead harder than "back" does. Always forward in 400 furnished homes, in 0 to 0.10 m/s air, hit
+  hard this often in 100 trips, at fold 0.5, 0.25 and 0: 22, 48 and 113 backing off, 28, 55 and 98 turning, 11, 16 and 22 if her flaps stop
+  at 0.9 m. Her board backs off, so this does too.
+  Each sensor looks 25 times a second, not 10. One bad look backs her off, and her brain gets the last look.
+  Each sensor sees the nearest thing in a cone, not a thin line, starting at her skin. sensor_fov_deg is corner to corner, so the cone is
+  19.3 degrees side to side if the sensor is taped on level, and up to 27 if it's turned. Nobody knows how, so that's a GUESS too: the middle body is
+  level, and each sensor's cone is drawn from 19.3 to 27 whenever her body is.
+  Her flaps stop when her front sensor has said nothing, or only 0, for quiet_ms (her brain then reads 0, like sensed says), when no move
+  has landed for quiet_ms, or for good at flat_at, the second her battery gets too low.
+  A move lands 22 ms plus wifi_delay_ms late, a GUESS drawn from 0 to twice that whenever her body is. The laptop asks twice, so a move is
+  only missed when wifi_loss_rate strikes twice, in her answer or in the move. A second try landing 0.15 s later isn't in here.
+  Backing off counts whole steps: 12, not 13.
+Two bugs are only fixed like the chip too, because the fixes change old flights:
+  A wall made of two pieces flies like one wall. Without like_chip she can stop dead at the seam.
+  Her trip rolls its own dice. Without like_chip a home's seed rolls the same numbers for the house and for the trip in it.
+
 Her job: float for TRIP_S seconds, see as much new floor as she can (within SEE_M, not behind a box), never hit hard
 (faster than GENTLE m/s into a wall or box). Reward: new floor m2, minus HIT_COST a hard hit, minus FLAP_COST a flapping tick,
 minus SPEED_COST for each m/s she flies over GENTLE, every tick, so she learns to keep slow enough that any bump is soft.
 """
 import json
+import math
 import pathlib
+import zlib
 from typing import NamedTuple
 
 import belfy_env as E
@@ -59,6 +94,7 @@ HIT_COST = 10.0
 FLAP_COST = 0.002
 SPEED_COST = 1.0
 BODY_R = BODY["body_radius_m"]
+FLAP_SWING, FLAP_ARM = 0.39, 0.54
 GENTLE = 0.06
 DIRECTIONS = {E.IDLE: None, E.FORWARD: (1, 0), E.BACK: (-1, 0), E.LEFT: (0, -1), E.RIGHT: (0, 1)}
 
@@ -80,6 +116,36 @@ def physics(values):
 NOMINAL, RANGES = physics(BODY)
 
 
+class Chip(NamedTuple):
+    curve: float = 1.0
+    late_s: float = 0.0
+    missed: float = 0.0
+    fold: float = 1.0
+    half_cone: float = 0.0
+    left_half_cone: float = 0.0
+
+
+def chip(values, rng=None, thrust=NOMINAL.thrust):
+    """The middle body's Chip, or one drawn with rng for a body that pushes thrust with stiff flaps."""
+    curve, wifi, fold, corner = 2.0, values["wifi_delay_ms"] / 1000, 1.0, np.radians(values["sensor_fov_deg"] / 2)
+    cones = [float(np.arctan(np.tan(corner) / np.sqrt(2)))] * 2
+    if rng is not None:
+        curve, wifi, cones = rng.uniform(1.0, 2.0), rng.uniform(0.0, 2 * wifi), rng.uniform(cones, corner)
+        fold = rng.uniform(max(0.0, 0.65 * (1 / 0.35 - (1 / 0.35 - 1 / 0.65) * values["thrust_range_m_s2"][1] / thrust)), 1.0)
+    if wifi + 0.022 >= TICK:
+        raise ValueError(f"wifi_delay_ms {values['wifi_delay_ms']} can land a move after the next look, which like_chip can't fly")
+    return Chip(curve, 0.022 + wifi, 2 * values["wifi_loss_rate"] ** 2, fold, *cones)
+
+
+def row(still, wind, fold):
+    """The push of one side's flaps in air that meets her at wind m/s. still is what stiff flaps would push in still air, -1 to 1."""
+    push = 0.0
+    for share in (0.35, -0.65):
+        tip = math.copysign(math.sqrt(abs(still)), still) * FLAP_SWING / share
+        push += abs(share) * (fold if tip < wind else 1.0) * ((abs(tip - wind) ** 3 - abs(wind) ** 3) / (3 * tip) if abs(tip) > 1e-6 else -wind * abs(wind))
+    return push * 3 / FLAP_SWING ** 2 / (1 / 0.35 - 1 / 0.65)
+
+
 def pool(seeds, levels, crowd=0):
     return [{**h, "boxes": homes.boxes(h).tolist()} for h in (people.add(homes.make_home(s, lv), crowd) for s in seeds for lv in levels)]
 
@@ -91,46 +157,53 @@ def shaken(rng, ranges=RANGES):
 
 
 class Firmware:
-    def __init__(self, values=BODY):
-        self.body = values
+    def __init__(self, values=BODY, like_chip=False):
+        self.body, self.like_chip = values, like_chip
         self.power, self.escape, self.escape_turn = np.zeros(2), 0.0, 0.0
 
-    def tick(self, move, front, left, rng):
-        b, want = self.body, np.zeros(2)
-        if DIRECTIONS[move] is not None:
-            fwd, turn = (b["default_power"] * d for d in DIRECTIONS[move])
-            near = min(front, left)
-            if near < b["stop_mm"] / 1000 and self.escape <= 0:
-                self.escape = b["escape_ms"] / 1000
-                self.escape_turn = 1.0 if left < front else float(rng.choice((-1.0, 1.0)))
-            if self.escape > 0:
-                fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
-            elif fwd > 0 and near < b["slow_mm"] / 1000:
-                fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
-            if not b["front_present"]:
-                fwd = min(fwd, BLIND_POWER)
-            turn = np.clip(turn, -1, 1)
-            want = np.clip([fwd + turn, fwd - turn], -1, 1)
-        self.escape -= DT
-        ramp = b["ramp_per_s"] * DT
-        self.power += np.clip(want - self.power, -ramp, ramp)
+    def tick(self, move, front, left, rng, close=None, was=E.IDLE, wait=0.0):
+        """One step of DT. close is each sensor's nearest look in the step before. was is the move she's still on for the first wait seconds."""
+        b, close = self.body, (front, left) if close is None else close
+        flown = [(go, seconds) for go, seconds in ((was, wait), (move, DT - wait)) if seconds and DIRECTIONS[go] is not None]
+        if flown and min(close) < b["stop_mm"] / 1000 and self.escape <= 0:
+            self.escape = math.ceil(b["escape_ms"] / 1000 / DT - 1e-9) if self.like_chip else b["escape_ms"] / 1000
+            self.escape_turn = 1.0 if close[1] < close[0] else float(rng.choice((-1.0, 1.0)))
+        for go, seconds in ((was, wait), (move, DT - wait)):
+            want = np.zeros(2)
+            if (go, seconds) in flown:
+                fwd, turn = (b["default_power"] * d for d in DIRECTIONS[go])
+                if self.escape > 0:
+                    fwd, turn = -b["escape_power"], b["escape_turn"] * self.escape_turn
+                elif fwd > 0 and min(front, left) < b["slow_mm"] / 1000:
+                    fwd, turn = fwd * b["slow_share"], turn + b["slow_turn"]
+                if not b["front_present"]:
+                    fwd = min(fwd, BLIND_POWER)
+                turn = np.clip(turn, -1, 1)
+                want = np.clip([fwd + turn, fwd - turn], -1, 1)
+            ramp = b["ramp_per_s"] * seconds
+            self.power += np.clip(want - self.power, -ramp, ramp)
+        self.escape -= 1 if self.like_chip else DT
         return self.power
 
 
 class RealBodyEnv(E.BlankRoomEnv):
-    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None):
+    def __init__(self, homes=None, held_out=False, shake=False, air=0.0, body_path=None, like_chip=False):
         """shake draws her body from its ranges and the room's draft from 0 to draft_m_s each trip; otherwise the draft is air m/s.
-        body_path flies a copy of body.json instead of the one next to this file."""
+        body_path flies a copy of body.json instead of the one next to this file. like_chip is at the top of this file."""
         super().__init__(homes=homes, held_out=held_out, see_floor=True)
         self.body = body.load(body_path)
         self.radius, self.offsets = self.body["body_radius_m"], self.body["body_offsets_m"]
         self.aims = 0.0, np.radians(self.body["sensor2_left_deg"])
         self.nominal, self.ranges = physics(self.body)
+        self.like_chip, self.chip, self.quiet_s = like_chip, Chip(), self.body["quiet_ms"] / 1000
         self.sight, self.shake, self.physics, self.air = SEE_M, shake, self.nominal, air
         self.fitted = (self.body["front_present"], self.body["left_present"])
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(STACK * len(SLOTS),), dtype=np.float32)
 
     def reset(self, seed=None, options=None):
+        if self.like_chip and seed is not None:
+            self._refuse_held_out(seed)
+            seed = zlib.crc32(b"trip %d" % seed)
         super().reset(seed=seed, options=options)
         rng = self.np_random
         spots = [(self.pos - d * np.array([np.cos(h), np.sin(h)]), h) for d in (0.0, *self.offsets) for h in self.heading + np.arange(16) * np.pi / 8]
@@ -143,17 +216,28 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
         self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
-        self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body), 0.0, 0, 0.0
+        self.chip = chip(self.body, rng if self.shake else None, self.physics.thrust) if self.like_chip else Chip()
+        self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
+        self.flat_at, self.quiet, self.on, self.heard = np.inf, 0, E.IDLE, 0.0
         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
         self.read = self._read()
         return self._remember(None, None), {}
 
     def step(self, action):
         move, unseen, hard, rush, before = int(action), self._unseen.sum(), 0, 0.0, self.read
-        for _ in range(SUBSTEPS):
-            hard += self._fly(self.firmware.tick(move, *self.read, self.np_random)) > GENTLE
+        go, late, wait = move, self.chip.late_s, self.chip.late_s % DT
+        lands = np.inf if self.like_chip and self.np_random.random() < self.chip.missed else late - 1e-9
+        for k in range(SUBSTEPS):
+            if self.like_chip and (self.quiet * DT > self.quiet_s - 1e-9 or self.clock >= self.flat_at):
+                go = self.on = E.IDLE
+            was, now = (go if t >= lands else self.on if self.heard + t < self.quiet_s - 1e-9 else E.IDLE for t in (k * DT, k * DT + wait))
+            power = self.firmware.tick(now, *self.read, self.np_random, self.close, was, wait)
+            hard += self._fly(np.sign(power) * np.abs(power) ** self.chip.curve) > GENTLE
             rush += max(np.linalg.norm(self.vel) - GENTLE, 0.0) / SUBSTEPS
             self.read = self._read()
+            if self.like_chip and self.quiet * DT > self.quiet_s - 1e-9:
+                self.read[0] = 0.0
+        self.on, self.heard = (go, TICK - late) if lands < np.inf else (self.on, self.heard + TICK)
         self._new_floor()
         self.ticks += 1
         new = float((unseen - self._unseen.sum()) * E.FLOOR_CELL ** 2)
@@ -175,11 +259,28 @@ class RealBodyEnv(E.BlankRoomEnv):
     def gaps(self, wobble=0.0):
         """True meters from her skin to whatever sensor 1 (her nose) and sensor 2 (sensor2_left_deg to her left) point at, wobble radians off."""
         reach, nose = MAX_M + self.radius, self._balloons(self.pos, self.heading)[0]
+        if self.chip.half_cone:
+            seen = []
+            for aim, half in zip(self.aims, self.chip[-2:]):
+                way = self.heading + wobble + aim
+                eye = nose + (self.radius - 0.001) * np.array([np.cos(way), np.sin(way)])
+                walls = [[0, eye[1]], [self.room[0], eye[1]], [eye[0], 0], [eye[0], self.room[1]]]
+                spots = np.vstack([walls, np.clip(eye, self.boxes[:, :2], self.boxes[:, 2:])]) - eye
+                far = np.hypot(*spots.T)
+                inside = far[spots @ [np.cos(way), np.sin(way)] > far * np.cos(half)]
+                seen.append(min(MAX_M, min(*inside, *(lidar(eye, edge, self.room, self.boxes, 1, reach)[0] * reach for edge in (way - half, way + half))) - 0.001))
+            return np.array(seen)
         return np.array([lidar(nose, self.heading + wobble + aim, self.room, self.boxes, 1, reach)[0] for aim in self.aims]) * reach - self.radius
 
     def _read(self):
-        rng = self.np_random
-        seen = np.where(rng.random(2) < self.body["sensor_dropout"], MAX_M, self.gaps() + rng.normal(0.0, self.body["sensor_noise_m"], 2))
+        looks = [self._look() for _ in range(3 - round(self.clock / DT) % 2 if self.like_chip else 1)]
+        self.close = np.min(looks, axis=0)
+        self.quiet = 0 if any(front != 0 for front, _ in looks) else self.quiet + 1
+        return looks[-1]
+
+    def _look(self):
+        rng, true = self.np_random, self.gaps()
+        seen = np.where((rng.random(2) < self.body["sensor_dropout"]) | (true > MAX_M - 1e-9), MAX_M, true + rng.normal(0.0, self.body["sensor_noise_m"], 2))
         return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
 
     def _remember(self, move, before):
@@ -191,14 +292,17 @@ class RealBodyEnv(E.BlankRoomEnv):
         if body.spare_g(self.body) < 0:
             return 0.0
         p, prev, facing = self.physics, self.pos.copy(), self.heading
+        speed, start, periods, phases = self.draft
+        angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
+        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
+        if self.like_chip:
+            wind, swing = through_air @ [np.cos(facing), np.sin(facing)], self.spin * FLAP_ARM
+            power = np.array([row(power[0], wind + swing, self.chip.fold), row(power[1], wind - swing, self.chip.fold)])
         push, turn = power.mean(), (power[0] - power[1]) / 2
         wind = p.spin_top / p.spin_up
         self.spin += (wind * turn - wind / p.spin_top ** 2 * self.spin * abs(self.spin)) * DT
         self.heading -= self.spin * DT
         ahead = np.array([np.cos(self.heading), np.sin(self.heading)])
-        speed, start, periods, phases = self.draft
-        angle = start + np.sin(2 * np.pi * self.clock / periods + phases).sum()
-        through_air = self.vel - speed * np.array([np.cos(angle), np.sin(angle)])
         self.vel = self.vel + (p.thrust * push * ahead - p.drag * np.linalg.norm(through_air) * through_air) * DT
         self.clock += DT
         self.pos = self.pos + self.vel * DT
@@ -223,11 +327,13 @@ class RealBodyEnv(E.BlankRoomEnv):
                             self.spin = 0.0
             if len(self.boxes):
                 middle = self.pos + d * ahead
-                for k in np.flatnonzero(E._gaps(self.boxes, middle) < r):
+                gaps = E._gaps(self.boxes, middle)
+                near = np.flatnonzero(gaps < r)
+                for k in sorted(near, key=gaps.item) if self.like_chip else near:
                     lo, hi = self.boxes[k, :2], self.boxes[k, 2:]
                     away = middle - np.clip(middle, lo, hi)
                     gap = np.linalg.norm(away)
-                    if gap == 0:
+                    if gap == 0 or self.like_chip and gap >= r:
                         continue
                     normal = away / gap
                     self.pos, middle = self.pos + normal * (r - gap), middle + normal * (r - gap)
