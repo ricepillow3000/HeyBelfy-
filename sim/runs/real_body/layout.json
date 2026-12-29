@@ -1,0 +1,39 @@
+{
+  "source": "MJ's drawing, hardware/prototype-1/progress/2026-12-22-sensor-and-balloons/diagrams/belfy-body-layout.png, angles read off the picture. slide_mm (to her left along the ring) and up_mm (up her skin) move a part's middle off its spot on the ring. The turn sensor's 22 is beside sensor 1. Not taped on yet, so all GUESS",
+  "shares": "GUESS: the 6.8 g on her nose is 2.4 g of sensor 1 (the same board as sensor 2), 0.8 g of buzzer and 3.6 g of Pico and wires. The resistors ride with the capacitor",
+  "ring_below_seam_m": 0.05,
+  "sizes_source": "along the ring, up her skin, out from it: Pico 2 W datasheet, SparkFun SEN-14722, FEETECH FS0307 datasheet (shaft end down), Adafruit 3898 and 4654, Pololu 2798. The buzzer, capacitor and switch are GUESS, usual sizes and not from a seller's page",
+  "sizes_mm": {
+    "pico": [51, 21, 1],
+    "sensor": [25.4, 25.4, 1.6],
+    "turn_sensor": [13, 23, 3],
+    "motor": [20, 17.3, 8.3],
+    "battery": [36, 17, 7.8],
+    "booster": [17.8, 11.3, 5.6],
+    "buzzer": [9, 9, 5.5],
+    "capacitor": [6.3, 11, 6.3],
+    "switch": [8.5, 3.7, 3.5]
+  },
+  "flap": {"long_m": 0.17, "tall_m": 0.1, "starts_m": 0.015, "hinge_mm": [5, -11.65, 4.15], "swing_deg": 40, "source": "size from hardware/prototype-1/parts-and-weight.md row 4, swing from SERVO_SWING_US in belfy_pico.ino, the hinge is the end of the motor's shaft, the 15 mm start is a GUESS"},
+  "parts": [
+    {"name": "pico", "size": "pico", "grams_from": "part_pico_buzzer_sensor1_g", "share": 0.53, "around_deg": 0, "up_mm": -25.2},
+    {"name": "sensor1", "size": "sensor", "grams_from": "part_pico_buzzer_sensor1_g", "share": 0.35, "around_deg": 0},
+    {"name": "buzzer", "size": "buzzer", "grams_from": "part_pico_buzzer_sensor1_g", "share": 0.12, "around_deg": 0, "slide_mm": -38, "up_mm": -20},
+    {"name": "turn_sensor", "size": "turn_sensor", "grams_from": "part_turn_sensor_g", "share": 1, "around_deg": 0, "slide_mm": 22},
+    {"name": "sensor2", "size": "sensor", "grams_from": "part_sensor2_g", "share": 1, "around_deg": 28},
+    {"name": "switch", "size": "switch", "grams_from": "part_switch_capacitor_resistors_g", "share": 0.3, "around_deg": -28},
+    {"name": "capacitor", "size": "capacitor", "grams_from": "part_switch_capacitor_resistors_g", "share": 0.7, "around_deg": -28, "slide_mm": 12},
+    {"name": "motor_front_left", "size": "motor", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": 50},
+    {"name": "motor_front_right", "size": "motor", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": -50},
+    {"name": "motor_back_left", "size": "motor", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": 130},
+    {"name": "motor_back_right", "size": "motor", "grams_from": "part_flap_motors_g", "share": 0.25, "around_deg": -130},
+    {"name": "flap_front_left", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": 50},
+    {"name": "flap_front_right", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": -50},
+    {"name": "flap_back_left", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": 130},
+    {"name": "flap_back_right", "grams_from": "part_flaps_g", "share": 0.25, "around_deg": -130},
+    {"name": "battery", "size": "battery", "grams_from": "part_battery_g", "share": 1, "around_deg": 180},
+    {"name": "booster", "size": "booster", "grams_from": "part_booster_g", "share": 1, "around_deg": -152},
+    {"name": "wire", "grams_from": "part_wire_g", "share": 1, "around_deg": "all the way around"},
+    {"name": "tape", "grams_from": "part_tape_g", "share": 1, "around_deg": "all the way around"}
+  ]
+}

@@ -14,6 +14,7 @@ OWN_MAP = os.environ.get("PLANNER") == "map"
 LIDAR_RAYS = int(os.environ.get("LIDAR_RAYS", "8"))
 LIDAR_RANGE = float(os.environ.get("LIDAR_RANGE", "2.0"))
 AHEAD, FLOOR, FELT = 0.3, 0.04, 400
+PERSONAL = 0.1
 NOISE = float(os.environ.get("LIDAR_NOISE", "0"))
 DROP = float(os.environ.get("LIDAR_DROP", "0"))
 RNG = np.random.default_rng(0)
@@ -22,21 +23,31 @@ WALKERS = int(os.environ.get("WALKERS", "0"))
 TRIPS = os.environ.get("TRIPS", "")
 
 
-def scan(env, n, reach):
-    d = lidar(env.pos, env.heading, env.room, env.boxes, n, reach) * reach
+def scan(env, n, reach, boxes=None):
+    d = lidar(env.pos, env.heading, env.room, env.boxes if boxes is None else boxes, n, reach) * reach
     if NOISE or DROP:
         d = np.where(RNG.random(n) < DROP, reach, np.clip(d + RNG.normal(0, NOISE, n), 0, reach))
     return d
 
 
 class SafeEnv(E.BlankRoomEnv):
-    govern, felt = os.environ.get("GOVERN", ""), np.zeros((0, 2))
+    govern = os.environ.get("GOVERN", "")
+
+    def _fresh(self):
+        super()._fresh()
+        self.felt, self.walkers = np.zeros((0, 2)), 0
 
     def _feelers(self):
-        return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE) / E.FEELER_RANGE
+        return scan(self, len(E.FEELER_ANGLES), E.FEELER_RANGE, self.boxes[:len(self.boxes) - self.walkers]) / E.FEELER_RANGE
+
+    def _give_room(self, vel):
+        d = np.where(people_rays(self, self.walkers), scan(self, LIDAR_RAYS, LIDAR_RANGE), np.inf)
+        angle = self.heading + d.argmin() * 2 * np.pi / LIDAR_RAYS
+        toward = np.array([np.cos(angle), np.sin(angle)])
+        return vel - max(vel @ toward - (d.min() - E.RADIUS - PERSONAL), 0.0) * toward
 
     def _cap(self, vel):
-        vel = E.BlankRoomEnv._cap(vel)
+        vel = E.BlankRoomEnv._cap(self._give_room(vel) if self.walkers else vel)
         if self.govern == "1":
             limit = np.interp(self._clearance(), [0.05, E.ZONE_GAP], [E.GENTLE_SPEED, E.MAX_SPEED])
         elif self.govern == "ahead":
@@ -125,16 +136,13 @@ def fly(model, home):
     global RNG
     RNG = np.random.default_rng(home["seed"])
     env = SafeEnv(n_boxes=0, held_out=True, senses="v2")
-    env.reset(seed=home["seed"])
-    env.room, env.boxes = np.array(home["size"], dtype=float), homes.boxes(home)
-    env.pos, env.goal = np.array(home["start"], dtype=float), np.array(home["nest"], dtype=float)
-    env.vel, env.steps = np.zeros(2), 0
-    env.max_steps = round(E.MAX_STEPS * E.BAR_SPEED / E.MAX_SPEED * E.room_scale(env.room)) * int(os.environ.get("TIME", "1"))
-    env.nest_seen_at, env.nest_since = None, 0.0
-    env._remember_nest()
+    env.reset(seed=home["seed"], options={**home, "boxes": homes.boxes(home)})
+    env.max_steps *= int(os.environ.get("TIME", "1"))
     plan = mapper.FeelerMap(env.pos, float(os.environ.get("LEAD", "0"))) if OWN_MAP else Planner(env.goal, env.boxes, env.room)
     eye = NestEye(LIDAR_RANGE)
     crowd = len(home.get("people", []))
+    walking = any("route" in p for p in home.get("people", []))
+    env.walkers = crowd if walking else 0
 
     def look():
         real = env.goal, env.nest_seen_at, env.nest_since
@@ -154,11 +162,10 @@ def fly(model, home):
     stack = gate.stack_of(model, "v2")
     first = look()
     looks = deque([np.zeros_like(first)] * (stack - 1) + [first], maxlen=stack)
-    bumps, hits, steps, touch, person_hard = 0, [], 0, 0, 0
+    bumps, hits, hard, slid, steps, touch, person_hard = 0, [], 0, 0, 0, 0, 0
     walk = people.Crowd(home.get("people", []), E.DT)
     first_person = 4 + len(env.boxes) - crowd
     path = [[*map(float, env.pos), float(env.heading), False]]
-    walking = any("route" in p for p in walk.people)
     walks = [walk.where()] if walking else []
     while True:
         walk.step(env.pos)
@@ -170,24 +177,25 @@ def fly(model, home):
         bumps += info["wall_hit"]
         if env.bump:
             hits.append(env.hit_speed)
-        near = any(k >= first_person for k in env.in_contact)
-        touch += near
-        person_hard += bool(near and env.bump and env.hit_speed > E.GENTLE_SPEED)
+        hard += bool(env.hit_hard)
+        slid += bool(env.slid)
+        touch += any(k >= first_person for k in env.in_contact)
+        person_hard += any(k >= first_person for k in env.hit_hard)
         path.append([*map(float, env.pos), float(env.heading), bool(info["wall_hit"])])
         if walking:
             walks.append(walk.where())
         if landed or truncated:
-            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "clock": env.max_steps,
+            return {"landed": bool(landed), "bumps": int(bumps), "steps": steps, "hits": hits, "hard": hard, "slid": slid, "clock": env.max_steps,
                     "end": "landed" if landed else "stuck" if env.stuck >= E.STUCK_LOOKS else "clock", "left": float(np.linalg.norm(env.pos - env.goal)),
                     "people": crowd, "touch": int(touch), "person_hard": int(person_hard), "path": path, "walks": walks}
 
 
 def why(log):
-    return "landed" if log["landed"] else "hard hit" if any(h > E.GENTLE_SPEED for h in log["hits"]) else log["end"]
+    return "landed" if log["landed"] else "hard hit" if log["hard"] else log["end"]
 
 
 def trip_line(seed, log):
-    line = f"trip seed={seed} end={why(log)} steps={log['steps']}/{log['clock']} hard={sum(h > E.GENTLE_SPEED for h in log['hits'])} left={log['left']:.2f}m"
+    line = f"trip seed={seed} end={why(log)} steps={log['steps']}/{log['clock']} hard={log['hard']} slid={log['slid']} left={log['left']:.2f}m"
     return line + (f" people={log['people']} touch={log['touch']} person_hard={log['person_hard']}" if PEOPLE or WALKERS else "")
 
 
@@ -217,7 +225,7 @@ if __name__ == "__main__":
         ends = [why(l) for l in logs]
         print(f"trips recorded {len(logs)}; miss split: " + ", ".join(f"{k} {ends.count(k)}" for k in ("landed", "hard hit", "stuck", "clock")), flush=True)
         print(f"level {level}: landed {sum(l['landed'] for l in logs)}/{len(logs)}, mean bumps {np.mean([l['bumps'] for l in logs]):.2f}, "
-              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([sum(h > E.GENTLE_SPEED for h in l['hits']) for l in logs]):.2f}, "
+              f"mean steps {np.mean([l['steps'] for l in logs]):.1f}, hard hits/trip {np.mean([l['hard'] for l in logs]):.2f}, slides/trip {np.mean([l['slid'] for l in logs]):.2f}, "
               f"fastest hit {max([max(l['hits'], default=0) for l in logs]):.3f} m/s  ({time.time() - t:.0f}s)", flush=True)
         if PEOPLE or WALKERS:
             crowd = [l["people"] for l in logs]

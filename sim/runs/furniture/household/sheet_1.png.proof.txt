@@ -1,0 +1,10 @@
+made by: blender -b --factory-startup --python-exit-code 1 -P sim/blender/furniture_sheet.py -- sim/runs/furniture/household (sheet 1: sofa coffee_table tv_stand tv@0.39 floor_lamp house_plant)
+from: sim/godot/models/furniture/sofa.glb
+from: sim/godot/models/furniture/coffee_table.glb
+from: sim/godot/models/furniture/tv_stand.glb
+from: sim/godot/models/furniture/tv.glb
+from: sim/godot/models/furniture/floor_lamp.glb
+from: sim/godot/models/furniture/house_plant.glb
+from: sim/godot/models/person.glb
+shown: each piece beside a flat 1.72 m person and a 0.70 m silver ball at 1.25 m, her flying height. The ball is a stand-in, not a photo of her balloon.
+looks: the wood, cloth, metal, marble and paint pictures come from sim/blender/fetch_textures.py and are not in git.

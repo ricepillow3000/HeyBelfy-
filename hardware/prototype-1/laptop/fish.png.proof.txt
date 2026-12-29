@@ -1,0 +1,5 @@
+made by: Playwright, a hidden 390x844 phone-sized Chromium window, tapping the real page once
+from: hardware/prototype-1/laptop/fish.html
+from: hardware/prototype-1/laptop/fish.py
+from: sim/runs/real_body/pretend_pico.py
+NOT REAL Belfy: the pretend Belfy said yes to this fish. The swim is paused at 0.48 s so you can see it.

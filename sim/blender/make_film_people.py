@@ -1,7 +1,7 @@
 """Builds the two adults for the Blender film and exports them to sim/godot/models/film.
 
 person_a.glb and person_b.glb stand and can walk (they have bones), person_a_sit.glb and person_b_sit.glb sit.
-All four carry the moods happy, sad and calm as shape keys, and nobody real was copied.
+All four carry the faces happy, sad, calm and surprised as shape keys, and nobody real was copied.
 film_people.py loads and moves them. The low-poly people Godot uses come from make_person.py and stay as they are.
 Run: blender -b --factory-startup --python-exit-code 1 --python sim/blender/make_film_people.py -- [--only a|b] [--sheet FILE.png] [--no-models]
 They face -Y in Blender. Feet are on the floor at the origin. Sitting, their bottom rests at 0.45 m.
@@ -23,7 +23,7 @@ import film_people
 
 HEAD = np.array([0.0, 0.004, 1.588])
 LOOKS = {
-    "a": {"skin": (0.58, 0.32, 0.20), "blush": (0.62, 0.22, 0.14), "lips": (0.44, 0.17, 0.12), "hair": (0.030, 0.016, 0.010), "beard": 0.22,
+    "a": {"skin": (0.58, 0.32, 0.20), "blush": (0.62, 0.22, 0.14), "lips": (0.36, 0.11, 0.08), "hair": (0.030, 0.016, 0.010), "beard": 0.22,
           "top": (0.62, 0.30, 0.045), "under": (0.80, 0.79, 0.76), "pants": (0.035, 0.065, 0.16), "shoes": (0.78, 0.77, 0.74), "iris": (0.12, 0.05, 0.02),
           "long": False, "jaw": 1.06, "nose": 1.0, "lash": 0.8, "brow": 3.6, "shoulder": 0.172, "hand": 1.0,
           "torso": [(0.80, 0.178, 0.128, 0.016), (0.93, 0.177, 0.128, 0.013), (1.06, 0.160, 0.115, 0.002), (1.18, 0.167, 0.118, -0.004),
@@ -43,6 +43,9 @@ POSES = {
             "point": (-0.12, -1.0, -0.22), "palm": (-0.15, 0.1, -1.0), "root": (0, 0.115, -0.36), "lean": -4.0},
 }
 EYE = np.array([31.0, -70.0, 7.0])
+LID_UP, LID_LOW, BROW = 6.2, 4.8, 25.5
+OPEN = {"happy": (1.5, 7.5), "surprised": (4.0, 10.0)}
+CLOSE = {"happy": (0.06, 0.40), "sad": (0.40, 0.0), "calm": (0.50, 0.06), "surprised": (-0.36, -0.10)}
 
 
 def ball(p, c, r):
@@ -152,7 +155,8 @@ def head_field(l):
         d = melt(d, rod(p, (0, -19, -8), (0, -35, -66), 61, 41 * l["jaw"]), 30)
         d = melt(d, rod(q, (45 * l["jaw"], 2, -44), (15 * l["jaw"], -50, -86), 13, 15), 34)
         d = melt(d, ball(p, (0, -60, -88), 15 * l["jaw"]), 20)
-        d = melt(d, ball(q, (33, -50, -22), 26), 30)
+        d = melt(d, ball(q, (33, -50, -22), 22), 30)
+        d = melt(d, ball(q, (27, -46, -52), 25), 24)
         d = melt(d, rod(q, (10, -75, 27), (40, -62, 28), 9, 7), 18)
         d = melt(d, rod(p, (0, 20, -60), (0, 26, -185), 44 * l["jaw"], 51 * l["jaw"]), 20)
         d = carve(d, egg(q, EYE + (0, -24, 0), (20, 17, 13)), 12)
@@ -161,14 +165,14 @@ def head_field(l):
         d = melt(d, ball(p, (0, -80 - 21 * n, -22), 8.6 * n), 5)
         d = melt(d, ball(q, (10 * n, -88, -25), 6.6 * n), 6)
         d = carve(d, egg(q, (6 * n, -93, -34), (3.6, 5, 4)), 3)
-        d = melt(d, rod(q, (0, -78.5, -51), (21, -68, -54), 5.2, 2.2), 5)
-        d = melt(d, rod(q, (0, -77, -62), (17, -69, -58.4), 6.4, 3.0), 5)
-        d = carve(d, rod(q, (0, -86.5, -56.2), (25, -72, -55.4), 1.5, 0.9), 2.5)
+        d = melt(d, rod(q, (0, -78.5, -51), (21, -68, -56.5), 5.2, 2.2), 5)
+        d = melt(d, rod(q, (0, -77, -62), (17, -69, -60.4), 6.4, 3.0), 5)
+        d = carve(d, rod(q, (0, -86.5, -56.2), (25, -72, -58.4), 1.5, 0.9), 2.5)
         lid = ball(q, EYE, 15.2)
         d = melt(d, lid, 7)
         u = (q[..., 0] - EYE[0]) / 14.5
         arch = np.maximum(1 - u * u, -2)
-        gap = np.maximum(q[..., 2] - (EYE[2] + 1.4 * u + 7.6 * arch), EYE[2] + 1.4 * u - 5.2 * arch - q[..., 2])
+        gap = np.maximum(q[..., 2] - (EYE[2] + 1.4 * u + LID_UP * arch), EYE[2] + 1.4 * u - LID_LOW * arch - q[..., 2])
         d = carve(d, np.maximum(gap, q[..., 1] - (EYE[1] + 2)), 1.6)
         lean = np.stack([q[..., 0], q[..., 1] - 0.18 * (q[..., 2] + 4), q[..., 2]], -1)
         ear = carve(egg(lean, (75, 14, -3), (8, 17, 29)), egg(lean, (84, 10, 0), (7, 10, 19)), 5)
@@ -373,7 +377,7 @@ def skin_colors(obj, l):
     upper = near((0, -84, -43), (26, 14, 6.5))
     tint(beard, l["beard"] * np.maximum(chin, upper))
     u = q[:, 0] / 25.0
-    top, low = u ** 2 - 56.4 + 9.5 * (1 - u ** 2) - 1.6 * np.exp(-((q[:, 0] / 4.0) ** 2)), u ** 2 - 56.4 - 11.5 * (1 - u ** 2)
+    top, low = -2 * u ** 2 - 56.4 + 9.5 * (1 - u ** 2) - 1.6 * np.exp(-((q[:, 0] / 4.0) ** 2)), -2 * u ** 2 - 56.4 - 11.5 * (1 - u ** 2)
     lips = ease(p[:, 2], low - 1.2, low + 1.0) * ease(p[:, 2], top + 1.2, top - 1.0) * (u < 1) * face * (p[:, 1] < -60)
     tint(l["lips"], 0.92 * lips)
     tint((0.10, 0.02, 0.02), 0.75 * near((6 * l["nose"], -93, -33), (3.4, 9, 3.4)))
@@ -391,6 +395,10 @@ def on_skin(field, points):
     return out
 
 
+def lip_line(x):
+    return -56.3 - 2.0 * (x / 25) ** 2
+
+
 def shift(points, mood, kind):
     q = mirror(points)
     side = np.sign(points[:, 0])
@@ -404,18 +412,28 @@ def shift(points, mood, kind):
         out += corner * (8.5, 3.5, 9.5) + lips * (0, 1.0, -1.6) + near((36, -66, -26), (19, 26, 15)) * (1.0, -5.0, 5.0)
         out += near((31, -84, 36), (26, 20, 9)) * (0, 0, 3.0)
     elif mood == "sad":
-        out += corner * (-1.5, 0.5, -8.5) + lips * (0, -0.8, 1.8)
-        inner, outer = near((12, -82, 34), (14, 22, 12)), near((46, -70, 32), (14, 22, 12))
-        out += inner * (-1.5, 0, 6.5) + outer * (0, 0, -3.5)
+        out += corner * (3.0, 1.0, -12.0) + lips * (0, -1.5, 3.0) + near((0, -78, -72), (18, 24, 9)) * (0, -2.0, 3.0)
+        inner, outer = near((12, -82, 30), (15, 22, 14)), near((46, -70, 28), (15, 22, 14))
+        out += inner * (-3.0, 0, 9.0) + outer * (0, 0, -6.0)
+    elif mood == "surprised":
+        out += corner * (-7.0, -1.0, 0) + near((30, -80, 30), (40, 24, 12)) * (0, 0, 8.0) + near((0, -60, -88), (50, 50, 24)) * (0, 0, -6.0)
+    if mood in OPEN:
+        (up, down), off = OPEN[mood], points[:, 2] - lip_line(points[:, 0])
+        wide = np.sqrt(np.clip(1 - (points[:, 0] / 25) ** 2, 0, 1)) * (points[:, 1] < -55)
+        if kind == "inside":
+            out[:, 2] += wide * np.where(off > 0, up, down) * off / 0.4
+        else:
+            out[:, 2] += wide * np.where(off > 0, up * np.exp(-((off / 12) ** 2)), -down * np.exp(-((off / 20) ** 2))) * ease(np.abs(off), 0, 1.5)
+            out[:, 1] += 16 * wide * ease(np.abs(off), 1.8, 0.4)
     lid = np.linalg.norm(q - EYE, axis=1)
     if kind in ("skin", "lash"):
         rel = q - EYE
         front = ease(rel[:, 1], -4, -9) * ease(lid, 21, 16.5)
-        close = {"happy": (0.06, 0.42), "sad": (0.30, 0.0), "calm": (0.48, 0.06)}[mood]
+        close = CLOSE[mood]
         upper = front * ease(rel[:, 2], -1.0, 3.0) * ease(rel[:, 2], 19, 9)
         lower = front * ease(rel[:, 2], 1.0, -2.5) * ease(rel[:, 2], -16, -8)
-        line_up = 1.4 * rel[:, 0] / 14.5 + 7.6 * np.maximum(1 - (rel[:, 0] / 14.5) ** 2, 0)
-        line_low = 1.4 * rel[:, 0] / 14.5 - 5.2 * np.maximum(1 - (rel[:, 0] / 14.5) ** 2, 0)
+        line_up = 1.4 * rel[:, 0] / 14.5 + LID_UP * np.maximum(1 - (rel[:, 0] / 14.5) ** 2, 0)
+        line_low = 1.4 * rel[:, 0] / 14.5 - LID_LOW * np.maximum(1 - (rel[:, 0] / 14.5) ** 2, 0)
         fall = -upper * close[0] * (line_up - line_low) + lower * close[1] * (line_up - line_low)
         flat = np.sqrt(np.maximum(lid ** 2 - rel[:, 0] ** 2 - (rel[:, 2] + fall) ** 2, 9))
         out[:, 2] += fall
@@ -486,20 +504,26 @@ def build_head(l, pose):
     finish(head, at, "skin")
     shape = long_hair if l["long"] else short_hair
     finish(solid("Hair", shape, (-112, -100, -160), (112, 132, 140), 2.0, hair, 16000), at)
-    mouth = on_skin(field, [(x, 0, -56.3 + 1.0 * (x / 25) ** 2) for x in np.linspace(-25, 25, 25)]) + (0, 1.0, 0)
+    mouth = on_skin(field, [(x, 0, lip_line(x)) for x in np.linspace(-25, 25, 25)]) + (0, 1.0, 0)
     finish(tube("Mouth", mouth, 0.9 + 0.35 * np.cos(np.linspace(-1.5, 1.5, 25)), paint("MouthLine", np.array(l["lips"]) * 0.22, 0.6)), at, "line")
+    rows = np.array([1, 0.4, -0.1, -0.35, -0.36, -0.7, -1])
+    inside = np.concatenate([mouth[2:-2] + (0, 5.0, 0.4 * v) for v in rows])
+    teeth = raw("Teeth", inside, [(i * 21 + j, i * 21 + j + 1, i * 21 + j + 22, i * 21 + j + 21) for i in range(6) for j in range(20)], tinted("Teeth", 0.25))
+    white = np.where(np.repeat(rows, 21)[:, None] > -0.355, (0.82, 0.79, 0.73), (0.16, 0.03, 0.03))
+    teeth.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[white, np.ones(len(white))].astype(np.float32).ravel())
+    finish(teeth, at, "inside")
     eyes = tinted("Eye", 0.06)
     for side, sign in (("L", 1), ("R", -1)):
         ball_ = eyeball("Eye" + side, l, eyes)
         finish(ball_, at @ Matrix.Translation(EYE * (sign, 1, 1)) @ Matrix.Rotation(math.radians(-2.0 * sign), 4, "Z"))
         us = np.linspace(-1.0, 1.0, 21)
-        for name, rise, r in (("LidsUp", 7.6, l["lash"]), ("LidsLow", -5.2, l["lash"] * 0.35)):
+        for name, rise, r in (("LidsUp", LID_UP, l["lash"]), ("LidsLow", -LID_LOW, l["lash"] * 0.35)):
             x, z = us * 14.5, 1.4 * us + rise * (1 - us ** 2)
             y = -np.sqrt(np.maximum(15.4 ** 2 - x ** 2 - z ** 2, 4))
             line = EYE + np.stack([x, y, z], -1)
             finish(tube(name + side, line * (sign, 1, 1), r * (0.55 + 0.6 * np.sqrt(np.maximum(1 - us ** 2, 0))), dark), at, "lash")
         arc = np.linspace(0, 1, 15)
-        line = on_skin(field, np.stack([sign * (13 + 37 * arc), 0 * arc, 31 + 6.0 * np.sin(arc * 2.5) - 5.0 * arc], -1)) + (0, 0.6, 0)
+        line = on_skin(field, np.stack([sign * (13 + 37 * arc), 0 * arc, BROW + 2.5 * np.sin(arc * 2.5) - 2.0 * arc], -1)) + (0, 0.6, 0)
         brow = tube("Brow" + side, line, l["brow"] * (0.35 + 0.65 * np.sin(np.clip(arc * 1.15 + 0.35, 0, 1.45) * 2.05)) * np.linspace(1.05, 0.55, 15), hair)
         finish(brow, at, "line")
 

@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { css, motion } from './source.mjs';
+import { declared } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
 
 const wake = ({ animations = true } = {}) => {
@@ -59,30 +61,43 @@ test('a css transition that is running when you press (the press or focus ease o
 
 const anim = (animationName, currentTime, end = Infinity) => ({ animationName, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}), currentTime, end });
 const over = (a) => a.currentTime >= a.end;
-const css = (await import('./source.mjs')).css;
 
 test('pressing the alarm while bedroom Belfy is mid squish still starts the ring, and the ring css cancels her squish, so only the ring animations are left', () => {
   const squish = anim('squish', 120);
-  const wake = anim('wake', 0);
-  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [wake] : [squish]) });
+  const flight = anim('wake', 0);
+  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [flight] : [squish]) });
   const ring = node();
   boot({ pieces: { '.ring-scene': scene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
   ring.fire('click');
   assert.ok(scene.classList.contains('ringing'), 'the alarm rings');
-  assert.match(css, /\.ringing \.belfy-px img\{animation:none\}/, 'the real css turns her squish off while ringing');
-  assert.ok(css.indexOf('.ringing .belfy-px img{animation:none}') > css.indexOf('.belfy-px.squish img{'), 'and it comes after the squish rule, so it wins');
+  assert.equal(declared('.ringing .belfy-px img', motion).animation, 'none', 'the real css turns her squish off while ringing');
+  assert.ok(css.indexOf('.ringing .belfy-px img{') > css.indexOf('.belfy-px.squish img{'), 'and it comes after the squish rule, so it wins');
 });
 
-test('a second press restarts every ring animation, also the ones that already finished, such as the clock flash that ends after 0.6s', () => {
+test('John 2026-12-23: tapping her while the alarm rings never starts her hop, the dawn or the clock over', () => {
+  const [flight, dawn, flash] = ['wake', 'dawn', 'flash'].map((name) => anim(name, 0));
+  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [flight, dawn, flash] : []) });
+  const px = node({ getAnimations: () => [flight] });
+  const ring = node();
+  const env = boot({ pieces: { '.ring-scene': scene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
+  ring.fire('click');
+  for (const a of [flight, dawn, flash]) a.currentTime = 900;
+  for (const fn of env.windowEvents.click) fn({ target: { closest: (sel) => (sel === '.belfy-px' ? px : null) } });
+  assert.ok(px.classList.contains('squish'), 'the tap reached her');
+  assert.deepEqual([flight.currentTime, dawn.currentTime, flash.currentTime], [900, 900, 900]);
+  assert.ok(scene.classList.contains('ringing'), 'and it keeps ringing');
+});
+
+test('a second press restarts every ring animation, also the ones that already finished, such as the clock flash that ends after 0.6s (John 2026-12-23: the bedroom gets bright now too)', () => {
   const flash = anim('flash', 0, 600);
-  const wake = anim('wake', 0, 3600);
-  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [flash, wake].filter((a) => !over(a)) : []) });
+  const dawn = anim('dawn', 0, 3600);
+  const scene = node({ getAnimations: () => (scene.classList.contains('ringing') ? [flash, dawn].filter((a) => !over(a)) : []) });
   const ring = node();
   boot({ pieces: { '.ring-scene': scene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
   ring.fire('click');
   flash.currentTime = 600;
-  wake.currentTime = 1000;
-  assert.deepEqual(scene.getAnimations(), [wake], 'the flash is over and no longer listed, like a real browser');
+  dawn.currentTime = 1000;
+  assert.deepEqual(scene.getAnimations(), [dawn], 'the flash is over and no longer listed, like a real browser');
   ring.fire('click');
-  assert.deepEqual([flash.currentTime, wake.currentTime], [0, 0], 'the whole ring starts over');
+  assert.deepEqual([flash.currentTime, dawn.currentTime], [0, 0], 'the whole ring starts over');
 });

@@ -68,15 +68,27 @@ def clone_with_coin_hook(tmp_path):
     return work, run
 
 
+@pytest.fixture(scope="module")
+def started(tmp_path_factory):
+    return clone_with_coin_hook(tmp_path_factory.mktemp("started"))[0]
+
+
+@pytest.fixture
+def clone(started, tmp_path):
+    """My own copy of one started clone, so the start-up hook runs once for all of these."""
+    work = shutil.copytree(started, tmp_path / started.name)
+    return work, lambda *a: subprocess.run(a, cwd=work, check=True, capture_output=True, text=True)
+
+
 def coinflip_commit(work, run, i, *args, env=None):
     (work / "f.txt").write_text(str(i))
     run("git", "add", "f.txt")
     return subprocess.run(["bash", str(work / ".claude" / "hooks" / "coinflip-commit.sh"), *args], cwd=work, capture_output=True, text=True, env=env)
 
 
-def test_coinflip_commit_uses_the_one_coin_and_lands_both_sides(tmp_path):
+def test_coinflip_commit_uses_the_one_coin_and_lands_both_sides(clone):
     assert os.access(COINFLIP, os.X_OK)
-    work, run = clone_with_coin_hook(tmp_path)
+    work, run = clone
     seen = set()
     for i in range(40):
         r = coinflip_commit(work, run, i, "-m", f"I tried thing {i}\n\n{TRAILER}")
@@ -85,11 +97,13 @@ def test_coinflip_commit_uses_the_one_coin_and_lands_both_sides(tmp_path):
         assert run("git", "log", "-1", "--format=%an <%ae>").stdout.strip() == "John Nguyen <145785792+ricepillow3000@users.noreply.github.com>"
         assert msg.count(TRAILER) <= 1
         seen.add(msg.strip().endswith(TRAILER))
+        if len(seen) == 2:
+            break
     assert seen == {True, False}, "heads adds the co-author line, tails leaves it off: the coin must land both ways"
 
 
-def test_coinflip_commit_undoes_a_commit_the_coin_never_saw(tmp_path):
-    work, run = clone_with_coin_hook(tmp_path)
+def test_coinflip_commit_undoes_a_commit_the_coin_never_saw(clone):
+    work, run = clone
     assert coinflip_commit(work, run, 0, "-m", "I started").returncode == 0
     before = run("git", "rev-parse", "HEAD").stdout
     r = coinflip_commit(work, run, 1, "--no-verify", "-m", "I skipped the coin")
@@ -98,16 +112,16 @@ def test_coinflip_commit_undoes_a_commit_the_coin_never_saw(tmp_path):
     assert run("git", "diff", "--cached", "--name-only").stdout.strip() == "f.txt", "undo the commit, never the work"
 
 
-def test_coinflip_commit_refuses_a_first_commit_with_no_coin_hook(tmp_path):
-    work, run = clone_with_coin_hook(tmp_path)
+def test_coinflip_commit_refuses_a_first_commit_with_no_coin_hook(clone):
+    work, run = clone
     (work / ".git" / "hooks" / "commit-msg").unlink()
     r = coinflip_commit(work, run, 0, "-m", "I started")
     assert r.returncode != 0 and "coin" in r.stderr
     assert subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=work, capture_output=True).returncode != 0
 
 
-def test_coinflip_commit_keeps_a_merge_with_both_parents(tmp_path):
-    work, run = clone_with_coin_hook(tmp_path)
+def test_coinflip_commit_keeps_a_merge_with_both_parents(clone):
+    work, run = clone
     coinflip_commit(work, run, "base", "-m", "I started")
     run("git", "checkout", "-q", "-b", "side")
     coinflip_commit(work, run, "side", "-m", "I tried the side")
@@ -121,8 +135,8 @@ def test_coinflip_commit_keeps_a_merge_with_both_parents(tmp_path):
 
 
 @LINUX_ONLY
-def test_coinflip_commit_leaves_the_editor_on_the_terminal(tmp_path):
-    work, run = clone_with_coin_hook(tmp_path)
+def test_coinflip_commit_leaves_the_editor_on_the_terminal(clone, tmp_path):
+    work, run = clone
     editor = tmp_path / "editor.sh"
     editor.write_text('#!/bin/sh\nif [ -t 1 ]; then echo "I wrote this in a terminal" > "$1"; else echo "no terminal" > "$1"; fi\nprintf "\\n\\nThe editor had a terminal.\\n" >> "$1"\n')
     editor.chmod(0o755)
@@ -133,8 +147,8 @@ def test_coinflip_commit_leaves_the_editor_on_the_terminal(tmp_path):
     assert run("git", "log", "-1", "--format=%s").stdout.strip() == "I wrote this in a terminal", "keep git commit's stdout on the screen so vim or nano still work without -m"
 
 
-def test_coinflip_commit_dry_run_takes_nothing_back(tmp_path):
-    work, run = clone_with_coin_hook(tmp_path)
+def test_coinflip_commit_dry_run_takes_nothing_back(clone):
+    work, run = clone
     coinflip_commit(work, run, 0, "-m", "I started")
     r = coinflip_commit(work, run, 1, "--dry-run", "-m", "I only looked")
     assert r.returncode == 0 and "took it back" not in r.stderr, "no new commit means nothing to take back"
@@ -408,8 +422,8 @@ def test_my_pstack_words_use_no_parentheses_in_place_of_dashes():
             assert "(" not in prose, f"{where} has a parenthesis, which unslop rule 13 bans: split it into its own sentence or use a comma. Line: {line.strip()[:120]}"
 
 
-def test_the_coin_hook_copy_skips_worktrees(tmp_path):
-    work, _ = clone_with_coin_hook(tmp_path)
+def test_the_coin_hook_copy_skips_worktrees(clone):
+    work, _ = clone
     assert not (work / ".claude" / "worktrees").exists(), "skip .claude/worktrees when copying: it is gigabytes"
 
 

@@ -8,13 +8,13 @@ from test_robot import BRAIN
 
 SCRIPT = [
     Felt(2.0, 0.0, False, False),
-    Felt(1.9, 0.1, False, False),
     Felt(1.9, 0.0, False, False),
-    Felt(2.0, 0.05, False, False),
-    Felt(2.0, 0.3, False, False),
-    Felt(2.0, 0.0, True, False),
-    Felt(1.95, 0.02, True, False),
-    Felt(0.1, 0.05, False, True),
+    Felt(1.9, 0.0, False, False),
+    Felt(2.0, 0.0, False, False),
+    Felt(2.0, 0.0, False, False),
+    Felt(2.0, 0.3, True, False),
+    Felt(1.95, 0.05, True, False),
+    Felt(0.1, 0.0, False, True),
 ]
 
 
@@ -31,7 +31,7 @@ def test_every_level_shows_up_in_the_log_for_a_scripted_flight(tmp_path):
 
 
 def _felt(env, landed=False):
-    return Felt(env._goal_distance(), float(np.linalg.norm(env.vel)), bool(env.bump), landed)
+    return Felt(env._goal_distance(), env.hit_speed, bool(env.bump), landed)
 
 
 def test_the_robot_scores_a_step_just_like_the_sim():

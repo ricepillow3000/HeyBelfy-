@@ -51,7 +51,7 @@ Why two rails: the servos pull short spikes. On their own 5 V rail they can't dr
 
 - Use 30 AWG silicone wire, twisted pairs where you can (signal with ground).
 - Servo leads: front servos are about 15 cm from the nose, rear ones about 45 cm. Cut the servo leads short and splice, every cm of wire is weight.
-- Tape wires flat along the middle seam. Leave a small loop at each servo so a flap kick doesn't pull a joint.
+- Tape wires flat on the ring 5 cm below the seam. Leave a small loop at each servo so a flap kick doesn't pull a joint.
 - Heat shrink every splice. No hot glue on the foil, it melts Mylar.
 
 ## Charging (Prototype 1)

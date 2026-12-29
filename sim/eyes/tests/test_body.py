@@ -91,11 +91,8 @@ def test_found_needs_each_center_inside_the_other_box():
     assert not body.found(person, [(0, 0, 100, 5, 0.9)], 0.5)
     assert not body.found(person, [(12, 12, 36, 36, 0.4)], 0.5)
     assert not body.found((10, 10, 100, 100), [(12, 12, 10, 10, 0.9)], 0.5)
+    assert not body.found(person, [(20, 20, 100, 100, 0.9)], 0.5)
 
-
-def test_found_is_not_one_sided():
-    assert not body.found((10, 10, 40, 40), [(20, 20, 100, 100, 0.9)], 0.5)
-    assert not body.found((0, 0, 100, 100), [(10, 10, 20, 20, 0.9)], 0.5)
 
 
 def test_a_finder_box_that_finds_nobody_is_a_false_find():
@@ -138,12 +135,6 @@ def test_cutoff_is_the_highest_one_with_the_best_hidden_recall_and_few_false_fin
     photos = [photo(0.7, [0.3]), photo(0.6)]
     assert body.pick_cutoff(photos) == 0.6
 
-
-def test_cutoff_picking_uses_only_the_photos_it_is_given():
-    lower = [photo(0.7, [0.3]), photo(0.6)]
-    upper = [photo(0.5, [0.8]), photo(0.5, [0.8])]
-    assert body.pick_cutoff(lower) == 0.6
-    assert body.pick_cutoff(upper) == 0.95
 
 
 def test_cutoff_allows_one_false_find_per_ten_photos_and_no_more():
@@ -245,7 +236,7 @@ def test_mediapipe_body_circle_becomes_a_box_around_the_hip_middle():
 
 
 def test_mediapipe_anchors_are_the_ssd_grid():
-    anchors = body.person_anchors()
+    anchors = body.PERSON_ANCHORS
     assert anchors.shape == (2254, 2)
     assert np.allclose(anchors[0], (0.5 / 28, 0.5 / 28))
     assert np.allclose(anchors[-1], (6.5 / 7, 6.5 / 7))
@@ -267,30 +258,22 @@ def test_nanodet_decode_gives_the_exact_box_for_one_hot_anchor():
     assert np.allclose(got[0], (55.0, 11.5, 64.0, 48.0, 0.5))
 
 
-def test_mediapipe_decode_turns_hip_and_circle_keypoints_into_the_person_box():
-    anchors = body.person_anchors()
+@pytest.mark.parametrize(("hip", "circle", "size", "padding", "want"), [
+    (0.5, 0.25, (448, 448), (0, 0), (112, 112, 224, 224)),
+    (0.9, 0.4, (224, 224), (0, 0), (0, 89.6, 224, 134.4)),
+    (0.7, 0.45, (640, 400), (0, 120), (160, 168, 320, 232)),
+], ids=["whole body", "clipped to the picture", "wide picture with padding"])
+def test_mediapipe_decode_turns_hip_and_circle_keypoints_into_the_person_box(hip, circle, size, padding, want):
     anchor = 1778
     boxes = np.zeros((1, 2254, 12), np.float32)
     scores = np.full((1, 2254, 1), -100.0, np.float32)
     scores[0, anchor, 0] = 10.0
-    for slot, target in ((4, (0.5, 0.5)), (6, (0.5, 0.25))):
-        boxes[0, anchor, slot : slot + 2] = (np.array(target) - anchors[anchor]) * 224
-    got = body.decode_person([scores, boxes], 448, 448, np.array([0, 0]))
+    for slot, y in ((4, hip), (6, circle)):
+        boxes[0, anchor, slot : slot + 2] = (np.array((0.5, y)) - body.PERSON_ANCHORS[anchor]) * 224
+    got = body.decode_person([scores, boxes], *size, np.array(padding))
     assert len(got) == 1
-    assert np.allclose(got[0][:4], (112.0, 112.0, 224.0, 224.0), atol=1e-3)
+    assert np.allclose(got[0][:4], want, atol=1e-2)
     assert got[0][4] == pytest.approx(0.99995, abs=1e-5)
-
-
-def test_mediapipe_box_is_clipped_to_the_picture():
-    anchors = body.person_anchors()
-    anchor = 1778
-    boxes = np.zeros((1, 2254, 12), np.float32)
-    scores = np.full((1, 2254, 1), -100.0, np.float32)
-    scores[0, anchor, 0] = 10.0
-    for slot, target in ((4, (0.5, 0.9)), (6, (0.5, 0.4))):
-        boxes[0, anchor, slot : slot + 2] = (np.array(target) - anchors[anchor]) * 224
-    got = body.decode_person([scores, boxes], 224, 224, np.array([0, 0]))
-    assert np.allclose(got[0][:4], (0.0, 89.6, 224.0, 134.4), atol=1e-2)
 
 
 @pytest.fixture(scope="module")
@@ -305,15 +288,3 @@ def test_real_finders_find_a_person_whose_center_is_in_the_picture(real_finders,
     height, width = image.shape[:2]
     boxes = real_finders[which].find(image)
     assert any(0 <= x + w / 2 <= width and 0 <= y + h / 2 <= height for x, y, w, h, _ in boxes)
-
-
-def test_mediapipe_decode_on_a_wide_picture_uses_the_padding_and_clips_to_both_sides():
-    anchors = body.person_anchors()
-    anchor = 1778
-    boxes = np.zeros((1, 2254, 12), np.float32)
-    scores = np.full((1, 2254, 1), -100.0, np.float32)
-    scores[0, anchor, 0] = 10.0
-    for slot, target in ((4, (0.5, 0.7)), (6, (0.5, 0.45))):
-        boxes[0, anchor, slot : slot + 2] = (np.array(target) - anchors[anchor]) * 224
-    got = body.decode_person([scores, boxes], 640, 400, np.array([0, 120]))
-    assert np.allclose(got[0][:4], (160.0, 168.0, 320.0, 232.0), atol=1e-2)

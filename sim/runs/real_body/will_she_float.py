@@ -27,8 +27,10 @@ def choices(raw, values):
 
 
 def cuts(text):
-    section = text.split("## If it's too heavy, cut in this order", 1)[1]
+    section = text.split("## If it's too heavy, cut in this order", 1)[1].split("\n## ")[0]
     found = re.findall(r"^\d+\. (.+?)\. Saves about ([\d.]+)(?: to ([\d.]+))? g", section, re.M)
+    if len(found) != len(re.findall(r"^\d+\. ", section, re.M)):
+        raise ValueError('a cut in parts-and-weight.md is not written like "1. Do this. Saves about 3 to 4 g", so I can\'t read its grams')
     return [(what, float(low), float(high or low)) for what, low, high in found]
 
 

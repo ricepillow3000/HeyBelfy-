@@ -1,0 +1,13 @@
+settings: practice seeds 10200-10299 levels (0, 9) drafts (0.0, 0.05, 0.1, 0.15, 0.2, 0.25) home_s 600 brain real_body_brain.json sha256 2ef3df9e216a18af body draft_runs/body36.json sha256 d6077f8c1ebc281d
+L0 draft 0.00 m/s: 100 houses | home: landed 100%, hard hits 0.020 per trip, mean 128 s | explore: hard hits 0.000 per trip, floor seen 8.56 m2 per trip
+L0 draft 0.05 m/s: 100 houses | home: landed 97%, hard hits 0.070 per trip, mean 225 s | explore: hard hits 0.020 per trip, floor seen 7.62 m2 per trip
+L0 draft 0.10 m/s: 100 houses | home: landed 38%, hard hits 0.370 per trip, mean 432 s | explore: hard hits 0.110 per trip, floor seen 7.33 m2 per trip
+L0 draft 0.15 m/s: 100 houses | home: landed 35%, hard hits 2.480 per trip, mean 440 s | explore: hard hits 1.290 per trip, floor seen 7.60 m2 per trip
+L0 draft 0.20 m/s: 100 houses | home: landed 38%, hard hits 6.200 per trip, mean 421 s | explore: hard hits 3.000 per trip, floor seen 7.90 m2 per trip
+L0 draft 0.25 m/s: 100 houses | home: landed 43%, hard hits 8.160 per trip, mean 385 s | explore: hard hits 4.180 per trip, floor seen 8.15 m2 per trip
+L9 draft 0.00 m/s: 100 houses | home: landed 71%, hard hits 0.160 per trip, mean 407 s | explore: hard hits 0.000 per trip, floor seen 5.03 m2 per trip
+L9 draft 0.05 m/s: 100 houses | home: landed 47%, hard hits 0.270 per trip, mean 474 s | explore: hard hits 0.000 per trip, floor seen 4.59 m2 per trip
+L9 draft 0.10 m/s: 100 houses | home: landed 14%, hard hits 0.570 per trip, mean 554 s | explore: hard hits 0.080 per trip, floor seen 4.44 m2 per trip
+L9 draft 0.15 m/s: 100 houses | home: landed 12%, hard hits 3.700 per trip, mean 562 s | explore: hard hits 1.590 per trip, floor seen 4.93 m2 per trip
+L9 draft 0.20 m/s: 100 houses | home: landed 9%, hard hits 10.770 per trip, mean 564 s | explore: hard hits 3.760 per trip, floor seen 5.41 m2 per trip
+L9 draft 0.25 m/s: 100 houses | home: landed 10%, hard hits 16.040 per trip, mean 560 s | explore: hard hits 5.700 per trip, floor seen 5.77 m2 per trip

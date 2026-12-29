@@ -1,0 +1,2 @@
+FILL=sensed HOUSES=10240-10439 L0: 200 trips, floor 6.37 m2 per trip (sd 1.61), 0 hard hits, stalled 8% of moves
+FILL=sensed HOUSES=10240-10439 L9: 200 trips, floor 3.84 m2 per trip (sd 1.56), 0 hard hits, stalled 13% of moves

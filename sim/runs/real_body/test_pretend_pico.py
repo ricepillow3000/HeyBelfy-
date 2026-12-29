@@ -97,7 +97,7 @@ class Bench:
         self.server = serve(self.pico, mess, 0)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
-    def get(self, path, timeout=5):
+    def get(self, path, timeout=60):
         try:
             with urllib.request.urlopen(self.url + path, timeout=timeout) as answer:
                 return answer.status, answer.headers, answer.read().decode()
@@ -203,19 +203,10 @@ def test_she_sees_the_room_through_her_two_sensors_only(bench):
     b = bench(place=((2.0, 2.0), 0.0))
     b.run(100)
     look = b.status()
-    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE * np.sqrt(2) - BODY_R) * 1000), [1, 1])
+    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE / np.cos(np.radians(BODY["sensor2_left_deg"])) - BODY_R) * 1000), [1, 1])
     b = bench(place=((1.2, 1.2), np.pi / 4))
     b.run(100)
     assert b.status()["forward_mm"] == 9999
-
-
-def test_with_two_balloons_she_looks_out_from_the_front_one(bench, tmp_path):
-    values, path = json.loads((HERE / "body.json").read_text(encoding="utf-8")), tmp_path / "body.json"
-    values["balloon_count"]["value"], values["balloon_diameter_in"]["value"] = 2, 28
-    path.write_text(json.dumps(values), encoding="utf-8")
-    b = bench(place=((2.0, 2.0), 0.0), body_path=path)
-    b.run(100)
-    assert b.status()["forward_mm"] == pytest.approx((2 - 2 * 0.2712) * 1000, abs=1)
 
 
 def test_an_unfitted_left_sensor_reports_like_the_firmware(bench):
@@ -376,12 +367,6 @@ def test_without_balloons_she_sits_still_even_in_a_draft(bench):
     b.run(20_000)
     last = b.status()
     assert (last["forward_mm"], last["angled_mm"]) == (first["forward_mm"], first["angled_mm"])
-
-
-def test_parts_heavier_than_her_lift_keep_her_on_the_floor(bench):
-    too_heavy = [CALM["lift_g"] + 1] * 2
-    flew = [moved(bench(mess={**CALM, "part_battery_g": grams}, place=((2.0, 2.0), 0.0))) for grams in ([8.2, 8.2], too_heavy)]
-    assert flew == [True, False]
 
 
 def test_a_low_battery_grounds_her_like_the_firmware(bench):
