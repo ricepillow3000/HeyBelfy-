@@ -117,6 +117,13 @@ def test_a_real_change_to_the_recipe_may_run_under_a_new_name(sim):
     assert practise("quiet") == 0
 
 
+def test_picking_the_arm_with_another_setting_is_still_the_same_world(sim):
+    picks = PRACTISE.replace("ARMS.get(said.name, {})", "ARMS[said.air]").replace("    said =", "    ask.add_argument('--air', default='calm')\n    said =")
+    (sim / "practise_picks.py").write_text(picks)
+    assert add("noted") == 0
+    assert run("check", "practise_picks.py", 1, "--name", "noted", "--air", "windy") == 0
+
+
 def test_a_failure_may_come_back_only_when_the_physics_changed_and_the_row_says_what(sim, capsys):
     fail("calm")
     (sim / "code" / "real_body" / "body.json").write_text('{"mass": {"value": 2, "source": "the same guess in new words"}}')
@@ -129,6 +136,15 @@ def test_a_failure_may_come_back_only_when_the_physics_changed_and_the_row_says_
     assert add("calm", "--what-changed", "drag was measured", world="two") == 0
     assert practise("calm") == 0
     assert row("calm")["verdict"] == "failed"
+
+
+def test_an_old_failure_cant_slip_into_a_new_world_under_a_new_name(sim, capsys):
+    fail("calm")
+    new_physics(sim)
+    assert run("world", "two", "--changed", "drag was measured", "--job", "practise_toy.py", "1") == 0
+    assert add("quiet", world="two") == 0
+    assert practise("quiet") != 0
+    assert "calm" in capsys.readouterr().err
 
 
 def test_a_broken_simulator_makes_its_failures_void_and_takes_no_more_practice(sim, capsys):

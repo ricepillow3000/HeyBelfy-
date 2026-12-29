@@ -1,19 +1,22 @@
 {
  "worlds": {
-  "stacked 28s, turning too slow": {
-   "physics": "9a53bafaf016",
-   "changed": "The first simulator with the two stacked 28 inch balloons.",
-   "broken": "She turned 66 to 92% too slow. Her drag was a guess for the 36 inch body, so she took about 77 s to speed up or stop."
+  "w1": {
+   "physics": "194dbf4b540c",
+   "changed": "The first simulator with the two stacked 28 inch balloons. Drag grows with speed squared.",
+   "broken": "She turned 66 to 92% too slow. Her drag was a guess for the 36 inch body.",
+   "replaced": ""
   },
-  "stacked 28s, turning fixed, drag guessed": {
-   "physics": "25f47d3e63e3",
+  "w2": {
+   "physics": "7a306cc69720",
    "changed": "She now really turns as fast as drawn, within 2.1%.",
-   "broken": "Her drag was a guess for the 36 inch body, so she took about 77 s to speed up or stop."
+   "broken": "Her drag was a guess for the 36 inch body.",
+   "replaced": ""
   },
-  "stacked 28s, turning fixed, drag measured on a blimp her size": {
-   "physics": "98150bd4ef6f",
-   "changed": "Drag now grows straight with speed, so she speeds up in about 10 s in place of 77.",
-   "broken": ""
+  "w3": {
+   "physics": "1fadb0cc5df6",
+   "changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
+   "broken": "",
+   "replaced": "At her 4.5 cm/s the straight line gives about 5 times too much drag. w4 takes over."
   }
  },
  "best": {},
@@ -397,9 +400,9 @@
   {
    "idea": "door",
    "change": "practice in the stacked body, air up to 0.10 m/s",
-   "world": "stacked 28s, turning too slow",
+   "world": "w1",
    "recipes": [
-    "937612a7c489"
+    "bf52d0f2d88a"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, hard hits 1 in 1,000 trips or fewer, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -430,9 +433,9 @@
   {
    "idea": "calm",
    "change": "practice in still air",
-   "world": "stacked 28s, turning too slow",
+   "world": "w1",
    "recipes": [
-    "bb20cf82c480"
+    "6e51643fdb29"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, hard hits 1 in 1,000 trips or fewer, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -450,9 +453,9 @@
   {
    "idea": "door",
    "change": "practice in the stacked body, air up to 0.10 m/s",
-   "world": "stacked 28s, turning fixed, drag guessed",
+   "world": "w2",
    "recipes": [
-    "58c681fba42a"
+    "bf52d0f2d88a"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -477,15 +480,15 @@
     }
    ],
    "verdict": "void",
-   "reason": "Her drag was a guess for the 36 inch body, so she took about 77 s to speed up or stop. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
    "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
   },
   {
    "idea": "half",
    "change": "practice in air up to 0.05 m/s",
-   "world": "stacked 28s, turning fixed, drag guessed",
+   "world": "w2",
    "recipes": [
-    "0c30042ee5db"
+    "d1d2490b1752"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -510,15 +513,15 @@
     }
    ],
    "verdict": "void",
-   "reason": "Her drag was a guess for the 36 inch body, so she took about 77 s to speed up or stop. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
    "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
   },
   {
    "idea": "calm",
    "change": "practice in still air",
-   "world": "stacked 28s, turning fixed, drag guessed",
+   "world": "w2",
    "recipes": [
-    "f40feebaed15"
+    "6e51643fdb29"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -543,15 +546,15 @@
     }
    ],
    "verdict": "void",
-   "reason": "Her drag was a guess for the 36 inch body, so she took about 77 s to speed up or stop. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
+   "reason": "Her drag was a guess for the 36 inch body. It was failed before that. base got 0.129 and 0.121, always forward 0.136.",
    "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
   },
   {
    "idea": "door",
    "change": "practice in the stacked body, air up to 0.10 m/s",
-   "world": "stacked 28s, turning fixed, drag measured on a blimp her size",
+   "world": "w3",
    "recipes": [
-    "97800206de44"
+    "bf52d0f2d88a"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than a never moving Belfy at 0.05 and at 0.10 m/s, 0.10 more than always forward at 0 and 0.05 m/s, hard hits 1 in 1,000 trips or fewer at 0.05 m/s, and both beat both base brains at 0.05 m/s.",
    "seeds": [
@@ -560,7 +563,7 @@
    ],
    "belief": "not recorded",
    "tests_belief": false,
-   "what_changed": "Drag now grows straight with speed, so she speeds up in about 10 s in place of 77.",
+   "what_changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
    "runs": [
     {
      "seed": 1,
@@ -582,9 +585,9 @@
   {
    "idea": "calm",
    "change": "practice in still air",
-   "world": "stacked 28s, turning fixed, drag measured on a blimp her size",
+   "world": "w3",
    "recipes": [
-    "5988c77d104f"
+    "6e51643fdb29"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than always forward at 0 and 0.03 m/s, hard hits 1 in 1,000 trips or fewer at 0.03 m/s.",
    "seeds": [
@@ -593,7 +596,7 @@
    ],
    "belief": "plain practice is enough, without telling her where doors are",
    "tests_belief": false,
-   "what_changed": "Drag now grows straight with speed, so she speeds up in about 10 s in place of 77.",
+   "what_changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
    "runs": [
     {
      "seed": 1,
@@ -615,9 +618,9 @@
   {
    "idea": "gentle",
    "change": "practice in air up to 0.03 m/s",
-   "world": "stacked 28s, turning fixed, drag measured on a blimp her size",
+   "world": "w3",
    "recipes": [
-    "e8d0d091c90b"
+    "d0a332ad96c5"
    ],
    "pass_line": "Both seeds at 0.71 m: 0.30 rooms or more in still air, 0.10 more than always forward at 0 and 0.03 m/s, hard hits 1 in 1,000 trips or fewer at 0.03 m/s.",
    "seeds": [
@@ -646,29 +649,42 @@
    "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
   },
   {
-   "idea": "far",
-   "change": "calm, with smooth at 0.99 in place of 0.95",
-   "world": "stacked 28s, turning fixed, drag measured on a blimp her size",
+   "idea": "sure",
+   "change": "calm, with the simulator's perfect doorway note. Not something she can have",
+   "world": "w3",
    "recipes": [
-    "f4c98ebf9092"
+    "58ae55d2e8fe"
    ],
-   "pass_line": "Both seeds 0.44 rooms or more in still air at 0.71 m. Dropped if the average is under 0.38. In between isn't settled: two more seeds.",
+   "pass_line": "Both seeds 0.496 rooms or more in still air at 0.71 m, 0.15 above both calm runs.",
    "seeds": [
     1,
     2
    ],
-   "belief": "credit that reaches about 80 s back, in place of 22, helps her find rooms",
+   "belief": "not recorded",
    "tests_belief": false,
    "what_changed": "",
-   "runs": [],
-   "verdict": "open",
-   "reason": "",
-   "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+   "runs": [
+    {
+     "seed": 1,
+     "score": 1.073,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.815 and 104 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.931,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.726 and 102 hard hits at 0.03 m/s"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "Both seeds over the line. The note is the simulator's own, so this shows how much a note is worth, not a brain she can fly.",
+   "proof": "sim/runs/notes-1224/real/door-note-1228/RULE.md"
   },
   {
    "idea": "look",
    "change": "no practice: turn slowly on the spot, stop when the note says doorway, fly at it",
-   "world": "stacked 28s, turning fixed, drag measured on a blimp her size",
+   "world": "w3",
    "recipes": [],
    "pass_line": "0.64 rooms or more with the simulator's true note, still air, 0.71 m, 1,200 trips. Then the real spotter's note has to add 0.10 over the same brain without the rule, both runs, whole 95% range above 0, no more hard hits.",
    "seeds": [],
@@ -679,6 +695,39 @@
    "verdict": "open",
    "reason": "",
    "proof": "sim/runs/notes-1224/real/blueprint-1228/RULE.md"
+  },
+  {
+   "idea": "far",
+   "change": "calm, with smooth at 0.99 in place of 0.95",
+   "world": "w3",
+   "recipes": [
+    "65c2fb019c8f"
+   ],
+   "pass_line": "Both seeds 0.44 rooms or more in still air at 0.71 m. Dropped if the average is under 0.38. In between isn't settled: two more seeds.",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "credit that reaches about 80 s back, in place of 22, helps her find rooms",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.333,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": "0.285 and 97 hard hits at 0.03 m/s"
+    },
+    {
+     "seed": 2,
+     "score": 0.322,
+     "trips": "0.71 m doors, still air, 1,200 trips, met 7121aa8b7e6c",
+     "note": ""
+    }
+   ],
+   "verdict": "failed",
+   "reason": "0.333 and 0.322, average 0.328, under the 0.38 drop line. Plain calm had 0.338 and 0.346.",
+   "proof": "sim/runs/notes-1224/real/door-practice-1228/score_far_1.log and score_far_2.log"
   }
  ]
 }

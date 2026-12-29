@@ -59,7 +59,7 @@ It says no when:
 - The idea already failed in this same world. A world is one body and one set of physics.
 - An idea that failed comes back under a new name with the same code and settings.
 - Three ideas that share one belief failed in this world. Test the belief itself first, in a row added with `--tests-belief`. The next idea may run when that row passes.
-- The body or physics isn't in the book yet, or its simulator is marked broken.
+- The body or physics isn't in the book yet, or its world is marked broken or replaced.
 
 **Add a row** before you practise. Run these from `sim/python`:
 
@@ -71,9 +71,9 @@ It says no when:
 
 `python score_book.py settle far "WORLD" failed --reason "why" --proof "where the log is"`
 
-**How a failed idea may come back.** Fix the body or physics for real. Name the new world with `score_book.py world "NEW WORLD" --changed "what is new" --job practise_door.py 1`. Then add a new row with `--what-changed`. The old row stays.
+**How a failed idea may come back.** Fix the body or physics for real. Name the new world with `score_book.py world "NEW WORLD" --changed "what is new" --job practise_door.py 1`. Then add a new row with `--what-changed`. The old row stays. If the old world was honest but a better one takes over, run `score_book.py replace "WORLD" --reason "why"`. Its scores stay and new practice there stops.
 
-**If the simulator was broken,** use `score_book.py void "WORLD" --reason "what was broken"`. Every row in that world becomes void, because those scores don't tell us if the idea was bad. Practice in still air failed in a broken simulator, then became the best of the practised ones after the fix. It still missed its pass line.
+**If the simulator was broken,** use `score_book.py void "WORLD" --reason "what was broken"`. Every row in that world becomes void, because those scores don't tell us if the idea was bad. Practice in still air got 0.10 and 0.16 rooms in one broken simulator and 0.34 and 0.35 after its drag was changed. A flat ban would have thrown it away.
 
 **The best brain** in a world changes only when a new one passed its line and beats it on the same trips: `score_book.py best IDEA "WORLD" SEED BRAIN_FILE`. The old one stays in the book, and no brain file is deleted.
 

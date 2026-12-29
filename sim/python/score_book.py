@@ -13,7 +13,7 @@ from typing import NamedTuple
 BOOK = Path(__file__).with_name("score_book.json")
 PRACTICE_FILE = re.compile(r"(practi[sc]e|train)(_\w+)?\.py")
 PRACTICE_CALLS = {"learn", "backward"}
-PHYSICS_FOLDERS, BODY_FILES, BODY_TABLE = {"real_body", "sim_to_real"}, ("body.json", "outline.json"), "ENDS"
+PHYSICS_FOLDERS, BODY_CODE, BODY_FILES = {"real_body", "sim_to_real"}, "bodies.py", ("body.json", "outline.json")
 STUCK_AFTER = 3
 
 
@@ -80,7 +80,7 @@ def settings_of(tree, words):
     return vars(ask.parse_args(words))
 
 
-def looked_up_by_name(code):
+def looked_up(code, said):
     tables = {}
     for node in (n for tree in code.values() for n in ast.walk(tree)):
         if called(node) == "get" and node.args:
@@ -89,14 +89,15 @@ def looked_up_by_name(code):
             table, key, other = node.value, node.slice, []
         else:
             continue
-        if isinstance(table, ast.Name) and "name" in (getattr(key, "attr", ""), getattr(key, "id", "")):
-            tables[table.id] = ast.unparse(Plain({}, "").visit(other[0])) if other else "nothing"
+        word = getattr(key, "attr", "") or ("name" if getattr(key, "id", "") == "name" else "")
+        if isinstance(table, ast.Name) and word in said:
+            tables[table.id] = said[word], ast.unparse(Plain({}).visit(other[0])) if other else "nothing"
     return tables
 
 
 class Plain(ast.NodeTransformer):
-    def __init__(self, tables, idea):
-        self.tables, self.idea, self.body = tables, idea, []
+    def __init__(self, tables):
+        self.tables, self.picked = tables, []
 
     def visit_Expr(self, node):
         return ast.Pass() if isinstance(node.value, ast.Constant) else self.generic_visit(node)
@@ -110,12 +111,11 @@ class Plain(ast.NodeTransformer):
     def visit_Assign(self, node):
         self.generic_visit(node)
         name = getattr(node.targets[0], "id", "")
-        if name == BODY_TABLE:
-            self.body.append(ast.unparse(node.value))
-            return ast.Pass()
         if name in self.tables and isinstance(node.value, ast.Dict):
-            mine = [ast.unparse(v) for k, v in zip(node.value.keys, node.value.values) if getattr(k, "value", None) == self.idea]
-            node.value = ast.Constant((mine or [self.tables[name]])[-1])
+            word, other = self.tables[name]
+            mine = [ast.unparse(v) for k, v in zip(node.value.keys, node.value.values) if getattr(k, "value", None) == word]
+            self.picked.append((mine or [other])[-1])
+            return ast.Pass()
         return node
 
 
@@ -134,18 +134,19 @@ def job_of(words):
     try:
         code = code_of(script)
         said = settings_of(code[script], words[1:])
+        tables = looked_up(code, said)
         idea, seed = str(said.pop("name")), str(said.pop("seed"))
     except (Exception, SystemExit) as why:
         raise Refused(f"{script.name} is practice, but I can't tell which idea and seed it is ({type(why).__name__}: {why}). Give the script a `name` and a `seed` with argparse, and start it straight from the queue.") from why
-    tables, recipe, physics = looked_up_by_name(code), [], []
+    recipe, physics = [], []
     for path, tree in code.items():
-        plain = Plain(tables, idea)
+        plain = Plain(tables)
         text = ast.unparse(plain.visit(tree))
-        if path.parent.name in PHYSICS_FOLDERS:
+        recipe += plain.picked
+        if path.parent.name in PHYSICS_FOLDERS or path.name == BODY_CODE:
             physics += [text, *(json.dumps(numbers(json.loads((path.parent / n).read_text(encoding="utf-8"))), sort_keys=True) for n in BODY_FILES if (path.parent / n).is_file())]
         else:
             recipe.append(text)
-            physics += plain.body
     return Job(idea, seed, print_of([*recipe, json.dumps({k: float(v) if type(v) is int else v for k, v in said.items()}, sort_keys=True)]), print_of(physics))
 
 
@@ -178,8 +179,9 @@ def open_row(book, idea, world):
 
 def open_world(book, world):
     need(world in book["worlds"], f'I don\'t know a world called "{world}". Add it with `score_book.py world` first.')
-    broken = book["worlds"][world]["broken"]
+    broken, replaced = (book["worlds"][world][why] for why in ("broken", "replaced"))
     need(not broken, f'The simulator in "{world}" is broken: {broken} Nothing practised there counts. Use the fixed one.')
+    need(not replaced, f'"{world}" is replaced: {replaced} Its scores stay as history. Practise in the newer world.')
 
 
 def story(row):
@@ -222,6 +224,8 @@ def check(words):
         row = row_of(book, job.idea, world)
         need(row and row["pass_line"].strip(), f'`{job.idea}` has no row with a pass line in "{world}". Write what counts as a pass first, with `score_book.py add`.')
         need(job.seed in map(str, row["seeds"]), f"Seed {job.seed} isn't planned for `{job.idea}`. Its planned seeds are {row['seeds']}.")
+        old = next((r for r in book["ideas"] if r["world"] != world and r["verdict"] in ("failed", "void") and job.recipe in r["recipes"]), None)
+        need(not old or row["what_changed"].strip(), old and f"`{job.idea}` is the same recipe as `{old['idea']}`, which is {old['verdict']} in \"{old['world']}\". Its row has to say what changed since then.")
         not_stuck(book, row)
         if job.recipe not in row["recipes"]:
             row["recipes"].append(job.recipe)
@@ -233,7 +237,7 @@ def add_world(book, said):
     physics = job_of(said.job).physics
     same = [name for name, w in book["worlds"].items() if physics == w["physics"]]
     need(not same, f"Nothing changed: this is the same body and physics as {same}.")
-    book["worlds"][said.name] = {"physics": physics, "changed": said.changed, "broken": ""}
+    book["worlds"][said.name] = {"physics": physics, "changed": said.changed, "broken": "", "replaced": ""}
 
 
 def add_idea(book, said):
@@ -264,8 +268,14 @@ def settle(book, said):
     book["ideas"].append(row)
 
 
-def void(book, said):
+def replace(book, said):
     open_world(book, said.world)
+    need(said.reason.strip(), "Say why this world is replaced.")
+    book["worlds"][said.world]["replaced"] = said.reason
+
+
+def void(book, said):
+    need(said.world in book["worlds"] and not book["worlds"][said.world]["broken"], f'"{said.world}" isn\'t a world I can mark broken.')
     need(said.reason.strip(), "Say what is broken in this simulator.")
     book["worlds"][said.world]["broken"] = said.reason
     for row in book["ideas"]:
@@ -317,7 +327,7 @@ def ask_for(words):
     end = job("settle", settle, "idea", "world")
     end.add_argument("verdict", choices=("passed", "failed"))
     end.add_argument("--proof", required=True)
-    for each in (end, job("void", void, "world")):
+    for each in (end, job("void", void, "world"), job("replace", replace, "world")):
         each.add_argument("--reason", required=True)
     best = job("best", crown, "idea", "world")
     best.add_argument("seed", type=int)
