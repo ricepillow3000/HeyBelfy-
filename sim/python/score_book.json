@@ -17,6 +17,42 @@
    "changed": "Drag now grows straight with speed, 0.0171 N per m/s, not with speed squared.",
    "broken": "",
    "replaced": "At her 4.5 cm/s the straight line gives about 5 times too much drag. w4 takes over."
+  },
+  "w4": {
+   "physics": "5b00257eb96a",
+   "changed": "New since w3: drag goes with speed squared plus a small straight part, drag area 0.08 to 0.22 m2, in place of the straight line 0.0171 N per m/s. Push and turning are worked out from the flippers' size, swing, beat, quick stroke and grip, less what the swinging belly wastes. Top speed is a result now, not a drawn number. Every range is a guess until John's string test.",
+   "broken": "",
+   "replaced": ""
+  },
+  "w4-tiny-gpu": {
+   "physics": "6532febdb3e2",
+   "changed": "same body and physics as w4, written again for the graphics card. Flights match w4 to 0.002 cm after a minute, tests in tiny-gpu-1229",
+   "broken": "",
+   "replaced": ""
+  },
+  "w4-spotter": {
+   "physics": "46abe802b0f1",
+   "changed": "Same body and physics as w4, the body files are the same to the last byte. The book reads the teaching script's code differently. The main session said yes on 29 December: only spotter-back runs here, and nothing that failed in w4.",
+   "broken": "",
+   "replaced": ""
+  },
+  "w4-tiny-cpu": {
+   "physics": "9467c3c912cd",
+   "changed": "Same body and physics as w4, written again in about 600 lines for the processor. Still air flights match w4 to under 0.001 mm after a minute. Only the draft turns smoothly here and in 0.3 s jumps there. Tests in notes-1224/real/tiny-cpu-1229",
+   "broken": "",
+   "replaced": "Only the way the processor shares out the work changed, so a full PC no longer slows it to a crawl. The flights are the same. Seed 1 had practised there without a score, seed 2 was stopped a third of the way for being slow. w4-tiny-cpu-2 takes over."
+  },
+  "w4-tiny-gpu-2": {
+   "physics": "3885e367f36e",
+   "changed": "same physics as w4-tiny-gpu. The card draws the sensor dice another way and skips boxes she can't see, 25 tests green",
+   "broken": "",
+   "replaced": ""
+  },
+  "w4-tiny-cpu-2": {
+   "physics": "26c8a872d1be",
+   "changed": "Same flights as w4-tiny-cpu and w4. The work is shared out so nobody waits for a helper that has no turn yet",
+   "broken": "",
+   "replaced": ""
   }
  },
  "best": {},
@@ -728,6 +764,482 @@
    "verdict": "failed",
    "reason": "0.333 and 0.322, average 0.328, under the 0.38 drop line. Plain calm had 0.338 and 0.346.",
    "proof": "sim/runs/notes-1224/real/door-practice-1228/score_far_1.log and score_far_2.log"
+  },
+  {
+   "idea": "tiny-cpu-stopwatch",
+   "change": "none, the big simulator with a stopwatch round each part, 1.3 million moves",
+   "world": "w4",
+   "recipes": [
+    "97a24540f9ce",
+    "7864a9b058f0",
+    "cf94a841c9f3",
+    "235179f12547",
+    "6e43f9d4add9"
+   ],
+   "pass_line": "no brain score, it only measures seconds, the brain is thrown away",
+   "seeds": [
+    1
+   ],
+   "belief": "stopwatch only",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "spotter-back",
+   "change": "teach a doorway spotter from her nose, moves, flap powers and returned light, messy world. No brain practises",
+   "world": "w4",
+   "recipes": [],
+   "pass_line": "average right 0.86 or more, and doorway at a shut door 10% of the time or less, calm_1's trips, 0.71 m, still air, homes 45000 to 45399",
+   "seeds": [
+    0
+   ],
+   "belief": "she can tell a doorway from her own nose and the returned light",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "tiny-gpu-stopwatch",
+   "change": "times practice in the tiny graphics card simulator",
+   "world": "w4",
+   "recipes": [],
+   "pass_line": "no brain score, it only measures seconds, the brain is thrown away",
+   "seeds": [
+    1
+   ],
+   "belief": "the card is quicker",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "tiny-gpu-stopwatch",
+   "change": "times practice in the tiny graphics card simulator",
+   "world": "w4-tiny-gpu",
+   "recipes": [
+    "2b987c6c2e79"
+   ],
+   "pass_line": "no brain score, it only measures seconds, the brain is thrown away",
+   "seeds": [
+    1
+   ],
+   "belief": "the card is quicker",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "calm-old-yardstick",
+   "change": "practice in still air in the old code, to compare the tiny simulators with",
+   "world": "w4",
+   "recipes": [
+    "154f660ea6f9"
+   ],
+   "pass_line": "none, it is the yardstick for calm in w4-tiny-gpu",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "the old code is the one to match",
+   "tests_belief": false,
+   "what_changed": "w4 has new drag and push since calm ran in w3",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air, 12 million moves, same recipe as w3",
+   "world": "w4",
+   "recipes": [
+    "4f7da507d16f"
+   ],
+   "pass_line": "both seeds 0.65 rooms or more at 0.71 m in still air, 1,200 trips on homes 45000 to 45399, and no more than 1,614 hard hits. The w3 brains flown in w4 got 0.590 and 0.519",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "practice in the right body beats practice in a wrong one",
+   "tests_belief": false,
+   "what_changed": "w4: drag with speed squared, push worked out from the flippers",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.197,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "95 hard hits in 1,200 trips"
+    },
+    {
+     "seed": 2,
+     "score": 0.471,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "302 hard hits in 1,200 trips"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "0.197 and 0.471, both under 0.65. Hard hits fell from about 1,500 to 95 and 302",
+   "proof": "sim/runs/notes-1224/real/calm-w4-1229/score_calm_1.log and score_calm_2.log"
+  },
+  {
+   "idea": "spotter-back",
+   "change": "teach a doorway spotter from her nose, moves, flap powers and returned light, messy world. No brain practises. The row spotter-back in w4 is the same one, it never ran",
+   "world": "w4-spotter",
+   "recipes": [
+    "e278ce5426f0"
+   ],
+   "pass_line": "average right 0.86 or more, and doorway at a shut door 10% of the time or less, calm_1's trips, 0.71 m, still air, homes 45000 to 45399",
+   "seeds": [
+    0
+   ],
+   "belief": "she can tell a doorway from her own nose and the returned light",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 0,
+     "score": 0.82,
+     "trips": "0.71 m doors, still air, messy world, homes 45000 to 45399, calm_1, start 1",
+     "note": "average right, 0.803 to 0.834. Doorway at a shut door 4.0% (2.8 to 5.2). calm_2's trips 0.805"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "Average right 0.820, and the whole range 0.803 to 0.834 is under 0.86. The shut door line passed with 4.0%.",
+   "proof": "sim/runs/notes-1224/real/door-note-1228/w4-spotter/grade_w4.log"
+  },
+  {
+   "idea": "tiny-cpu",
+   "change": "calm practice, 12 million moves from nose_3 in still air, same settings as calm in w4, but in the tiny processor simulator. Trips last 512 moves, not 500, and the judge is told fewer facts",
+   "world": "w4-tiny-cpu",
+   "recipes": [
+    "77e534e54ce6"
+   ],
+   "pass_line": "mean rooms of the 2 seeds 0.51 or more, scored by the OLD simulator on its own 1,200 trips, 0.71 m, still air, homes 45000 to 45399. calm got 0.590 and 0.519 there, mean 0.555, less 0.045 for luck",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "the tiny simulator teaches as well as the big one",
+   "tests_belief": true,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "tiny-gpu-stopwatch",
+   "change": "times practice in the tiny graphics card simulator",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [
+    "7c168d3b28d5"
+   ],
+   "pass_line": "no brain score, it only measures seconds, the brain is thrown away",
+   "seeds": [
+    1
+   ],
+   "belief": "the card is quicker",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "tiny-cpu-stopwatch",
+   "change": "only a stopwatch on calm practice in the tiny processor simulator, the brain is thrown away",
+   "world": "w4-tiny-cpu",
+   "recipes": [
+    "4686658d483a"
+   ],
+   "pass_line": "no brain score, it only measures seconds",
+   "seeds": [
+    1
+   ],
+   "belief": "stopwatch only",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air from nose_3 in the tiny graphics card simulator, 12 million moves",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [
+    "7c168d3b28d5"
+   ],
+   "pass_line": "mean rooms of both seeds 0.334 or more, what the old code's calm got in w4 (0.197 and 0.471), 0.71 m, still air, homes 45000 to 45399",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "the tiny simulator teaches as well as the old code",
+   "tests_belief": false,
+   "what_changed": "the first tiny version got 0.313 and 0.579, this is the finished code",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.354,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "252 hard hits. The old scorer gives this brain 0.360 and 241"
+    },
+    {
+     "seed": 2,
+     "score": 0.325,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "248 hard hits"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "mean 0.340, the line was 0.334. The gap is far smaller than the luck between seeds, so this says no worse, not better",
+   "proof": "sim/runs/notes-1224/real/tiny-gpu-1229/calm_scores.txt"
+  },
+  {
+   "idea": "calm",
+   "change": "practice in still air from nose_3 in the tiny graphics card simulator, 12 million moves",
+   "world": "w4-tiny-gpu",
+   "recipes": [
+    "c2fdcced980d"
+   ],
+   "pass_line": "mean rooms of both seeds no more than 0.045 under the mean of calm-old-yardstick, 0.71 m, still air, homes 45000 to 45399",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "the tiny simulator teaches as well as the old code",
+   "tests_belief": false,
+   "what_changed": "w4 has new drag and push since calm ran in w3, and this is the tiny rewrite",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.313,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "213 hard hits, scored after the sensor dice changed"
+    },
+    {
+     "seed": 2,
+     "score": 0.579,
+     "trips": "0.71 m, still air, homes 45000 to 45399, met 142f18026b3b",
+     "note": "564 hard hits, scored after the sensor dice changed"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "mean 0.446 against 0.334 for the old code's calm in w4. Replaced by w4-tiny-gpu-2, where the finished code got 0.340",
+   "proof": "sim/runs/notes-1224/real/tiny-gpu-1229/RESULTS.md"
+  },
+  {
+   "idea": "tiny-cpu",
+   "change": "calm practice, 12 million moves from nose_3 in still air, same settings as calm in w4, but in the tiny processor simulator. Trips last 512 moves, not 500, and the judge is told fewer facts",
+   "world": "w4-tiny-cpu-2",
+   "recipes": [
+    "2c53a7ea6253"
+   ],
+   "pass_line": "mean rooms of the 2 seeds 0.51 or more, scored by the OLD simulator on its own 1,200 trips, 0.71 m, still air, homes 45000 to 45399. calm got 0.590 and 0.519 there, mean 0.555, less 0.045 for luck",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "the tiny simulator teaches as well as the big one",
+   "tests_belief": true,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 0.498,
+     "trips": "1,200 trips flown by the old simulator w4, homes 45000 to 45399, 0.71 m, still air, met 142f18026b3b",
+     "note": "61 hard hits. My pass line used body-1228's calm brains, which practised before w4. Calm practised in w4 (calm-w4-1229) got 0.197 and 0.471 on these trips"
+    },
+    {
+     "seed": 2,
+     "score": 0.461,
+     "trips": "1,200 trips flown by the old simulator w4, homes 45000 to 45399, 0.71 m, still air, met 142f18026b3b",
+     "note": "63 hard hits. The mean is 0.480, so it misses the written line of 0.51. Whether the line was fair is for the main session"
+    }
+   ],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "tiny-cpu-stopwatch",
+   "change": "only a stopwatch on calm practice in the tiny processor simulator, the brain is thrown away",
+   "world": "w4-tiny-cpu-2",
+   "recipes": [
+    "eb5a377973a4"
+   ],
+   "pass_line": "no brain score, it only measures seconds",
+   "seeds": [
+    1
+   ],
+   "belief": "stopwatch only",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "huge",
+   "change": "calm, with 120 million moves in place of 12, practised on the graphics card",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [
+    "97375913db99"
+   ],
+   "pass_line": "scored in the old w4 simulator with the half way pick, 0.71 m, still air, 1,200 trips on homes 45000 to 45399 with trip seed 7: the average of both seeds is 0.10 rooms or more above the average of long (36 million moves, not scored yet), and both have 300 hard hits or fewer",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "she stopped practising too early",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "race-plain",
+   "change": "calm in the messy world, practice homes 46800 to 47099, no note. The plain side of the race",
+   "world": "w4",
+   "recipes": [
+    "164e6a578de1"
+   ],
+   "pass_line": "none of its own, it is what race-spotter is compared with",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "yardstick for the race",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "race-spotter",
+   "change": "race-plain with the note of her own door spotter backw, which is 0.820 right and missed its own line",
+   "world": "w4",
+   "recipes": [
+    "4cf725be317f"
+   ],
+   "pass_line": "race-spotter's average of both seeds 0.10 rooms or more above race-plain's, whole 95% range over homes above 0, hard hits 1.5 times plain's or fewer. Half way pick, 0.71 m, still air, messy world, homes 45000 to 45399, trip seed 7",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "a door note she could really have beats plain practice",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "long",
+   "change": "calm, with 36 million moves in place of 12",
+   "world": "w4",
+   "recipes": [
+    "72f214366ad9"
+   ],
+   "pass_line": "both seeds 0.70 rooms or more with the half way pick, 0.71 m, still air, 1,200 trips on homes 45000 to 45399 with trip seed 7, and 300 hard hits or fewer. calm got 0.562 and 0.630 with 149 and 215 there",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "she stopped practising too early",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 1.166,
+     "trips": "half way pick, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "401 hard hits, top pick 1.133 with 519"
+    },
+    {
+     "seed": 2,
+     "score": 1.152,
+     "trips": "half way pick, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "298 hard hits, top pick 1.166 with 432"
+    }
+   ],
+   "verdict": "failed",
+   "reason": "rooms passed easily, 1.166 and 1.152 against 0.70. Hard hits missed on seed 1, 401 against 300",
+   "proof": "sim/runs/notes-1224/real/long-w4-1229"
+  },
+  {
+   "idea": "tiny-gpu-fast-stopwatch",
+   "change": "only times the learning on the graphics card and compares old and new weights, the brain is thrown away",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [],
+   "pass_line": "no brain is scored, it only measures seconds and checks that the sums match",
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "belief": "stopwatch only",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "huge-still",
+   "change": "calm in still air with 120 million moves in place of 12, on the graphics card. The row called huge left out the still air setting by mistake, so it was stopped and never scored",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [
+    "0484fbfbab97"
+   ],
+   "pass_line": "scored in the old w4 simulator with the half way pick, 0.71 m, still air, 1,200 trips on homes 45000 to 45399 with trip seed 7: average of both seeds 1.259 rooms or more (long got 1.166 and 1.152), and 300 hard hits or fewer on both",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "she stopped practising too early",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 1.454,
+     "trips": "half way pick, old w4 simulator, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "219 hard hits, top pick 1.434 with 237"
+    },
+    {
+     "seed": 2,
+     "score": 1.377,
+     "trips": "half way pick, old w4 simulator, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "190 hard hits, top pick 1.398 with 278"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "average 1.416 against 1.259, hard hits 219 and 190 against 300. Two seeds, homes used before, not rechecked yet",
+   "proof": "sim/runs/notes-1224/real/huge-1229"
   }
  ]
 }

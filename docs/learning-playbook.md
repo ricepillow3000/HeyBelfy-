@@ -51,7 +51,7 @@ One change at a time, two runs each, with the pass line written first. Do them i
 
 ## The score book
 
-John's rule: an idea that failed can't run again by accident. Every idea has a row in `sim/python/score_book.json`. Before practice starts, the queue asks `sim/python/score_book.py`. If the answer is no, the practice never starts, and the message says why. Scoring runs and tests aren't checked.
+John's rule: an idea that failed can't run again by accident. Every idea has a row in `sim/python/score_book.json`. Before practice starts, the queue asks `sim/python/score_book.py`. If the answer is no, the practice never starts, and the message says why. Scoring runs and tests aren't checked. `practise_door.py` and the queue aren't in git yet. For now they live only on John's PC.
 
 It says no when:
 
@@ -63,13 +63,13 @@ It says no when:
 
 **Add a row** before you practise. Run these from `sim/python`:
 
-`python score_book.py add far "WORLD" --change "smooth 0.99 in place of 0.95" --pass-line "0.44 rooms or more, both seeds" --belief "credit doesn't reach far enough back" --seeds 1 2`
+`python3 score_book.py add far "WORLD" --change "smooth 0.99 in place of 0.95" --pass-line "0.44 rooms or more, both seeds" --belief "credit doesn't reach far enough back" --seeds 1 2`
 
 **Write down each score, then the answer.** The first score of a seed counts, and a settled row stays settled.
 
-`python score_book.py score far "WORLD" 1 0.41 --trips "0.71 m, still air, homes 45000 to 45399"`
+`python3 score_book.py score far "WORLD" 1 0.41 --trips "0.71 m, still air, homes 45000 to 45399"`
 
-`python score_book.py settle far "WORLD" failed --reason "why" --proof "where the log is"`
+`python3 score_book.py settle far "WORLD" failed --reason "why" --proof "where the log is"`
 
 **How a failed idea may come back.** Fix the body or physics for real. Name the new world with `score_book.py world "NEW WORLD" --changed "what is new" --job practise_door.py 1`. Then add a new row with `--what-changed`. The old row stays. If the old world was honest but a better one takes over, run `score_book.py replace "WORLD" --reason "why"`. Its scores stay and new practice there stops.
 
