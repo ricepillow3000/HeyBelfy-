@@ -1,6 +1,6 @@
 # What her distance sensor really says
 
-`sensor.py` is a small pretend VL53L1X, set up the way her Pico sets the real one: Medium mode, 33 ms a look, Pololu's library 1.3.1. Her nose isn't wired into it yet. Nobody has measured her own sensor for this, so every number below comes from other people's tests, from sums, or from a guess:
+`sensor.py` is a small pretend VL53L1X, set up the way her Pico sets the real one: Medium mode, 33 ms a look, Pololu's library 1.3.1. Both simulators can use it, but only if you ask, see the last part. Nobody has measured her own sensor for this, so every number below comes from other people's tests, from sums, or from a guess:
 
 - **Measured** means somebody else measured it on this kind of chip, ST's own sheet included. Nobody measured hers.
 - **Worked out** means sums or pretend flights with `sensor.py`. It's only as true as the guesses inside.
@@ -165,81 +165,11 @@ Her real sensor, a tape measure, and a log of the reading, the status, the signa
 
 `plant_mistakes.py` breaks a throwaway copy 43 ways, in her reach, view, second sensor, noise, sun, failed readings, timing and units. On 24 December the 54 tests caught all 43 (measured). It takes about 7 minutes on a busy PC.
 
-## How to plug it in
+## How to turn it on
 
-This was made for the race code at 5284f84. It no longer fits today's (`john/race-ground` at 04bb912): two spots in `fast.py` changed, so those have to go in by hand and every flight number above has to be flown again. The left sensor in it is the one that isn't wired yet.
+Ask for it: `FastEnv(true_nose=True)` or `RealBodyEnv(true_nose=True)`. Without that, every old flight stays the same. `real_body.py` calls `look()` from here. `fast.py` has its own copy, written by hand to be quick, and `test_fast.py` checks the two look by look: at doorways, corners, thin things and walls, with sun on the sensor and with a smaller body.
 
-At 5284f84, it only changes flights with `like_chip` on. With it off, the flights behind the videos still come out the same. With it on, `fast.py` and `real_body.py` still fly alike: all 42 checks in `test_fast.py` pass. In the wider tests, 95 of 96 pass.
-
-Two of the judge's rounds change meaning. "Weak echoes" now means a black thing, not a see-through one. "Lost readings" now does nothing, and that's the one test that fails, because the real chip doesn't lose looks at random. A sunny home would be a truer round, with `env.eye = env.eye._replace(light=50.0)` in `start()`. I haven't tried that line.
-
-```diff
---- a/sim/runs/real_body/real_body.py
-+++ b/sim/runs/real_body/real_body.py
-@@ -49,2 +49,3 @@
- import pathlib
-+import sys
- import zlib
-@@ -60,2 +61,5 @@
- 
-+sys.path.append(str(pathlib.Path(__file__).resolve().parents[1] / "sim_to_real"))
-+import sensor
-+
- MOVES = ("idle", "forward", "back", "left", "right")
-@@ -190,2 +194,4 @@
-         self.looks = np.zeros((STACK, len(SLOTS)), np.float32)
-+        dice, walls = rng.spawn(1)[0], next((len(h["walls"]) for h in self.homes or () if h.get("map") is self._dmap), 0)
-+        self.eye, self.shine = sensor.draw(dice), sensor.shines(dice, walls, len(self.boxes) - walls)
-         self.read = self._read()
-@@ -248,2 +254,7 @@
-     def _look(self):
-+        if self.like_chip:
-+            nose = self._balloons(self.pos, self.heading)[0]
-+            saw = [sensor.look(*nose, self.heading + aim, self.radius, self.room, self.boxes, self.shine, self.eye) for aim in self.aims]
-+            seen = [sensor.passed_on(status, max(m + wobble * self.np_random.normal(), 0.0)) for status, m, wobble in saw]
-+            return np.where(self.fitted, seen, self.body["sensor_far_mm"] / 1000)
-         rng, true = self.np_random, self.gaps()
---- a/sim/runs/real_body/fast.py
-+++ b/sim/runs/real_body/fast.py
-@@ -18,2 +18,3 @@
- from real_body import BLIND_POWER, BUMP_M, CHANGE_M, DT, FLAP_COST, GENTLE, HIT_COST, MAX_M, SEE_M, SPEED_COST, SUBSTEPS, TICK, TRIP_S, RealBodyEnv, chip, shaken
-+from sensor import look, passed_on
- 
-@@ -77,3 +78,3 @@
-         cells, hard, rush, contacts = step(self.np_random, int(action), self.now, self.room, self.boxes, self._floor, self._unseen,
--                                 np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip)
-+                                 np.array((*self.physics, *self.trouble, *self.chip), float), self.air_now, self.obs, self.knobs, self.weak, self.like_chip, np.where(self.weak, 0.0, self.shine), self.eye)
-         self.pos, self.vel, self.heading, self.spin = self.now[:2].copy(), self.now[2:4].copy(), self.now[4], self.now[5]
-@@ -155,3 +156,3 @@
- @njit(cache=True)
--def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip):
-+def step(rng, move, now, room, boxes, cells, unseen, drawn, draft, obs, knobs, weak, like_chip, shine, eye):
-     power, stop, escape_ms, escape_power, escape_turn, slow, slow_share, slow_turn, ramp, dropout, noise, far, r, aim, front_ok, left_ok, nothing, quiet_ms = knobs
-@@ -227,8 +228,15 @@
-         was_read, close_front, close_left, answered = front, math.inf, math.inf, False
--        true_front = sight(px, py, heading, half, r, room, boxes, weak) if front_ok else MAX_M
--        true_left = sight(px, py, heading + math.radians(aim), half, r, room, boxes, weak) if left_ok else MAX_M
-+        if like_chip:
-+            saw_front, saw_left = look(px, py, heading, r, room, boxes, shine, eye), look(px, py, heading + math.radians(aim), r, room, boxes, shine, eye)
-+        else:
-+            true_front = sight(px, py, heading, half, r, room, boxes, weak) if front_ok else MAX_M
-+            true_left = sight(px, py, heading + math.radians(aim), half, r, room, boxes, weak) if left_ok else MAX_M
-         for _ in range(3 - round(clock / DT) % 2 if like_chip else 1):
--            lost_front, lost_left = rng.random() < dropout, rng.random() < dropout
--            front, left = true_front + rng.normal(0.0, noise), true_left + rng.normal(0.0, noise)
--            front, left = MAX_M if lost_front or true_front > MAX_M - 1e-9 else front, MAX_M if lost_left or true_left > MAX_M - 1e-9 else left
-+            if like_chip:
-+                front = passed_on(saw_front[0], max(saw_front[1] + saw_front[2] * rng.normal(), 0.0))
-+                left = passed_on(saw_left[0], max(saw_left[1] + saw_left[2] * rng.normal(), 0.0))
-+            else:
-+                lost_front, lost_left = rng.random() < dropout, rng.random() < dropout
-+                front, left = true_front + rng.normal(0.0, noise), true_left + rng.normal(0.0, noise)
-+                front, left = MAX_M if lost_front or true_front > MAX_M - 1e-9 else front, MAX_M if lost_left or true_left > MAX_M - 1e-9 else left
-             if broken:
---- a/sim/runs/real_body/test_fast.py
-+++ b/sim/runs/real_body/test_fast.py
-@@ -203,2 +203,3 @@
-         env.room, env.boxes, env.weak, env.trouble = np.array([4.0, 4.0]), np.array(pieces, float), np.zeros(6, bool), env.trouble._replace(broken=0.0)
-+        env.shine = np.full(6, 0.8)
-         env.now[:6] = [1.99, 1 + env.radius, 0.1, -0.01, 0.0, 0.0]
-```
+- **Drawn or set.** Each trip draws its own chip, light and paint from the ranges above. To set some of them for a test: `nose_fixed={"light": 5.0, "paint": 0.7, "things": 0.3}`. The others stay as drawn. `new_nose()` in `real_body.py` does both.
+- **Only one sun.** `light` is this nose's sun. `sees_m` is the old nose's sun. With this nose on, the `"sun"` gap leaves `sees_m` alone, and setting `sees_m` yourself stops with an error.
+- **Two of the judge's rounds change meaning.** "Weak echoes" now means a black thing, not a see-through one. "Lost readings" now does nothing, because the real chip doesn't lose looks at random. A sunny round would be truer: `nose_fixed={"light": 50.0}`.
+- **The flight numbers above are old.** They're from the race code at 5284f84 and have to be flown again.
