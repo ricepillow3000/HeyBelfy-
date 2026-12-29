@@ -3,6 +3,7 @@ import copy
 import functools
 import json
 import math
+import operator
 import pathlib
 
 import numpy as np
@@ -48,7 +49,7 @@ NORMAL = {"S": (0, -1), "N": (0, 1), "W": (-1, 0), "E": (1, 0)}
 
 
 def _overlap(a, b):
-    return min(a[2], b[2]) - max(a[0], b[0]) > E.TOUCH and min(a[3], b[3]) - max(a[1], b[1]) > E.TOUCH
+    return a[2] - b[0] > E.TOUCH and b[2] - a[0] > E.TOUCH and a[3] - b[1] > E.TOUCH and b[3] - a[1] > E.TOUCH and min(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1]) > E.TOUCH
 
 
 def _long_side(rect):
@@ -89,7 +90,7 @@ def _spots(rng, name, a, made, w, h):
         return [(base["wall"], sides[i], 0) for i in rng.permutation(2)]
     walls = [x for x in "NESW" if name != "desk" or x != made["bed"]["wall"]]
     every = [(wall, t, 0) for wall in walls for t in range((w if wall in "NS" else h) - a + 1)]
-    return [every[i] for i in rng.permutation(len(every))]
+    return (every[i] for i in rng.permutation(len(every)).tolist())
 
 
 def _furnish(rng, w, h, taken, pieces):
@@ -173,7 +174,7 @@ def _drawn(rng, seed, top, check=True):
     """Furnished rooms from this stream, one after another, as (room, its reserved door as a cm rect): the bedroom (top 5) or a guest room (top 6, 8 or 9). Each has passed problems(), unless check is False."""
     guest = top in (GUEST, BOTH, THIRD, WING)
     pieces, items, levels = (tuple((name, top, *rest) for name, _, *rest in GUEST_PIECES), GUEST_ITEMS, (top, top)) if guest else (PIECES, ITEMS, (4, 5))
-    for _ in range(TRIES):
+    for _ in range(5 * TRIES):
         w, h = int(rng.integers(70, 101)) * 5, int(rng.integers(70, 91)) * 5
         door = _door(rng, w, h)
         keep = _keepout(door, 30)
@@ -463,7 +464,7 @@ def make_home(seed, level):
     """The room for this seed at this level (bedroom 0 to 5, guest room 6, bedroom plus hallway 7, plus a guest room across it 8, plus a third bedroom down a longer hallway 9, the bedroom at the end of a long hallway lined with rooms 10), as a plain dict that json can write."""
     if level not in range(LEVELS + 1):
         raise ValueError(f"level must be 0 to {LEVELS}, got {level}")
-    full = _room(seed, level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
+    full = _room(operator.index(seed), level if level in (GUEST, HALL, BOTH, THIRD, WING) else BEDROOM)[0]
     return copy.deepcopy(_at_level(full, level))
 
 
@@ -491,19 +492,29 @@ def train_seed(rng):
     return int(rng.integers(FIRST_TRAIN_SEED, 2**31))
 
 
+def _runs(free):
+    """A number for every cell, the same along each unbroken stretch of free floor in a row."""
+    walls = np.pad(~free, ((0, 0), (1, 0)), constant_values=True)
+    return np.cumsum(walls).reshape(walls.shape)[:, 1:]
+
+
+def spread(free, seeds):
+    """Every free cell joined to a seed cell: fill whole stretches along the rows, then the columns, until nothing new fills."""
+    lines = _runs(free), _runs(free.T).T
+    reached, before = seeds & free, 0
+    while (now := np.count_nonzero(reached)) > before:
+        before = now
+        for line in lines:
+            hit = np.zeros(line.max() + 1, bool)
+            hit[line[reached]] = True
+            reached = free & hit[line]
+    return reached
+
+
 def _flood(free, i, j):
-    reached = np.zeros_like(free)
-    reached[i, j] = True
-    while True:
-        grown = reached.copy()
-        grown[1:] |= reached[:-1]
-        grown[:-1] |= reached[1:]
-        grown[:, 1:] |= reached[:, :-1]
-        grown[:, :-1] |= reached[:, 1:]
-        grown &= free
-        if (grown == reached).all():
-            return reached
-        reached = grown
+    seeds = np.zeros_like(free)
+    seeds[i, j] = True
+    return spread(free, seeds)
 
 
 def problems(home, margin=0.2):

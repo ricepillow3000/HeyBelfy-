@@ -1,7 +1,7 @@
 """When should Belfy go to a person, and when should she give them space?
 
 Each step the person has a true mood. Belfy only sees what her face reader says, which is sometimes wrong or "not sure".
-Any visit restarts the wait, and coming over again before she is "ready" gets her turned away.
+Any visit restarts the wait, which is counted in looks, and coming over again before she is "ready" gets her turned away.
 Run `python visit_env.py [table.json]` to train her visit brain, print how she does, and save the table.
 """
 import json

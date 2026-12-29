@@ -1,0 +1,16 @@
+front L0: 120 homes, brain 6.21 m2 0 hits, rule 11.02 m2 5 hits, rule minus brain +4.81 +-0.44, spread of the gap 2.48, homes to see 0.3 m2: 539 for one look, 765 for four
+front L9: 120 homes, brain 3.77 m2 0 hits, rule 6.04 m2 18 hits, rule minus brain +2.27 +-0.32, spread of the gap 1.81, homes to see 0.3 m2: 288 for one look, 408 for four
+both L0: 120 homes, brain 7.05 m2 1 hits, rule 10.74 m2 2 hits, rule minus brain +3.69 +-0.49, spread of the gap 2.76, homes to see 0.3 m2: 667 for one look, 947 for four
+both L9: 120 homes, brain 4.36 m2 0 hits, rule 5.95 m2 1 hits, rule minus brain +1.59 +-0.33, spread of the gap 1.85, homes to see 0.3 m2: 298 for one look, 423 for four
+hits a trip 0.02 against 0.01: 2355 trips each
+hits a trip 0.02 against 0.005: 873 trips each
+hits a trip 0.01 against 0.005: 4710 trips each
+hits a trip 0.045 against 0.02: 817 trips each
+6 hits in 1200 trips: at worst 0.0099 a trip (95%)
+true rate 0.0025: passes 6 in 1200 97%, both levels 93% | 0 in the 400 sealed trips 37%, 3 or fewer 98%
+true rate 0.005: passes 6 in 1200 61%, both levels 37% | 0 in the 400 sealed trips 14%, 3 or fewer 86%
+true rate 0.01: passes 6 in 1200 5%, both levels 0% | 0 in the 400 sealed trips 2%, 3 or fewer 43%
+true rate 0.02: passes 6 in 1200 0%, both levels 0% | 0 in the 400 sealed trips 0%, 3 or fewer 4%
+3 training seeds each: a gap of 1, 1.5, 2, 2.5 seed spreads is seen 16%, 29%, 46%, 63%
+5 training seeds each: a gap of 1, 1.5, 2, 2.5 seed spreads is seen 29%, 55%, 79%, 93%
+10 training seeds each: a gap of 1, 1.5, 2, 2.5 seed spreads is seen 56%, 89%, 99%, 100%

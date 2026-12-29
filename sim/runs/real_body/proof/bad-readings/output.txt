@@ -1,0 +1,63 @@
+$ python measure.py --code pretend --houses 40
+pretend: houses 10000 to 10039, level 9, 180 s each, hard is over 0.06 m/s
+  bad rate 0: awake % 49.52 (+-0.49), backing 14.64 (+-2.11), backing, nothing near 0.00 (+-0.00), touches 2.88 (+-0.34), touches going backward 1.75 (+-0.27), hard hits 0.00 (+-0.00), floor m2 4.12 (+-0.28), bad readings 0.00 (+-0.00)  [94 s]
+  bad rate 0.001: awake % 48.56 (+-0.73), backing 17.21 (+-1.97), backing, nothing near 2.87 (+-0.29), touches 3.42 (+-0.38), touches going backward 1.82 (+-0.26), hard hits 0.00 (+-0.00), floor m2 4.10 (+-0.29), bad readings 8.82 (+-0.55)  [101 s]
+  bad rate 0.01: awake % 49.47 (+-0.94), backing 40.51 (+-2.37), backing, nothing near 20.20 (+-0.88), touches 3.83 (+-0.41), touches going backward 2.77 (+-0.39), hard hits 0.00 (+-0.00), floor m2 3.99 (+-0.25), bad readings 87.25 (+-1.71)  [90 s]
+
+$ python measure.py --code ino --houses 40
+ino: houses 10000 to 10039, level 9, 180 s each, hard is over 0.06 m/s
+  bad rate 0: awake % 49.64 (+-0.52), backing 14.29 (+-1.88), backing, nothing near 0.00 (+-0.00), touches 3.38 (+-0.47), touches going backward 1.82 (+-0.29), hard hits 0.00 (+-0.00), floor m2 3.89 (+-0.25), bad readings 0.00 (+-0.00)  [134 s]
+  bad rate 0.001: awake % 49.22 (+-0.84), backing 17.97 (+-2.38), backing, nothing near 2.90 (+-0.31), touches 4.20 (+-0.47), touches going backward 2.77 (+-0.37), hard hits 0.00 (+-0.00), floor m2 3.91 (+-0.24), bad readings 8.65 (+-0.53)  [111 s]
+  bad rate 0.01: awake % 48.16 (+-0.83), backing 37.09 (+-1.93), backing, nothing near 21.31 (+-0.92), touches 5.08 (+-0.58), touches going backward 3.67 (+-0.43), hard hits 0.00 (+-0.00), floor m2 3.90 (+-0.28), bad readings 87.15 (+-1.73)  [80 s]
+
+$ python measure.py --code fixed --rates 0.001 0.01 --houses 40
+fixed: houses 10000 to 10039, level 9, 180 s each, draft 0.05 m/s, hard is over 0.06 m/s
+  bad rate 0.001: awake % 49.13 (+-0.68), backing 14.08 (+-1.87), backing, nothing near 0.00 (+-0.00), touches 3.83 (+-0.46), touches going backward 2.10 (+-0.35), hard hits 0.00 (+-0.00), floor m2 3.96 (+-0.25), bad readings 8.65 (+-0.53)  [95 s]
+  bad rate 0.01: awake % 48.39 (+-0.79), backing 11.07 (+-1.59), backing, nothing near 0.25 (+-0.08), touches 3.80 (+-0.46), touches going backward 2.20 (+-0.29), hard hits 0.00 (+-0.00), floor m2 3.97 (+-0.26), bad readings 87.15 (+-1.73)  [100 s]
+
+$ python measure.py --code ino --rates 0 --houses 20 --draft 0
+ino: houses 10000 to 10019, level 9, 180 s each, draft 0.0 m/s, hard is over 0.06 m/s
+  bad rate 0: awake % 49.55 (+-0.83), backing 8.32 (+-1.95), backing, nothing near 0.00 (+-0.00), touches 2.75 (+-0.64), touches going backward 1.45 (+-0.36), hard hits 0.00 (+-0.00), floor m2 4.17 (+-0.26), bad readings 0.00 (+-0.00)  [55 s]
+
+$ python pairs.py trips.jsonl
+pretend, bad rate 0.001 minus no bad readings, 40 houses:
+  backing +2.57 (+-1.79)
+  backing, nothing near +2.87 (+-0.29)
+  touches +0.55 (+-0.34)
+  touches going backward +0.07 (+-0.29)
+  floor m2 -0.02 (+-0.21)
+pretend, bad rate 0.01 minus no bad readings, 40 houses:
+  backing +25.87 (+-2.15)
+  backing, nothing near +20.20 (+-0.88)
+  touches +0.95 (+-0.41)
+  touches going backward +1.02 (+-0.40)
+  floor m2 -0.13 (+-0.16)
+ino, bad rate 0.001 minus no bad readings, 40 houses:
+  backing +3.68 (+-1.93)
+  backing, nothing near +2.90 (+-0.31)
+  touches +0.82 (+-0.48)
+  touches going backward +0.95 (+-0.36)
+  floor m2 +0.02 (+-0.15)
+ino, bad rate 0.01 minus no bad readings, 40 houses:
+  backing +22.80 (+-1.90)
+  backing, nothing near +21.31 (+-0.92)
+  touches +1.70 (+-0.55)
+  touches going backward +1.85 (+-0.43)
+  floor m2 +0.01 (+-0.20)
+fixed, bad rate 0.001 minus no bad readings, 40 houses:
+  backing -0.21 (+-1.09)
+  backing, nothing near +0.00 (+-0.00)
+  touches +0.45 (+-0.35)
+  touches going backward +0.28 (+-0.33)
+  floor m2 +0.07 (+-0.10)
+fixed, bad rate 0.01 minus no bad readings, 40 houses:
+  backing -3.22 (+-1.51)
+  backing, nothing near +0.25 (+-0.08)
+  touches +0.42 (+-0.46)
+  touches going backward +0.38 (+-0.35)
+  floor m2 +0.08 (+-0.16)
+
+$ python count_zeros.py --ip 127.0.0.1:8097 --minutes 1   (pretend Pico, 1% bad readings, front sensor only)
+front: 571 looks, 10 zeros (1.75%)
+left: not answering, so not counted
+lost messages: 12

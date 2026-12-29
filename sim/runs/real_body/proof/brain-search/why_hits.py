@@ -1,16 +1,19 @@
-"""Where the rule's hard hits land, and if a sensor saw that same wall or box first. Run: python why_hits.py
-(practice houses 10200 to 10399, never the sealed ones). Seen means the middle of a beam lands on it inside the sensor's range, noise and dropouts left out."""
+"""Where the simple pilot's hard hits land, and if a sensor saw that same wall or box first. Run: python why_hits.py
+(practice houses 10200 to 10399, never the sealed ones). Seen means the middle of a beam lands on it inside the sensor's range, noise and dropouts left out.
+She flies with both sensors here, the left one at 45 degrees, like when why_hits.txt was made."""
 import math
 import pathlib
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "robot")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "brain_race"), str(HERE.parents[1] / "python"), str(HERE.parents[2] / "robot")]
 
 import numpy as np
 from fast import FastEnv, ray
+from judge import bodies
 from real_body import MEDIUM_M, TICK, pool
-from rule import Rule
+from simple_pilot import Pilot
 
 LOOKS = round(10 / TICK) + 1
 
@@ -31,7 +34,7 @@ def blind_side(env, pos, heading, thing):
 def aimed(env, pos, heading, thing):
     """Does her front or left beam land on this thing?"""
     for angle in (heading, heading + math.pi / 4):
-        far = ray(*pos, angle, env.room, env.boxes, MEDIUM_M + env.radius)
+        far = ray(*pos, angle, env.room, env.boxes, MEDIUM_M + env.radius, np.zeros(4 + len(env.boxes), bool))
         end = pos + far * np.array([math.cos(angle), math.sin(angle)])
         if far < MEDIUM_M + env.radius and np.linalg.norm(spots(env, end)[thing] - end) < 1e-6:
             return True
@@ -39,15 +42,17 @@ def aimed(env, pos, heading, thing):
 
 
 if __name__ == "__main__":
+    folder = tempfile.TemporaryDirectory()
+    both = bodies(["45"], folder.name)["45"]
     for level in (0, 9):
         for air in (0.0, 0.05, 0.10):
-            rule, hits, trips = Rule(), [], pool(range(10_200, 10_400), [level])
+            pilot, hits, trips = Pilot(), [], pool(range(10_200, 10_400), [level])
             for home in trips:
-                env, late = FastEnv(homes=[home], air=air), False
+                env, late = FastEnv(homes=[home], air=air, body_path=both), False
                 obs, _ = env.reset(seed=home["seed"])
                 path = [(env.pos, env.heading)]
                 while not late:
-                    obs, _, _, late, info = env.step(rule.pick(obs))
+                    obs, _, _, late, info = env.step(pilot.pick(obs))
                     path.append((env.pos, env.heading))
                     if info["hard"]:
                         thing = np.linalg.norm(spots(env, env.pos) - env.pos, axis=1).argmin()

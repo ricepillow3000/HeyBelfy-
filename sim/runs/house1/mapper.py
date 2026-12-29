@@ -16,6 +16,10 @@ DETOUR = 2.0
 STEPS = [(di, dj, np.hypot(di, dj) * CELL) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
 REACH = int(round((E.RADIUS - 0.03) / CELL))
 DISK = [(di, dj) for di in range(-REACH, REACH + 1) for dj in range(-REACH, REACH + 1) if di * di + dj * dj <= REACH * REACH]
+AROUND = round(0.45 / CELL)
+ROUND = np.add.outer(np.arange(-AROUND, AROUND + 1) ** 2, np.arange(-AROUND, AROUND + 1) ** 2) <= AROUND * AROUND
+CLOSE, BACK = 0.75, 1.5
+WAIT, GIVE = round(5.0 / E.DT), round(5.0 / E.DT)
 
 
 def shift_pairs(n, di, dj):
@@ -82,7 +86,8 @@ class FeelerMap:
         self.score = np.zeros(self.n, np.int8)
         self.stop, self.age = None, 99
         self.last = None, None
-        self.people_now = np.zeros(0, int), np.zeros(0, int)
+        self.people_now = self.close_now = np.zeros(0, int), np.zeros(0, int)
+        self.trail, self.waited, self.giving = [], 0, 0
 
     def _index(self, p):
         return np.floor((np.asarray(p, float) - self.origin) / CELL).astype(int)
@@ -114,11 +119,19 @@ class FeelerMap:
         i, j = np.clip(self._index(pts[k[None, :] < counts[:, None]]), 0, top).T
         self.score[i, j] = np.maximum(self.score[i, j] - 1, -CAP)
         hit = dists < max_range - 1e-6
+
+        def ends(rays):
+            return tuple(np.clip(self._index(pos + (dists[rays, None] + CELL / 2) * u[rays]), 0, top).T)
+
         if people is not None:
             on = hit & people
-            self.people_now = tuple(np.clip(self._index(pos + (dists[on, None] + CELL / 2) * u[on]), 0, top).T)
+            self.people_now, self.close_now = ends(on), ends(on & (dists < BACK))
+            self.trail = (self.trail + [np.array(pos, float)])[-E.STUCK_WINDOW:]
+            still = len(self.trail) == E.STUCK_WINDOW and np.linalg.norm(self.trail[-1] - self.trail[0]) < E.STUCK_MOVE
+            self.waited = self.waited + 1 if still and (dists[on] < CLOSE).any() else 0
+            self.giving = GIVE if self.waited >= WAIT else max(self.giving - 1, 0)
             hit &= ~people
-        hi, hj = np.clip(self._index(pos + (dists[hit, None] + CELL / 2) * u[hit]), 0, top).T
+        hi, hj = ends(hit)
         self.score[hi, hj] = np.minimum(self.score[hi, hj] + HIT, CAP)
         i, j = np.concatenate([i, hi]), np.concatenate([j, hj])
         self.grid[i, j] = np.where(self.score[i, j] > 0, WALL, OPEN)
@@ -135,14 +148,17 @@ class FeelerMap:
         seen = np.hypot(rx, ry) < free
         view[ii[seen], jj[seen]] = OPEN
 
-    def _ok(self, *keep, people=False):
+    def _ok(self, *keep, people=None):
         bad = np.zeros(self.n, bool)
         wall = self.grid == WALL
-        if people:
-            wall[self.people_now] = True
         for di, dj in DISK:
             src, dst = shift_pairs(self.n, di, dj)
             bad[dst] |= wall[src]
+        if people is not None:
+            grown = np.zeros((self.n[0] + 2 * AROUND, self.n[1] + 2 * AROUND), bool)
+            for ci, cj in zip(*people):
+                grown[ci:ci + 2 * AROUND + 1, cj:cj + 2 * AROUND + 1] |= ROUND
+            bad |= grown[AROUND:-AROUND, AROUND:-AROUND]
         for p in keep:
             ci, cj = self.cell(p)
             bad[max(ci - REACH, 0):ci + REACH + 1, max(cj - REACH, 0):cj + REACH + 1] = False
@@ -193,8 +209,14 @@ class FeelerMap:
             goal = None
         d = self._field(src, ok)
         here = self.cell(pos)
-        if len(self.people_now[0]):
-            around = self._ok(*keep, people=True)
+        if self.giving and len(self.close_now[0]):
+            ok = self._ok(*keep, people=self.close_now)
+            person = np.zeros(self.n, bool)
+            person[self.close_now] = True
+            gap = _settle(np.where(person, 0.0, np.inf), np.ones(self.n, bool), MOVES, COSTS)
+            d, goal = self._field(ok & (gap >= BACK), ok), None
+        elif len(self.people_now[0]):
+            around = self._ok(*keep, people=self.people_now)
             far = self._field(src, around)
             if far[here] <= d[here] + DETOUR:
                 ok, d = around, far

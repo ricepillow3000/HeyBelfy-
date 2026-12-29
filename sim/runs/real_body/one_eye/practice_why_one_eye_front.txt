@@ -1,0 +1,2 @@
+FILL=front HOUSES=10200-10239 L0: 40 trips, floor 6.67 m2 per trip (sd 1.60), 0 hard hits, stalled 10% of moves
+FILL=front HOUSES=10200-10239 L9: 40 trips, floor 4.43 m2 per trip (sd 1.38), 0 hard hits, stalled 14% of moves

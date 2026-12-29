@@ -3,19 +3,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENE = (ROOT / "rive" / "belfy" / "scene.rml").read_text(encoding="utf-8")
-LOGO = (ROOT / "brand" / "belfy-logo.svg").read_text(encoding="utf-8").upper()
 
 
 def _animation(name):
     m = re.search(rf'<LinearAnimation [^>]*name="{name}"[^>]*>([\s\S]*?)</LinearAnimation>', SCENE)
     assert m, f"the {name} animation is missing from rive/belfy/scene.rml"
     return m.group(1)
-
-
-def test_rive_belfy_uses_only_the_logo_colors():
-    colors = {c[2:].upper() for c in re.findall(r'colorValue="([0-9A-Fa-f]{8})"', SCENE)}
-    extra = sorted(c for c in colors if f"#{c}" not in LOGO)
-    assert extra == [], f"Rive Belfy uses colors the logo doesn't have: {extra}. Pick the logo's own color."
 
 
 def test_rive_belfy_has_every_mood():

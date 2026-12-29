@@ -12,22 +12,22 @@ test('the page is three sections in the join-first order: hero with the live Bel
   assert.equal((html.match(/<footer/g) || []).length, 1);
 });
 
-test('the hero shows the headline, one line, the email box with the pink join pill and the see the alarm link, all before the cards', () => {
+test('the hero shows the headline, one line, the email box with his drawn join button and the see how it works link, all before the cards', () => {
   const hero = by('hero');
   assert.doesNotMatch(hero, /eyebrow/);
   assert.equal(tags(hero, 'h1').length, 1);
-  assert.match(tags(hero, 'h1')[0].text, /companion/, 'the headline says what she is');
+  assert.match(tags(hero, 'h1')[0].text, /robot seal/, 'the headline says what she is');
   assert.equal((hero.match(/<p class="lede">/g) || []).length, 1, 'one lede line');
   const form = hero.match(/<form[\s\S]*?<\/form>/)?.[0] ?? '';
   const email = form.match(/<input[^>]*type="email"[^>]*>/)?.[0] ?? '';
   assert.match(email, /name="email"/);
   assert.match(email, /\srequired(\s|>)/);
-  assert.match(form, /<button class="glossy button button-main" type="submit"><i class="pill-shine" aria-hidden="true"><\/i>join the waitlist<\/button>/);
-  assert.match(form, /<a class="see-alarm" href="#alarm">see the alarm<\/a>/);
+  assert.match(form, /<button class="drawn" type="submit"><img src="img\/join-round\.svg"[^>]* alt="join the waitlist"><\/button>/);
+  assert.match(form, /<a class="see-how" href="#fix">see how it works<\/a>/);
   assert.doesNotMatch(hero, /pixel-note/, 'the download first story left the first screen, so the taskbar never half cuts it');
 });
 
-test('there is one join form, in the hero, and one join button in the taskbar', () => {
+test('there is one join form on the page, and it is in the hero', () => {
   assert.equal((html.match(/<form\b/g) || []).length, 1);
   assert.equal((by('hero').match(/<form\b/g) || []).length, 1);
   for (const f of html.match(/<form[\s\S]*?<\/form>/g)) {
@@ -37,7 +37,6 @@ test('there is one join form, in the hero, and one join button in the taskbar', 
     assert.match(f, /<p class="form-note" id="note-hero" role="status" aria-live="polite"><\/p>/);
     assert.equal((f.match(/<input\b/g) || []).length, 2, 'only the email and the trap');
   }
-  assert.equal((html.match(/class="glossy join-now"/g) || []).length, 1);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'no id is used twice');
   const labels = [...html.matchAll(/<label[^>]*\sfor="([^"]+)"/g)].map((m) => m[1]);
@@ -50,28 +49,23 @@ test('there is one join form, in the hero, and one join button in the taskbar', 
   }
 });
 
-test('one big Belfy in her bubble, with a hum bubble beside her instead of a software window, and no tabs', () => {
+test('John 2026-12-23, she never talks: one big Belfy in her bubble, no words beside her, no software window and no tabs, and a screen reader still hears her mood', () => {
   const hero = by('hero');
   assert.equal((hero.match(/class="win-logo"/g) || []).length, 1);
-  assert.equal((hero.match(/class="noise belfy-hum"/g) || []).length, 1, 'a hum bubble from her, not a window');
   assert.equal(hero.match(/class="window(?:\s[^"]*)?"/g), null, 'John 2026-12-22: no window in the hero, the Explorer box is gone');
-  assert.equal((html.match(/<svg[^>]*viewBox="0 0 200 200"/g) || []).length, 1, 'one Belfy only');
-  assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'her hum bubble shows no file name line and no concept line');
-  assert.match(hero, /class="mood">happy</, 'the mood readout lives under her');
+  assert.equal((html.match(/<svg[^>]*viewBox="-8 -8 608 536"/g) || []).length, 1, 'one Belfy only');
+  assert.doesNotMatch(hero, /class="caption"|Concept|belfy\.riv,/, 'no file name line and no concept line');
+  assert.match(hero, /<p class="sr status" role="status">mood: <strong class="mood">happy</, 'her mood is read out, not shown');
   assert.doesNotMatch(hero, /role="tab/);
 });
 
-test('what she does is four place cards, each a tiny pixel room with a title, and no stock step row', () => {
-  const meet = by('meet');
-  assert.equal(tags(meet, 'h2').length, 1);
-  const cards = tags(meet, 'article');
-  assert.equal(cards.length, 4);
-  for (const c of cards) {
-    assert.match(c.body, /<img class="room" src="img\/room-\w+\.svg"/, 'a hand made pixel room');
-    assert.equal(tags(c.body, 'h3').length, 1);
-  }
-  assert.match(cards[0].body, /<button/, 'the alarm card has the one thing to press');
-  assert.deepEqual(cards.map((c) => tags(c.body, 'h3')[0].text), ['she hides and hums till you find her', 'she nudges you, then does her own thing', 'she watches over the room from up high', 'she says hi when you get home']);
+test('John 2026-12-23: what she does is four rooms, each a photo with one title: the bedroom first, then desk, hallway and shelf in one row, and no stock step row', () => {
+  const rooms = tags(by('meet'), 'article').filter((c) => /<h3 id="(?:alarm|desk|door|shelf)-title"/.test(c.body));
+  assert.deepEqual(rooms.map((c) => c.body.match(/src="img\/place-(\w+)\.webp"/)?.[1]), ['bed', 'desk', 'door', 'shelf']);
+  for (const c of rooms) assert.equal(tags(c.body, 'h3').length, 1);
+  assert.match(rooms[0].body, /<button class="drawn ring-btn" type="button"><img [^>]*alt="ring the alarm"><\/button>/, 'the alarm card has the one thing to press');
+  assert.deepEqual(rooms.map((c) => tags(c.body, 'h3')[0].text), ['she\'d hide and hum to wake you up', 'she\'d nudge you to take a break', 'she\'d say hi when you get home', 'she\'d keep out of your way']);
+  assert.equal(tags(html.match(/<div class="day">[\s\S]*?<\/article>\s*<\/div>/)[0], 'article').length, 3, 'the row holds the three small rooms');
 });
 
 test('John\'s note is one notepad window: a short letter, his whole letter in the open, the signature and the founder link', () => {
@@ -89,8 +83,7 @@ test('John\'s note is one notepad window: a short letter, his whole letter in th
 test('the footer is plain small text with the licences button', () => {
   const foot = html.match(/<footer[\s\S]*<\/footer>/)[0];
   assert.doesNotMatch(foot, /class="window/, 'no window in the footer');
-  assert.match(foot, /<details class="licences">\s*<summary class="bevel">licences<\/summary>/);
-  for (const f of ['OFL-figtree.txt', 'OFL-pixelify.txt', 'OFL-geistmono.txt']) assert.match(foot, new RegExp(`href="licenses/${f}"`));
+  assert.match(foot, /<details class="licences">\s*<summary class="drawn"><img [^>]*alt="licences"><\/summary>\s*<p class="credits">/);
 });
 
 test('everything the redesign cut is gone from the page: top 8, ticker, middle call band, desktop icons, second seals, ocean, whiteboard, settings, extra notes', () => {

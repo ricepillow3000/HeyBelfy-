@@ -17,6 +17,8 @@ const SEATS := {
 }
 const BELFY_GAP := 1.0
 const STAND_STEP := 0.25
+const CUT := 1.2
+const ABOVE_CUT := ["Header", "Door", "Head", "Glass", "Curtain"]
 const STAND_FEET := Vector2(0.61, 0.31)
 
 
@@ -52,6 +54,17 @@ func build_house(trip: Dictionary) -> void:
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.0
 	add_child(sun)
+
+
+func open_top(on: bool) -> void:
+	for wall in find_children("Wall*", "MeshInstance3D", false, false):
+		var tall: float = wall.mesh.size.y
+		var high := minf(tall, CUT) if on else tall
+		wall.scale.y = high / tall
+		wall.position.y = high / 2
+	for node in find_children("*", "Node3D", true, false):
+		if ABOVE_CUT.any(func(n): return node.name.begins_with(n)) or node.get_parent() == self and node.name.begins_with("Piece") and (node.position.y > CUT or node.name.ends_with("_art")):
+			node.visible = not on
 
 
 func _person(trip: Dictionary) -> void:

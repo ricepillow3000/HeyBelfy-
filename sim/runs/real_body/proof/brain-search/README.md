@@ -4,6 +4,13 @@ I didn't find a trained brain worth swapping in. A simple hand written pilot see
 
 Everything here is from practice houses. The sealed test houses were not touched.
 
+**Read this first.** This search ran on 23 December 2026, early in the morning. Later that day main got better versions of the tools, so only the notes, the scores and the hit checker are kept here:
+
+- The simple pilot lives on as `sim/runs/brain_race/simple_pilot.py`. It has the same numbers in it.
+- The fast copy lives on as `sim/runs/real_body/fast.py`.
+- Drafty air, rooms and the player that does nothing are in `sim/runs/brain_race/judge.py`.
+- She flew with two sensors here, the left one at 45 degrees. The real one isn't wired yet, so don't compare these scores with newer tables.
+
 ## The scores
 
 100 practice houses (10200 to 10299), one 3 minute trip each. Floor is square meters seen per trip. Hits are hard bumps in 100 trips.
@@ -26,9 +33,9 @@ Calm is a 0.05 m/s draft. Drafty is 0.10. One room is level 0. A full home is le
 
 ## What worked
 
-- `rule.py`, the simple pilot. It goes forward, backs up until she nearly stops, turns to the open side, stops the spin and goes again. It only uses her two distance readings and her own last moves.
+- The simple pilot. It goes forward, backs up until she nearly stops, turns to the open side, stops the spin and goes again. It only uses her two distance readings and her own last moves.
 - Remembering her own moves to guess her speed and spin. I didn't measure how much each part helps.
-- `fast.py`, the fast copy of the sim. `test_fast.py` checks it against the real one at every step. GitHub doesn't run that test yet, so run it by hand after any change to `real_body.py`.
+- `fast.py`, the fast copy of the sim. `test_fast.py` checks it against the real one at every step. Run it by hand after any change to `real_body.py`.
 
 ## What didn't work
 
@@ -75,8 +82,8 @@ This only checks where the middle of each beam points, up to 3 m. It leaves out 
 ## Run it again
 
 ```
-HOUSES=100 python sim/runs/real_body/score.py practice judged drafty
-FAST=1 HOUSES=100 python sim/runs/real_body/score.py practice judged drafty
 python sim/runs/real_body/proof/brain-search/why_hits.py
-python -m pytest -q sim/runs/real_body/test_fast.py sim/runs/real_body/proof/brain-search/test_why_hits.py
+python -m pytest -q sim/runs/brain_race/test_simple_pilot.py sim/runs/real_body/proof/brain-search/test_why_hits.py
 ```
+
+The two score tables came from the old scoreboard at commit 344da98, with `HOUSES=100 python sim/runs/real_body/score.py practice judged drafty`. `FAST=1` in front of it flew the fast copy.
