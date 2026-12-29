@@ -14,6 +14,7 @@ from lidar import lidar
 from numba import njit
 
 R, KNOB, EYE, AWAY = F.BODY_R, {name: k for k, name in enumerate(F.fast.KNOBS)}, F.BODY_R - 0.001, F.fast.MAX_M
+OFFSET, JITTER = (F.BODY_ROW + F.fast.sensor.Chip._fields.index(name) for name in ("offset", "jitter"))
 BODY = F.body.load()
 PERFECT = {"sensor_noise_m": 0.0, "sensor_dropout": 0.0}
 NO_DICE = {**PERFECT, "stop_mm": 0.0}
@@ -60,13 +61,14 @@ def a_start(rng):
 @njit
 def look_by_look(rng, moves, now, size, boxes, drawn, knobs, path):
     none, nobody, still, looks, weak = np.zeros((0, 2)), np.zeros(0, np.bool_), np.array([0, 0, 60, 60, 0, 0.0]), np.zeros(40, np.float32), np.zeros(4 + len(boxes), np.bool_)
+    shine = np.zeros(4 + len(boxes))
     for k in range(len(moves)):
-        _, path[k, 18], _, path[k, 19] = F.fast.step(rng, moves[k], now, size, boxes, none, nobody, drawn, still, looks, knobs, weak, True)
+        _, path[k, 18], _, path[k, 19] = F.fast.step(rng, moves[k], now, size, boxes, none, nobody, drawn, still, looks, knobs, weak, True, shine)
         path[k, :18] = now
 
 
 def fly(size, boxes, now, moves, drawn, seed=0, **knobs):
-    """Flies a copy of her with fast.py's own step, and gives her state after every look, her hard hits and her touches."""
+    """Flies a copy of her with fast.py's own step and her old nose, and gives her state after every look, her hard hits and her touches."""
     path, set_to = np.zeros((len(moves), 20)), np.array([{**BODY, **knobs}[k] for k in F.fast.KNOBS], float)
     look_by_look(np.random.default_rng(seed), np.array(moves, np.int64), now.copy(), size, boxes, drawn, set_to, path)
     return path
@@ -90,7 +92,7 @@ def test_she_never_goes_into_or_through_a_wall():
     assert touches > CASES
 
 
-def test_her_nose_reads_the_nearest_thing_in_its_cone_and_nothing_behind_it():
+def test_her_old_nose_reads_the_nearest_thing_in_its_cone_and_nothing_behind_it():
     for k, rng, size, boxes, now, drawn in cases(2):
         x, y, *_, heading = fly(size, boxes, now, rng.integers(0, 5, 3), drawn, **PERFECT)[-1][:5]
         read, half = F.fast.sight(x, y, heading, drawn[16], R, size, boxes, np.zeros(4 + len(boxes), bool)), drawn[16]
@@ -173,6 +175,7 @@ def crowd(village, n, near=np.inf, facing=np.pi, **knobs):
     crew.drawn[:, 14] = 0
     for name, value in knobs.items():
         crew.knobs[:, KNOB[name]] = value
+    crew.drawn[:, JITTER] *= crew.knobs[:, KNOB["sensor_noise_m"]] > 0
     return crew
 
 
@@ -199,7 +202,7 @@ def test_her_trip_never_depends_on_who_flies_beside_her(village):
     """The same Belfys sit in turned around seats, and every second one becomes a stranger with another body and other moves."""
     one, two, rng, seat = crowd(village, 300, **NO_DICE), crowd(village, 300, **NO_DICE), np.random.default_rng(8), np.arange(300)[::-1]
     others, stranger = seat % 2 == 1, (one.drawn != one.drawn[0]).any(1).argmax()
-    for name in ("home", "been", "now", "drawn", "draft", "looks", "knobs"):
+    for name in ("home", "been", "now", "drawn", "draft", "looks", "knobs", "shine"):
         mine = getattr(one, name)[seat]
         mine[others] = getattr(one, name)[stranger]
         getattr(two, name)[:] = mine
@@ -217,7 +220,7 @@ def test_a_trip_cut_in_two_goes_on_like_one_trip(village):
     for turn in moves[:20]:
         whole.step(turn)
     later = F.Flock(village, 300, 1)
-    for name in ("home", "been", "ticks", "whole", "now", "drawn", "draft", "looks", "knobs"):
+    for name in ("home", "been", "ticks", "whole", "now", "drawn", "draft", "looks", "knobs", "shine"):
         getattr(later, name)[:] = getattr(whole, name)
     later.rng.bit_generator.state = whole.rng.bit_generator.state
     for turn in moves[20:]:
@@ -286,9 +289,10 @@ def test_no_corner_of_a_room_or_a_door_holds_her_for_good(village):
 
 
 def test_a_look_says_up_to_3_m_or_that_nothing_is_there():
-    """Her very first look isn't in here. The door school's own tests look after that one."""
+    """Her very first look isn't in here. The door school's own tests look after that one. Her new nose goes quiet just before 3 m, so here it reads 1 m too far."""
     hall = {"seed": 46_500, "level": 1, "size": [6.1, 3.0], "rooms": [[0, 0, 5, 3], [5.1, 0, 6.1, 3]], "doors": [[5, 1, 5.1, 1.9]], "walls": [[5, 0, 5.1, 1], [5, 1.9, 5.1, 3]], "furniture": [], "decor": []}
     crew = crowd(F.pack([hall]), CASES, **NO_DICE)
+    crew.drawn[:, OFFSET] = 1.0
     crew.step(np.zeros(CASES, int))
     says, true = crew.looks[:, 0::10] * AWAY, crew.now[:, 16:17]
     assert says == pytest.approx(np.where(true > 3, AWAY, true).repeat(4, 1), abs=1e-6)
