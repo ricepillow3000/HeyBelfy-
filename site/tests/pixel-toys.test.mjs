@@ -4,62 +4,66 @@ import { html, css, js } from './source.mjs';
 import { declaredAt } from './css.mjs';
 import { table } from '../sound.js';
 
+const from = html.indexOf('<article class="tile tile-stickers');
+const stickers = html.slice(from, html.indexOf('</article>', from));
+
 const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
 const SIZES = [23.4, 48, 64, 90];
 const px = (v) => parseFloat(v) * 16;
 
-test('HB-81: the matterhorn and the time capsule are frameless pixel sprites, with no box behind them', () => {
-  assert.match(hero, /<button class="mountain"/);
-  assert.match(hero, /<button class="nokia"/);
-  assert.doesNotMatch(hero, /mountain-label/, 'no caption box under the matterhorn');
-  assert.doesNotMatch(css, /\.mountain-label/);
-  for (const sel of ['.mountain', '.nokia']) {
-    for (const rem of SIZES) {
+test('John 2026-12-23: the toy phone is a clean time machine, a frameless picture with no box behind it; John 2026-12-27: the matterhorn is gone and no sticker wears a dotted frame', () => {
+  assert.match(hero, /<button class="time-machine"/);
+  assert.doesNotMatch(html + css + js, /mountain|matterhorn|note-peak|id="peak"/i, 'no mountain anywhere');
+  for (const rem of SIZES) {
+    for (const sel of ['.time-machine', '.gif']) {
       const d = declaredAt(sel, rem);
-      for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.ok(['none', '0', 'transparent'].includes(d[prop]), `${sel} at ${rem}rem: ${prop} is ${d[prop]}`);
+      for (const prop of ['background', 'box-shadow', 'border', 'border-radius']) assert.ok(['none', '0', 'transparent', undefined].includes(d[prop]), `${sel} at ${rem}rem: ${prop} is ${d[prop]}`);
     }
+    assert.equal(declaredAt('.gif', rem).padding, '0', 'the picture fills the whole sticker');
   }
 });
 
-test('HB-81: the sprites are 64 to 80px on a laptop and 44 to 56px on a phone, each button at least 44px to tap', () => {
-  const art = (sel, rem) => declaredAt(`${sel} svg`, rem);
-  for (const rem of [48, 64, 90]) {
-    assert.ok(px(art('.mountain', rem).width) >= 64 && px(art('.mountain', rem).width) <= 80, `matterhorn art at ${rem}rem: ${art('.mountain', rem).width}`);
-    assert.ok(px(art('.nokia', rem).height) >= 64 && px(art('.nokia', rem).height) <= 80, `nokia art at ${rem}rem: ${art('.nokia', rem).height}`);
+test('John 2026-12-23: the time machine is a bit bigger than the toy phone was so its clock face reads, 56px on a phone and 88px from a tablet up, and every sticker and toy is at least 44px to tap', () => {
+  for (const [rem, size] of [[23.4, 56], [48, 88], [64, 88], [90, 88]]) {
+    const art = declaredAt('.time-machine img', rem);
+    assert.deepEqual([px(art.width), px(art.height)], [size, size], `time machine art at ${rem}rem`);
   }
-  assert.ok(px(art('.mountain', 23.4).width) >= 44 && px(art('.mountain', 23.4).width) <= 56, `matterhorn art on a phone: ${art('.mountain', 23.4).width}`);
-  assert.ok(px(art('.nokia', 23.4).height) >= 44 && px(art('.nokia', 23.4).height) <= 56, `nokia art on a phone: ${art('.nokia', 23.4).height}`);
-  const pad = declaredAt('.px-seal', 90);
-  assert.match(pad.padding ?? '', /var\(--hy\)/, 'seals and toys get a padded hit area, not bigger art');
-  assert.equal(pad.margin, 'calc(var(--hy) * -1) calc(var(--hx) * -1)', 'and the padding is pulled back so the art stays put');
-  assert.equal(declaredAt('.toy-ball', 90)['--hy'], '2px');
-  assert.equal(declaredAt('.toy-folder', 90)['--hy'], '6px');
-  for (const sel of ['.mountain', '.nokia']) assert.ok(px(declaredAt(sel, 23.4)['min-width']) >= 44 && px(declaredAt(sel, 23.4)['min-height']) >= 44, `${sel} is at least 44px`);
-});
-
-test('HB-81: the sprites show a press-down and a plain focus ring on themselves, with no blur or glow', () => {
-  for (const sel of ['.mountain', '.nokia']) {
-    assert.match(declaredAt(`${sel}:focus-visible`, 90).outline ?? '', /solid/, `${sel} has a focus outline`);
-    assert.match(declaredAt(`${sel}:active svg`, 90).translate ?? '', /\S/, `${sel} presses down`);
+  const phone = declaredAt('.time-machine', 23.4);
+  assert.ok(px(phone.width) >= 44 && px(phone.height) >= 44, 'the time machine is at least 44px');
+  for (const rem of SIZES) {
+    const toy = declaredAt('.toys>*', rem);
+    assert.ok(px(toy['min-width']) >= 44 && px(toy['min-height']) >= 44, `the seal and the toys get a 44px tap at ${rem}rem, not bigger art`);
   }
-  assert.doesNotMatch(css, /\.(mountain|nokia)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
+  const sheet = declaredAt('.sheet', 20);
+  assert.equal(sheet['grid-template-columns'], 'repeat(3,minmax(0,1fr))');
+  assert.deepEqual([sheet.gap, sheet.padding, declaredAt('.gif', 20)['aspect-ratio']], ['var(--s3)', 'var(--s3)', '4/3']);
+  const stamp = (320 - 2 * 20 - 4 * 12) / 3;
+  assert.ok(stamp * 0.75 >= 44, 'even on a 320px phone a sticker is 44px tall');
 });
 
-test('HB-343: one pixel seal and the four folders sit on the hero desk, the toys the rest are spread over the page, and they all hop when tapped, each with its tiny sound', () => {
-  assert.equal([...hero.matchAll(/<svg class="px-seal /g)].length, 1, 'one seal in the hero, not a pair');
-  assert.equal([...hero.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 4, 'the four folders stay in the hero');
-  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'all eight toys are still on the page, just not in one pile');
-  assert.match(js, /closest\('\.prop, \.nokia, \.mountain, \.px-seal, \.toy'\)/, 'a tap on any of them hops');
-  assert.ok(table.some(([ev, sel]) => ev === 'click' && sel === '.toy'), 'toys have a sound');
-  assert.ok(table.some(([ev, sel]) => ev === 'click' && sel === '.px-seal'), 'seals squeak');
+test('HB-81: the time machine shows a press-down, and it, the toys and the stickers show a plain focus ring on themselves, with no blur or glow', () => {
+  for (const sel of ['.time-machine', '.toy', '.gif']) assert.match(declaredAt(`${sel}:focus-visible`, 90).outline ?? '', /solid/, `${sel} has a focus outline`);
+  assert.match(declaredAt('.time-machine:active img', 90).translate ?? '', /\S/, 'the time machine presses down');
+  assert.doesNotMatch(css, /\.(time-machine|gif)[^{]*\{[^}]*(blur|drop-shadow|filter)/);
 });
 
-test('HB-84: the bin, the floppy and the old computer are real buttons with their labels, so the keyboard can poke them', () => {
-  for (const [name, label] of [['bin', 'Recycle bin: tap to wobble it'], ['floppy', 'Floppy disk: tap to hop it'], ['pc', 'Old computer: tap to blink its screen']]) {
-    const button = html.match(new RegExp(`<button type="button" class="toy toy-${name}" aria-label="([^"]*)"><svg ([^>]*)>`));
+test('John 2026-12-23: the hero keeps only the five photo files, the small drawn seal and the other toys share one shelf in the stickers window, and they all hop when tapped, the toys with a tiny sound and the seals without one', () => {
+  const toys = (text) => [...text.matchAll(/<button type="button" class="toy toy-([\w -]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(toys(hero), ['folder toy-sandworm', 'folder toy-nap', 'folder toy-mirror', 'folder toy-meetup', 'folder toy-build']);
+  assert.deepEqual(toys(stickers), ['pc', 'mine', 'floppy', 'bin']);
+  assert.equal(toys(html).length, 9, 'and no toy anywhere else');
+  assert.equal([...stickers.matchAll(/<img class="px-seal"/g)].length, 1);
+  assert.equal([...html.matchAll(/class="px-seal\b/g)].length, 1, 'one small seal on the shelf and none anywhere else');
+  assert.match(js, /closest\('\.prop, \.time-machine, \.px-seal, \.toy, \.gif'\)/, 'a tap on any of them hops');
+  assert.ok(table.some(([ev, on]) => ev === 'click' && on === '.toy'), 'the toys have a sound');
+});
+
+test('HB-84: the bin, the floppy, the computer and the mine are real buttons with their labels, so the keyboard can poke them; John 2026-12-27: each wears a 32px Windows 98 picture', () => {
+  for (const [name, label] of [['bin', 'Recycle bin: tap to wobble it'], ['floppy', 'Floppy disk: tap to hop it'], ['pc', 'Computer: tap to hop it'], ['mine', 'Mine from Minesweeper: tap to hop it']]) {
+    const button = stickers.match(new RegExp(`<button type="button" class="toy toy-${name}" aria-label="([^"]*)"><img ([^>]*)></button>`));
     assert.ok(button, `the ${name} is a button`);
     assert.equal(button[1], label);
-    assert.match(button[2], /aria-hidden="true"/, 'the art hides from screen readers, the button speaks');
-    assert.doesNotMatch(button[2], /role=|aria-label/);
+    assert.equal(button[2], `src="img/toy-${name}.svg" width="32" height="32" alt="" draggable="false" decoding="async"`, 'the art hides from screen readers, the button speaks');
   }
+  assert.match(js, /toy\.matches\('\.toy-bin'\) \? \['wobble', 'wobble'\] : \['hop', 'hop'\]/, 'and each does what its label says');
 });

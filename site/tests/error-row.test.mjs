@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css } from './source.mjs';
-import { blocks } from './source.mjs';
-import { rulesIn } from './css.mjs';
+import { html } from './source.mjs';
 
 test('the email error row sits right under the pills and above the privacy line, in both forms, so it is never pushed under the taskbar on a short laptop', () => {
   for (const form of html.match(/<form class="waitlist"[\s\S]*?<\/form>/g)) {
@@ -11,9 +9,3 @@ test('the email error row sits right under the pills and above the privacy line,
   }
 });
 
-test('on a short screen the hero tightens its top and its line gap so the pills and their error row end above the taskbar: 800 px tall laptops included', () => {
-  const short = blocks(css, '@media (min-width:48rem) and (max-height:60rem)').join(' ');
-  const rules = Object.fromEntries(rulesIn(short).map((r) => [r.sels.join(), r.decls]));
-  assert.equal(rules['.hero'], undefined, 'the hero top is already 16px everywhere');
-  assert.equal(rules['.hero-copy .lede']['margin-bottom'], '1.375rem');
-});

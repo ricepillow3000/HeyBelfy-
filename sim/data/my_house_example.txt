@@ -1,0 +1,73 @@
+# A real apartment, written the way you would write your own house.
+# Floor plan: Swiss Dwellings v3.0.0 by Archilyse AG, CC BY 4.0, https://zenodo.org/records/7788422 (sim/data/real_homes/site210_3c3b1d6c.json)
+
+units: cm
+walls: 11
+
+room kitchen: 416 x 308
+room living room: 416 x 339
+room corridor: 169 x 169
+room bathroom: 237 x 160
+room bedroom 1: 400 x 448
+room bedroom 2: 407 x 363
+room balcony: 237 x 514
+
+block in bathroom: 168 x 16, right 0, top 0
+block in bedroom 1: 44 x 71, right 0, top 0
+block in bedroom 1: 44 x 94, right 0, bottom 0
+block in balcony: 69 x 64, left 0, top 0
+block in balcony: 70 x 67, left 0, bottom 0
+
+door: kitchen top wall 0, living room bottom wall 0, wide 416
+door: kitchen bottom wall 248, corridor top wall 1, wide 168
+door: kitchen right wall 1, bedroom 1 left wall 350, wide 83, thick 18
+door: corridor right wall 55, bedroom 2 left wall 264, wide 83, thick 18
+door: corridor left wall 84, bathroom right wall 76, wide 73
+door: bedroom 1 right wall 247, balcony left wall 293, wide 92, thick 23
+door: corridor bottom wall 33, wide 90, thick 20
+
+window in living room: top wall 106, wide 186, up 50, high 240
+window in kitchen: left wall 73, wide 175, up 50, high 240
+window in bathroom: left wall 50, wide 57, up 50, high 240
+window in bedroom 1: right wall 79, wide 160, up 50, high 240
+window in bedroom 2: right wall 71, wide 171, up 50, high 240
+
+kitchen counter in kitchen: 77 x 60, left 0, bottom 0, high 90
+stove in kitchen: 76 x 66, left 77, bottom 0, high 91
+range hood in kitchen: 76 x 50, left 77, bottom 0, up 160, high 220
+kitchen counter in kitchen: 82 x 60, left 153, bottom 0, high 90
+fridge in kitchen: 74 x 91, right 0, bottom 92, high 178
+dining table in kitchen: 140 x 80, left 55, top 90, high 74
+chair in kitchen: 51 x 45, left 0, top 105, high 95
+chair in kitchen: 51 x 45, right 165, top 105, high 95
+hanging lamp in kitchen: 45 x 45, left 100, top 110, up 149, high 179
+
+sofa in living room: 82 x 181, left 0, top 62, high 71
+coffee table in living room: 97 x 154, left 125, top 76, high 52
+side table in living room: 45 x 55, left 0, top 3, high 144
+floor lamp in living room: 35 x 35, left 45, top 0, high 160
+plant in living room: 50 x 50, left 80, top 0, high 150
+shelf in living room: 100 x 26, left 147, top 0, high 208
+bookshelf in living room: 108 x 37, right 1, top 0, high 180
+armchair in living room: 77 x 85, right 80, top 110, high 106
+
+bed in bedroom 1: 149 x 204, left 120, bottom 0, high 153
+side table in bedroom 1: 55 x 45, right 72, bottom 0, high 144
+side table in bedroom 1: 45 x 55, left 0, bottom 97, high 144
+desk in bedroom 1: 113 x 71, left 136, top 0, high 80
+chair in bedroom 1: 43 x 54, left 171, top 76, high 96
+
+bed in bedroom 2: 204 x 149, left 0, bottom 100, high 153
+side table in bedroom 2: 45 x 55, left 0, top 47, high 144
+side table in bedroom 2: 55 x 45, left 73, top 0, high 144
+desk in bedroom 2: 71 x 113, right 0, bottom 121, high 80
+chair in bedroom 2: 54 x 43, right 76, bottom 156, high 96
+
+toilet in bathroom: 39 x 49, left 174, top 16, high 78
+bathtub in bathroom: 68 x 158, left 1, top 1, high 60
+drying rack in balcony: 57 x 173, right 0, bottom 166, high 103
+# The plan shows no mirror and no heater, so I made these two up.
+mirror in bathroom: bottom wall 90, wide 60, up 100, high 180
+heater in living room: right wall 140, wide 100, high 60
+
+charger in living room: left 374, top 242

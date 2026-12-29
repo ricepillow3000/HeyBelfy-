@@ -12,7 +12,13 @@ KINDS = {57: "u", 58: "f", 59: "u", 60: "u", 61: "u", 62: "u", 376: "u", 51: "u"
 KEYED = (25, 26, 30)
 INTERPOLATION = {"hold": 0, "linear": 1, "cubic": 2}
 HOLD = 0
-SHIPPED = [ROOT / "rive" / name / "scene.rml" for name in ("belfy", "clippings", "sea")]
+SCENES = {"belfy": "rive/belfy", "clippings": "site/rive", "sea": "rive/sea"}
+SHIPPED = [ROOT / "rive" / name / "scene.rml" for name in SCENES]
+
+
+def built(rml):
+    name = rml.parent.name
+    return ROOT / SCENES[name] / f"{name}.riv"
 
 
 def _varuint(data, at):
@@ -79,12 +85,12 @@ def rml_animations(path):
 
 def _same(riv, rml):
     got, want = Counter(riv_animations(riv)), Counter(rml_animations(rml))
-    return got == want, f"{riv.relative_to(ROOT)} and {rml.relative_to(ROOT)} disagree. Only in the riv: {list((got - want).elements())[:2]}. Only in the rml: {list((want - got).elements())[:2]}. Rebuild the riv from the rml and copy it to site/rive/."
+    return got == want, f"{riv.relative_to(ROOT)} and {rml.relative_to(ROOT)} disagree. Only in the riv: {list((got - want).elements())[:2]}. Only in the rml: {list((want - got).elements())[:2]}. Rebuild the riv from the rml and copy it over the old one."
 
 
 @pytest.mark.parametrize("rml", SHIPPED, ids=lambda p: p.parent.name)
 def test_riv_matches_its_rml(rml):
-    ok, why = _same(ROOT / "site" / "rive" / f"{rml.parent.name}.riv", rml)
+    ok, why = _same(built(rml), rml)
     assert ok, why
 
 
@@ -105,7 +111,7 @@ def rml_geometry_numbers(rml):
 
 @pytest.mark.parametrize("rml", SHIPPED, ids=lambda p: p.parent.name)
 def test_every_shape_number_and_artboard_name_in_the_rml_is_stored_in_the_riv(rml):
-    riv = (ROOT / "site" / "rive" / f"{rml.parent.name}.riv").read_bytes()
+    riv = built(rml).read_bytes()
     numbers = rml_geometry_numbers(rml)
     assert sum(numbers.values()) >= 80, "the rml has shapes to check"
     missing = sorted({(tag, key, value) for (tag, key, value) in numbers if struct.pack("<f", value) not in riv})

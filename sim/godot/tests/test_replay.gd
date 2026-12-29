@@ -1,17 +1,9 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # A saved trip from the Python sim builds its house in Godot and moves Belfy along her real path.
 # Run: godot --headless --path sim/godot -s res://tests/test_replay.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const COLORS: Array = preload("res://replay.gd").LEVEL_COLORS
 const SEATS := ["chair", "armchair", "reading_chair", "bed", "twin_bed", "guest_bed", "king_bed"]
-
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _init() -> void:
@@ -39,8 +31,7 @@ func _run() -> void:
 	await _people()
 	await _walking()
 	await _shots()
-	print("ALL PASS" if fails == 0 else "FAIL")
-	quit(1 if fails else 0)
+	finish()
 
 
 func _levels(trip: Dictionary) -> void:

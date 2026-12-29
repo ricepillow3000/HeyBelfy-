@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { html, css, motion } from './source.mjs';
-import { declared, keyframes } from './css.mjs';
+import { html, frame, css, motion } from './source.mjs';
+import { declared, keyframes, rulesIn } from './css.mjs';
 import { boot, node } from './boot.mjs';
 
-const words = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
+const words = frame.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
 const gone = (name) => !existsSync(new URL(`../img/${name}`, import.meta.url));
 
 test('John, 2026-12-13: the stepped pixel curtains, the clouds and the edge strip are gone, the sky is one flat blue', () => {
@@ -19,17 +19,18 @@ test('John, 2026-12-13: no white plus marks in the hero corners', () => {
   assert.doesNotMatch(css, /\.spark/);
 });
 
-test('John, 2026-12-13: the start button is just the word start, no pink star', () => {
-  const start = html.match(/<button class="glossy start"[\s\S]*?<\/button>/)[0];
-  assert.doesNotMatch(start, /<svg/);
+test('John, 2026-12-13: no pink star on the start button, and John 2026-12-27: it is one small picture and the word Start, like his', () => {
+  const start = html.match(/<button class="start"[^>]*>([\s\S]*?)<\/button>/)[1];
+  assert.match(start, /^<img src="img\/bar-start\.svg" width="16" height="16" alt=""[^>]*>Start$/);
   assert.doesNotMatch(css, /svg\.pixel/);
 });
 
-test('John, 2026-12-13: no glow in her room and no blur anywhere, not even in her fallback drawing', () => {
+test('John, 2026-12-13: no glow in her room and no blur in her fallback drawing, and John 2026-12-27: her glass bubble is gone, so nothing on the page is blurred', () => {
   assert.doesNotMatch(html, /feGaussianBlur|feMorphology|stdDeviation|filter="/);
-  assert.deepEqual([...html.matchAll(/<filter id="([^"]+)"/g)].map((m) => m[1]), ['vhs'], 'the only filter is the sharp VHS colour split');
+  assert.doesNotMatch(html, /<filter\b/, 'the VHS filter is gone, so no drawn filter is left');
   assert.doesNotMatch(html, /class="glow"|spot-lamp/);
-  assert.doesNotMatch(css, /blur\(|\.glow|spot-lamp/);
+  assert.doesNotMatch(css, /\.glow|spot-lamp/);
+  assert.deepEqual(rulesIn().filter((r) => /blur\(/.test(Object.values(r.decls).join())).map((r) => r.sels.join()), []);
 });
 
 test('John, 2026-12-13: the copy has no middle dots, no eyebrows, no hi friend and no cliche', () => {
@@ -43,8 +44,9 @@ test('John, 2026-12-13: the copy has no middle dots, no eyebrows, no hi friend a
   assert.doesNotMatch(words, /\bquiet\b|\breal\b|\breally\b/i);
 });
 
-test('John, 2026-12-13: fewer choices, the nav has no second link to the alarm', () => {
-  assert.equal((html.match(/href="#alarm"/g) || []).length, 1, 'only the hero button points at the alarm');
+test('John, 2026-12-13: fewer choices, and John 2026-12-23: "what she does" and "my room" go to her bedroom too, because the pitch comes first now', () => {
+  const doors = [...html.matchAll(/<a\b([^>]*)href="#alarm"([^>]*)>([\s\S]*?)<\/a>/g)].map(([, a, b, inside]) => `${a}${b}`.match(/aria-label="([^"]+)"/)?.[1] ?? (inside.match(/ alt="([^"]+)"/)?.[1] ?? inside.replace(/<[^>]+>/g, '')).trim());
+  assert.deepEqual(doors, ['what she does', 'my room', 'what she does'], 'the top bar, the desk icon and the start menu, once each');
 });
 
 test('the scroll fade is gone: a section shows once in steps, a Win98 zoom then its cover drops, nothing slides or fades', () => {
@@ -66,6 +68,15 @@ test('a focused or linked window shows at once, never waiting for its wipe', () 
   assert.equal(now.opacity, '1');
   assert.equal(declared('.js-reveal .reveal:focus-within::after', motion).display, 'none', 'its cover is gone');
   assert.ok(css.includes('.js-reveal .reveal:focus-within,.js-reveal .reveal:target{'), 'the link target gets the same rule');
+});
+
+test('John 2026-12-24, no flicker when you click away: a window that has opened stays open, its cover and outline are gone for good', async () => {
+  const tile = node({});
+  const { observers } = boot({ lists: { '.reveal': [tile] } });
+  observers.find((o) => o.watching.has(tile)).fn([{ target: tile, isIntersecting: true }]);
+  await new Promise(setImmediate);
+  assert.equal(tile.classList.contains('opened'), true);
+  for (const part of ['::before', '::after']) assert.equal(declared(`.js-reveal .reveal.opened${part}`, motion).display, 'none');
 });
 
 test('the wipe plays once per section and never again', () => {
@@ -97,7 +108,7 @@ test('joining pulses the confirmation once, for people who allow motion', () => 
   assert.ok(keyframes('confirm').length, 'the pulse keyframe exists');
 });
 
-const shown = (minutes) => new Date(2026, 11, 13, 22, minutes).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const shown = (minutes, hour = 22) => new Date(2026, 11, 13, hour, minutes).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 test('the taskbar clock shows the visitor\'s own time, not a fixed 7:00', () => {
   const clock = node();
@@ -120,20 +131,33 @@ test('with scripts off the taskbar clock is empty, never a made up time', () => 
   assert.match(html, /<time class="tray-clock"><\/time>/);
 });
 
-test('the pixel Belfys drift slowly, once every five seconds, so the room stays calm', () => {
-  assert.match(motion, /\.belfy-px img\{animation:bob 4\.8s/);
-  assert.doesNotMatch(css, /@keyframes pop-in/, 'and she no longer pops in as you scroll');
+test('John 2026-12-23: the little Belfys in the rooms drift slowly, once every five seconds, and act a few times and stop, so the room stays calm', () => {
+  assert.equal(declared('.belfy-px img', motion).animation, 'bob 4.8s ease-in-out infinite');
+  assert.match(declared('.in .belfy-px', motion).animation, /^var\(--act,none\) var\(--pace,5s\) ease-in-out \.8s 3 both$/, 'she acts 3 times once her window shows');
+  for (const [, pace] of html.matchAll(/--pace:([\d.]+)s/g)) assert.ok(+pace >= 3 && +pace <= 10, `one act in ${pace}s is calm`);
+  assert.equal(declared('.visit .belfy-px', motion)['animation-iteration-count'], '1', 'after the fish she comes closer to you once and stays');
+  assert.equal(declared('.visit:not(.in) .belfy-px', motion)['animation-play-state'], 'paused', 'and she waits until the picture is seen');
+  const acts = [...html.matchAll(/--act:([\w-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(acts, ['near', 'nudge', 'hello', 'lookout']);
+  for (const act of acts) assert.ok(keyframes(act).length, `${act} is a real move`);
 });
 
-test('John, 2026-12-13: one join form, in the hero, and every join button and menu link goes to it', () => {
+test('John 2026-12-27, too many places to look: exactly two ways to join on the page, the submit button in the welcome form and the link in the ask window, one more inside the updates pop-up, and nothing else is called join', () => {
   assert.equal((html.match(/<form class="waitlist"/g) || []).length, 1);
   assert.doesNotMatch(html, /<section class="join"|id="join"|join-title|email-end|note-end|pixel-note/);
   assert.doesNotMatch(css, /\.join(?![-\w])|\.join-(copy|prop|peak)|\.pixel-note/);
-  const joins = [...html.matchAll(/<a class="[^"]*\b(?:nav-join|join-now)\b[^"]*" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(joins, ['#email', '#email']);
-  const menu = html.match(/<div class="start-menu"[\s\S]*?<\/ul>/)[0];
-  assert.match(menu, /href="#email"/);
-  assert.doesNotMatch(menu, /#join/);
+  const controls = [...html.matchAll(/<(a|button|summary)\b([^>]*)>([\s\S]*?)<\/\1>/g)].map(([all, , attrs, inside]) => ({ all, attrs, name: (attrs.match(/aria-label="([^"]+)"/)?.[1] ?? inside.replace(/<img\b[^>]*\salt="([^"]*)"[^>]*>/g, '$1').replace(/<[^>]+>/g, '')).trim() }));
+  const submits = controls.filter((c) => /type="submit"/.test(c.attrs));
+  const links = controls.filter((c) => /href="[^"]*#email"/.test(c.attrs));
+  assert.deepEqual([submits.length, links.length], [1, 2], 'one submit button, one link on the page and one in the pop-up');
+  assert.deepEqual(controls.filter((c) => /\bjoin\b/i.test(c.name)), [submits[0], ...links], 'no other control says join');
+  assert.deepEqual([submits[0], ...links].map((c) => c.name), Array(3).fill('join the waitlist'), 'and all three say the same thing out loud');
+  const popup = html.match(/<dialog class="window photo gallery"[\s\S]*?<\/dialog>/)[0];
+  assert.equal(popup.split(links[1].all).length, 2, 'the second link waits in the updates pop-up');
+  assert.doesNotMatch(html.replace(popup, '').split(/<main\b/)[0] + html.slice(html.indexOf('</main>')).replace(popup, ''), /#email/, 'no join in the top bar, the footer or the bottom bar');
+  assert.ok(html.match(/<form class="waitlist"[\s\S]*?<\/form>/)[0].includes(submits[0].attrs), 'the button is in the welcome form');
+  assert.match(html.slice(html.indexOf('id="ask"'), html.indexOf('</section>', html.indexOf('id="ask"'))), /<a [^>]*href="#email"/, 'the link is in the ask window');
+  assert.doesNotMatch(html, /<input[^>]*type="(submit|button|image)"/);
 });
 
 test('HB-354: the taskbar clock ticks on its own at each new minute, so it never sits minutes behind until a refresh', () => {
@@ -145,13 +169,13 @@ test('HB-354: the taskbar clock ticks on its own at each new minute, so it never
   const KeyframeEffect = class { constructor(el, frames, ms) { this.ms = ms; } };
   const Animation = class { constructor(effect, timeline) { waits.push({ ms: effect.ms, own: timeline instanceof DocumentTimeline }); this.finished = { then: (fn) => { waits.at(-1).next = fn; } }; } play() {} };
   boot({ pieces: { '.tray-clock': clock }, extra: { DocumentTimeline, KeyframeEffect, Animation, Date: class extends Date { constructor() { super(2026, 11, 13, 21, minutes, seconds); } } } });
-  const at = (m) => new Date(2026, 11, 13, 21, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  assert.equal(clock.textContent, at(5));
+  assert.match(shown(5, 21), /^09:05\sPM$/, 'two digits, like his picture (John 2026-12-27)');
+  assert.equal(clock.textContent, shown(5, 21));
   assert.equal(waits[0].ms, 20000, 'it wakes right when the minute turns over, 20 seconds after 9:05:40');
   assert.ok(waits[0].own, 'on its own timeline, so nothing that waits for page motion waits on the clock');
   minutes = 6;
   seconds = 0;
   waits[0].next();
-  assert.equal(clock.textContent, at(6), 'at 9:06 it shows 9:06 without a refresh');
+  assert.equal(clock.textContent, shown(6, 21), 'at 9:06 it shows 9:06 without a refresh');
   assert.equal(waits[1].ms, 60000, 'and then waits a full minute for the next one');
 });

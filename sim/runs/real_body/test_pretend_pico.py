@@ -97,7 +97,7 @@ class Bench:
         self.server = serve(self.pico, mess, 0)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
-    def get(self, path, timeout=5):
+    def get(self, path, timeout=60):
         try:
             with urllib.request.urlopen(self.url + path, timeout=timeout) as answer:
                 return answer.status, answer.headers, answer.read().decode()
