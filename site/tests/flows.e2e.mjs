@@ -1911,9 +1911,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const before = await tall();
   await click(page, '#tab-mj');
   const mj = await tall();
+  await click(page, '#tab-ritojit');
+  const ritojit = await tall();
   await click(page, '#tab-john');
   const back = await tall();
-  check(`${w} HB-356 switching notes keeps the page and the notes window the same height`, before.join() === mj.join() && mj.join() === back.join(), JSON.stringify({ before, mj, back }));
+  check(`${w} HB-356 switching notes keeps the page and the notes window the same height`, [mj, ritojit, back].every((size) => size.join() === before.join()), JSON.stringify({ before, mj, ritojit, back }));
   await context.close();
 }
 

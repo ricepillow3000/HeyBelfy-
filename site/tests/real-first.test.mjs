@@ -79,8 +79,8 @@ test('the last lines match the rest of the page: a prototype that cannot float y
   assert.equal(page.replace('54% of about 65,000 college students asked', '').match(/college students/g).length, 1, 'who we are is said once, at the top; the study counts other students');
 });
 
-test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important")', () => {
-  const words = page.replace(/<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
+test('the page has 688 words at most: the 634 rule, plus the comic, the rooms title and the reason at the top (John 2026-12-27, "the why is extremely important"), not counting the note Ritojit wrote (John 2026-12-28)', () => {
+  const words = page.replace(/<button[^>]*id="tab-ritojit"[\s\S]*?<\/button>|<div class="window-body" id="letter-ritojit"[\s\S]*?(?=<\/dialog>)|<details class="licences">[\s\S]*?<\/details>|<noscript>[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").split(/\s+/).filter((w) => /\w/.test(w));
   assert.ok(words.length <= 688, `${words.length} words`);
 });
 

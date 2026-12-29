@@ -79,7 +79,7 @@ test('John 2026-12-27: the home page says who makes her on the first screen, bot
 });
 
 test('both pages say when they were last updated', () => {
-  assert.match(privacy, /<time datetime="2026-12-27">December 27, 2026<\/time>/);
+  assert.match(privacy, /<time datetime="2026-12-28">December 28, 2026<\/time>/);
   assert.match(terms, /<time datetime="2026-12-27">December 27, 2026<\/time>/);
 });
 
