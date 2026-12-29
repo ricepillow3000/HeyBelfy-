@@ -34,7 +34,7 @@ const isButton = (t) =>
 
 test('John 2026-12-27: these buttons are his drawings, in this order, and nothing else is: the join, ring the alarm, read our notes, a profile song on each note, the join on the ask, the three in the footer, and a play on each update with the last join', () => {
   const drawn = everything().filter((t) => t.cls.includes('drawn'));
-  assert.deepEqual(drawn.map((t) => t.text), ['join the waitlist', 'ring the alarm', 'read our notes', 'my profile song', 'my profile song', 'join the waitlist', 'privacy', 'terms', 'licences', 'play', 'play', 'join the waitlist']);
+  assert.deepEqual(drawn.map((t) => t.text), ['join the waitlist', 'ring the alarm', 'read our notes', 'my profile song', 'my profile song', 'my profile song', 'join the waitlist', 'privacy', 'terms', 'licences', 'play', 'play', 'join the waitlist']);
   assert.equal((html.match(/class="[^"]*\bdrawn\b/g) || []).length, drawn.length);
 });
 
@@ -214,7 +214,7 @@ test('John 2026-12-27: every drawn button is at least 44px tall and wide at ever
       if (tall < 44 || wide < 44) slim.add(`${home ?? ''} ${m[2]} is ${tall.toFixed(1)}px tall and ${wide.toFixed(1)}px wide`.trim());
     }
   }
-  assert.equal(looked, 12 * 7);
+  assert.equal(looked, 13 * 7);
   assert.deepEqual([...slim], []);
 });
 

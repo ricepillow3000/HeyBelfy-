@@ -298,14 +298,15 @@ def shrink(pictures):
 
 
 def put(name, p, at, turn, stock, size=None, inside=None):
-    """The model at this spot, stretched to fill size as [along x, along y, high] in the house when the trip gives one. inside is the top it stands on: a model that would stick out over it, where she feels nothing, is made smaller."""
+    """The model at this spot, stretched to fill size as [along x, along y, high] in the house when the trip gives one. inside is the top it stands on and its own height: a model that would stick out over the top, where she feels nothing, is squeezed to fit, and keeps its height."""
     mesh = furniture_mesh(p, stock)
     obj = add(name, mesh)
     obj.location, obj.rotation_euler = at, (0, 0, turn)
     points = np.array([v.co for v in mesh.vertices])
     have, sideways = np.ptp(points, axis=0), abs(math.sin(turn)) > 0.5
     if inside:
-        obj.scale = (min(1, *(w / h for w, h in zip(inside[::-1] if sideways else inside, have))),) * 3
+        *top, high = inside
+        obj.scale = *(min(1, w / h) for w, h in zip(top[::-1] if sideways else top, have)), high / have[2]
     if size:
         want = [size[1], size[0], size[2]] if sideways else size
         obj.scale = [w / h if w else 1 for w, h in zip(want, have)]
@@ -330,6 +331,11 @@ def clear_glass():
     return mat
 
 
+def hang(picture, x, y, shell):
+    """Hides a picture from the camera when the wall it hangs on at x, y is cut low."""
+    picture.visible_camera = picture.visible_shadow = any(high > POSTER and x0 - SAME <= x <= x1 + SAME and y0 - SAME <= y <= y1 + SAME for x0, y0, x1, y1, high, *_ in shell)
+
+
 def build_house(trip):
     wood, paint = tiled("laminate_floor_02", (0.60, 0.38, 0.22), 0.7, 2.0, 0.4), tiled("beige_wall_001", (0.80, 0.77, 0.72), 0.05, 3.0, 0.9)
     stock = {}
@@ -345,6 +351,9 @@ def build_house(trip):
     for i, p in enumerate(trip["furniture"]):
         low, high = span(p)
         made = put(f"Piece{i}_{p['type']}", p, (*middle(p["rect"]), low), FACING[p["wall"]] + p.get("yaw", 0), stock, [*across(p["rect"]), high - low])
+        if p["type"] == "art":
+            (x, y), (wide, deep), (dx, dy) = middle(p["rect"]), across(p["rect"]), INWARD[p["wall"]]
+            hang(made, x - dx * wide / 2, y - dy * deep / 2, trip["shell"])
         if p["type"] == "hanging_lamp":
             lamp(f"{i}Hanging", made, below=True)
             if trip.get("ceilings"):
@@ -357,13 +366,13 @@ def build_house(trip):
         if "on" in d:
             host, own = trip["furniture"][d["on"]], "model" in d
             shelved = d["type"] in SHELVED and not own
-            made = put(name, d, (*middle(host["rect"]), 0 if shelved else span(host)[1]), FACING[host["wall"]], stock, None if own or shelved else [None, None, d["height"]], across(host["rect"]) if own else None)
+            made = put(name, d, (*middle(host["rect"]), 0 if shelved else span(host)[1]), FACING[host["wall"]], stock, None if own or shelved else [None, None, d["height"]], [*across(host["rect"]), d["height"]] if own else None)
         elif "rect" in d:
             made = put(name, d, (*middle(d["rect"]), 0), 0, stock, [*across(d["rect"]), d.get("height")])
         else:
             (x, y), (dx, dy) = d["at"], INWARD[d["wall"]]
             made = put(name, d, (x + dx * OFF_WALL, y + dy * OFF_WALL, POSTER), FACING[d["wall"]], stock)
-            made.visible_camera = made.visible_shadow = any(high > POSTER and x0 - SAME <= x <= x1 + SAME and y0 - SAME <= y <= y1 + SAME for x0, y0, x1, y1, high, *_ in trip["shell"])
+            hang(made, x, y, trip["shell"])
         if d["type"] in ("lamp", "floor_lamp"):
             lamp(i, made)
     nest = add("Nest")

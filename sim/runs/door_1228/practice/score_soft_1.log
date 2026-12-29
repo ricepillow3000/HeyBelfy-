@@ -1,0 +1,5 @@
+slot.py: got 1 slot slot(s) after 0 s
+base_1  door 0.71 air 0.03 rooms 0.182 +-0.026 hits 36 in 1200 met 7121aa8b7e6c 21 s
+never   door 0.71 air 0.03 rooms 0.075 +-0.017 hits 0 in 1200 met 7121aa8b7e6c 11 s
+map     door 0.71 air 0.03 rooms 1.897 +-0.019 hits 112 in 1200 met 7121aa8b7e6c 13 s
+slot.py: exit 0 after 50 s with 1 slot(s)
