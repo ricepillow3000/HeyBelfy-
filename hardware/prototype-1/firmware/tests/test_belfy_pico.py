@@ -116,7 +116,140 @@ def test_a_sensor_missing_from_the_start_still_only_crawls(belfy):
     assert look["tof_ok"] == [0, 1]
 
 
-@pytest.mark.parametrize("start", ["", "say chirp", "say hello"])
+def test_a_wander_with_one_sensor_turns_back_at_90_cm_and_nothing_else_does(belfy):
+    near = f"run 2000 sees 0 850 {VALID} run 300 status"
+    assert belfy(f"unplug 1 say wander {near}")["escaping"] is True
+    assert belfy(f"say wander {near}")["escaping"] is False
+    assert belfy(f"unplug 1 hold forward {near}")["escaping"] is False
+
+
+@pytest.mark.parametrize("luck", [0, 1])
+def test_she_turns_to_the_same_side_all_through_one_wander(belfy, luck):
+    wall = f"sees 0 700 {VALID} run 1100 status sees 0 3000 {VALID} run 2000"
+    looks = belfy(f"unplug 1 luck {luck} say wander run 2000 {wall} luck {1 - luck} {wall} say hello run 100 {wall} say hello run 100 say wander {wall}")
+    assert all(look["escaping"] for look in looks)
+    assert {look["power_left"] > look["power_right"] for look in looks} == {bool(luck)}
+
+
+def test_she_wanders_at_0_6(belfy):
+    look = belfy("say wander run 5000 status")
+    assert look["power_left"] == look["power_right"] == 0.6
+
+
+@pytest.mark.parametrize("start", ["hold forward", "say wander"])
+def test_60_seconds_of_flapping_stops_her_in_any_mode(belfy, start):
+    before, after = belfy(f"{start} run 59000 status run 3000 status")
+    assert not still(before)
+    assert after["mode"] == "idle" and still(after) and "60 seconds" in after["why"]
+
+
+def test_a_held_key_never_gets_her_a_second_flight_but_a_real_rest_does(belfy):
+    held, rested = belfy("hold forward run 62000 " + "run 1000 status " * 30 + "release run 6000 hold forward run 1000 status")[-2:]
+    assert held["mode"] == "idle" and still(held)
+    assert rested["mode"] == "manual" and not still(rested)
+
+
+def test_a_noisy_mic_never_gets_her_a_second_flight(belfy):
+    looks = belfy("say hello run 2000 status " * 90)
+    assert looks[0]["mode"] == "hello"
+    assert all(look["mode"] == "idle" and still(look) for look in looks[-30:])
+
+
+@pytest.mark.parametrize("rest_ms, mode", [(3000, "idle"), (7000, "manual")])
+def test_only_about_5_seconds_of_rest_starts_her_clock_over(belfy, rest_ms, mode):
+    assert belfy(f"hold forward run 40000 release run {rest_ms} hold forward run 25000 status")["mode"] == mode
+
+
+def test_hello_while_wandering_wiggles_and_then_she_flies_on(belfy):
+    one, other, after = belfy("say wander run 3000 say hello run 780 status run 400 status run 3000 status")
+    assert one["mode"] == other["mode"] == "hello"
+    assert (one["power_left"] - one["power_right"]) * (other["power_left"] - other["power_right"]) < 0
+    assert after["mode"] == "wander" and after["power_left"] == 0.6
+
+
+def test_hello_while_wandering_keeps_the_same_clock(belfy):
+    look = belfy("say wander run 57000 say hello run 5000 status")
+    assert look["mode"] == "idle" and "60 seconds" in look["why"]
+
+
+@pytest.mark.parametrize("sensors, mm", [("", 300), ("unplug 1", 850)])
+def test_backing_off_a_wall_wins_over_the_hello_wiggle(belfy, sensors, mm):
+    look = belfy(f"{sensors} say wander run 2000 say hello run 300 sees 0 {mm} {VALID} run 1000 status")
+    assert look["mode"] == "hello" and look["escaping"] is True
+    assert look["power_left"] < 0 and look["power_right"] < 0
+
+
+@pytest.mark.parametrize("ending", ["say hello run 500 say stop run 4000", "say stop run 1000 say hello run 4000"])
+def test_stop_ends_the_wander_for_good_even_around_a_hello(belfy, ending):
+    look = belfy(f"say wander run 2000 {ending} status")
+    assert look["mode"] == "idle" and still(look)
+
+
+def test_she_never_wanders_without_a_front_sensor(belfy):
+    look = belfy("unplug 0 say wander run 2000 status")
+    assert look["mode"] == "idle" and still(look) and "front sensor" in look["why"]
+
+
+@pytest.mark.parametrize("volts", [3.2, 0, 6.6])
+def test_a_flat_battery_or_a_loose_check_wire_keeps_her_down_until_power_off(belfy, volts):
+    fine, down, still_down = belfy(f"battery 3.9 hold forward run 3000 status battery {volts} run 15000 status battery 4.1 run 15000 status")
+    assert not still(fine)
+    for look in (down, still_down):
+        assert look["mode"] == "idle" and still(look) and "battery" in look["why"]
+
+
+def test_one_bad_battery_look_at_a_time_is_not_a_flat_battery(belfy):
+    look = belfy("battery 3.9 hold forward run 3000 " + "battery 0 run 500 battery 3.9 run 730 " * 10 + "status")
+    assert look["mode"] == "manual" and look["battery_v"] == 3.9
+
+
+def test_a_battery_that_only_dips_while_she_pushes_still_grounds_her(belfy):
+    look = belfy("battery 3.6 hold forward run 3000 " + "battery 3.2 run 500 battery 3.6 run 500 " * 25 + "status")
+    assert look["mode"] == "idle" and "flat" in look["why"]
+
+
+@pytest.mark.parametrize("one_low_look", ["battery 3.3 run 300 battery 3.9", "battery 3.5 run 3000 battery 2.6 run 500 battery 3.5"])
+def test_one_low_battery_look_does_not_keep_her_down(belfy, one_low_look):
+    assert belfy(f"{one_low_look} hold forward run 3000 status")["mode"] == "manual"
+
+
+@pytest.mark.parametrize("volts, why", [(3.2, "flat"), (0, "came loose")])
+def test_status_says_so_when_her_battery_goes_bad_while_she_rests(belfy, volts, why):
+    look = belfy(f"battery 3.9 say hello run 4000 battery {volts} run 15000 status")
+    assert look["mode"] == "idle" and why in look["why"]
+
+
+@pytest.mark.parametrize("volts", [0, 6.6])
+def test_a_battery_she_never_saw_does_not_stop_her(belfy, volts):
+    look = belfy(f"battery {volts} hold forward run 5000 status")
+    assert look["mode"] == "manual" and look["battery_v"] == 0
+
+
+def test_her_motors_go_limp_after_a_stop_and_wake_one_at_a_time(belfy):
+    start, flying, just_stopped, resting, again = belfy(
+        "motors hold forward run 1000 motors release say stop run 1000 motors run 1000 motors hold forward run 1000 motors")
+    assert flying["on"] == just_stopped["on"] == again["on"] == [1, 1, 1, 1]
+    assert resting["on"] == [0, 0, 0, 0]
+    for wake in (start["woke_ms"], again["woke_ms"]):
+        assert min(b - a for a, b in zip(wake, wake[1:])) >= 125
+    assert again["woke_ms"][0] > resting["woke_ms"][3]
+
+
+@pytest.mark.parametrize("ending, why", [
+    ("say stop run 100", "told to stop"),
+    ("run 1000", "laptop went quiet"),
+    ("say wander run 100 wifi_off run 600", "no Wi-Fi"),
+    ("say wander run 100 freeze 0 run 600", "front sensor went quiet"),
+    ("say wander run 100 freeze 1 run 600", "angled sensor went quiet"),
+    ("say hello run 3000", "hello is done"),
+])
+def test_status_says_why_she_stopped_and_which_program_she_runs(belfy, ending, why):
+    flying, stopped = belfy(f"hold forward run 1000 status release {ending} status")
+    assert flying["why"] == "" and flying["version"] == stopped["version"] != ""
+    assert stopped["mode"] == "idle" and why in stopped["why"]
+
+
+@pytest.mark.parametrize("start", ["", "say chirp", "say hello", "say wander run 500 say hello"])
 def test_every_chirp_is_as_gentle_as_her_first_beep_and_then_goes_quiet(belfy, start):
     buzz = belfy(f"run 1000 {start} run 1000 buzzer")
     assert buzz["power"] == 0

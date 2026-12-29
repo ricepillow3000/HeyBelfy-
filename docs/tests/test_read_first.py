@@ -6,6 +6,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 HOOK = REPO / ".claude" / "hooks" / "read-first.py"
 RETRY = "Read the whole file with the Read tool, no offset or limit, then retry."
+LEARNING = str(REPO / "docs" / "learning-playbook.md")
 SHORT = "This file is short enough to read whole. Read it again with no offset or limit."
 
 
@@ -106,6 +107,45 @@ def test_a_helper_agent_must_read_worker_md_in_its_own_transcript(rig):
     assert run_hook(rig, agent_id="abc123", agent_type="pstack:poteto-agent").returncode == 0
 
 
+SIM_WORK = [
+    ("Bash", {"command": "cd sim/runs/door_school && python3 school.py"}),
+    ("PowerShell", {"command": "python C:\\Belfy\\sim\\python\\train.py"}),
+    ("Edit", {"file_path": "C:\\Belfy\\sim\\godot\\main.gd"}),
+    ("Bash", {"command": "python3 swarm/slot.py practise.py base 1"}),
+    ("Agent", {"prompt": "Practise her brain in sim/runs/door_school"}),
+    ("Bash", {"command": "cd sim && python3 train.py"}),
+]
+
+
+@pytest.mark.parametrize("tool, tool_input", SIM_WORK, ids=["run", "windows path", "edit", "scratch run", "helper brief", "cd sim"])
+def test_simulator_work_waits_for_the_learning_playbook(rig, tool, tool_input):
+    add_lines(rig["transcript"], *read_of(rig["skill"], "t1"), *read_of(rig["adapter"], "t2"))
+    assert run_hook(rig).returncode == 0, "other work doesn't need it"
+    done = run_hook(rig, tool, tool_input)
+    assert done.returncode == 2 and LEARNING in done.stderr and rig["skill"] not in done.stderr and RETRY in done.stderr
+    add_lines(rig["transcript"], *read_of(LEARNING, "t3"))
+    assert run_hook(rig, tool, tool_input).returncode == 0
+    add_lines(rig["transcript"], COMPACTION, *read_of(rig["skill"], "t4"), *read_of(rig["adapter"], "t5"))
+    assert LEARNING in run_hook(rig, tool, tool_input).stderr, "a compaction makes her read it again"
+
+
+@pytest.mark.parametrize("command", ["python3 -m pytest docs/tests", "ls similar/", "git log --simplify-merges"])
+def test_other_work_never_needs_the_learning_playbook(rig, command):
+    add_lines(rig["transcript"], *read_of(rig["skill"], "t1"), *read_of(rig["adapter"], "t2"))
+    assert run_hook(rig, "Bash", {"command": command}).returncode == 0
+
+
+def test_a_helper_reads_the_learning_playbook_in_its_own_transcript(rig):
+    add_lines(rig["transcript"], *read_of(rig["skill"], "t1"), *read_of(rig["adapter"], "t2"), *read_of(LEARNING, "t3"))
+    helper = rig["transcript"].with_suffix("") / "subagents" / "agent-abc123.jsonl"
+    helper.parent.mkdir(parents=True)
+    add_lines(helper, *read_of(rig["worker"], "w1"))
+    ask = {"tool": "Bash", "tool_input": {"command": "ls sim/runs"}, "agent_id": "abc123", "agent_type": "pstack:poteto-agent"}
+    assert LEARNING in run_hook(rig, **ask).stderr
+    add_lines(helper, *read_of(LEARNING, "w2"))
+    assert run_hook(rig, **ask).returncode == 0
+
+
 def test_the_web_fetch_helper_has_no_read_tool_so_it_is_let_through(rig):
     assert run_hook(rig, "WebFetch", {"url": "https://example.com"}, agent_id="w9", agent_type="web-fetch").returncode == 0
 
@@ -146,3 +186,8 @@ def test_claude_md_says_the_hook_enforces_it():
     rules = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     pstack = rules.split("## pstack & Verification Workflow")[1].split("\n## ")[0]
     assert ".claude/hooks/read-first.py" in pstack
+
+
+def test_working_inside_the_sim_folder_counts_as_simulator_work(rig):
+    add_lines(rig["transcript"], *read_of(rig["skill"], "t1"), *read_of(rig["adapter"], "t2"))
+    assert LEARNING in run_hook(rig, "Bash", {"command": "python3 train.py"}, cwd="C:\\Belfy\\sim").stderr

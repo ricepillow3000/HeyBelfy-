@@ -85,7 +85,7 @@ test('John 2026-12-27, "the fonts exactly like the Nostalgia website": title bar
 
 test('John 2026-12-27: the song and play buttons are his drawings, and the updates window has his join button too', () => {
   const songs = [...html.matchAll(/<button class="drawn song"[^>]*><img src="img\/song\.svg" width="\d+" height="\d+" alt="my profile song"><\/button>/g)];
-  assert.equal(songs.length, 2);
+  assert.equal(songs.length, 3);
   const gallery = html.match(/<dialog class="window photo gallery"[\s\S]*?<\/dialog>/)[0];
   assert.equal([...gallery.matchAll(/<button class="drawn play" type="button"><img src="img\/play\.svg" width="\d+" height="\d+" alt=""><span class="sr" role="status">play<\/span><\/button>/g)].length, 2);
   assert.match(gallery, /<a class="drawn" href="#email"><img src="img\/join-square\.svg"[^>]*alt="join the waitlist"><\/a>/);
