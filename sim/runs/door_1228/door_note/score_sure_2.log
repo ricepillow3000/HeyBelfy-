@@ -1,0 +1,5 @@
+slot.py: got 1 slot slot(s) after 0 s
+sure_2  door 0.71 air 0.00 rooms 0.931 +-0.045 hits 0 in 1200 met 7121aa8b7e6c 28 s
+sure_2  door 0.71 air 0.03 rooms 0.726 +-0.045 hits 102 in 1200 met 7121aa8b7e6c 41 s
+sure_2  door 0.71 air 0.05 rooms 0.472 +-0.039 hits 508 in 1200 met 7121aa8b7e6c 31 s
+slot.py: exit 0 after 100 s with 1 slot(s)
