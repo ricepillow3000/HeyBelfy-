@@ -61,8 +61,8 @@ const WORDS = [
   ['the clock in the bar', words('.tray-clock'), face('.taskbar')],
   ['the footer', words('.foot'), face('.foot')],
   ['the made by hand line in the footer', words('.meta'), face('.foot')],
-  ['made by john and mj on the strip', words('.welcome'), face('.welcome')],
-  ['made by john and mj on the strip', words('.welcome'), face('.welcome')],
+  ['made by john, mj and ritojit on the strip', words('.welcome'), face('.welcome')],
+  ['made by john, mj and ritojit on the strip', words('.welcome'), face('.welcome')],
   ['a footer link', words('.credits a'), face('.foot')],
   ['a desk icon name', words('.desk-icon span'), 'var(--desk)'],
   ['a picked desk icon name', words('.desk-icon:is(:focus,.picked) span'), declared('.desk-icon:is(:focus,.picked) span').background],
@@ -247,7 +247,7 @@ test('John 2026-12-26: the privacy page counts three small notes and says what t
   const notes = [...privacy.matchAll(/<li><code>(heybelfy-\w+)<\/code>: ([^<]+)<\/li>/g)];
   assert.deepEqual(notes.map((m) => m[1]), ['heybelfy-joined', 'heybelfy-sound', 'heybelfy-mode']);
   assert.match(notes[2][2], /light or dark/);
-  assert.match(privacy, /Last updated: <time datetime="2026-12-27">December 27, 2026<\/time>/);
+  assert.match(privacy, /Last updated: <time datetime="2026-12-28">December 28, 2026<\/time>/);
 });
 
 test('John 2026-12-26: if the small mode script never arrives, the rest of the page still works and the switch stays hidden', () => {
