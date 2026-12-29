@@ -244,7 +244,7 @@ class RealBodyEnv(E.BlankRoomEnv):
         self._unseen[:] = True
         self._new_floor()
         self.physics = shaken(rng, self.ranges) if self.shake else self.nominal
-        self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(30, 120, 2), rng.uniform(-np.pi, np.pi, 2))
+        self.draft = (rng.uniform(0, self.body["draft_m_s"]) if self.shake else self.air, rng.uniform(-np.pi, np.pi), rng.uniform(*self.body["draft_turn_range_s"], 2), rng.uniform(-np.pi, np.pi, 2))
         self.waves = home_air.draw(rng.spawn(1)[0]) if self.real_air else None
         self.chip = chip(self.body, rng if self.shake else None, self.physics.thrust) if self.like_chip else Chip()
         self.firmware, self.spin, self.ticks, self.clock = Firmware(self.body, self.like_chip), 0.0, 0, 0.0
