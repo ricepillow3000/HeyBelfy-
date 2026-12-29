@@ -44,8 +44,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-first.py\"",
-            "timeout": 10
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-first.py\"; s=$?; case $s in 0|2) exit $s;; esac; bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-first.sh\"",
+            "timeout": 60
           }
         ]
       }

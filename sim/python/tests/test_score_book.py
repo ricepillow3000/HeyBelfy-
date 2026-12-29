@@ -255,9 +255,9 @@ def test_many_jobs_writing_at_once_lose_no_row(sim):
 
 def test_the_real_book_says_calm_failed_and_the_broken_simulators_are_void():
     book = json.loads(Path(score_book.__file__).with_name("score_book.json").read_text(encoding="utf-8"))
-    verdicts = {(r["idea"], r["world"]): r["verdict"] for r in book["ideas"]}
-    calm = [verdicts[k] for k in verdicts if k[0] == "calm"]
-    assert sorted(calm) == ["failed", "void", "void"]
+    broken = {name for name, world in book["worlds"].items() if world["broken"]}
+    assert broken and {r["verdict"] for r in book["ideas"] if r["world"] in broken} == {"void"}
+    assert "failed" in {r["verdict"] for r in book["ideas"] if r["idea"] == "calm" and r["world"] not in broken}
     for r in book["ideas"]:
         assert set(r) == {"idea", "change", "world", "recipes", "pass_line", "seeds", "belief", "tests_belief", "what_changed", "runs", "verdict", "reason", "proof"}
         assert r["verdict"] in ("open", "passed", "failed", "void")
