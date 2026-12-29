@@ -449,6 +449,8 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 }
 
 @media (max-width:47.99rem){
+  .made-by a{line-height:1.25rem}
+  .made-by .founder-photo+.founder-photo{margin-left:-1rem}
   [data-phone=short]{--nav:2.75rem}
   [data-phone=short] .hero :is(.see-how,.extras){margin-bottom:-.5rem}
   [data-phone=short] .hero [data-state=error]+.extras{margin-bottom:2.5rem}
@@ -513,7 +515,6 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   .welcome{min-height:calc(var(--vh,100svh) - var(--nav) - var(--bar) - .25rem)}
   .welcome-page{gap:.25rem;padding:.25rem .25rem 0;border-width:0 12px 0 0}
   .hero-copy .lede{font-size:.875rem;line-height:round(1.3em,1px)}
-  .hero .made-by a{white-space:nowrap}
   .hero input{min-height:2.75rem}
   .hero :is(.see-how,.extras){margin-bottom:-.5rem}
   .hero :is(.form-note,.capsule-line):not(:empty){margin:-2.75rem 0 -.5rem}

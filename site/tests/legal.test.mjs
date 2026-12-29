@@ -70,17 +70,17 @@ test('the line under the join form says what joining means, with both page names
 
 test('John 2026-12-27: the home page says who makes her on the first screen, both pages say it too, and nobody calls HeyBelfy a company', () => {
   const hero = words(html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"')));
-  assert.match(hero, /made by john &amp; mj, college students/);
+  assert.match(hero, /made by john, mj &amp; ritojit, college students/);
   assert.doesNotMatch(words(html), /belong to HeyBelfy|HeyBelfy (?:owns|Inc|LLC)/);
   for (const page of [privacy, terms]) {
-    assert.match(words(page), /made by two college students/);
+    assert.match(words(page), /made by three college students/);
     assert.doesNotMatch(words(page), /belong to HeyBelfy|HeyBelfy (?:owns|Inc|LLC)/);
   }
 });
 
 test('both pages say when they were last updated', () => {
   assert.match(privacy, /<time datetime="2026-12-28">December 28, 2026<\/time>/);
-  assert.match(terms, /<time datetime="2026-12-27">December 27, 2026<\/time>/);
+  assert.match(terms, /<time datetime="2026-12-28">December 28, 2026<\/time>/);
 });
 
 test('the privacy page tells the truth about what the worker saves: the email, when they asked and when they said yes, nothing else on the list, and a scrambled code for a day', () => {
@@ -167,7 +167,7 @@ test('pictures, the animation player, the stickers and the font all load from ou
 
 test('the privacy page covers who we are, what, why, how long, who gets it, your rights, kids and changes, in plain words', () => {
   const text = words(privacy);
-  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', 'What we save', 'Why', 'How long', 'Who else sees it', 'Your choices', 'Kids', 'Changes', 'hello@heybelfy.com', 'we never sell', 'under 13', 'delete', 'see, fix or delete']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
+  for (const part of ['HeyBelfy, a personal project made by three college students', 'John runs the site and the waitlist', 'What we save', 'Why', 'How long', 'Who else sees it', 'Your choices', 'Kids', 'Changes', 'hello@heybelfy.com', 'we never sell', 'under 13', 'delete', 'see, fix or delete']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
   assert.match(text, /only email you about Belfy/);
   assert.match(text, /way to unsubscribe/);
   assert.match(text, /complain to your local privacy office/i);
@@ -175,7 +175,7 @@ test('the privacy page covers who we are, what, why, how long, who gets it, your
 
 test('the terms cover what the site is, age, rules, money, ownership, no promises, Georgia law, copyright, contact and changes', () => {
   const text = words(terms);
-  for (const part of ['HeyBelfy, a personal project made by two college students', 'John runs the site and the waitlist', "doesn't promise you a product, a price, a ship date or any feature", '13 or older', "don't send spam sign-ups", 'bots', 'hateful', 'we can remove', 'nothing is for sale', 'free', 'before anyone pays', 'belong to the people who make HeyBelfy', 'as is', 'liable', 'Georgia', 'copyright', 'hello@heybelfy.com', 'change or end the waitlist', 'Changes']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
+  for (const part of ['HeyBelfy, a personal project made by three college students', 'John runs the site and the waitlist', "doesn't promise you a product, a price, a ship date or any feature", '13 or older', "don't send spam sign-ups", 'bots', 'hateful', 'we can remove', 'nothing is for sale', 'free', 'before anyone pays', 'belong to the people who make HeyBelfy', 'as is', 'liable', 'Georgia', 'copyright', 'hello@heybelfy.com', 'change or end the waitlist', 'Changes']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), part);
   assert.match(text, /way to unsubscribe/);
   assert.doesNotMatch(text, /\b\d{3,5} [A-Z][a-z]+ (?:Street|St|Road|Rd|Ave|Avenue|Drive|Dr)\b/, 'no street address on the site');
 });

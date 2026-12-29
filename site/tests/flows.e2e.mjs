@@ -858,7 +858,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const side = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) >= 40;
   const rowWidth = (await page.locator('.hero .join-row').boundingBox()).width;
   const [made, field, title] = await Promise.all(['.hero .made-by', '#email', '.hero h1'].map((q) => page.locator(q).boundingBox()));
-  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box fills the row, join then see how it works sit under its left edge, and made by john and mj sits on the window's own strip above the headline`, Math.abs(field.width - rowWidth) <= 1 && a.y >= field.y + field.height && Math.abs(a.x - field.x) <= 1 && b.y >= a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
+  if (desk) check(`${w} John 2026-12-23, the welcome window is a pitch: the email box fills the row, join then see how it works sit under its left edge, and made by john, mj and ritojit sits on the window's own strip above the headline`, Math.abs(field.width - rowWidth) <= 1 && a.y >= field.y + field.height && Math.abs(a.x - field.x) <= 1 && b.y >= a.y + a.height && Math.abs(b.x - field.x) <= 1 && made.y + made.height <= title.y, JSON.stringify([a, b, field, made, title]));
   else check(`${w} the join button and the see how it works link sit side by side when both fit the row and stack when they do not`, side === (a.width + b.width + 12 <= rowWidth), JSON.stringify([a, b, rowWidth, side]));
   if (desk) {
     const [x, y] = await centre(page, '.ring-btn');
@@ -1110,6 +1110,8 @@ for (const [w, h] of [[320, 720], [375, 667], [360, 640], [360, 740], [360, 800]
   await page.goto(base);
   await settled(page);
   const g = await page.evaluate(() => ({ stickers: [...document.querySelectorAll('.gif, .stick')].filter((e) => e.offsetWidth && !e.closest('.tile-stickers')).length, sideways: document.documentElement.scrollWidth > innerWidth }));
+  const strip = await page.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); const [line, win, title] = ['.hero .made-by', '.welcome', '.hero h1'].map(box); const words = document.createRange(); words.selectNodeContents(document.querySelector('.made-by a').lastChild); const said = words.getBoundingClientRect(); return { right: Math.max(line.right, said.right) - win.right, low: Math.max(line.bottom, said.bottom) - title.top, tall: line.height }; });
+  check(`${w}x${h} John 2026-12-28, the three names stay inside the strip at the top`, strip.right <= 0 && strip.low <= 0 && strip.tall <= 45, JSON.stringify(strip));
   check(`${w}x${h} a phone shows no photo stickers by the join button or over the notes, and never scrolls sideways`, g.stickers === 0 && !g.sideways, JSON.stringify(g));
   await context.close();
 }
