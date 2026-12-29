@@ -1,0 +1,30 @@
+old [7.86, 4.94, 5.1, 4.35] card memory 298 MB
+quick [4.35, 3.86, 3.6, 3.19] card memory 326 MB
+card [4.27, 4.16, 4.48, 3.96] card memory 313 MB
+card_quick [2.91, 1.76, 2.28, 1.76] card memory 342 MB
+quick [3.19, 3.36, 3.63, 3.68] card memory 325 MB
+card [5.07, 4.76, 2.85, 3.76] card memory 313 MB
+card_quick [3.58, 3.05, 2.05, 2.05] card memory 339 MB
+old [5.96, 6.73, 4.21, 5.94] card memory 297 MB
+card [6.79, 5.09, 3.19, 3.38] card memory 313 MB
+card_quick [2.94, 1.71, 2.06, 1.59] card memory 344 MB
+old [4.62, 4.91, 3.63, 4.88] card memory 297 MB
+quick [1.91, 2.08, 2.07, 2.07] card memory 323 MB
+card_quick [3.05, 1.93, 1.2, 1.53] card memory 341 MB
+old [4.0, 6.66, 3.99, 3.59] card memory 297 MB
+quick [1.66, 1.29, 2.05, 1.24] card memory 326 MB
+card [1.54, 2.24, 1.22, 1.03] card memory 313 MB
+old [2.11, 3.04, 3.25, 2.9] card memory 297 MB
+quick [1.39, 1.71, 1.54, 1.19] card memory 325 MB
+card [2.13, 1.11, 0.88, 1.09] card memory 313 MB
+card_quick [1.31, 0.59, 0.53, 0.44] card memory 342 MB
+old: middle 4.355 s, from 2.896 to 6.735, 15049 tries a second, 15 rounds in 5 turns, each turn's middle 4.94 5.94 4.88 3.99 3.04
+quick: middle 2.067 s, from 1.193 to 3.857, 31703 tries a second, 15 rounds in 5 turns, each turn's middle 3.60 3.63 2.07 1.29 1.54
+card: middle 3.186 s, from 0.884 to 5.085, 20571 tries a second, 15 rounds in 5 turns, each turn's middle 4.16 3.76 3.38 1.22 1.09
+card_quick: middle 1.765 s, from 0.444 to 3.049, 37137 tries a second, 15 rounds in 5 turns, each turn's middle 1.76 2.05 1.71 1.53 0.53
+quick is 2.11 times as fast as old, turn by turn 1.37 to 3.10
+card is 1.37 times as fast as old, turn by turn 1.19 to 3.28
+card_quick is 2.47 times as fast as old, turn by turn 2.61 to 5.72
+card is 0.65 times as fast as quick, turn by turn 0.61 to 1.41
+card_quick is 1.17 times as fast as quick, turn by turn 0.84 to 2.89
+card_quick is 1.81 times as fast as card, turn by turn 0.80 to 2.35

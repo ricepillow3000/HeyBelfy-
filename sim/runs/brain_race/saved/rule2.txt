@@ -1,0 +1,42 @@
+New rooms, floor and hits for race rule 2. Flown 24 December 2026 with 073e234.
+600 furnished homes (level 9), 40000 to 40599, 10 minute trips, the same homes, air and dice for every player.
+"as she is" and "wrong body" are judge.py's rounds. A new room counts once, when her whole body is in it. The one she starts in doesn't count.
+The script that counted rooms isn't in the repo yet. It goes into judge.py once a brain can learn doors.
+
+front as she is   random      n=600 rooms  0.228 +-0.044 | doors  0.228 +-0.044 | none 84% | floor  4.870 +-0.185 | hard in 1,200 trips      0 (all 0) | soft in 100  1322 | over random  0.000 +-0.000 spread 0.00
+front as she is   forward     n=600 rooms  0.353 +-0.053 | doors  0.390 +-0.060 | none 76% | floor  7.105 +-0.185 | hard in 1,200 trips     40 (all 20) | soft in 100   762 | over random  0.125 +-0.057 spread 0.71
+front as she is   t1          n=600 rooms  0.248 +-0.045 | doors  0.252 +-0.045 | none 82% | floor  5.386 +-0.191 | hard in 1,200 trips      4 (all 2) | soft in 100  1096 | over random  0.020 +-0.040 spread 0.50
+front wrong body  random      n=600 rooms  0.277 +-0.049 | doors  0.293 +-0.053 | none 80% | floor  5.476 +-0.207 | hard in 1,200 trips    308 (all 154) | soft in 100  1177 | over random  0.000 +-0.000 spread 0.00
+        hard hits a trip by fold 0-0.25: 0.51 (99) 0.25-0.54: 0.13 (134) 0.54-0.75: 0.10 (138) 0.75-1.01: 0.31 (229) fastest push 0.0159
+front wrong body  forward     n=600 rooms  0.388 +-0.056 | doors  0.462 +-0.069 | none 73% | floor  7.241 +-0.245 | hard in 1,200 trips   1196 (all 598) | soft in 100   891 | over random  0.112 +-0.060 spread 0.76
+        hard hits a trip by fold 0-0.25: 2.06 (99) 0.25-0.54: 0.88 (134) 0.54-0.75: 0.83 (138) 0.75-1.01: 0.71 (229) fastest push 0.0159
+front wrong body  t1          n=600 rooms  0.262 +-0.047 | doors  0.273 +-0.049 | none 81% | floor  6.019 +-0.216 | hard in 1,200 trips    372 (all 186) | soft in 100   965 | over random -0.015 +-0.046 spread 0.57
+        hard hits a trip by fold 0-0.25: 0.45 (99) 0.25-0.54: 0.25 (134) 0.54-0.75: 0.17 (138) 0.75-1.01: 0.37 (229) fastest push 0.0159
+28    as she is   random      n=600 rooms  0.243 +-0.046 | doors  0.243 +-0.046 | none 83% | floor  4.868 +-0.189 | hard in 1,200 trips      6 (all 3) | soft in 100  1347 | over random  0.000 +-0.000 spread 0.00
+28    as she is   forward     n=600 rooms  0.228 +-0.045 | doors  0.250 +-0.050 | none 84% | floor  6.750 +-0.188 | hard in 1,200 trips     12 (all 6) | soft in 100   693 | over random -0.015 +-0.052 spread 0.65
+28    as she is   t1          n=600 rooms  0.200 +-0.040 | doors  0.200 +-0.040 | none 84% | floor  4.672 +-0.184 | hard in 1,200 trips      0 (all 0) | soft in 100  1141 | over random -0.043 +-0.037 spread 0.47
+28    wrong body  random      n=600 rooms  0.240 +-0.044 | doors  0.243 +-0.045 | none 82% | floor  5.411 +-0.198 | hard in 1,200 trips    292 (all 146) | soft in 100  1173 | over random  0.000 +-0.000 spread 0.00
+        hard hits a trip by fold 0-0.25: 0.47 (99) 0.25-0.54: 0.08 (134) 0.54-0.75: 0.16 (138) 0.75-1.01: 0.29 (229) fastest push 0.0159
+28    wrong body  forward     n=600 rooms  0.342 +-0.053 | doors  0.388 +-0.063 | none 76% | floor  6.965 +-0.232 | hard in 1,200 trips    840 (all 420) | soft in 100   846 | over random  0.102 +-0.054 spread 0.67
+        hard hits a trip by fold 0-0.25: 1.46 (99) 0.25-0.54: 0.48 (134) 0.54-0.75: 0.59 (138) 0.75-1.01: 0.56 (229) fastest push 0.0159
+28    wrong body  t1          n=600 rooms  0.208 +-0.041 | doors  0.220 +-0.043 | none 84% | floor  5.494 +-0.205 | hard in 1,200 trips    160 (all 80) | soft in 100  1152 | over random -0.032 +-0.039 spread 0.49
+        hard hits a trip by fold 0-0.25: 0.32 (99) 0.25-0.54: 0.07 (134) 0.54-0.75: 0.08 (138) 0.75-1.01: 0.12 (229) fastest push 0.0159
+front random 0.253 new rooms: twice as many takes 93 trips, 1,200 trips see a gap of 0.061, 24% more
+28 random 0.242 new rooms: twice as many takes 97 trips, 1,200 trips see a gap of 0.060, 25% more
+
+A Belfy who never moves, the same 600 homes (her sensors don't matter, she never uses them):
+as she is : 0.185 new rooms a trip, floor 4.15 m2, 0 hard hits in 600 trips, 846 soft touches in 100 trips
+wrong body: 0.152 new rooms a trip, floor 3.95 m2, 1 hard hits in 600 trips, 766 soft touches in 100 trips
+
+as she is  front random   minus never moving: +0.043 +-0.038 rooms a trip
+as she is  front forward  minus never moving: +0.168 +-0.055 rooms a trip
+as she is  front t1       minus never moving: +0.063 +-0.039 rooms a trip
+as she is  28    random   minus never moving: +0.058 +-0.039 rooms a trip
+as she is  28    forward  minus never moving: +0.043 +-0.047 rooms a trip
+as she is  28    t1       minus never moving: +0.015 +-0.034 rooms a trip
+wrong body front random   minus never moving: +0.125 +-0.041 rooms a trip
+wrong body front forward  minus never moving: +0.237 +-0.057 rooms a trip
+wrong body front t1       minus never moving: +0.110 +-0.040 rooms a trip
+wrong body 28    random   minus never moving: +0.088 +-0.038 rooms a trip
+wrong body 28    forward  minus never moving: +0.190 +-0.057 rooms a trip
+wrong body 28    t1       minus never moving: +0.057 +-0.039 rooms a trip

@@ -23,6 +23,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parents[2] 
 
 import balance
 import balloon
+import blueprint
 import body
 import compare
 import flight_log
@@ -196,12 +197,8 @@ def test_any_body_flies_the_same_trip_from_the_same_seed_whatever_it_flew_before
         assert all(map(env.observation_space.contains, trips[0][0])) and ((readings >= 0) & (readings <= far / MAX_M + 1e-6) | (readings == 1)).all(), (seed, far)
 
 
-BOTH_SIMS = "real_body.py and fast.py share this bug, so fix both together: "
-
-
-@pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "pushed clear of one piece, she is pulled back to the next one and stops dead")
 def test_a_wall_made_of_two_flush_pieces_flies_like_one_wall():
-    env, ways = RealBodyEnv(), []
+    env, ways = RealBodyEnv(like_chip=True), []
     env.reset(seed=10_000)
     for pieces in ([[0, 0, 4, 1]], [[0, 0, 2, 1], [2, 0, 4, 1]], [[2, 0, 4, 1], [0, 0, 2, 1]]):
         ways.append(flown(env, (4.0, 4.0), np.array(pieces, float), (1.99, 1 + env.radius), 0.0, (0.1, -0.01), 0.0, env.draft, (0.0, 0.0)))
@@ -255,7 +252,7 @@ WRONG = {"flag": ["false", "true", 0, 1, None, []], "layout": ["in_a_ring", "", 
 
 def kind(key):
     named = {"balloon_layout": "layout", "balloon_count": "count"}
-    return named.get(key) or ("flag" if key.endswith("_present") else "pair" if key.startswith("part_") or "_range_" in key else "number")
+    return named.get(key) or ("flag" if key.endswith("_present") else "pair" if key.startswith("part_") or "_range" in key else "number")
 
 
 def refused(folder, raw):
@@ -280,10 +277,10 @@ def test_breaking_any_one_body_number_any_way_is_refused_by_name(tmp_path):
         assert all(key in said for key in gone), (seed, gone, said)
 
 
-SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn")
+SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn", "flap_fold")
 FROM_0 = ("battery_v", "sensor_noise_m", "wifi_delay_ms", "draft_m_s")
 SIZES = [key for key in RAW if kind(key) == "number" and key not in (*SHARES, *FROM_0, "lift_g")]
-RANGES = [key for key in RAW if "_range_" in key and key != "lift_range_g"]
+RANGES = [key for key in RAW if "_range" in key and key.replace("_range", "") not in (*SHARES, *FROM_0, "lift_g")]
 ORDER = (("stop_mm", "slow_mm"), ("sensor_min_m", "sensor_max_m"))
 
 
@@ -360,13 +357,13 @@ def test_the_pretend_picos_sensors_read_from_her_front_skin_to_the_first_thing_i
 MANUAL = {0: ("idle",), 1: ("manual", 0.6, 0.0), 2: ("manual", -0.6, 0.0), 3: ("manual", 0.0, -0.6), 4: ("manual", 0.0, 0.6)}
 
 
-@pytest.mark.parametrize("escape_ms", (1150, pytest.param(1200, marks=pytest.mark.xfail(strict=True, reason=BOTH_SIMS + "1.2 s of backing off takes 13 ticks, not 12"))))
-def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_all_through_any_run_of_moves_and_readings(escape_ms, monkeypatch):
+@pytest.mark.parametrize(("escape_ms", "like_chip"), [(1150, False), (1150, True), (1200, True)])
+def test_the_sims_reflex_and_the_pretend_picos_want_the_same_power_all_through_any_run_of_moves_and_readings(escape_ms, like_chip, monkeypatch):
     monkeypatch.setattr("pretend_pico.ESCAPE_MS", escape_ms)
     for seed, rng in cases(1000):
         side, eyes, log = float(rng.choice([-1, 1])), [bool(v) for v in rng.random(2) < 0.7], []
         values = {**BODY, "front_present": eyes[0], "left_present": eyes[1], "ramp_per_s": 1e6, "escape_ms": escape_ms}
-        sim, pico = Firmware(values), Pico(lambda: 5000, None, Coin(side), values)
+        sim, pico = Firmware(values, like_chip), Pico(lambda: 5000, None, Coin(side), values)
         for tick in range(40):
             if tick == 0 or rng.random() < 0.2:
                 log.append((tick, int(rng.integers(5)), [int(rng.integers(0, 1500)) if fitted and rng.random() < 0.8 else 9999 for fitted in eyes]))
@@ -383,11 +380,7 @@ def firmware_number(pattern):
 
 
 def test_every_firmware_number_in_body_json_is_the_number_in_the_firmware():
-    ino = {name.lower(): firmware_number(rf"const \w+ {name} = ([\d.]+)f?;")
-           for name in ("STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "RAMP_PER_S", "FLAP_HZ")}
-    ino |= {"default_power": firmware_number(r'arg\("speed"\)\.toFloat\(\) : ([\d.]+)f'), "escape_power": firmware_number(r"fwd = -([\d.]+)f;"),
-            "escape_turn": firmware_number(r"turn = ([\d.]+)f \* escapeTurn"), "slow_share": firmware_number(r"fwd \*= ([\d.]+)f"),
-            "slow_turn": firmware_number(r"-([\d.]+)f \* TOF_ANGLED_SIDE"), "sensor_far_mm": firmware_number(r"distMm\[i\] = (\d{2,});")}
+    ino = {key: firmware_number(pattern) for key, pattern in blueprint.CHIP.items()}
     assert {key: entry["value"] for key, entry in RAW.items() if entry["source"] == "belfy_pico.ino"} == ino
     assert compare.SLOW_MM == ino["slow_mm"]
     assert real_body.BLIND_POWER == firmware_number(r"min\(fwd, ([\d.]+)f\)")
