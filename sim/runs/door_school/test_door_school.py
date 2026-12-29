@@ -361,10 +361,12 @@ def test_the_range_treats_the_three_homes_of_one_seed_as_one():
     assert S.spread(a) == (0.5, pytest.approx(1.96 * 0.5))
 
 
-def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path):
+def test_my_wall_pilot_flies_like_the_one_it_was_copied_from(tmp_path, monkeypatch):
+    monkeypatch.setattr(X, "uneven", lambda _, ticks, late: (np.zeros(ticks, bool), np.full(ticks, late)))
     plan, seed, wall = X.practice(43_500, 8), 43_500, S.Wall()
-    theirs = X.fly_brain(X.start(plan, seed, "today", str(tmp_path)), seed, "wall", "today", 2, X.tuned("wall", "today"))
+    theirs = X.fly_brain(X.start(plan, seed, "today", str(tmp_path)), seed, "wall as it was", "today", 2, X.tuned("wall as it was", "today"))
     env, mine = X.start(plan, seed, "today", str(tmp_path)), []
+    X.blow(env.air_now, env.pos, 0.0, env.radius, env.room, env.boxes)
     obs = env.obs.copy()
     wall.reset(1)
     for _ in range(len(theirs) - 1):
