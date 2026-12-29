@@ -1,0 +1,8 @@
+slot.py: got 1 slot slot(s) after 0 s
+min 1.0, moves 2.7 million, rooms a practice trip 0.161 of 3000, points 0.287, still 42.6%, hard hits a million moves 0.0, choice still 1.16, single pay -0.062 to +1.031
+min 2.0, moves 5.6 million, rooms a practice trip 0.257 of 3000, points 0.406, still 37.0%, hard hits a million moves 0.0, choice still 1.17, single pay -0.062 to +1.032
+min 3.0, moves 8.5 million, rooms a practice trip 0.210 of 3000, points 0.348, still 34.7%, hard hits a million moves 0.0, choice still 1.31, single pay -0.063 to +1.032
+min 4.0, moves 11.3 million, rooms a practice trip 0.217 of 3000, points 0.360, still 34.0%, hard hits a million moves 0.0, choice still 1.26, single pay -0.063 to +1.032
+min 4.3, moves 12.1 million, rooms a practice trip 0.220 of 3000, points 0.375, still 33.9%, hard hits a million moves 0.0, choice still 1.25, single pay -0.063 to +1.032
+calm 2 finished
+slot.py: exit 0 after 265 s with 1 slot(s)

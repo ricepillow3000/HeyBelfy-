@@ -68,6 +68,18 @@ MORE_SCRIPTS = [
     "say forward run 400 status say ping run 300 status run 300 status",
     "hold forward run 1000 release say stop run 20 status say chirp run 1000 status say fly run 100 status",
     "unplug 1 say wander run 2000 status",
+    f"unplug 1 say wander run 2000 sees 0 850 {VALID} run 200 status say hello run 1500 status run 2000 status",
+    "unplug 0 say wander run 2000 status",
+    "say wander run 3000 say hello run 780 status run 400 status run 3000 status run 54000 status",
+    "say wander run 2000 say hello run 500 say stop run 1000 status say hello run 4000 status",
+    "hold forward run 59000 status run 10000 status release run 3000 hold forward run 1000 status release run 7000 hold forward run 1000 status",
+    "battery 3.9 hold forward run 3000 status battery 0 run 2000 status battery 3.9 run 2000 status",
+    "battery 3.9 hold forward run 3000 battery 6.6 run 400 battery 3.9 run 2000 status battery 6.6 run 2000 status",
+    "battery 6.6 hold forward run 3000 status",
+    "battery 3.3 say wander run 2000 status",
+    "battery 3.3 run 300 battery 3.9 hold forward run 3000 status",
+    "battery 3.6 hold forward run 3000 " + "battery 3.2 run 500 battery 3.6 run 500 " * 25 + "status",
+    "battery 3.9 say hello run 4000 battery 0 run 2000 status",
 ]
 
 
@@ -152,6 +164,8 @@ def play(bench, script):
             looks.append(b.status())
         elif word == "wifi_off":
             b.pico.wifi_up = False
+        elif word == "battery":
+            b.pico.battery_pin = float(next(words))
         elif word in ("freeze", "thaw"):
             b.pico.eyes[int(next(words))].talking = word == "thaw"
         elif word == "sees":
@@ -274,6 +288,9 @@ def test_her_flaps_fly_her_toward_the_wall_until_the_reflex_backs_her_off(bench)
     start = b.status()["forward_mm"]
     b.run(10_000)
     assert b.status()["forward_mm"] < start - 100
+    b.held = None
+    b.run(6000)
+    b.held = "forward"
     escaped = False
     for _ in range(60):
         b.run(1000)
