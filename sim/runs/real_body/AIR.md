@@ -37,7 +37,7 @@ Done: `real_air=True` on both simulators plugs in `home_air.py` and carries her 
 
 Left, in this order:
 
-1. **Look the air up every 0.1 s.** The cause of the big gaps is found and mostly fixed, but the fix just missed my 400 home check, see the next part. Looking every 0.1 s passed. It isn't built into the simulators yet, and nobody has timed it: that's 3 looks at the air a move, not 1. Until then, no room score in this air counts.
+1. **Check the step with a Belfy who flaps.** For one who only drifts, today's step passes rule 3, see the end. Nobody has checked one who flaps, and that's what the race does. Until then, no room score in this air counts.
 2. **Are the hard hits real?** At 10 cm/s a Belfy who never moves got 571 in 200 trips with only the drag. Write down her speed into the wall and the air's at each touch. My guess, not checked: with only the drag she can't slow down in time, and air slowing down at a wall should push her back. Our hard line is 6 cm/s into the wall (`GENTLE` in `real_body.py`), not 12. The 12 is in the older `belfy_env.py`.
 3. **One switch for sliding along walls**: free, as now, or none. Fly both for always forward, random and never moves, and see if the order changes. Nobody has measured foil on a wall.
 4. **The race air.** Draw each home's average speed from 0 to 14.4 cm/s, like `HOMES.md` says, because a fixed 5 cm/s is calmer than real homes. How fast the air turns is a guess, and `PLAN.md` has to say so. `judge.py` still flies the old straight wind.
@@ -86,6 +86,8 @@ The cheapest step that passes wins. To run it: `python sim/runs/real_body/air_st
 
 Before the fix, at 10 cm/s she flew 6% too far, saw 6% too much floor and got 14% too many hard hits.
 
+**A wrong copy flew this table, and the 60 home table above.** Rule 2 below says what was wrong with it. The miss stays a miss, and I won't fly these 400 again.
+
 **Rule 2, for the next try.** Written before flying homes 35500 to 38499, which nobody has used. The old 400 homes stay judged by the old rule: a miss. I had seen the old table when I wrote this, so every limit below comes from the race's own plan (`brain_race/PLAN.md`), not from the table.
 
 The old ranges were already widened for 12 numbers at once: +-2.87 standard errors is 95% for all 12 together. So that miss is probably real, just small. What the old rule didn't say is how small is too small to matter. This one does: an error may be at most half of the smallest gap the race can see. Then an error this size is too small to look like a real gap in the race, at least for a Belfy who drifts.
@@ -102,4 +104,51 @@ The old ranges were already widened for 12 numbers at once: +-2.87 standard erro
 - **Why 3,000:** a perfect way then passes about 9 times in 10 on the hardest number, new rooms (worked out from the spread in the old 400).
 - **Not covered:** a Belfy who flaps.
 
-To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 part1.npy`, and so on, then `python sim/runs/real_body/air_rule2.py judge part1.npy part2.npy part3.npy`. The result isn't in yet.
+To run it, in 3 parts: `python sim/runs/real_body/air_rule2.py fly 35500 36499 part1.npy`, and so on, then `python sim/runs/real_body/air_rule2.py judge part1.npy part2.npy part3.npy`.
+
+**The first try doesn't count.** It said both ways pass, but a wrong copy flew it. To go fast, these homes are flown by `drift()` in `air_step_check.py`, a quick copy of a Belfy who never moves. When she touches two things at once, `fast.py` first lists everything she touches, then pushes her off each one. My copy looked again after every push. In 200 trips next to `fast.py` itself, 8 ended somewhere else: 4 by more than 5 cm, the worst by 2.93 m. My old check looked at only 3 homes and missed it.
+
+I fixed the copy and planned to fly the same 3,000 homes again. That plan was dropped before any of it flew. Rule 3 says why.
+
+What the first try said, average gap and range:
+
+| Number | Limit | Today's fix, 5 cm/s | Today's fix, 10 cm/s | Every 0.1 s, 5 cm/s | Every 0.1 s, 10 cm/s |
+|---|---|---|---|---|---|
+| New rooms | 12.5% | +1.4% +-4.0% | -0.2% +-5.4% | +1.7% +-3.9% | +3.1% +-4.8% |
+| Floor seen | 3.2% | +0.0% +-0.3% | +0.3% +-0.7% | -0.0% +-0.3% | +0.6% +-0.7% |
+| Way flown | 12.5% | +0.2% +-0.2% | +0.3% +-0.5% | +0.2% +-0.2% | +0.6% +-0.5% |
+| Distance from her start | 12.5% | +0.1% +-0.7% | +0.0% +-1.3% | +0.2% +-0.7% | +0.2% +-1.3% |
+| Share of time touching | 12.5% | +1.0% +-1.0% | +0.9% +-1.7% | +1.4% +-0.9% | +0.5% +-1.6% |
+| Hard hits | 6.5% | -1.3% +-2.2% | +0.3% +-1.9% | -1.6% +-2.3% | +0.5% +-1.8% |
+
+**Rule 3, the one that counts.** Written before flying homes 26000 to 28999. I searched every copy of this project on this PC and found nobody who used them.
+
+The Belfy in the first try wasn't the race's Belfy. The race flies `like_chip`, where her still flaps catch the air like small vanes. That moves her a lot: in 200 trips she ended 14 cm away in the middle one, and up to 3.6 m. A pass for a body the race doesn't use helps nobody.
+
+- **What's new:** `drift()` now flies `like_chip`, and pushes her off things in the same order as `fast.py`. The homes are new too, because I had already seen numbers from the old ones.
+- **What's the same:** the limits, the two ways, the truth with everything every 0.3/32 s, both speeds, and the judge.
+- **Before it flies,** the copy has to end exactly where `fast.py` does, to the last digit, in 800 trips: 200 in homes 35500 to 35599 and 600 in homes 38500 to 38799. `test_home_air.py` keeps 5 trips where she touches two things at once.
+- **That bar was 0.01 mm at first, and it was missed:** 799 of 800 trips made it. Home 38617 at 10 cm/s ended 0.03 mm away.
+- **The miss was only rounding.** The two first part at look 12, by 0.000000000000015 m (1.5e-14), before she touches anything. Swirling air makes that grow. I also nudged her start in `fast.py` by about 1e-15 m, 20 ways: 16 of the 20 ended at least 0.03 mm from the trip without a nudge, and the worst ended 8.3 mm away.
+- **I fixed it anyway.** The copy now adds its numbers in the same order as `fast.py`, so the bar is stricter than before.
+- **It counts, whatever it says.** All 3 parts get judged together, once.
+- **The air itself:** `like_chip` changes how she's pushed, not how the air is looked up.
+- **Still not covered:** a Belfy who flaps.
+
+To run it: `python sim/runs/real_body/air_rule2.py fly 26000 26999 part1.npy`, then 27000 to 27999 and 28000 to 28999, then `judge` with all 3 parts.
+
+**What came out: both ways pass, on all 12 numbers.** The cheapest one wins, and that's today's fix, which is already in both simulators. So looking the air up every 0.1 s isn't needed. All 800 trips of the check before it matched `fast.py` to the last digit. Average gap and range, 3,000 homes, simulated:
+
+| Number | Limit | Today's fix, 5 cm/s | Today's fix, 10 cm/s | Every 0.1 s, 5 cm/s | Every 0.1 s, 10 cm/s |
+|---|---|---|---|---|---|
+| New rooms | 12.5% | -0.5% +-3.1% | -1.4% +-5.0% | -0.3% +-3.0% | +0.4% +-5.6% |
+| Floor seen | 3.2% | -0.2% +-0.3% | +0.1% +-0.7% | -0.2% +-0.3% | +0.1% +-0.7% |
+| Way flown | 12.5% | +0.1% +-0.2% | +0.1% +-0.5% | +0.1% +-0.2% | +0.3% +-0.5% |
+| Distance from her start | 12.5% | -0.0% +-0.8% | +0.5% +-1.5% | +0.1% +-0.8% | +0.2% +-1.5% |
+| Share of time touching | 12.5% | +1.8% +-1.0% | +1.5% +-1.6% | +1.9% +-1.0% | +1.3% +-1.6% |
+| Hard hits | 6.5% | +0.0% +-2.5% | +0.6% +-1.9% | +0.1% +-2.4% | -0.1% +-1.8% |
+
+- **One error is real, just small:** at 5 cm/s her share of time touching things comes out about 2% too high, both ways. The old 400 homes missed on that same number.
+- **What the fault in the first try did:** no number changed sides, but the new Belfy and the new homes changed too, so this doesn't show the fault's own size.
+- **The air changed a bit since.** `home_air.py` rolls one die less for each wave now, so the same home gets other air. I didn't fly these 3,000 homes again. I checked 45 homes in the newer air, and the quick copy still ends exactly where `fast.py` does.
+- **Not proven:** a Belfy who flaps, and whether this air is like the air in a real home. Someone else still has to check this result.

@@ -186,6 +186,10 @@ def test_light_paint_and_chip_are_drawn_each_trip_from_sensor_py_or_fixed_for_a_
         assert all(low <= getattr(drawn.eye, name) <= high for name, (low, high) in sensor.RANGES.items())
         assert len(set(drawn.shine[:walls])) == 1 and len({drawn.shine[0], *drawn.shine[walls:]}) == 1 + things
         assert tested.eye == drawn.eye._replace(light=5.0) and set(tested.shine[:walls]) == {0.7} and set(tested.shine[walls:]) == {0.3}
+        for name, part, rest in (("paint", slice(walls), slice(walls, None)), ("things", slice(walls, None), slice(walls))):
+            one = Env(homes=[home], true_nose=True, nose_fixed={name: 0.7})
+            one.reset(seed=seed)
+            assert set(one.shine[part]) == {0.7} and list(one.shine[rest]) == list(drawn.shine[rest]), name
     assert len(lights) == 20
     with pytest.raises(ValueError, match="lihgt"):
         Env(homes=[home], true_nose=True, nose_fixed={"lihgt": 5.0})
