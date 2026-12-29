@@ -49,6 +49,36 @@ One change at a time, two runs each, with the pass line written first. Do them i
 - Change either the points, the lessons or the brain, never two at once.
 - If the points go up and the rooms don't, look for a trick.
 
+## The score book
+
+John's rule: an idea that failed can't run again by accident. Every idea has a row in `sim/python/score_book.json`. Before practice starts, the queue asks `sim/python/score_book.py`. If the answer is no, the practice never starts, and the message says why. Scoring runs and tests aren't checked.
+
+It says no when:
+
+- The idea has no row with a pass line yet, or the seed wasn't planned.
+- The idea already failed in this same world. A world is one body and one set of physics.
+- An idea that failed comes back under a new name with the same code and settings.
+- Three ideas that share one belief failed in this world. Test the belief itself first, in a row added with `--tests-belief`. The next idea may run when that row passes.
+- The body or physics isn't in the book yet, or its simulator is marked broken.
+
+**Add a row** before you practise. Run these from `sim/python`:
+
+`python score_book.py add far "WORLD" --change "smooth 0.99 in place of 0.95" --pass-line "0.44 rooms or more, both seeds" --belief "credit doesn't reach far enough back" --seeds 1 2`
+
+**Write down each score, then the answer.** The first score of a seed counts, and a settled row stays settled.
+
+`python score_book.py score far "WORLD" 1 0.41 --trips "0.71 m, still air, homes 45000 to 45399"`
+
+`python score_book.py settle far "WORLD" failed --reason "why" --proof "where the log is"`
+
+**How a failed idea may come back.** Fix the body or physics for real. Name the new world with `score_book.py world "NEW WORLD" --changed "what is new" --job practise_door.py 1`. Then add a new row with `--what-changed`. The old row stays.
+
+**If the simulator was broken,** use `score_book.py void "WORLD" --reason "what was broken"`. Every row in that world becomes void, because those scores don't tell us if the idea was bad. Practice in still air failed in a broken simulator, then became the best of the practised ones after the fix. It still missed its pass line.
+
+**The best brain** in a world changes only when a new one passed its line and beats it on the same trips: `score_book.py best IDEA "WORLD" SEED BRAIN_FILE`. The old one stays in the book, and no brain file is deleted.
+
+**What this can't promise.** New ideas can still fail. A tiny change to a setting makes a new recipe, so it can run under a new name with a new row. Practice started without the queue isn't checked, and somebody could edit the book by hand.
+
 ## When she starts flying
 
 1. Measure her real speed, turning and drifting, and put those numbers in the simulator.
