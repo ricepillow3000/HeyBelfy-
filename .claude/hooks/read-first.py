@@ -3,6 +3,8 @@ from pathlib import Path
 
 BOUNDARY = b'"subtype":"compact_boundary"'
 MAX_LINES, MAX_BYTES = 2000, 80_000
+LEARNING = Path(__file__).resolve().parents[2] / "docs" / "learning-playbook.md"
+SIM_WORK = re.compile(r"\bsim\b|door_school|practise\.py|slot\.py")
 NO_READ_TOOL = {"web-fetch", "static-analysis:semgrep-scanner"}
 SHORT = "This file is short enough to read whole. Read it again with no offset or limit."
 RETRY = "Read the whole file with the Read tool, no offset or limit, then retry."
@@ -72,6 +74,8 @@ def main():
         required = [pstack / "skills" / "poteto-mode" / "worker.md"]
     else:
         required = [pstack / "skills" / "poteto-mode" / "SKILL.md", pstack / "docs" / "harness" / "claude-code.md"]
+    if LEARNING.exists() and SIM_WORK.search(json.dumps([args, hook.get("cwd")])):
+        required.append(LEARNING)
     key = re.sub(r"[^\w.-]", "_", f"{hook.get('session_id', '')}-{agent or 'main'}")
     marker = Path(tempfile.gettempdir()) / f"pstack-read-first-{key}-{hashlib.sha1(str(required).encode()).hexdigest()[:10]}.ok"
     try:
@@ -93,7 +97,7 @@ def main():
     seen = whole_reads(data)
     missing = [str(path) for path in required if norm(path) not in seen]
     if missing:
-        return say("Stop. Read pstack's workflow in full before any other tool. Not read in full yet in this context:\n" + "\n".join(missing) + "\n" + RETRY, 2)
+        return say("Stop. Read pstack's workflow in full before any other tool, and Belfy's learning playbook before simulator work. Not read in full yet in this context:\n" + "\n".join(missing) + "\n" + RETRY, 2)
     marker.write_text(str(data.rfind(b"\n") + 1))
     return 0
 
