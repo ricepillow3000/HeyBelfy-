@@ -16,7 +16,7 @@ test('the letter keeps every one of John\'s words, plain, in short paragraphs', 
     "that's belfy: she can't fold your laundry or walk your dog (we asked, she just blinked at us), but she'll cheer you on even when no one's watching.",
     "she'd never say it out loud, but she's totally rooting for you.",
     "honestly, we're a lot like her.",
-    "we're not the biggest team or the fastest, just two people set on making physical AI cute, for millions of people to use.",
+    "we're not the biggest team or the fastest, just three people set on making physical AI cute, for millions of people to use.",
     "she's being built right now, and as long as we keep going, we're still in the game. (not that i'm getting sentimental or anything.)",
     'join the waitlist & lmk what you think! :)',
   ].join(' '));

@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { css, html, js } from './source.mjs';
 import { declaredAt } from './css.mjs';
 
 const note = html.slice(html.indexOf('<section class="note"'), html.indexOf('</section>', html.indexOf('<section class="note"')));
 const panel = (id) => { const from = note.indexOf(`id="${id}"`); const next = note.indexOf('role="tabpanel"', note.indexOf('role="tabpanel"', from) + 1); return note.slice(from, next === -1 ? note.indexOf('<div class="tile tile-ask') : next); };
 
-test('HB-355: the notes window has two tabs like an old file browser, john first and mj second, in bold (John 2026-12-27: only normal and bold)', () => {
+test('HB-355: the notes window has a tab per person like an old file browser, john first, mj second and ritojit third (John 2026-12-28), in bold (John 2026-12-27: only normal and bold)', () => {
   const tabs = [...note.matchAll(/<button class="bevel note-tab" type="button" role="tab" id="tab-(\w+)" aria-controls="letter-(\w+)" aria-selected="(true|false)"/g)].map((m) => [m[1], m[2], m[3]]);
-  assert.deepEqual(tabs, [['john', 'john', 'true'], ['mj', 'mj', 'false']], 'two tabs in a role="tablist": john open, mj next');
+  assert.deepEqual(tabs, [['john', 'john', 'true'], ['mj', 'mj', 'false'], ['ritojit', 'ritojit', 'false']], 'three tabs in a role="tablist": john open, then mj, then ritojit');
   assert.match(note, /role="tablist"/);
   assert.match(note, /id="letter-mj" role="tabpanel" aria-labelledby="tab-mj" hidden/, 'mj\'s note waits hidden until his tab is picked');
   for (const rem of [23.4, 90]) {
@@ -21,7 +22,7 @@ test('HB-355: the notes window has two tabs like an old file browser, john first
 });
 
 test('HB-355: each note ends with its profile song and no join button, and the name under the text is gone', () => {
-  for (const who of ['john', 'mj']) {
+  for (const who of ['john', 'mj', 'ritojit']) {
     const p = panel(`letter-${who}`);
     assert.match(p.slice(p.indexOf('class="byline"')), /<button class="drawn song" type="button" aria-pressed="false"[^>]*><img src="img\/song\.svg"[^>]* alt="my profile song">/, `${who}'s song`);
     assert.doesNotMatch(p, /button-main|img\/join-|href="#email"/, `${who}'s letter has no join button`);
@@ -35,6 +36,17 @@ test('HB-355: mj\'s note is his own words, his blue photo and his song', () => {
   for (const words of ['yurrrrrr', 'when its 3AM', 'she will never judge you for being you', 'help ur homeboy out', 'mj, co-founder']) assert.ok(p.includes(words), words);
   assert.match(p, /src="img\/mj\.jpg"/);
   assert.match(p, /spotify:track:0TlLq3lA83rQOYtrqBqSct/, 'Drake, Nonstop');
+});
+
+test('John 2026-12-28, "add this to the note section, his name is Ritojit": his own words, his photo and his song', () => {
+  const p = panel('letter-ritojit');
+  assert.match(p, /role="tabpanel" aria-labelledby="tab-ritojit" hidden/, 'it waits hidden until his tab is picked');
+  for (const words of ['20,000 years ago, we befriended wolves with the warmth of fire and meat for food. Now, they are house pets of different variations. But I think it is time for an update or… at least an addition.', 'Without the struggle of cleaning poop from your neighbor&#39;s backyard, and with the addition of an alarm clock and reminders that also flies and is super cute, we present to you…', '<p>BELFY</p>', '<strong>ritojit, co-founder</strong>']) assert.ok(p.includes(words), words);
+  assert.match(p, /<img class="founder-photo" src="img\/ritojit\.jpg" alt="" width="48" height="48"/);
+  assert.match(p, /spotify:track:1OdxQvBNOgCDE3SyqoEDha/, 'Slow Motion, featuring Wizkid');
+  const photo = readFileSync(new URL('../img/ritojit.jpg', import.meta.url));
+  assert.ok(photo.length > 2000 && photo.length < 40000, `ritojit.jpg is ${photo.length} bytes`);
+  assert.ok(!photo.includes('Exif'), 'no place or camera details left inside his photo');
 });
 
 test('HB-355: the top-right folder now opens mj\'s mirror photo, cropped at the shoulders', () => {

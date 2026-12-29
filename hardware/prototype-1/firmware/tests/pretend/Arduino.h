@@ -29,13 +29,15 @@ inline PretendBuzzer buzzer;
 inline void pinMode(int pin, int how) { if (pin == buzzer.pin) buzzer.strengthMa = how == OUTPUT_2MA ? 2 : 4; }
 inline void digitalWrite(int, int) {}
 inline void analogReadResolution(int) {}
-inline int analogRead(int) { return 0; }
+inline float checkPinVolts = 0;
+inline int analogRead(int) { return (int)std::lround(checkPinVolts / 2 / 3.3f * 4095); }
 inline void tone(int, int) { buzzer.play(0.5f); }
 inline void noTone(int) { buzzer.play(0); }
 inline void analogWriteFreq(int) {}
 inline void analogWriteRange(int range) { buzzer.range = range; }
 inline void analogWrite(int pin, int level) { if (pin == buzzer.pin) buzzer.play((float)level / buzzer.range); }
-inline long random(long) { return 0; }
+inline long luck = 0;
+inline long random(long) { return luck; }
 template <class T> T constrain(T v, T lo, T hi) { return v < lo ? lo : v > hi ? hi : v; }
 template <class T> T min(T a, T b) { return a < b ? a : b; }
 
