@@ -3,7 +3,7 @@ extends Node
 # It presses the same keys you would, counts physics frames (no clock), saves pictures to sim/runs/ and quits.
 # Run: godot --path sim/godot -- --demo=hug
 # Steps: "T" taps a key, "W+" holds it, "W-" lets go, a number waits that many frames (60 = 1 second), "shot" saves a picture.
-# "closeup" / "wide": camera near her in a 3/4 view, and back to the room view.
+# "closeup" / "wide": camera near her in a 3/4 view, and back to the view that follows her.
 # "fly" (the brain demo): her trained brain flies her to a fixed nest from 5 fixed starts and prints how many steps each took.
 
 const DEMOS := {
@@ -24,7 +24,6 @@ const MID_FLIGHT_STEP := 15
 
 var demo_name := ""
 var shots := 0
-var home := Transform3D.IDENTITY # the room camera, while a closeup is on
 var exit_code := 0 # 1 when a demo check failed
 
 
@@ -66,11 +65,11 @@ func _shot() -> void:
 
 func _camera(close: bool) -> void:
 	var main = get_parent()
+	main.set_physics_process(not close)
 	if close:
-		home = main.camera.transform
 		main.camera.look_at_from_position(main.belfy.position + Vector3(0.6, 0.3, 0.5), main.belfy.position)
 	else:
-		main.camera.transform = home
+		main.look_at_her()
 
 
 func _fly() -> void:

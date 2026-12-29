@@ -1,0 +1,10 @@
+$ python -m pytest -q sim/runs/real_body   (whole folder, Dec 22)
+send failed: HTTP Error 400: Bad Request
+send failed: HTTP Error 400: Bad Request
+FAILED sim/runs/real_body/test_wasm_pico.py::test_the_same_trip_through_flight_log_gets_the_same_answers_from_the_pretend_pico_and_her_real_code
+FAILED sim/runs/real_body/test_wasm_pico.py::test_both_twins_read_the_same_front_distance_at_the_same_moment_except_within_0_1_s_of_a_room_change
+2 failed, 184 passed in 164.04s (0:02:44)
+$ python -m pytest -q sim/runs/real_body/test_wasm_pico.py -k "same_trip or same_front_distance"   (the 2 above, alone)
+2 passed, 7 deselected in 17.91s
+$ python -m pytest -q docs/tests brand/tests .github/scripts
+207 passed, 14 skipped in 428.22s (0:07:08)

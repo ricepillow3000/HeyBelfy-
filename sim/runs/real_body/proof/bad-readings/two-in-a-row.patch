@@ -1,0 +1,33 @@
+diff --git a/hardware/prototype-1/firmware/belfy_pico/belfy_pico.ino b/hardware/prototype-1/firmware/belfy_pico/belfy_pico.ino
+index af4f6da..1565161 100644
+--- a/hardware/prototype-1/firmware/belfy_pico/belfy_pico.ino
++++ b/hardware/prototype-1/firmware/belfy_pico/belfy_pico.ino
+@@ -12,7 +12,7 @@
+ // Safety rules (always on):
+ //   * Driving by hand: no message from the laptop for 0.5 s and the flaps stop.
+ //   * Wi-Fi drops, or a working distance sensor goes quiet, for 0.5 s: flaps stop in every mode.
+-//   * A broken reading counts as a wall right in front. Seeing nothing in range counts as open air.
++//   * Two broken readings in a row count as a wall right in front. One is skipped. Seeing nothing in range counts as open air.
+ //   * Wander stops by itself after 60 s.
+ //   * Something closer than STOP_MM: back away, whatever the laptop says.
+ //   * Low battery (if the divider on GP26 is wired): flaps stop.
+@@ -64,6 +64,7 @@ uint32_t modeSince = 0, lastHeard = 0, lastWifi = 0;
+ int distMm[2] = {9999, 9999};
+ bool tofOk[2] = {false, false};
+ uint32_t tofSeen[2] = {0, 0};
++int tofBad[2] = {0, 0};
+ float battV = 0;
+ bool battWired = false;
+ float powerL = 0, powerR = 0;
+@@ -152,9 +153,9 @@ void tofRead(uint32_t now) {
+       case VL53L1X::SignalFail:
+       case VL53L1X::OutOfBoundsFail:
+       case VL53L1X::WrapTargetFail: distMm[i] = 9999; break;
+-      default: distMm[i] = 0;
++      default: if (++tofBad[i] < 2) continue; distMm[i] = 0;
+     }
+-    if (distMm[i] > 0) tofSeen[i] = now;
++    if (distMm[i] > 0) { tofSeen[i] = now; tofBad[i] = 0; }
+   }
+ }
+ 

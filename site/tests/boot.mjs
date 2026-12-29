@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('../pin.js', import.meta.url), 'utf8') + readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const [pin, app] = ['../pin.js', '../app.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'));
 export const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 export const node = (extra = {}) => {
@@ -30,15 +30,16 @@ export const node = (extra = {}) => {
     remove() {},
     scrollIntoView(o) { (this.scrolled ??= []).push(JSON.stringify(o)); },
     matches: () => false,
+    contains: () => false,
     setPointerCapture() {},
+    getClientRects: () => [{}],
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     ...extra,
   };
 };
 
-export const fakeRive = ({ face = 0, fail = false } = {}) => {
+export const fakeRive = ({ fail = false } = {}) => {
   const made = [];
-  const nodes = { HoverBlink: { x: 0, y: 0 }, Face: { rotation: face } };
   class Rive {
     constructor(options) {
       if (fail) throw new Error('Unable to create WebGL context');
@@ -46,9 +47,7 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
       this.on_ = {};
       this.paused = 0;
       this.played = 0;
-      this.booleans = { hover: { value: false, handlers: [], on(fn) { this.handlers.push(fn); } }, down: { value: false, handlers: [], on(fn) { this.handlers.push(fn); } } };
-      this.viewModelInstance = { boolean: (name) => this.booleans[name], number: () => ({ value: 0 }), trigger: () => ({ trigger() {}, on() {} }) };
-      this.artboard = { node: (name) => nodes[name] };
+      this.viewModelInstance = { boolean: () => ({ value: false }), number: () => ({ value: 0 }), trigger: () => ({ trigger() {}, on() {} }) };
       this.bounds = { maxX: 332, maxY: 269 };
       made.push(this);
     }
@@ -57,12 +56,13 @@ export const fakeRive = ({ face = 0, fail = false } = {}) => {
     pause() { this.paused++; }
     play() { this.played++; }
     resizeToCanvas() {}
+    drawFrame() {}
     cleanup() {}
   }
-  return { made, nodes, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
+  return { made, api: { Rive, Layout: class { constructor(o) { Object.assign(this, o); } }, Fit: { Fill: 'fill' }, EventType: { Advance: 'advance' }, RuntimeLoader: { setWasmUrl() {}, setWasmFallbackUrl() {} } } };
 };
 
-export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, trapped = false, page = {}, rive, belfySound, search = '', extra = {} } = {}) => {
+export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fetch, brokenStorage = false, lostPin = false, trapped = false, page = {}, rive, search = '', extra = {} } = {}) => {
   const observers = [];
   const media = [];
   const windowEvents = {};
@@ -76,10 +76,9 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
     URLSearchParams,
     CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
     rive,
-    belfySound,
     history: { pushState() {}, replaceState() {} },
     getComputedStyle: () => ({ position: 'absolute', rotate: 'none' }),
-    location: { search },
+    location: { search, hash: '' },
     devicePixelRatio: 1,
     scrollX: 0,
     scrollY: 0,
@@ -107,6 +106,6 @@ export const boot = ({ motion = true, storage = {}, pieces = {}, lists = {}, fet
       createElement: () => node(),
     }),
   };
-  vm.runInNewContext(code, sandbox);
+  vm.runInNewContext(lostPin ? app : pin + app, sandbox);
   return { docEl, sandbox, observers, media, form, button, formNote, storage, windowEvents, pieces, appended };
 };

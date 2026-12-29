@@ -1,0 +1,4 @@
+$ git checkout c97da28 && python -m pytest -q sim/runs/real_body/test_pretend_pico.py -k heavier_than   (test only, no fix yet)
+>       assert flew == [True, False]
+E       assert [True, True] == [True, False]
+1 failed, 76 deselected in 0.97s

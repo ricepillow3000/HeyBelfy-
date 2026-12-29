@@ -18,7 +18,27 @@ FOOTPRINTS = {
     "twin_bed": (1.12, 1.99, 1.00), "wardrobe": (0.78, 0.50, 1.90), "toy_storage": (0.99, 0.44, 0.56),
     "king_bed": (2.089, 2.111, 1.00), "armchair": (0.819, 0.959, 1.010),
     "vanity": (0.635, 0.552, 0.886), "toilet": (0.447, 0.749, 0.781), "bathtub": (1.524, 0.768, 0.368), "shower": (1.524, 0.914, 1.956),
+    "charging_dock": (0.60, 0.60, 0.045),
 }
+TAP = 0.27
+HOUSEHOLD = {
+    "sofa": (2.18, 0.88, 0.88), "coffee_table": (0.90, 0.55, 0.45), "tv_stand": (1.80, 0.42, 0.39), "tv": (1.23, 0.08, 0.72),
+    "floor_lamp": (0.35, 0.35, 1.60), "house_plant": (0.50, 0.50, 1.50), "fish_tank": (1.22, 0.46, 1.28), "sideboard": (1.60, 0.40, 0.90),
+    "kitchen_counter": (1.80, 0.64, 0.91 + TAP), "wall_cabinet": (1.80, 0.33, 0.76), "fridge": (0.91, 0.74, 1.78), "stove": (0.76, 0.66, 0.91),
+    "range_hood": (0.76, 0.50, 0.60), "kitchen_island": (1.20, 0.75, 0.91), "bar_stool": (0.40, 0.40, 0.65), "dining_table": (1.40, 0.80, 0.74),
+    "dining_chair": (0.45, 0.51, 0.95), "hanging_lamp": (0.45, 0.45, 0.30), "washing_machine": (0.69, 0.80, 0.98), "drying_rack": (1.73, 0.57, 1.03),
+    "coat_stand": (0.50, 0.50, 1.75), "standing_mirror": (0.78, 0.06, 1.96),
+}
+FOOTPRINTS.update(HOUSEHOLD)
+HANGS = {"tv": 0.39, "wall_cabinet": 1.37, "range_hood": 1.60, "hanging_lamp": 1.49}
+PARTS = {
+    "sofa": {"fabric"}, "tv": {"screen"}, "floor_lamp": {"Shade", "bulb", "metal_brushed"}, "house_plant": {"leaf", "soil", "ceramic_white"},
+    "fish_tank": {"glass", "water", "gravel", "stone", "leaf", "fish"}, "kitchen_counter": {"stone_marble", "metal_brushed", "painted_white"},
+    "wall_cabinet": {"painted_white", "metal_brushed", "glass"}, "fridge": {"metal_brushed"}, "stove": {"metal_brushed", "black_gloss"},
+    "range_hood": {"metal_brushed", "bulb"}, "hanging_lamp": {"Shade", "bulb"}, "washing_machine": {"painted_white", "glass"},
+    "coat_stand": {"wood_walnut", "fabric"}, "standing_mirror": {"mirror", "metal_brushed"}, "dining_table": {"wood_oak"},
+}
+MAX_TRIANGLES, MAX_BYTES = 40_000, 3_000_000
 EXPECT = {
     name: ((w, h, d), (-w / 2, 0, -d / 2), (w / 2, h, d / 2)) for name, (w, d, h) in FOOTPRINTS.items()
 }
@@ -49,6 +69,9 @@ FACING = {
     "toilet": (0.60, -1, "the tall tank goes at the wall side, -Z, its bowl reaches toward +Z"),
     "bathtub": (0.36, -1, "the higher back edge goes at the wall side, -Z, its apron faces +Z"),
     "shower": (1.50, -1, "the tall back wall goes at the wall side, -Z, its opening and curb face +Z"),
+    "sofa": (0.70, -1, "the back cushions go at the wall side, -Z, its seat faces +Z"),
+    "dining_chair": (0.60, -1, "the slatted backrest goes at the wall side, -Z, its seat faces +Z"),
+    "range_hood": (0.40, -1, "the chimney goes at the wall side, -Z"),
 }
 
 
@@ -117,7 +140,41 @@ def test_floor_mirror_glass_is_on_the_room_side():
     assert doc["accessors"][glass["attributes"]["POSITION"]]["min"][2] > 0, "the mirror face goes on +Z, the room side: fix floor_mirror in make_furniture.py"
 
 
-FRONT_PARTS = {"wardrobe": "metal_brushed", "toy_storage": "Dark", "vanity": "metal_brushed"}
+@pytest.mark.parametrize("name", HOUSEHOLD)
+def test_household_piece_has_its_real_parts_and_stays_light(name):
+    path = COMMITTED / f"{name}.glb"
+    assert path.exists(), f"{path} is missing: run make_furniture.py in Blender to write it"
+    doc = glb_json(path)
+    missing = PARTS.get(name, set()) - {m["name"] for m in doc["materials"]}
+    assert not missing, f"the {name} has no {sorted(missing)}: build those parts in make_furniture.py"
+    triangles = sum(doc["accessors"][p["indices"]]["count"] // 3 for mesh in doc["meshes"] for p in mesh["primitives"])
+    assert triangles < MAX_TRIANGLES and path.stat().st_size < MAX_BYTES, f"the {name} has {triangles} triangles and {path.stat().st_size} bytes: make its parts simpler"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_only_see_through_parts_are_called_glass(name):
+    solid = [m["name"] for m in glb_json(COMMITTED / f"{name}.glb")["materials"] if "glass" in m["name"] and m.get("alphaMode") != "BLEND"]
+    assert not solid, f"real_house.gd makes everything called glass see-through, and {solid} on the {name} is solid: rename it in make_furniture.py"
+
+
+def part_top(name, material):
+    doc = glb_json(COMMITTED / f"{name}.glb")
+    return max(doc["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == material)
+
+
+def test_kitchen_counter_top_is_at_its_real_height_and_only_the_tap_stands_above_it():
+    assert part_top("kitchen_counter", "stone_marble") == pytest.approx(0.91, abs=SIZE_TOL), "the worktop is not at 0.91 m: fix kitchen_counter in make_furniture.py"
+    assert part_top("kitchen_counter", "painted_white") < 0.91 < part_top("kitchen_counter", "metal_brushed"), "only the metal tap goes above the worktop"
+
+
+def test_the_readme_says_how_high_each_hanging_piece_hangs():
+    rows = {line.split("`")[1]: line for line in (COMMITTED / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| `")}
+    wrong = [n for n, z in HANGS.items() if f"underside at {z:.2f} m" not in rows.get(n, "")]
+    assert not wrong, f"the README row of {wrong} must say 'underside at' and its height, so the loader lifts it"
+    assert HANGS["tv"] == HOUSEHOLD["tv_stand"][2], "the tv stands on its tv_stand"
+
+
+FRONT_PARTS = {"wardrobe": "metal_brushed", "toy_storage": "Dark", "vanity": "metal_brushed", "sideboard": "metal_brushed", "wall_cabinet": "metal_brushed"}
 
 
 @pytest.mark.parametrize("name", FRONT_PARTS)

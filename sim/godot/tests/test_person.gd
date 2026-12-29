@@ -1,17 +1,10 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 
 const PARTS := ["Head", "Hair", "EyeL", "EyeR", "Torso", "Hips", "ArmL", "ArmR", "LegL", "LegR"]
 
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
-
 
 func _initialize() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	quit(1)
 	await process_frame
 	var script = load("res://person.gd") if ResourceLoader.exists("res://person.gd") else null
@@ -40,8 +33,7 @@ func _initialize() -> void:
 	check("mood" in props and "look" in props, "a person has a mood and a look")
 	if "mood" in props and "look" in props:
 		_check_moods(script)
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _check_moods(script: GDScript) -> void:

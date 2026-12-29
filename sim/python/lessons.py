@@ -29,10 +29,9 @@ LESSONS = [
 
 
 def refusal(lesson, lessons, models, seeds):
-    """Why this lesson can't train yet (the lesson before it isn't passed, or its starting brain is missing), else an empty string."""
-    i = lessons.index(lesson)
-    if i and not lessons[i - 1].passed:
-        before = lessons[i - 1].name
+    """Why this lesson can't train yet (a lesson before it isn't passed, or its starting brain is missing), else an empty string."""
+    before = next((l.name for l in lessons[:lessons.index(lesson)] if not l.passed), None)
+    if before:
         return f"pass {before} first: python gate.py {before} --seeds 0 1 2, then set passed=True in lessons.py"
     for seed in seeds if lesson.start_from else []:
         name = f"{lesson.start_from}_seed{seed}.zip"

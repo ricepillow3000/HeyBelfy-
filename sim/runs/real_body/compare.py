@@ -76,8 +76,13 @@ def answered(records):
     return [r for r in records if r["path"] == "/status" and r["status_code"] == 200]
 
 
+def whole(s):
+    return (isinstance(s, dict) and "mode" in s and isinstance(s.get("escaping"), bool) and isinstance(s.get("tof_ok"), list) and len(s["tof_ok"]) == 2
+            and all(isinstance(s.get(key), (int, float)) for key in ("forward_mm", "angled_mm", "power_left", "power_right")))
+
+
 def statuses(records):
-    return [(r["t"], s) for r in answered(records) if (s := parsed(r["body"])) is not None]
+    return [(r["t"], s) for r in answered(records) if whole(s := parsed(r["body"]))]
 
 
 def readings(sts, name, i):

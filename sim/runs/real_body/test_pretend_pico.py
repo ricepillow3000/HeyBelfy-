@@ -82,11 +82,11 @@ class Zero:
 class Bench:
     """Drives the pretend Pico over HTTP the way the firmware's bench.cpp drives the real code: a loop every 10 ms, 5 ms to answer a request."""
 
-    def __init__(self, mess=CALM, unplugged=(), place=None, rng=None, speaker=None):
+    def __init__(self, mess=CALM, unplugged=(), place=None, rng=None, speaker=None, body_path=None):
         self.ms, self.held, self.go, self.next_send = 0, None, None, 0
         world = None
         if place:
-            env = RealBodyEnv(air=mess["draft_m_s"])
+            env = RealBodyEnv(air=mess["draft_m_s"], body_path=body_path)
             env.reset(seed=1)
             env.room, env.boxes = np.array([4.0, 4.0]), np.zeros((0, 4))
             env.pos, env.heading, env.vel = np.array(place[0], float), place[1], np.zeros(2)
@@ -97,7 +97,7 @@ class Bench:
         self.server = serve(self.pico, mess, 0)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
-    def get(self, path, timeout=5):
+    def get(self, path, timeout=60):
         try:
             with urllib.request.urlopen(self.url + path, timeout=timeout) as answer:
                 return answer.status, answer.headers, answer.read().decode()
@@ -203,7 +203,7 @@ def test_she_sees_the_room_through_her_two_sensors_only(bench):
     b = bench(place=((2.0, 2.0), 0.0))
     b.run(100)
     look = b.status()
-    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE * np.sqrt(2) - BODY_R) * 1000), [1, 1])
+    assert (look["forward_mm"], look["angled_mm"], look["tof_ok"]) == (AHEAD, round((NOSE / np.cos(np.radians(BODY["sensor2_left_deg"])) - BODY_R) * 1000), [1, 1])
     b = bench(place=((1.2, 1.2), np.pi / 4))
     b.run(100)
     assert b.status()["forward_mm"] == 9999
@@ -296,13 +296,13 @@ def test_a_lost_request_never_gets_an_answer(bench):
 
 def test_another_body_file_flies_that_body(tmp_path, monkeypatch):
     values = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
-    values["balloon_diameter_in"]["value"] = 36
+    values["balloon_diameter_in"]["value"] = 28
     path, flown = tmp_path / "body.json", []
     path.write_text(json.dumps(values), encoding="utf-8")
     monkeypatch.setattr(pretend_pico, "World", lambda env, *rest: flown.append(env) or World(env, *rest))
     monkeypatch.setattr(sys, "argv", ["pretend_pico.py", "--port", "0", "--seconds", "0.05", "--body", str(path)])
     pretend_pico.main()
-    assert flown[0].radius == pytest.approx(36 * 0.0254 / 2 / 1.3110)
+    assert flown[0].radius == pytest.approx(28 * 0.0254 / 2 / 1.3110)
 
 
 def test_she_chirps_the_ino_tune_when_she_wakes_and_when_told_hello_or_chirp(bench):

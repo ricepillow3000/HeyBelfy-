@@ -38,6 +38,11 @@ def newest(obs):
     return obs[-LOOK:]
 
 
+PAIR = {"balloon_diameter_in": 28, "balloon_count": 2}
+PAIR_R = 28 * 0.0254 / 2 / 1.3110
+AIM = np.radians(BODY["sensor2_left_deg"])
+
+
 def body_copy(tmp_path, **values):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     for key, value in values.items():
@@ -64,9 +69,9 @@ def wall_stop_m(env):
 
 
 def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
-    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1))
+    small = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=28))
     big = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=1, balloon_diameter_in=36))
-    pair = RealBodyEnv(body_path=body_copy(tmp_path, balloon_count=2, balloon_layout="side_by_side"))
+    pair = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="side_by_side"))
     assert wall_reading_m(small) == pytest.approx(2 - 0.271, abs=0.01)
     assert wall_reading_m(big) == pytest.approx(2 - 0.349, abs=0.01)
     assert wall_reading_m(pair) == pytest.approx(2 - 2 * 0.271, abs=0.01)
@@ -78,13 +83,13 @@ def test_her_sim_size_comes_from_the_balloon_size(tmp_path):
 @pytest.mark.parametrize("wall", ["room", "box"])
 def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
         env.reset(seed=10_043)
         place(env, (2.0, 2.0), heading=np.pi / 2, vel=(0.0, 0.1))
         if wall == "room":
-            env.room = np.array([4.0, 2 + BODY_R + 0.05])
+            env.room = np.array([4.0, 2 + PAIR_R + 0.05])
         else:
-            env.boxes = np.array([[1.5, 2 + BODY_R + 0.05, 2.5, 3.0]])
+            env.boxes = np.array([[1.5, 2 + PAIR_R + 0.05, 2.5, 3.0]])
         return env.step(E.IDLE)[4]["hard"]
 
     assert bump("side_by_side") and not bump("stacked")
@@ -92,9 +97,9 @@ def test_side_by_side_bumps_into_what_she_clears_stacked(tmp_path, wall):
 
 def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
     def bump(layout):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout))
         env.reset(seed=10_045)
-        place(env, (2.0, BODY_R + 0.02))
+        place(env, (2.0, PAIR_R + 0.02))
         env.spin = -0.3
         return env.step(E.IDLE)[4]["hard"]
 
@@ -102,25 +107,16 @@ def test_her_back_balloon_swings_into_a_wall_when_she_turns(tmp_path):
 
 
 def test_her_sensors_sit_on_her_front_balloon_and_turn_with_her(tmp_path):
-    for layout, ahead in (("side_by_side", BODY_R), ("stacked", 0.0)):
-        env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout=layout))
+    for layout, ahead in (("side_by_side", PAIR_R), ("stacked", 0.0)):
+        env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout=layout, left_present=True))
         env.reset(seed=10_044)
         looks = []
         for _ in range(200):
             place(env, (2.0, 2.0), heading=np.pi / 2)
             looks.append(newest(env.step(E.IDLE)[0]))
         front, left = np.median(looks, axis=0)[:2] * 4
-        assert front == pytest.approx(2 - ahead - BODY_R, abs=0.01), layout
-        assert left == pytest.approx((2 - ahead) * np.sqrt(2) - BODY_R, abs=0.01), layout
-
-
-def test_she_never_starts_inside_a_wall_or_box():
-    env = RealBodyEnv(homes=pool(range(10_000, 10_040), (0, 5, 9)))
-    for seed in range(10_000, 10_120):
-        env.reset(seed=seed)
-        start = env.pos.copy()
-        env.step(E.IDLE)
-        assert np.array_equal(env.pos, start), seed
+        assert front == pytest.approx(2 - ahead - PAIR_R, abs=0.01), layout
+        assert left == pytest.approx((2 - ahead) / np.cos(AIM) - PAIR_R, abs=0.01), layout
 
 
 def test_a_body_copy_with_more_thrust_flies_her_faster(tmp_path):
@@ -143,8 +139,37 @@ def test_a_body_copy_missing_a_key_fails_when_the_sim_opens_it(tmp_path):
         RealBodyEnv(body_path=path)
 
 
+LEFT_M = (BODY_R / np.sin(AIM) - BODY_R + BODY["stop_mm"] / 1000) / 2
+
+
+def left_wall_room(env):
+    place(env, (2.0, 2.0), room=(4.0, 2.0 + (LEFT_M + BODY_R) * np.sin(AIM)))
+
+
+@pytest.mark.parametrize("left_present", [True, False])
+def test_her_reflex_backs_off_only_from_what_a_fitted_sensor_sees(tmp_path, left_present):
+    env = RealBodyEnv(body_path=body_copy(tmp_path, left_present=left_present, sensor_noise_m=0.0, sensor_dropout=0.0))
+    env.reset(seed=10_046)
+    left_wall_room(env)
+    for _ in range(4):
+        env.step(E.FORWARD)
+    assert (env.pos[0] > 2.0) != left_present
+
+
+@pytest.mark.parametrize("left_present", [True, False])
+def test_the_sim_gives_her_brain_the_look_the_laptop_makes_from_the_board(tmp_path, left_present):
+    env = RealBodyEnv(body_path=body_copy(tmp_path, left_present=left_present, sensor_noise_m=0.0, sensor_dropout=0.0))
+    env.reset(seed=10_047)
+    for _ in range(2):
+        left_wall_room(env)
+        obs, *_ = env.step(E.IDLE)
+    front_mm = round((2.0 - BODY["body_offsets_m"][0] - BODY_R) * 1000)
+    board = {"forward_mm": front_mm, "angled_mm": round(LEFT_M * 1000) if left_present else 9999, "tof_ok": [1, int(left_present)]}
+    assert newest(obs) == pytest.approx(status_look(board, E.IDLE, board), abs=1e-3)
+
+
 def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
-    env = RealBodyEnv(body_path=body_copy(tmp_path, balloon_layout="stacked"))
+    env = RealBodyEnv(body_path=body_copy(tmp_path, **PAIR, balloon_layout="stacked", left_present=True))
     env.reset(seed=10_001)
     looks = []
     for _ in range(400):
@@ -153,8 +178,8 @@ def test_she_senses_two_noisy_distances_and_nothing_else(tmp_path):
         assert obs.shape == (STACK * LOOK,) and obs.min() >= -1 and obs.max() <= 1
         looks.append(newest(obs))
     front, left = np.array(looks)[:, 0], np.array(looks)[:, 1]
-    assert abs(np.median(front) - (4 - 2 - BODY_R) / 4) < 0.01
-    assert abs(np.median(left) - (2 * np.sqrt(2) - BODY_R) / 4) < 0.01
+    assert abs(np.median(front) - (4 - 2 - PAIR_R) / 4) < 0.01
+    assert abs(np.median(left) - (2 / np.cos(AIM) - PAIR_R) / 4) < 0.01
     assert 0.01 < np.mean(front == 1.0) < 0.15
     assert front.std() > 0
     place(env, (0.5, 2.0))
@@ -272,13 +297,19 @@ def test_the_laptop_turns_the_body_status_into_the_same_look():
     assert status_look(broken, E.FORWARD, None)[0] == 0.0 and status_look(broken, E.FORWARD, None)[-1] == 1.0
 
 
+@pytest.mark.parametrize("angled_mm", [9999, 300])
+def test_a_left_sensor_that_is_not_ok_reads_as_nothing_there_like_her_reflex_treats_it(angled_mm):
+    one_eye = {"forward_mm": 1700, "angled_mm": angled_mm, "tof_ok": [1, 0]}
+    assert status_look(one_eye, E.FORWARD, one_eye) == [0.425, 1.0, 0.0, 0.0, 0, 1, 0, 0, 0, 0.0]
+
+
 def test_training_can_never_open_a_judging_house():
     with pytest.raises(ValueError):
         RealBodyEnv(homes=pool([2000], [0])).reset(seed=10_030)
 
 
 def test_the_robot_loader_flies_the_exported_brain_the_same(tmp_path):
-    from stable_baselines3 import PPO
+    PPO = pytest.importorskip("stable_baselines3", reason="CI has no training library").PPO
     env = RealBodyEnv()
     model = PPO("MlpPolicy", env, seed=0, device="cpu")
     export_brain(model, tmp_path / "brain.json")

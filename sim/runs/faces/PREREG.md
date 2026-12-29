@@ -94,3 +94,62 @@ Scoring is the same as round 1: 1 of 7 feelings, a missed face or a photo that w
 4. Neutral: the same as happy.
 
 One run of each reader on the TEST photos, in one go of `mix.py test`. No change to the rule, the settings or the code after I see a number. PASS or FAIL is what it prints. Afterward `mix.py vexpr` prints both readers on the 508 V_Expression photos too, but those photos are seen, so that is not judged.
+
+# Round 3: can she read the film people?
+
+PREREG 2026-12-23, written before I draw or read any picture below. John's film may only say what her reader really answered, so this test finds out which of the made up faces she can read.
+
+## What is frozen
+
+- Her reader is `sim/eyes/eyes.py` as it is, the one from PR 201 and the "her reader" side of PR 205. The mix with enet is not wired into her, so it is not used.
+- The faces are the ones from commit e9e6aa2: happy, sad, plain, surprised and tired, on person a and person b. No face, light, room or reader setting changes after I see a number.
+
+| file | first 12 of its sha256 |
+|---|---|
+| sim/eyes/eyes.py | 39179b17c00d |
+| face_detection_yunet_2023mar.onnx | 8f2383e4dd3c |
+| facial_expression_recognition_mobilefacenet_2022july.onnx | 4f61307602fc |
+| person_a.glb | 86cabb2ef651 |
+| person_a_sit.glb | dbdaf87d15e7 |
+| person_b.glb | fb30f7c47cca |
+| person_b_sit.glb | e8f1324c7e2c |
+
+## What was already looked at
+
+- Shaping the faces used person a only, standing, in apartment site85, in full light, at 3 spots: 0.8 m straight on, 1.3 m turned 15 degrees and 1.0 m turned 30 degrees. All 5 shaping rounds used those same 3 spots.
+- The test planned in commit e9e6aa2 was person b in site85 at 0.6, 1.0, 1.5 and 2.0 m, turned 0, 10, 25 and 40 degrees. It stopped after 57 of 160 pictures. It only reads faces once every picture is drawn, so it gave no answers. This round replaces it and uses none of its distances or turns.
+- Another helper's first film days read person b's sad face a few times, and the answers I saw were neutral or no face. Nothing was changed because of them. So I already expect sad to be hard.
+- To check the camera aim, I drew 4 pictures of person b from behind, with the reader switched off. No face showed.
+
+## The pictures
+
+480 pictures, every mix of these, in apartment site210, where no face was ever shaped or tested:
+
+| what | choices |
+|---|---|
+| person | a, b |
+| true face | happy, sad, plain, surprised, tired |
+| pose | standing, sitting |
+| distance from her camera | 0.9, 1.4, 1.85 m |
+| turned away | 35, 20 and 5 degrees one way, 20 degrees the other way |
+| light | the film's own light, and 3 tenths of it |
+
+That is 48 pictures for each face on each person. The size, lens and camera height are the ones in `her_eyes.py`. A sitting person has no chair under them here.
+
+## How it is judged
+
+- Right means her reader's top feeling of 7 is the true face. Plain counts as neutral. A missed face counts as wrong.
+- Tired is never judged, because she has no word for it. I only write down what she says.
+- The 95% ranges are Wilson ranges from `faces.py`. These pictures are close cousins of each other, not 48 different people, so the true ranges are wider.
+
+## The bar
+
+A face on a person is readable when the bottom of its 95% range is above 50%, so she is right more often than not. With 48 pictures that means 31 or more right. The round is a PASS only if all 8 are readable: happy, sad, plain and surprised, on both person a and person b.
+
+Whatever comes out, the film's words follow the reader's answer in that very picture, right or wrong. A face that misses the bar is called not readable, by name.
+
+## What I report
+
+Every face, the full mix-up table for both people together and each alone, the split by pose, distance, turn and light, and the one word her brain gets (happy, sad, neutral or no face). Her reader has no "not sure" answer, so I also count how often she is right when her top score is low, middle and high.
+
+One run: `python sim/blender/tests/face_table.py --out DIR --keep sim/runs/faces/film`. If the drawing crashes before it reads any face, I may start it again unchanged and I will say so.

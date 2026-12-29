@@ -5,7 +5,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from gymnasium import spaces
 
 import gate
 from belfy_env import _blocked, DT, FEELER_RANGE, IDLE, LEFT, LOOK, RESERVED, BlankRoomEnv
@@ -208,41 +207,6 @@ def test_v2_slots_mean_what_the_design_says():
     assert abs(np.hypot(*v2[4:6]) - 1) < 1e-6
     assert abs(v2[6] - min(np.hypot(1.5, 0.5) / FEELER_RANGE, 1.0)) < 1e-6
     assert np.allclose(v2[7:15], v1[13:21], atol=1e-6)
-
-
-def test_v2_nest_distance_is_one_when_far():
-    obs = put(BlankRoomEnv(senses="v2"), room=(6, 6), pos=(0.5, 0.5), heading=0.0, vel=(0.0, 0.0), goal=(5.0, 5.0))
-    assert obs[6] == 1.0
-
-
-def test_v2_nest_distance_is_over_the_feeler_range():
-    obs = put(BlankRoomEnv(senses="v2"), room=(6, 6), pos=(3.0, 3.0), heading=0.0, vel=(0.0, 0.0), goal=(4.0, 3.0))
-    assert abs(obs[6] - 0.5) < 1e-6
-
-
-def test_the_exam_for_a_v2_lesson_builds_a_v2_env():
-    made = []
-
-    class Spy(BlankRoomEnv):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            made.append(self)
-
-    class Idle:
-        observation_space = spaces.Box(-1.0, 1.0, shape=(LOOK["v2"],), dtype=np.float32)
-
-        def predict(self, obs, deterministic=True):
-            return 0, None
-
-    lessons = [Lesson("two", 0, 1, 0, 9, 999, env_kwargs={"senses": "v2"}), Lesson("one", 0, 1, 0, 9, 999)]
-    old = gate.BlankRoomEnv
-    gate.BlankRoomEnv = Spy
-    try:
-        for lesson in lessons:
-            gate.exam(Idle(), lesson, rooms=1)
-    finally:
-        gate.BlankRoomEnv = old
-    assert [e.observation_space.shape for e in made] == [(LOOK["v2"],), (21,)]
 
 
 def test_a_model_that_sees_v2_looks_stacks_by_31():

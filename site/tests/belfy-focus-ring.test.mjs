@@ -1,32 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declared } from './css.mjs';
-import { resolve, ratio } from './colour.mjs';
+import { palette, resolve, ratio } from './colour.mjs';
 
-const FACES = { sea: '#6086F2', peri: '#87A0FF', edge: '#4956D7', pale: 'var(--pale)', icy: '#CFE2FA', white: '#F8F8FF' };
+const FACES = { sea: 'var(--sea)', peri: 'var(--peri)', edge: 'var(--edge)', gray: 'var(--icy)', white: 'var(--white)', desk: 'var(--desk)', deep: 'var(--deep)', indigo: 'var(--indigo)' };
 
-test('Belfy\'s focus ring alternates white, ink, white: an ink line between two white lines, so some part of it holds 3 to 1 on every face it crosses', () => {
+test('Belfy\'s focus ring alternates white, ink, white: an ink line between two white lines, so some part of it holds 3 to 1 on every face it crosses, in light and dark', () => {
   const ring = declared('.win-logo:focus-visible');
   assert.equal(ring.outline, '3px solid var(--ink)');
   assert.match(ring['box-shadow'], /0 0 0 \.75rem var\(--white\),0 0 0 calc\(\.75rem \+ 6px\) var\(--white\)$/, 'a white band inside the ink line and a white line outside it');
   assert.equal(ring['outline-offset'], '.75rem', 'the ink line starts where the inner white band ends, in the same unit as the band');
-  for (const [name, face] of Object.entries({ ...FACES, deep: '#23207A', indigo: '#120C9E' })) {
-    const best = Math.max(ratio(resolve('var(--ink)'), resolve(face)), ratio(resolve('var(--white)'), resolve(face)));
-    assert.ok(best >= 3, `a part of the ring holds 3 to 1 on the ${name} face (${best.toFixed(2)})`);
+  for (const mode of ['light', 'dark']) {
+    const vars = palette(mode);
+    for (const [name, face] of Object.entries(FACES)) {
+      const best = Math.max(...['var(--ink)', 'var(--white)'].map((line) => ratio(resolve(line, vars), resolve(face, vars))));
+      assert.ok(best >= 3, `${mode}: a part of the ring holds 3 to 1 on the ${name} face (${best.toFixed(2)})`);
+    }
+    assert.ok(ratio(resolve('var(--ink)', vars), resolve('var(--white)', vars)) >= 3, `${mode}: ink against its white neighbours`);
   }
-  assert.ok(ratio(resolve('var(--ink)'), resolve('var(--white)')) >= 3, 'ink against its white neighbours');
 });
 
-test('the old white only ring would have failed on the pale caption window, which is why the ring has an ink line', () => {
-  assert.ok(ratio(resolve('var(--white)'), resolve('var(--pale)')) < 3);
-  assert.ok(ratio(resolve('var(--white)'), resolve('#87A0FF')) < 3);
+test('the old white only ring would have failed on the gray windows, which is why the ring has an ink line', () => {
+  assert.ok(ratio(resolve('var(--white)'), resolve(FACES.gray)) < 3);
+  assert.ok(ratio(resolve('var(--white)'), resolve(FACES.peri)) < 3);
 });
 
-test('the base ring stays the thin indigo circle, and the focus ring only adds to it', () => {
-  assert.match(declared('.win-logo')['box-shadow'], /^0 0 0 \.5rem var\(--indigo\)$/);
+test('John 2026-12-27: his drawing stands on its own, with no rim or ring painted around her; the thick indigo ring only shows when a keyboard lands on her', () => {
+  const resting = declared('.win-logo');
+  assert.equal(resting['box-shadow'], undefined, 'no glass rim, no ring');
+  assert.equal(resting.border, '0', 'no frame either, not even the one a browser gives a button');
+  assert.equal(resting.background, 'transparent', 'nothing behind his lines');
   assert.match(declared('.win-logo:focus-visible')['box-shadow'], /^0 0 0 \.5rem var\(--indigo\),/);
 });
 
-test('the white is Ghost White, a soft cool white that matches the blues instead of harsh pure white', () => {
-  assert.deepEqual(resolve('var(--white)'), [248, 248, 255]);
+test('John 2026-12-23: the white is a warm cream, like paper under a lamp, so the page feels cozy and never harsh', () => {
+  assert.deepEqual(resolve('var(--white)'), [255, 251, 245]);
 });

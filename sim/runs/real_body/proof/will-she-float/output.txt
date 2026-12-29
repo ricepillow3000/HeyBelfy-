@@ -1,0 +1,34 @@
+$ python proof/will-she-float/balloon_check.py
+28 inch: 54.80 L, helium lifts 55.89 g, foil 0.7945 m^2
+36 inch: 116.46 L, helium lifts 118.79 g, foil 1.3134 m^2
+foil that fits 2 x 28 inch = 52.3 g: 37.43 g/m^2
+28 2 side_by_side {'moving_mass_kg': 0.18, 'thrust_m_s2': 0.0056, 'thrust_range_m_s2': [0.002, 0.017], 'drag_per_m': 0.18, 'drag_range_per_m': [0.12, 0.22], 'top_speed_m_s': 0.17, 'top_speed_range_m_s': [0.096, 0.37], 'turn_rate_rad_s': 0.34, 'turn_rate_range_rad_s': [0.15, 0.75], 'spin_up_s': 28.0, 'spin_up_range_s': [18.0, 48.0], 'lift_g': 52.0, 'lift_range_g': [48.0, 64.0]}
+36 1 side_by_side {'moving_mass_kg': 0.19, 'thrust_m_s2': 0.0053, 'thrust_range_m_s2': [0.0019, 0.016], 'drag_per_m': 0.29, 'drag_range_per_m': [0.19, 0.34], 'top_speed_m_s': 0.14, 'top_speed_range_m_s': [0.075, 0.29], 'turn_rate_rad_s': 0.48, 'turn_rate_range_rad_s': [0.22, 1.0], 'spin_up_s': 11.0, 'spin_up_range_s': [6.9, 16.0], 'lift_g': 70.0, 'lift_range_g': [66.0, 79.0]}
+
+$ python will_she_float.py
+Parts: 10 body.json entries, 44.6 to 50.7 g. 9.2 g of it is MEASURED, the rest is GUESS.
+Lift, 1 x 36 inch, fitted foil: 70.0 g (GUESS, body.json lift_g, foil 37.4 g/m^2)
+Lift, 1 x 36 inch, Qualatex chart: 66 g (GUESS, Qualatex chart in parts-and-weight.md, not tested)
+Lift, 2 x 28 inch, weighed: 52.3 g (MEASURED, progress/2026-12-22-sensor-and-balloons)
+
+| Parts end | Parts (g) | 1 x 36 inch, fitted foil: spare g, biggest battery g | 1 x 36 inch, Qualatex chart: spare g, biggest battery g | 2 x 28 inch, weighed: spare g, biggest battery g |
+|---|---|---|---|---|
+| light | 44.6 | +25.4 spare, battery up to 33.6 | +21.4 spare, battery up to 29.6 | +7.7 spare, battery up to 15.9 |
+| middle | 47.6 | +22.4 spare, battery up to 30.6 | +18.4 spare, battery up to 26.6 | +4.6 spare, battery up to 12.8 |
+| heavy | 50.7 | +19.3 spare, battery up to 27.5 | +15.3 spare, battery up to 23.5 | +1.6 spare, battery up to 9.8 |
+
+Cuts from parts-and-weight.md, each one alone, on the heavy end:
+
+| Cut | Saves (g) | 1 x 36 inch, fitted foil: spare g | 1 x 36 inch, Qualatex chart: spare g | 2 x 28 inch, weighed: spare g |
+|---|---|---|---|---|
+| Use the Qwiic cables less: solder short wires to the sensors instead | 1.0 | +20.3 | +16.3 | +2.6 |
+| Swap 3.7 g servos for 1.7 to 2.2 g ultra micro servos (HobbyKing sells them) | 7.0 to 8.0 | +26.3 to +27.3 | +22.3 to +23.3 | +8.6 to +9.6 |
+| Use a 250 mAh battery | 3.0 to 4.0 | +22.3 to +23.3 | +18.3 to +19.3 | +4.6 to +5.6 |
+| Run rear flaps only (2 servos) for the first lift and turn test | 9.0 | +28.3 | +24.3 | +10.6 |
+
+Lift moves: about 0.4 g per 1 C warmer or cooler (parts-and-weight.md), and helium leaks out over days
+(not measured yet: the day 3 and day 7 tests in parts-and-weight.md). Spare under 0 means she sinks.
+
+$ python -m pytest -q test_body.py test_will_she_float.py test_pretend_pico.py -k "heavier_than or body or float or one_entry or without_balloons"
+.................................                                        [100%]
+105 passed in 126.48s (0:02:06)

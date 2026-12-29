@@ -1,0 +1,6 @@
+made by: blender -P sim/blender/tests/nice_look_probe.py -- OUT_DIR 25 96, then the 24 pictures were put side by side with labels
+from: sim/blender/tests/nice_look_probe.py
+from: sim/blender/nice_look.py
+from: sim/godot/models/belfy.glb
+from: sim/godot/models/film/person_a.glb
+shows: each of the 12 look words on and off, in a made up test home. The lamp, TV, fish tank, mirror, stool and sideboard are plain test boxes, not finished models and not a saved flight.

@@ -1,14 +1,10 @@
-import os, subprocess, sys, pathlib
+import sys, pathlib
 import numpy as np
 
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE.parents[1] / "python"))
 sys.path.insert(0, str(HERE))
 import belfy_env as E
-
-BRAIN = os.environ.get("BRAIN", "C:/Users/john4/Claude/Projects/HeyBelfy/sim/models/house_safe_seed0.zip")
-SETUP = {"PLANNER": "map", "GOVERN": "ahead", "LIDAR_RAYS": "36", "LIDAR_RANGE": "6", "LEVELS": "9", "SEEDS": "VALID",
-         "TIME": "1", "LEAD": "0", "GAPS": "", "TOL": "0.5", "SIGHT_RANGE": "2.0"}
 
 
 def drift(draft, seed, steps):
@@ -23,12 +19,21 @@ def drift(draft, seed, steps):
     return env
 
 
-def test_with_still_air_she_flies_the_recorded_trips():
-    run = subprocess.run([sys.executable, str(HERE / "drafts.py"), BRAIN, "10"], env={**os.environ, **SETUP, "DRAFT": "0"},
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
-    trips = [line for line in run.stdout.splitlines() if line.startswith("trip ")]
-    record = [line for line in (HERE.parent / "house1" / "numba_valid_L9.txt").read_text().splitlines() if line.startswith("trip ")]
-    assert trips == record[:10]
+def test_with_still_air_she_flies_the_same_trips_as_with_no_air(monkeypatch):
+    import drafts
+
+    class Restless:
+        observation_space = type("Space", (), {"shape": (E.LOOK["v2"],)})
+
+        def predict(self, obs, deterministic):
+            return int(1e6 * abs(obs[:4]).sum()) % 5, None
+
+    monkeypatch.setattr(drafts.DraftEnv, "draft", 0.0)
+    trips = []
+    for body in (drafts.DraftEnv, drafts.DraftEnv.__base__):
+        monkeypatch.setattr(drafts.split, "SafeEnv", body)
+        trips.append([drafts.split.fly(Restless(), drafts.homes.make_home(seed, 7)) for seed in range(10_000, 10_005)])
+    assert trips[0] == trips[1]
 
 
 def test_moving_air_carries_her_along_at_its_speed():

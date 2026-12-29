@@ -1,0 +1,3 @@
+made by: blender -P sim/blender/film.py -- --trip sim/runs/film/real_homes/site85_10aa8e7b.json --look home --frames 60,1750,2592 --samples 64 --percent 50, left side from commit 85a615f, right side from the commit that last changed this picture
+from: sim/runs/film/real_homes/site85_10aa8e7b.json
+shows: the same 3 moments of one saved practice trip, before on the left and after on the right. On the left every picture says 0:02, because it was drawn from a saved home that kept its first time. On the right each picture tells its own time. Her 1.25 m height is made up for the film, because the simulator is flat. The soft light in the rooms is only for the film, the simulator has no such lamp. The brain got 36 distance rays and a map, more than prototype 1 has.

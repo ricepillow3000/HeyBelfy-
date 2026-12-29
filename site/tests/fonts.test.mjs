@@ -1,43 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { html, css } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
-const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
-const family = (f) => f.match(/font-family:("[^"]+"|[\w]+)/)[1].replace(/"/g, '');
-const fontOf = (r) => (r.decls['font-family'] ?? '') + (r.decls.font ?? '');
-const using = (name) => rulesIn().filter((r) => fontOf(r).includes(`var(--${name})`)).flatMap((r) => r.sels).sort();
 
-test('four font files, each with its own face and licence: Figtree, Geist Mono, Inter and Pixelify Sans', () => {
-  assert.deepEqual(faces.map((f) => `${family(f)}${/font-style:italic/.test(f) ? ' italic' : ''}`).sort(), ['Figtree', 'Geist Mono', 'Inter', 'Pixelify Sans']);
-  for (const f of faces) {
-    assert.match(f, /font-display:swap/);
-    assert.match(f, /format\("(truetype|woff2)"\)/);
-    assert.ok(existsSync(at(f.match(/url\(([^)]+)\)/)[1])), `${family(f)} file is in the repo`);
+test('John 2026-12-27, "copy exactly that for the whole site": every word uses W95FA, the free copy of the dotted Windows letters, and words still show in MS Sans Serif or Arial while it loads', () => {
+  assert.equal(declared(':root')['--sans'], 'W95FA,"W95FA stand-in","MS Sans Serif","Microsoft Sans Serif",Arial,Helvetica,sans-serif');
+  assert.match(declared('body')['font-family'] ?? declared('body').font, /var\(--sans\)/);
+  for (const r of rulesIn().filter((rule) => !rule.sels.includes('@font-face'))) {
+    const font = `${r.decls['font-family'] ?? ''}${r.decls.font ?? ''}`;
+    if (font) assert.match(font, /var\(--sans\)|inherit/, `${r.sels.join()} uses the one font`);
   }
-  for (const name of ['figtree', 'pixelify', 'geistmono', 'inter']) assert.match(readFileSync(at(`licenses/OFL-${name}.txt`), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/, name);
+  assert.deepEqual(css.match(/@font-face\s*\{[^}]*\}/g), ['@font-face{font-family:W95FA;font-display:swap;src:url(fonts/w95fa.woff) format("woff")}', '@font-face{font-family:"W95FA stand-in";src:local(Arial);size-adjust:92%;ascent-override:100%;descent-override:25%;line-gap-override:0%}']);
+  assert.doesNotMatch(css, /--mono|--serif|--pixel|Figtree|Geist|Inter\b/);
 });
 
-test('VT323 is gone: no file, no licence, no face, Geist Mono sets the clock and the Nokia', () => {
-  assert.equal(existsSync(at('fonts/VT323-Regular.ttf')), false);
-  assert.equal(existsSync(at('licenses/OFL-vt323.txt')), false);
-  assert.doesNotMatch(css, /VT323|--lcd/);
-  assert.doesNotMatch(html, /VT323/);
+test('the one font comes with its licence, and nothing of the older fonts is left behind', () => {
+  assert.deepEqual(readdirSync(at('fonts')), ['w95fa.woff']);
+  assert.deepEqual(readdirSync(at('licenses')), ['OFL-w95fa.txt']);
+  assert.ok(statSync(at('fonts/w95fa.woff')).size < 12000, 'the font is a quick download');
+  for (const page of ['index.html', 'privacy.html', 'terms.html', 'confirm.html']) {
+    const words = readFileSync(at(page), 'utf8');
+    assert.deepEqual(words.match(/fonts\/[^"]*/g), ['fonts/w95fa.woff'], page);
+    assert.doesNotMatch(words, /Figtree|Geist/, page);
+  }
+  assert.match(html, /pixel art: hand drawn for HeyBelfy/);
 });
 
-test('two roles beside the pixel face: sans for every word and button, mono for the small facts, and the pixel face only in title bars', () => {
-  const root = declared(':root');
-  assert.equal(root['--serif'], undefined, 'no serif at all');
-  assert.match(root['--mono'], /^"Geist Mono",ui-monospace,/, 'a mono fallback while the file loads');
-  assert.equal(using('pixel').join(), '.window-name', 'the pixel face sets only title bars');
-  assert.deepEqual(using('mono'), ['.capsule-line', '.clock', '.gif::after', '.meta', '.status', '.tray-clock'].sort());
-  const used = new Set(rulesIn().flatMap((r) => fontOf(r).match(/var\(--(\w+)\)/g) ?? []));
-  assert.deepEqual([...used].sort(), ['var(--mono)', 'var(--pixel)', 'var(--sans)']);
-});
-
-test('micro labels, badges, the version tag, status lines and the clocks are mono and small', () => {
+test('status lines and the clocks stay small and readable', () => {
   for (const sel of ['.status', '.meta', '.tray-clock', '.capsule-line']) {
     const size = parseFloat(declaredAt(sel, 90)['font-size']) * 16;
     assert.ok(size >= 12 && size <= 18, `${sel} is ${size}px`);
@@ -45,37 +37,10 @@ test('micro labels, badges, the version tag, status lines and the clocks are mon
   assert.match(html, /<time class="tray-clock"/);
 });
 
-test('the licences list names each font and links its licence', () => {
-  const credits = html.match(/<details class="licences[^"]*">[\s\S]*?<\/details>/)[0];
-  for (const [name, file] of [['Figtree', 'figtree'], ['Pixelify Sans', 'pixelify'], ['Geist Mono', 'geistmono'], ['Inter', 'inter']]) {
-    assert.match(credits, new RegExp(name), `${name} is credited`);
-    assert.match(credits, new RegExp(`href="licenses/OFL-${file}\\.txt"`), `${name} links its licence`);
+test('John 2026-12-27: the page never jumps while the dotted letters load: every page asks for them early', () => {
+  for (const page of ['index', 'privacy', 'terms', 'confirm']) {
+    const html = readFileSync(new URL(`../${page}.html`, import.meta.url), 'utf8');
+    const early = html.indexOf('<link rel="preload" href="fonts/w95fa.woff" as="font" type="font/woff" crossorigin>');
+    assert.ok(early > 0 && early < html.indexOf('<link rel="stylesheet"'), page);
   }
-  assert.doesNotMatch(credits, /VT323/);
-});
-
-test('the one font the first screen needs is preloaded, the rest load when used', () => {
-  const preloads = [...html.matchAll(/<link rel="preload"[^>]*>/g)].map((m) => m[0]);
-  assert.deepEqual(preloads.map((p) => p.match(/href="([^"]+)"/)[1]), ['fonts/Figtree.ttf']);
-  for (const p of preloads) assert.match(p, /as="font" type="font\/ttf" crossorigin/);
-});
-
-test('the time capsule line is set in Geist Mono at a firm weight, so it never reads as a thin Courier: the page font face covers every weight and the line asks for 500', async () => {
-  const { declared } = await import('./css.mjs');
-  const label = declared('.capsule-line');
-  assert.equal(label['font-family'], 'var(--mono)');
-  assert.equal(label['font-weight'], '500');
-});
-
-test('Inter is one small weight 500 woff2 subset, never italic, and sets every pill', () => {
-  const face = faces.find((f) => family(f) === 'Inter');
-  assert.match(face, /src:url\(fonts\/Inter-500\.woff2\) format\("woff2"\);font-weight:500;font-display:swap/);
-  assert.doesNotMatch(face, /italic/);
-  const file = at('fonts/Inter-500.woff2');
-  assert.ok(statSync(file).size < 40_000, 'under 40 KB, so the first paint and the join tap stay quick');
-  assert.equal(readFileSync(file).subarray(0, 4).toString('latin1'), 'wOF2', 'a real woff2 file');
-  assert.equal(existsSync(at('fonts/Inter.ttf')), false, 'the big variable file is gone');
-  assert.equal(existsSync(at('fonts/Inter-Italic.ttf')), false);
-  assert.match(html.match(/<details class="licences[^"]*">[\s\S]*?<\/details>/)[0], /Inter, a small subset/, 'the credits say it is a subset');
-  assert.match(declared('.glossy').font, /Inter,-apple-system,BlinkMacSystemFont,sans-serif$/);
 });

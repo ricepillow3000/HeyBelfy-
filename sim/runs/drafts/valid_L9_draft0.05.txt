@@ -200,4 +200,4 @@ trip seed=2197 end=landed steps=277/1780 hard=1 left=0.16m
 trip seed=2198 end=landed steps=540/1685 hard=0 left=0.24m
 trip seed=2199 end=landed steps=503/1696 hard=0 left=0.25m
 trips recorded 200; miss split: landed 200, hard hit 0, stuck 0, clock 0
-level 9: landed 200/200, mean bumps 57.27, mean steps 640.3, hard hits/trip 0.56, fastest hit 0.345 m/s  (263s)
+level 9: landed 200/200, mean bumps 57.27, mean steps 640.3, hard hits/trip 0.56, fastest hit 0.345 m/s  (263s)  [WRONG, found 23 December: the 0.56 counted soft touches and slides as hard hits. It needs a new sealed score, see ../house1/true_scores.md]

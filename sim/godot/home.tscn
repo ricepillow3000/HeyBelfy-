@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://ddff5tfagodb4" path="res://main.tscn" id="1_main"]
+
+[node name="Main" instance=ExtResource("1_main")]
+home_name = "site85_10aa8e7b"

@@ -1,0 +1,4 @@
+$ python -m pytest -q test_body.py -k keys_the_brain   (test says 36 inch x 1, body.json still says 28 x 2)
+>       assert values["balloon_diameter_in"] == 36
+E       assert 28 == 36
+1 failed, 24 deselected in 0.11s

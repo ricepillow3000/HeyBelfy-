@@ -1,0 +1,8 @@
+E       AssertionError: she leaves a walker some room
+E       assert 5.551115123125783e-17 > 0.08
+E       assert 5.551115123125783e-17 > 0.08
+E        +  where 5.551115123125783e-17 = _clearance()
+E        +    where _clearance = <split.SafeEnv object at 0x000002560DE18050>._clearance
+FAILED test_split.py::test_flying_at_a_walker_she_stops_short_and_never_leans_on_them
+FAILED test_split.py::test_a_walker_right_up_against_her_makes_her_drift_back
+2 failed, 20 deselected in 1.72s
