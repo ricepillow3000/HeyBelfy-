@@ -1,17 +1,9 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 
 const REAL_BODY := "res://../runs/real_body/"
 const RED_READ := 0.3
 const AMBER_READ := 0.7
 const FAR_READ := 2.0
-
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _initialize() -> void:
@@ -83,8 +75,7 @@ func _run() -> void:
 		_jump(player, 700.0)
 		check(not beam.visible, "%s: nothing seen, no beam" % want[0])
 	main.free()
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish()
 
 
 func _json(file: String):

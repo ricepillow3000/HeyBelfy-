@@ -42,7 +42,7 @@ VEXPR_PEOPLE = 25
 
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "heybelfy-eyes-accuracy"})
-    with urllib.request.urlopen(request) as reply:
+    with urllib.request.urlopen(request, timeout=60) as reply:
         return reply.read()
 
 

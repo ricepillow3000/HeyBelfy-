@@ -1,6 +1,7 @@
 import copy
 import json
 import math
+import types
 
 import numpy as np
 import pytest
@@ -59,6 +60,15 @@ def fly(home, table, word, **kw):
 
 def whats(day):
     return [e["what"] for e in day["events"]]
+
+
+def test_a_day_starts_with_no_old_spot_in_her_stuck_count(home, table):
+    looks = []
+    day = a_day(home, table, "sad")
+    day.pilot = types.SimpleNamespace(predict=lambda obs, deterministic: (looks.append(obs[16]), (E.IDLE, None))[1])
+    for _ in range(15):
+        day.tick(day.nest)
+    assert np.allclose(looks, np.arange(15) / E.STUCK_LOOKS), looks
 
 
 def test_sad_ends_in_a_soft_touch(home, table):

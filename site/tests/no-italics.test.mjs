@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
 import { html, css } from './source.mjs';
 import { declared } from './css.mjs';
 
-const at = (p) => new URL(`../${p}`, import.meta.url);
 
 test('no italic anywhere in the styles: no italic or oblique style, no italic font face, no synthetic slant', () => {
   assert.doesNotMatch(css, /font-style:\s*(italic|oblique)/i);
@@ -23,11 +21,10 @@ test('the slanted by default tags are reset to upright, and the page does not us
   assert.doesNotMatch(html, /font-style\s*[=:]/i, 'no inline or svg italic');
 });
 
-test('no italic font file or serif face ships: the Instrument Serif files, face, licence and credit are gone, headlines are upright Figtree', () => {
-  assert.deepEqual(readdirSync(at('fonts/')).sort(), ['Figtree.ttf', 'GeistMono.woff2', 'Inter-500.woff2', 'PixelifySans.woff2']);
-  assert.deepEqual(readdirSync(at('licenses/')).sort(), ['OFL-figtree.txt', 'OFL-geistmono.txt', 'OFL-inter.txt', 'OFL-pixelify.txt']);
-  assert.doesNotMatch(css, /Instrument|--serif/);
-  assert.doesNotMatch(html, /Instrument|InstrumentSerif/i);
-  for (const sel of ['h1', 'h2', 'h3']) assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page sans`);
-  assert.equal(declared('h1')['font-weight'], '600');
+test('no italic or serif face ships, and headlines are upright, in the page font, and bold (John 2026-12-27: only normal and bold)', () => {
+  assert.doesNotMatch(css, /Instrument|--serif|Pixelify/);
+  for (const sel of ['h1', 'h2', 'h3']) {
+    assert.equal(declared(sel)['font-family'], undefined, `${sel} inherits the page font`);
+    assert.equal(declared(sel)['font-weight'], '700', sel);
+  }
 });

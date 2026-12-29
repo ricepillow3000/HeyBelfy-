@@ -47,7 +47,7 @@ import numpy as np
 import pilot
 import real_home
 import simple_pilot
-from fast import KNOBS, FastEnv, crossing, njit, ray, row, sight, step
+from fast import KNOBS, SENSOR, FastEnv, crossing, njit, ray, row, sight, step
 from real_body import FLAP_ARM, MAX_M, SLOTS, TICK
 
 simple_pilot.think, pilot.think = njit(simple_pilot.think), njit(pilot.think)
@@ -396,7 +396,7 @@ def uneven(seed, ticks, late):
 
 
 @njit()
-def trip(rng, dice, seed, slow, lands, brain, aims, own, half, far, turn_sensor, door, me, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak):
+def trip(rng, dice, seed, slow, lands, brain, aims, own, half, far, turn_sensor, door, me, knobs, r, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, shine):
     np.random.seed(seed)
     s, ring, was_beams, log = np.append(np.zeros(ME), me), np.zeros(BINS), np.zeros(len(aims)), np.zeros((len(slow) + 1, 5))
     last, was_front, was_close, off = -1, MAX_M, MAX_M, dice.normal(0, math.radians(0.2))
@@ -426,7 +426,7 @@ def trip(rng, dice, seed, slow, lands, brain, aims, own, half, far, turn_sensor,
                 s[STOP] = DOOR_M if s[PHASE] == GO and s[GAP] and s[SPEED] < DOOR_SPEED else usual
                 body[1], body[5] = 1000 * s[STOP], 2000 * s[STOP]
             was_beams, was_front, was_close = beams, front, front if math.isnan(left) else min(front, left)
-        hard = step(rng, last, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True)[1]
+        hard = step(rng, last, now, room, boxes, cells, unseen, drawn, draft, obs, body, weak, True, shine)[1]
         log[t + 1] = now[0], now[1], now[4], now[8], float(hard)
     return log
 
@@ -495,7 +495,7 @@ def fly_brain(env, seed, name, senses, minutes, knobs):
         me = np.array([p.spin_top, p.spin_up, p.thrust, p.drag, c.curve, c.fold]) * np.random.default_rng([seed, 8]).normal(1, 0.1, 6)
     return trip(copy.deepcopy(env.np_random), np.random.default_rng([seed, 7]), seed, *uneven(seed, round(minutes * 60 / TICK), env.chip.late_s), (*WALLS, *SIMPLE).index(name) if name in (*WALLS, *SIMPLE) else -1, np.radians(np.array(eyes.aims, float)), eyes.own,
                 math.radians(eyes.half), eyes.far, eyes.turn, eyes.door, me, knobs, env.radius, env.now.copy(), env.room, env.boxes, env._floor, env._unseen,
-                np.array((*env.physics, *env.trouble, *env.chip), float), env.air_now.copy(), env.obs.copy(), env.knobs.copy(), env.weak)
+                np.array((*env.physics, *env.trouble, *env.chip, *((*env.eye, *SENSOR) if env.true_nose else ())), float), env.air_now.copy(), env.obs.copy(), env.knobs.copy(), env.weak, env.shine)
 
 
 def fly_other(env, plan, seed, name, minutes):
