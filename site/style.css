@@ -364,7 +364,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 .tray{display:flex;align-items:center;gap:.5rem;height:1.5rem;margin-left:auto;padding:0 .5rem 0 .25rem;box-shadow:inset 1px 1px var(--bar-line)}
 .tray-clock{font-size:.75rem;color:var(--bar-soft);white-space:nowrap}
 @media (max-width:23.99rem){.tray{gap:.25rem;padding-inline:.25rem}}
-@media (max-width:22.49rem){.tray{display:none}.bubble-word{height:1.875rem}.toys{padding-inline:4px;gap:0}.hero .privacy{margin-inline:-.125rem;font-size:.8125rem}}
+@media (max-width:22.49rem){.tray{display:none}.bubble-word{height:1.875rem}.toys{padding-inline:4px;gap:0}.hero .privacy{margin-inline:-.125rem -.5rem;font-size:.8125rem}}
 .start-menu{position:fixed;left:0;bottom:var(--bar);z-index:12;display:flex;min-width:12.5rem;max-height:calc(100dvh - var(--bar));padding:3px;clip-path:inset(0);color:var(--type);background:var(--icy);box-shadow:var(--bevel)}
 .start-menu[hidden]{translate:0 100%;clip-path:inset(0 0 100%);visibility:hidden}
 .start-menu>span{flex:none;width:21px;padding-top:4px;writing-mode:vertical-rl;rotate:180deg;font-size:1.125rem;line-height:21px;letter-spacing:-.03em;color:#fff;background:#00207C url(img/menu-strip.svg) 0 0/4px repeat-x}
@@ -506,6 +506,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
   [data-state=error]+.extras{margin-bottom:calc(2.75rem + var(--s2) * 2)}
 }
 @media (min-width:23.41rem) and (max-width:47.99rem) and (orientation:portrait){
+  .hero .privacy{margin-right:-.5rem}
   [data-phone=short] .hero-copy .lede{font-size:.875rem;line-height:1.125rem}
   [data-phone=short] .lede>*+*{margin-top:0}
   [data-phone=short] .row img{width:1.75rem;height:1.75rem}

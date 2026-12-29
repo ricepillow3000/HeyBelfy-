@@ -29,21 +29,54 @@ const look = (page) => page.evaluate(() => {
   };
 });
 
-export const sameEverywhere = async ({ browser, base, check, settled }) => {
+const footnoteRoom = (page) => page.evaluate(() => {
+  const line = document.querySelector('.hero .privacy');
+  const room = line.clientWidth;
+  line.style.cssText = 'width:max-content;white-space:nowrap';
+  const need = line.getBoundingClientRect().width;
+  line.style.cssText = '';
+  return Math.round((room - need) * 10) / 10;
+});
+
+const notes = async (page, base) => {
+  await page.goto(`${base}#founder`);
+  const seen = [];
+  for (const who of ['john', 'mj', 'ritojit']) {
+    await page.locator(`#tab-${who}`).click();
+    await page.locator(`#letter-${who} .song`).click();
+    seen.push(await page.evaluate(async (id) => {
+      const note = document.querySelector(`#letter-${id}`);
+      const photo = note.querySelector('.founder-photo');
+      await photo.decode();
+      return [id, getComputedStyle(note).visibility, photo.naturalWidth, /Tap again to play/.test(note.querySelector('.song-note').textContent), document.documentElement.scrollWidth <= innerWidth].join();
+    }, who));
+  }
+  return seen;
+};
+
+export const sameEverywhere = async ({ browser, base, check, settled, engine = '' }) => {
   for (const [w, h] of SCREENS) {
     const touch = w < 1200;
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', hasTouch: touch });
     const page = await context.newPage();
+    const broken = [];
+    page.on('pageerror', (e) => broken.push(e.message));
     await page.goto(base);
     await settled(page);
     const g = await look(page);
-    const tag = `${w}x${h} John 2026-12-27, "all devices have the same formula and everything fits":`;
+    const tag = `${engine}${w}x${h} John 2026-12-27, "all devices have the same formula and everything fits":`;
     check(`${tag} the whole welcome window sits above the bottom bar with nothing cut off`, g.cut.length === 0 && g.spare >= 0 && !g.sideways, JSON.stringify([g.cut, g.spare, g.sideways]));
     check(`${tag} the pieces come in the same order, with Google on the small line beside "see how it works"`, g.order && g.row <= 3, JSON.stringify([g.order, g.row]));
     check(`${tag} nothing overlaps and every button is an easy tap`, g.hits.length === 0 && g.small.length === 0, JSON.stringify([g.hits, g.small]));
     check(`${tag} "the why is extremely important": the reason is the first thing under the headline, in bold`, g.why, String(g.why));
     check(`${tag} "one main thing you want people to tap": join is the widest button`, g.main[0] >= g.main[1] + 8, g.main.join(" vs "));
     check(`${tag} Belfy is easy to see, 64px or wider, 48px on the tiniest phone`, g.belfy >= (w < 360 ? 48 : 64), `${g.belfy}px`);
+    if (w < 500) {
+      const room = await footnoteRoom(page);
+      check(`${tag} the small print keeps 6px to spare, so letters a hair wider never push it to a second line`, room >= 6, `${room}px`);
+    }
+    const seen = await notes(page, base);
+    check(`${tag} John 2026-12-29, "make sure it works for all devices": all three notes open, with the photo and the song button working`, seen.join(' ') === 'john,visible,160,true,true mj,visible,160,true,true ritojit,visible,160,true,true' && broken.length === 0, JSON.stringify([seen, broken]));
     await context.close();
   }
 };
