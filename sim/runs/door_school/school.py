@@ -47,7 +47,7 @@ torch.set_num_threads(1)
 SENSES = {"told": ("front", flock.TOLD), "nose": ("front", flock.LOOKS), "both": ("28", flock.LOOKS)}
 SIZE, MOVES, EARLY = 128, 5, 0.3
 MOST_HITS, T95 = 20, (12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31)
-STOP = BODY["stop_mm"] / 1000
+STOP, SLOW = BODY["stop_mm"] / 1000, BODY["slow_mm"] / 1000
 HOW = {"flock": 1024, "decisions": 64, "passes": 4, "parts": 4, "lr": 5e-4, "gamma": 0.995, "smooth": 0.95, "clip": 0.2, "curious": 0.01, "pass_mark": 0.6, "window": 2000, "copy": 0.0, "guess": 0.0, "hit": flock.HIT}
 
 
@@ -293,23 +293,21 @@ def keep_wall(seen, s, was, knobs, moves):
             if len(did) == 0 and look[0] == 0:
                 continue
             front = MAX_M * float(look[0])
-            cross_house.feel(was[e], front, was[e], did[0] if len(did) else -1, np.nan, s[e])
-            moves[e], was[e] = cross_house.wall_brain(front, np.nan, False, s[e], knobs), front
+            cross_house.feel(was[e], front, was[e], did[0] if len(did) else -1, np.nan, STOP, SLOW, s[e])
+            moves[e], was[e] = cross_house.wall_brain(front, np.nan, s[e], knobs), front
 
 
 class Wall:
-    """The hand made wall pilot from sim_to_real/cross_house.py, as it was when the brains here learned and scored, with its own knobs and her nose alone.
-    It thinks at every look but only gets its way once a decision."""
+    """The hand made wall pilot from sim_to_real/cross_house.py, with its own knobs and her nose alone. It thinks at every look but only gets its way once a decision."""
 
     def __init__(self):
-        self.knobs, self.new = cross_house.tuned("wall as it was", "today"), np.append(np.zeros(cross_house.ME), cross_house.BEFORE)
-        self.new[cross_house.STOP] = STOP
+        self.knobs = cross_house.tuned("wall", "today")
 
     def reset(self, n):
-        self.s, self.was = np.tile(self.new, (n, 1)), np.full(n, MAX_M)
+        self.s, self.was = np.zeros((n, 10)), np.full(n, MAX_M)
 
     def forget(self, who):
-        self.s[who], self.was[who] = self.new, MAX_M
+        self.s[who], self.was[who] = 0, MAX_M
 
     def pick(self, seen):
         moves = np.zeros(len(seen), np.int64)
