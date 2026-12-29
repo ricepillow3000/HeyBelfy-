@@ -6,8 +6,8 @@ import { boot, node } from './boot.mjs';
 import { declared, rulesIn } from './css.mjs';
 
 const API = 'https://open.spotify.com/embed/iframe-api/v1';
-const URI = 'spotify:track:1OfHJnrNJABoMwbsdqW3HH';
-const TRACK = 'https://open.spotify.com/track/1OfHJnrNJABoMwbsdqW3HH';
+const URI = 'spotify:track:2QtJA4gbwe1AcanB2p21aP';
+const TRACK = 'https://open.spotify.com/track/2QtJA4gbwe1AcanB2p21aP';
 const MJ = 'spotify:track:0TlLq3lA83rQOYtrqBqSct';
 
 const NOTE = 'This plays from Spotify, which may set its own cookies. Tap again to play.';
@@ -71,14 +71,14 @@ test('nothing from Spotify is on the page until the tap: no script, no iframe, n
 });
 
 test('the pill carries the three addresses the tap needs, and the player is made for his track', () => {
-  const pill = html.match(/<button class="glossy song"[^>]*>/)[0];
+  const pill = html.match(/<button class="drawn song"[^>]*>/)[0];
   assert.ok(pill.includes(`data-api="${API}"`));
   assert.ok(pill.includes(`data-uri="${URI}"`));
   assert.ok(pill.includes(`data-page="${TRACK}"`));
 });
 
 test('the pill is a toggle that starts off, and a bar waits hidden right under it', () => {
-  assert.match(html, /<button class="glossy song" type="button" aria-pressed="false" data-/);
+  assert.match(html, /<button class="drawn song" type="button" aria-pressed="false" data-/);
   assert.match(html, /<div class="song-bar" hidden><div><\/div><\/div>/);
 });
 
@@ -213,15 +213,27 @@ test('a pill tapped after Spotify is ready makes its player right away, with no 
   assert.equal(fake.made.length, 2, 'one player per pill');
 });
 
-test('the cookie note is asked once for the page: the other pill then plays on its first tap', () => {
-  const env = setup([URI, MJ]);
-  const [john, mj] = env.pills;
-  john.pill.fire('click');
-  assert.equal(john.note.textContent, NOTE);
-  mj.pill.fire('click');
-  assert.equal(mj.note.textContent, 'Loading the song...');
-  assert.equal(env.appended.length, 1);
-  assert.equal(mj.attrs['aria-busy'], 'true');
+test('a first tap on each song shows the Spotify note and loads nothing while Spotify is not here yet, and only a second tap on a song loads it', () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    const env = setup([URI, MJ]);
+    const songs = order.map((i) => env.pills[i]);
+    for (const { pill, note, bar, attrs } of songs) {
+      assert.equal(note.textContent, '', 'its own note is empty until its own tap');
+      pill.fire('click');
+      assert.equal(note.textContent, NOTE);
+      assert.equal(env.appended.length, 0, 'no script');
+      assert.equal(env.sandbox.onSpotifyIframeApiReady, undefined, 'nothing waits for Spotify');
+      assert.equal(bar.hidden, true);
+      assert.equal(attrs['aria-busy'], undefined, 'not busy: nothing is loading');
+    }
+    const last = songs[1];
+    last.pill.fire('click');
+    assert.equal(last.note.textContent, 'Loading the song...');
+    assert.equal(last.attrs['aria-busy'], 'true');
+    assert.equal(env.appended.length, 1);
+    assert.equal(env.appended[0].src, API);
+    assert.equal(songs[0].attrs['aria-busy'], undefined, 'the other song was never asked for');
+  }
 });
 
 test('starting one pill\'s song pauses the other pill\'s song if it is playing', () => {
@@ -247,7 +259,7 @@ test('starting one pill\'s song pauses the other pill\'s song if it is playing',
 });
 
 test('the second tap never paints extra words on the pill: nothing in the css puts content on the song button', () => {
-  const isPill = (sel) => sel.replace(/::?(before|after)$/, '').replace(/\[[^\]]*\]/g, '').trim() === '.song';
+  const isPill = (sel) => ['.song', '.drawn', '.drawn.song'].includes(sel.replace(/::?(before|after)$/, '').replace(/\[[^\]]*\]/g, '').trim());
   const painted = rulesIn(css)
     .filter((r) => r.sels.some((s) => /::?(before|after)$/.test(s) && isPill(s)) && r.decls.content && !/^(none|''|"")$/.test(r.decls.content))
     .map((r) => `${r.sels.join()} content:${r.decls.content}`);

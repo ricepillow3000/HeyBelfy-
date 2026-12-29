@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './mail-lookup.mjs';
-import worker from '../worker.js';
+import { sayingYes } from './mail-lookup.mjs';
+import site from '../worker.js';
 import { rng, picker } from './random.mjs';
 
-const GOOD = ['a@b.co', 'Pat.Lee+tag@Mail.Example.org', 'x_1%y-z@sub.a-b.io', '  spaced@b.co  ', `${'l'.repeat(249)}@b.co`];
-const BAD = ['', ' ', 'nope', 'a@b', 'a..b@c.co', 'a@b..co', 'a@@b.co', 'a b@c.co', 'é@b.co', 'a@b.co\n<b>', '"a"@b.co', `${'l'.repeat(250)}@b.co`, 'a@b.c0m'];
+const worker = sayingYes(site);
+
+const GOOD = ['a@b.co', 'Pat.Lee+tag@Mail.Example.org', 'x_1%y-z@sub.a-b.io', '  spaced@b.co  ', `${'l'.repeat(64)}@b.co`];
+const BAD = ['', ' ', 'nope', 'a@b', 'a..b@c.co', 'a@b..co', 'a@@b.co', 'a b@c.co', 'é@b.co', 'a@b.co\n<b>', '"a"@b.co', `${'l'.repeat(65)}@b.co`, `a@${'long-part.'.repeat(26)}co`, 'a@b.c0m'];
 const ODD = [null, 0, 7, true, [], ['a@b.co', 'c@d.co'], {}, { toString: 1, valueOf: 1 }, { toString: null }];
 const TYPES = ['application/json', 'Application/JSON', 'application/json; charset=utf-8', 'application/x-www-form-urlencoded', 'Application/X-WWW-Form-Urlencoded', 'text/plain', 'multipart/form-data', ''];
 const EXTRA = [{}, {}, {}, { website: 'spam' }, { name: 'Pat', email2: 'z@z.co' }, { note: 'n'.repeat(5000) }];
@@ -29,10 +31,10 @@ test('property: whatever is sent to the sign-up, it answers politely, and it sav
     const wanted = !raw && known && !type.startsWith('multipart') && GOOD.includes(email) && !fields.website && !fields.note;
     const key = wanted ? email.trim().toLowerCase() : '';
     assert.deepEqual([...kept.keys()], wanted ? [key] : [], `${sent} saved the wrong thing`);
-    if (wanted) assert.deepEqual(Object.keys(JSON.parse(kept.get(key))).sort(), ['createdAt', 'email'], sent);
+    if (wanted) assert.deepEqual(Object.keys(JSON.parse(kept.get(key))).sort(), ['confirmedAt', 'createdAt', 'email'], sent);
     assert.ok((form ? [303, 413] : [200, 400, 413, 415]).includes(res.status), `${sent} answered ${res.status}`);
     if (!known) assert.equal(res.status, 415, sent);
-    if (wanted) assert.ok(form ? res.headers.get('location') === '/?joined=1' : res.status === 200, `${sent} was saved but answered ${res.status}`);
+    if (wanted) assert.ok(form ? res.headers.get('location') === '/?sent=1#sent' : res.status === 200, `${sent} was saved but answered ${res.status}`);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff', sent);
     const first = JSON.stringify([...kept]);
     const again = await ask();

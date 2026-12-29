@@ -245,7 +245,7 @@ def test_after_waiting_still_beside_a_person_who_cannot_pass_she_backs_off_to_le
     world, pos, nest = np.array([10.0, 3.0]), np.array([3.3, 1.5]), np.array([8.0, 1.5])
     walls, person = np.array([[0.0, 0.0, 10.0, 1.0], [0.0, 2.0, 10.0, 3.0]]), np.array([[3.9, 1.1, 4.4, 1.9]])
     m, stops = mapper.FeelerMap(pos), []
-    for k in range(80):
+    for _ in range(80):
         seen = lidar(pos, 0.0, world, np.vstack([walls, person]), 36, 6.0) * 6.0
         m.see(pos, 0.0, seen, 6.0, people=seen < lidar(pos, 0.0, world, walls, 36, 6.0) * 6.0 - 1e-9)
         m.age = 99

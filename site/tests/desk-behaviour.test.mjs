@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { rulesIn } from './css.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
@@ -25,12 +26,21 @@ test('the matterhorn drags with the left button and stays on the screen', () => 
   assert.match(js, /Math\.min\([\s\S]*Math\.max\(/, 'keep a dragged window on the screen (clamp it)');
 });
 
-test('page styles never reach into the Belfy logo', () => {
+test('page styles only move the parts of her that act out a mood: they never repaint or resize the drawing, so she looks the same everywhere', () => {
   const logo = html.match(/<span class="logo-body">\s*(<svg[\s\S]*?<\/svg>)/)?.[1] ?? '';
   assert.ok(logo.length > 1000, 'the logo svg is found');
   const logoClasses = [...new Set([...logo.matchAll(/class="([^"]+)"/g)].flatMap((c) => c[1].split(/\s+/)))];
-  assert.ok(logoClasses.length > 0, 'the logo has classes to protect');
+  const acting = ['eye', 'cheek', 'mouth', 'fin', 'gaze'];
+  for (const c of acting) assert.ok(logoClasses.includes(c), `the drawing has a .${c} to move`);
+  const moves = ['transform', 'transform-box', 'transform-origin', 'animation'];
+  let checked = 0;
   for (const c of logoClasses) {
-    assert.doesNotMatch(css, new RegExp(`\\.${c}(?![\\w-])`),`style.css styles .${c}, a class inside the logo: rename the page class so the logo looks the same everywhere`);
+    const wears = new RegExp(`\\.${c}(?![\\w-])`);
+    for (const r of rulesIn(css).filter(({ sels }) => sels.some((s) => wears.test(s)))) {
+      checked++;
+      assert.ok(acting.includes(c), `style.css styles .${c}, a class inside the logo: rename the page class so the logo looks the same everywhere`);
+      assert.deepEqual(Object.keys(r.decls).filter((k) => !moves.includes(k)), [], `${r.sels} may only move her`);
+    }
   }
+  assert.ok(checked >= acting.length, `${checked} rules checked`);
 });

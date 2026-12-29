@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { declaredAt, rulesIn } from './css.mjs';
+import { rulesIn } from './css.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = read('index.html');
@@ -14,14 +14,12 @@ test('no AI looking aero art anywhere', () => {
   assert.doesNotMatch(css, /aero/, 'remove the aero styles');
 });
 
-test('glossy pills built from numbers only, without any outside image or code', () => {
-  const b = rule('.glossy');
-  assert.match(b, /border-radius:\s*999px/, 'pill shape');
-  assert.match(b, /box-shadow:\s*0 10px 24px rgba[(]0,0,0,[.]12[)]/, 'the soft lift');
-  assert.match(rule('.glossy.button-main,.glossy.nav-join,.glossy.join-now'), /border-color:\s*rgb[(]34,24,152[)]/, 'the joins are the aqua pill');
-  assert.doesNotMatch(css, /[.](button|glossy)(-main)?:hover\s*[{]/, 'hover with :not(:disabled) so a sending button stays still');
+test('the buttons on the small pages are plain Win98 bevels, without any outside image or code', () => {
+  assert.match(rule('.bevel'), /border-radius:\s*0;/, 'square');
+  assert.match(rule('.bevel'), /box-shadow:\s*var\(--btn\)/, 'the raised edge');
+  assert.doesNotMatch(rule('.bevel'), /gradient[(]|url[(]/, 'one flat gray, no picture');
+  assert.doesNotMatch(css, /[.](button|bevel)(-main)?:hover\s*[{]/, 'hover with :not(:disabled) so a sending button stays still');
   assert.doesNotMatch(css, /btn-gloss|heyclicky\.com/, 'nothing taken from anyone else');
-  assert.match(rule('.glossy'), /gradient[(]/, 'a white to light grey gloss on the pills');
 });
 
 test('a retro pixel cursor, with a pointing hand on links', () => {
@@ -34,19 +32,16 @@ test('HB-44 r8: the heyclicky-like pieces are gone from the desk: no kaomoji box
   for (const sel of ['.deco', '.kao', '.sticker', '.bin', '.react-trash', '.react-folder']) assert.deepEqual(rulesIn().filter((r) => r.sels.some((s) => s.startsWith(sel))).map((r) => r.sels.join()), [], `${sel} still has css`);
 });
 
-test('John 2026-12-23: the hero keeps his time machine at its edge, and his matterhorn stands with the stickers', () => {
+test('John 2026-12-23: the hero keeps his time machine at its edge; John 2026-12-27: the matterhorn is gone from the whole page', () => {
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="meet"'));
-  const stickers = html.match(/<article class="tile tile-stickers[\s\S]*?<\/article>/)[0];
   assert.ok(hero.includes('class="time-machine"'));
-  assert.ok(stickers.includes('class="mountain"'));
+  assert.doesNotMatch(html + css + js, /mountain|matterhorn/i);
   assert.doesNotMatch(js, /svg\.float|rive\/desk\.riv/, 'no desk toy code or file until the toy ring ticket brings them back');
   assert.doesNotMatch(html, /john-cat|godot-dec9|cat\.jpg|godot\.png|<figure[^>]*photo-slot|whiteboard|godot-note/i, 'no placeholder for photos that are not here, and the whiteboard and Godot note are cut');
 });
 
-test('John 2026-12-23: on a short wide screen the time machine hugs Belfy on its own, now that the matterhorn sits with the stickers, and all eight toys are still on the page', () => {
-  assert.equal(declaredAt('.capsule', 90)['--mx'], 'calc(50% - var(--belfy) / 2 - 7.5rem)', 'half Belfy and a 2.5rem gap from the middle, then the 5rem button');
-  assert.equal(declaredAt('.capsule', 90)['--my'], 'calc(var(--belfy) - 5rem)', 'it stands on the same line as her bottom edge');
-  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 8, 'the ball, the four photo folders, the bin, the floppy and the old computer');
+test('John 2026-12-23: all nine toys are still on the page', () => {
+  assert.equal([...html.matchAll(/<(?:svg|button type="button") class="toy /g)].length, 9, 'the mine, the five photo folders, the bin, the floppy and the computer');
   assert.doesNotMatch(css, /\.float\b/, 'and nothing floats');
 });
 
@@ -57,8 +52,8 @@ test('the browser never starts its own picture drag on a clipping photo, so the 
   const rules = rulesIn();
   for (const sel of ['.stick:focus-visible', '.belfy-px:focus-visible']) assert.ok(rules.some((r) => r.sels.includes(sel) && (r.decls.outline || r.decls['box-shadow'])), `${sel} shows a ring`);
   const plain = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
-  assert.doesNotMatch(plain, /\.mountain[^{]*\{[^}]*transition:(?!none)/, 'the matterhorn only eases with motion allowed');
-  assert.match(css, /prefers-reduced-motion:no-preference\)\{[\s\S]*?\.mountain\{transition:transform \.12s ease-out\}/, 'with motion on, a dropped matterhorn glides');
+  assert.doesNotMatch(plain, /\.time-machine[^{]*\{[^}]*transition:(?!none)/, 'the time machine only eases with motion allowed');
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{[\s\S]*?\.time-machine img\{transition:translate \.12s ease\}/, 'with motion on, a pressed time machine eases');
 });
 
 test('a clipping hops when pressed: the hop is not overridden by its fade-in, and the clipping player wakes on its stick', () => {

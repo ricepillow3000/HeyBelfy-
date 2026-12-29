@@ -4,6 +4,7 @@ import { boot, node } from './boot.mjs';
 import { js as appSource } from './source.mjs';
 
 const PROTECT_SELECTORS = appSource.match(/const PROTECT = '([^']+)'/)[1];
+const PIECES = appSource.match(/const PIECES = '([^']+)'/)[1];
 
 const anim = (name) => ({ animationName: name, currentTime: 9, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}) });
 
@@ -46,10 +47,10 @@ test('John 2026-12-23: with reduced motion pressing ring the alarm brings Belfy 
   }
 });
 
-test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, pills, the see the alarm link and the made by strip', async () => {
+test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, his drawn buttons, the see how it works link and the made by strip', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
-  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .glossy', '.join-row a', '.made-by', '.nav-join', '.time-machine', '.mountain']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
+  for (const sel of ['.win-founder', 'div.letter', '.byline', 'h1', 'h2', 'input', 'main .drawn', '.join-row a', '.google', '.made-by', '.time-machine']) assert.ok(protect.split(', ').includes(sel), `${sel} is kept clear`);
   const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
   const stick = node({
     style: { inset: '', getPropertyValue: () => '', setProperty() {} }, offsetWidth: 100, offsetHeight: 80, popover: null, showPopover() {}, setPointerCapture() {}, querySelector: () => null, getAnimations: () => [],
@@ -110,55 +111,64 @@ function require_protect() {
   return PROTECT_SELECTORS;
 }
 
-test('dropping the matterhorn while its wobble still runs still starts the drop feedback, which only waits for its own puff', () => {
-  const mountain = node({ moved: true, getAnimations: () => [anim('wobble')], setAttribute() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 80, bottom: 90, width: 80, height: 90 }), closest: () => null });
-  boot({ pieces: { '.mountain': mountain } });
-  mountain.fire('pointerup', {});
-  assert.equal(mountain.classList.contains('dropped'), true, 'the puff starts although wobble is running');
-});
-
-test('narrowing the window pulls a dragged matterhorn back on screen, so a piece dragged to the right edge of a wide desk can still be reached on a phone', () => {
-  const store = { '--dx': '1164px', '--dy': '0px' };
-  const hero = { getBoundingClientRect: () => rectOf(0, 0, 1440, 700) };
-  const mountain = node({
-    style: { getPropertyValue: (k) => store[k] ?? '', setProperty: (k, v) => { store[k] = v; } },
-    getBoundingClientRect: () => { const left = 100 + parseFloat(store['--dx']); return rectOf(left, 200, left + 80, 290); },
-    setAttribute() {}, getAnimations: () => [], getClientRects: () => [{}], closest: () => hero,
-  });
-  const env = boot({ pieces: { '.mountain': mountain }, lists: { '.mountain': [mountain] } });
-  env.sandbox.document.documentElement.clientWidth = 375;
-  for (const fn of env.windowEvents.resize ?? []) fn({});
-  const right = 100 + parseFloat(store['--dx']) + 80;
-  assert.ok(right <= 375, `the matterhorn ends at ${right}, past the 375px screen`);
-});
-
-test('a mouse drag of the matterhorn never hops it afterwards, and the next plain press does', () => {
-  const mountain = node({ moved: true, getAnimations: () => [], setAttribute() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 80, bottom: 90, width: 80, height: 90 }), closest: () => null });
-  const env = boot({ pieces: { '.mountain': mountain } });
-  const press = () => { for (const fn of env.windowEvents.click ?? []) fn({ target: { closest: (sel) => (/\.mountain/.test(sel) ? mountain : null) }, detail: 1 }); };
-  mountain.fire('click', { detail: 1 });
-  press();
-  assert.equal(mountain.classList.contains('hop'), false, 'the click that ends a drag does not hop it');
-  assert.equal(mountain.moved, false, 'and the flag is cleared after the look');
-  press();
-  assert.equal(mountain.classList.contains('hop'), true, 'the next plain press hops it');
-});
-
-test('Enter and Space on the matterhorn act like a press, and the arrow keys still move it', () => {
-  let clicks = 0;
-  const style = {};
+const HERO = { getBoundingClientRect: () => rectOf(0, 0, 1440, 800) };
+const toyNode = (extra = {}) => {
+  const spot = {};
   const toy = node({
-    click() { clicks++; }, style: { getPropertyValue: (k) => style[k] ?? '', setProperty: (k, v) => { style[k] = v; } },
-    getBoundingClientRect: () => ({ left: 100, right: 144, top: 700, bottom: 744, width: 44, height: 44 }),
-    closest: () => ({ getBoundingClientRect: () => ({ left: 0, right: 1440, top: 0, bottom: 800 }) }), getAnimations: () => [],
+    spot, style: { getPropertyValue: (k) => spot[k] ?? '', setProperty: (k, v) => { spot[k] = v; }, removeProperty: (k) => { delete spot[k]; } },
+    getBoundingClientRect: () => { const [x, y] = ['--dx', '--dy'].map((k) => parseFloat(spot[k]) || 0); return rectOf(100 + x, 700 + y, 144 + x, 744 + y); },
+    removeEventListener(type, fn) { toy.heard[type] = (toy.heard[type] ?? []).filter((f) => f !== fn); },
+    closest: (sel) => (/\.toy/.test(sel) ? toy : sel === '.hero, .tile-body' ? HERO : null), ...extra,
   });
-  boot({ pieces: { '.mountain': toy } });
+  return toy;
+};
+
+test('pressing a toy while another move of its own still runs still hops it, because the hop only waits for its own hop', () => {
+  const toy = toyNode({ getAnimations: () => [anim('wobble')] });
+  const env = boot({});
+  for (const fn of env.windowEvents.click) fn({ target: toy, detail: 1 });
+  assert.equal(toy.classList.contains('hop'), true, 'the hop starts although a wobble is running');
+});
+
+test('narrowing the window brings a toy dragged to the far right back home, so it can still be reached on a phone', () => {
+  let wide = 1440;
+  const toy = toyNode({ closest: () => ({ getBoundingClientRect: () => rectOf(0, 0, wide, 800) }) });
+  toy.spot['--dx'] = '1164px';
+  const env = boot({ lists: { [PIECES]: [toy] } });
+  const resize = () => { for (const fn of env.windowEvents.resize) fn({}); };
+  resize();
+  assert.equal(toy.spot['--dx'], '1164px', 'a wide desk leaves it where it was dropped');
+  wide = 375;
+  resize();
+  const { right } = toy.getBoundingClientRect();
+  assert.ok(right <= 375, `the toy ends at ${right}, past the 375px screen`);
+});
+
+test('a mouse drag of a toy never hops it afterwards, and the next plain press does', () => {
+  const toy = toyNode();
+  const env = boot({ lists: { [PIECES]: [toy] } });
+  const press = () => { for (const fn of env.windowEvents.click) fn({ target: toy, detail: 1 }); };
+  toy.fire('pointerdown', { button: 0, pointerId: 1, clientX: 120, clientY: 720 });
+  toy.fire('pointermove', { pointerId: 1, clientX: 160, clientY: 720 });
+  toy.fire('pointerup', { pointerId: 1 });
+  assert.equal(toy.spot['--dx'], '40px', 'the drag moved it');
+  press();
+  assert.equal(toy.classList.contains('hop'), false, 'the click that ends a drag does not hop it');
+  assert.equal(toy.moved, false, 'and the flag is cleared after the look');
+  press();
+  assert.equal(toy.classList.contains('hop'), true, 'the next plain press hops it');
+});
+
+test('Enter and Space on a toy are left to the button, so they act like a press, and the arrow keys still move it', () => {
+  const toy = toyNode();
+  boot({ lists: { [PIECES]: [toy] } });
   let stopped = 0;
   for (const key of ['Enter', ' ']) toy.fire('keydown', { key, preventDefault() { stopped++; } });
-  assert.equal(clicks, 2);
-  assert.equal(stopped, 2);
-  toy.fire('keydown', { key: 'ArrowRight', preventDefault() {} });
-  assert.equal(style['--dx'], '16px');
+  assert.equal(stopped, 0, 'the browser still turns the key into a press');
+  assert.deepEqual(toy.spot, {}, 'and the toy stays where it is');
+  toy.fire('keydown', { key: 'ArrowRight', preventDefault() { stopped++; } });
+  assert.equal(stopped, 1, 'an arrow does not scroll the page');
+  assert.equal(toy.spot['--dx'], '16px');
 });
 
 test('the drop clamp measures the frame by its layout box, not its transformed one, so a window caught mid reveal animation cannot fool it', () => {
@@ -215,15 +225,11 @@ test('taking the hop off a clipping never replays its entrance: the hop rule kee
 });
 
 test('a hidden toy never moves when the window is resized: it measures as zeros, and clamping zeros would push it down by the top of the desk', () => {
-  const store = { '--dx': '0px', '--dy': '0px' };
-  const toy = node({
-    style: { getPropertyValue: (k) => store[k] ?? '', setProperty: (k, v) => { store[k] = v; } },
-    getBoundingClientRect: () => rectOf(0, 0, 0, 0), getClientRects: () => [], setAttribute() {}, getAnimations: () => [],
-    closest: () => ({ getBoundingClientRect: () => rectOf(0, 64, 1440, 700) }),
-  });
-  const env = boot({ lists: { '.mountain, .float': [toy] } });
-  for (let i = 0; i < 5; i++) for (const fn of env.windowEvents.resize ?? []) fn({});
-  assert.deepEqual([store['--dx'], store['--dy']], ['0px', '0px']);
+  const toy = toyNode({ getBoundingClientRect: () => rectOf(0, 0, 0, 0), getClientRects: () => [], closest: () => ({ getBoundingClientRect: () => rectOf(0, 64, 1440, 700) }) });
+  Object.assign(toy.spot, { '--dx': '0px', '--dy': '0px' });
+  const env = boot({ lists: { [PIECES]: [toy] } });
+  for (let i = 0; i < 5; i++) for (const fn of env.windowEvents.resize) fn({});
+  assert.deepEqual(['--dx', '--dy'].map((k) => parseFloat(toy.spot[k] ?? '0px')), [0, 0]);
 });
 
 test('a clipping that has to sit flush against the words lands exactly flush even when the sums come out a hair over, because the overlap check allows half a pixel', () => {
@@ -282,8 +288,7 @@ test('a hidden protected element has no box, so it never pushes a clipping dropp
 });
 
 test('John 2026-12-23: the list of things a clipping must not cover names the time machine now, not the phone, and is written out here and not read back from the app', () => {
-  assert.doesNotMatch(PROTECT_SELECTORS, /(^|, )[.]glossy/, 'the fixed taskbar pills are never a no-drop zone on the page');
-  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .glossy, .join-row a, .made-by, .nav-join, .privacy, .time-machine, .mountain');
+  assert.equal(PROTECT_SELECTORS, '.win-founder, div.letter, .byline, h1, h2, h3, .lede, input, main .drawn, .join-row a, .google, .made-by, .privacy, .time-machine');
 });
 
 test('a small protected piece, narrower than 100px, still pushes a clipping away', () => {

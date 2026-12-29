@@ -8,7 +8,7 @@ const calm = css.replace(motion, '');
 const scene = html.match(/<div class="tile-body ring-scene">[\s\S]*?<\/article>/)?.[0] ?? '';
 
 test('John 2026-12-23: ringing the alarm shows it, now that she has no bubbles: the clock flashes and shakes, the waves beep and the bedroom photo gets bright like dawn, then dark again', () => {
-  assert.match(scene, /class="clock">7:00<span>am<\/span>/);
+  assert.match(scene, /<p class="clock"><img src="img\/clock\.svg" [^>]*><\/p>/, 'John 2026-12-27: his drawn clock');
   assert.match(scene, /<img class="room" src="img\/place-bed\.webp"/, 'the bedroom is in the part that rings');
   assert.match(scene, /class="[^"]*\bwaves\b/);
   assert.ok(html.indexOf('ring-scene') > html.indexOf('id="alarm"'), 'it lives in the alarm card');
