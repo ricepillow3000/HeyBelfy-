@@ -13,7 +13,7 @@ test('she only responds in hums: the old sound words (arf, awoo, squeak, bark, c
 });
 
 test('the line about her voice says she hums (John 2026-12-23: the speech bubbles are gone, she never talks)', () => {
-  assert.match(html, /<h3 id="alarm-title">she\'d hide and hum till you find her<\/h3>/);
+  assert.match(html, /<h3 id="alarm-title">she\'d hide and hum to wake you up<\/h3>/);
 });
 
 test('every sound she makes goes through one hum helper and every name in the sound table is a hum or a toy sound, so nothing barks', () => {

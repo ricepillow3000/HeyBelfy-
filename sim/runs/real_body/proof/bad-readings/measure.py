@@ -114,7 +114,7 @@ class Flight(sim_brain.Body):
         self.due = self.at + self.tick_ms
         super().poll()
 
-    def _get(self, path):
+    def _get(self, path, still_wanted=lambda: True):
         half = self.world.mess["wifi_delay_ms"] / 2
         lost = self.rng.random() < self.world.mess["wifi_loss_rate"]
         self.fly_to(self.at + half)

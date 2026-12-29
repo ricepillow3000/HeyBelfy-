@@ -4,7 +4,7 @@ import { Riv, argb, CAP, JOIN } from './riv.mjs';
 const at = (path) => new URL(`../../site/${path}`, import.meta.url);
 const to = (path) => (process.argv[2] ? `${process.argv[2]}/${path.split('/').pop()}` : at(path));
 const TAU = Math.PI * 2;
-const INK = '#1F2347', INDIGO = '#120C9E', PERI = '#8C97C9', MIST = '#C5CCE8', PAPER = '#FFFAF1', GLOW = '#FFDFA8', ROSE = '#DE98A4';
+const INDIGO = '#120C9E', PERI = '#8C97C9', MIST = '#C5CCE8', PAPER = '#FFFAF1', GLOW = '#FFDFA8', ROSE = '#DE98A4';
 const both = (an, id, frames) => ['scaleX', 'scaleY'].forEach((p) => an.key(id, p, frames));
 
 const fill = (ab, shape, hex, alpha = 1) => ab.add('SolidColor', { colorValue: argb(hex, alpha) }, ab.add('Fill', {}, shape));
@@ -21,7 +21,6 @@ const line = (ab, shape, points, isClosed = false) => {
   const path = ab.add('PointsPath', { isClosed }, shape);
   for (const [x, y, radius = 0] of points) ab.add('StraightVertex', { x, y, radius }, path);
 };
-const box = (ab, shape, x, y, w, h, r = 0) => line(ab, shape, [[x, y, r], [x + w, y, r], [x + w, y + h, r], [x, y + h, r]], true);
 const layer = (sm, name, animation) => {
   const l = sm.layer(name);
   l.go(0, l.animation(animation));
@@ -142,56 +141,8 @@ function timeMachine(riv) {
   fs.writeFileSync(to('img/time-machine.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" fill="none" stroke-linecap="round">${half(false, MIST, 2.5, ' opacity=".75"')}<circle r="36" fill="${INDIGO}"/><circle r="30" fill="${PAPER}"/>${ticks}<path d="M0 0L${point(HOUR, 12)}" stroke="${INDIGO}" stroke-width="4.2"/><path d="M0 0L${point(MINUTE, 19)}" stroke="${INDIGO}" stroke-width="3.4"/><circle r="3.4" fill="${INDIGO}"/>${half(true, PAPER, 3, '')}</svg>\n`);
 }
 
-const sealArt = fs.readFileSync(at('img/belfy-pixel.svg'), 'utf8');
-const sealLayers = [...sealArt.matchAll(/<g fill="(#\w{6})">([\s\S]*?)<\/g>/g)].map(([, hex, inside]) => [hex, [...inside.matchAll(/<rect([^>]*)>/g)].map(([, a]) => ['x', 'y', 'width', 'height'].map((k) => +(a.match(new RegExp(`\\b${k}="([\\d.]+)"`))?.[1] ?? 0)))]);
-function seal(ab, body) {
-  const eyes = ab.add('Node', { y: -21 }, body), rest = ab.add('Node', {}, body);
-  const isEye = ([x, y, w, h]) => y >= 7 && y + h <= 14 && ((x >= 9 && x + w <= 14) || (x >= 18 && x + w <= 23));
-  for (const [parent, dy, mine] of [[eyes, 21, isEye], [rest, 0, (r) => !isEye(r)]]) {
-    for (const [hex, rects] of [...sealLayers].reverse()) {
-      const s = ab.add('Shape', {}, parent);
-      for (const [x, y, w, h] of rects.filter(mine)) box(ab, s, x - 16, y - 32 + dy, w, h);
-      fill(ab, s, hex);
-    }
-  }
-  return eyes;
-}
-
-function pixelBelfy(riv) {
-  const ab = riv.artboard({ name: 'Belfy', width: 40, height: 40, defaultStateMachineId: 0 });
-  const soft = ab.ease(0.42, 0, 0.58, 1), pop = ab.ease(0.34, 1.56, 0.64, 1), quick = ab.ease(0, 0.6, 0.4, 1);
-  const body = ab.add('Node', { x: 20, y: 36 });
-  const eyes = seal(ab, body);
-  const lids = ab.add('Shape', { opacity: 0 }, body);
-  for (const x of [-7, 2]) box(ab, lids, x, -21, 5, 1);
-  fill(ab, lids, INK);
-  const under = ab.add('Shape', { opacity: 0 }, body);
-  for (const x of [-7, 2]) box(ab, under, x, -25, 5, 7);
-  fill(ab, under, '#FFFFFF');
-
-  const breathe = ab.animation({ name: 'breathe', duration: 288, loop: 'loop' });
-  ab.anim(breathe).key(body, 'y', [[0, 36, soft], [144, 33, soft], [288, 36]]);
-  ab.anim(breathe).key(body, 'rotation', [[0, -0.025, soft], [144, 0.025, soft], [288, -0.025]]);
-  const blink = ab.animation({ name: 'blink', duration: 330, loop: 'loop' });
-  for (const [id, open] of [[eyes, 1], [lids, 0], [under, 0]]) ab.anim(blink).key(id, 'opacity', [[0, open], [250, 1 - open], [258, open], [272, 1 - open], [279, open], [330, open]]);
-  const idle = ab.animation({ name: 'idle', duration: 6 }), poke = ab.animation({ name: 'poke', duration: 48 });
-  both(ab.anim(idle), body, [[0, 1]]);
-  ab.anim(poke).key(body, 'scaleX', [[0, 1, quick], [8, 1.16, soft], [20, 0.92, pop], [48, 1]]);
-  ab.anim(poke).key(body, 'scaleY', [[0, 1, quick], [8, 0.8, soft], [20, 1.1, pop], [48, 1]]);
-  const sm = ab.stateMachine('Belfy');
-  const tap = sm.trigger('poke');
-  layer(sm, 'breathe', breathe);
-  layer(sm, 'blink', blink);
-  const l = sm.layer('poke');
-  const [calm, jelly] = [idle, poke].map((a) => l.animation(a));
-  l.go(0, calm);
-  l.go(calm, jelly, { when: [[tap]] });
-  l.go(jelly, calm, { exitAt: 100 });
-}
-
 const riv = new Riv();
 timeMachine(riv);
-pixelBelfy(riv);
 const bytes = riv.write();
 fs.writeFileSync(to('rive/room.riv'), bytes);
 console.log(`room.riv ${bytes.length} bytes`);
