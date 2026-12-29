@@ -4,7 +4,7 @@ Simulator only. She has never flown. This is work in progress, so some of it is 
 
 **Where we are:** she finds about 0.34 new rooms a trip after practice, a pilot that knows the map finds 1.95. With a perfect "the door is there" note she finds 1.07 and 0.93. She can't have that note in real life, so a spotter that uses her own sensor comes next.
 
-**Read this first:** the drag in these scores (0.0171 N per m/s) is about 5 times too strong at her speed. See `practice/CHECK.md`. This body is called w3. A newer one, w4, has speed squared drag and passed its tests on 29 December, but it is not in here yet. Treat every score here as a comparison, not a promise.
+**Read this first:** the drag in these scores (0.0171 N per m/s) is about 5 times too strong at her speed. See `practice/CHECK.md`. This body is called w3. A newer one with speed squared drag, w4, isn't in here yet. Treat every score here as a comparison, not a promise.
 
 ## Try it yourself
 
@@ -35,7 +35,9 @@ python score.py sure_1
 python practise.py mine
 ```
 
-Then score it with `python score.py mine_1`.
+Then score it with `python score.py mine_1`. It won't replace a brain you already have, so pick a new name each time.
+
+This copy doesn't ask our score book first. Treat your scores as play runs, not as results.
 
 | Pilot | New rooms a trip, 0.71 m door, still air, 1,200 trips |
 |---|---|
@@ -52,7 +54,7 @@ Then score it with `python score.py mine_1`.
 | Building the 400 homes, every time you start `score.py` | about a minute |
 | Scoring one pilot, no graphics card needed | 10 to 40 seconds |
 | Practice, 12 million moves, on an RTX 5080 | about 5 minutes, plus a minute for the homes |
-| Practice without a graphics card | about 15 hours. That's a guess from a 12 minute try with `--moves 0.13` on a very busy PC |
+| Practice without a graphics card | 15 hours or more. That's a guess from a 12 minute try with only 0.13 million moves, on a very busy PC |
 
 Good to know:
 

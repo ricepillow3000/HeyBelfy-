@@ -44,6 +44,18 @@ def test_only_the_homes_we_share_can_be_built():
         crew.build_town([47_100], (0.71,))
 
 
+@pytest.mark.parametrize("words, why", [(["calm"], "already in brains"), (["brand_new", "--moves", "0.5"], "0.52 million")])
+def test_practice_never_replaces_a_brain_or_saves_an_untaught_one(words, why, monkeypatch, capsys):
+    pytest.importorskip("torch")
+    import practise
+
+    monkeypatch.setattr(sys, "argv", ["practise.py", *words])
+    monkeypatch.setattr(crew, "build_town", lambda *_: pytest.fail("it went on to practise"))
+    with pytest.raises(SystemExit):
+        practise.main()
+    assert why in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("note", [False, True])
 def test_a_short_practice_changes_the_brain_and_saves_one_that_flies(town, note, tmp_path, monkeypatch):
     pytest.importorskip("torch").set_num_threads(1)

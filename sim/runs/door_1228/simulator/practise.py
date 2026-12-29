@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import time
 
 import crew
@@ -67,7 +68,9 @@ def save(path, net, note):
     layers = {name: p.detach().cpu().double().numpy().tolist() for name, p in net.named_parameters() if not name.startswith("worth")}
     if not all(np.isfinite(numbers).all() for numbers in layers.values()):
         raise SystemExit("a number in this brain isn't real, so I don't save it")
-    path.write_text(json.dumps({"note": note, "layers": layers}) + "\n", encoding="utf-8", newline="\n")
+    half = path.with_suffix(".tmp")
+    half.write_text(json.dumps({"note": note, "layers": layers}) + "\n", encoding="utf-8", newline="\n")
+    os.replace(half, path)
 
 
 class Practice:
@@ -178,6 +181,10 @@ def main():
     ask.add_argument("--start", default="calm_1", help="the brain in brains that goes on practising")
     ask.add_argument("--note", action="store_true", help="she also gets the simulator's perfect door note")
     said = ask.parse_args()
+    if (pilots.BRAINS / f"{said.name}_{said.seed}.json").exists():
+        ask.error(f"{said.name}_{said.seed} is already in brains. Pick another name or --seed, so no brain is lost")
+    if said.moves * 1e6 <= WARM_ROUNDS * COPIES * LENGTH:
+        ask.error("she only starts to learn after 0.52 million moves, so ask for more")
     print(f"practising on the {DEVICE}, building {3 * len(crew.PRACTICE_HOMES)} homes first", flush=True)
     practise(said.name, said.seed, said.moves * 1e6, said.start, said.note, crew.build_town(crew.PRACTICE_HOMES, DOORS_M))
 
