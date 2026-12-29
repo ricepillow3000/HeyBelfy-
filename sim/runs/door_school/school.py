@@ -37,7 +37,6 @@ import numpy as np
 import torch
 from torch import nn
 from real_body import BODY, MAX_M
-from trainer import put
 
 sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "sim_to_real"))
 import cross_house
@@ -154,6 +153,14 @@ class Brain:
 def sight(crew, senses):
     told = crew.told()
     return (told if senses == "told" else crew.looks.copy()), told
+
+
+def put(path, data):
+    with open(path.with_suffix(".tmp"), "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, path)
 
 
 def keep(path, saved):
