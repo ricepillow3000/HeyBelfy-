@@ -9,15 +9,23 @@ Weigh every part on a 0.1 g scale before it goes on the balloon. Write the real 
 - Two store-filled 28" round foil balloons: about **26 g** of lift each, about **52 g** together
 - Qualatex says its 36" round foil balloon lifts **66 g** ([chart](https://www.balloons.com/docs/Qualatex-Helium-Chart.pdf)). We haven't tested one yet.
 
-With wires going all the way around her body, plan on about **52 to 61 g** before clay. So the plan is one 36" round balloon. Where each part goes is in [this page](progress/2026-12-22-sensor-and-balloons/README.md).
+She starts with **2 side flaps and one sensor**. All of this is worked out, not measured:
 
-## Do this first: the lift test (30 minutes, before buying the rest)
+| Build | Her parts weigh, before clay | The balloon has to lift |
+|---|---|---|
+| 2 side flaps | 42 to 48 g | 48 g or more |
+| 2 flaps with the 9 g backup motors | 51 to 57 g | 58 g or more |
+| 4 flaps, after the goals are filmed | 59 to 64 g | 64 g or more |
 
-This is the biggest risk. A weak balloon can't lift her 52 to 61 g.
+The plan is one 36" round balloon. We work out 51 to 73 g of lift for it here, so 2 flaps is close to sure and 4 is about a coin flip. Right at 48 g it's tight, so do [the sum in step 27](PARTS-DAY.md#3-weigh-the-lift) before you solder. The steps are in [PARTS-DAY.md](PARTS-DAY.md).
+
+## Do this first: the lift test (30 minutes, before you solder)
+
+This is the biggest risk. A weak balloon can't lift her.
 
 - Pure helium lifts about 1.04 g per liter. A throwaway party tank can be 80 percent helium, and that's [too weak for her](shopping-list.md#walmart-and-a-balloon-store-lift-test-do-this-first). A foil balloon's own skin weighs about 30 to 40 g per square meter.
-- A **36" round** foil balloon holds about 116 liters. After its skin, that is roughly **66 to 73 g** of lift.
-- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than our 52 to 61 g of parts.
+- A **36" round** foil balloon holds about 116 liters. After its skin, that is roughly **66 to 73 g** of lift near the sea with pure helium. Duluth is higher up and store helium isn't pure, so it can be as low as 51 g.
+- A **36" oval** (750 mm long) is much thinner. My rough guess is 40 to 60 liters, so only about **20 to 40 g** of lift. That is less than her parts, even with 2 flaps.
 - One real report: a 36" foil balloon carried a 60 g camera, "but only weakly" ([Public Lab](https://publiclab.org/n/14515)).
 
 These are estimates, not facts. So measure it:
@@ -27,9 +35,9 @@ These are estimates, not facts. So measure it:
 3. Weigh cup + clay + string. That is the real lift. Write it here: ______ g
 4. Do it again on day 3 and day 7. The drop is the leak rate.
 
-If the oval gives less than about 60 g, the choices are: a 36" round balloon, a bigger shape (40" or more), two balloons taped together, or cutting parts (see the bottom).
+Under 48 g? Try another store's helium, or use [plan B](PARTS-DAY.md#plan-b-two-28-inch-balloons), the two 28 inch balloons.
 
-## Weight budget
+## Weight budget for all 4 flaps
 
 | # | Part | Qty | Est. each (g) | Est. total (g) | Real (g) |
 |---|---|---|---|---|---|
@@ -38,8 +46,8 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 | 3 | Micro digital servo, 3.7 g class | 4 | 3.7-4.5 (with lead) | 15-18 | |
 | 4 | [Flap](shopping-list.md#the-flaps), 170 x 100 mm film, 2 thin rods and tape | 4 | 0.8-1 | 3-4 | |
 | 5 | 1S 3.7 V 400 mAh LiPo (Adafruit, 8.2 g) | 1 | 8.2 | 8.2 | |
-| 6 | Adafruit MiniBoost 5 V | 1 | 1 | 1 | |
-| 7 | Tiny slide switch | 1 | 0.3-0.5 | 0.5 | |
+| 6 | 5 V booster: Pololu U1V11F5 (about 0.7) or Adafruit MiniBoost (1) | 1 | 0.7-1 | 1 | |
+| 7 | Mini push switch. Weigh it, this is a guess | 1 | 0.3-0.5 | 0.5 | |
 | 8 | 220 uF capacitor (servo rail) | 1 | 0.5-1 | 1 | |
 | 9 | Battery check resistors, and the small diode | 3 | 0.1-0.3 | 0.5 | |
 | 10 | 30 AWG silicone wire (my guess from MJ's drawing: 8 to 9 m in all, 1 to 1.2 g a meter) | | | 8-11 | |
@@ -48,11 +56,11 @@ If the oval gives less than about 60 g, the choices are: a 36" round balloon, a 
 | 13 | Piezo buzzer | 1 | 0.5-1 | 0.5-1 | |
 | 14 | Optional: Pololu LSM6DSO turn sensor (no header pins) | 1 | 0.6 | 0.6 | |
 | 15 | Stiff card under each motor | 4 | 0.5-1 | 2-4 | |
-| | **Total before clay**, with the real grams for rows 1, 2 and 13 | | | **about 52 to 61 g** | |
+| | **Total before clay**, with the real grams for rows 1, 2 and 13 | | | **about 52 to 61 g by these rows, 59 to 64 g in a newer count. Plan on the heavier one** | |
 
 Compare the total to your measured lift. You want her to hover, or sink very slowly: at most about 0.1 g heavy. Her flaps only push forward, so they can't hold her up. By my estimate, 1 to 2 g heavy puts her on the floor in about 6 to 10 seconds, and 0.1 g heavy takes about 30.
 
-With store helium you'll have 5 to 21 g of lift left over. Hold her on a string, fill that with clay, and add the last bit in tiny crumbs. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
+Fill the lift that's left over with clay. Hold her on sewing thread, and do the last bit with 1 x 6 cm paper strips, about 0.05 g each (worked out), until 1.5 m to the floor takes 40 seconds or more. Trim her right before each flight, because warming or cooling the room by 1 C changes her lift by about 0.4 g.
 
 ## Parts checklist
 
@@ -63,4 +71,4 @@ See [shopping-list.md](shopping-list.md).
 1. Use the Qwiic cables less: solder short wires to the sensors instead. Saves about 1 g.
 2. Swap 3.7 g servos for 1.7 to 2.2 g ultra micro servos (HobbyKing sells them). Saves about 7 to 8 g, but they are weaker, so test flap size.
 3. Use a 250 mAh battery. Saves about 3 to 4 g, costs flight time.
-4. Run rear flaps only (2 servos) for the first lift and turn test. Saves about 9 g.
+4. Fly 2 flaps, one on each side, 57 cm from her nose. Saves about 9 g in motors, and 13 to 16 g with their cards, flaps and wire (worked out). Never the back 2 alone: that tips her nose up about 40 degrees (worked out). Her first build already does this.

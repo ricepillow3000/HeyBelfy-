@@ -189,6 +189,14 @@ def on_low_wall(trip, at):
     return not any(high > POSTER and x0 - CM <= at[0] <= x1 + CM and y0 - CM <= at[1] <= y1 + CM for x0, y0, x1, y1, high, *_ in trip["shell"])
 
 
+def hung(trip):
+    """Each picture in the trip, and the spot on the wall behind it."""
+    edge = {"N": 3, "E": 2, "S": 1, "W": 0}
+    backs = {f"Piece{i}_art": (p["wall"], p["rect"]) for i, p in enumerate(trip["furniture"]) if p["type"] == "art"}
+    spots = {n: (middle(r)[0], r[edge[wall]]) if wall in "NS" else (r[edge[wall]], middle(r)[1]) for n, (wall, r) in backs.items()}
+    return spots | {f"Decor{i}_poster": d["at"] for i, d in enumerate(trip["decor"]) if d["type"] == "poster"}
+
+
 def house_mistakes(objects, trip, view):
     if "real" in trip and "shell" not in trip:
         return sim_mistakes(objects, trip) + house_mistakes(objects, as_home(trip, view), view)
@@ -200,8 +208,9 @@ def house_mistakes(objects, trip, view):
         if not far <= CM:
             wrong.append(f"{name} is {100 * far:.1f} cm off its box in the trip")
     wrong += [f"{n} faces the wrong way" for n, turn in turns(trip).items() if n in objects and turned(objects[n]["turn"], turn) > AIM]
-    taken_down = {f"Decor{i}_poster" for i, d in enumerate(trip["decor"]) if d["type"] == "poster" and on_low_wall(trip, d["at"])}
+    taken_down = {n for n, at in hung(trip).items() if on_low_wall(trip, at)}
     wrong += [f"{n} is hidden from the camera" for n, o in objects.items() if o["hidden"] and n not in taken_down]
+    wrong += [f"{n} is shown with no wall behind it" for n, o in objects.items() if n in taken_down and not o["hidden"]]
     for i, d in enumerate(trip["decor"]):
         got = objects.get(f"Decor{i}_{d['type']}")
         if got and "on" in d:
@@ -210,7 +219,7 @@ def house_mistakes(objects, trip, view):
             under = span(trip["furniture"][d["on"]])[1]
             if off(got["at"][:2], middle(host)) > CM or ("model" in d and abs(bottom - under) > CM) or min(gx0 - x0, gy0 - y0, x1 - gx1, y1 - gy1) < -CM:
                 wrong.append(f"Decor{i}_{d['type']} is not on Piece{d['on']}")
-            if d["type"] not in SHELVED and "model" not in d and off([bottom, top], [under, under + d["height"]]) > CM:
+            if (d["type"] not in SHELVED or "model" in d) and off([bottom, top], [under, under + d["height"]]) > CM:
                 wrong.append(f"Decor{i}_{d['type']} is {100 * (top - bottom):.1f} cm tall and {100 * (bottom - under):.1f} cm off the top it stands on, the trip says {100 * d['height']:.1f} cm tall")
         elif got and "at" in d and off(got["at"], [*d["at"], POSTER]) > CM:
             wrong.append(f"Decor{i}_{d['type']} is not where the trip hangs it")

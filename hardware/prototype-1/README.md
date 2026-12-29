@@ -1,6 +1,6 @@
 # Belfy Prototype 1: the flight test rig
 
-One 36" foil balloon with everything taped on the outside. The brain is the laptop. Her body only carries a tiny Wi-Fi controller (Raspberry Pi Pico 2 W), 4 flap motors, 2 distance sensors, a buzzer and a battery.
+One 36" foil balloon with everything taped on the outside. The brain is the laptop. Her body only carries a tiny Wi-Fi controller (Raspberry Pi Pico 2 W), flap motors, a distance sensor, a buzzer and a battery. She starts with 2 side flaps and the front sensor. Two more flaps and a second sensor come after her goals are filmed.
 
 What she has to prove before Jan 11, 2027:
 
@@ -14,8 +14,8 @@ Turning to face you needs a camera. That's the next step after she flies (see [w
 
 | File | What it is |
 |---|---|
-| [shopping-list.md](shopping-list.md) | What to buy and where |
-| [PARTS-DAY.md](PARTS-DAY.md) | When the parts arrive: every step in order, up to her first flight |
+| [shopping-list.md](shopping-list.md) | What we ordered, and how to make the flaps |
+| [PARTS-DAY.md](PARTS-DAY.md) | When the parts arrive: every step in order, from the boxes to filming her goals, with a one page flight day checklist |
 | [parts-and-weight.md](parts-and-weight.md) | The lift test (do this first) and the weight budget |
 | [wiring.md](wiring.md) | Which wire goes where |
 | [firmware/belfy_pico](firmware/belfy_pico) | Code for her body (the Pico) |
@@ -44,9 +44,11 @@ The code compiles cleanly on the Pico board package 6.5.0. It first ran on the r
 
 ```
 cd hardware/prototype-1/laptop
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python belfy_remote.py
 ```
+
+If the window says "Mic off", run the middle line again, then start her again.
 
 A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Hold w/a/s/d to drive, r to wander on her own for a minute, space to STOP. Today the laptop reacts to any loud call, not the exact words. Real word spotting comes later.
 
@@ -81,7 +83,7 @@ If she doesn't answer, the page says so. Leave out `--wifi` and only this comput
 
 ## Bench test (balloon off)
 
-1. **Motors:** press "forward". All 4 flaps should push back fast and come back slowly. If one pushes the wrong way, flip its sign in `SERVO_DIR`. If a flap isn't straight at rest, change its `SERVO_CENTER_US`.
+1. **Motors:** hold `w` in `belfy_remote.py`. One press of "forward" on her web page only gives about one flap (worked out from her code). Every flap should push back fast and come back slowly. If one pushes the wrong way, flip its sign in `SERVO_DIR`. With the January program the motors go limp 1 second after they stop, so look right when a flap stops. If it isn't straight then, change its `SERVO_CENTER_US`.
 2. **Sensors:** move your hand in front of each one. The numbers in the window should drop.
 3. **Voice:** clap near the laptop. She should chirp and wiggle.
 4. **Safety:** hold w, then let go. The flaps should stop within about 1 second.
@@ -92,7 +94,6 @@ Flapping evenly back and forth goes nowhere. So each flap pushes back fast (35% 
 
 ## Flight day
 
-- Still room, AC and ceiling fans off, doors closed.
-- Add clay in tiny crumbs until she hovers, or sinks very slowly when the flaps stop. Even 1 g too much drops her in about 10 seconds.
-- Measure how far she takes to stop. Film her from the side with tape marks on the floor, fly forward for 30 seconds, then hold s. By my estimate she needs 0.75 to 1.9 m, but she only starts backing away 45 cm from a wall, so expect soft bumps. Then set `STOP_MM` from the real number.
+- Use the [one page checklist](PARTS-DAY.md#flight-day-on-one-page) before every flight.
+- A person holds her sewing thread on every flight. Never drive her at a wall by hand.
 - Film every flight. Write down battery time, how fast she turns and how close she gets to walls.
