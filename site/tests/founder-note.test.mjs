@@ -20,7 +20,7 @@ test('John 2026-12-23: the notes are one centred window with a plain name and no
 
 test("the note says what John wrote, in his casual voice, in plain words: no bold lead-ins, no highlighter", () => {
   for (const line of ['hi,', 'she can&#39;t fold your laundry or walk your dog', 'she&#39;d never say it out loud, but she&#39;s totally rooting for you.', 'making physical AI cute, for millions of people to use', 'as long as we keep going, we&#39;re still in the game.', '(not that i&#39;m getting sentimental or anything.)', 'join the waitlist &amp; lmk what you think! :)']) assert.ok(note.includes(line), `the note should say: ${line}`);
-  assert.doesNotMatch(note, /<strong>(?!john, founder|mj, co-founder|ritojit<)|<mark|<b>/, 'nothing bold and nothing highlighted inside the letter');
+  assert.doesNotMatch(note, /<strong>(?!john, founder|(?:mj|ritojit), co-founder)|<mark|<b>/, 'nothing bold and nothing highlighted inside the letter');
   assert.doesNotMatch(note, /==/);
   assert.doesNotMatch(note, /—/, 'no em dashes');
 });

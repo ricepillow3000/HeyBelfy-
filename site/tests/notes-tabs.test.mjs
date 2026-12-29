@@ -41,7 +41,7 @@ test('HB-355: mj\'s note is his own words, his blue photo and his song', () => {
 test('John 2026-12-28, "add this to the note section, his name is Ritojit": his own words, his photo and his song', () => {
   const p = panel('letter-ritojit');
   assert.match(p, /role="tabpanel" aria-labelledby="tab-ritojit" hidden/, 'it waits hidden until his tab is picked');
-  for (const words of ['20,000 years ago, we befriended wolves with the warmth of fire and meat for food. Now, they are house pets of different variations. But I think it is time for an update or… at least an addition.', 'Without the struggle of cleaning poop from your neighbor&#39;s backyard, and with the addition of an alarm clock and reminders that also flies and is super cute, we present to you…', '<p>BELFY</p>', '<strong>ritojit</strong>']) assert.ok(p.includes(words), words);
+  for (const words of ['20,000 years ago, we befriended wolves with the warmth of fire and meat for food. Now, they are house pets of different variations. But I think it is time for an update or… at least an addition.', 'Without the struggle of cleaning poop from your neighbor&#39;s backyard, and with the addition of an alarm clock and reminders that also flies and is super cute, we present to you…', '<p>BELFY</p>', '<strong>ritojit, co-founder</strong>']) assert.ok(p.includes(words), words);
   assert.match(p, /<img class="founder-photo" src="img\/ritojit\.jpg" alt="" width="48" height="48"/);
   assert.match(p, /spotify:track:1OdxQvBNOgCDE3SyqoEDha/, 'Slow Motion, featuring Wizkid');
   const photo = readFileSync(new URL('../img/ritojit.jpg', import.meta.url));

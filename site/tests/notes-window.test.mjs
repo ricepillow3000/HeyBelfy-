@@ -48,7 +48,7 @@ test('every note is named wherever you open them: the icon and the top link say 
   assert.match(html, /<nav class="desk-icons"[\s\S]*?href="#founder">[\s\S]*?<span>our notes<\/span>/);
   assert.match(html, /<nav class="nav-links"[\s\S]*?<a href="#founder"><img [^>]*alt="our notes"><\/a>/);
   assert.match(note, />john's note<\/button>\s*<button[^>]*>mj's note<\/button>\s*<button[^>]*>ritojit's note<\/button>/);
-  assert.equal((note.match(/<span class="caption">we(’|&#39;)re building her in public<\/span>/g) ?? []).length, 2, 'the line under both names is the same size');
+  assert.equal((note.match(/<span class="caption">we(’|&#39;)re building her in public<\/span>/g) ?? []).length, 3, 'the line under every name is the same size');
 });
 
 test('the notes are a real dialog with a name, open in the page for phones and for no JavaScript', () => {
