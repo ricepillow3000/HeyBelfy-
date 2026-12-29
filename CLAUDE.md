@@ -21,6 +21,18 @@
 
 Commits, PR notes, the README, the repo description, the waitlist page and every message to John: friendly and casual but still professional, short and simple, with as few technical words as possible, and no em dashes. Use a comma, a colon or a new sentence instead. A test checks for em dashes (`docs/tests/test_writing_style.py`), and the auto-merge refuses commits that have one.
 
+## How Belfy learns (John, 27 Dec 2026)
+
+Belfy's brain learns with reinforcement learning (RL): she practises in the simulator, earns points for good moves and loses points for bad ones.
+
+- In simulator work on her brain, always start with RL. That means the smart parts, like finding rooms and picking moves. Building homes, physics and maps are plain code. A simple hand-written rule stays next to it to compare with. RL has to beat it on a number to stay.
+- Safety stays in plain code, not in the brain: backing away from walls, the speed limit, the low battery stop and the stop button.
+- Judge a brain by new rooms and hard hits, never by points. More points without more rooms means she found a trick, and that's a loss.
+- Write down what counts as a pass before the training starts, and don't change it after. Run each idea at least twice, because one lucky run proves nothing.
+- Test on homes she never practised in. A different helper repeats a win before anyone calls it a win.
+- Say "in the simulator" with every score until the real Belfy has flown.
+- Read `docs/learning-playbook.md` whole before any simulator work. `.claude/hooks/read-first.py` blocks simulator work until it's read, for helpers too, and again after each compaction. The playbook says which kind of learning fits which job, what is missing most and what to test next. Update it when a test changes the answer.
+
 ## pstack & Verification Workflow
 
 Lauren Tan's official pstack runs every session here. It's the `pstack@cursor-plugins` plugin from the `cursor/plugins` repo, linked in `.claude/settings.json`. My old verify-first pod is retired. From `.claude/workflow.md`, the vault's master copy that prints at every start, I keep only its commit rules and plain-words reports. pstack's playbook replaces the rest.

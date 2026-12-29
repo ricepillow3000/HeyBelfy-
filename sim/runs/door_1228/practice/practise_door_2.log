@@ -1,0 +1,9 @@
+slot.py: got 1 slot slot(s) after 0 s
+homes_store: built a4b29e910764280707ae44df508fa706 in 56 s
+min 1.0, moves 2.7 million, rooms a practice trip 0.222 of 3000, points -1.099, still 17.7%, hard hits a million moves 3006.7, choice still 1.40, single pay -2.022 to +1.055
+min 2.0, moves 5.4 million, rooms a practice trip 0.211 of 3000, points -1.062, still 18.4%, hard hits a million moves 2928.6, choice still 1.44, single pay -2.022 to +1.055
+min 3.0, moves 8.2 million, rooms a practice trip 0.220 of 3000, points -1.119, still 18.7%, hard hits a million moves 2923.0, choice still 1.45, single pay -2.047 to +1.055
+min 4.1, moves 10.9 million, rooms a practice trip 0.218 of 3000, points -1.082, still 18.9%, hard hits a million moves 2886.9, choice still 1.47, single pay -2.058 to +1.055
+min 4.5, moves 12.1 million, rooms a practice trip 0.209 of 3000, points -1.115, still 19.0%, hard hits a million moves 2894.3, choice still 1.47, single pay -2.064 to +1.055
+door 2 finished
+slot.py: exit 0 after 330 s with 1 slot(s)
