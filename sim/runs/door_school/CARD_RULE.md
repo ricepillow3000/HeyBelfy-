@@ -44,7 +44,76 @@ One practice round is 65,536 tries: 1,024 Belfys, 64 moves each. I timed 5 round
 - A Belfy who never moves gets exactly 0 new rooms.
 - I plant at least 6 mistakes in the card's flying. The check must catch every one, and pass without them.
 
-## Where this stands, 24 December, 15:10
+## Round 2: today's simulator
+
+Written 24 December, 17:45, before the card flew any of it.
+
+Since round 1 her simulator changed: she hears what the real chip would, every trip draws its own light, paint and chip, her first look follows every rule, she can turn herself out of a notch, and the way map is fixed. The card has to follow all of it. Moving air stays out.
+
+**Same trips.** `card_check.py` flies at least 1,000 whole trips with the same dice both ways.
+
+- The table above still counts, and her drawn body, light and paint may be off by 0.000000001.
+- The 603 trips with one sensor and the 603 with both: nothing over the table in the first 200 moves.
+- New: 1,206 whole trips in door school's own homes, with its own draw of bodies, power, light and paint, one sensor and both. The wall pilot flies a third and somebody who mostly goes ahead flies the rest, and both see what she sees. **No trip may go over the table, not even at the end.**
+- Those trips only count if she really did things: at least 100 hard hits, 100 new rooms, 1,000 times backing off, 100 times her nose said 0 so long that her flaps stopped, and 500 trips with half a turn.
+- The averages over 1,200 other trips may differ by 0.02, like before.
+
+**Same school.** With the same dice, `school.py` on the cores and the school that `make_switch.py` writes have to make the same moves, start the same trips, change lessons in the same round and pass the same trips. What she learns from may be off by 0.0001 and any weight in her brain by 0.00001, after 9 rounds and 3 lessons. That goes for practice from a recording and for practice without one.
+
+**Planted mistakes.** The 6 that got through in round 1 all have to be caught, and the good code has to pass.
+
+**Speed.** One whole real practice run of 30 million decisions, card and cores in turns, every round of every lesson counted, also the slow first ones. **Under 3 times, the card loses.** That counts against `school.py` with the same quick learning, because it's the harder one to beat. `school.py` as it is flies along too, because that's what she practises on today. The plain number goes on this page either way.
+
+### What came out, 24 December, 18:30
+
+**She flies the same. How fast isn't measured yet.** All the numbers here are measured.
+
+- **2,412 whole trips, checked move by move, and none drifted apart.** 1,206 of them follow moves I rolled before, half with one sensor and half with both.
+- **Two pilots who see what she sees** fly the other 1,206, with 488 hard hits, 411 new rooms, 8,962 times backing off, 869 times her flaps stopped because her nose said 0, and 877 trips with half a turn. The card counted the same hits and rooms in every trip. Over those whole trips she was never more than 0.0000000002 m off. The biggest gap in the table was 0.00000003, in what the judge is told, and 0.00001 is allowed.
+- **1,200 more trips in 1,200 other homes:** 0.2067 hard hits and 0.2183 new rooms a trip, both ways. No trip ended with a different count.
+- **8 pieces of practice from one recording:** 603 Belfys, 626 new trips in between, the same dice at the end.
+- **The whole school, 9 rounds and 3 lessons:** the same moves, trips and lesson changes, from a recording and without one. Her weights were 0.0000002 off at most, and practice had moved them by 0.02.
+
+**What I brought over from today's simulator**
+
+| change | how I know the card does it too |
+|---|---|
+| the way map fix | it comes with the map that `flock.py` makes, nothing to change on the card |
+| what the real chip hears: 27 lines of sight, light, paint, dust | 6 planted mistakes in it, all caught |
+| a chip, light and paint for each trip, with dice of their own | 3 planted mistakes, all caught |
+| her first look follows every rule | 1,500 starts, 2 cm from a wall, and 2 planted mistakes, both caught |
+| she keeps her turn in a notch | a room with a notch in it, and 1 planted mistake, caught |
+| **not on my list:** after half a second of only zeros from her nose, her flaps stop | I found it by reading both side by side. The old nose never said 0. 1 planted mistake, caught |
+
+**The 6 mistakes that got through in round 1**, planted one at a time in a copy, each with a new empty numba folder:
+
+| planted mistake | what the check says |
+|---|---|
+| the lesson number is frozen in the recording | caught |
+| old lessons 3 times in 4, not 1 in 4 | caught |
+| the same Belfys always get the old lessons | caught |
+| the dice for her moves are rolled once a piece | caught |
+| the school never tells the recording that the lesson changed | caught |
+| the school learns from every other piece twice | caught |
+| nothing planted | passes |
+
+Every one was caught twice, in practice from a recording and in practice without one. All 6 are in `test_card_practice.py` now, so they get planted again on every run.
+
+**A test that needed luck.** `test_no_two_plays_roll_the_same` failed good code with 2 of 6 dice, and with 10 of 20 when I tried more. It looked at the home each Belfy was in, and somebody still on her trip stays in the same one. Now it looks at the home that was rolled for everybody. Good code passes with 20 of 20 dice, and with the same homes every play it fails with 20 of 20.
+
+**What I don't know yet**
+
+- How fast it is on today's simulator. `whole_run.py` measures it.
+- If she ends up as good a pilot after a whole day of practice on the card.
+- Moving air isn't on the card.
+
+Next, from `sim/runs/door_school`:
+
+    python -m pytest -q test_card_flock.py test_card_practice.py
+    python card_check.py
+    python card_timing/whole_run.py 30 0 old quick card_play
+
+## Round 1, 24 December, 15:10, on the old simulator
 
 **It passes my rule: 5.4 times as fast, and it needs 3.** It flies like `flock.py` in every check on this page. Nobody practises on it yet: `school.py` isn't changed.
 
@@ -95,12 +164,5 @@ I timed whole practice rounds, taking turns, with the live Blender view paused s
 - It can't copy the wall pilot (`--copy`), because that one thinks on the PC. It stops and says so.
 - torch says its recordings are new and may change, and the part that builds my card code has no official page. A new torch version means running all of this again.
 - One more idea is parked: trying 64 starting spots at once. It makes the first lessons faster, but over whole rounds it went from 0.9 to 1.4 times, so I left it out.
-
-Next, from `sim/runs/door_school`:
-
-    python -m pytest -q test_card_flock.py test_card_practice.py
-    python card_check.py
-    python card_timing/make_switch.py
-    python card_timing/round.py 6 6 old quick card card_play
 
 `make_switch.py` holds the lines `school.py` would need. It writes a copy and never touches `school.py`.

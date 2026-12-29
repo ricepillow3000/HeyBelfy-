@@ -71,9 +71,17 @@ CARD[2],
 (old[old.index("                if pull():\n"):old.index("                off = (net.guess")], ""),
 ("            stage, since, passed, counted[:] = stage + 1, decisions, [], False\n", "            stage, since, passed = stage + 1, decisions, []\n            fly.next_lesson()\n"),
 ]
-for name, switch in {"old": [], "quick": QUICK, "card": CARD, "card_quick": [*CARD, *QUICK], "card_play": PLAY}.items():
+SWITCHES = {"old": [], "quick": QUICK, "card": CARD, "card_quick": [*CARD, *QUICK], "card_play": PLAY}
+
+
+def school(name):
     new = old
-    for a, b in switch:
+    for a, b in SWITCHES[name]:
         assert new.count(a) == 1, a
         new = new.replace(a, b)
-    (HERE / f"school_{name}.py").write_text(new, encoding="utf-8")
+    return new
+
+
+if __name__ == "__main__":
+    for name in SWITCHES:
+        (HERE / f"school_{name}.py").write_text(school(name), encoding="utf-8")

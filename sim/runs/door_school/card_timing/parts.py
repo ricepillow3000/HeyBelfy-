@@ -1,5 +1,5 @@
-"""Where one practice round's time goes, for both ways, taking turns. Run make_switch.py first, then: python parts.py TURNS ROUNDS old card_quick [busy]
-Each part waits for the card before its clock stops, so the parts add up but the whole is a bit slower than in round.py.
+"""Where one practice round's time goes, for both ways, taking turns. Run: python parts.py TURNS ROUNDS old card_quick [busy]
+Each part waits for the card before its clock stops, so the parts add up but the whole is a bit slower than in whole_run.py.
 card_play has 2 parts: flying a whole piece from the recording, and learning. With busy it doesn't wait. It counts how long the card really worked and how often it was asked to."""
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -14,6 +14,7 @@ ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[1] / "sim_to_real")]
 import flock
+import make_switch
 import torch
 
 MARKS = [("            seen, told = (torch", "before", "new trips"), ("            with torch.no_grad():\n                memory = [m * (1", "before", "telling"), ("                move = will.sample()\n", "after", "picking moves"),
@@ -25,12 +26,12 @@ flock.town = lambda *_, **__: PLACE
 
 
 def marked(name):
-    text = (HERE / f"school_{name}.py").read_text(encoding="utf-8")
+    text = make_switch.school(name)
     for line, where, part in PLAYED if name == "card_play" else MARKS:
         assert text.count(line) == 1, line
         pad = line[:len(line) - len(line.lstrip())]
         text = text.replace(line, f'{pad}mark("{part}")\n{line}' if where == "before" else f'{line}{pad}mark("{part}")\n')
-    space = {"__name__": f"school_{name}", "__file__": str(HERE / f"school_{name}.py")}
+    space = {"__name__": f"school_{name}", "__file__": str(HERE.parent / "school.py")}
     exec(compile(text, f"school_{name}", "exec"), space)
     return space
 

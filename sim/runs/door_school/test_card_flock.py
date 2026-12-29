@@ -1,6 +1,7 @@
 """Does the graphics card fly her like flock.py does? This needs the graphics card. CARD_RULE.md says how far off each thing may be.
 
 Run: python -m pytest -q test_card_flock.py"""
+import math
 import os
 import pathlib
 import sys
@@ -17,9 +18,12 @@ import card_flock as C
 import flock as F
 
 MOST = {"where she is": 1e-6, "which way she points": 1e-6, "how fast she flies and turns": 1e-6, "what her nose reads": 1e-6, "the rest of her": 1e-6, "pay": 1e-6, "the 48 numbers": 1e-5, "what her brain sees": 1e-6,
-        "hard hits, new rooms, the end": 0}
+        "her body, the light and the paint": 1e-9, "hard hits, new rooms, the end": 0}
 
 TIGHT = {"seed": 10_000, "level": 1, "size": [0.75, 0.75], "rooms": [[0, 0, 0.75, 0.75]], "doors": [[0.3, 0, 0.4, 0.01]], "walls": [[0.3, 0.3, 0.4, 0.4]], "furniture": [], "decor": []}
+LEAN, WALL = 1 - math.sqrt(F.BODY_R ** 2 - (F.BODY_R - 0.4) ** 2), 1.3 + F.BODY_R
+HALL = {**TIGHT, "size": [2 * F.BODY_R + 0.042, 6.0], "rooms": [[0, 0, 2, 2.9], [0, 3, 2, 6]], "doors": [[0, 2.9, 2 * F.BODY_R + 0.042, 3]], "walls": [[0, 5.9, 2, 6]]}
+NOTCH = {**TIGHT, "size": [3.6, 3.0], "rooms": [[0, 0, WALL, 3], [WALL + 0.1, 0, 3.6, 3]], "doors": [[WALL, 1.9, WALL + 0.1, 3]], "walls": [[0.2, 0.4, LEAN, 0.9], [WALL, 0, WALL + 0.1, 1.9]]}
 
 
 class Seen(NamedTuple):
@@ -29,6 +33,7 @@ class Seen(NamedTuple):
     told: np.ndarray
     looks: np.ndarray
     counts: np.ndarray
+    trip: np.ndarray
 
 
 def place(seeds):
@@ -43,36 +48,38 @@ def moves_for(n, steps, seed=5):
 
 
 class Cores:
-    """flock.py itself, with a set of dice for each Belfy, the same ones the card starts with."""
+    """flock.py itself, with two sets of dice for each Belfy, the same ones the card starts with: one for flying, one for the light and the paint."""
 
     def __init__(self, town, n, seed, **body):
-        self.crew, self.dice = F.Flock(town, n, 0, **body), [np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(n)]
+        self.crew = F.Flock(town, n, 0, **body)
+        self.dice, self.light = ([np.random.default_rng(s) for s in np.random.SeedSequence(kind).spawn(n)] for kind in (seed, [seed, 2]))
 
     def begin(self, who, home, *lesson):
         for e in np.flatnonzero(who):
-            self.crew.rng = self.dice[e]
+            self.crew.rng, self.crew.light_dice = self.dice[e], self.light[e]
             self.crew.begin([e], [home[e]], *lesson)
 
     def step(self, moves):
         c, moves = self.crew, np.ascontiguousarray(np.broadcast_to(moves, (len(self.dice), F.HOLD)), np.int64)
         for e, rng in enumerate(self.dice):
-            F.fly(rng, c.town, *(x[e:e + 1] for x in (c.home, moves, c.now, c.drawn, c.draft, c.looks, c.been, c.ticks, c.whole, c.knobs, c.pay, c.over, c.news, c.hits)))
+            F.fly(rng, c.town, *(x[e:e + 1] for x in (c.home, moves, c.now, c.drawn, c.draft, c.looks, c.been, c.ticks, c.whole, c.knobs, c.shine, c.pay, c.over, c.news, c.hits)))
 
     def seen(self):
         c = self.crew
-        return Seen(c.now.copy(), c.pay.copy(), c.told(), c.looks.copy(), np.stack([c.hits, c.news, c.over, c.been, c.ticks, c.whole], 1))
+        return Seen(c.now.copy(), c.pay.copy(), c.told(), c.looks.copy(), np.stack([c.hits, c.news, c.over, c.been, c.ticks, c.whole], 1), np.hstack([c.drawn[:, C.BODY_NUMBERS], c.shine]))
 
 
 def card_seen(crew):
     counts = torch.stack([x.long() for x in (crew.hits, crew.news, crew.over, crew.been, crew.ticks, crew.whole)], 1)
-    return Seen(*(x.cpu().numpy() for x in (crew.now, crew.pay, crew.told(), crew.looks, counts)))
+    return Seen(*(x.cpu().numpy() for x in (crew.now, crew.pay, crew.told(), crew.looks, counts, torch.cat([crew.drawn, crew.shine], 1))))
 
 
 def off(a, b):
     """How far apart two flocks are, for each Belfy."""
     now = np.abs(a.now - b.now)
     return {"where she is": now[:, :2].max(1), "which way she points": now[:, 4], "how fast she flies and turns": now[:, [2, 3, 5]].max(1), "what her nose reads": now[:, 14:].max(1), "the rest of her": now[:, 6:14].max(1),
-            "pay": np.abs(a.pay - b.pay), "the 48 numbers": np.abs(a.told - b.told).max(1), "what her brain sees": np.abs(a.looks - b.looks).max(1), "hard hits, new rooms, the end": (a.counts != b.counts).sum(1)}
+            "pay": np.abs(a.pay - b.pay), "the 48 numbers": np.abs(a.told - b.told).max(1), "what her brain sees": np.abs(a.looks - b.looks).max(1),
+            "her body, the light and the paint": np.abs(a.trip - b.trip).max(1), "hard hits, new rooms, the end": (a.counts != b.counts).sum(1)}
 
 
 def fly(crew, look, n, homes, moves, lesson):
@@ -140,6 +147,47 @@ def test_both_sensors_and_a_draw_of_middle_and_drawn_bodies_fly_the_same(town):
     assert too_far(far) == {}
 
 
+def turning_in_a_notch(source):
+    """A box leans over the wall behind her and her nose is 30 cm from another wall, so every move backs her into the notch."""
+    town, now, far = F.pack([NOTCH]), np.zeros((6, 18)), {}
+    now[:, :2], now[:, 14:] = (1.0, F.BODY_R), 3.9
+    cores, card = Cores(town, 6, 2), C.Flock(town, 6, 2, source=source)
+    for crew in (cores, card):
+        crew.begin(np.ones(6, bool), np.zeros(6, int), np.inf, np.pi, 600)
+    cores.crew.now[:], card.now[:] = now, torch.as_tensor(now)
+    for _ in range(100):
+        for crew in (cores, card):
+            crew.step(np.full((6, 1), F.fast.E.RIGHT))
+        for name, x in off(cores.seen(), card_seen(card)).items():
+            far[name] = max(far.get(name, 0), float(np.nan_to_num(x, nan=np.inf).max()))
+    return far
+
+
+def test_she_turns_out_of_a_notch_like_flock_py_does():
+    assert too_far(turning_in_a_notch(C.SOURCE)) == {}
+    keeps = "            s.vx = s.vy = 0.0;\n"
+    assert C.SOURCE.count(keeps) == 1
+    assert too_far(turning_in_a_notch(C.SOURCE.replace(keeps, "            s.vx = s.vy = s.spin = 0.0;\n")))
+
+
+def first_looks_in_a_hall(source):
+    """Her nose starts 2 cm from the wall here, so close that a few sensors hear nothing."""
+    town, n = F.pack([HALL]), 1500
+    cores, card = Cores(town, n, 4), C.Flock(town, n, 4, source=source)
+    for crew in (cores, card):
+        crew.begin(np.ones(n, bool), np.zeros(n, int), np.inf, np.pi, 600)
+    core = cores.seen()
+    return core, {name: float(x.max()) for name, x in off(core, card_seen(card)).items()}
+
+
+def test_a_nose_that_starts_too_close_to_the_wall_is_as_broken_as_in_flock_py():
+    core, far = first_looks_in_a_hall(C.SOURCE)
+    assert too_far(far) == {} and (core.now[:, 13] > 0).any()
+    remembers = "s.quiet = met.quiet > 0;"
+    assert C.SOURCE.count(remembers) == 1
+    assert too_far(first_looks_in_a_hall(C.SOURCE.replace(remembers, "s.quiet = 0;"))[1])
+
+
 MISTAKES = {
     "drag forgets how fast she goes": ("b.drag * speed * ax", "b.drag * 0.05 * ax"),
     "she pushes the way she pointed before": ("        s.heading -= s.spin * DT;\n        sincos(s.heading, &n, &c);", "        s.heading -= s.spin * DT;"),
@@ -152,10 +200,17 @@ MISTAKES = {
     "she backs off one step too long": ("s.escape <= 0", "s.escape < 0"),
     "she slows down too close": ("fmin(s.front, s.left) < SLOW_M", "fmin(s.front, s.left) < SLOW_M - 0.05"),
     "a hard hit has to be harder": ("hit > GENTLE", "hit > 1.2 * GENTLE"),
-    "her nose starts at her middle": ("    x += (BODY_R - 0.001) * ahead;\n    y += (BODY_R - 0.001) * aside;\n", ""),
-    "her nose sees a thin line": ("narrow = cos(half)", "narrow = 1.0"),
-    "a reading never goes missing": ("lost_front = share(d) < DROPOUT", "lost_front = share(d) < 0"),
-    "readings are a little less noisy": ("true_front + NOISE_M", "true_front + 0.99 * NOISE_M"),
+    "her nose starts at her middle": ("    x += (BODY_R - 0.001) * c;\n    y += (BODY_R - 0.001) * s;\n", ""),
+    "her nose misses what's at the rim of her view": ("fabsf(ry) > -SPARE", "fabsf(ry) > 0.02f"),
+    "the rim of her view counts as much as the middle": ("eye.edge * RAY_RIM[i]", "0 * RAY_RIM[i]"),
+    "she looks at every wall straight on": ("square = across < along ? fabs(dx) : fabs(dy);", "square = 1.0;"),
+    "the sun never blinds her nose": ("LEAST / SPADS + eye.glare * sun", "LEAST / SPADS"),
+    "readings are a little less noisy": ("return {metres, eye.jitter", "return {metres, 0.99 * eye.jitter"),
+    "a broken nose doesn't stop her flaps": ("        if (s.quiet * DT > QUIET_S) s.on = go = IDLE;\n", ""),
+    "her first look uses up time": ("Now met = s;", "Now& met = s;"),
+    "furniture gets the paint of the walls": ("k < 4 + h.n_walls ? paint", "k < 4 + h.n_boxes ? paint"),
+    "the light and the paint are the same every trip": ("    light[e] = l;\n", ""),
+    "the light rolls the dice she flies with": ("    Dice l = light[e];", "    Dice& l = d;"),
     "a room counts before all of her is in": ("BODY_R - 0.001) return -1", "BODY_R - 0.03) return -1"),
     "a hard hit costs less": ("HIT * hard", "0.9 * HIT * hard"),
     "coming closer pays more": ("+ 0.2 * (room", "+ 0.21 * (room"),

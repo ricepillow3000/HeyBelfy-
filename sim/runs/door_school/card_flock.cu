@@ -3,13 +3,15 @@ typedef long long i64;
 
 struct Dice { u64 high, low, add_high, add_low, spare; };
 struct Now { double x, y, vx, vy, heading, spin, left_flap, right_flap, escape, side, clock, on, heard, quiet, close_front, close_left, front, left; };
-struct Body { double thrust, drag, spin_top, spin_up, curve, late, missed, fold, half, left_half; };
+struct Eye { double strength, offset, gain, light, glare, smudge, edge, jitter; };
+struct Body { double thrust, drag, spin_top, spin_up, curve, late, missed, fold; Eye eye; };
+struct Heard { double metres, wobble; };
 struct Draft { double speed, start, period, period2, phase, phase2, turn; };
 struct Wind { double x, y; };
-struct Home { double wide, deep; const double *boxes, *rects, *doors; const float* rough; const i64 *rect_room, *first; const unsigned short* way; int n_boxes, n_rooms, nx, ny; };
+struct Home { double wide, deep; const double *boxes, *rects, *doors; const float* rough; const i64 *rect_room, *first; const unsigned short* way; int n_boxes, n_walls, n_rooms, nx, ny; };
 
-#define TOWN const double *size, const double *boxes, const float *rough, const i64 *n_boxes, const double *rects, const i64 *rect_room, const double *doors, const i64 *n_rooms, const i64 *grid, const unsigned short *way, const i64 *first
-#define HOME(h) Home{size[2 * (h)], size[2 * (h) + 1], boxes + 4 * N_BOXES * (h), rects + 4 * N_RECTS * (h), doors + 4 * N_DOORS * (h), rough + 4 * N_BOXES * (h), rect_room + N_RECTS * (h), first + N_ROOMS * (h), way, (int)n_boxes[h], (int)n_rooms[h], (int)grid[2 * (h)], (int)grid[2 * (h) + 1]}
+#define TOWN const double *size, const double *boxes, const float *rough, const i64 *n_boxes, const i64 *n_walls, const double *rects, const i64 *rect_room, const double *doors, const i64 *n_rooms, const i64 *grid, const unsigned short *way, const i64 *first
+#define HOME(h) Home{size[2 * (h)], size[2 * (h) + 1], boxes + 4 * N_BOXES * (h), rects + 4 * N_RECTS * (h), doors + 4 * N_DOORS * (h), rough + 4 * N_BOXES * (h), rect_room + N_RECTS * (h), first + N_ROOMS * (h), way, (int)n_boxes[h], (int)n_walls[h], (int)n_rooms[h], (int)grid[2 * (h)], (int)grid[2 * (h) + 1]}
 
 __device__ Wind air(const Draft& draft, double clock, double x, double y) {
     return {0.0, 0.0};
@@ -111,27 +113,48 @@ __device__ double ray(double x, double y, double angle, const Home& h, double re
     return fmin(best, reach);
 }
 
-__device__ double seen_at(double dx, double dy, double ahead, double aside, double narrow, double best) {
-    if (fabs(dx) >= best || fabs(dy) >= best) return best;
-    double far = hypot(dx, dy);
-    return dx * ahead + dy * aside > far * narrow ? fmin(best, far) : best;
-}
-
-__device__ double sight(double x, double y, double way, double half, const Home& h) {
-    double reach = MAX_M + 0.001, best = reach, ahead, aside, narrow = cos(half);
-    sincos(way, &aside, &ahead);
-    x += (BODY_R - 0.001) * ahead;
-    y += (BODY_R - 0.001) * aside;
-    best = seen_at(-x, 0.0, ahead, aside, narrow, best);
-    best = seen_at(h.wide - x, 0.0, ahead, aside, narrow, best);
-    best = seen_at(0.0, -y, ahead, aside, narrow, best);
-    best = seen_at(0.0, h.deep - y, ahead, aside, narrow, best);
-    float fx = x, fy = y, far = best;
-    for (int k = next_near(h, 0, fx, fy, far); k < h.n_boxes; k = next_near(h, k + 1, fx, fy, far)) {
-        const double* b = h.boxes + 4 * k;
-        far = best = seen_at(clamp(x, b[0], b[2]) - x, clamp(y, b[1], b[3]) - y, ahead, aside, narrow, best);
+__device__ Heard nose(double x, double y, double way, const Home& h, const double* shine, const Eye& eye) {
+    double c, s, view = 0.0, signal = 0.0, pull = 0.0, glow = 0.0;
+    sincos(way, &s, &c);
+    x += (BODY_R - 0.001) * c;
+    y += (BODY_R - 0.001) * s;
+    float fx = x, fy = y, rx = cos(way + RAY_TURN[0]), ry = sin(way + RAY_TURN[0]), lx = cos(way + RAY_TURN[RAYS - 1]), ly = sin(way + RAY_TURN[RAYS - 1]);
+    int ahead[N_BOXES], n = 0;
+    for (int k = 0; k < h.n_boxes; k++) {
+        const float* b = h.rough + 4 * k;
+        float to_x = b[0] - fx, to_y = b[1] - fy;
+        if (rx * to_y - ry * to_x + b[3] * fabsf(rx) + b[2] * fabsf(ry) > -SPARE && lx * to_y - ly * to_x - b[3] * fabsf(lx) - b[2] * fabsf(ly) < SPARE) ahead[n++] = k;
     }
-    return fmin(fmin(best, ray(x, y, way - half, h, reach)), ray(x, y, way + half, h, reach)) - 0.001;
+    for (int i = 0; i < RAYS; i++) {
+        double dx, dy;
+        sincos(way + RAY_TURN[i], &dy, &dx);
+        dx = nudge(dx);
+        dy = nudge(dy);
+        double across = fmax(-x / dx, (h.wide - x) / dx), along = fmax(-y / dy, (h.deep - y) / dy), far = fmin(across, along), square = across < along ? fabs(dx) : fabs(dy);
+        int seen = across < along ? dx > 0 : 2 + (dy > 0);
+        for (int j = 0; j < n; j++) {
+            const double* b = h.boxes + 4 * ahead[j];
+            double p = (b[0] - x) / dx, q = (b[2] - x) / dx, u = (b[1] - y) / dy, v = (b[3] - y) / dy;
+            double in_x = fmin(p, q), in_y = fmin(u, v), near = fmax(in_x, in_y);
+            if (near <= fmin(fmax(p, q), fmax(u, v)) && near >= 0 && near < far) {
+                far = near;
+                square = in_x > in_y ? fabs(dx) : fabs(dy);
+                seen = 4 + ahead[j];
+            }
+        }
+        double share = RAY_TALL[i] * (1 - eye.edge * RAY_RIM[i]), close = fmax(far, NEAR_M), back = PHOTONS * eye.strength * shine[seen] * square * share / (close * close);
+        view += share;
+        signal += back;
+        pull += back * far;
+        glow += shine[seen] * share;
+    }
+    pull /= view;
+    signal = signal / view + eye.smudge;
+    double sun = eye.light * glow / view / WHITE;
+    if (signal * fmin(SPADS, TARGET / (signal + FLOOR + sun)) < LEAST || signal < LEAST / SPADS + eye.glare * sun || pull / signal > GATE_M) return {FAR_M, 0.0};
+    double metres = pull / signal * (1 + eye.gain) + eye.offset;
+    if (!(metres > 0)) return {0.0, 0.0};
+    return {metres, eye.jitter * sqrt(STILL_MM * STILL_MM + SHOT * (signal + STRAY * (FLOOR + sun)) / (signal * signal)) / 1000};
 }
 
 __device__ double row(double still, double wind, double fold) {
@@ -145,13 +168,14 @@ __device__ double row(double still, double wind, double fold) {
 
 __device__ double heard(double m) { return m > SENSOR_MAX_M ? MAX_M : clamp(m, 0.0, MAX_M); }
 
-__device__ int look(Dice& d, int move, Now& s, const Home& h, const Body& b, double power, const Draft& draft, float* looks) {
+__device__ int look(Dice& d, int move, Now& s, const Home& h, const Body& b, double power, const Draft& draft, const double* shine, float* looks) {
     double was_front = s.front, was_left = s.left, wind = b.spin_top / b.spin_up, wait = fmod(b.late, DT);
-    int hard = 0;
+    int hard = 0, go = move;
     bool lands = share(d) >= b.missed;
     for (int k = 0; k < SUBSTEPS; k++) {
-        int was = lands && k * DT >= b.late - 1e-9 ? move : s.heard + k * DT < QUIET_S ? (int)s.on : IDLE;
-        int then = lands && k * DT + wait >= b.late - 1e-9 ? move : s.heard + k * DT + wait < QUIET_S ? (int)s.on : IDLE;
+        if (s.quiet * DT > QUIET_S) s.on = go = IDLE;
+        int was = lands && k * DT >= b.late - 1e-9 ? go : s.heard + k * DT < QUIET_S ? (int)s.on : IDLE;
+        int then = lands && k * DT + wait >= b.late - 1e-9 ? go : s.heard + k * DT + wait < QUIET_S ? (int)s.on : IDLE;
         if ((then != IDLE || (wait != 0 && was != IDLE)) && fmin(s.close_front, s.close_left) < STOP_M && s.escape <= 0) {
             s.escape = ESCAPE_STEPS;
             s.side = s.close_left < s.close_front || coin(d) ? 1.0 : -1.0;
@@ -182,7 +206,7 @@ __device__ int look(Dice& d, int move, Now& s, const Home& h, const Body& b, dou
         double ahead = ax * c + ay * n, swing = s.spin * FLAP_ARM;
         double pull = row(copysign(pow(fabs(s.left_flap), b.curve), s.left_flap), ahead + swing, b.fold);
         double shove = row(copysign(pow(fabs(s.right_flap), b.curve), s.right_flap), ahead - swing, b.fold);
-        double push = (pull + shove) / 2, turn = (pull - shove) / 2, old_x = s.x, old_y = s.y, facing = s.heading, speed = sqrt(ax * ax + ay * ay);
+        double push = (pull + shove) / 2, turn = (pull - shove) / 2, old_x = s.x, old_y = s.y, speed = sqrt(ax * ax + ay * ay);
         s.spin += (wind * turn - wind / (b.spin_top * b.spin_top) * s.spin * fabs(s.spin)) * DT;
         s.heading -= s.spin * DT;
         sincos(s.heading, &n, &c);
@@ -219,22 +243,23 @@ __device__ int look(Dice& d, int move, Now& s, const Home& h, const Body& b, dou
         if (!fits(s.x, s.y, h, BODY_R - 1e-9)) {
             s.x = old_x;
             s.y = old_y;
-            s.heading = facing;
-            s.vx = s.vy = s.spin = 0.0;
+            s.vx = s.vy = 0.0;
         }
         hard += hit > GENTLE;
-        double true_front = sight(s.x, s.y, s.heading, b.half, h), true_left = LEFT_PRESENT ? sight(s.x, s.y, s.heading + LEFT_AIM, b.left_half, h) : MAX_M;
+        Heard ahead_of = nose(s.x, s.y, s.heading, h, shine, b.eye), beside = LEFT_PRESENT ? nose(s.x, s.y, s.heading + LEFT_AIM, h, shine, b.eye) : Heard{0.0, 0.0};
+        bool answered = false;
         s.close_front = s.close_left = 1e300;
         for (int asks = 3 - ((i64)rint(s.clock / DT) & 1); asks > 0; asks--) {
-            bool lost_front = share(d) < DROPOUT, lost_left = share(d) < DROPOUT;
-            double front = true_front + NOISE_M * normal(d), left = true_left + NOISE_M * normal(d);
-            s.front = lost_front || true_front > MAX_M - 1e-9 ? MAX_M : front;
-            s.left = !LEFT_PRESENT ? NOTHING_M : lost_left || true_left > MAX_M - 1e-9 ? MAX_M : left;
+            s.front = fmax(ahead_of.metres + ahead_of.wobble * normal(d), 0.0);
+            s.left = fmax(beside.metres + beside.wobble * normal(d), 0.0);
+            if (!LEFT_PRESENT) s.left = NOTHING_M;
             s.close_front = fmin(s.close_front, s.front);
             s.close_left = fmin(s.close_left, s.left);
+            answered |= s.front != 0;
         }
+        s.quiet = answered ? 0.0 : s.quiet + 1;
     }
-    s.on = lands ? move : s.on;
+    s.on = lands ? go : s.on;
     s.heard = lands ? TICK - b.late : s.heard + TICK;
     for (int k = 0; k < LOOKS - SLOTS; k++) looks[k] = looks[k + SLOTS];
     double f = heard(s.front), was_f = heard(was_front), l = LEFT_PRESENT ? heard(s.left) : MAX_M, was_l = LEFT_PRESENT ? heard(was_left) : MAX_M;
@@ -304,7 +329,7 @@ __device__ int path(const Home& h, int room, double x, double y, double* spots) 
     return gate;
 }
 
-extern "C" __global__ void fly(TOWN, int n, Dice* dice, const i64* home, const i64* moves, const double* power, Now* now, const Body* body, const Draft* draft, float* looks,
+extern "C" __global__ void fly(TOWN, int n, Dice* dice, const i64* home, const i64* moves, const double* power, Now* now, const Body* body, const Draft* draft, const double* shine, float* looks,
                                i64* been, i64* ticks, const i64* whole, double* pay, bool* over, i64* news, i64* hits) {
     int e = blockIdx.x * blockDim.x + threadIdx.x;
     if (e >= n) return;
@@ -315,7 +340,7 @@ extern "C" __global__ void fly(TOWN, int n, Dice* dice, const i64* home, const i
     double before, new_rooms = 0;
     int room = nearest(h, been[e], s.x, s.y, before), hard = 0;
     for (int k = 0; k < HOLD; k++) {
-        hard += look(d, moves[HOLD * e + k], s, h, b, power[e], draft[e], looks + LOOKS * e);
+        hard += look(d, moves[HOLD * e + k], s, h, b, power[e], draft[e], shine + (4 + N_BOXES) * e, looks + LOOKS * e);
         int here = whole_in(s.x, s.y, h);
         if (here >= 0 && !(been[e] >> here & 1)) {
             been[e] |= 1LL << here;
@@ -331,7 +356,7 @@ extern "C" __global__ void fly(TOWN, int n, Dice* dice, const i64* home, const i
     dice[e] = d;
 }
 
-extern "C" __global__ void begin(TOWN, int n, Dice* dice, i64* home, double* power, Now* now, Body* body, Draft* draft, float* looks, i64* been, i64* ticks, i64* whole,
+extern "C" __global__ void begin(TOWN, int n, Dice* dice, Dice* light, i64* home, double* power, Now* now, Body* body, Draft* draft, double* shine, float* looks, i64* been, i64* ticks, i64* whole,
                                  const bool* who, const i64* next, const double* near, const double* facing, const double* seconds, double set_power, int middle, bool* stuck) {
     int e = blockIdx.x * blockDim.x + threadIdx.x;
     if (e >= n || !who[e]) return;
@@ -345,8 +370,8 @@ extern "C" __global__ void begin(TOWN, int n, Dice* dice, i64* home, double* pow
     b.spin_up = between(d, SPIN_UP[0], SPIN_UP[1]);
     b.curve = between(d, 1.0, 2.0);
     b.late = 0.022 + between(d, 0.0, 2 * WIFI_S);
-    b.half = between(d, CONE[0], CONE[1]);
-    b.left_half = between(d, CONE[0], CONE[1]);
+    roll(d);
+    roll(d);
     b.missed = MISSED;
     b.fold = between(d, fmax(0.0, 0.65 * (1 / 0.35 - (1 / 0.35 - 1 / 0.65) * TOP_THRUST / b.thrust)), 1.0);
     if (middle < 0 ? plain : middle) b = Body{MIDDLE};
@@ -364,6 +389,13 @@ extern "C" __global__ void begin(TOWN, int n, Dice* dice, i64* home, double* pow
     ticks[e] = 0;
     whole[e] = (i64)rint(seconds[e] / TICK);
     Home h = HOME(home[e]);
+    Dice l = light[e];
+    double *eye = &b.eye.strength, *shines = shine + (4 + N_BOXES) * e;
+    for (int k = 0; k < 8; k++) eye[k] = between(l, EYE[2 * k], EYE[2 * k + 1]);
+    b.eye.light = exp(between(l, LOG_LIGHT[0], LOG_LIGHT[1]));
+    double paint = between(l, PAINT[0], PAINT[1]);
+    for (int k = 0; k < 4 + N_BOXES; k++) shines[k] = k < 4 + h.n_walls ? paint : k < 4 + h.n_boxes ? between(l, THINGS[0], THINGS[1]) : 0.0;
+    light[e] = l;
     double x, y, far, spots[6];
     int here = -1, room = -1;
     bool found = false;
@@ -384,12 +416,16 @@ extern "C" __global__ void begin(TOWN, int n, Dice* dice, i64* home, double* pow
     s.x = x;
     s.y = y;
     s.heading = atan2(spots[3], spots[2]) + between(d, -facing[e], facing[e]);
-    s.front = s.close_front = sight(x, y, s.heading, b.half, h);
-    s.left = s.close_left = LEFT_PRESENT ? sight(x, y, s.heading + LEFT_AIM, b.left_half, h) : NOTHING_M;
     float* seen = looks + LOOKS * e;
     for (int k = 0; k < LOOKS; k++) seen[k] = 0;
-    seen[LOOKS - SLOTS] = fmin(s.front, MAX_M) / MAX_M;
-    seen[LOOKS - SLOTS + 1] = fmin(s.left, MAX_M) / MAX_M;
+    Now met = s;
+    look(d, IDLE, met, h, b, power[e], blows, shines, seen);
+    for (int k = LOOKS - SLOTS + 2; k < LOOKS - 1; k++) seen[k] = 0;
+    s.quiet = met.quiet > 0;
+    s.close_front = met.close_front;
+    s.close_left = met.close_left;
+    s.front = met.front;
+    s.left = met.left;
     been[e] = 1LL << here;
     now[e] = s;
     body[e] = b;

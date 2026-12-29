@@ -1,50 +1,62 @@
-24 December 2026, on the final code, with new empty numba folders
+24 December 2026, 18:12, on today's simulator, after door school came in
 one nose sensor
-  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 106 to 500 moves
+  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 126 to 500 moves
   402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 57 to 500 moves
   the farthest apart in the first 200 moves, over 603 trips in 201 homes:
-    where she is                     5.1e-14  may be 1e-06  ok
-    which way she points             1.2e-14  may be 1e-06  ok
-    how fast she flies and turns     4.8e-15  may be 1e-06  ok
-    what her nose reads              5.0e-13  may be 1e-06  ok
+    where she is                     8.0e-13  may be 1e-06  ok
+    which way she points             2.9e-14  may be 1e-06  ok
+    how fast she flies and turns     9.3e-14  may be 1e-06  ok
+    what her nose reads              5.8e-13  may be 1e-06  ok
     the rest of her                  0.0e+00  may be 1e-06  ok
     pay                              0.0e+00  may be 1e-06  ok
-    the 48 numbers                   6.9e-17  may be 1e-05  ok
+    the 48 numbers                   8.7e-17  may be 1e-05  ok
     what her brain sees              0.0e+00  may be 1e-06  ok
+    her body, the light and the paint 7.1e-15  may be 1e-09  ok
     hard hits, new rooms, the end    0.0e+00  may be 0  ok
 
-  PASSED after 29 s
+  PASSED after 34 s
 both sensors
-  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 263 to 500 moves
-  402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 75 to 500 moves
+  201 middle bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 341 to 500 moves
+  402 drawn bodies: 0 trips drifted apart, 0 of them in the first 200 moves. The trips lasted 95 to 500 moves
   the farthest apart in the first 200 moves, over 603 trips in 201 homes:
-    where she is                     1.2e-13  may be 1e-06  ok
-    which way she points             8.3e-14  may be 1e-06  ok
-    how fast she flies and turns     5.9e-15  may be 1e-06  ok
-    what her nose reads              7.8e-13  may be 1e-06  ok
+    where she is                     8.3e-14  may be 1e-06  ok
+    which way she points             1.1e-14  may be 1e-06  ok
+    how fast she flies and turns     2.9e-15  may be 1e-06  ok
+    what her nose reads              2.6e-13  may be 1e-06  ok
     the rest of her                  0.0e+00  may be 1e-06  ok
     pay                              0.0e+00  may be 1e-06  ok
-    the 48 numbers                   1.7e-16  may be 1e-05  ok
-    what her brain sees              2.3e-10  may be 1e-06  ok
+    the 48 numbers                   9.1e-13  may be 1e-05  ok
+    what her brain sees              9.1e-13  may be 1e-06  ok
+    her body, the light and the paint 7.1e-15  may be 1e-09  ok
     hard hits, new rooms, the end    0.0e+00  may be 0  ok
 
-  PASSED after 52 s
+  PASSED after 72 s
 averages
-  homes 10100 to 10199: hits and new rooms a trip [0.2133 0.2167] on the core, [0.2133 0.2167] on the card
-  homes 10200 to 10299: hits and new rooms a trip [0.11 0.24] on the core, [0.11 0.24] on the card
-  homes 10300 to 10399: hits and new rooms a trip [0.17 0.22] on the core, [0.17 0.22] on the card
-  homes 10400 to 10499: hits and new rooms a trip [0.1567 0.2133] on the core, [0.1567 0.2133] on the card
-  hard hits a trip over 1200 trips: 0.1625 on the core, 0.1625 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
-  new rooms a trip over 1200 trips: 0.2225 on the core, 0.2225 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
-  PASSED after 87 s
+  homes 10100 to 10199: hits and new rooms a trip [0.2633 0.1967] on the core, [0.2633 0.1967] on the card
+  homes 10200 to 10299: hits and new rooms a trip [0.1933 0.2367] on the core, [0.1933 0.2367] on the card
+  homes 10300 to 10399: hits and new rooms a trip [0.1867 0.2533] on the core, [0.1867 0.2533] on the card
+  homes 10400 to 10499: hits and new rooms a trip [0.1833 0.1867] on the core, [0.1833 0.1867] on the card
+  hard hits a trip over 1200 trips: 0.2067 on the core, 0.2067 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
+  new rooms a trip over 1200 trips: 0.2183 on the core, 0.2183 on the card, 0.0000 apart, may be 0.02. 0 trips ended with a different count
+  PASSED after 137 s
+two pilots who see
+  the wall pilot, one sensor: 201 trips, 0.2139 hard hits a trip on the core, 0.2139 on the card, 0.2537 and 0.2537 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 1.2e-12, which way she points 1.1e-13, how fast she flies and turns 3.2e-14, what her nose reads 1.3e-12, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 2.9e-11, what her brain sees 1.5e-08, her body, the light and the paint 7.1e-15, hard hits, new rooms, the end 0.0e+00
+  the wall pilot, both sensors: 201 trips, 0.1393 hard hits a trip on the core, 0.1393 on the card, 0.2388 and 0.2388 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 1.4e-10, which way she points 2.4e-11, how fast she flies and turns 3.4e-12, what her nose reads 7.2e-11, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 7.5e-09, what her brain sees 9.3e-10, her body, the light and the paint 7.1e-15, hard hits, new rooms, the end 0.0e+00
+  mostly ahead, one sensor: 201 trips, 0.3483 hard hits a trip on the core, 0.3483 on the card, 0.4677 and 0.4677 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 3.0e-13, which way she points 1.9e-14, how fast she flies and turns 1.6e-14, what her nose reads 6.2e-13, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 8.9e-16, what her brain sees 0.0e+00, her body, the light and the paint 7.1e-15, hard hits, new rooms, the end 0.0e+00
+  mostly ahead, both sensors: 201 trips, 0.3632 hard hits a trip on the core, 0.3632 on the card, 0.2786 and 0.2786 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 4.9e-13, which way she points 1.0e-13, how fast she flies and turns 2.1e-14, what her nose reads 8.6e-12, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 1.7e-16, what her brain sees 1.8e-12, her body, the light and the paint 7.1e-15, hard hits, new rooms, the end 0.0e+00
+  mostly ahead at full power, one sensor: 201 trips, 0.8756 hard hits a trip on the core, 0.8756 on the card, 0.5124 and 0.5124 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 2.7e-11, which way she points 7.9e-13, how fast she flies and turns 1.2e-12, what her nose reads 4.0e-11, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 3.0e-08, what her brain sees 7.5e-09, her body, the light and the paint 3.6e-15, hard hits, new rooms, the end 0.0e+00
+  mostly ahead at full power, both sensors: 201 trips, 0.4876 hard hits a trip on the core, 0.4876 on the card, 0.2935 and 0.2935 new rooms. 0 trips drifted apart. The farthest apart, over whole trips: where she is 1.4e-12, which way she points 1.5e-13, how fast she flies and turns 1.1e-13, what her nose reads 2.0e-11, the rest of her 0.0e+00, pay 0.0e+00, the 48 numbers 1.2e-10, what her brain sees 0.0e+00, her body, the light and the paint 7.1e-15, hard hits, new rooms, the end 0.0e+00
+  hard hits 488 (at least 100), new rooms 411 (at least 100), times she backed off 8962 (at least 1000), times her nose was broken and her flaps stopped 869 (at least 100), turned half way round 877 (at least 500)
+  PASSED after 207 s
 practice, played back
-  512 moves each, 630 trips ended and began again, 93 new rooms, the dice are the same at the end
-    the 48 numbers                   3.5e-17  may be 1e-05  ok
-    what her brain sees              0.0e+00  may be 1e-06  ok
-    where she is                     4.1e-13  may be 1e-06  ok
-    which way she points             2.4e-14  may be 1e-06  ok
-    how fast she flies and turns     1.7e-14  may be 1e-06  ok
-    what her nose reads              7.5e-14  may be 1e-06  ok
+  512 moves each, 626 trips ended and began again, 78 new rooms, the dice are the same at the end
+    the 48 numbers                   2.3e-13  may be 1e-05  ok
+    what her brain sees              4.7e-10  may be 1e-06  ok
+    where she is                     2.3e-12  may be 1e-06  ok
+    which way she points             7.3e-14  may be 1e-06  ok
+    how fast she flies and turns     7.8e-14  may be 1e-06  ok
+    what her nose reads              1.2e-12  may be 1e-06  ok
     the rest of her                  0.0e+00  may be 1e-06  ok
-  PASSED after 100 s
+    her body, the light and the paint 7.1e-15  may be 1e-09  ok
+  PASSED after 228 s
 the big check PASSED
