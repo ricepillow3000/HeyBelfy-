@@ -19,7 +19,7 @@ test('no startup filler anywhere in the words on the page, and John 2026-12-27: 
   for (const stock of ['accountability', 'amplifier', 'seamless', 'elevate', 'journey', 'empower', 'leverage', 'unlock', 'revolution', 'cutting-edge', 'next-generation', 'game-chang', 'world-class', 'synergy', 'solution']) {
     assert.ok(!words.toLowerCase().includes(stock), stock);
   }
-  assert.match(words, /made by john & mj, college students/);
+  assert.match(words, /made by john, mj & ritojit, college students/);
 });
 
 test('Belfy never flips or spins, on screen or in words: we do not know that she can (John 2026-12-24)', () => {

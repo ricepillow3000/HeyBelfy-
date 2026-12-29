@@ -32,7 +32,7 @@ test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: the hero wo
   assert.doesNotMatch(page, /class="desk-icons"|class="gif\b|class="mountain"/, 'the icons stay on the desk and the stickers in their own window');
   for (const strip of ['.welcome>.window-bar .window-name::after', '.welcome-page::after']) assert.ok(declared(strip).content, `${strip} draws the same notepad chrome as the other windows`);
   const made = declared('.made-by');
-  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height'], declared('.welcome>.window-bar')['margin-bottom']], ['absolute', '-2.75rem', '2.75rem', '2.75rem'], 'John 2026-12-27: "made by john & mj, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
+  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height'], declared('.welcome>.window-bar')['margin-bottom']], ['absolute', '-2.75rem', '2.75rem', '2.75rem'], 'John 2026-12-27: "made by john, mj & ritojit, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
   assert.match(declared('.welcome>.window-bar .window-name::after').content, /- notepad/);
 });
 
