@@ -22,8 +22,8 @@ MOVES = {"w": "forward", "s": "back", "a": "left", "d": "right"}
 
 
 class Belfy:
-    """Sends her commands. A pressed STOP goes out every tick until she answers one that nothing older can land after.
-    Any other press waits for older messages still on their way, and only the newest press waits."""
+    """Sends her commands. A pressed STOP goes out every tick until she answers one that nothing older can land after,
+    and held keys wait for that. Any other press waits for older messages still on their way, and only the newest press waits."""
 
     def __init__(self, host):
         self.base, self.lock = f"http://{host}", threading.Lock()
@@ -38,11 +38,11 @@ class Belfy:
         self.tick()
 
     def tick(self, held=()):
-        if held:
+        if self.stopping:
+            self.send(go="stop")
+        elif held:
             for k in sorted(held):
                 self.send(go=MOVES[k])
-        elif self.stopping:
-            self.send(go="stop")
         elif self.waiting and set(self.flying.values()) <= {self.waiting}:
             go, self.waiting = self.waiting, None
             self.send(go=go)
@@ -88,14 +88,19 @@ def listen(belfy, label):
         label.config(text="Mic off: run  pip install -r requirements.txt")
         return
     ears = Ears()
-    with sd.InputStream(channels=1, samplerate=16000, blocksize=800) as mic:
-        while True:
-            block, _ = mic.read(800)
-            level = float(np.sqrt(np.mean(block ** 2)))
-            if ears.hear(level, time.monotonic()):
-                print("Heard you!")
-                if not belfy.stopping:
-                    belfy.send(go="hello")
+    try:
+        with sd.InputStream(channels=1, samplerate=16000, blocksize=800) as mic:
+            label.config(text="Mic on: say Hey Belfy or clap")
+            while True:
+                block, _ = mic.read(800)
+                level = float(np.sqrt(np.mean(block ** 2)))
+                if ears.hear(level, time.monotonic()):
+                    print("Heard you!")
+                    if not belfy.stopping:
+                        belfy.send(go="hello")
+    except sd.PortAudioError as err:
+        print("mic failed:", err)
+        label.config(text="Mic off: she can't hear you. Plug in a mic and start this again")
 
 
 def main():
@@ -109,28 +114,35 @@ def main():
     root.title("Belfy")
     status = tk.Label(root, text="looking for Belfy...", font=("Arial", 12), justify="left")
     status.pack(padx=12, pady=8)
-    mic_label = tk.Label(root, text="Mic on: say Hey Belfy or clap", fg="gray")
+    mic_label = tk.Label(root, text="Mic off: she can't hear you yet", fg="gray")
     mic_label.pack()
     row = tk.Frame(root)
     row.pack(pady=8)
-    for text, go in [("hello", "hello"), ("wander", "wander"), ("STOP", "stop")]:
-        tk.Button(row, text=text, width=8, command=lambda g=go: belfy.press(g)).pack(side="left", padx=4)
+    down, held = set(), set()
 
-    held = set()
+    def press(go):
+        if go == "stop":
+            held.clear()
+        belfy.press(go)
+
+    for text, go in [("hello", "hello"), ("wander", "wander"), ("STOP", "stop")]:
+        tk.Button(row, text=text, width=8, takefocus=0, command=lambda g=go: press(g)).pack(side="left", padx=4)
 
     def key_down(e):
         k = e.keysym.lower()
-        if k in MOVES:
-            held.add(k)
-        elif k == "r":
-            belfy.press("wander")
-        elif k == "h":
-            belfy.press("hello")
-        elif k == "space":
-            held.clear()
-            belfy.press("stop")
+        if k == "space":
+            press("stop")
+        elif k not in down:
+            down.add(k)
+            if k in MOVES:
+                held.add(k)
+            elif k == "r":
+                press("wander")
+            elif k == "h":
+                press("hello")
 
     def key_up(e):
+        down.discard(e.keysym.lower())
         held.discard(e.keysym.lower())
 
     def tick():
@@ -142,13 +154,15 @@ def main():
             st = belfy.status()
             text = "Belfy not found. Same Wi-Fi? Try --ip" if st is None else (
                 f"mode: {st['mode']}\nfront: {st['forward_mm']} mm   angled: {st['angled_mm']} mm\n"
-                f"battery: {st['battery_v']} V   Wi-Fi: {st['rssi']} dBm")
+                f"battery: {st['battery_v']} V   Wi-Fi: {st['rssi']} dBm"
+                + (f"\nshe stopped: {st['why']}" if st.get("why") else ""))
             root.after(0, lambda: status.config(text=text))
         threading.Thread(target=get, daemon=True).start()
         root.after(700, refresh)
 
     root.bind("<KeyPress>", key_down)
     root.bind("<KeyRelease>", key_up)
+    root.bind("<FocusOut>", lambda _: held.clear())
     threading.Thread(target=listen, args=(belfy, mic_label), daemon=True).start()
     tick()
     refresh()
