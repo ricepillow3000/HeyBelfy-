@@ -9,7 +9,6 @@ if os.environ.get("HOMES_DIR"):
     sys.path.insert(0, os.environ["HOMES_DIR"])
 import homes
 import split, mapper
-import belfy_env as E
 from stable_baselines3 import PPO
 
 TRACE = hashlib.sha1()
@@ -31,7 +30,7 @@ def trip(model, level, seed):
     t = time.time()
     log = split.fly(model, homes.make_home(seed, level))
     return {"level": level, "seed": seed, "landed": log["landed"], "bumps": log["bumps"], "steps": log["steps"],
-            "hard": sum(h > E.GENTLE_SPEED for h in log["hits"]), "hits": [round(h, 12) for h in log["hits"]],
+            "hard": log["hard"], "hits": [round(h, 12) for h in log["hits"]],
             "plan": TRACE.hexdigest(), "secs": round(time.time() - t, 1)}
 
 

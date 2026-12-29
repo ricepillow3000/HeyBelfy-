@@ -23,7 +23,7 @@ test('every link on the page has a colour that holds 4.5 to 1 on the face behind
   const checks = [];
   for (const s of sections()) {
     for (const link of links(s.html)) {
-      if (/glossy|bevel/.test(link.cls)) continue;
+      if (/bevel/.test(link.cls)) continue;
       const at = link.before.lastIndexOf('<p class="privacy">');
       const inPrivacy = at >= 0 && !link.before.slice(at).includes('</p>');
       const faces = s.cls === 'hero' ? FACES.hero : ['var(--white)', 'var(--icy)'];
@@ -35,5 +35,5 @@ test('every link on the page has a colour that holds 4.5 to 1 on the face behind
   assert.ok(checks.length >= 2, `${checks.length} links looked at`);
   const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
   assert.ok(links(foot).length >= 3);
-  assert.ok(ratio(resolve(declared('.credits a').color), resolve('var(--indigo)')) >= 4.5, 'footer links are white on indigo');
+  assert.ok(ratio(resolve(declared('.credits a').color), resolve(declared('.foot').background)) >= 4.5, 'footer links are white on the deep blue footer');
 });

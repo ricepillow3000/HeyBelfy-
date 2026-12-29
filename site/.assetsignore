@@ -1,4 +1,7 @@
 worker.js
+email-check.js
+email-link.js
+google.js
 wrangler.toml
 tests
 .assetsignore

@@ -26,12 +26,13 @@ test('John\'s note is on the page in his exact words and in order, plain, with n
   assert.doesNotMatch(section, /<details|<summary|read more|read the whole note|<mark|<b>|<strong>(?!john, founder|mj, co-founder)/);
 });
 
-test('nothing in the css clips, folds or hides the note: no line clamp, no max height, no overflow hidden, no display none on the window, the letter or its paragraphs', () => {
+test('nothing in the css clips, folds or hides the note: no line clamp, no max height, no overflow hidden, no display none on the window (the laptop pop-up stops at the screen edge and scrolls its letter instead), the letter or its paragraphs', () => {
   for (const r of rulesIn()) {
     if (!r.sels.some((s) => /(^|\s)(\.win-founder|\.letter|\.letter p|\.note)(?![\w-])/.test(s) && !/::|\.note-/.test(s))) continue;
-    for (const bad of ['-webkit-line-clamp', 'line-clamp', 'max-height', 'height']) assert.equal(r.decls[bad], undefined, `${r.sels} sets ${bad}`);
-    assert.ok(r.decls.display !== 'none' || r.sels.join() === '[data-phone] .win-founder:not(.open)', `${r.sels} hides itself. Only a closed notes window on a laptop waits in the taskbar, and it opens whole`);
+    for (const bad of ['-webkit-line-clamp', 'line-clamp', 'max-height', 'height']) assert.equal(r.decls[bad], bad === 'max-height' && r.sels.join() === '.win-founder.open' ? 'calc(100svh - 2rem)' : undefined, `${r.sels} sets ${bad}`);
+    assert.ok(r.decls.display !== 'none' || ['[data-phone] .win-founder:not(.open)', '.win-founder .stick'].includes(r.sels.join()), `${r.sels} hides itself. Only a closed notes window on a laptop waits in the start menu, and its taped photos stay away`);
     assert.ok(!/hidden|clip/.test(r.decls.overflow ?? ''), `${r.sels} clips`);
   }
+  assert.ok(css.includes('.win-founder.open .note-pages{overflow:auto}'), 'a letter taller than the screen scrolls');
   assert.doesNotMatch(css, /\.letter[^{]*\{[^}]*(visibility:hidden|opacity:0)/);
 });

@@ -1,7 +1,8 @@
 """The air in a real home: it turns slowly, never goes through a wall or tall furniture, and moves through open doors.
 Think of a height map that is 0 at every wall and tall box. The wind across any line is the difference between the heights at its two ends.
 So a room gets as much air as it loses, and a door as narrow as she is hardly pushes her.
-The speeds match 9,640 readings in 6 homes. WAVE_M and TURN_S are guesses. HOMES.md has the papers and how to plug this in."""
+The speeds match 9,640 readings in 6 homes only when each home's average is drawn from 0 to 14.4 cm/s. At a fixed 5 cm/s this air is calmer than theirs.
+WAVE_M and TURN_S are guesses. HOMES.md has the papers and how to plug this in."""
 import math
 
 import numpy as np
@@ -21,7 +22,7 @@ STRENGTH = 0.85
 def draw(rng):
     """One trip's air: 4 waves, each with its own way, width and pace."""
     way, wide = rng.uniform(-np.pi, np.pi, WAVES), 2 * np.pi / rng.uniform(*WAVE_M, WAVES)
-    pace = 2 * np.pi / rng.uniform(*TURN_S, WAVES) * rng.choice((-1, 1), WAVES)
+    pace = 2 * np.pi / rng.uniform(*TURN_S, WAVES)
     return np.column_stack([wide * np.cos(way), wide * np.sin(way), pace, rng.uniform(-np.pi, np.pi, WAVES)])
 
 

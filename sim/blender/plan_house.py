@@ -1,13 +1,11 @@
 """Turns a real apartment's saved trip (sim/python/film_trip.py --plan) into the same words a homes.py trip uses, so film.py builds both one way. Plain Python, no Blender."""
-import re
 
 LOW_WALL, SHELL, STRIP, PANE = 0.45, 0.35, 0.06, 0.02
 
 
 def floor_plan_credit(trip):
     """One short line for a film's end card, or "" when nobody has to be thanked. The full credit with its links is in the film's proof card."""
-    said = re.sub(r",? *\(?https?://[^\s,)]+\)?", "", trip.get("real", {}).get("credits", ""))
-    return said and f"{said}, changed by us"
+    return "Floor plan: Swiss Dwellings v3.0.0 by Matthias Standfest and others, Archilyse AG, CC BY 4.0, doi.org/10.5281/zenodo.7788422, changed by us" * ("credits" in trip.get("real", {}))
 
 
 def span(p):

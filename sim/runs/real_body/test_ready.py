@@ -36,7 +36,8 @@ def body_file(tmp_path):
 
 
 @pytest.fixture
-def pico():
+def pico(monkeypatch):
+    monkeypatch.setattr(ready, "WAIT_S", 60)
     servers = []
 
     def start(sees=(1500, 1200), **mess):

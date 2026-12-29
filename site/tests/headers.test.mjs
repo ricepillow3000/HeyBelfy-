@@ -10,7 +10,7 @@ const rule = lines[0];
 const sent = Object.fromEntries(lines.slice(1, lines.findIndex((l, i) => i && !l.startsWith(' '))).map((l) => { assert.match(l, /^ {2}[A-Za-z-]+: \S/, l); const [k, ...v] = l.trim().split(': '); return [k.toLowerCase(), v.join(': ')]; }));
 const policy = Object.fromEntries(sent['content-security-policy'].split('; ').map((d) => { const [name, ...values] = d.split(' '); return [name, values]; }));
 
-test('the first rule covers every path, and the cache rules for fonts and pictures come after it', () => {
+test('the first rule covers every path, and the cache rules for the font, the player and the pictures come after it', () => {
   assert.equal(rule, '/*');
   assert.deepEqual(lines.filter((l) => !l.startsWith(' ')), ['/*', '/fonts/*', '/vendor/*', '/gif/*', '/img/*']);
 });
@@ -29,6 +29,7 @@ test('the content policy only lets the page load its own things, and nothing can
   assert.deepEqual(policy['frame-src'], ['https://open.spotify.com']);
   assert.deepEqual(policy['img-src'], ["'self'", 'data:', 'blob:']);
   assert.deepEqual(policy['font-src'], ["'self'"]);
+  assert.deepEqual(policy['media-src'], ["'self'", 'blob:'], 'an update video is fetched whole and then played, since the host cannot send iPhones a video in parts');
   assert.deepEqual(policy['connect-src'], ["'self'"]);
   assert.deepEqual(policy['object-src'], ["'none'"]);
   assert.deepEqual(policy['base-uri'], ["'none'"]);
@@ -37,15 +38,15 @@ test('the content policy only lets the page load its own things, and nothing can
 });
 
 test('the whole content policy is pinned: Spotify gets the script and the frame for the profile song, and no other origin gets anything', () => {
-  assert.equal(sent['content-security-policy'], "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  assert.equal(sent['content-security-policy'], "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-src https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   assert.deepEqual(sent['content-security-policy'].match(/https?:\/\/[^\s;]+/g), ['https://open.spotify.com', 'https://embed-cdn.spotifycdn.com', 'https://open.spotify.com']);
 });
 
-test('inline styles are allowed only because the page really has some: a style block in the hero svg and style attributes', () => {
+test('inline styles are allowed only because the page really has some: style attributes, and no style block any more', () => {
   assert.deepEqual(policy['style-src'], ["'self'", "'unsafe-inline'"]);
   assert.equal(policy['style-src-attr'], undefined);
-  assert.match(html, /<style>/, 'if no style block or attribute is left, drop unsafe-inline');
-  assert.match(html, /\sstyle="/);
+  assert.match(html, /\sstyle="/, 'if no style attribute is left, drop unsafe-inline');
+  assert.doesNotMatch(html, /<style/);
   assert.doesNotMatch(js, /setAttribute\(\s*['"]style['"]|insertAdjacentHTML|innerHTML\s*=/);
 });
 
@@ -61,6 +62,8 @@ test("eval is allowed only for John's Spotify song player (HB-86): script-src on
 });
 
 test('the policy check in the e2e waits for every Rive piece before it reads violations', () => {
-  const step = flows.slice(flows.indexOf('the content policy'));
-  for (const on of ['.stick.rive-on', '.win-logo.rive-on', 'svg.px-seal.rive-on']) assert.ok(step.includes(on), on);
+  const from = flows.indexOf('the content policy');
+  const step = flows.slice(from, flows.indexOf('window.violations)', from));
+  assert.ok(from > 0 && step.length > 0);
+  for (const piece of ['.stick.rive-on', '.time-machine', '.rive-on']) assert.ok(step.includes(piece), piece);
 });

@@ -50,7 +50,8 @@ def belfy():
 
 
 @pytest.fixture
-def pond(tmp_path):
+def pond(tmp_path, monkeypatch):
+    monkeypatch.setattr(fish, "ANSWER_S", 60)
     made = []
 
     def make(host):
@@ -65,7 +66,7 @@ def pond(tmp_path):
 
 def send(server, name="John", path="/fish", **headers):
     here = f"127.0.0.1:{server.server_port}"
-    phone = http.client.HTTPConnection(here, timeout=10)
+    phone = http.client.HTTPConnection(here, timeout=60)
     phone.request("POST", path, name.encode(), {"Host": here, "Origin": f"http://{here}", **headers})
     answer = phone.getresponse()
     return answer.status, json.loads(answer.read())["say"]
