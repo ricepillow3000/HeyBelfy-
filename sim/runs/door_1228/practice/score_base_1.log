@@ -1,0 +1,12 @@
+slot.py: got 1 slot slot(s) after 0 s
+homes_store: built 04c380c9005f3d60a86f3dba71962b37 in 37 s
+base_1  door 0.71 air 0.00 rooms 0.181 +-0.027 hits 0 in 1200 met 7121aa8b7e6c 16 s
+base_1  door 0.71 air 0.05 rooms 0.207 +-0.029 hits 351 in 1200 met 7121aa8b7e6c 17 s
+base_1  door 0.71 air 0.10 rooms 0.409 +-0.037 hits 9832 in 1200 met 7121aa8b7e6c 24 s
+never   door 0.71 air 0.00 rooms 0.000 +-0.000 hits 0 in 1200 met 7121aa8b7e6c 10 s
+never   door 0.71 air 0.05 rooms 0.168 +-0.024 hits 0 in 1200 met 7121aa8b7e6c 11 s
+never   door 0.71 air 0.10 rooms 0.352 +-0.034 hits 9815 in 1200 met 7121aa8b7e6c 12 s
+map     door 0.71 air 0.00 rooms 1.954 +-0.016 hits 0 in 1200 met 7121aa8b7e6c 12 s
+map     door 0.71 air 0.05 rooms 1.537 +-0.035 hits 1013 in 1200 met 7121aa8b7e6c 13 s
+map     door 0.71 air 0.10 rooms 0.962 +-0.045 hits 9400 in 1200 met 7121aa8b7e6c 15 s
+slot.py: exit 0 after 169 s with 1 slot(s)

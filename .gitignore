@@ -16,3 +16,4 @@ sim/godot/textures/
 sim/godot/models/cc0/*.jpg
 hardware/prototype-1/laptop/fish.log
 sim/my_house/
+sim/python/score_book.json.lock
