@@ -2,7 +2,7 @@
 import json, os, pathlib, sys
 S = pathlib.Path(__file__).resolve().parent.parent
 os.chdir(S / "door-check"); sys.path.insert(0, str(S / "door-check"))
-from probe import *
+from probe import flock, np, school
 import fast, homes
 G = json.load(open("guess.json"))
 seeds = range(47900, 47912); built = [(s, l) for s in seeds for l in flock.LEVELS]

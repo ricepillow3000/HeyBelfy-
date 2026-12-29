@@ -1,5 +1,5 @@
 import csv, json, sys, time
-from probe import *
+from probe import D, flock, np, run, school
 import torch
 part = sys.argv[1]
 t0 = time.time()
