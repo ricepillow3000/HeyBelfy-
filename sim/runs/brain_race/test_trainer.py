@@ -190,9 +190,9 @@ def test_the_command_starts_the_race_rules_or_a_short_trial(monkeypatch, tmp_pat
 
 
 @pytest.mark.parametrize("sensors", trainer.SENSORS)
-def test_on_the_old_body_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
+def test_a_picking_trip_is_the_trip_the_scoreboard_would_fly(tmp_path, sensors):
     body, home = judge.bodies((trainer.SENSORS[sensors],), tmp_path)[trainer.SENSORS[sensors]], judge.home(10_001, 9)
-    env = trainer.Practice(trainer.Meter(), homes=[home], body_path=body, **{**trainer.ROOMS["picking"], "like_chip": False})
+    env = trainer.Practice(trainer.Meter(), homes=[home], body_path=body, **trainer.ROOMS["picking"])
     ours, scored = trainer.fly(trainer.Simple(), env, home["seed"]), judge.fly(trainer.Simple(), home, "as she is", body)
     assert ours[1:] == (scored.floor, scored.hard) and env.meter.moves == trainer.TRIP
 
