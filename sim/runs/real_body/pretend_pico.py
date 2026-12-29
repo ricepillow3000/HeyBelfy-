@@ -44,8 +44,8 @@ from twin_room import Room
 
 INO = re.sub("//.*", "", (HERE.parents[2] / "hardware" / "prototype-1" / "firmware" / "belfy_pico" / "belfy_pico.ino").read_text(encoding="utf-8"))
 TUNING = {name: float(value) for name, value in re.findall(r"const (?:int|float|uint32_t) (\w+) = (-?[\d.]+)f?;", INO)}
-STOP_MM, SLOW_MM, ESCAPE_MS, QUIET_MS, FLIGHT_MS, REST_MS, HELLO_MS, WANDER_SPEED, RAMP_PER_S, SIDE = (TUNING[name] for name in (
-    "STOP_MM", "SLOW_MM", "ESCAPE_MS", "QUIET_MS", "FLIGHT_MS", "REST_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE"))
+STOP_MM, SLOW_MM, CLEAR_MM, OPEN_MM, ESCAPE_MS, SURE_MS, BLIND_MS, QUIET_MS, FLIGHT_MS, REST_MS, HELLO_MS, WANDER_SPEED, RAMP_PER_S, SIDE = (TUNING[name] for name in (
+    "STOP_MM", "SLOW_MM", "CLEAR_MM", "OPEN_MM", "ESCAPE_MS", "SURE_MS", "BLIND_MS", "QUIET_MS", "FLIGHT_MS", "REST_MS", "HELLO_MS", "WANDER_SPEED", "RAMP_PER_S", "TOF_ANGLED_SIDE"))
 RANGE = int(re.search(r"analogWriteRange\((\d+)\)", INO)[1])
 LOUDNESS, LOW_BATT_V = TUNING["CHIRP_POWER"] / RANGE, TUNING["LOW_BATT_V"]
 BATT_MIN_V, BATT_MAX_V = TUNING["BATT_MIN_V"], TUNING["BATT_MAX_V"]
@@ -163,6 +163,7 @@ class Pico:
         self.buzzer, self.battery_pin = Buzzer(speaker if body["buzzer_present"] else None), body["battery_v"]
         self.mode, self.wish, self.mode_since, self.last_heard, self.last_wifi, self.wifi_up = IDLE, (F(0), F(0)), 0, 0, 0, True
         self.dist, self.tof_seen, self.power = [9999, 9999], [0, 0], [F(0), F(0)]
+        self.clear_seen = self.wall_seen = 0
         self.escape_until, self.escape_turn, self.wander_turn, self.last, self.last_print = 0, 1, 1, clock(), 0
         self.flown_ms, self.rest_since, self.was_up, self.hello_in_wander, self.why = 0, 0, False, False, ""
         self.batt, self.batt_bad, self.batt_stop, self.last_batt, self.chirp_step, self.chirp_next = 0.0, 0, "", 0, -1, 0
@@ -277,12 +278,24 @@ class Pico:
         front, angled = self.dist
         nearest = min(front, angled)
         one_eyed_wander = not self.tof_ok[1] and self.wandering()
+        if front >= SLOW_MM:
+            self.clear_seen = now
+        too_close = now - self.clear_seen > SURE_MS if one_eyed_wander else nearest < STOP_MM
         if self.mode != IDLE:
-            if nearest < (SLOW_MM if one_eyed_wander else STOP_MM) and now >= self.escape_until:
+            if too_close and now >= self.escape_until:
                 self.escape_until = now + ESCAPE_MS
                 self.escape_turn = -SIDE if angled < front else self.wander_turn if one_eyed_wander else (1 if self.rng.integers(2) else -1)
             if now < self.escape_until:
                 fwd, turn = F(-0.6), F(0.5 * self.escape_turn)
+                if one_eyed_wander:
+                    if front < CLEAR_MM:
+                        self.wall_seen = now
+                    elif front < 9999:
+                        self.wall_seen = now - BLIND_MS
+                    backing = now - self.wall_seen < BLIND_MS
+                    if backing or front < OPEN_MM:
+                        self.escape_until = now + ESCAPE_MS
+                    fwd, turn = (F(-1), F(0)) if backing else (F(0), F(0.6 * self.wander_turn))
             elif fwd > 0 and nearest < SLOW_MM:
                 fwd, turn = fwd * 0.3, turn + (-0.4 * SIDE if angled < front else 0.4)
             if not self.tof_ok[0] and fwd > 0:
