@@ -51,6 +51,14 @@ def test_only_the_firmware_and_her_real_bench_tests_are_measured():
     assert measured - bench and all(raw[k]["source"] == "belfy_pico.ino" for k in measured - bench)
 
 
+def test_every_part_johns_parts_day_page_weighs_is_as_heavy_here():
+    page = (PROTOTYPE / "PARTS-DAY.md").read_text(encoding="utf-8")
+    weighed = re.findall(r"\| ([\d.]+)(?: to ([\d.]+))? g \| `(part_\w+)` \|", page)
+    assert len(weighed) == 6
+    for low, high, key in weighed:
+        assert body.load()[key] == pytest.approx([float(low), float(high or low)], abs=0.5), key
+
+
 def test_adding_a_part_is_one_entry_and_too_many_grams_mean_she_cannot_float(tmp_path):
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     before = body.spare_g(body.load())

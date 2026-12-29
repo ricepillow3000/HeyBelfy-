@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Level 2 checks: the numbers Belfy senses (21 in v1, 31 in v2) and her box push-out must match Python (../../python/make_fixtures.py).
 # Run: godot --headless --path sim/godot -s res://tests/test_obs.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -8,15 +8,6 @@ const RESERVED := [17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
 const EXPECTED_CHECKS := 24
-var fails := 0
-var checks := 0
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _init() -> void:
@@ -84,11 +75,7 @@ func _run() -> void:
 	await _check_room(fixture.layout)
 	await _check_rooms(fixture.rooms)
 
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _gap(obs: PackedFloat32Array, want: Array) -> float:

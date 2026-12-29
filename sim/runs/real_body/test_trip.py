@@ -1,6 +1,7 @@
 import json
 import pathlib
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -56,7 +57,7 @@ def test_each_reading_is_the_distance_from_her_skin_at_that_step(flown):
 
 def test_the_trip_file_kept_for_godot_has_everything_a_fresh_trip_has(flown):
     kept = json.loads(trip.KEPT.read_text(encoding="utf-8"))
-    assert set(kept) == set(flown) and {len(kept[key]) for key in PER_STEP} == {len(flown["path"])}
+    assert {"seconds", *kept} == set(flown) and {len(kept[key]) for key in PER_STEP} == {len(flown["path"])}
     assert trip.lies(kept) == []
 
 
@@ -67,7 +68,6 @@ def test_a_judging_house_is_refused_before_it_is_built(monkeypatch):
 
 
 PLAN = "site85_10aa8e7b"
-ONE_MOVE = "class Only:\n    def reset(self):\n        self.seen = 0\n    def observe(self, look):\n        self.seen += 1\n        return look\n    def pick(self, looks):\n        return {move}\n"
 
 
 @pytest.fixture(scope="module")
@@ -76,11 +76,11 @@ def at_home():
 
 
 @pytest.fixture(scope="module")
-def backed(tmp_path_factory):
+def backed():
     """She only flies backward, where she has no sensor, so she hits something."""
-    brain = tmp_path_factory.mktemp("brain") / "back.py"
-    brain.write_text(ONE_MOVE.format(move=E.BACK), encoding="utf-8")
-    return json.loads(json.dumps(trip.fly(10_209, plan=PLAN, brain=f"{brain}:Only", seconds=60)))
+    trip.PLAYERS["back"] = lambda: SimpleNamespace(reset=lambda: None, observe=lambda look: look, pick=lambda looks: E.BACK)
+    yield json.loads(json.dumps(trip.fly(10_209, plan=PLAN, brain="back", seconds=60)))
+    del trip.PLAYERS["back"]
 
 
 def test_she_flies_the_real_apartment_at_her_real_size(at_home):
@@ -110,10 +110,9 @@ def test_what_she_heard_is_kept_beside_the_true_distance(at_home):
     assert 0.8 < off_by.std() / BODY["sensor_noise_m"] < 1.2
 
 
-def test_another_brain_can_fly_her_and_the_file_names_it(flown, tmp_path):
-    (tmp_path / "other.py").write_text(ONE_MOVE.format(move=E.FORWARD), encoding="utf-8")
-    other = trip.fly(SEED, brain=f"{tmp_path / 'other.py'}:Only", seconds=12)
-    assert other["brain"] == "other.py Only" and set(other["modes"][1:]) <= {"forward", "reflex"}
+def test_another_brain_can_fly_her_and_the_file_names_it(flown):
+    other = json.loads(json.dumps(trip.fly(SEED, brain="pilot", seconds=12)))
+    assert other["brain"] == "pilot" and other["modes"] != flown["modes"][:len(other["modes"])] and trip.lies(other) == []
     assert flown["brain"] == "real_body_brain.json" and len(set(flown["modes"])) > 2
 
 

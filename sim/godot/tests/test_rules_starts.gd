@@ -1,8 +1,8 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Starts Godot again and again: a test that crashes anywhere must exit 1, and so must a demo nobody made.
 # Run: godot --headless --path sim/godot -s res://tests/test_rules_starts.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
-const EXPECTED_CHECKS := 3
+const EXPECTED_CHECKS := 4
 const SEED := 10000
 const FROZEN_AFTER := 30.0
 const SLOWEST_TEST := 600.0
@@ -10,16 +10,9 @@ const DEMO_NAMES := ["", "nope", "Hug", "hug.png", "../hug"]
 const MARK := "user://rules_crash_mark"
 const CRASH := "\tFileAccess.open(\"%s\", FileAccess.WRITE).close()\n\tvar crash_now = null\n\tcrash_now.crash()\n" % MARK
 
-var fails := 0
-var checks := 0
+const BAD_ENDS := {"a failed check": "check(false, \"\")\n\tfinish()", "a check that never ran": "check(true, \"\")\n\tfinish(2)", "a rule nobody tried": "rule(\"\", 0, [])\n\tfinish()", "a broken rule": "rule(\"\", 1, [1])\n\tfinish()"}
+
 var dice := RandomNumberGenerator.new()
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func rule(what: String, tried: int, broken: Array) -> void:
@@ -31,12 +24,9 @@ func _initialize() -> void:
 	Engine.max_fps = 30
 	dice.seed = SEED
 	await _demos()
+	await _bad_ends()
 	await _crashes()
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _demos() -> void:
@@ -49,6 +39,20 @@ func _demos() -> void:
 		if ended != "exit 1":
 			broken.append("--demo=%s: %s" % [name, ended])
 	rule("a demo nobody made exits 1 fast", names.size(), broken)
+
+
+func _bad_ends() -> void:
+	var broken := []
+	var copy := ProjectSettings.globalize_path("user://rules_bad_end.gd")
+	for why in BAD_ENDS:
+		var out := FileAccess.open(copy, FileAccess.WRITE)
+		out.store_string("extends \"res://tests/checks.gd\"\n\n\nfunc _init() -> void:\n\t%s\n" % BAD_ENDS[why])
+		out.close()
+		var ended := await _start(["-s", copy])
+		if ended != "exit 1":
+			broken.append("%s: %s" % [why, ended])
+	DirAccess.remove_absolute(copy)
+	rule("a test that goes wrong exits 1", BAD_ENDS.size(), broken)
 
 
 func _crashes() -> void:

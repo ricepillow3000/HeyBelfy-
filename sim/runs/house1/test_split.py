@@ -73,7 +73,7 @@ def test_wandering_among_boxes_never_hits_hard():
     rng = np.random.default_rng(7)
     boxes = [[1.0, 1.0, 1.6, 1.5], [2.4, 2.2, 3.0, 3.0], [0.8, 2.8, 1.3, 3.3]]
     total, fastest = 0, 0.0
-    for trip in range(12):
+    for _ in range(12):
         env = place([4.0, 4.0], boxes, [2.0, 0.6], rng.uniform(-np.pi, np.pi))
         hard, top = drive(env, rng.choice([E.FORWARD] * 6 + [E.LEFT, E.RIGHT, E.IDLE], size=300))
         total, fastest = total + hard, max(fastest, top)

@@ -282,6 +282,12 @@ def dyed(mat):
     weather(mat, 0.1, 40.0, 0.6, 0.0)
 
 
+def black_hair(mat):
+    """The warm lamps turn black hair brown, and her own camera sees it black. A cooler black looks black again here."""
+    if max(shader(mat).inputs["Base Color"].default_value[:3]) < 0.05:
+        set_all(mat, Base_Color=(0.012, 0.016, 0.028, 1))
+
+
 def pane(mat):
     """Thin clear window glass: the real outside shows, and the daylight comes in."""
     set_all(mat, Base_Color=(1.0, 1.0, 1.0, 1), Alpha=1.0, Roughness=0.0, Transmission_Weight=1.0, Thin_Wall=True)
@@ -444,6 +450,8 @@ def dress(trip, belfy, sun):
     things = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("Wall", "Glass", "Piece", "Decor"))]
     for mat in {m for o in things for m in o.data.materials if m}:
         STYLE.get(called(mat), weather)(mat)
+    for mat in (m for m in bpy.data.materials if called(m) == "hair"):
+        black_hair(mat)
     for obj in things:
         light_piece(g, obj)
     floors, (sunny, fill, exposure) = Floors(), (12.0, 6.0, 0.9) if trip.get("ceilings") else (4.0, 2.8, 0.5)

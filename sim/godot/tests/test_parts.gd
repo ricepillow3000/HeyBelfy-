@@ -1,16 +1,8 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Her real parts body check: 4 flaps move the way belfy_pico.ino drives the 4 motors, and nothing else moves.
 # Run: godot --headless --path sim/godot -s res://tests/test_parts.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const STEPS := 1000
-
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
 
 
 func _initialize() -> void:
@@ -44,8 +36,7 @@ func _initialize() -> void:
 	var stopped := _tips(parts, 0.0, 0.0, 0.6)
 	check(range(4).all(func(i): return stopped[i].distance_to(rest[i]) < 0.0001), "no power: every flap rests straight out")
 	check(parts.find_child("battery", true, false).global_transform == battery, "her battery stays put")
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _tips(parts: Node3D, left: float, right: float, phase: float) -> Array:
