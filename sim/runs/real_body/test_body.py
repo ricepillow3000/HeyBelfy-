@@ -28,7 +28,8 @@ def test_body_json_loads_with_the_keys_the_brain_and_twin_need():
 def test_every_entry_says_how_sure_it_is_and_where_it_came_from():
     raw = json.loads((HERE / "body.json").read_text(encoding="utf-8"))
     for key, entry in raw.items():
-        assert set(entry) == {"value", "unit", "status", "source"}, key
+        assert {"value", "unit", "status", "source"} <= set(entry) <= {"value", "unit", "status", "source", "measure"}, key
+        assert entry["status"] == "MEASURED" or entry["measure"].strip(), key
         assert entry["status"] in ("GUESS", "MEASURED"), key
         assert entry["source"].strip(), key
         assert body.status(key) == entry["status"]

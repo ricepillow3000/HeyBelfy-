@@ -8,6 +8,8 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parent / "sim_to_real")]
 
+import air_rule2
+import air_step_check
 import belfy_env as E
 import home_air
 from air_race import HomeAir, narrower, rooms_reached
@@ -123,3 +125,43 @@ def test_a_belfy_who_never_moves_rarely_leaves_her_room_through_real_doors():
     homes = map(narrower, pool(range(43_100, 43_140), [9]))
     left = [rooms_reached(HomeAir(homes=[home], air=AIR), home, E.IDLE) > 0 for home in homes]
     assert np.mean(left) <= 0.1
+
+
+def test_her_wind_and_its_push_are_the_average_over_all_of_her():
+    """All 12 homes together, like the 0.4% and 9% in AIR.md. One home alone can miss by more, where a wall cuts through strong air."""
+    grid = [spot for spot in BODY_R * np.stack(np.meshgrid(*[np.linspace(-0.95, 0.95, 20)] * 2), -1).reshape(-1, 2) if np.hypot(*spot) < BODY_R]
+    got, true, soon = [], [], 0.01
+    for house in HOUSES:
+        for spot in house.spots(8):
+            winds = np.array([house.wind(spot + part, 60.0) for part in grid])
+            later = np.array([house.wind(spot + part + wind * soon, 60.0 + soon) for part, wind in zip(grid, winds)])
+            true.append([*winds.mean(0), *((later - winds) / soon).mean(0)])
+            got.append(home_air.carry(*spot, BODY_R, 60.0, AIR, house.waves, house.room, house.boxes))
+    off, size = (np.sqrt((np.square(v).reshape(-1, 2, 2)).sum(2).mean(0)) for v in (np.subtract(got, true), np.array(true)))
+    assert (off < size * [0.02, 0.15]).all()
+
+
+def test_air_rule_2_only_passes_a_way_whose_whole_range_fits_inside_the_limits():
+    dice = np.random.default_rng(0)
+    rows = np.ones((2, 400, 3, 8))
+    rows[:, :, 1:, 2:] += dice.normal(0, 0.01, (2, 400, 2, 6))
+    assert air_rule2.judge(rows) == [True, True]
+    for score, limit in enumerate(air_rule2.LIMITS):
+        for wrong in ("too far off", "too wide to tell"):
+            bad = rows.copy()
+            bad[score % 2, :, 2, 2 + score] += limit * (1 if wrong == "too far off" else dice.normal(0, 10, 400))
+            assert air_rule2.judge(bad) == [True, False], (score, wrong)
+
+
+@pytest.mark.parametrize("home", pool((35_506, 35_543, 35_550, 35_595, 38_606), [9]), ids=lambda home: str(home["seed"]))
+def test_the_quick_copy_ends_where_fast_py_does_when_she_touches_two_things_at_once(home):
+    ours, both = air_rule2.WAYS["0.3 s, for the middle (today's fix)"], 0
+    for air in air_rule2.AIRS:
+        env = air_step_check.ready(home, air)
+        assert env.like_chip
+        copy = air_step_check.flown(env, home, ours, env.pos)
+        for _ in range(600):
+            env.step(E.IDLE)
+            both += sum(air_step_check.gap(*env.pos, box) - env.radius < 0.001 for box in env.boxes) > 1
+        assert list(copy[:2]) == list(env.pos), air
+    assert both

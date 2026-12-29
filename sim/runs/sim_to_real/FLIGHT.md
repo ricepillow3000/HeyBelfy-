@@ -122,7 +122,7 @@ It's today's flap, 3 cm longer, with a second short rod so the film stays stiff.
 It costs her 2 things:
 
 - **She gets wider:** 0.96 m flapping and 0.86 m with her flaps still. Today it's 0.90 and 0.81.
-- **It breaks the 1 g limit** in [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md), step 2. I work out about 1.2 g a flap, so 4 weigh about 4.8 g and not 3 to 4. That leaves 1 to 2 g less for clay. Weigh them and put the real number in `part_flaps_g`.
+- **It breaks the 1 g limit** in [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md), step 7. I work out about 1.2 g a flap, so 4 weigh about 4.8 g and not 3 to 4. That leaves 1 to 2 g less for clay. Weigh them and put the real number in `part_flaps_g`.
 
 1. Cut the film 20 cm long and 10 cm tall.
 2. Cut 1 rod to 20 cm and 2 rods to 10 cm. Wrap each spot in tape first so it doesn't splinter.
@@ -134,13 +134,13 @@ Make 2 of these and put them through the table test. If they do what I worked ou
 
 ## The table test, 10 minutes
 
-**This needs the motors, so it waits until John says so.** It shows how much push is left as the flaps speed up. She doesn't have to float for it. The best time is in step 38 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md), when both front motors work and the back ones aren't on yet.
+**This needs the motors, so it waits until John says so.** It shows how much push is left as the flaps speed up. She doesn't have to float for it. The best time is right after step 70 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md), when both front motors work, the bare joints are covered and the back motors aren't on yet.
 
 > **Stay safe.** Switch OFF before you touch the stick, a flap or a wire. While it's on, keep fingers, faces and hair clear. Stay quiet too, because loud sounds make her wiggle.
 
 You need a light stick about 80 cm long, sewing thread, tape, a ruler, the phone and 2 colored dots.
 
-1. **Switch OFF.** Tape the front left motor on the left end and the front right one on the right end, 80 cm apart, shafts DOWN. Push the flaps on so they point straight out. Each motor's wires have to reach 40 cm along the stick, so don't cut them shorter in step 4 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md) if you want to do this test.
+1. **Switch OFF.** Tape the front left motor on the left end and the front right one on the right end, 80 cm apart, shafts DOWN. Push the flaps on so they point straight out. Each motor's wires have to reach 40 cm along the stick, so don't cut them shorter in step 9 of [PARTS-DAY.md](../../../hardware/prototype-1/PARTS-DAY.md) if you want to do this test.
 2. Tape the Pico, battery and booster in the middle, so no wire goes to the table. The sensors stay soldered on. Point them sideways, away from the stick, and keep 1 m clear all the way around, because they turn with the stick. Closer than 45 cm she backs away and spoils the clip.
 3. Hang the stick level from 1.5 m or more of thread. Under its middle, put an orange dot and a green dot 30 cm apart along the stick, so both stay in the picture. Lay the phone on the floor, camera up, and close the doors.
 4. Switch ON and step back. When the stick hangs still, start filming and hold `a` until it has made half a turn. That takes 41 to 44 seconds from a standstill with 17 cm flaps and 36 to 38 with 20 cm ones (worked out). Let go after 60 seconds even if it hasn't.

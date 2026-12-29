@@ -125,10 +125,39 @@ def test_a_wander_with_one_sensor_turns_back_at_90_cm_and_nothing_else_does(belf
 
 @pytest.mark.parametrize("luck", [0, 1])
 def test_she_turns_to_the_same_side_all_through_one_wander(belfy, luck):
-    wall = f"sees 0 700 {VALID} run 1100 status sees 0 3000 {VALID} run 2000"
+    wall = f"sees 0 700 {VALID} run 2000 sees 0 1100 {VALID} run 1500 status sees 0 3000 {VALID} run 3000"
     looks = belfy(f"unplug 1 luck {luck} say wander run 2000 {wall} luck {1 - luck} {wall} say hello run 100 {wall} say hello run 100 say wander {wall}")
     assert all(look["escaping"] for look in looks)
     assert {look["power_left"] > look["power_right"] for look in looks} == {bool(luck)}
+
+
+NEAR = f"unplug 1 say wander run 2000 sees 0 700 {VALID} run 2000"
+
+
+def test_with_one_sensor_she_backs_straight_up_then_turns_then_flies_on(belfy):
+    backing, turning, flying = belfy(f"{NEAR} status sees 0 1100 {VALID} run 1500 status sees 0 1300 {VALID} run 3000 status")
+    assert backing["power_left"] == backing["power_right"] == -1 and backing["escaping"]
+    assert abs(turning["power_left"]) == 0.6 and turning["power_left"] == -turning["power_right"] and turning["escaping"]
+    assert flying["power_left"] == flying["power_right"] == 0.6 and not flying["escaping"]
+
+
+@pytest.mark.parametrize("mm, status", [(0, HARDWARE), (300, VALID)])
+def test_one_odd_reading_never_ends_or_starts_a_back_up(belfy, mm, status):
+    odd = f"sees 0 {mm} {status} run 40"
+    backing = belfy(f"{NEAR} {odd} sees 0 700 {VALID} run 1500 status")
+    assert backing["power_left"] == backing["power_right"] == -1
+    assert not belfy(f"unplug 1 say wander run 2000 {odd} sees 0 3000 {VALID} run 200 status")["escaping"]
+
+
+def test_she_remembers_the_wall_for_10_seconds_when_the_light_blinds_her(belfy):
+    blind, later = belfy(f"{NEAR} sees 0 0 {SIGNAL} run 9000 status run 3500 status")
+    assert blind["power_left"] == blind["power_right"] == -1
+    assert later["power_left"] >= 0 or later["power_right"] >= 0
+
+
+def test_someone_stepping_in_while_she_turns_makes_her_back_up_again(belfy):
+    look = belfy(f"{NEAR} sees 0 1100 {VALID} run 1500 sees 0 600 {VALID} run 2000 status")
+    assert look["power_left"] == look["power_right"] == -1
 
 
 def test_she_wanders_at_0_6(belfy):

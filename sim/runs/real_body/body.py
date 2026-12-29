@@ -11,6 +11,7 @@ does a balloon_count that isn't a whole number 1 or more, a balloon_layout that 
 Numbers that can't be true fail too: a size or rate that isn't above 0, a share outside 0 to 1, a stop_mm that isn't under slow_mm.
 parts_g(values) adds up every part_..._g entry, [light, heavy]. Adding a part is adding its one entry.
 spare_g(values) is lift_g minus the middle of that: under 0 she is too heavy to float.
+A GUESS also has a measure field: how to turn it into a real number. blueprint.py writes them all into BLUEPRINT.md.
 status(key) says GUESS or MEASURED. A worked-out number is MEASURED only when every entry it comes from is.
 """
 import json
@@ -20,7 +21,7 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 DERIVED = {"body_radius_m": ("balloon_diameter_in",), "body_offsets_m": ("balloon_diameter_in", "balloon_count", "balloon_layout")}
 LAYOUTS = ("side_by_side", "stacked")
-SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn")
+SHARES = ("sensor_dropout", "wifi_loss_rate", "default_power", "escape_power", "escape_turn", "slow_share", "slow_turn", "flap_fold")
 CAN_BE_0 = (*SHARES, "battery_v", "sensor_noise_m", "wifi_delay_ms", "draft_m_s", "lift_range_g")
 LOW_HIGH = (("stop_mm", "slow_mm"), ("sensor_min_m", "sensor_max_m"))
 
@@ -42,7 +43,7 @@ def _right(key, value):
         return value in LAYOUTS
     if key.endswith("_present"):
         return type(value) is bool
-    if key.startswith("part_") or "_range_" in key:
+    if key.startswith("part_") or "_range" in key:
         return type(value) is list and len(value) == 2 and all(map(_number, value)) and 0 <= value[0] <= value[1]
     return _number(value)
 
@@ -51,7 +52,8 @@ def _possible(key, value):
     if key in ("lift_g", "balloon_layout") or key.startswith("part_") or key.endswith("_present"):
         return True
     low, high = value if type(value) is list else (value, value)
-    return (low >= 0 if key in CAN_BE_0 else low > 0) and (key not in SHARES or high <= 1)
+    middle = key.replace("_range", "")
+    return (low >= 0 if {key, middle} & {*CAN_BE_0} else low > 0) and (middle not in SHARES or high <= 1)
 
 
 def load(path=None):
