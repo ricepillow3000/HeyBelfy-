@@ -1,0 +1,5 @@
+slot.py: got 1 slot slot(s) after 0 s
+homes_store: built 7db2454f6ee442a62a926a8dd0444f04 in 71 s
+far_1   door 0.71 air 0.00 rooms 0.333 +-0.034 hits 0 in 1200 met 7121aa8b7e6c 25 s
+far_1   door 0.71 air 0.03 rooms 0.285 +-0.033 hits 97 in 1200 met 7121aa8b7e6c 36 s
+slot.py: exit 0 after 136 s with 1 slot(s)

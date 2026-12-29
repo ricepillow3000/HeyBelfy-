@@ -1,0 +1,13 @@
+set 301 done 28
+set 302 done 39
+set 303 done 50
+set 304 done 61
+set 305 done 70
+set 306 done 80
+power 1.0 sets 6: forward [0.633 0.593 0.648 0.579 0.605 0.633] guess [0.855 0.819 0.812 0.802 0.81  0.802]
+  forward +0.615 +-0.062 guess +0.817 +-0.053 GAP +0.202 +-0.072
+  hits forward [12 17 26 21 17 13] guess [22 14 16 16 27 24] gap a trip +0.005 +-0.015  80s
+  level 7: forward 0.40 guess 0.45
+  level 8: forward 0.71 guess 1.10
+  level 9: forward 0.74 guess 0.90
+end new 0
