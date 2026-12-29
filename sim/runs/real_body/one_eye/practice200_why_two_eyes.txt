@@ -1,0 +1,7 @@
+FILL=sensed HOUSES=10240-10439 L0: 200 trips, floor 7.72 m2 per trip (sd 1.67), 3 hard hits, stalled 9% of moves
+L0   right 135: 1
+L0   right 90: 2
+L0   hit: house 10250 move 242 side right 90 speed 0.063 m/s last move 3 reflex backing off False
+L0   hit: house 10277 move 286 side right 90 speed 0.068 m/s last move 0 reflex backing off False
+L0   hit: house 10380 move 275 side right 135 speed 0.069 m/s last move 0 reflex backing off False
+FILL=sensed HOUSES=10240-10439 L9: 200 trips, floor 4.28 m2 per trip (sd 1.76), 0 hard hits, stalled 16% of moves

@@ -1,0 +1,92 @@
+houses that crash the maker [(40374, [9])] {0: 600, 9: 599}
+built 416
+L0 base today              n=600 floor 6.89+-0.15 hard 0.0133+-0.0092 rooms 1.00 left1 0.000 touch 1.40 person 0.000 contact 8.1%
+L0 base t1                 n=600 floor 8.14+-0.12 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 0.79 person 0.000 contact 1.8%
+L0 base rule               n=600 floor 10.46+-0.16 hard 0.0200+-0.0112 rooms 1.00 left1 0.000 touch 0.77 person 0.000 contact 2.1%
+L0 base random             n=600 floor 5.86+-0.12 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 2.06 person 0.000 contact 4.5%
+L0 base forward            n=600 floor 9.11+-0.17 hard 0.3717+-0.0419 rooms 1.00 left1 0.000 touch 1.36 person 0.000 contact 0.8%
+L0 base idle               n=600 floor 4.95+-0.14 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 1.51 person 0.000 contact 24.0%
+  L0 t1-today diff +1.25 +-0.16 paired sd 1.97
+  L0 rule-today diff +3.56 +-0.21 paired sd 2.59
+  L0 rule-t1 diff +2.32 +-0.16 paired sd 1.94
+  L0 rule-forward diff +1.34 +-0.21 paired sd 2.60
+L9 base today              n=599 floor 4.52+-0.14 hard 0.0100+-0.0080 rooms 1.09 left1 0.083 touch 2.83 person 0.000 contact 12.0%
+L9 base t1                 n=599 floor 4.73+-0.14 hard 0.0067+-0.0065 rooms 1.07 left1 0.060 touch 3.73 person 0.000 contact 8.7%
+L9 base rule               n=599 floor 5.49+-0.16 hard 0.0284+-0.0133 rooms 1.08 left1 0.073 touch 2.23 person 0.000 contact 8.5%
+L9 base random             n=599 floor 3.87+-0.12 hard 0.0033+-0.0046 rooms 1.05 left1 0.047 touch 3.34 person 0.000 contact 7.7%
+L9 base forward            n=599 floor 5.13+-0.16 hard 0.1402+-0.0304 rooms 1.10 left1 0.083 touch 2.03 person 0.000 contact 2.5%
+L9 base idle               n=599 floor 3.32+-0.11 hard 0.0000+-0.0000 rooms 1.07 left1 0.062 touch 2.18 person 0.000 contact 31.0%
+  L9 t1-today diff +0.22 +-0.12 paired sd 1.50
+  L9 rule-today diff +0.97 +-0.15 paired sd 1.86
+  L9 rule-t1 diff +0.76 +-0.14 paired sd 1.70
+  L9 rule-forward diff +0.35 +-0.16 paired sd 1.95
+L0 calm idle               n=600 floor 2.55+-0.05 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 0.00 person 0.000 contact 0.0%
+    keeps 51% hits 0
+L9 calm idle               n=599 floor 1.85+-0.05 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 0.00 person 0.000 contact 0.0%
+    keeps 56% hits 0
+L0 front 9999 today        n=600 floor 9.98+-0.13 hard 0.1800+-0.0315 rooms 1.00 left1 0.000 touch 1.40 person 0.000 contact 1.7%
+    keeps 145% hits 108
+L0 front 9999 t1           n=600 floor 6.88+-0.13 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 0.21 person 0.000 contact 0.3%
+    keeps 85% hits 0
+L9 front 9999 today        n=599 floor 5.36+-0.16 hard 0.0985+-0.0264 rooms 1.15 left1 0.122 touch 2.36 person 0.000 contact 5.6%
+    keeps 119% hits 59
+L9 front 9999 t1           n=599 floor 4.35+-0.13 hard 0.0017+-0.0033 rooms 1.06 left1 0.052 touch 1.57 person 0.000 contact 2.1%
+    keeps 92% hits 1
+L0 one sensor today        n=600 floor 6.13+-0.13 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 0.61 person 0.000 contact 2.4%
+    keeps 89% hits 0
+L0 one sensor t1           n=600 floor 7.11+-0.12 hard 0.0017+-0.0033 rooms 1.00 left1 0.000 touch 0.17 person 0.000 contact 0.2%
+    keeps 87% hits 1
+L9 one sensor today        n=599 floor 4.00+-0.12 hard 0.0017+-0.0033 rooms 1.08 left1 0.072 touch 2.08 person 0.000 contact 7.5%
+    keeps 89% hits 1
+L9 one sensor t1           n=599 floor 4.49+-0.13 hard 0.0050+-0.0057 rooms 1.09 left1 0.077 touch 1.61 person 0.000 contact 4.5%
+    keeps 95% hits 3
+L0 draft .10 idle          n=600 floor 5.91+-0.17 hard 0.0400+-0.0157 rooms 1.00 left1 0.000 touch 2.53 person 0.000 contact 46.1%
+    keeps 119% hits 24
+L0 draft .10 today         n=600 floor 6.68+-0.17 hard 0.0783+-0.0215 rooms 1.00 left1 0.000 touch 2.98 person 0.000 contact 26.1%
+    keeps 97% hits 47
+L0 draft .10 t1            n=600 floor 6.79+-0.17 hard 0.0867+-0.0230 rooms 1.00 left1 0.000 touch 3.65 person 0.000 contact 21.1%
+    keeps 83% hits 52
+L9 draft .10 idle          n=599 floor 4.17+-0.14 hard 0.0301+-0.0137 rooms 1.15 left1 0.125 touch 3.44 person 0.000 contact 48.3%
+    keeps 126% hits 18
+L9 draft .10 today         n=599 floor 4.62+-0.15 hard 0.0985+-0.0243 rooms 1.14 left1 0.120 touch 4.55 person 0.000 contact 32.7%
+    keeps 102% hits 59
+L9 draft .10 t1            n=599 floor 4.67+-0.15 hard 0.0818+-0.0224 rooms 1.17 left1 0.142 touch 5.30 person 0.000 contact 30.2%
+    keeps 99% hits 49
+L0 draft .15 idle          n=600 floor 6.57+-0.19 hard 1.4683+-0.0756 rooms 1.00 left1 0.000 touch 3.01 person 0.000 contact 56.5%
+    keeps 133% hits 881
+L9 draft .15 idle          n=599 floor 4.86+-0.17 hard 1.5426+-0.0875 rooms 1.22 left1 0.185 touch 4.18 person 0.000 contact 58.3%
+    keeps 146% hits 924
+L0 half push today         n=600 floor 6.00+-0.14 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 1.23 person 0.000 contact 9.8%
+    keeps 87% hits 0
+L0 half push t1            n=600 floor 6.34+-0.14 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 1.73 person 0.000 contact 4.2%
+    keeps 78% hits 0
+L9 half push today         n=599 floor 3.91+-0.12 hard 0.0000+-0.0000 rooms 1.08 left1 0.072 touch 2.70 person 0.000 contact 16.0%
+    keeps 87% hits 0
+L9 half push t1            n=599 floor 3.99+-0.13 hard 0.0000+-0.0000 rooms 1.07 left1 0.067 touch 3.29 person 0.000 contact 12.8%
+    keeps 84% hits 0
+L0 loss 20% today          n=600 floor 6.60+-0.14 hard 0.0100+-0.0080 rooms 1.00 left1 0.000 touch 1.49 person 0.000 contact 7.4%
+    keeps 96% hits 6
+L0 loss 20% t1             n=600 floor 7.77+-0.12 hard 0.0017+-0.0033 rooms 1.00 left1 0.000 touch 0.84 person 0.000 contact 1.9%
+    keeps 95% hits 1
+L9 loss 20% today          n=599 floor 4.28+-0.13 hard 0.0100+-0.0080 rooms 1.08 left1 0.073 touch 2.98 person 0.000 contact 12.1%
+    keeps 95% hits 6
+L9 loss 20% t1             n=599 floor 4.55+-0.14 hard 0.0000+-0.0000 rooms 1.07 left1 0.065 touch 3.45 person 0.000 contact 9.2%
+    keeps 96% hits 0
+L0 wifi dead today         n=600 floor 6.11+-0.14 hard 0.0083+-0.0073 rooms 1.00 left1 0.000 touch 1.38 person 0.000 contact 18.9%
+    keeps 89% hits 5
+L0 wifi dead t1            n=600 floor 6.60+-0.14 hard 0.0017+-0.0033 rooms 1.00 left1 0.000 touch 1.35 person 0.000 contact 18.4%
+    keeps 81% hits 1
+L9 wifi dead today         n=599 floor 3.94+-0.13 hard 0.0083+-0.0073 rooms 1.08 left1 0.082 touch 2.32 person 0.000 contact 24.2%
+    keeps 87% hits 5
+L9 wifi dead t1            n=599 floor 4.02+-0.13 hard 0.0033+-0.0046 rooms 1.09 left1 0.078 touch 2.59 person 0.000 contact 24.6%
+    keeps 85% hits 2
+time 487
+20 trips wrong winner paired, unpaired [0.0083 0.0532]
+L0 body drawn from ranges today n=600 floor 7.38+-0.19 hard 0.0650+-0.0213 rooms 1.00 left1 0.000 touch 1.31 person 0.000 contact 7.2%
+L0 body drawn from ranges t1 n=600 floor 8.38+-0.19 hard 0.0750+-0.0221 rooms 1.00 left1 0.000 touch 1.10 person 0.000 contact 2.3%
+L0 body drawn from ranges rule n=600 floor 10.03+-0.18 hard 0.0517+-0.0183 rooms 1.00 left1 0.000 touch 0.83 person 0.000 contact 2.2%
+L0 body drawn from ranges random n=600 floor 6.07+-0.15 hard 0.0233+-0.0121 rooms 1.00 left1 0.000 touch 2.16 person 0.000 contact 4.7%
+L0 body drawn from ranges forward n=600 floor 9.83+-0.22 hard 0.7400+-0.0819 rooms 1.00 left1 0.000 touch 1.73 person 0.000 contact 1.0%
+L0 body drawn from ranges idle n=600 floor 4.89+-0.14 hard 0.0000+-0.0000 rooms 1.00 left1 0.000 touch 1.45 person 0.000 contact 23.0%
+  L0 drawn body rule-t1 diff +1.65 +-0.17 paired sd 2.16
+  L0 drawn body rule-today diff +2.65 +-0.21 paired sd 2.61

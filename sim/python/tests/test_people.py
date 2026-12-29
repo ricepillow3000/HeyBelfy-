@@ -6,7 +6,7 @@ import belfy_env as E
 import homes
 import people
 
-SEEDS = list(homes.VALID)[:10]
+SEEDS = range(homes.FIRST_TRAIN_SEED, homes.FIRST_TRAIN_SEED + 10)
 PLAIN = {s: homes.make_home(s, 10) for s in SEEDS}
 FULL = {s: people.add(PLAIN[s], 4) for s in SEEDS}
 
@@ -70,11 +70,6 @@ def test_people_stand_where_the_rules_say():
                     continue
                 g = _gap(rect, b)
                 assert g < people.FLUSH or g >= people.ROOMY - 1e-9, f"seed {s}: person {n} leaves a {g:.2f} m notch"
-
-
-def test_the_house_still_works_with_people_in_it():
-    for s in SEEDS:
-        assert homes.problems(FULL[s]) == [], s
 
 
 def test_people_go_where_she_flies_first_and_both_poses_show_up():

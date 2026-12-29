@@ -10,19 +10,20 @@ import cv2
 
 from eyes import Eyes
 
+SECONDS = 1.0
+
 
 class Steady:
     """Keeps about a second of answers and gives the one that holds."""
 
-    def __init__(self, seconds=1.0):
-        self.seconds = seconds
+    def __init__(self):
         self.window = deque()
         self.last = None
 
     def add(self, label, now):
         """Takes the newest answer and returns the steady one."""
         self.window.append((now, label))
-        while self.window[0][0] < now - self.seconds:
+        while self.window[0][0] < now - SECONDS:
             self.window.popleft()
         counts = Counter(seen for _, seen in self.window)
         top = max(counts.values())
@@ -35,8 +36,7 @@ class Steady:
 class Where:
     """Keeps about a second of faces and gives the middle bearing and distance."""
 
-    def __init__(self, seconds=1.0):
-        self.seconds = seconds
+    def __init__(self):
         self.window = deque()
 
     def add(self, now, sin, cos, meters):
@@ -46,7 +46,7 @@ class Where:
 
     def middle(self, now):
         """The (degrees, meters) medians, or zeros when no face was seen lately."""
-        while self.window and self.window[0][0] < now - self.seconds:
+        while self.window and self.window[0][0] < now - SECONDS:
             self.window.popleft()
         if not self.window:
             return 0.0, 0.0

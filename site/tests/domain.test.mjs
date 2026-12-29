@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('the remove-me email is a real link on heybelfy.com', () => {
-  const html = read('index.html');
+test('the remove-me email is a real link on heybelfy.com (John 2026-12-26: it lives on the privacy page, one tap from the form)', () => {
+  const html = read('privacy.html');
   assert.match(html, /<a href="mailto:hello@heybelfy\.com">hello@heybelfy\.com<\/a>/, 'link the address so people can tap it');
   assert.doesNotMatch(html, /TODO: swap hello@heybelfy\.com/, 'we own heybelfy.com now; drop the placeholder note');
 });

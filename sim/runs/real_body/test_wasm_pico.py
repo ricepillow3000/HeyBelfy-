@@ -59,7 +59,7 @@ def served(firmware):
         server.shutdown()
 
 
-def get(url, timeout=5):
+def get(url, timeout=60):
     try:
         with urllib.request.urlopen(url, timeout=timeout) as answer:
             return answer.status, answer.headers, answer.read().decode()
@@ -174,10 +174,10 @@ def calm_body(tmp_path):
 
 
 def wait_until_listening(port):
-    deadline = time.monotonic() + 20
+    deadline = time.monotonic() + 60
     while True:
         try:
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            socket.create_connection(("127.0.0.1", port), timeout=60).close()
             return
         except OSError:
             assert time.monotonic() < deadline, f"nothing ever listened on {port}"

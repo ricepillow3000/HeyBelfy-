@@ -1,0 +1,15 @@
+== the firmware as it is
+..............................FFFFFFFF............                       [100%]
+=========================== short test summary info ===========================
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[5-0]
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[5-1]
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[13-0]
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[13-1]
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[255-0]
+FAILED tests/test_one_bad_reading.py::test_one_bad_reading_is_skipped_and_she_flies_on[255-1]
+FAILED tests/test_one_bad_reading.py::test_bad_readings_with_a_good_one_between_them_never_turn_her_around[3000 0]
+FAILED tests/test_one_bad_reading.py::test_bad_readings_with_a_good_one_between_them_never_turn_her_around[0 4]
+8 failed, 42 passed in 31.84s
+== the firmware with two-in-a-row.patch
+..................................................                       [100%]
+50 passed in 30.51s

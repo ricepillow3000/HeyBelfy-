@@ -1,25 +1,17 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Level 2 checks: the numbers Belfy senses (21 in v1, 31 in v2) and her box push-out must match Python (../../python/make_fixtures.py).
 # Run: godot --headless --path sim/godot -s res://tests/test_obs.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
 const TOLERANCE := 0.0001
 const HUD_BOTTOM := 0.13
-const RESERVED := [16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
+const RESERVED := [17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 30]
 const ACTIONS := [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)] # idle, forward, back, left, right as (push, turn)
 
-const EXPECTED_CHECKS := 22
-var fails := 0
-var checks := 0
-
-
-func check(ok: bool, what: String) -> void:
-	checks += 1
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
+const EXPECTED_CHECKS := 24
 
 
 func _init() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	_run() # a coroutine: the room check waits a frame for the scene to be ready
 
 
@@ -83,11 +75,7 @@ func _run() -> void:
 	await _check_room(fixture.layout)
 	await _check_rooms(fixture.rooms)
 
-	if checks != EXPECTED_CHECKS:
-		print("FAIL  ran %d checks, expected %d" % [checks, EXPECTED_CHECKS])
-		fails += 1
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails else 0)
+	finish(EXPECTED_CHECKS)
 
 
 func _gap(obs: PackedFloat32Array, want: Array) -> float:
@@ -188,6 +176,23 @@ func _check_room(layout: Array) -> void: # the real scene: where focused Belfy g
 	main.brain_frames = 0
 	main._physics_process(0.0)
 	check(_gap(main.brain._looks.slice(93 + 25, 93 + 28), [0.0, 0.0, 1.0]) < TOLERANCE, "a new nest wipes the nest memory")
+	main.belfy.boxes = []
+	main.belfy.pos = Vector2(1.0, 2.0)
+	main.belfy.heading = PI
+	main._forget_trip()
+	main.brain_frames = 0
+	var bumps := 0.0
+	for i in 420:
+		main._physics_process(0.0)
+		if i % 6 == 0:
+			bumps += main.brain._looks[93 + 15]
+		main.belfy.step(1.0, 0.0, 1.0 / 60)
+	check(bumps == 1.0 and main.brain._looks[93 + 16] > 0.1, "flying into a wall in the scene, her brain feels %d bump and then being stuck %.2f" % [bumps, main.brain._looks[93 + 16]])
+	main._forget_trip()
+	main.brain_frames = 0
+	main._physics_process(0.0)
+	check(main.brain._looks[93 + 15] == 0.0 and main.brain._looks[93 + 16] == 0.0, "a new trip forgets the bumps and being stuck")
+	main.belfy.boxes = [[0.0, 0.0, 4.0, 4.0]]
 	main.nest_seen_at = Vector2(3.0, 2.0)
 	for _i in 2:
 		var key := InputEventKey.new()
@@ -241,8 +246,11 @@ func _check_rooms(rooms: Array) -> void:
 	for room in [Vector2(3, 3), Vector2(3.4, 3.25)] + rooms.map(func(r): return _v(r.size)):
 		main.room_size = room.x
 		main.room_depth = room.y
-		for corner in [Vector3(0, 1.6, -room.y), Vector3(room.x, 1.6, -room.y)]:
-			clear = clear and main.camera.unproject_position(corner).y / main.get_viewport().get_visible_rect().size.y > HUD_BOTTOM
-	check(clear, "in every room the back wall stays below the HUD text")
+		for spot in [Vector2(0.3, 0.3), room - Vector2(0.3, 0.3)]:
+			main.belfy.pos = spot
+			main.belfy.step(0, 0, 0)
+			main._physics_process(5.0)
+			clear = clear and main.camera.unproject_position(main.belfy.position).y / main.get_viewport().get_visible_rect().size.y > HUD_BOTTOM
+	check(clear, "in every room she stays below the HUD text")
 	DirAccess.remove_absolute(BelfySave.path)
 	main.free()

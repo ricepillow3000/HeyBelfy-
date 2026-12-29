@@ -101,6 +101,7 @@ def test_the_window_is_exactly_20_looks_back_and_starts_at_the_trip_start():
     env = _start()
     spot = env.pos + (env.room / 2 - env.pos) / np.linalg.norm(env.room / 2 - env.pos) * 0.1
     counts = []
+    env.step(IDLE)
     for _ in range(30):
         env.pos, env.vel = spot.copy(), np.zeros(2)
         env.step(IDLE)

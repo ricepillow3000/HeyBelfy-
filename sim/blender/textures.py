@@ -13,13 +13,13 @@ def picture(nodes, path, srgb):
     import bpy
 
     node = nodes.new("ShaderNodeTexImage")
-    node.image = bpy.data.images.load(str(path))
+    node.image = bpy.data.images.load(str(path), check_existing=True)
     node.image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
     return node
 
 
 def set_files(textures_dir, name):
-    base = re.sub(r"\.\d{3}$", "", name)
+    base = re.sub(r"\.\d{3,}$", "", name)
     files = {kind: pathlib.Path(textures_dir) / base / f"{base}_{kind}.jpg" for kind in MAPS}
     return files if all(path.is_file() for path in files.values()) else None
 

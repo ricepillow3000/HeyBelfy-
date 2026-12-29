@@ -1,0 +1,6 @@
+made by: blender --python sim/blender/make_film_people.py -- --sheet people_sheet.png
+from: sim/godot/models/film/person_a.glb
+from: sim/godot/models/film/person_a_sit.glb
+from: sim/godot/models/film/person_b.glb
+from: sim/godot/models/film/person_b_sit.glb
+shows: both film adults standing, walking at 1.2 m/s and sitting on a 0.45 m seat, then each mood. The blue outline is the floor box people.py gives a person.

@@ -154,6 +154,25 @@ def test_same_seed_same_home_on_every_pc():
     assert homes.make_home(7, 5) == first
 
 
+def _count(home, rects):
+    many = np.zeros(np.rint(np.multiply(home["size"], 100)).astype(int), int)
+    rects = np.rint(np.reshape(rects, (-1, 4)) * 100).astype(int)
+    assert (rects >= 0).all() and (rects[:, 2:] <= many.shape).all(), "something sticks out of the house"
+    for x0, y0, x1, y1 in rects:
+        many[x0:x1, y0:y1] += 1
+    return many
+
+
+def test_every_square_cm_is_one_room_door_or_wall_and_furniture_is_never_in_a_wall_or_by_a_door():
+    for seed, level in itertools.product([*SEEDS, *range(30), *range(10000, 10030)], LEVELS):
+        home = _built(seed, level)
+        pieces, corner = [p["rect"] for p in home["furniture"]], home["size"] * 2
+        by_doors = [np.clip(np.add(door, [-0.3, -0.3, 0.3, 0.3]), 0, corner) for door in home["doors"]]
+        assert (_count(home, home["rooms"] + home["doors"] + home["walls"]) == 1).all(), f"seed {seed} level {level}: a hole or an overlap in the floor plan"
+        assert (_count(home, pieces + home["walls"]) <= 1).all(), f"seed {seed} level {level}: a piece is in a wall or in another piece"
+        assert (_count(home, pieces + by_doors) <= 1).all(), f"seed {seed} level {level}: a piece is within 30 cm of a door"
+
+
 def test_a_home_is_a_copy_nobody_else_can_change():
     fresh = [json.dumps(homes.make_home(1000, level)) for level in (0, 5)]
     mine = homes.make_home(1000, 5)
@@ -410,7 +429,6 @@ def test_the_hallway_stub_meets_irc_r311_widths_and_hangs_off_the_bedroom_door()
         assert all(hall[k] == bedroom[k] for k in ("furniture", "decor", "nest")), seed
         door = [v / 100 for v in homes._room(seed, homes.BEDROOM)[1]]
         assert hall["doors"] == [door] and hall["walls"], seed
-        assert not any(homes._overlap(door, wall) for wall in hall["walls"]), seed
         assert len(hall["rooms"]) == 2, seed
         room, stub = hall["rooms"]
         assert room == bedroom["rooms"][0] and min(stub[2] - stub[0], stub[3] - stub[1]) >= 0.914, seed
@@ -428,14 +446,11 @@ def test_the_hallway_stub_meets_irc_r311_widths_and_hangs_off_the_bedroom_door()
         mid = (stub[1 - i] + stub[3 - i]) / 2
         ends = [(stub[i] + 0.5, mid), (stub[i + 2] - 0.5, mid)] if flat else [(mid, stub[i] + 0.5), (mid, stub[i + 2] - 0.5)]
         assert np.allclose(hall["start"], max(ends, key=lambda p: math.dist(p, hall["nest"])), atol=1e-9, rtol=0), seed
-        covers = [[r[0] - 1e-9, r[1] - 1e-9, r[2] + 1e-9, r[3] + 1e-9] for r in (*hall["rooms"], *hall["doors"], *hall["walls"])]
-        gx, gy = (list(axis) for axis in E._axes(tuple(hall["size"])))
-        assert all(any(homes._inside(r, (x, y)) for r in covers) for x in gx for y in gy), seed
 
 
 def test_every_seed_gets_a_bedroom_at_every_level():
     stuck = []
-    for seed in [*range(200), *homes.EXAM, *homes.VALID]:
+    for seed in [*range(200), *homes.EXAM, *homes.VALID, 11767, 14588, 17272, 17699]:
         try:
             for level in LEVELS:
                 _built(seed, level)
@@ -457,10 +472,6 @@ def test_the_guest_room_across_the_hallway_keeps_all_of_level_7():
         assert both["level"] == 8 and both["nest"] == hall["nest"], seed
         for k in ("furniture", "decor", "rooms", "walls", "doors"):
             assert both[k][:len(hall[k])] == hall[k] and len(both[k]) > len(hall[k]), (seed, k)
-        old = [0.0, 0.0, *hall["size"]]
-        assert all(b >= a for a, b in zip(hall["size"], both["size"])), seed
-        added = [*both["rooms"][2:], *both["walls"][len(hall["walls"]):], *both["doors"][1:], *(p["rect"] for p in both["furniture"][len(hall["furniture"]):])]
-        assert not any(homes._overlap(r, old) for r in added), seed
 
 
 def _only_mastered_pieces(seed, before, after, level):
@@ -500,13 +511,9 @@ def test_the_guest_door_sits_in_a_new_band_that_closes_the_rest_of_the_space():
         _, both, stub, door, room, i = _across(seed)
         j = 1 - i
         assert max(door[2] - door[0], door[3] - door[1]) >= 0.813 and abs(min(door[2] - door[0], door[3] - door[1]) - 0.1) < 1e-9, seed
-        assert not any(homes._overlap(door, wall) for wall in both["walls"]), seed
         assert stub[i] - 1e-9 <= door[i] and door[i + 2] <= stub[i + 2] + 1e-9, seed
         assert abs(door[j] - stub[j + 2]) < 1e-9 and abs(room[j] - door[j + 2]) < 1e-9, seed
         assert homes._inside(room, both["start"]) and homes._inside(both["rooms"][0], both["nest"]), seed
-        covers = [[r[0] - 1e-9, r[1] - 1e-9, r[2] + 1e-9, r[3] + 1e-9] for r in (*both["rooms"], *both["doors"], *both["walls"])]
-        gx, gy = (list(axis) for axis in E._axes(tuple(both["size"])))
-        assert all(any(homes._inside(r, (x, y)) for r in covers) for x in gx for y in gy), seed
 
 
 def _hallway_home(bedroom_door, guest_door, east):
@@ -620,8 +627,6 @@ def test_the_third_door_ends_a_longer_hallway_and_every_gap_is_closed():
         j = 1 - i
         assert max(door[2] - door[0], door[3] - door[1]) >= 0.813 and abs(min(door[2] - door[0], door[3] - door[1]) - 0.1) < 1e-9, seed
         assert all(max(d[2] - d[0], d[3] - d[1]) >= 0.813 for d in nine["doors"]), seed
-        assert not any(homes._overlap(door, wall) for door in nine["doors"] for wall in nine["walls"]), seed
-        assert not any(homes._overlap(wall, r) for wall in nine["walls"] for r in nine["rooms"]), seed
         assert abs(hallway[j + 2] - hallway[j] - 0.95) < 1e-9 and hallway[j] == stub[j] and hallway[j + 2] == stub[j + 2], seed
         assert abs(hallway[i] - stub[i + 2]) < 1e-9 or abs(hallway[i + 2] - stub[i]) < 1e-9, seed
         assert hallway[j] - 1e-9 <= nine["doors"][-1][j] and nine["doors"][-1][j + 2] <= hallway[j + 2] + 1e-9, seed
@@ -632,9 +637,6 @@ def test_the_third_door_ends_a_longer_hallway_and_every_gap_is_closed():
         past = hallway[i + 2] - old[i + 2] if up else old[i] - hallway[i]
         assert 1.0 - 1e-9 <= past <= 3.0 + 1e-9 and abs(past * 20 - round(past * 20)) < 1e-6, (seed, past)
         assert homes._inside(room, nine["start"]) and homes._inside(nine["rooms"][0], nine["nest"]), seed
-        gx, gy = np.meshgrid(*E._axes(tuple(nine["size"])), indexing="ij")
-        assert _hits([*nine["rooms"], *nine["doors"], *nine["walls"]], gx, gy).all(), seed
-        assert all(min(r) > -1e-9 for r in (*nine["rooms"], *nine["doors"], *nine["walls"], *(p["rect"] for p in nine["furniture"]))), seed
 
 
 def _third_home(bedroom_door, third_door, third, left, east):
@@ -699,7 +701,6 @@ def test_problems_accepts_numpy_values_like_plain_ones():
     homes._room.cache_clear()
     homes._problems.cache_clear()
     np_home = homes.make_home(np.int64(10001), 5)
-    homes._room.cache_clear()
     plain = homes.make_home(10001, 5)
     assert type(plain["seed"]) is int
     assert np_home == plain

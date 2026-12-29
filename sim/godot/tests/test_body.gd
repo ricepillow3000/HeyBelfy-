@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/checks.gd"
 # Belfy's body check: the Blender body loads, falls back to plain shapes when it is missing, faces where she flies, and looks alive.
 # Run: godot --headless --path sim/godot -s res://tests/test_body.gd   (prints ALL PASS or FAIL, exit code 1 on FAIL)
 
@@ -6,16 +6,9 @@ const PARTS := ["Body", "FinL", "FinR", "EyeL", "EyeR", "CheekL", "CheekR"]
 const MISSING := "res://models/no_such_belfy.glb"
 const DT := 1.0 / 60.0
 
-var fails := 0
-
-
-func check(ok: bool, what: String) -> void:
-	print(("PASS  " if ok else "FAIL  ") + what)
-	if not ok:
-		fails += 1
-
 
 func _initialize() -> void:
+	OS.add_logger(preload("res://tests/crash_watch.gd").new(self))
 	quit(1) # fails by default, so a script error ends the run instead of hanging it; the last line below flips it
 	await process_frame # the tree is ready after the first frame
 	BelfySave.path = "user://belfy_test_save.json" # main.gd saves on start: keep it off the real save
@@ -41,8 +34,7 @@ func _initialize() -> void:
 	var broken_belfy: Node3D = _load_main(_save_scene_without("FinR")).get_node("Belfy")
 	var broken_length := _length(broken_belfy.find_child("Body", true, false))
 	check(absf(broken_length - 0.30) < 0.06 and broken_belfy.fin_right != null, "a model with no FinR is refused and she keeps the plain body")
-	print("ALL PASS" if fails == 0 else "%d FAIL" % fails)
-	quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _load_main(model_path: String) -> Node:

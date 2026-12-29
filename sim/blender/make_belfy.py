@@ -31,7 +31,6 @@ bpy.ops.object.delete()
 
 def material(name, color, roughness, **extra):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = color
     bsdf.inputs["Roughness"].default_value = roughness
@@ -49,13 +48,17 @@ PINK = material("BelfyPink", (1.0, 0.42, 0.55, 1), 0.5, Subsurface_Weight=0.2)
 SHINE = material("BelfyShine", (1, 1, 1, 1), 0.2, Emission_Strength=2.0, Emission_Color=(1, 1, 1, 1))
 
 
-def blob(name, radii, center, mat, location=(0, 0, 0), shape=None, segments=48):
+def add_ball(bm, radii, center, segments):
+    for v in bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=segments // 2, radius=1.0)["verts"]:
+        v.co = Vector((v.co.x * radii[0] + center[0], v.co.y * radii[1] + center[1], v.co.z * radii[2] + center[2]))
+
+
+def blob(name, radii, mat, segments, center=(0, 0, 0), location=(0, 0, 0), shape=None):
     """An ellipsoid whose mesh is already sized and offset, so the object origin is where I want it."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=segments // 2, radius=1.0)
-    for v in bm.verts:
-        v.co = Vector((v.co.x * radii[0] + center[0], v.co.y * radii[1] + center[1], v.co.z * radii[2] + center[2]))
-        if shape:
+    add_ball(bm, radii, center, segments)
+    if shape:
+        for v in bm.verts:
             shape(v)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
@@ -69,22 +72,19 @@ def blob(name, radii, center, mat, location=(0, 0, 0), shape=None, segments=48):
     return obj
 
 
-def add_part(obj, other, slot_mat):
-    """Folds a small extra blob into obj as a material slot (so no extra named object)."""
-    if slot_mat not in obj.data.materials[:]:
-        obj.data.materials.append(slot_mat)
-    slot = obj.data.materials[:].index(slot_mat)
+def add_part(obj, radii, center, mat, segments):
+    """Folds a small extra ball into obj as a material slot (so no extra named object)."""
+    if mat not in obj.data.materials[:]:
+        obj.data.materials.append(mat)
     first = len(obj.data.polygons)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bm.from_mesh(other.data)
-    bm.faces.ensure_lookup_table()
+    add_ball(bm, radii, center, segments)
     for face in list(bm.faces)[first:]:
-        face.material_index = slot
+        face.material_index = obj.data.materials[:].index(mat)
         face.smooth = True
     bm.to_mesh(obj.data)
     bm.free()
-    bpy.data.objects.remove(other)
 
 
 HEAD = 0.10  # the front is a bit taller and rounder than the back
@@ -107,30 +107,25 @@ def surf(yaw, pitch, inset=0.0):
     return d * (t - inset)
 
 
-body = blob("Body", (A, B, C), (0, 0, 0), WHITE, shape=egg, segments=40)
-nose_at = surf(0, -4, 0.002)
-add_part(body, blob("Part", (0.012, 0.017, 0.011), nose_at, BLACK, segments=16), NOSE)
+body = blob("Body", (A, B, C), WHITE, 40, shape=egg)
+add_part(body, (0.012, 0.017, 0.011), surf(0, -4, 0.002), NOSE, 16)
 for i in range(21):
     k = (i - 10) / 10  # tiny smile: a thin dark curve of little beads
-    dot = surf(k * 15, -19 + 7 * k * k, -0.0005)
-    add_part(body, blob("Part", (0.0032, 0.0032, 0.0032), dot, BLACK, segments=8), MOUTH)
+    add_part(body, (0.0032, 0.0032, 0.0032), surf(k * 15, -19 + 7 * k * k, -0.0005), MOUTH, 8)
 for sign in (1, -1):
-    add_part(body, blob("Part", (0.032, 0.009, 0.018), surf(sign * 158, -14, 0.004) + Vector((-0.016, sign * 0.012, 0)), WHITE,
-                        segments=16), WHITE)
+    add_part(body, (0.032, 0.009, 0.018), surf(sign * 158, -14, 0.004) + Vector((-0.016, sign * 0.012, 0)), WHITE, 16)
 body.modifiers.new("Soft", "SUBSURF")
 body.modifiers["Soft"].levels = 1
 body.modifiers["Soft"].render_levels = 3
 
 for side, sign in (("L", 1), ("R", -1)):
-    joint = surf(sign * 88, -30, 0.012)
-    fin = blob("Fin" + side, (0.042, 0.009, 0.02), (-0.034, sign * 0.01, -0.006), WHITE, location=joint, segments=24)
+    fin = blob("Fin" + side, (0.042, 0.009, 0.02), WHITE, 24, (-0.034, sign * 0.01, -0.006), surf(sign * 88, -30, 0.012))
     fin.rotation_euler = (math.radians(-sign * 10), 0, math.radians(sign * -22))
 
-    eye_at = surf(sign * 31, 15, 0.009)
-    eye = blob("Eye" + side, (0.019, 0.025, 0.029), (0, 0, 0), BLACK, location=eye_at, segments=24)
-    add_part(eye, blob("Part", (0.0055, 0.0055, 0.0065), (0.015, sign * 0.004, 0.012), SHINE, segments=12), SHINE)
+    eye = blob("Eye" + side, (0.019, 0.025, 0.029), BLACK, 24, location=surf(sign * 31, 15, 0.009))
+    add_part(eye, (0.0055, 0.0055, 0.0065), (0.015, sign * 0.004, 0.012), SHINE, 12)
 
-    cheek = blob("Cheek" + side, (0.008, 0.022, 0.014), (0, 0, 0), PINK, location=surf(sign * 50, -12, 0.003), segments=24)
+    cheek = blob("Cheek" + side, (0.008, 0.022, 0.014), PINK, 24, location=surf(sign * 50, -12, 0.003))
     cheek.rotation_euler = (0, 0, math.radians(sign * 50))
 
 for obj in bpy.data.objects:
@@ -153,7 +148,6 @@ for obj in bpy.data.objects:
 
 # glossy blue studio: floor and wall share a screen-space radial gradient (bright middle, navy edges)
 mat = bpy.data.materials.new("Backdrop")
-mat.use_nodes = True
 nt = mat.node_tree
 bsdf = nt.nodes["Principled BSDF"]
 coord = nt.nodes.new("ShaderNodeTexCoord")
@@ -162,7 +156,6 @@ sep.inputs["Location"].default_value = (-0.5, -0.45, 0)
 grad = nt.nodes.new("ShaderNodeTexGradient")
 grad.gradient_type = "SPHERICAL"
 ramp = nt.nodes.new("ShaderNodeValToRGB")
-ramp.color_ramp.elements[0].position = 0.0
 ramp.color_ramp.elements[0].color = (0.18, 0.45, 0.95, 1)
 ramp.color_ramp.elements[1].position = 0.62
 ramp.color_ramp.elements[1].color = (0.01, 0.03, 0.14, 1)
@@ -195,8 +188,7 @@ def light(name, loc, energy, size, color=(1, 1, 1)):
     data.energy, data.size, data.color = energy, size, color
     obj = bpy.data.objects.new(name, data)
     obj.location = loc
-    direction = Vector((0, 0, 0)) - Vector(loc)
-    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    obj.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.collection.objects.link(obj)
 
 
@@ -211,7 +203,6 @@ bpy.context.collection.objects.link(cam)
 scene.camera = cam
 
 scene.world = bpy.data.worlds.new("World")
-scene.world.use_nodes = True
 scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.01, 0.03, 0.12, 1)
 scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
 

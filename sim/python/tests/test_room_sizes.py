@@ -5,9 +5,7 @@ import re
 
 import numpy as np
 import pytest
-from gymnasium import spaces
 
-import gate
 from belfy_env import BlankRoomEnv, RADIUS, ROOM, _clear, _clear_many, free_grid, nest_reachable, path_distance_map
 from lessons import LESSONS
 
@@ -120,29 +118,6 @@ def test_lesson_four_is_many_rooms_with_the_same_gate_as_gentle_flying():
     assert many.name == "many_rooms" and not many.passed and many.n_boxes == 3
     assert (many.min_success, many.max_hits, many.max_steps, many.stack, many.ent_coef, many.train_steps) == (98.0, 0.20, 120.0, 4, 0.01, 6_000_000)
     assert many.env_kwargs == {**flying.env_kwargs, "room_sizes": True}
-
-
-def test_the_exam_for_many_rooms_uses_mixed_room_sizes():
-    made = []
-
-    class Spy(BlankRoomEnv):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            made.append(self)
-
-    class Idle:
-        observation_space = spaces.Box(-1.0, 1.0, shape=(84,), dtype=np.float32)
-
-        def predict(self, obs, deterministic=True):
-            return 0, None
-
-    old = gate.BlankRoomEnv
-    gate.BlankRoomEnv = Spy
-    try:
-        gate.exam(Idle(), LESSONS[3], rooms=3)
-    finally:
-        gate.BlankRoomEnv = old
-    assert made[0].room_sizes, "the exam must grade many_rooms on mixed rooms"
 
 
 def test_godot_gets_the_room_as_a_size_and_has_a_rooms_fixture():

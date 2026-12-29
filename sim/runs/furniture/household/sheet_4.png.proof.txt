@@ -1,0 +1,8 @@
+made by: blender -b --factory-startup --python-exit-code 1 -P sim/blender/furniture_sheet.py -- sim/runs/furniture/household (sheet 4: washing_machine drying_rack coat_stand standing_mirror)
+from: sim/godot/models/furniture/washing_machine.glb
+from: sim/godot/models/furniture/drying_rack.glb
+from: sim/godot/models/furniture/coat_stand.glb
+from: sim/godot/models/furniture/standing_mirror.glb
+from: sim/godot/models/person.glb
+shown: each piece beside a flat 1.72 m person and a 0.70 m silver ball at 1.25 m, her flying height. The ball is a stand-in, not a photo of her balloon.
+looks: the wood, cloth, metal, marble and paint pictures come from sim/blender/fetch_textures.py and are not in git.

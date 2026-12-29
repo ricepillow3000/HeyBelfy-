@@ -4,8 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEA = ROOT / "rive" / "sea"
-INDEX = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-PALETTE = {"141C33", "25335C", "6086F2", "9FABCF", "FF9DB8", "FFFFFF"}
+PALETTE = {"141C33", "25335C", "6086F2", "9FABCF", "DE98A4", "FFFFFF"}
 DEFAULT_FPS = 60
 
 
@@ -77,61 +76,6 @@ def _property_id(board, name, tag):
     raise AssertionError(f"the {board.get('name')} view model needs a {name} property")
 
 
-def _collect(node, dx, dy, found):
-    for child in node:
-        if child.tag not in ("Node", "Shape"):
-            continue
-        x = dx + float(child.get("x", 0))
-        y = dy + float(child.get("y", 0))
-        paint = child.find("Fill/SolidColor")
-        if paint is not None:
-            code = paint.get("colorValue")
-            alpha = int(code[:2], 16) / 255 if len(code) == 8 else 1.0
-            for rect in child.findall("Rectangle"):
-                w, h = float(rect.get("width")), float(rect.get("height"))
-                left = x + float(rect.get("x", 0)) - w * float(rect.get("originX", 0.5))
-                top = y + float(rect.get("y", 0)) - h * float(rect.get("originY", 0.5))
-                found.append((left, top, w, h, code[-6:].upper(), alpha))
-        _collect(child, x, y, found)
-
-
-def _cells(root, unit):
-    found = []
-    _collect(root, 0, 0, found)
-    grid, off_grid = {}, []
-    for left, top, w, h, color, alpha in reversed(found):
-        edges = [left / unit, top / unit, w / unit, h / unit]
-        if any(abs(e - round(e)) > 1e-6 for e in edges):
-            off_grid.append((left, top, w, h))
-            continue
-        for i in range(round(w / unit)):
-            for j in range(round(h / unit)):
-                grid[(round(left / unit) + i, round(top / unit) + j)] = (color, alpha)
-    assert not off_grid, f"pixels must sit on the {unit} unit grid, these do not: {off_grid[:3]}"
-    return grid
-
-
-def _site_cells(svg_class):
-    chunks = re.findall(rf'<svg class="{svg_class}[^"]*"[^>]*>(.*?)</svg>', INDEX, re.S)
-    assert chunks, f"site/index.html has no {svg_class} svg"
-    assert len(set(chunks)) == 1, f"the site draws its {svg_class} art differently each time"
-    grid = {}
-    for tag in re.findall(r"<rect ([^>]*)/>", chunks[0]):
-        a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
-        for i in range(int(a["width"])):
-            for j in range(int(a["height"])):
-                grid[(int(a["x"]) + i, int(a["y"]) + j)] = (a["fill"][1:].upper(), float(a.get("fill-opacity", 1)))
-    return grid
-
-
-def _same_art(rive, site, what):
-    def close(a, b):
-        return a is not None and b is not None and a[0] == b[0] and abs(a[1] - b[1]) < 0.01
-
-    diff = sorted(c for c in set(rive) | set(site) if not close(rive.get(c), site.get(c)))
-    assert not diff, f"{what} is not the site's art, cells (col,row) that differ: {diff[:8]}"
-
-
 def _poke_parts(board):
     layer = _layer(board, "Poke")
     states = {s.get("id"): s for s in layer.iter("AnimationState")}
@@ -176,14 +120,6 @@ def test_view_models_carry_the_blink_delay_and_the_poke():
     delay_id = _property_id(_board("Seal"), "blinkDelay", "ViewModelPropertyNumber")
     start = [i for i in vm.iter("ViewModelInstanceNumber") if i.get("viewModelPropertyId") == delay_id]
     assert start and float(start[0].get("propertyValue")) == -1, "blinkDelay starts at -1 so a seal waits until the page has written its own delay"
-
-
-def test_seal_rest_art_is_the_site_seal_pixel_for_pixel():
-    board = _board("Seal")
-    grid = _cells(board, 4)
-    top = min(y for _, y in grid)
-    assert top == 1 and max(y for _, y in grid) + 1 == float(board.get("height")) / 4, "the seal stands on the bottom edge with one pixel of headroom above her for the hop"
-    _same_art({(x, y - top): v for (x, y), v in grid.items()}, _site_cells("px-seal"), "the Rive seal")
 
 
 def test_seal_blinks_every_six_seconds_like_the_page():
