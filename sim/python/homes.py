@@ -552,12 +552,12 @@ def make_home(seed, level):
 
 
 def solid(home):
-    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP, and its underside, if it hangs, is below SOLID_UNDER."""
+    """One bool per piece: its top, with the tallest item on it, is above SOLID_TOP, and its underside, if it hangs, is below SOLID_UNDER. The real apartments, level 0, keep every tall piece solid, as their saved flights were flown."""
     lift = {}
     for d in home["decor"]:
         if "on" in d:
             lift[d["on"]] = max(lift.get(d["on"], 0), d["height"])
-    return [p["height"] + lift.get(i, 0) > SOLID_TOP and p.get("underside", 0) < SOLID_UNDER for i, p in enumerate(home["furniture"])]
+    return [p["height"] + lift.get(i, 0) > SOLID_TOP and (p.get("level") == 0 or p.get("underside", 0) < SOLID_UNDER) for i, p in enumerate(home["furniture"])]
 
 
 def boxes(home):
@@ -567,7 +567,7 @@ def boxes(home):
 
 def soft(home):
     """One bool per box in boxes(home): True where a touch feels soft. Walls, hard furniture and people are hard, beds, sofas, armchairs, plants and coats are soft."""
-    return [False] * len(home["walls"]) + [p["type"] in SOFT for p, s in zip(home["furniture"], solid(home)) if s] + [False] * len(home.get("people", []))
+    return [False] * len(home["walls"]) + [p["type"] in (SOFT if p.get("level") == HOUSEHOLD else ("bed",)) for p, s in zip(home["furniture"], solid(home)) if s] + [False] * len(home.get("people", []))
 
 
 def train_seed(rng):
