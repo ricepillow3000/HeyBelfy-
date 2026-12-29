@@ -1188,6 +1188,58 @@
    "verdict": "failed",
    "reason": "rooms passed easily, 1.166 and 1.152 against 0.70. Hard hits missed on seed 1, 401 against 300",
    "proof": "sim/runs/notes-1224/real/long-w4-1229"
+  },
+  {
+   "idea": "tiny-gpu-fast-stopwatch",
+   "change": "only times the learning on the graphics card and compares old and new weights, the brain is thrown away",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [],
+   "pass_line": "no brain is scored, it only measures seconds and checks that the sums match",
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "belief": "stopwatch only",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [],
+   "verdict": "open",
+   "reason": "",
+   "proof": ""
+  },
+  {
+   "idea": "huge-still",
+   "change": "calm in still air with 120 million moves in place of 12, on the graphics card. The row called huge left out the still air setting by mistake, so it was stopped and never scored",
+   "world": "w4-tiny-gpu-2",
+   "recipes": [
+    "0484fbfbab97"
+   ],
+   "pass_line": "scored in the old w4 simulator with the half way pick, 0.71 m, still air, 1,200 trips on homes 45000 to 45399 with trip seed 7: average of both seeds 1.259 rooms or more (long got 1.166 and 1.152), and 300 hard hits or fewer on both",
+   "seeds": [
+    1,
+    2
+   ],
+   "belief": "she stopped practising too early",
+   "tests_belief": false,
+   "what_changed": "",
+   "runs": [
+    {
+     "seed": 1,
+     "score": 1.454,
+     "trips": "half way pick, old w4 simulator, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "219 hard hits, top pick 1.434 with 237"
+    },
+    {
+     "seed": 2,
+     "score": 1.377,
+     "trips": "half way pick, old w4 simulator, 0.71 m, still air, homes 45000 to 45399, trip seed 7, met d86bd270c0e7",
+     "note": "190 hard hits, top pick 1.398 with 278"
+    }
+   ],
+   "verdict": "passed",
+   "reason": "average 1.416 against 1.259, hard hits 219 and 190 against 300. Two seeds, homes used before, not rechecked yet",
+   "proof": "sim/runs/notes-1224/real/huge-1229"
   }
  ]
 }

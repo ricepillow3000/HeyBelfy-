@@ -196,6 +196,11 @@ def test_the_web_fetch_helper_has_no_read_tool_so_it_is_let_through(rig):
     assert run_hook(rig, "WebFetch", {"url": "https://example.com"}, agent_id="w9", agent_type="web-fetch").returncode == 0
 
 
+def test_the_playbook_files_may_always_be_paged(rig):
+    for path in (rig["skill"], rig["adapter"], rig["worker"], LEARNING):
+        assert run_hook(rig, "Read", {"file_path": path, "offset": 13, "limit": 20}).returncode == 0, path
+
+
 def test_a_short_file_must_be_read_whole(rig):
     short = rig["tmp"] / "short.md"
     short.write_text("line\n" * 2000, encoding="utf-8")

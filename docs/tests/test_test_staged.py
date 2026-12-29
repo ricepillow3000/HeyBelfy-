@@ -72,8 +72,8 @@ def repo(tmp_path, first_commit):
     return Path(shutil.copytree(first_commit, tmp_path / "repo"))
 
 
-def take_snapshot(repo, **env):
-    snapshot = repo.parent / "snapshot"
+def take_snapshot(repo, name="snapshot", **env):
+    snapshot = repo.parent / name
     git(repo, "worktree", "add", "-q", "--detach", str(snapshot), git(repo, "commit-tree", git(repo, "write-tree", **env), "-m", "snapshot"))
     return snapshot
 
@@ -89,8 +89,8 @@ def gate(repo, pythons=("python3",), index=None):
     return subprocess.run([shutil.which("sh") or shutil.which("bash"), "-c", GATE_FAST], cwd=snapshot, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120, check=False)
 
 
-def check(repo, limit="60", index=None):
-    snapshot = take_snapshot(repo, **({"GIT_INDEX_FILE": str(index)} if index else {}))
+def check(repo, limit="60", index=None, name="snapshot"):
+    snapshot = take_snapshot(repo, name, **({"GIT_INDEX_FILE": str(index)} if index else {}))
     return subprocess.run([sys.executable, ".claude/hooks/test-staged.py"], cwd=snapshot, env=clean_env(STAGED_TEST_LIMIT=limit), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120, check=False)
 
 
@@ -245,6 +245,21 @@ def test_half_saved_json_blocks_by_name(repo):
     stage(repo, **{"sim/python/rooms.json": '{"rooms": 3', "sim/python/fine.json": '{"rooms": 3}'})
     done = check(repo)
     assert done.returncode == 1 and "sim/python/rooms.json" in done.stderr and "fine.json" not in done.stderr
+
+
+def test_a_half_saved_python_file_blocks_even_with_no_test_for_it(repo):
+    stage(repo, **{"sim/python/lonely.py": "SIZE = (1,\n"})
+    done = check(repo)
+    assert done.returncode == 1 and "lonely.py" in done.stderr
+
+
+def test_an_emptied_test_file_blocks_and_a_skipped_one_is_not_counted_as_passed(repo):
+    stage(repo, **{"sim/python/tests/test_new.py": "import pytest\npytest.skip('needs a card', allow_module_level=True)\n"})
+    done = check(repo)
+    assert done.returncode == 0 and "1 test files passed" in done.stdout and "Skipped here" in done.stdout, done.stdout + done.stderr
+    stage(repo, **{"sim/python/tests/test_fins.py": "", "sim/python/fins.py": "SIZE = 3\n"})
+    done = check(repo, name="second")
+    assert done.returncode == 1 and "test_fins.py" in done.stderr
 
 
 def test_every_kind_of_untested_file_is_named_but_not_a_deleted_one(repo):

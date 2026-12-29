@@ -62,11 +62,13 @@ def staged_files():
 
 def half_saved(changed):
     for name in sorted(changed):
-        if name.lower().endswith(".json") and (ROOT / name).is_file():
+        kind = PurePosixPath(name).suffix.lower()
+        if kind in (".json", ".py") and (ROOT / name).is_file():
             try:
-                json.loads((ROOT / name).read_bytes())
-            except ValueError as problem:
-                return f"{name} isn't whole JSON ({problem}). Save it again, git add it, then commit."
+                saved = (ROOT / name).read_bytes()
+                json.loads(saved) if kind == ".json" else compile(saved, name, "exec")
+            except (ValueError, SyntaxError) as problem:
+                return f"{name} isn't whole ({problem}). Save it again, git add it, then commit."
     return None
 
 
@@ -159,9 +161,12 @@ def end(worker):
         return
 
 
-def first_red(log):
+def words(log):
     log.seek(0)
-    text = log.read().decode("utf-8", "replace")
+    return log.read().decode("utf-8", "replace")
+
+
+def first_red(text):
     red = FIRST_RED.search(text)
     why = re.search(r"^E  .*", text, re.M)
     lines = [line for line in text.splitlines() if line.strip()] or ["it printed nothing"]
@@ -170,7 +175,7 @@ def first_red(log):
 
 def run(jobs, began):
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-    waiting, running, finished = list(jobs), {}, queue.Queue()
+    waiting, running, finished, skipped = list(jobs), {}, queue.Queue(), []
     slowest = (0, "none of them had finished")
     try:
         while waiting or running:
@@ -188,11 +193,18 @@ def run(jobs, began):
             worker, log, started = running.pop(name)
             end(worker)
             slowest = max(slowest, (time.monotonic() - started, name))
-            if status not in (0, 5):
-                return stop(f"{name} failed on the exact files you staged, so this commit stops here. First red line:\n{first_red(log)}")
+            if status == 5 and re.search(r"\d+ skipped", words(log)):
+                skipped.append(name)
+            elif status == 5:
+                return stop(f"{name} has no tests in it, so it can't pass. Put its tests back or delete the file, then commit again.")
+            elif status:
+                return stop(f"{name} failed on the exact files you staged, so this commit stops here. First red line:\n{first_red(words(log))}")
     finally:
         for worker, _, _ in running.values():
             end(worker)
+    print(f"{len(jobs) - len(skipped)} test files passed in {time.monotonic() - began:.0f} seconds.")
+    if skipped:
+        print("Skipped here, so not tested: " + ", ".join(sorted(skipped)))
     return 0
 
 
@@ -219,10 +231,7 @@ def main():
         if files:
             print(f"{note}: " + ", ".join(files))
     sys.stdout.flush()
-    code = run(jobs, began)
-    if code == 0:
-        print(f"{len(jobs)} test files passed in {time.monotonic() - began:.0f} seconds.")
-    return code
+    return run(jobs, began)
 
 
 sys.exit(main())

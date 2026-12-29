@@ -13,6 +13,7 @@ NO_READ_TOOL = {"web-fetch", "static-analysis:semgrep-scanner"}
 WAY_OUT = {"AskUserQuestion", "ToolSearch", "SubagentHandback"}
 ADD, INSTALL = "claude plugin marketplace add cursor/plugins", "claude plugin install pstack@cursor-plugins --scope user"
 PLAYBOOK, ADAPTER, WORKER = "skills/poteto-mode/SKILL.md", "docs/harness/claude-code.md", "skills/poteto-mode/worker.md"
+MAY_PAGE = tuple(os.path.normcase(os.path.normpath(name)) for name in (PLAYBOOK, ADAPTER, WORKER, "docs/learning-playbook.md"))
 SHORT = "This file is short enough to read whole. Read it again with no offset or limit."
 RETRY = "Read the whole file with the Read tool, no offset or limit, then retry."
 PAGES = "If a read comes back cut short, read the rest in pages with offset and limit. Pages count once they cover every line."
@@ -99,7 +100,8 @@ def main():
     hook = json.loads(sys.stdin.buffer.read())
     tool, args, agent = str(hook["tool_name"]), hook.get("tool_input") or {}, hook.get("agent_id")
     if tool == "Read":
-        return say(SHORT, 2) if paged(args) and short(norm(args.get("file_path", ""))) else 0
+        path = norm(args.get("file_path", ""))
+        return say(SHORT, 2) if paged(args) and not path.endswith(MAY_PAGE) and short(path) else 0
     if tool.startswith("mcp__ccd_turn__") or hook.get("agent_type") in NO_READ_TOOL:
         return 0
     pstack = newest_pstack()
