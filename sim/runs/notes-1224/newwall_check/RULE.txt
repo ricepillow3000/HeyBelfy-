@@ -1,0 +1,9 @@
+Written before any of my homes flew.
+Fly: new wall, always forward, random, never moves. Drawn bodies, still air, nose only, 37 min. Homes from 45600 up, level 7+seed%3 so any cut is even. Stop after 5 minutes of flying.
+Pair by home. Gap = new wall minus always forward, new rooms at 37 min.
+HOLDS: 95% range of my gap is above 0, and new wall has fewer hard hits with its range below 0.
+FAILS: my whole range is below +0.08 (the owner's own low end).
+Anything else: TOO FEW TO SETTLE. Then I say which way it leans, no more.
+Never moves must be 0. 10 min: owner says tie, I expect a range with 0 in it.
+Room split: 3 room homes win again only if their own range is above 0.
+Thu Dec 24 03:02:05 EST 2026
