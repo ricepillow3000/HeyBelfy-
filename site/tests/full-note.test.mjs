@@ -14,7 +14,7 @@ const NOTE = [
   'that&#39;s belfy: she can&#39;t fold your laundry or walk your dog (we asked, she just blinked at us), but she&#39;ll cheer you on even when no one&#39;s watching.',
   'she&#39;d never say it out loud, but she&#39;s totally rooting for you.',
   'honestly, we&#39;re a lot like her.',
-  'we&#39;re not the biggest team or the fastest, just two people set on making physical AI cute, for millions of people to use.',
+  'we&#39;re not the biggest team or the fastest, just three people set on making physical AI cute, for millions of people to use.',
   'she&#39;s being built right now, and as long as we keep going, we&#39;re still in the game. (not that i&#39;m getting sentimental or anything.)',
   'join the waitlist &amp; lmk what you think! :)',
 ];
