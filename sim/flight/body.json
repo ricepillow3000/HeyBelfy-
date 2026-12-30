@@ -1,0 +1,352 @@
+{
+ "about": "Every number the tiny simulator uses, in this one place. One value is fixed. [low, high] is drawn again for each trip.",
+ "flight": {
+  "value": "81c783d1cb83",
+  "why": "the fingerprint of fly.cu, so the score book sees when the flying changes"
+ },
+ "mass": {
+  "value": [
+   0.177,
+   0.204
+  ],
+  "why": "kg. Guess. roads.py: the balloons push 131 g of air aside, so she weighs 131 g when she floats. Plus dragged air, 35% (one balloon alone, edge first) to 55% (the pair as one egg)"
+ },
+ "cda": {
+  "value": [
+   0.08,
+   0.22
+  ],
+  "why": "m2, drag area at 4.5 cm/s. Guess. door-practice-1228/CHECK.md: front 0.277 m2 times 0.3 to 0.7 and the parts. A ball her width would be 0.10"
+ },
+ "crawl": {
+  "value": [
+   0.0,
+   0.02
+  ],
+  "why": "m/s. Guess. roads.py: the small straight line part. Drag goes with speed x (speed + crawl). A smooth ball her width fits 0.019. Creases and parts make it smaller"
+ },
+ "inertia": {
+  "value": [
+   0.004,
+   0.008
+  ],
+  "why": "kg m2, turning weight. Guess. roads.py adds up 0.0037 to 0.0056 from foil, parts, helium and stuck air. The checker used 0.0045 to 0.009"
+ },
+ "yaw": {
+  "value": [
+   1.0,
+   3.0
+  ],
+  "why": "times a smooth spinning disc her size. Guess. calm-check-1228/drag.py: 1 is smooth, 3 covers creases and parts. The flippers do most of the slowing in a turn"
+ },
+ "plate": {
+  "value": [
+   0.85,
+   2.0
+  ],
+  "why": "grip of a flipper on the air. Guess. 1.2 is a flat plate in steady air, 0.85 is that with 30% lost in air she already stirred, 2.0 is the shape checker's flapping plate"
+ },
+ "give": {
+  "value": [
+   0.14,
+   0.4
+  ],
+  "why": "share of the flapping speed lost because her belly swings back. Guess. give_scan.py: 2,000 drawn tape joints. 5 to 95% of them lose 0.14 to 0.39. A stiff joint loses about 0.16. Only counts when both flippers push the same way"
+ },
+ "fold": {
+  "value": [
+   0.7,
+   1.0
+  ],
+  "why": "share of a flipper left when air hits its front. Guess. 1 is stiff. The old low end was 0.5. Rods hold the film, so I narrowed it to 0.7, which makes her slower"
+ },
+ "late": {
+  "value": [
+   0.022,
+   0.122
+  ],
+  "why": "s. Guess. belfy_pico.ino's 22 ms plus Wi-Fi, 0 to 100 ms"
+ },
+ "air": {
+  "value": [
+   0.0,
+   0.1
+  ],
+  "why": "m/s. Guess. research-1228/3-real-life.md: middle of lived in homes 4 to 10 cm/s. Set it yourself for a still room"
+ },
+ "light": {
+  "value": [
+   1.0,
+   50.0
+  ],
+  "why": "times. Guess. sensor.py's room light, drawn evenly on a log scale"
+ },
+ "strength": {
+  "value": [
+   0.5,
+   1.1
+  ],
+  "why": "guess. ST DS12385 Table 17: the weakest chip ST promises gets 22 to 52% of the usual light, the lab's one got 100%"
+ },
+ "offset": {
+  "value": [
+   -0.02,
+   0.02
+  ],
+  "why": "measured by others. ST DS12385 Table 17: ranging error of 20 mm either way. How it's spread is a guess"
+ },
+ "gain": {
+  "value": [
+   -0.02,
+   0.0
+  ],
+  "why": "measured by others. Jans 2020 Fig. 2 reads 0 to 2% short, PiWars 2019 1.1% short at 30 ms"
+ },
+ "glare": {
+  "value": [
+   0.1,
+   0.62
+  ],
+  "why": "guess. 0.62 fits ST DS12385 Table 18, with ST's strict 15 mm limit. Pololu's is 90 mm, so hers may see farther, and noisier"
+ },
+ "smudge": {
+  "value": [
+   0.0,
+   0.2
+  ],
+  "why": "guess. ST AN5231 Rev 1 section 7: under 0.2 kcps/SPAD bounces off a good cover. Hers is bare, so this is dust"
+ },
+ "edge": {
+  "value": [
+   0.0,
+   1.0
+  ],
+  "why": "guess. how much weaker a corner is than the middle. ST AN5191 section 2: the laser is a round 27 degree cone, so corners sit on its rim"
+ },
+ "jitter": {
+  "value": [
+   1.0,
+   3.0
+  ],
+  "why": "measured by others. 1 is Jans 2020 and ST Figure 6, 3 is Komarizadehasl 2022 Tables 6 and 7, which wobbled more. What's between is a guess"
+ },
+ "paint": {
+  "value": [
+   0.5,
+   0.9
+  ],
+  "why": "guess. walls. ST's white chart is 0.88, Jans 2020's light foam board 0.73"
+ },
+ "things": {
+  "value": [
+   0.05,
+   0.9
+  ],
+  "why": "guess. furniture and clothes. Jans 2020's dark board is about 0.06, white cotton 0.87 (PMC10034426 Table 1)"
+ },
+ "wind_from": {
+  "value": [
+   -3.141593,
+   3.141593
+  ],
+  "why": "rad, guess, flock.py"
+ },
+ "sway_a": {
+  "value": [
+   30.0,
+   120.0
+  ],
+  "why": "s, guess, flock.py"
+ },
+ "sway_b": {
+  "value": [
+   30.0,
+   120.0
+  ],
+  "why": "s, guess, flock.py"
+ },
+ "phase_a": {
+  "value": [
+   -3.141593,
+   3.141593
+  ],
+  "why": "rad"
+ },
+ "phase_b": {
+  "value": [
+   -3.141593,
+   3.141593
+  ],
+  "why": "rad"
+ },
+ "around": {
+  "value": [
+   60.0,
+   300.0
+  ],
+  "why": "s for the wind to turn all the way round, guess, flock.py AROUND_S"
+ },
+ "way_round": {
+  "value": [
+   -1.0,
+   1.0
+  ],
+  "why": "only its sign counts: which way the wind turns"
+ },
+ "photons": {
+  "value": 86.9,
+  "why": "measured by others. Jans 2020 Fig. 3a: kcps/SPAD back from 1 m, divided by how shiny the board was (62.6 / 0.73 and 20.2 / 0.23)"
+ },
+ "floor": {
+  "value": 0.86,
+  "why": "worked out. Jans 2020 Fig. 3b: kcps/SPAD of stray light left when the two boards' lines are drawn back to a black one"
+ },
+ "still_mm": {
+  "value": 1.42,
+  "why": "worked out. fit to 63 points in Jans 2020 Figs. 2 and 5, typical miss 11%, worst 53%"
+ },
+ "shot": {
+  "value": 37.6,
+  "why": "worked out. the same fit: how fast the wobble grows as less light comes back"
+ },
+ "stray": {
+  "value": 21.2,
+  "why": "worked out. the same fit: how much worse stray light is than her own"
+ },
+ "spads": {
+  "value": 211.0,
+  "why": "measured by others. ST forum thread 163669: light catchers in use when little comes back (210.9)"
+ },
+ "target": {
+  "value": 20000.0,
+  "why": "worked out. Pololu library 1.3.1, TargetRate 0x0A00 / 128 = 20 Mcps: the chip turns catchers off above this"
+ },
+ "gate_m": {
+  "value": 2.92,
+  "why": "worked out. Medium mode's window, 0x78 against Short's 0x38, scaled from ST DS12385 Table 5 (1.36 m and 2.90 m)"
+ },
+ "corner": {
+  "value": 0.23561944901923448,
+  "why": "measured by others. ST DS12385 Table 20 and AN5191 section 2: 27 degrees corner to corner with every catcher on"
+ },
+ "white": {
+  "value": 0.88,
+  "why": "measured by others. ST DS12385 section 7.1: the white chart ST's light levels go with"
+ },
+ "near_m": {
+  "value": 0.04,
+  "why": "measured by others. ST DS12385 section 7.3: closer than this it sees something but the distance is wrong"
+ },
+ "least": {
+  "value": 1500.0,
+  "why": "worked out. Pololu library 1.3.1, MIN_COUNT_RATE_RTN_LIMIT 192 / 128 = 1.5 Mcps. ST's own drivers use 1.0"
+ },
+ "long": {
+  "value": 0.22,
+  "why": "m. SHAPES.md, the plan"
+ },
+ "wide": {
+  "value": 0.15,
+  "why": "m. SHAPES.md, the plan"
+ },
+ "hub": {
+  "value": 0.015,
+  "why": "m from motor to flipper. layout.json, the plan"
+ },
+ "arm": {
+  "value": 0.12,
+  "why": "m from her middle to each flipper's middle. SHAPES.md, the plan"
+ },
+ "beat": {
+  "value": 1.2,
+  "why": "flaps a second. belfy_pico.ino FLAP_HZ"
+ },
+ "share": {
+  "value": 0.25,
+  "why": "share of the beat spent on the quick stroke. SHAPES.md's change to POWER_SHARE. Her chip says 0.35 today"
+ },
+ "swing": {
+  "value": 0.6981317007977318,
+  "why": "belfy_pico.ino SERVO_SWING_US 400"
+ },
+ "radius": {
+  "value": 0.27124332570556825,
+  "why": "m, a 28 inch foil balloon from above, outline.json two_28_stacked"
+ },
+ "rub": {
+  "value": 0.0,
+  "why": "Wall rubbing: sideways grip for each bit of push into the wall. 0 is w4's slippery wall. Nobody measured it."
+ },
+ "power": {
+  "value": 0.6,
+  "why": "belfy_pico.ino"
+ },
+ "ramp": {
+  "value": 1.5,
+  "why": "belfy_pico.ino"
+ },
+ "escape_turn": {
+  "value": 0.5,
+  "why": "belfy_pico.ino"
+ },
+ "slow_share": {
+  "value": 0.3,
+  "why": "belfy_pico.ino"
+ },
+ "slow_turn": {
+  "value": 0.4,
+  "why": "belfy_pico.ino"
+ },
+ "stop": {
+  "value": 0.45,
+  "why": "m, belfy_pico.ino"
+ },
+ "slow": {
+  "value": 0.9,
+  "why": "m, belfy_pico.ino"
+ },
+ "silent": {
+  "value": 0.5,
+  "why": "s, belfy_pico.ino quiet_ms"
+ },
+ "escape_steps": {
+  "value": 12,
+  "why": "tenths of a second, belfy_pico.ino escape_ms"
+ },
+ "drag_at": {
+  "value": 0.045,
+  "why": "m/s, the speed cda was worked out for, fast.py AT_SPEED"
+ },
+ "missed": {
+  "value": 0.0008,
+  "why": "share of moves lost on Wi-Fi, guess, body.json 2 x 0.02 squared"
+ },
+ "hears": {
+  "value": 3.0,
+  "why": "m, a longer reading counts as nothing there, pololu.com/product/3415"
+ },
+ "gentle": {
+  "value": 0.06,
+  "why": "m/s, a faster touch is a hard hit"
+ },
+ "pay_room": {
+  "value": 1.0,
+  "why": "points for a new room"
+ },
+ "pay_metre": {
+  "value": 0.2,
+  "why": "points for each metre closer to the next room"
+ },
+ "pay_hit": {
+  "value": 1.0,
+  "why": "points lost for a hard hit"
+ },
+ "sub": {
+  "value": 1.0,
+  "why": "pieces each tenth of a second is cut into. 1 is the original"
+ },
+ "zeros": {
+  "value": 0.0,
+  "why": "share of readings that come back as a false 0. Guess. Nobody has measured it"
+ }
+}

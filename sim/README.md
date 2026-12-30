@@ -1,3 +1,5 @@
+**The way we simulate Belfy now is in [`flight/`](flight/README.md): fast practice on the graphics card, then full 3D in Newton. Below is her first room, where it all started.**
+
 # Belfy's first room (HB-5)
 
 Belfy is a floating baby seal. Here she lives in a plain empty room and learns the very first

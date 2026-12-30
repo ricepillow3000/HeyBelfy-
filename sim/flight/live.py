@@ -1,0 +1,194 @@
+"""Belfy flying live in NVIDIA's Newton engine, in its own window. Nothing is recorded: her saved brain picks each move."""
+
+import argparse
+import math
+import time
+
+import newton
+import numpy as np
+import warp as wp
+
+from belfy3d import (
+    ARM,
+    BEAT,
+    DT,
+    EYE,
+    HALF,
+    HANGS,
+    HERE,
+    SHARE,
+    SWING,
+    B,
+    Belfys,
+    Brain,
+    R,
+)
+from scene import LOOKS, Scene
+
+MOVES = ("resting", "going forward", "backing up", "turning left", "turning right")
+KNOBS = {
+    "speed": ("Play speed (x real life)", 1, 30, 10),
+    "air": ("Moving air (cm/s)", 0, 20, 0),
+    "trim": ("Weight mistake (g, minus is heavy)", -1, 1, 0),
+    "warm": ("Warmer air up high (C per m)", 0, 2, 0.5),
+    "down": ("Sensor looks down (degrees)", 0, 20, 0),
+}
+GUESSES = (
+    "Guesses, not measured on the real Belfy: all furniture is 1.9 m tall, warmer air up high helps hold her level, "
+    "and her weight, drag and flipper grip. The wood, paint, books, handles and thin sticks are only looks."
+)
+
+
+def turned(q, v):
+    return np.array(wp.quat_rotate(wp.quat(*map(float, q)), wp.vec3(*map(float, v))))
+
+
+class Show:
+    def __init__(self, viewer, row):
+        self.viewer, self.row, self.asked = viewer, row, set()
+        self.knob, self.chip, self.facts = {k: float(v[3]) for k, v in KNOBS.items()}, False, []
+        self.near, self.framed, self.real, self.opened = False, None, None, False
+        self.proof = False
+        viewer.renderer.set_title("Belfy flight simulation, NVIDIA Newton")
+        viewer.register_ui_callback(self.panel, "panel")
+        self.begin()
+
+    def panel(self, ui):
+        ui.text_wrapped("Her own trained brain is flying her right now. Nothing is recorded. This is a simulation: the real Belfy has never flown.")
+        facts = list(self.facts)
+        if self.real is not None and self.real < 0.9 * self.knob["speed"]:
+            facts.append(("Play speed", f"{self.real:.1f}x, the computer is busy"))
+        for name, value in facts:
+            ui.text(name)
+            ui.same_line(110)
+            ui.text(value)
+        ui.separator()
+        for word, near in (("Whole home", False), ("Follow her", True)):
+            if ui.radio_button(word, self.near == near):
+                self.near, self.framed = near, None
+            ui.same_line()
+        ui.new_line()
+        changed, self.proof = ui.checkbox("Show what the physics uses", self.proof)
+        if changed:
+            self.drawn = None
+        for k, (label, low, high, _) in KNOBS.items():
+            ui.text(label)
+            _, self.knob[k] = ui.slider_float(f"##{k}", self.knob[k], low, high, "%.2f")
+        _, self.chip = ui.checkbox("Her chip's flap timing (35%)", self.chip)
+        self.asked |= {word for word in ("Push her", "Next home", "Start again") if ui.button(word)}
+        ui.separator()
+        ui.text_wrapped(GUESSES)
+
+    def begin(self):
+        self.crew = Belfys([self.row])
+        self.brain = Brain(HERE / "p_mega-still_1.json", 1)
+        self.place, self.drawn = self.crew.places()[0], None
+        self.trail, self.move, self.look = [self.place[:3]], np.zeros(1, int), 0
+        model, self.aim = self.crew.model, float(self.crew.aim.numpy()[0])
+        hers = model.shape_body.numpy() >= 0
+        model.shape_opacity.assign(np.where(hers, 0.3, 0).astype(np.float32))
+        model.shape_color.assign(np.tile(np.float32(LOOKS["proof"][0]), (len(hers), 1)))
+        self.viewer.set_model(model)
+        self.viewer.show_visual, self.framed, self.fresh = False, None, True
+        self.scene = Scene(self.viewer, self.crew.home[0], model)
+
+    def knobs(self):
+        crew = self.crew
+        crew.air = self.knob["air"] / 100
+        crew.set(self.knob["trim"], self.knob["warm"], self.knob["down"], 0.35 if self.chip else B["share"])
+        asked, self.asked = self.asked, set()
+        if "Push her" in asked:
+            speed = crew.now.body_qd.numpy()
+            speed[0, :3] += turned(crew.places()[0, 3:], (0.0, 0.25, 0.05))
+            crew.now.body_qd.assign(speed)
+        if asked & {"Next home", "Start again"}:
+            self.row = (self.row + 7 * ("Next home" in asked)) % 1200
+            self.begin()
+
+    def fly(self):
+        if self.look == 0:
+            self.move = self.brain.think(self.crew.looks)
+        self.crew.one_look(self.move)
+        self.look = (self.look + 1) % 4
+        self.place = self.crew.places()[0]
+        self.trail.append(self.place[:3])
+
+    def draw(self):
+        viewer, at, q = self.viewer, self.place[:3], self.place[3:]
+        viewer.begin_frame(self.crew.steps * DT)
+        if self.drawn != (self.crew.steps, self.knob["down"]):
+            self.drawn = self.crew.steps, self.knob["down"]
+            self.move_her(at, q)
+        shape = viewer.camera.width / viewer.camera.height
+        if self.near:
+            ahead = turned(q, (1, 0, 0))
+            self.scene.follow(at, math.atan2(ahead[1], ahead[0]), self.framed is None)
+        elif self.framed != shape:
+            self.scene.overview()
+        self.framed = shape
+        self.scene.cut_away()
+        panels = viewer.gui and viewer.gui.workspace
+        if panels and self.fresh:
+            panels.show_left &= self.opened
+            panels._custom_tab_shown, self.opened, self.fresh = False, True, False
+        viewer.end_frame()
+
+    def move_her(self, at, q):
+        crew, viewer, clock = self.crew, self.viewer, self.crew.steps * DT
+        speed = crew.now.body_qd.numpy()[0]
+        phase, share = clock * crew.knob[BEAT] % 1, crew.knob[SHARE]
+        saw = 1 - 2 * phase / share if phase < share else -1 + 2 * (phase - share) / (1 - share)
+        whole, flippers = wp.quat(*map(float, q)), []
+        self.scene.physics(self.proof, at, whole)
+        viewer.log_state(crew.now)
+        for side, power in ((1, crew.left[0]), (-1, crew.right[0])):
+            swing = float(SWING * power * saw)
+            flippers.append((at + turned(q, (0, side * ARM, -HANGS)), whole * wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), swing)))
+        self.scene.place("flipper", flippers)
+        self.scene.place("body", [(at, whole)])
+        self.scene.place("balloon", [(at + turned(q, (0, 0, z)), whole) for z in (HALF, -HALF)])
+        front, dip = float(crew.front[0]), math.radians(self.knob["down"])
+        sees = 0 < front < 3
+        color = (0.82, 0.36, 0.22) if sees and front < 0.9 else (0.16, 0.5, 0.58) if sees else (0.5, 0.56, 0.62)
+        eye = wp.vec3(*map(float, at + turned(q, (R, 0, EYE))))
+        self.scene.beam(eye, whole * wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), dip), front if sees else 3.0, color, self.trail, self.aim)
+        up = turned(q, (0, 0, 1))
+        nod, fast = math.degrees(math.acos(min(1.0, up[2]))), float(np.hypot(*speed[:2]) * 100)
+        for name, value in (("Height, m", at[2]), ("Speed, cm a second", fast), ("Nod, degrees", nod), ("Front sensor, m (3 is no reading)", min(front, 3.0) if sees else 3.0)):
+            viewer.log_scalar(name, float(value))
+        doing = "backing away from a wall" if crew.escape[0] > 0 else MOVES[int(self.move[0])]
+        found, all_rooms = 1 + int(crew.rooms[0]), int(crew.home[0, 6])
+        self.facts = [
+            ("Time in air", f"{int(clock) // 60} min {int(clock) % 60:02d} s"),
+            ("Rooms seen", f"{found} of {all_rooms}"),
+            ("Doing", doing),
+            ("Speed", f"{fast:.1f} cm/s"),
+            ("Height", f"{at[2]:.2f} m, aiming for {self.aim:.2f} m"),
+            ("Nod", f"{nod:.1f} degrees"),
+            ("Front sensor", f"{front:.2f} m" if sees else "no reading, too dark or too far"),
+            ("Home", f"{self.row + 1} of 1,200"),
+        ]
+
+
+def main():
+    ask = argparse.ArgumentParser()
+    ask.add_argument("--row", type=int, default=0)
+    said = ask.parse_args()
+    show = Show(newton.viewer.ViewerGL(width=1600, height=900, vsync=True), said.row)
+    owed, before, flown, since = 0.0, time.perf_counter(), 0, time.perf_counter()
+    while show.viewer.is_running():
+        now = time.perf_counter()
+        owed, before = owed + (now - before) * show.knob["speed"], now
+        show.knobs()
+        if show.viewer.should_step():
+            while owed >= 3 * DT and time.perf_counter() < now + 0.01:
+                show.fly()
+                owed, flown = owed - 3 * DT, flown + 3 * DT
+        owed %= 3 * DT
+        if now - since > 1:
+            show.real, flown, since = flown / (now - since) if flown else None, 0, now
+        show.draw()
+
+
+if __name__ == "__main__":
+    main()
