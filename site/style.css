@@ -85,13 +85,12 @@ input::placeholder{opacity:1;color:var(--soft)}
 .hero .form-note:empty{position:absolute;min-height:0}
 .extras{display:flex;place-self:end;min-height:2.75rem}
 [data-state=error]+.extras{margin-bottom:3rem}
-.made-by{position:absolute;top:-2.75rem;left:.375rem;margin:0;font-size:.875rem;font-weight:400;line-height:1.5rem}
+.made-by{--face:min(2.5rem,14.5vw);align-self:start;margin:0 .375rem;font-size:.875rem;font-weight:400;line-height:1.5rem}
+.made-by:has(:focus-visible){z-index:1}
 .made-by a{display:flex;align-items:center;gap:.375rem;min-height:2.75rem;margin:0;padding:0;color:inherit;text-align:left}
-.made-by .founder-photo{width:2.5rem;height:2.5rem}
-.form-note:not(:empty)+.extras{display:contents}
-.form-note:not(:empty):not([data-state=error])+.extras .google{display:none}
+.made-by .founder-photo{width:var(--face);height:var(--face)}
+.form-note:not(:empty):not([data-state=error])+.extras{display:none}
 .waitlist:has(>:is(.form-note,.capsule-line):not(:empty)) .see-how,.waitlist:has(>.form-note:empty):has(>.capsule-line:not(:empty)) .google{visibility:hidden}
-.form-note[data-state=error]+.extras{display:flex}
 noscript .form-note:not(:target){display:none}
 .form-note[data-state=ok],.form-note[data-state=error]{padding:.625rem .75rem;line-height:1.5rem;text-wrap:balance;background:var(--page);box-shadow:var(--bevel-in)}
 .hero .form-note[data-state]{padding:.125rem .5rem;line-height:1.25rem}
@@ -118,7 +117,6 @@ noscript .form-note:not(:target){display:none}
 .tile-body,.letter,.legal .window-body,.gallery .note-pages,.welcome-page{position:relative;border-right:18px solid transparent;border-bottom:18px solid transparent;background:var(--page)}
 .tile-body::after,.letter::after,.legal .window-body::after,.gallery .note-pages::after,.welcome-page::after{content:"";position:absolute;inset:0 -18px -18px 0;box-shadow:var(--bevel-in);pointer-events:none;background:var(--grip) right 2px bottom 2px/16px 16px no-repeat,var(--track) 0 0/calc(var(--dot,1px)*2) calc(var(--dot,1px)*2);mask:linear-gradient(#000 0 0) 100% 0/18px 100% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 18px no-repeat,linear-gradient(#000 0 0) 0 0/2px 100% no-repeat,linear-gradient(#000 0 0) 0 0/100% 2px no-repeat}
 .welcome{position:relative;display:flex;flex-direction:column;min-height:calc(var(--vh,100svh) - var(--nav) - var(--bar) - .75rem);padding:4px;color:var(--words);background:var(--icy);box-shadow:var(--bevel)}
-.welcome>.window-bar{margin-bottom:2.75rem}
 .welcome-page{display:grid;flex:1;grid-template:auto auto minmax(3.5rem,1fr) auto/minmax(0,1fr);gap:var(--s2);padding:var(--s2) .5rem 0}
 .welcome-page::before{content:"";grid-area:3/1;border:2px solid var(--rule);background:url(img/room.webp) 50%/cover}
 .hero-copy h1{margin:0}
@@ -451,7 +449,7 @@ canvas.scrap{position:absolute;z-index:3;pointer-events:none}
 
 @media (max-width:47.99rem){
   .made-by a{line-height:1.25rem}
-  .made-by .founder-photo+.founder-photo{margin-left:-1rem}
+  .made-by .founder-photo+.founder-photo{margin-left:calc(-.4*var(--face))}
   [data-phone=short]{--nav:2.75rem}
   [data-phone=short] .hero :is(.see-how,.extras){margin-bottom:-.5rem}
   [data-phone=short] .hero [data-state=error]+.extras{margin-bottom:2.5rem}

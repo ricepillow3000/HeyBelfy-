@@ -23,16 +23,18 @@ test('John 2026-12-22, "not a list that just goes down": on a laptop the windows
 });
 
 test('John 2026-12-22, replicate nostalgiasoup, and John 2026-12-23: the hero words, Belfy, her time machine and the join form live in one "welcome - notepad" window, the first window at the top', () => {
-  const win = hero.match(/<div class="welcome">\s*<div class="window-bar"><span class="window-name">welcome<\/span>(?:<i aria-hidden="true"><\/i>){3}<\/div>\s*<div class="welcome-page">([\s\S]*)<\/div>\s*<\/div>\s*<nav class="desk-icons"/);
-  assert.ok(win, 'a welcome window: the same title bar as the room windows, then its white page, then the desk icons outside it');
+  const win = hero.match(/<div class="welcome">\s*<div class="window-bar"><span class="window-name">welcome<\/span>(?:<i aria-hidden="true"><\/i>){3}<\/div>\s*<p class="made-by">[^\n]*<\/p>\s*<div class="welcome-page">([\s\S]*)<\/div>\s*<\/div>\s*<nav class="desk-icons"/);
+  assert.ok(win, 'a welcome window: the same title bar as the room windows, then who made her, then its white page, then the desk icons outside it');
   const page = win[1];
-  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="made-by"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="capsule">', 'class="time-machine"'].map((s) => page.indexOf(s));
-  assert.ok(at.every((i) => i >= 0), 'the headline, line, form, made-by, privacy, Belfy and her time machine are all inside the page');
+  const at = ['<div class="hero-copy">', '<h1 id="hero-title">', 'class="lede"', '<form class="waitlist"', 'id="email"', 'class="privacy"', '<div class="stage">', 'class="win-logo"', '<div class="capsule">', 'class="time-machine"'].map((s) => page.indexOf(s));
+  assert.ok(at.every((i) => i >= 0), 'the headline, line, form, privacy, Belfy and her time machine are all inside the page');
   assert.ok(at.every((i, n) => n === 0 || i > at[n - 1]), 'in the same order as before, so phones read them the same');
   assert.doesNotMatch(page, /class="desk-icons"|class="gif\b|class="mountain"/, 'the icons stay on the desk and the stickers in their own window');
   for (const strip of ['.welcome>.window-bar .window-name::after', '.welcome-page::after']) assert.ok(declared(strip).content, `${strip} draws the same notepad chrome as the other windows`);
   const made = declared('.made-by');
-  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height'], declared('.welcome>.window-bar')['margin-bottom']], ['absolute', '-2.75rem', '2.75rem', '2.75rem'], 'John 2026-12-27: "made by john, mj & ritojit, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
+  assert.equal(made['z-index'], undefined, 'a desktop photo dropped on the names stays on top');
+  assert.equal(declared('.made-by:has(:focus-visible)')['z-index'], '1', 'the dotted keyboard outline around the names shows over the title bar and the page');
+  assert.deepEqual([made.position, made.top, declared('.made-by a')['min-height']], [undefined, undefined, '2.75rem'], 'John 2026-12-29, "fix it", the strip takes its own room and grows with the words, so it can never cover the headline; John 2026-12-27: "made by john, mj & ritojit, college students", with 40px faces, fills the strip under the title bar, where the pretend file menu was');
   assert.match(declared('.welcome>.window-bar .window-name::after').content, /- notepad/);
 });
 
