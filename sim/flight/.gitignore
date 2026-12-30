@@ -1,0 +1,4 @@
+*.npz
+p_*.json
+scores/
+imgui.ini
