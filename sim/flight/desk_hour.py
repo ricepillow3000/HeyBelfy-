@@ -6,14 +6,16 @@ notes.json holds only what was really measured. Leave out what wasn't:
 {"zeros": {"looks": N, "zeros": N, "minutes": N},
  "air": {"celsius": N, "sea_hpa": N, "metres_above_sea": N},
  "mug_g": [[mug alone, mug with her tied on], ...], "empty_balloons_g": N,
- "films": ["glide=C:/path/1.mp4", "spin=C:/path/2.mp4", ...], "dots_cm": N,
+ "films": [["glide", "C:/path/long.mp4", second she's let go, second to stop], ["spin", "C:/path/long.mp4", N, N], ...], "dots_cm": N,
  "quick_push_cm": {"0.35": [N, ...], "0.25": [N, ...]}}
-fit_flight.py reads the films. Leave drift films out: in pretend tests they doubled the range on her drag.
+One long film can hold every push and twist. fit_flight.py finds her dots in it, only between each letting go and its stop. Leave drift films out: in pretend tests they doubled the range on her drag.
 """
 import argparse
 import json
 import math
 import sys
+from itertools import dropwhile, groupby, pairwise, takewhile
+from operator import itemgetter
 from pathlib import Path
 
 import numpy as np
@@ -121,6 +123,28 @@ def twist(track):
     return found
 
 
+def load(notes):
+    """Each push and twist, read only from the picture where she's let go to the one where we stop. One long film can hold them all."""
+    for film in notes["films"]:
+        try:
+            _, _, go, stop = film
+            timed = 0 < go < stop
+        except (TypeError, ValueError):
+            timed = False
+        if not timed:
+            raise SystemExit(f"{film} needs the second she's let go and the second to stop, or a hand gets read as a glide.")
+    films, clips = sorted(notes["films"], key=itemgetter(1, 2)), []
+    for one, after in pairwise(films):
+        if one[1] == after[1] and after[2] < one[3]:
+            raise SystemExit(f"{one} and {after} overlap. Stop before she's touched again.")
+    for file, parts in groupby(films, itemgetter(1)):
+        rest = fit_flight.pictures(file)
+        for _, _, go, stop in parts:
+            free = dropwhile(lambda seen, go=go: seen[0] < go, rest)
+            clips.append(fit_flight.spots(takewhile(lambda seen, stop=stop: seen[0] <= stop, free)))
+    return list(zip([film[0] for film in films], fit_flight.tracks(clips, notes["dots_cm"] / 100)))
+
+
 def answers(notes, runs):
     """{name in body.json: (low, high, where it comes from)}, and the turning rule when there are spins."""
     rng, found = np.random.default_rng(0), {}
@@ -168,7 +192,7 @@ def main(argv=None):
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("notes", type=Path)
     notes = json.loads(ask.parse_args(argv).notes.read_text(encoding="utf-8"))
-    found = answers(notes, fit_flight.load(notes["films"], notes["dots_cm"] / 100) if "films" in notes else [])
+    found = answers(notes, load(notes) if "films" in notes else [])
     if "turning rule" in found:
         rule = found.pop("turning rule")
         print("Each twist's first and second halving, seconds:", ", ".join(f"{a:.0f} and {b:.0f}" for a, b in found.pop("halvings")))
