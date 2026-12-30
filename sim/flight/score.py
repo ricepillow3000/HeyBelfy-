@@ -1,11 +1,11 @@
-"""Scores a brain on the saved exam trips. python score.py never forward map calm_1 [--homes score_0.71] [--air 0.0]"""
+"""Scores a brain on the saved exam trips. python score.py never forward map calm_1 [--homes score_0.71] [--air 0.0] [--body share=0.35 rest=5]"""
 
 import argparse
 import math
 
 import torch
 
-from bodies import CARD, FORWARD, HERE, IDLE, LEFT, RIGHT, Crew
+from bodies import CARD, FORWARD, HERE, IDLE, LEFT, RIGHT, Crew, told_body
 from brain import Net
 
 STILL = {"never": IDLE, "forward": FORWARD}
@@ -45,9 +45,10 @@ if __name__ == "__main__":
     ask.add_argument("names", nargs="+")
     ask.add_argument("--homes", default="score_0.71")
     ask.add_argument("--air", type=float, default=0.0)
+    ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, the same for every trip")
     said = ask.parse_args()
     for name in said.names:
-        rooms, hits = trips(name, said.homes, air=said.air)
+        rooms, hits = trips(name, said.homes, **{"air": said.air} | told_body(said.body))
         reach = 1.96 * rooms.reshape(400, 3).mean(1).std(ddof=1) / math.sqrt(400)
         print(
             f"{name:9s} air {said.air:.2f} rooms {rooms.mean():.3f} +-{reach:.3f} hard hits {hits.sum():.0f} in {len(rooms)}"

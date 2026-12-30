@@ -248,6 +248,7 @@ class Belfys:
 
     def __init__(self, rows, flat=False, seed=0, substeps=10, height=1.4, air=0.0, high=7, open_air=False, **fixed):
         wp.config.quiet = True
+        share, self.rest = (fixed.pop(name, B[name]) for name in ("share", "rest"))
         saved = np.load(HERE / "homes_score_0.71.npz")
         self.rows, self.n, self.flat, self.air = np.asarray(rows), len(rows), flat, air
         self.home = saved["home"][self.rows]
@@ -293,11 +294,11 @@ class Belfys:
         self.saw, self.low = wp.zeros(n, dtype=wp.vec2), wp.array(low, dtype=float)
         self.aim = wp.full(n, height, dtype=float)
         self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(exam["shine"], dtype=float)
-        self.knob = np.array([B["share"], B["beat"], 0, 0, 0, 0], np.float32)
+        self.knob = np.array([share, B["beat"], 0, 0, 0, 0], np.float32)
         self.set(layers=0.5)
         self.knobs, self.power, self.dt = wp.array(self.knob, dtype=float), B["power"], DT / substeps
         zero = np.zeros(n, np.float32)
-        self.left, self.right, self.escape, self.side, self.heard, self.quiet = (zero.copy() for _ in range(6))
+        self.left, self.right, self.escape, self.side, self.heard, self.quiet, self.flown, self.rested = (zero.copy() for _ in range(8))
         self.on, self.steps, self.toss = np.zeros(n, int), 0, np.ones(n)
         self.rooms, self.been = np.zeros(n, int), 2 ** exam["start"][:, 3].astype(int)
         self.looks = np.zeros((n, 40), np.float32)
@@ -348,11 +349,15 @@ class Belfys:
         self.left = self.left + np.clip(np.clip(ahead + turn, -1, 1) - self.left, -most, most)
         self.right = self.right + np.clip(np.clip(ahead - turn, -1, 1) - self.right, -most, most)
 
+    def tired(self):
+        """Her chip stops her after 60 s of flying, until she has lain still for rest seconds. 0 turns that off."""
+        return (self.rest > 0) & (self.flown * DT > B["tired"] + 0.01)
+
     def tick(self, move, k, lost):
         """One tenth of a second: the chip decides, she flies, she looks."""
         late = (self.exam["late"] / DT).astype(int)
         wait = self.exam["late"] - late * DT
-        quiet = self.quiet * DT > B["silent"] - 0.01
+        quiet = (self.quiet * DT > B["silent"] - 0.01) | self.tired()
         move, self.on = np.where(quiet, IDLE, move), np.where(quiet, IDLE, self.on)
         hears = lambda later: np.where(self.heard + k * DT + later < B["silent"], self.on, IDLE)
         was = np.where(~lost & (k > late), move, hears(0))
@@ -361,6 +366,9 @@ class Belfys:
         self.escape, self.side = np.where(backs, B["escape_steps"], self.escape), np.where(backs, self.toss, self.side)
         self.ramp(was, wait)
         self.ramp(then, DT - wait)
+        up = (was != IDLE) | (then != IDLE) | (np.maximum(np.abs(self.left), np.abs(self.right)) >= 0.02)
+        self.rested = np.where(up, 0, self.rested + 1)
+        self.flown = np.where(self.rested * DT > self.rest + 0.01, 0, self.flown + up)
         self.escape = self.escape - 1
         self.knob[CLOCK] = self.steps * DT
         self.knobs.assign(self.knob)
@@ -389,7 +397,7 @@ class Belfys:
 
     def one_look(self, move):
         """Three tenths of a second, the time between two of the brain's looks."""
-        move, before = np.asarray(move), self.front
+        move, before = np.where(self.tired(), IDLE, move), self.front
         lost, go = self.dice.random(self.n) < self.exam["missed"], move
         for k in range(3):
             go = self.tick(go, k, lost)
