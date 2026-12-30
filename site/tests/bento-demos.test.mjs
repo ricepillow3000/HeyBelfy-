@@ -1,24 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { css, sections, motion } from './source.mjs';
-import { declared, declaredAt, rulesIn, keyframes } from './css.mjs';
+import { sections } from './source.mjs';
+import { declared, declaredAt, keyframes } from './css.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;
 const tile = (name) => meet.match(new RegExp(`<article class="tile tile-${name} [\\s\\S]*?</article>`))?.[0] ?? '';
 
-test('ringing the alarm shakes the 7:00 and flashes the display, with motion on, and his two drawn sound waves beep on each side of it', () => {
-  const shake = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
-  assert.ok(shake, 'the clock shakes while its scene is ringing');
-  assert.match(shake.decls.animation, /shake \.6s steps\(1\)/);
+test('John 2026-12-30: the shake rattles his phone back and forth, and his two drawn sound waves stand on each side of it', () => {
   const frames = keyframes('shake');
   assert.ok(frames.length >= 4, 'it rattles back and forth');
   assert.ok(frames.every((f) => f.decls.rotate || f.decls.translate), 'a shake uses rotate or translate, never the lift transform');
-  assert.match(css, /\.ringing \.clock\{animation:flash \.6s steps\(1\),shake/);
-  assert.match(css, /\.ringing \.waves\{/, 'sound waves show while it rings');
-  const scene = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0];
-  assert.doesNotMatch(scene, /<button/);
-  assert.deepEqual([...scene.matchAll(/class="(waves l|clock|waves r)"/g)].map((m) => m[1]), ['waves l', 'clock', 'waves r'], 'a wave on each side of the clock');
-  assert.equal((scene.match(/\bwaves\b/g) || []).length, 2);
+  const row = tile('alarm').match(/<div class="clock-row"[\s\S]*?<\/div>/)[0];
+  assert.equal((row.match(/<button/g) ?? []).length, 1, 'the phone is the one thing to tap here');
+  assert.deepEqual([...row.matchAll(/class="(waves l|alarm-phone|clock|waves r)"/g)].map((m) => m[1]), ['waves l', 'alarm-phone', 'clock', 'waves r'], 'a wave on each side of the phone');
+  assert.equal((row.match(/\bwaves\b/g) || []).length, 2);
 });
 
 test('every card body grows to the bottom of its card; on a laptop desk, shelf and door share one top edge and one height, no stagger', () => {

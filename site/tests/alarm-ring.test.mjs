@@ -1,40 +1,52 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, motion } from './source.mjs';
-import { declared, keyframes, rulesIn } from './css.mjs';
-import { boot, node } from './boot.mjs';
+import { keyframes, rulesIn } from './css.mjs';
+import { SPOTS, at, fill, moves, part, parts, style } from './alarm-room.mjs';
 
 const calm = css.replace(motion, '');
-const scene = html.match(/<div class="tile-body ring-scene">[\s\S]*?<\/article>/)?.[0] ?? '';
+const names = (n, now) => moves(n, now).map((m) => m.name);
 
-test('John 2026-12-23: ringing the alarm shows it, now that she has no bubbles: the clock flashes and shakes, the waves beep and the bedroom photo gets bright like dawn, then dark again', () => {
-  assert.match(scene, /<p class="clock"><img src="img\/clock\.svg" [^>]*><\/p>/, 'John 2026-12-27: his drawn clock');
-  assert.match(scene, /<img class="room" src="img\/place-bed\.webp"/, 'the bedroom is in the part that rings');
-  assert.match(scene, /class="[^"]*\bwaves\b/);
-  assert.ok(html.indexOf('ring-scene') > html.indexOf('id="alarm"'), 'it lives in the alarm card');
-  assert.equal(declared('.ringing .clock', motion).animation, 'flash .6s steps(1),shake .6s steps(1)');
-  assert.equal(declared('.ringing .waves', motion).animation, 'beep .3s steps(1) 2');
-  assert.equal(declared('.ringing .room', motion).animation, 'dawn 3.6s ease-in-out');
-  assert.deepEqual(keyframes('dawn').map((k) => [k.at, k.decls.filter]), [[[0, 100], 'none'], [[30, 80], 'brightness(1.35)']]);
-  assert.doesNotMatch(calm, /\.ringing/, 'no ringing styles outside the motion block');
+test('John 2026-12-23, now on his drawn phone (John 2026-12-30): ringing the alarm shows it, because she has no bubbles: the phone shakes, the 7:00 flashes and the waves beep, again and again, and only while it rings', () => {
+  const waves = parts.filter((n) => /\bwaves\b/.test(n.attrs.class ?? ''));
+  assert.equal(waves.length, 2, 'a wave on each side');
+  for (const wide of [320, 820, 1440]) {
+    const now = at(wide, { alarm: 'ringing' });
+    const loop = (name) => [{ name, ms: 800, endless: true }];
+    assert.deepEqual(moves(part('alarm-phone'), now), loop('shake'), `${wide}: the phone`);
+    assert.deepEqual(moves(part('clock'), now), loop('flash'), `${wide}: the 7:00`);
+    for (const wave of waves) assert.deepEqual(moves(wave, now), loop('beep'), `${wide}: the waves`);
+    for (const alarm of ['idle', 'found']) for (const n of [part('alarm-phone'), part('clock'), ...waves]) assert.deepEqual(names(n, at(wide, { alarm })), [], `${wide}: quiet while ${alarm}`);
+  }
+  assert.deepEqual(rulesIn(calm).filter((r) => r.sels.some((sel) => /data-alarm=.?ringing/.test(sel)) && (r.decls.animation || r.decls.transition)), [], 'and nothing moves outside the motion block');
 });
 
-const spot = { '--dx-act': 'calc((var(--px) - var(--bx)) * var(--u))', '--lift': 'calc((var(--by) - var(--py)) * var(--u))' };
-const hiding = '.tile-alarm .belfy-px:not(:focus-visible)';
+test('John 2026-12-30: the sound waves sit beside the phone only while it rings, in every motion setting, and keep their space when they are gone', () => {
+  for (const wide of [320, 820, 1440]) for (const motion of [true, false]) for (const wave of parts.filter((n) => /\bwaves\b/.test(n.attrs.class ?? ''))) {
+    const look = (alarm) => style(wave, at(wide, { motion, alarm }));
+    assert.equal(look('ringing').visibility ?? 'visible', 'visible', `${wide}: ringing`);
+    for (const alarm of ['idle', 'found']) assert.deepEqual([look(alarm).visibility, look(alarm).display], ['hidden', look('ringing').display], `${wide}: ${alarm}`);
+  }
+});
 
-test('John 2026-12-23: she hides behind the door frame in the bedroom, and while the alarm rings she hops out where you can see all of her, stays a while and goes back', () => {
-  const at = Object.fromEntries([...scene.match(/<div class="place" style="([^"]*)"><img class="room" src="img\/place-bed\.webp"[^>]*><button class="belfy-px"/)[1].matchAll(/--(\w+):(\d+)/g)].map(([, name, n]) => [name, +n]));
-  assert.ok(at.px < at.bx && at.py < at.by, 'her spot is out in the room and higher than where she hides');
-  const [, right] = declared(hiding, calm)['clip-path'].match(/^inset\(\S+ ([\d.]+)% /);
-  assert.ok(+right > 0, 'the frame covers part of her until it rings');
-  assert.match(declared('.ringing .belfy-px', motion).animation, /^wake 3\.6s /, 'as long as the room is bright');
-  const steps = keyframes('wake');
-  const shown = steps.filter((k) => k.decls['clip-path']);
-  assert.deepEqual(shown.map((k) => [k.at, k.decls['clip-path']]), [[[8, 96], 'inset(-200%)'], [[22, 94], 'inset(-200%)']], 'all of her shows from the start of the hop to the end');
-  const out = steps.find((k) => k.at.includes(22) && k.at.includes(94)).decls;
-  assert.deepEqual({ '--dx-act': out['--dx-act'], '--lift': out['--lift'] }, spot, 'she stays at her spot in the middle');
-  assert.equal(steps.find((k) => k.at.includes(15)).decls['--lift'], 'calc((var(--by) - var(--py) + 12) * var(--u))', 'a hop: she goes higher than the spot first');
-  assert.equal(steps.some((k) => k.at.includes(0) || k.at.includes(100)), false, 'she starts and ends in her hiding place');
+test('John 2026-12-30: ringing and finding her never make the window jump: nothing but Belfy changes its size or place', () => {
+  const BOX = ['position', 'top', 'left', 'right', 'bottom', 'inset', 'display', 'width', 'height', 'min-width', 'min-height', 'margin', 'padding', 'float', 'flex', 'gap', 'grid-area', 'grid-template-columns', 'grid-template-rows'];
+  for (const wide of [320, 820, 1440]) for (const n of parts.filter((one) => one !== part('belfy-px'))) {
+    const box = (alarm, spot) => { const look = style(n, at(wide, { alarm, spot })); return BOX.map((k) => look[k]); };
+    for (const alarm of ['ringing', 'found']) for (const spot of SPOTS) assert.deepEqual(box(alarm, spot), box('idle', 'door'), `${wide}: ${n.attrs.class ?? n.tag} while ${alarm}`);
+  }
+});
+
+test('John 2026-12-23, "where you can see all of her" (John 2026-12-30: when you find her): she comes out of her hiding place with one short move, and with motion allowed only', () => {
+  const px = part('belfy-px');
+  for (const wide of [320, 1440]) for (const spot of SPOTS) {
+    const now = at(wide, { alarm: 'found', spot });
+    const { transition = 'none', 'transition-property': props = transition } = style(px, now);
+    assert.match(props, /--dx-act|--lift|translate/, `${wide}, ${spot}: she glides out`);
+    const time = Math.max(...[...fill(transition, px, now).matchAll(/([\d.]+)(m?s)\b/g)].map(([, n, unit]) => n * (unit === 's' ? 1000 : 1)));
+    assert.ok(time > 0 && time <= 1000, `${wide}, ${spot}: it takes ${time}ms`);
+    assert.deepEqual(names(px, now).filter((name) => name !== 'none'), [], 'and then she stays');
+  }
 });
 
 test('the snack.gif window is gone: no seal sits in a window of its own on the desk', () => {
@@ -47,32 +59,12 @@ test('a poked toy hops in the motion block only: with reduced motion it just bli
   assert.deepEqual(keyframes('tap-blink').map((k) => k.decls), [{ filter: 'brightness(1.6)' }]);
 });
 
-test('John 2026-12-23: with reduced motion the bedroom photo is normal at first, stays bright after the first press and goes back after the second', () => {
-  const ringScene = node({ getAnimations: () => [] });
-  const ring = node();
-  boot({ motion: false, pieces: { '.ring-scene': ringScene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
-  const light = () => Object.assign({}, declared('.room', calm), ringScene.classList.contains('woke') ? declared('.woke .room', calm) : {}).filter ?? 'none';
-  assert.equal(light(), 'none', 'normal at first');
-  ring.fire('click');
-  assert.equal(light(), 'brightness(1.35)', 'the first press lights it');
-  ring.fire('click');
-  assert.equal(light(), 'none', 'the second press turns it back');
-});
-
-test('John 2026-12-23: with reduced motion the first press shows all of her at her spot with no hop, and the second press hides her again', () => {
-  const ringScene = node({ getAnimations: () => [] });
-  const ring = node();
-  boot({ motion: false, pieces: { '.ring-scene': ringScene, '.ring-btn': ring, '.win-logo': node({ getAnimations: () => [] }) } });
-  const look = () => {
-    const seen = rulesIn(calm).filter((r) => r.sels.includes(hiding) || (ringScene.classList.contains('woke') && r.sels.includes('.tile-alarm .woke .belfy-px')));
-    const { 'clip-path': clip, '--dx-act': across, '--lift': lift, animation } = Object.assign({}, ...seen.map((r) => r.decls));
-    return { clip, across, lift, animation };
-  };
-  const hidden = look();
-  assert.match(hidden.clip, /^inset\(/, 'behind the frame at first');
-  assert.equal(hidden.across, undefined);
-  ring.fire('click');
-  assert.deepEqual(look(), { clip: 'none', across: spot['--dx-act'], lift: spot['--lift'], animation: undefined }, 'the first press shows all of her');
-  ring.fire('click');
-  assert.deepEqual(look(), hidden, 'the second press hides her again');
+test('John 2026-12-30: the bedroom photo stays the same photo while it rings, no dawn and no flash over it, and the old one time ring is gone from the styles', () => {
+  for (const wide of [320, 1440]) for (const motion of [true, false]) for (const alarm of ['idle', 'ringing', 'found']) {
+    const now = at(wide, { motion, alarm });
+    const look = style(part('room'), now);
+    assert.deepEqual([look.filter, look.opacity, names(part('room'), now)], [undefined, undefined, []], `${wide}: ${alarm}`);
+  }
+  assert.deepEqual([keyframes('wake'), keyframes('dawn')], [[], []]);
+  assert.doesNotMatch(css, /\.(?:ringing|woke)\b/);
 });

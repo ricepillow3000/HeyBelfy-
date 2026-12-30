@@ -168,8 +168,8 @@ test('room.riv and the still time machine are exactly what their builder makes',
   fs.rmSync(folder, { recursive: true });
 });
 
-test('John 2026-12-23: the alarm words only promise what the button does, and nobody can pick a time here', () => {
-  assert.match(words(windowOf('mornings')), /press the button to hear her hum[\s\S]*ring the alarm/);
+test('John 2026-12-23, and John 2026-12-30: the alarm words only promise what the window does, that she cannot do it yet comes first, and nobody can pick a time here', () => {
+  assert.match(words(windowOf('mornings')), /she can't do this yet\.[\s\S]*no off button on your phone\. go find belfy\.[\s\S]*ring the alarm/);
   assert.doesNotMatch(words(html), /pick a time/);
 });
 

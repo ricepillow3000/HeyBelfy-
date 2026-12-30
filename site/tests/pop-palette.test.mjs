@@ -28,7 +28,10 @@ test('John 2026-12-27: title bars run from navy to the notepad blue with white w
 });
 
 test('pink is the small accent: the close box under the mouse, picked text, an error note and the ringing clock, and nothing else (John 2026-12-27: the start button is plain, like his picture, and a picked desk icon turns navy)', () => {
-  assert.deepEqual([...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim()).sort(), ['::selection', '.form-note[data-state=error]', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
+  const pinks = [...css.matchAll(/([^{};]+)\{[^{}]*var\(--pink\)/g)].map((m) => m[1].trim());
+  const still = pinks.filter((sel) => /data-alarm=.?ringing/.test(sel));
+  assert.equal(still.length, 1, 'John 2026-12-30: with reduced motion the clock just stays pink while it rings');
+  assert.deepEqual(pinks.filter((sel) => !still.includes(sel)).sort(), ['::selection', '.form-note[data-state=error]', '.window-bar i:nth-of-type(3):hover', '0%,60%'].sort());
   assert.match(css, /@keyframes flash\{0%,60%\{--face:var\(--pink\)\}\}/);
   assert.equal(declared('.start').background, 'none');
   for (const icon of ['.desk-icon', '.desk-icons .toy']) {
