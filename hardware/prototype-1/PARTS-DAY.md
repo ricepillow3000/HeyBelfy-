@@ -16,7 +16,7 @@ Go in order, one step at a time. If a step doesn't do what it says, stop there a
 
 **Numbers.** Write each one on paper. Then paste `HARDWARE UPDATE` and your list to Claude. Names like `lift_g` say where each one goes.
 
-**Before part 9:** the January board program and the laptop fix are both in this folder now. Her page says `version` 2026-12-26 when she has the new one. They've only passed pretend tests, so try both on the bench in part 7 first. The older board program turns back too late with one sensor, and it can fly with no front sensor at all.
+**Before part 9:** the January board program and the laptop fix are both in this folder now. Her page says `version` 2026-12-30 when she has the new one. They've only passed pretend tests, so try both on the bench in part 7 first. The older board program turns back too late with one sensor, and it can fly with no front sensor at all.
 
 ## 1. Check what came
 

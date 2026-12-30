@@ -30,7 +30,7 @@
 #include <VL53L1X.h>
 #include "secrets.h"  // copy secrets.example.h to secrets.h and put your Wi-Fi in it
 
-const char *PROGRAM_VERSION = "2026-12-26";
+const char *PROGRAM_VERSION = "2026-12-30";
 
 // ---------- Pins (see ../../wiring.md) ----------
 const int SERVO_PIN[4] = {10, 11, 12, 13};  // GP10 front-left, GP11 front-right, GP12 rear-left, GP13 rear-right
