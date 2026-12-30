@@ -57,4 +57,4 @@ New rooms found in a 10 minute trip. A pilot that knows the map finds 1.97.
 - **Her real speed and turning.** We need to film the real Belfy and fit the numbers.
 - **Her nodding.** The 3D one shows about 7 times less nodding than our other sums do, so don't use it to say how nodding blurs her sensor.
 - **Bumps.** In 3D she bounces off walls a little (9 to 16% of her speed at 6 cm/s). That's a leftover of the engine, not a measured number.
-- **Her real chip.** With her chip program as it is today and today's laptop program, the same brain finds about 0.3 rooms, not 1.7. Letting her rest after each minute brings it to about 1.1.
+- **Her real chip.** With her chip program as it is today and today's laptop program, the same brain finds about 0.3 rooms, not 1.7. Letting her rest after each minute brings it to about 1.1. Practising with her chip's own rules brings it to about 1.46 in still air, but only 0.37 in 5 cm/s air. Those brains are made for her 0.35 stroke, so practise again if the chip changes.
