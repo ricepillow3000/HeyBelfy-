@@ -33,6 +33,10 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | The same with low furniture | `python score3d.py mega-still_1 --label furniture --body furniture=1` | Newton |
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
+| Fly by her real chip's rules | add `--body share=0.35 rest=5` | any of the 3 above |
+| Let moving air carry her | add `--body carry=1` | `score.py`, `practise.py` |
+
+Run `python flat_path.py` with `sim/.venv` once before `test_match.py`. It makes the two paths that test needs.
 
 Before the first practice, add this simulator to the score book with `sim/python/score_book.py world`. Then plan each idea there first.
 
@@ -50,8 +54,8 @@ New rooms found in a 10 minute trip. A pilot that knows the map finds 1.97.
 ## What it can't tell us yet
 
 - **Her height.** Just 0.1 g too heavy or too light and she leaves her height.
-- **Moving air.** The 3D one lets air carry her along. The fast one doesn't yet, so trust 3D for that.
+- **Moving air.** The 3D one lets air carry her along. The fast one only does with `carry=1`, and then the two fly the same path within 1 cm. How air really moves in a home is still a guess.
 - **Her real speed and turning.** We need to film the real Belfy and fit the numbers.
 - **Her nodding.** The 3D one shows about 7 times less nodding than our other sums do, so don't use it to say how nodding blurs her sensor.
 - **Bumps.** In 3D she bounces off walls a little (9 to 16% of her speed at 6 cm/s). That's a leftover of the engine, not a measured number.
-- **Her real chip.** With her chip program as it is today and today's laptop program, the same brain finds about 0.3 rooms, not 1.7. Letting her rest after each minute brings it to about 1.1.
+- **Her real chip.** With her chip program as it is today and today's laptop program, the same brain finds about 0.3 rooms, not 1.7. Letting her rest after each minute brings it to about 1.1. Practising with her chip's own rules brings it to about 1.46 in still air, but only 0.37 in 5 cm/s air. Those brains are made for her 0.35 stroke, so practise again if the chip changes.

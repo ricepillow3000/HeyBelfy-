@@ -1,6 +1,6 @@
 """Practice from a saved brain, all of it on the graphics card.
 
-python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--air 0.0]"""
+python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--body air=0.0 share=0.35]"""
 
 import argparse
 import time
@@ -8,7 +8,7 @@ import time
 import torch
 from torch import nn
 
-from bodies import CARD, DRAWN, HERE, LESSONS, Crew
+from bodies import CARD, DRAWN, HERE, LESSONS, Crew, told_body
 from brain import SIZE, Net
 
 LENGTH, GAMMA, SMOOTH, PASSES, TOGETHER = 64, 0.995, 0.95, 4, 256
@@ -171,7 +171,6 @@ if __name__ == "__main__":
     ask.add_argument("--moves", type=float, default=12, help="in millions")
     ask.add_argument("--crew", type=int, default=4096)
     ask.add_argument("--start", default="nose_3")
-    ask.add_argument("--air", type=float)
+    ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, or name=low,high")
     said = ask.parse_args()
-    fixed = {} if said.air is None else {"air": said.air}
-    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, **fixed)
+    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, **told_body(said.body))
