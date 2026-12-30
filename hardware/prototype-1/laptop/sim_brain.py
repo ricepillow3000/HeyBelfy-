@@ -6,6 +6,7 @@ With only the front sensor on her, add --one-eye. Her brain then reads nothing t
 Never add it with two sensors on her: when their SHUT wires are missing she looks one eyed and her front distance is wrong.
 Her board stops the flaps after 0.5 s without a move, so a lost request is sent again after 0.15 s, soon enough
 to beat that. One missed answer about her sensors is forgiven.
+When her board says her 60 seconds are up, she gets 6 s of stop, because it wants 5 s of real rest before she flies again.
 
 Run:  python sim_brain.py            (finds her at belfy.local)
       python sim_brain.py --ip 192.168.1.50 --one-eye
@@ -33,6 +34,7 @@ BRAIN = REAL_BODY / "real_body_brain.json"
 LOG = pathlib.Path(tempfile.gettempdir()) / "belfy_sim_brain.log"
 NO_ANSWER = (OSError, HTTPException)
 WAITS_S = 0.15, 0.35
+TIRED, REST_S = "60 seconds are up", 6
 NO_LEFT = ("Staying put. No answer from her left sensor.\n"
            "Check both SHUT wires, Pico pins 9 and 10.\n"
            "Only a front sensor on her? Start with --one-eye")
@@ -78,7 +80,7 @@ class Body:
 class Pilot:
     def __init__(self, body, flaps, tick=TICK, one_eye=False):
         self.body, self.flaps, self.tick, self.one_eye, self.left_worked = body, flaps, tick, one_eye, False
-        self.due, self.closing = 0.0, threading.Event()
+        self.due, self.rest_until, self.closing = 0.0, 0.0, threading.Event()
         self.move = self.before = None
 
     def why_grounded(self, status):
@@ -109,12 +111,14 @@ class Pilot:
 
     def sense(self):
         status = self.fresh_status()
+        if self.flaps and self.move and status.get("why", "").startswith(TIRED):
+            self.move, self.rest_until = 0, time.monotonic() + REST_S
         look = status_look(status, self.move, self.before)
         self.before = status
         return look, None
 
     def send(self, move):
-        self.move = move = 0 if self.closing.is_set() else move
+        self.move = move = 0 if self.closing.is_set() or time.monotonic() < self.rest_until else move
         if self.flaps:
             self.body.tell(MOVES[move] if move else "stop", lambda: not (move and self.closing.is_set()))
 
