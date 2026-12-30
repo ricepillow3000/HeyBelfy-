@@ -10,14 +10,14 @@ import pytest
 
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
-from belfy3d import HERE, Belfys
+from belfy3d import HERE, B, Belfys
 
-STILL, CARRIED = np.load(HERE / "flat_path.npz"), np.load(HERE / "flat_air.npz")
+STILL, CARRIED, STROKE = (np.load(HERE / f"flat_{name}.npz") for name in ("path", "air", "stroke"))
 
 
-def gaps(saved=STILL, air=0.0, **change):
+def gaps(saved=STILL, air=0.0, share=B["share"], **change):
     longest = np.argsort(-saved["free"].sum(0), kind="stable")[:200]
-    crew = Belfys(longest, flat=True, air=air, jitter=0.0, missed=0.0)
+    crew = Belfys(longest, flat=True, air=air, share=share, jitter=0.0, missed=0.0)
     for name, times in change.items():
         if name == "inertia":
             crew.model.body_inertia.assign(crew.model.body_inertia.numpy() * times)
@@ -41,9 +41,9 @@ def gaps(saved=STILL, air=0.0, **change):
     return [np.where(free, part, 0) for part in (np.array(far), np.array(turned), np.array(seen))]
 
 
-@pytest.mark.parametrize(("path", "air"), [(STILL, 0.0), (CARRIED, 0.05)], ids=["still air", "moving air"])
-def test_same_path_as_the_flat_simulator(path, air):
-    far, turned, _ = gaps(path, air)
+@pytest.mark.parametrize(("path", "air", "share"), [(STILL, 0.0, 0.25), (CARRIED, 0.05, 0.25), (STROKE, 0.0, 0.35)], ids=["still air", "moving air", "her chip's stroke"])
+def test_same_path_as_the_flat_simulator(path, air, share):
+    far, turned, _ = gaps(path, air, share)
     print(f"worst gap {far.max() * 100:.2f} cm, middle trip {np.median(far.max(0)) * 100:.2f} cm, worst turn {turned.max():.2f} degrees")
     assert far.max() < 0.03
     assert turned.max() < 2

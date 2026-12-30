@@ -1,4 +1,4 @@
-"""Flies 60 planned seconds in our flat simulator, in 0.1 s steps and in 0.01 s steps, and saves the fine path for test_match.py, in still air and in air that carries her. Run it with sim/.venv."""
+"""Flies 60 planned seconds in our flat simulator, in 0.1 s steps and in 0.01 s steps, and saves the fine path for test_match.py, in still air, in air that carries her and with her chip's own stroke. Run it with sim/.venv."""
 
 import numpy as np
 
@@ -22,7 +22,7 @@ def path(steps, **world):
 
 
 if __name__ == "__main__":
-    for name, world in (("flat_path", {"air": 0.0}), ("flat_air", {"air": 0.05, "carry": 1})):
+    for name, world in (("flat_path", {"air": 0.0}), ("flat_air", {"air": 0.05, "carry": 1}), ("flat_stroke", {"air": 0.0, "share": 0.35})):
         coarse, fine = path(1, **world), path(10, **world)
         both = coarse["free"] & fine["free"]
         gap = np.where(both, np.hypot(coarse["x"] - fine["x"], coarse["y"] - fine["y"]), 0).max(0)

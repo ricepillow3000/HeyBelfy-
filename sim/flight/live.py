@@ -16,6 +16,7 @@ from belfy3d import (
     HALF,
     HANGS,
     HERE,
+    ROOM,
     SHARE,
     SWING,
     B,
@@ -34,16 +35,16 @@ KNOBS = {
     "down": ("Sensor looks down (degrees)", 0, 20, 0),
 }
 DRAWN = (
-    "In the picture: the purple line is where she has been. The green cross is the height she aims for. The see-through cone is what her "
-    "sensor looks at: red is close, blue is far, grey is no reading. Near walls and the ceiling are left out so you can see in, but she can "
-    "still bump into them. Dark blocks marked solid are filled in, she can't go there."
+    "The pink arrow points down at her. The purple line is where she has been. The green cross is the height she aims for. The see-through "
+    "cone is her sensor: red is close, blue is far, grey is no reading. Near walls and the ceiling are left out, but she can still bump "
+    "into them."
 )
 GUESSES = (
-    "Guesses, not measured on the real Belfy: how tall and where the furniture is, warmer air up high helps hold her level, and her weight, "
-    "drag and flipper grip. Design ideas, only drawn: her printed face, the puffy seal shape of her flippers (the simulator's are flat "
-    "22 by 15 cm: same length and area, but drawn up to 19 cm wide) and the thin struts that hold her sensor. Rugs, books and handles are only looks. "
-    "In the simulator her flippers can pass through furniture. "
-    "The first build on paper differs: one 36 inch balloon and a sensor tipped 16.5 degrees down."
+    "Without her chip's rules she never rests and her quick stroke is 25%. Her real chip stops her each minute and uses 35%, and "
+    "this brain never practised that. Guesses, not measured: the furniture, warmer air up high, moving air (here it "
+    "blows straight through walls), and her weight, drag and flipper grip. Design ideas, only drawn: her printed face, the thin struts and "
+    "her flippers' seal shape (flat 22 by 15 cm in the simulator, drawn up to 19 cm wide). Rugs, books and handles are only looks. "
+    "Her flippers can pass through furniture. The first build on paper differs: one 36 inch balloon and a sensor tipped 16.5 degrees down."
 )
 
 
@@ -82,7 +83,7 @@ class Show:
         for k, (label, low, high, _) in KNOBS.items():
             ui.text(label)
             _, self.knob[k] = ui.slider_float(f"##{k}", self.knob[k], low, high, "%.2f")
-        _, self.chip = ui.checkbox("Her chip's flap timing (35%)", self.chip)
+        _, self.chip = ui.checkbox("Her chip's rules (35% stroke, 5 s rests)", self.chip)
         self.asked |= {word for word in ("Push her", "Next home", "Start again") if ui.button(word)}
         ui.separator()
         ui.text_wrapped(DRAWN)
@@ -106,6 +107,7 @@ class Show:
         crew = self.crew
         crew.air = self.knob["air"] / 100
         crew.set(self.knob["trim"], self.knob["warm"], self.knob["down"], 0.35 if self.chip else B["share"])
+        crew.rest = 5 if self.chip else B["rest"]
         asked, self.asked = self.asked, set()
         if "Push her" in asked:
             speed = crew.now.body_qd.numpy()
@@ -126,8 +128,8 @@ class Show:
     def draw(self):
         viewer, at, q = self.viewer, self.place[:3], self.place[3:]
         viewer.begin_frame(self.crew.steps * DT)
-        if self.drawn != (self.crew.steps, self.knob["down"]):
-            self.drawn = self.crew.steps, self.knob["down"]
+        if self.drawn != (self.crew.steps, self.knob["down"], self.near):
+            self.drawn = self.crew.steps, self.knob["down"], self.near
             self.move_her(at, q)
         shape = viewer.camera.width / viewer.camera.height
         if self.near:
@@ -156,6 +158,7 @@ class Show:
             swing = wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), float(SWING * power * saw))
             self.scene.place(name, [(at + turned(q, (0, side * ARM, -HANGS)), whole * swing)])
         self.scene.place("body", [(at, whole)])
+        self.scene.place("marker", [((at[0], at[1], ROOM), wp.quat_identity())], float(self.near == 0))
         for name, z in (("head", HALF), ("belly", -HALF)):
             self.scene.place(name, [(at + turned(q, (0, 0, z)), whole)])
         front, dip = float(crew.front[0]), math.radians(self.knob["down"])
@@ -167,7 +170,7 @@ class Show:
         nod, fast = math.degrees(math.acos(min(1.0, up[2]))), float(np.hypot(*speed[:2]) * 100)
         for name, value in (("Height, m", at[2]), ("Speed, cm a second", fast), ("Nod, degrees", nod), ("Front sensor, m (3 is no reading)", min(front, 3.0) if sees else 3.0)):
             viewer.log_scalar(name, float(value))
-        doing = "backing away from a wall" if crew.escape[0] > 0 else MOVES[int(self.move[0])]
+        doing = "resting, her chip says so" if crew.tired()[0] else "backing away from a wall" if crew.escape[0] > 0 else MOVES[int(self.move[0])]
         found, all_rooms = 1 + int(crew.rooms[0]), int(crew.home[0, 6])
         self.facts = [
             ("Time in air", f"{int(clock) // 60} min {int(clock) % 60:02d} s"),

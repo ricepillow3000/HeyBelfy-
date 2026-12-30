@@ -6,8 +6,11 @@ import pytest
 wp = pytest.importorskip("warp", reason="needs Newton and her homes, see README.md")
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
+import newton
+
 import scene
 from belfy3d import EYE, HALF, HUB, LONG, LOW, WIDE, Belfys, R, lay
+from live import Show
 
 
 def covers(points, low, high, flat):
@@ -48,7 +51,6 @@ def test_look(furniture, homes=60):
     print(f"furniture={furniture}, {homes} homes, {count} boxes of the engine's own: sticks out {out * 100:.2f} cm, fills {least:.1%} of the smallest side,")
     print(f"covers {seen:.1%} of the emptiest view, flat things reach {far * 100:.1f} cm from a wall or floor")
     assert out <= 0.01 and least >= 0.9 and seen >= 0.9 and far <= 0.031
-
 
 
 def test_her_sensor_sees_the_low_furniture_where_it_is_drawn():
@@ -100,3 +102,48 @@ def test_one_home_after_another_and_she_still_sees_right():
             wp.capture_launch(crew.see)
             wrong.append(np.abs(crew.saw.numpy() - sees).max() > 0.001)
     assert not any(wrong), f"new arrays changed what she sees in {sum(wrong)} of {len(wrong)} looks"
+
+
+@pytest.fixture(scope="module")
+def window():
+    viewer = newton.viewer.ViewerGL(width=1600, height=900, headless=True)
+    yield lambda row: Show(viewer, row)
+    viewer.close()
+
+
+def pink(show, near):
+    show.near, show.framed = near, None
+    show.draw()
+    r, g, b = show.viewer.get_frame().numpy().astype(int).transpose(2, 0, 1)
+    return int(((r > g + 90) & (r > b + 25) & (b > g + 25)).sum())
+
+
+@pytest.mark.parametrize("row", [7, 500, 1137])
+def test_you_can_always_find_her_in_the_whole_home_view(window, row):
+    show = window(row)
+    plain = Belfys([row], furniture=1)
+    dots = []
+    for _ in range(6):
+        for _ in range(25):
+            show.fly()
+        dots.append(pink(show, 0))
+    close = pink(show, 1), pink(show, 2)
+    print(f"home {row}: {min(dots)} to {max(dots)} pink dots in the whole home view, {close} close up")
+    assert min(dots) > 40
+    assert max(close) == 0
+    assert show.crew.model.shape_count == plain.model.shape_count
+    assert show.crew.seen[0].numpy() == plain.seen[0].numpy()
+
+
+def test_the_window_flies_her_chips_rules_and_says_when_she_rests(window):
+    show, said, resting = window(7), [], []
+    show.chip = True
+    show.knobs()
+    for _ in range(230):
+        show.fly()
+        show.draw()
+        said.append("chip" in dict(show.facts)["Doing"])
+        resting.append(bool(show.crew.tired()[0]))
+    assert show.crew.knob[0] == np.float32(0.35)
+    assert any(resting)
+    assert said == resting

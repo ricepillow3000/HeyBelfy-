@@ -13,7 +13,7 @@ Everything here is a simulation. The real Belfy hasn't flown yet, and most of he
 | `score3d.py` | The same exam in 3D |
 | `live.py`, `scene.py` | The live window |
 | `flat_path.py`, `test_match.py` | Do the two simulators fly the same path? |
-| `test_look.py`, `test_new_flights.py` | Is everything drawn where she'd bump into it or see it, at her true size, and does practice only learn from her own flights? |
+| `test_look.py`, `test_new_flights.py` | Is everything drawn where she'd bump into it or see it, at her true size, can you find her in the whole home, does she rest when her chip says so, and does practice only learn from her own flights? |
 
 ## Get it running (Windows with an NVIDIA card)
 
@@ -33,10 +33,10 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | The same with low furniture | `python score3d.py mega-still_1 --label furniture --body furniture=1` | Newton |
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
-| Fly by her real chip's rules | add `--body share=0.35 rest=5` | any of the 3 above |
+| Fly by her real chip's rules | add `--body share=0.35 rest=5`, or tick the box in the window | `score.py`, `score3d.py`, `practise.py` |
 | Let moving air carry her | add `--body carry=1` | `score.py`, `practise.py` |
 
-Run `python flat_path.py` with `sim/.venv` once before `test_match.py`. It makes the two paths that test needs.
+Run `python flat_path.py` with `sim/.venv` once before `test_match.py`. It makes the three paths that test needs.
 
 Before the first practice, add this simulator to the score book with `sim/python/score_book.py world`. Then plan each idea there first.
 
