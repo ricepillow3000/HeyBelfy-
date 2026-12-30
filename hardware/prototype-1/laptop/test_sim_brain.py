@@ -262,6 +262,22 @@ def test_an_old_note_about_60_seconds_does_not_hold_her_back(pico, tmp_path):
     assert all(line[-1].split()[5] == "1" for line in log[1:])
 
 
+def test_the_window_says_she_will_flap_again_by_herself(pico):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    for state in (FAR, TIRED):
+        pico.state = state
+        pilot.sense()
+        pilot.send(1)
+    assert "Resting" in words(pilot) and "flap again by herself" in words(pilot)
+
+
+def test_only_her_60_seconds_make_her_rest(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    sent = play(pico, pilot, [FAR, {**FAR, "mode": "idle", "why": "told to stop"}, FAR, FAR])
+    fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    assert sent() == [["forward"]] * 4
+
+
 def test_her_rest_is_longer_than_her_board_needs():
     needs, ramp = (float(re.search(name + r" = ([\d.]+)", CHIP)[1]) for name in ("REST_MS", "RAMP_PER_S"))
     assert sim_brain.REST_S > needs / 1000 + 1 / ramp + 0.1

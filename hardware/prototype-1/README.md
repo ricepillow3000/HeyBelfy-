@@ -62,7 +62,7 @@ Run it from the main folder, with the Python that trains her in the sim. Every 0
 
 `--one-eye` is for today, with only the front sensor on her. Leave it off once both sensors are on. Two sensors without their SHUT wires look like one, and then her front distance is wrong. Without `--one-eye` she stays put and tells you to check those wires.
 
-The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
+The real flaps stay off until you add `--flaps`. Try that on the bench first, with the balloon off. Space, STOP or closing the window stops her. After 60 seconds of flying she rests for about 6 seconds, then **flaps again by herself**, so press STOP before you touch her. If either sensor stops answering, she stays stopped until both are back. Close `belfy_remote.py` first, so two programs don't boss her around.
 
 She's careful, but she isn't a good explorer yet. In 200 practice trips with no furniture she never hit anything hard, but she saw 7.6 square meters a trip. Her goal was 9.1, and random moves got 6.1. This brain has never flown the real Belfy.
 

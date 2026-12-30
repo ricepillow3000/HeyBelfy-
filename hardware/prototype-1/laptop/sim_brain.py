@@ -138,6 +138,8 @@ def words(pilot):
     status = pilot.body.news
     if why := pilot.why_grounded(status):
         return why
+    if pilot.rest_until > time.monotonic():
+        return "Resting. She will flap again by herself in a few seconds.\nPress STOP if you want her to stay still"
     left = f"{status['angled_mm']} mm" if status["tof_ok"][1] else "no sensor"
     return (f"brain picks: {MOVES[pilot.move or 0]}   sending it to her: {'yes' if pilot.flaps else 'no'}\n"
             f"her board: {status['mode']}\nfront: {status['forward_mm']} mm   left: {left}")
