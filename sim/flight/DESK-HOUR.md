@@ -17,7 +17,7 @@ She has never flown, and every body number in the simulator is a guess. This hou
 **Before you start**
 - Test 2 needs the balloons **empty first, then full and tight**. Soft balloons give wrong numbers.
 - No scale? Skip test 2. Her weight and drag stay guesses, and the rest still works.
-- Motors and flippers aren't bought yet. Only test 6 needs them.
+- No motors or flippers yet? Skip test 6. Nothing else needs them.
 
 ## 1. Count false zeros (5 minutes, works today)
 
@@ -30,7 +30,7 @@ She has never flown, and every body number in the simulator is a guess. This hou
 
 Looks: ______ Zeros: ______
 
-**How many times:** once. Five minutes is up to 7,500 readings. If none is 0, false zeros are very likely rarer than 1 in 3,000 (worked out).
+**How many times:** once. Five minutes is up to 7,500 readings. If none is 0, false zeros are very likely rarer than 1 in 2,500 (worked out).
 
 ## 2. Weigh her lift (10 minutes)
 
@@ -72,7 +72,7 @@ Looks: ______ Zeros: ______
 
 1. Put a clock that shows seconds where you can see it. Your phone is busy.
 2. Turn on airplane mode, so a call can't stop the film.
-3. Press record.
+3. Press record. Use normal 1080p, because 4K takes 4 times as long to read.
 4. Lay the phone in its spot, back camera up. Don't touch it again until test 5 is done.
 
 Each time you let her go, say **"go"** out loud at that moment. Stay quiet the rest of the time.
