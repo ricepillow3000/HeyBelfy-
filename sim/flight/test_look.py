@@ -1,4 +1,4 @@
-"""What we draw fills the boxes she bumps into, and nothing else sticks out. Run: python test_look.py"""
+"""What we draw fills the boxes she bumps into, and nothing else sticks out. Run: python -m pytest test_look.py"""
 
 import numpy as np
 import pytest
@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
 import scene
-from belfy3d import HERE, ROOM, TALL
+from belfy3d import EYE, HALF, HUB, LONG, LOW, WIDE, Belfys, R, lay
 
 
 def covers(points, low, high, flat):
@@ -19,17 +19,17 @@ def covers(points, low, high, flat):
     return grid.mean()
 
 
-def test_look(homes=60):
-    saved = np.load(HERE / "homes_score_0.71.npz")["home"]
+@pytest.mark.parametrize("furniture", [0, 1])
+def test_look(furniture, homes=60):
+    crew = Belfys(np.arange(0, 1200, 1200 // homes), furniture=furniture)
     out, least, seen, far, count = 0.0, 1.0, 1.0, 0.0, 0
-    for home in saved[:: len(saved) // homes][:homes]:
-        wide, deep, n, walls = float(home[0]), float(home[1]), int(home[4]), int(home[5])
-        rows = home[7 : 7 + 4 * n].reshape(-1, 4).astype(float)
-        solid = [((*r[:2], 0), (*r[2:], ROOM if k < walls else TALL)) for k, r in enumerate(rows)]
-        solid += [((-0.1, -0.1, 0), (0, deep + 0.1, ROOM)), ((wide, -0.1, 0), (wide + 0.1, deep + 0.1, ROOM))]
-        solid += [((0, -0.1, 0), (wide, 0, ROOM)), ((0, deep, 0), (wide, deep + 0.1, ROOM))]
-        solid = np.array(solid)
-        pieces = scene.furnished(home)
+    spots, sizes, world = crew.model.shape_transform.numpy()[:, :3], crew.model.shape_scale.numpy(), crew.model.shape_world.numpy()
+    for i, home in enumerate(crew.home):
+        n, mine = int(home[4]), world == i
+        solid = np.stack([spots[mine] - sizes[mine], spots[mine] + sizes[mine]], 1).astype(float)[3:]
+        solid = np.concatenate([solid[6 : 6 + n], solid[:4], solid[6 + n :]])
+        pieces = scene.furnished(home, crew.things[i])
+        assert max(p.box for p in pieces if p.box is not None) == len(solid) - 1
         for k, (low, high) in enumerate(solid):
             mine = [p for p in pieces if p.box == k]
             assert mine, f"box {k} has nothing drawn in it"
@@ -44,11 +44,45 @@ def test_look(homes=60):
             grid = np.stack(np.meshgrid(*(np.linspace(a, b, 9) for a, b in zip(p.low, p.high, strict=True))), -1).reshape(-1, 1, 3)
             gap = np.linalg.norm(np.maximum(np.maximum(solid[:, 0] - grid, grid - solid[:, 1]), 0), axis=2).min(1)
             far = max(far, np.minimum(gap, np.abs(grid[:, 0, 2])).max())
-    print(f"{homes} homes, {count} boxes: sticks out {out * 100:.2f} cm, fills {least:.1%} of the smallest side,")
+    print(f"furniture={furniture}, {homes} homes, {count} boxes of the engine's own: sticks out {out * 100:.2f} cm, fills {least:.1%} of the smallest side,")
     print(f"covers {seen:.1%} of the emptiest view, flat things reach {far * 100:.1f} cm from a wall or floor")
     assert out <= 0.01 and least >= 0.9 and seen >= 0.9 and far <= 0.031
 
 
-if __name__ == "__main__":
-    test_look()
-    print("pass")
+
+def test_her_sensor_sees_the_low_furniture_where_it_is_drawn():
+    steady = {"jitter": 0.0, "gain": 0.0, "offset": 0.0, "smudge": 0.0, "light": 1.0, "strength": 1.0}
+    read = []
+    for furniture in (1, 0):
+        crew = Belfys(np.arange(0, 1200, 4), furniture=furniture, **steady)
+        crew.shine.fill_(0.5)
+        if furniture:
+            shown = {i: (box, side) for i, things in enumerate(crew.things) for name, box, side in things if name == "tv"}
+        pose = crew.now.body_q.numpy()
+        for i, (box, side) in shown.items():
+            ahead = LOW["tv"][2][1][3] + 0.7 + R
+            x, y, *_ = lay(box, side, 0.7, 0.7, ahead, ahead)
+            turn = (0, np.pi, np.pi / 2, -np.pi / 2)[side]
+            pose[i] = x, y, 0.8 - EYE, 0, 0, np.sin(turn / 2), np.cos(turn / 2)
+        crew.now.body_q.assign(pose)
+        crew.look()
+        read.append(crew.front[list(shown)])
+    print(f"{len(shown)} screens 0.70 m ahead: she reads {read[0].min():.3f} to {read[0].max():.3f} m, without them {np.median(read[1]):.2f} m")
+    assert np.abs(read[0] - 0.7).max() < 0.02
+    assert np.median(read[1]) > 0.9
+
+
+def test_her_drawing_is_her_size():
+    points = scene.balloon()[0]
+    print("balloon:", (points.max(0) * 100).round(1), "cm from its middle, the simulator has", round(R * 100, 1), round(HALF * 100, 1))
+    assert np.linalg.norm(points / (R, R, HALF), axis=1).max() < 1.02
+    assert (points.max(0) > 0.97 * np.array((R, R, HALF))).all()
+    for side in (1, -1):
+        p, _, tris = scene.flipper(side)[0][1]
+        one, two, three = (p[tris[:, k]] for k in range(3))
+        area = np.abs(np.cross(two - one, three - one)[:, 0]).sum() / 4
+        print(f"flipper: {np.ptp(p[:, 2]) * 100:.1f} cm long, {np.ptp(p[:, 1]) * 100:.1f} cm at its widest, {area * 1e4:.0f} cm2, the simulator has {LONG * WIDE * 1e4:.0f}")
+        assert abs(area / (LONG * WIDE) - 1) < 0.01
+        assert abs(p[:, 2].max() + HUB) < 1e-6 and abs(p[:, 2].min() + HUB + LONG) < 1e-6
+    ends = np.concatenate([mesh[0] for look, mesh in scene.body() if look == "dark"])
+    assert np.abs(ends[ends[:, 0] > R - 0.001][:, 2].mean() - EYE) < 0.001 and abs(ends[:, 0].max() - R) < 0.001

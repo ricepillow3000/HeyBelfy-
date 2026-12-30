@@ -8,15 +8,17 @@ import numpy as np
 import warp as wp
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from belfy3d import ARM, HALF, HANGS, HUB, LONG, ROOM, SIDE, SLANT, TALL, WIDE, R
+from belfy3d import ARM, EYE, HALF, HANGS, HUB, LONG, LOW, ROOM, SIDE, SLANT, TALL, WIDE, R, lay
 
 LOOKS = {
     "wall": ((0.83, 0.82, 0.79), 0.95, 0, "plaster"),
-    "cut": ((0.27, 0.29, 0.32), 0.95, 0, None),
-    "hatch": ((0.62, 0.64, 0.66), 0.95, 0, "hatch"),
+    "cut": ((0.2, 0.21, 0.24), 0.95, 0, None),
+    "solid": ((0.33, 0.34, 0.37), 0.95, 0, None),
+    "ceiling": ((0.92, 0.92, 0.91), 1, 0, None),
+    "path": ((0.33, 0.3, 0.62), 1, 0, None),
     "trim": ((0.86, 0.85, 0.83), 0.7, 0, None),
     "floor": ((1, 1, 1), 0.75, 0, "floor"),
-    "ground": ((0.71, 0.73, 0.75), 1, 0, "grid"),
+    "ground": ((0.72, 0.71, 0.69), 1, 0, "grid"),
     "oak": ((0.77, 0.62, 0.45), 0.7, 0, "wood"),
     "walnut": ((0.46, 0.33, 0.24), 0.65, 0, "wood"),
     "cream": ((0.84, 0.82, 0.77), 0.6, 0, None),
@@ -26,9 +28,16 @@ LOOKS = {
     "dark": ((0.12, 0.125, 0.135), 0.45, 0, None),
     "ink": ((0.3, 0.33, 0.37), 1, 0, None),
     "paper": ((0.9, 0.9, 0.89), 0.9, 0, None),
-    "foil": ((0.8, 0.79, 0.86), 0.33, 1, None),
-    "film": ((0.62, 0.57, 0.8), 0.45, 0, None),
+    "foil": ((0.93, 0.93, 0.96), 0.36, 0.52, None),
+    "face": ((0.93, 0.93, 0.96), 0.36, 0.52, "face"),
+    "fin": ((0.74, 0.76, 0.87), 0.4, 0, None),
     "board": ((0.1, 0.36, 0.22), 0.5, 0, None),
+    "red": ((0.62, 0.11, 0.12), 0.5, 0, None),
+    "purple": ((0.36, 0.2, 0.5), 0.5, 0, None),
+    "yellow": ((0.85, 0.65, 0.2), 0.5, 0, None),
+    "sofa": ((0.55, 0.57, 0.62), 0.95, 0, None),
+    "duvet": ((0.62, 0.63, 0.74), 0.95, 0, None),
+    "rug": ((0.72, 0.68, 0.63), 1, 0, None),
     "proof": ((0.93, 0.36, 0.1), 1, 0, None),
     "servo": ((0.16, 0.3, 0.6), 0.4, 0, None),
 }
@@ -61,15 +70,8 @@ class Unit:
         self.w, self.d = size[::-1] if side < 2 else size
 
     def put(self, look, x0, x1, y0, y1, z0, z1, bevel=0.003):
-        if self.side == 0:
-            low, high = (self.x1 - y1, self.y0 + x0), (self.x1 - y0, self.y0 + x1)
-        elif self.side == 1:
-            low, high = (self.x0 + y0, self.y0 + x0), (self.x0 + y1, self.y0 + x1)
-        elif self.side == 2:
-            low, high = (self.x0 + x0, self.y1 - y1), (self.x0 + x1, self.y1 - y0)
-        else:
-            low, high = (self.x0 + x0, self.y0 + y0), (self.x0 + x1, self.y0 + y1)
-        self.out.append(Piece(look, (*low, z0), (*high, z1), self.k, bevel=bevel))
+        a, b, c, e = lay((self.x0, self.y0, self.x1, self.y1), self.side, x0, x1, y0, y1)
+        self.out.append(Piece(look, (a, b, z0), (c, e, z1), self.k, bevel=bevel))
 
     def doors(self, x0, x1, z0, z1, wish=0.5, handle="dark", look=None, framed=True):
         d, look = self.d, look or self.front
@@ -182,6 +184,42 @@ class Unit:
         else:
             self.shelves(0.06)
 
+    def low(self, name):
+        """The low things. self.k moves on by one for each of the simulator's boxes, in the order LOW lists them."""
+        put, boxes, wood = self.put, LOW[name][2], self.body
+        if name == "sofa":
+            put("dark", 0.02, 1.68, 0.02, 0.83, 0, 0.05, 0)
+            put("sofa", 0, 1.7, 0, 0.85, 0.05, 0.25, 0.02)
+            put("sofa", 0, 1.7, 0, 0.24, 0.25, 0.42, 0)
+            for x in (0, 0.85):
+                put("sofa", x, x + 0.85, 0.24, 0.85, 0.25, 0.42, 0.035)
+            self.k += 1
+            for x in (0, 0.85):
+                put("sofa", x, x + 0.85, 0, 0.24, 0.42, 0.85, 0.05)
+            for x0, x1, y0, y1, z0, z1 in boxes[2:]:
+                self.k += 1
+                put("sofa", x0, x1, y0, y1, z0, z1, 0.03)
+        elif name == "bed":
+            put(wood, 0, 1.4, 0.05, 2, 0, 0.22, 0.01)
+            put("paper", 0.01, 1.39, 0.05, 1.99, 0.22, 0.42, 0.03)
+            put("duvet", 0, 1.4, 0.55, 2, 0.4, 0.55, 0.05)
+            for x in (0.02, 0.71):
+                put("paper", x, x + 0.67, 0.06, 0.55, 0.42, 0.55, 0.05)
+            self.k += 1
+            put(wood, 0, 1.4, 0, 0.05, 0, 1, 0.01)
+        elif name == "tv":
+            put(wood, 0, 1.4, 0, 0.35, 0, 0.45, 0.006)
+            for x in (0, 0.7):
+                put(self.front, x + 0.005, x + 0.695, 0.35, 0.38, 0.02, 0.44, 0.004)
+            self.k += 1
+            put("dark", *boxes[1], 0.006)
+        else:
+            for j, box in enumerate(boxes):
+                self.k += j > 0
+                put(wood, *box, 0.006)
+        self.k += 1
+        return self.k
+
 
 def furniture(out, k, box, inside, home_finish, dice, kitchen):
     x0, y0, x1, y1 = box
@@ -209,7 +247,7 @@ def furniture(out, k, box, inside, home_finish, dice, kitchen):
     Unit(out, k, box, side, home_finish, dice).build(kind)
 
 
-def furnished(home):
+def furnished(home, things=()):
     """Every piece to draw. box says which of the simulator's boxes it belongs to, None is flat trim."""
     wide, deep, n, walls = float(home[0]), float(home[1]), int(home[4]), int(home[5])
     rows = home[7 : 7 + 4 * n].reshape(-1, 4).astype(float).round(3)
@@ -237,7 +275,7 @@ def furnished(home):
         low, high = np.maximum(box[:2] - 0.002, 0), np.minimum(box[2:] + 0.002, (wide, deep))
         out.append(Piece("wall", (*low, 0), (*high, ROOM - 0.006), k))
         solid = size[k].min() > 0.2
-        out.append(Piece("hatch" if solid else "cut", (*low, ROOM - 0.006), (*high, ROOM - 0.002 * solid), k))
+        out.append(Piece("solid" if solid else "cut", (*low, ROOM - 0.006), (*high, ROOM - 0.002 * solid), k))
         skirt = lip(box, 0.012)
         out.append(Piece("trim", (*skirt[:2], 0), (*skirt[2:], 0.09), bevel=0.004))
     sides = ((-0.1, -0.1, 0, deep + 0.1), (wide, -0.1, wide + 0.1, deep + 0.1), (0, -0.1, wide, 0), (0, deep, wide, deep + 0.1))
@@ -266,6 +304,13 @@ def furnished(home):
             low, high = [x0 - 0.016, y0 - 0.016], [x1 + 0.016, y1 + 0.016]
             low[along], high[along] = sorted((end - way * 0.07, end + way * 0.014))
             out.append(Piece("trim", (*low, 0), (*high, ROOM - 0.001), bevel=0.003))
+    k, rooms = n + 4, home[127:147].reshape(-1, 4).astype(float)
+    for name, box, side in things:
+        k = Unit(out, k, box, side, finish, dice).low(name)
+        if name == "sofa":
+            x0, y0, x1, y1 = lay(box, side, -0.25, 1.95, 0.45, 2.1)
+            a, b, c, d = next(r for r in rooms if r[0] <= box[0] and box[2] <= r[2] and r[1] <= box[1] and box[3] <= r[3])
+            out.append(Piece("rug", (max(x0, a), max(y0, b), 0), (min(x1, c), min(y1, d), 0.012), bevel=0.004))
     return out
 
 
@@ -345,12 +390,35 @@ def pictures():
     grid = np.full((512, 512), 0.98)
     grid[:, :4] = grid[:4] = 0.86
     out["grid"] = paint(grid)
-    y, x = np.mgrid[:256, :256]
-    out["hatch"] = paint(np.where((x + y) % 64 < 5, 0.72, 0.98))
+    out["face"] = face()
     return out
 
 
-def planks(home):
+def face():
+    """Her own face from brand/belfy-profile-1080.png, held level and printed on the front of the foil. 1,200 dots a metre."""
+    big, size = 2, (2045, 824)
+    card = Image.new("RGB", (size[0] * big, size[1] * big), (255, 255, 255))
+    draw, unit = ImageDraw.Draw(card), 0.95 * big
+    spot = lambda x, y: (card.width / 2 + x * unit, card.height / 2 + (y - 70) * unit)
+    egg = lambda x, y, a, b, color: draw.ellipse((*spot(x - a, y - b), *spot(x + a, y + b)), fill=color)
+
+    ink, pink = (20, 28, 51), (255, 150, 178)
+    for side in (-1, 1):
+        egg(side * 113, 0, 65, 80, ink)
+        egg(side * 113 - 27, -26, 27, 27, (255, 255, 255))
+        egg(side * 113 + 23, 23, 12, 12, (255, 255, 255))
+        egg(side * 164, 138, 69, 44, pink)
+        egg(side * 164 - 16, 116, 11, 11, (255, 226, 234))
+    egg(0, 102, 32, 24, ink)
+    turn = np.linspace(0, np.pi, 30)
+    for side in (-1, 1):
+        draw.line([spot(side * 20 + 20 * math.cos(t), 136 + 19 * math.sin(t)) for t in turn], ink, int(12 * unit), "curve")
+        for x in (0, 40):
+            egg(side * x, 136, 6, 6, ink)
+    return np.array(card.resize(size, Image.Resampling.LANCZOS))
+
+
+def planks(home, things=()):
     """Oak boards 14 cm wide, darker where furniture and walls keep the light out."""
     dot, wide, deep = 200, float(home[0]), float(home[1])
     dice = np.random.default_rng(9)
@@ -367,50 +435,110 @@ def planks(home):
     draw = ImageDraw.Draw(shade)
     for box in home[7 : 7 + 4 * int(home[4])].reshape(-1, 4) * 40:
         draw.rectangle(box.tolist(), fill=255)
+    for _, box, _ in things:
+        draw.rectangle([x * 40 for x in box], fill=150)
     draw.rectangle((0, 0, shade.width - 1, shade.height - 1), outline=255, width=3)
     soft = shade.filter(ImageFilter.GaussianBlur(9)).resize((x.size, y.size), Image.Resampling.BICUBIC)
     light = (1 + 0.055 * tone + 0.03 * line) * np.where(seam, 0.72, 1) * (1 - 0.5 * np.asarray(soft) / 255)
     return paint(light, (0.7, 0.595, 0.48))[::-1]
 
 
+def sheet(p):
+    """A skin over a grid of points, closed the long way round: its points, normals and triangles."""
+    m, n = p.shape[:2]
+    way = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
+    way[:, [0, -1]] = way[:, [0]] + way[:, [-1]]
+    way[0], way[-1] = way[0].sum(0) + 1e-12 * (p[0].mean(0) - p[1].mean(0)), way[-1].sum(0) + 1e-12 * (p[-1].mean(0) - p[-2].mean(0))
+    a = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)).ravel()
+    tris = np.concatenate([np.stack([a, a + 1, a + n + 1], 1), np.stack([a, a + n + 1, a + n], 1)])
+    return p.reshape(-1, 3), (way / np.maximum(np.linalg.norm(way, axis=2, keepdims=True), 1e-15)).reshape(-1, 3), tris
+
+
 def balloon():
-    """A foil balloon as wide and as tall as the simulator's, with the puckers and flat rim a sealed edge makes."""
-    up, around = np.meshgrid(np.linspace(-1, 1, 65), np.linspace(0, 2 * np.pi, 289), indexing="ij")
-    tilt = np.sign(up) * np.abs(up) ** 1.5 * np.pi / 2
-    fold = 0.5 + 0.5 * np.cos(26 * around + 1.3 * np.sin(5 * around))
-    pull = 1 - 0.012 - 0.036 * np.exp(-np.abs(tilt) / 0.24) * fold
-    p = np.stack([R * np.cos(tilt) * pull * np.cos(around), R * np.cos(tilt) * pull * np.sin(around), HALF * np.sin(tilt) * (1 - 0.03 * np.exp(-np.abs(tilt) / 0.3) * fold)], -1)
-    n = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
-    n[:, [0, -1]] = n[:, [0]] + n[:, [-1]]
-    n[0], n[-1] = (0, 0, -1), (0, 0, 1)
-    a = (np.arange(64)[:, None] * 289 + np.arange(288)).ravel()
-    tris = np.concatenate([np.stack([a, a + 1, a + 290], 1), np.stack([a, a + 290, a + 289], 1)])
-    turn = np.linspace(0, 2 * np.pi, 145)
-    rim = np.array([(r * np.cos(t), r * np.sin(t), z) for z in (0.001, -0.001) for r in (0.94 * R, R) for t in turn])
-    b = np.arange(144)
-    flat = [np.stack([b, b + 145, b + 146], 1), np.stack([b, b + 146, b + 1], 1)]
-    flat = np.concatenate([*flat, *(f[:, ::-1] + 290 for f in flat)])
-    normals = np.concatenate([(n / np.linalg.norm(n, axis=2, keepdims=True)).reshape(-1, 3), np.repeat([(0, 0, 1), (0, 0, -1)], 290, 0)])
-    return np.concatenate([p.reshape(-1, 3), rim]), normals, np.concatenate([tris, flat + p.shape[0] * p.shape[1]])
+    """A foil balloon as wide and as tall as the simulator's, with the sharp pleats and flat welded rim real ones have."""
+    up, around = np.meshgrid(np.linspace(-1, 1, 129), np.linspace(-np.pi, np.pi, 865), indexing="ij")
+    tilt = np.sign(up) * np.abs(up) ** 1.4 * np.pi / 2
+    wave = 21 * around + 0.9 * np.sin(3 * around + 1) + 0.8 * np.sin(8 * around)
+    crease = (1 - np.abs(np.sin(wave))) ** 2
+    long = 0.2 + 0.11 * np.sin(5 * around + 2) * np.sin(13 * around)
+    pull = 1 - 0.012 - 0.05 * np.exp(-np.abs(tilt) / long) * crease - 0.022 * np.exp(-np.abs(tilt) / 0.07)
+    pull = pull - 0.0025 * np.cos(tilt) ** 2 * (1 + np.sin(7 * around + 9 * tilt) * np.sin(4 * around - 6 * tilt))
+    flat, high = R * np.cos(tilt), HALF * np.sin(tilt) * (0.998 - 0.03 * np.exp(-np.abs(tilt) / 0.3) * crease)
+    points, normals, tris = sheet(np.stack([flat * pull * np.cos(around), flat * pull * np.sin(around), high], -1))
+    along = np.cumsum(np.hypot(*np.diff([flat[:, 0], HALF * np.sin(tilt[:, 0])], axis=1, prepend=0)))
+    along = (along - along[0]) / (along[-1] - along[0])
+    uvs = np.stack([around / (2 * np.pi) + 0.5, np.broadcast_to(along[:, None], around.shape)], -1).reshape(-1, 2)
+    turn = around[0]
+    rim = [np.stack([r * np.cos(turn), r * np.sin(turn), lift + (r - 0.93 * R) * 0.16 * np.sin(2 * wave[0])], 1) for r, lift in ((0.93 * R, 0.0012), (R, 0.0006), (R, -0.0006), (0.93 * R, -0.0012))]
+    rim = sheet(np.array(rim)[::-1])
+    return np.concatenate([points, rim[0]]), np.concatenate([normals, rim[1]]), np.concatenate([tris, rim[2] + len(points)]), np.concatenate([uvs, np.full((len(rim[0]), 2), 0.02)])
+
+
+def tube(path, thick, sides=10):
+    """A round rod or wire along some points, closed at both ends."""
+    path = np.array(path, float)
+    way = np.gradient(path, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    one = np.cross(way, np.eye(3)[np.abs(way).max(0).argmin()])
+    one /= np.linalg.norm(one, axis=1, keepdims=True)
+    turn = np.linspace(0, 2 * np.pi, sides + 1)[:, None, None]
+    ring = np.cos(turn) * one + np.sin(turn) * np.cross(way, one)
+    rows = np.concatenate([path[:1], path, path[-1:]])[:, None] + thick * np.concatenate([0 * ring[:, :1], ring, 0 * ring[:, :1]], 1).transpose(1, 0, 2)
+    return sheet(rows)
+
+
+def droop(a, b, sag, n=14):
+    """A wire's path between two spots, hanging down a little in the middle."""
+    t = np.linspace(0, 1, n)[:, None]
+    return np.array(a) + (np.array(b) - a) * t - np.array([0, 0, sag]) * 4 * t * (1 - t)
 
 
 def body():
-    """The parts under her, where the simulator puts them. Sizes in metres."""
-    z, nose = -HANGS, -0.3
-    return [
-        Piece("paper", (-0.05, -0.03, z + 0.012), (0.05, 0.03, z + 0.02)),
-        Piece("dark", (-0.004, -ARM, z - 0.003), (0.004, ARM, z + 0.003)),
-        Piece("dark", (0.0, -0.003, z + 0.003), (R - 0.004, 0.003, z + 0.009)),
-        Piece("dark", (R - 0.01, -0.003, z + 0.003), (R - 0.004, 0.003, nose + 0.004)),
-        Piece("board", (-0.0255, -0.0105, z + 0.009), (0.0255, 0.0105, z + 0.012)),
-        Piece("steel", (0.004, -0.006, z + 0.005), (0.02, 0.006, z + 0.009)),
-        Piece("dark", (-0.014, -0.005, z + 0.006), (-0.004, 0.005, z + 0.009)),
-        Piece("steel", (-0.046, -0.0085, z + 0.002), (-0.03, 0.0085, z + 0.012)),
-        Piece("servo", (-0.01, ARM - 0.012, z - 0.009), (0.013, ARM + 0.004, z + 0.012)),
-        Piece("servo", (-0.01, -ARM - 0.004, z - 0.009), (0.013, -ARM + 0.012, z + 0.012)),
-        Piece("board", (R - 0.004, -0.0127, nose - 0.0127), (R - 0.002, 0.0127, nose + 0.0127)),
-        Piece("dark", (R - 0.002, -0.0025, nose - 0.0015), (R, 0.0025, nose + 0.0015)),
+    """Her pack, servos and sensor, where the simulator puts them. Part sizes come from the plan, in metres."""
+    t, ear = -HANGS + 0.011, (R - 0.006, 0.0, EYE)
+    box = lambda look, x0, x1, y0, y1, z0, z1, bevel=0.0006: (look, blocks(np.array([(x0, y0, z0)]), np.array([(x1, y1, z1)]), bevel))
+    rod = lambda look, thick, *path: (look, tube(path, thick))
+    wire = lambda look, a, b, sag=0.004: (look, tube(droop(a, b, sag), 0.0008, 8))
+    out = [
+        box("paper", -0.058, 0.058, -0.031, 0.031, t, t + 0.005, 0.002),
+        box("board", -0.018, 0.033, -0.0105, 0.0105, t - 0.003, t - 0.002, 0.0002),
+        box("dark", 0.004, 0.011, -0.0035, 0.0035, t - 0.0038, t - 0.003),
+        box("steel", 0.016, 0.026, -0.005, 0.005, t - 0.005, t - 0.003),
+        box("steel", -0.0195, -0.0125, -0.004, 0.004, t - 0.0055, t - 0.003),
+        box("steel", -0.056, -0.02, 0.012, 0.029, t - 0.0078, t),
+        box("yellow", -0.024, -0.02, 0.012, 0.029, t - 0.0079, t),
+        box("purple", -0.05, -0.0322, -0.027, -0.0157, t - 0.003, t - 0.0015, 0.0002),
+        box("dark", -0.043, -0.038, -0.024, -0.019, t - 0.006, t - 0.003),
+        rod("servo", 0.004, (0.004, -0.022, t - 0.0045), (0.017, -0.022, t - 0.0045)),
+        rod("dark", 0.0016, (0, -ARM, -HANGS), (0, ARM, -HANGS)),
+        box("paper", R - 0.0065, R - 0.004, -0.0155, 0.0155, EYE - 0.0155, EYE + 0.0155, 0.001),
+        box("red", R - 0.004, R - 0.0024, -0.0127, 0.0127, EYE - 0.0127, EYE + 0.0127, 0.0002),
+        box("dark", R - 0.0024, R, -0.0025, 0.0025, EYE - 0.0015, EYE + 0.0015, 0.0002),
+        rod("paper", 0.0014, ear, (0.945 * R, 0, -HALF - 0.004)),
     ]
+    for side in (-1, 1):
+        y = side * ARM
+        out += [
+            box("servo", -0.012, 0.008, min(y, y - side * 0.0083), max(y, y - side * 0.0083), -HANGS - 0.0045, -HANGS + 0.0128, 0.001),
+            rod("paper", 0.0032, (0, y - 0.005, -HANGS), (0, y + 0.005, -HANGS)),
+            rod("paper", 0.0014, (0.055, side * 0.026, t + 0.002), (ear[0], side * 0.012, ear[2] - 0.012)),
+        ]
+        out += [wire(look, (0.0, side * 0.0105, t - 0.003 - k * 0.001), (-0.006 + k * 0.002, side * (ARM - 0.009), -HANGS + 0.004), 0.006) for k, look in enumerate(("yellow", "red", "dark"))]
+    out += [wire(look, (0.033, y, t - 0.003), (R - 0.007, y / 2, EYE - 0.008), 0.007) for look, y in (("red", 0.006), ("dark", 0.002), ("yellow", -0.002), ("servo", -0.006))]
+    out += [wire("red", (-0.02, 0.016, t - 0.004), (-0.036, -0.016, t - 0.002)), wire("dark", (-0.02, 0.019, t - 0.004), (-0.014, 0.0105, t - 0.003))]
+    return out
+
+
+def flipper(side):
+    """A seal's flipper, long and mean width as in the simulator, so the same area. She flies on a plain rectangle."""
+    down, around = np.meshgrid(0.5 - 0.5 * np.cos(np.linspace(0, np.pi, 48)), np.linspace(0, 2 * np.pi, 97), indexing="ij")
+    grow = lambda s: np.clip(s / 0.45, 0, 1) ** 2 * (3 - 2 * np.clip(s / 0.45, 0, 1))
+    shape = lambda s: (0.7 + 0.3 * grow(s)) * np.sqrt(np.clip(1 - np.clip((s - 0.35) / 0.65, 0, 1) ** 2.3, 0, 1)) * np.clip(1 - (1 - s / 0.05).clip(0) ** 2, 0, 1) ** 0.5
+    half = shape(down) * WIDE / 2 / shape(np.linspace(0, 1, 2001)).mean()
+    ribs = 1 + 0.14 * np.cos(7 * np.pi * np.cos(around)) * down
+    thick = 0.007 * np.sqrt(np.clip(1.0001 - down**2.5, 0, 1)) * np.clip(half / 0.03, 0, 1) * ribs
+    p = np.stack([-thick * np.sin(around), half * np.cos(around) + side * 0.035 * (down**2 - 0.2), -HUB - LONG * down], -1)
+    return [("fin", sheet(p[::-1])), ("paper", tube([(0, 0, 0.004), (0, 0, -HUB - 0.02)], 0.003))]
 
 
 def outlines(model):
@@ -429,16 +557,9 @@ def outlines(model):
     return [np.concatenate(x) for x in out]
 
 
-def flipper():
-    tip = -HUB - LONG
-    rods = [Piece("dark", (-0.0025, y - 0.002, tip), (0.0025, y + 0.002, -HUB)) for y in (-WIDE / 2 + 0.002, WIDE / 2 - 0.002)]
-    rods += [Piece("dark", (-0.0025, -WIDE / 2, z - 0.002), (0.0025, WIDE / 2, z + 0.002)) for z in (-HUB, tip + 0.002)]
-    return [*rods, Piece("dark", (-0.003, -0.006, -HUB), (0.003, 0.006, 0.004)), Piece("film", (-0.0008, -WIDE / 2, tip), (0.0008, WIDE / 2, -HUB))]
-
-
 class Scene:
-    def __init__(self, viewer, home, model):
-        self.viewer, self.home, self.prints = viewer, home, pictures() | {"floor": planks(home)}
+    def __init__(self, viewer, home, model, boxes, things):
+        self.viewer, self.boxes, self.prints = viewer, boxes.astype(float), pictures() | {"floor": planks(home, things)}
         self.wide, self.deep, self.sides = float(home[0]), float(home[1]), []
         view, corners = viewer.renderer, [(x, y) for x in (-1, 1) for y in (-1, 1)]
         boxes = home[7 + 4 * int(home[5]) : 7 + 4 * int(home[4])].reshape(-1, 4), home[7 : 7 + 4 * int(home[5])].reshape(-1, 4)
@@ -452,14 +573,14 @@ class Scene:
         self.angle = math.degrees(math.atan2(lean[1], lean[0]))
         sun = np.array([-0.5 * lean[0] + 0.35 * lean[1], -0.5 * lean[1] - 0.35 * lean[0], 1.1])
         view._sun_direction = sun / np.linalg.norm(sun)
-        view.sky_upper = view.sky_lower = (0.79, 0.805, 0.82)
-        view.ambient_sky, view.ambient_ground = (0.94, 0.95, 0.98), (0.66, 0.64, 0.61)
-        view.diffuse_scale, view.exposure, view.shadow_radius, view.shadow_extents = 0.95, 1.0, 5.0, 16.0
+        view.sky_upper = view.sky_lower = (0.8, 0.79, 0.77)
+        view.ambient_sky, view.ambient_ground = (0.8, 0.83, 0.9), (0.6, 0.57, 0.53)
+        view.diffuse_scale, view.exposure, view.shadow_radius, view.shadow_extents = 1.25, 1.0, 7.0, 16.0
         view.spotlight_enabled = False
         view.line_width = 2.0
         groups = {}
         floor = Piece("floor", (0, 0, -0.1), (self.wide, self.deep, 0))
-        for piece in (*furnished(home), floor, *self.ruler()):
+        for piece in (*furnished(home, things), floor, *self.ruler()):
             groups.setdefault((piece.look, piece.side), []).append(piece)
         for (look, side), pieces in groups.items():
             mesh = self.pieces(f"/home/{look}{side}", pieces)
@@ -468,11 +589,18 @@ class Scene:
         far = 150.0
         ground = np.array([(-far, -far, -0.1), (far, -far, -0.1), (far, far, -0.1), (-far, far, -0.1)])
         self.mesh("/home/ground", ground, np.tile((0, 0, 1), (4, 1)), [(0, 1, 2), (0, 2, 3)], "ground", ground[:, :2])
-        self.words()
-        self.moving = {"balloon": [self.mesh("/her/foil", *balloon(), "foil", hidden=True)]}
-        for name, pieces in (("body", body()), ("flipper", flipper())):
-            looks = {p.look for p in pieces}
-            self.moving[name] = [self.pieces(f"/her/{name}/{look}", [p for p in pieces if p.look == look], True) for look in sorted(looks)]
+        lid = np.array([(0, 0, ROOM - 0.007), (0, self.deep, ROOM - 0.007), (self.wide, self.deep, ROOM - 0.007), (self.wide, 0, ROOM - 0.007)])
+        self.mesh("/home/ceiling", lid, np.tile((0, 0, -1), (4, 1)), [(0, 1, 2), (0, 2, 3)], "ceiling")[2].cast_shadow = False
+        self.words(home)
+        *shape, uvs = balloon()
+        self.moving = {"head": [self.mesh("/her/head", *shape, "face", uvs, True)], "belly": [self.mesh("/her/belly", *shape, "foil", hidden=True)]}
+        for name, parts in (("body", body()), ("left", flipper(1)), ("right", flipper(-1))):
+            self.moving[name] = []
+            for look in sorted({look for look, _ in parts}):
+                mine = [mesh for k, mesh in parts if k == look]
+                skip = np.cumsum([0, *(len(m[0]) for m in mine)])
+                joined = [np.concatenate(x) for x in ([m[0] for m in mine], [m[1] for m in mine], [m[2] + k for m, k in zip(mine, skip, strict=False)])]
+                self.moving[name].append(self.mesh(f"/her/{name}/{look}", *joined, look, hidden=True))
         self.edges = outlines(model)
         rows = np.arange(model.shape_count) >= FIRST
         spot, size = model.shape_transform.numpy()[rows, :3], model.shape_scale.numpy()[rows] + 0.004
@@ -513,23 +641,33 @@ class Scene:
         start, line = (self.wide - 1 if x < 0 else 0), at_y + 0.55 * y
         return out + [bar(start + k / 4, start + k / 4 + 0.25, line - 0.03, line + 0.03, "paper" if k % 2 else "ink") for k in range(4)]
 
-    def words(self):
+    def words(self, home):
+        """The home's size, what the drawing leaves out and what the purple line is, written flat on the ground and the solid blocks."""
         x, y = self.corner
         at_y, at_x = (-0.5 if y < 0 else self.deep + 0.5), (-0.5 if x < 0 else self.wide + 0.5)
-        scale = 0.1 + 0.025 * max(self.wide, self.deep)
-        signs = [(f"{self.wide:.2f} m", self.wide / 2, at_y, (0, -y)), (f"{self.deep:.2f} m", at_x, self.deep / 2, (-x, 0))]
-        signs.append(("1 m", self.wide - 0.5 if x < 0 else 0.5, at_y + 0.55 * y + y * (0.05 + scale / 2), (0, -y)))
-        for k, (text, u, v, ahead) in enumerate(signs):
-            card = Image.new("RGB", (420, 100), (177, 182, 187))
-            ImageDraw.Draw(card).text((210, 50), text, (72, 80, 90), ImageFont.load_default(84), "mm")
+        tall, ahead, z = 0.1 + 0.025 * max(self.wide, self.deep), (0, -y), -0.095
+        (ex, wx), (ey, wy) = (self.wide, -1) if x < 0 else (0, 1), (self.deep, -1) if y < 0 else (0, 1)
+        signs = [(f"{self.wide:.2f} m", self.wide / 2, at_y, z, ahead, 0), (f"{self.deep:.2f} m", at_x, self.deep / 2, z, (-x, 0), 0)]
+        signs.append(("1 m", ex + 0.5 * wx, at_y + y * (0.6 + tall / 2), z, ahead, 0))
+        for k, text in enumerate(("Purple line: where she has been", "Near walls and ceiling left out to see in")):
+            out = 0.4 + 0.7 * k * tall
+            signs.append((text, ex + 1.3 * wx, at_y + y * (out + 0.2), z, ahead, wx) if self.wide > self.deep else (text, at_x + x * out, ey, z, (-x, 0), wy))
+        for x0, y0, x1, y1 in home[7 : 7 + 4 * int(home[5])].reshape(-1, 4).astype(float):
+            if min(x1 - x0, y1 - y0) > 0.55:
+                signs.append(("solid", (x0 + x1) / 2, (y0 + y1) / 2, ROOM + 0.002, ahead, 0))
+        font = ImageFont.load_default(84)
+        for k, (text, u, v, z, ahead, side) in enumerate(signs):
+            inside = z > 0
+            dots = round(font.getlength(text)) + 50
+            card = Image.new("RGB", (dots, 100), (84, 87, 94) if inside else (180, 177, 172))
+            ImageDraw.Draw(card).text((dots / 2, 50), text, (205, 208, 212) if inside else (62, 54, 138) if "Purple" in text else (66, 70, 78), font, "mm")
             up, right = np.array((*ahead, 0.0)), np.array((ahead[1], -ahead[0], 0.0))
-            tall, long = scale / 2 * up, 4.2 * scale / 2 * right * (0.6 if k == 2 else 1)
-            middle, name = np.array((u, v, -0.095)), f"sign{k}"
-            if k == 2:
-                card = card.crop((84, 0, 336, 100))
+            size = tall * (0.7 if side or inside else 1)
+            half, name = dots / 200 * size, f"sign{k}"
+            middle = np.array((u, v, z)) + side * half * np.abs(right)
             self.prints[name], LOOKS[name] = np.array(card), ((1, 1, 1), 1, 0, name)
-            corners = [middle - long - tall, middle + long - tall, middle + long + tall, middle - long + tall]
-            self.mesh(f"/home/{name}", corners, np.tile((0, 0, 1), (4, 1)), [(0, 1, 2), (0, 2, 3)], name, [(0, 0), (1, 0), (1, 1), (0, 1)])
+            corners = [middle + a * half * right + b * size / 2 * up for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            self.mesh(f"/home/{name}", corners, np.tile((0, 0, 1), (4, 1)), [(0, 1, 2), (0, 2, 3)], name, [(0, 0), (1, 0), (1, 1), (0, 1)])[2].cast_shadow = False
 
     def place(self, what, spots, size=1.0, color=None, solid=1.0):
         """Moves her parts from this side, so a busy graphics card never holds up the window."""
@@ -556,7 +694,7 @@ class Scene:
         mark = np.array([(x - 0.12, y, aim), (x, y - 0.12, aim), (x, y, 0.0), (x + 0.12, y, aim), (x, y + 0.12, aim), (x, y, max(z, aim))])
         a = np.concatenate([tip[[0, 0, 0, 0, 1, 2, 3, 4]], mark[:3], way[:-1]])
         b = np.concatenate([tip[[1, 2, 3, 4, 2, 3, 4, 1]], mark[3:], way[1:]])
-        tints = np.array([color] * 8 + [(0.2, 0.55, 0.3)] * 3 + [(0.33, 0.3, 0.62)] * (len(way) - 1))
+        tints = np.array([color] * 8 + [(0.2, 0.55, 0.3)] * 3 + [LOOKS["path"][0]] * (len(way) - 1))
         self.lines("/her/lines", a, b, tints)
 
     def physics(self, shown, at, turn):
@@ -599,17 +737,16 @@ class Scene:
 
     def free(self, at, way, wider=0.0):
         """How much of the way from here is clear of her home's boxes, from 0 to 1."""
-        n, way = int(self.home[4]), np.where(np.abs(way) < 1e-9, 1e-9, way)
-        rows, tall = self.home[7 : 7 + 4 * n].reshape(-1, 4).astype(float), np.where(np.arange(n) < int(self.home[5]), ROOM, TALL)
-        a, b = (np.c_[rows[:, :2] - wider, np.zeros(n)] - at) / way, (np.c_[rows[:, 2:] + wider, tall] - at) / way
+        way = np.where(np.abs(way) < 1e-9, 1e-9, way)
+        a, b = (self.boxes[:, :3] - (wider, wider, 0) - at) / way, (self.boxes[:, 3:] + (wider, wider, 0) - at) / way
         into, out = np.minimum(a, b).max(1), np.maximum(a, b).min(1)
         return min([1.0, *into[(into < out) & (into > 0)]])
 
-    def follow(self, at, facing, snap):
+    def follow(self, at, facing, snap, far=3.1, tilts=(34, 42, 50, 58, 66, 74, 82)):
         """Behind her and above the walls, tilting down just enough that nothing stands in the way."""
-        for tilt in (34, 42, 50, 58, 66, 74, 82):
+        for tilt in tilts:
             t = math.radians(tilt)
-            back = np.array([-math.cos(facing) * math.cos(t), -math.sin(facing) * math.cos(t), math.sin(t)]) * 3.1
+            back = np.array([-math.cos(facing) * math.cos(t), -math.sin(facing) * math.cos(t), math.sin(t)]) * far
             if self.free(at, back, 0.12) == 1:
                 break
         self.eye = at + back if snap else self.eye + (at + back - self.eye) * 0.04
