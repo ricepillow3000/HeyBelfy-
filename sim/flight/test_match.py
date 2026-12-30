@@ -114,8 +114,9 @@ def test_free_belfy_turns_like_the_locked_one():
     assert np.abs(free / locked - 1).max() < 0.05
 
 
-def test_she_rests_after_a_minute_in_3d_too():
-    crew, pushing, idle = Belfys(np.arange(50), flat=True, open_air=True, missed=0.0, rest=5), [], []
+@pytest.mark.parametrize("where", [{"flat": True, "open_air": True}, {"furniture": 1}])
+def test_she_rests_after_a_minute_in_3d_too(where):
+    crew, pushing, idle = Belfys(np.arange(50), missed=0.0, rest=5, **where), [], []
     for _ in range(230):
         crew.one_look(np.full(crew.n, 3))
         pushing.append(np.maximum(np.abs(crew.left), np.abs(crew.right)) >= 0.02)

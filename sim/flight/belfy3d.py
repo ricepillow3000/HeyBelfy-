@@ -48,11 +48,11 @@ def lay(box, side, x0, x1, y0, y1):
     return box[0] + x0, box[1] + y0, box[0] + x1, box[1] + y1
 
 
-def low_things(home):
-    """Low furniture where the floor is free: (name, footprint, side). Sofa and table in the biggest room, bed in the next."""
+def low_things(home, start):
+    """Low furniture where the floor is free and she doesn't start: (name, footprint, side). Sofa and table in the biggest room, bed in the next."""
     taken = home[7 : 7 + 4 * int(home[4])].reshape(-1, 4).astype(float)
     doors = home[152:164].reshape(-1, 4).astype(float)
-    doors = doors[doors[:, 2] > doors[:, 0]] + (-0.6, -0.6, 0.6, 0.6)
+    doors = np.vstack([doors[doors[:, 2] > doors[:, 0]] + (-0.6, -0.6, 0.6, 0.6), (*start[:2] - 0.3, *start[:2] + 0.3)])
     rooms = home[127:147].reshape(-1, 4)[home[147:152] >= 0].astype(float)
     rooms = rooms[np.argsort(-np.prod(rooms[:, 2:] - rooms[:, :2], axis=1), kind="stable")]
     dice, out = np.random.default_rng(np.round(home * 100).astype(np.int64) + 1000), []
@@ -341,7 +341,7 @@ class Belfys:
             self.home[:, :2] = 200
             self.exam["start"] = np.tile(np.float32([100, 100, 0, 0]), (self.n, 1))
         n, exam, self.dice = self.n, self.exam, np.random.default_rng(seed)
-        self.things = [low_things(home) if furniture else [] for home in self.home]
+        self.things = [low_things(home, start) if furniture else [] for home, start in zip(self.home, exam["start"], strict=True)]
         self.boxes = [solids(home, things) for home, things in zip(self.home, self.things, strict=True)]
         low = PARTS * HANGS / exam["mass"]
         rock = exam["mass"] * HALF**2 + 0.5 * exam["inertia"] + PARTS * HANGS**2 - exam["mass"] * low**2
