@@ -493,33 +493,65 @@ def droop(a, b, sag, n=14):
     return np.array(a) + (np.array(b) - a) * t - np.array([0, 0, sag]) * 4 * t * (1 - t)
 
 
-def body():
-    """Her pack, servos and sensor, where the simulator puts them. Part sizes come from the plan, in metres."""
-    t, ear = -HANGS + 0.011, (R - 0.006, 0.0, EYE)
-    box = lambda look, x0, x1, y0, y1, z0, z1, bevel=0.0006: (look, blocks(np.array([(x0, y0, z0)]), np.array([(x1, y1, z1)]), bevel))
-    rod = lambda look, thick, *path: (look, tube(path, thick))
-    wire = lambda look, a, b, sag=0.004: (look, tube(droop(a, b, sag), 0.0008, 8))
-    out = [
-        box("paper", -0.058, 0.058, -0.031, 0.031, t, t + 0.005, 0.002),
+def box(look, x0, x1, y0, y1, z0, z1, bevel=0.0006):
+    return look, blocks(np.array([(x0, y0, z0)]), np.array([(x1, y1, z1)]), bevel)
+
+
+def rod(look, thick, *path):
+    return look, tube(path, thick)
+
+
+def wire(look, a, b, sag=0.004):
+    return look, tube(droop(a, b, sag), 0.0008, 8)
+
+
+def chip(t):
+    return [
         box("board", -0.018, 0.033, -0.0105, 0.0105, t - 0.003, t - 0.002, 0.0002),
         box("dark", 0.004, 0.011, -0.0035, 0.0035, t - 0.0038, t - 0.003),
         box("steel", 0.016, 0.026, -0.005, 0.005, t - 0.005, t - 0.003),
         box("steel", -0.0195, -0.0125, -0.004, 0.004, t - 0.0055, t - 0.003),
-        box("steel", -0.056, -0.02, 0.012, 0.029, t - 0.0078, t),
-        box("yellow", -0.024, -0.02, 0.012, 0.029, t - 0.0079, t),
-        box("purple", -0.05, -0.0322, -0.027, -0.0157, t - 0.003, t - 0.0015, 0.0002),
-        box("dark", -0.043, -0.038, -0.024, -0.019, t - 0.006, t - 0.003),
+    ]
+
+
+def battery(t):
+    return [box("steel", -0.056, -0.02, 0.012, 0.029, t - 0.0078, t), box("yellow", -0.024, -0.02, 0.012, 0.029, t - 0.0079, t)]
+
+
+def booster(t):
+    return [box("purple", -0.05, -0.0322, -0.027, -0.0157, t - 0.003, t - 0.0015, 0.0002), box("dark", -0.043, -0.038, -0.024, -0.019, t - 0.006, t - 0.003)]
+
+
+def nose(x, z):
+    """Her front distance sensor. x is where its glass ends."""
+    return [
+        box("paper", x - 0.0065, x - 0.004, -0.0155, 0.0155, z - 0.0155, z + 0.0155, 0.001),
+        box("red", x - 0.004, x - 0.0024, -0.0127, 0.0127, z - 0.0127, z + 0.0127, 0.0002),
+        box("dark", x - 0.0024, x, -0.0025, 0.0025, z - 0.0015, z + 0.0015, 0.0002),
+    ]
+
+
+def motor(y, side, z):
+    return box("servo", -0.012, 0.008, min(y, y - side * 0.0083), max(y, y - side * 0.0083), z - 0.0045, z + 0.0128, 0.001)
+
+
+def body():
+    """Her pack, servos and sensor, where the simulator puts them. Part sizes come from the plan, in metres."""
+    t, ear = -HANGS + 0.011, (R - 0.006, 0.0, EYE)
+    out = [
+        box("paper", -0.058, 0.058, -0.031, 0.031, t, t + 0.005, 0.002),
+        *chip(t),
+        *battery(t),
+        *booster(t),
         rod("servo", 0.004, (0.004, -0.022, t - 0.0045), (0.017, -0.022, t - 0.0045)),
         rod("dark", 0.0016, (0, -ARM, -HANGS), (0, ARM, -HANGS)),
-        box("paper", R - 0.0065, R - 0.004, -0.0155, 0.0155, EYE - 0.0155, EYE + 0.0155, 0.001),
-        box("red", R - 0.004, R - 0.0024, -0.0127, 0.0127, EYE - 0.0127, EYE + 0.0127, 0.0002),
-        box("dark", R - 0.0024, R, -0.0025, 0.0025, EYE - 0.0015, EYE + 0.0015, 0.0002),
+        *nose(R, EYE),
         rod("paper", 0.0014, ear, (0.945 * R, 0, -HALF - 0.004)),
     ]
     for side in (-1, 1):
         y = side * ARM
         out += [
-            box("servo", -0.012, 0.008, min(y, y - side * 0.0083), max(y, y - side * 0.0083), -HANGS - 0.0045, -HANGS + 0.0128, 0.001),
+            motor(y, side, -HANGS),
             rod("paper", 0.0032, (0, y - 0.005, -HANGS), (0, y + 0.005, -HANGS)),
             rod("paper", 0.0014, (0.055, side * 0.026, t + 0.002), (ear[0], side * 0.012, ear[2] - 0.012)),
         ]
@@ -529,16 +561,33 @@ def body():
     return out
 
 
-def flipper(side):
+def flipper(side, puff=0.007, sweep=0.035, fingers=()):
     """A seal's flipper, long and mean width as in the simulator, so the same area. She flies on a plain rectangle."""
     down, around = np.meshgrid(0.5 - 0.5 * np.cos(np.linspace(0, np.pi, 48)), np.linspace(0, 2 * np.pi, 97), indexing="ij")
     grow = lambda s: np.clip(s / 0.45, 0, 1) ** 2 * (3 - 2 * np.clip(s / 0.45, 0, 1))
     shape = lambda s: (0.7 + 0.3 * grow(s)) * np.sqrt(np.clip(1 - np.clip((s - 0.35) / 0.65, 0, 1) ** 2.3, 0, 1)) * np.clip(1 - (1 - s / 0.05).clip(0) ** 2, 0, 1) ** 0.5
     half = shape(down) * WIDE / 2 / shape(np.linspace(0, 1, 2001)).mean()
     ribs = 1 + 0.14 * np.cos(7 * np.pi * np.cos(around)) * down
-    thick = 0.007 * np.sqrt(np.clip(1.0001 - down**2.5, 0, 1)) * np.clip(half / 0.03, 0, 1) * ribs
-    p = np.stack([-thick * np.sin(around), half * np.cos(around) + side * 0.035 * (down**2 - 0.2), -HUB - LONG * down], -1)
-    return [("fin", sheet(p[::-1])), ("paper", tube([(0, 0, 0.004), (0, 0, -HUB - 0.02)], 0.003))]
+    thick = puff * np.sqrt(np.clip(1.0001 - down**2.5, 0, 1)) * np.clip(half / 0.03, 0, 1) * ribs
+    p = np.stack([-thick * np.sin(around), half * np.cos(around) + side * sweep * (down**2 - 0.2), -HUB - LONG * down], -1)
+    bones = []
+    for end, edge in fingers:
+        t = np.linspace(0.02, end, 16)
+        middle, wide = np.interp(t, down[:, 0], p[:, 0, 1] + p[:, 48, 1]) / 2, np.interp(t, down[:, 0], half[:, 0])
+        across = np.linspace(0.25 * edge * WIDE / 2, edge * wide[-1], 16)
+        bones.append(("slate", tube(np.stack([0 * t, middle + side * across, -HUB - LONG * t], 1), 0.0024, 8)))
+    return [("fin", sheet(p[::-1])), ("paper", tube([(0, 0, 0.004), (0, 0, -HUB - 0.02)], 0.003)), *bones]
+
+
+def todays():
+    """Each part's spot, its meshes and the axis it flaps around, if it does."""
+    return {
+        "left": ((0, ARM, -HANGS), flipper(1), (0, 1, 0)),
+        "right": ((0, -ARM, -HANGS), flipper(-1), (0, 1, 0)),
+        "body": ((0, 0, 0), body(), None),
+        "head": ((0, 0, HALF), [("face", balloon())], None),
+        "belly": ((0, 0, -HALF), [("foil", balloon())], None),
+    }
 
 
 def outlines(model):
@@ -558,7 +607,7 @@ def outlines(model):
 
 
 class Scene:
-    def __init__(self, viewer, home, model, boxes, things):
+    def __init__(self, viewer, home, model, boxes, things, her):
         self.viewer, self.boxes, self.prints = viewer, boxes.astype(float), pictures() | {"floor": planks(home, things)}
         self.wide, self.deep, self.sides = float(home[0]), float(home[1]), []
         view, corners = viewer.renderer, [(x, y) for x in (-1, 1) for y in (-1, 1)]
@@ -592,15 +641,14 @@ class Scene:
         lid = np.array([(0, 0, ROOM - 0.007), (0, self.deep, ROOM - 0.007), (self.wide, self.deep, ROOM - 0.007), (self.wide, 0, ROOM - 0.007)])
         self.mesh("/home/ceiling", lid, np.tile((0, 0, -1), (4, 1)), [(0, 1, 2), (0, 2, 3)], "ceiling")[2].cast_shadow = False
         self.words(home)
-        *shape, uvs = balloon()
-        self.moving = {"head": [self.mesh("/her/head", *shape, "face", uvs, True)], "belly": [self.mesh("/her/belly", *shape, "foil", hidden=True)]}
-        for name, parts in (("body", body()), ("left", flipper(1)), ("right", flipper(-1))):
+        self.moving = {}
+        for name, (_, parts, _) in her.items():
             self.moving[name] = []
             for look in sorted({look for look, _ in parts}):
                 mine = [mesh for k, mesh in parts if k == look]
                 skip = np.cumsum([0, *(len(m[0]) for m in mine)])
                 joined = [np.concatenate(x) for x in ([m[0] for m in mine], [m[1] for m in mine], [m[2] + k for m, k in zip(mine, skip, strict=False)])]
-                self.moving[name].append(self.mesh(f"/her/{name}/{look}", *joined, look, hidden=True))
+                self.moving[name].append(self.mesh(f"/her/{name}/{look}", *joined, look, mine[0][3] if LOOKS[look][3] else None, hidden=True))
         self.edges = outlines(model)
         rows = np.arange(model.shape_count) >= FIRST
         spot, size = model.shape_transform.numpy()[rows, :3], model.shape_scale.numpy()[rows] + 0.004

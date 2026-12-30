@@ -12,8 +12,9 @@ Everything here is a simulation. The real Belfy hasn't flown yet, and most of he
 | `belfy3d.py` | The same body in 3D, with height, tilt, floor and ceiling |
 | `score3d.py` | The same exam in 3D |
 | `live.py`, `scene.py` | The live window |
+| `seal.py`, `shape.json` | Belfy lying down like a seal, only drawn. She still flies like the round body |
 | `flat_path.py`, `test_match.py` | Do the two simulators fly the same path? |
-| `test_look.py`, `test_new_flights.py` | Is everything drawn where she'd bump into it or see it, at her true size, and does practice only learn from her own flights? |
+| `test_look.py`, `test_seal.py`, `test_new_flights.py` | Is everything drawn where she'd bump into it or see it, at her true size, and does practice only learn from her own flights? |
 
 ## Get it running (Windows with an NVIDIA card)
 
@@ -28,6 +29,7 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | To do this | Run this | With |
 |---|---|---|
 | Watch her fly, with sofas, tables and beds too | `python live.py --row 7` | Newton |
+| See her lying down like a seal (shape only) | `python live.py --row 77 --body main`, or `--body spare` for the two balloons she owns | Newton |
 | Score a brain | `python score.py mega-still_1` | `sim/.venv` |
 | Score it in 3D | `python score3d.py mega-still_1` | Newton |
 | The same with low furniture | `python score3d.py mega-still_1 --label furniture --body furniture=1` | Newton |

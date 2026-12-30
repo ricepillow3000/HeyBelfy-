@@ -1,0 +1,744 @@
+{
+ "about": "The lying down seal body. x ahead, y left, z up, metres, from the middle of her balloons. Nothing has flown. main is c2 in SHAPE.md, spare is b2. Numbers come from shape_sums.py. A [low, high] is drawn again for each trip.",
+ "main": {
+  "name": {
+   "value": "c2. One long seal balloon, side fins flap up and down, hind pair rows",
+   "why": "row in SHAPE.md"
+  },
+  "balloon_middles": {
+   "value": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "why": "my pick, needs a balloon she doesn't have"
+  },
+  "balloon_half_sizes": {
+   "value": [
+    [
+     0.7,
+     0.225,
+     0.225
+    ]
+   ],
+   "why": "my pick, needs a balloon she doesn't have. Half length, half width, half height"
+  },
+  "size": {
+   "value": [
+    1.56,
+    0.6123,
+    0.45
+   ],
+   "why": "worked out. Length, width in a door, height of the balloons only"
+  },
+  "lift_g": {
+   "value": [
+    75.16
+   ],
+   "why": "worked out from the foil and helium that fit her 28 inch balloons"
+  },
+  "spare_g": {
+   "value": [
+    1.6075,
+    13.9994,
+    26.4305
+   ],
+   "why": "worked out, seal/weigh.py's own guesses. Low, middle, high of 200,000 draws. Filled with clay under the belly, or taken off, until she floats"
+  },
+  "foil_g": {
+   "value": [
+    68.2106
+   ],
+   "why": "worked out, 37.4 g a square metre"
+  },
+  "air_pushed_aside_kg": {
+   "value": 0.1692,
+   "why": "worked out, inside size times 1.2 kg/m3. She weighs this when she floats, foil and helium included"
+  },
+  "mass_ahead": {
+   "value": [
+    0.183,
+    0.1947
+   ],
+   "why": "kg, with dragged air. Lamb's egg sum, 30% either way is a guess"
+  },
+  "mass_side": {
+   "value": [
+    0.2654,
+    0.3478
+   ],
+   "why": "kg, same way"
+  },
+  "mass_up": {
+   "value": [
+    0.2654,
+    0.3478
+   ],
+   "why": "kg, same way"
+  },
+  "munk": {
+   "value": "turning push = (mass_ahead - mass_side) x speed ahead x speed sideways",
+   "why": "worked out. It pushes her sideways to the air. Draw the two masses with the same dice. Also add mass_side x sideways speed x turn rate to the push ahead, and take mass_ahead x speed ahead x turn rate from the push sideways"
+  },
+  "inertia_yaw": {
+   "value": [
+    0.0295,
+    0.0305
+   ],
+   "why": "kg m2. Foil, helium, parts and dragged air worked out. The gap is air stuck to the skin, a guess"
+  },
+  "inertia_pitch": {
+   "value": 0.0304,
+   "why": "kg m2, worked out"
+  },
+  "inertia_roll": {
+   "value": 0.0059,
+   "why": "kg m2, worked out"
+  },
+  "cda_ahead": {
+   "value": [
+    0.0642,
+    0.1437
+   ],
+   "why": "m2, guess. body.json's 0.08 to 0.22 split into skin rubbing and front, scaled to this front"
+  },
+  "cda_side": {
+   "value": [
+    0.2474,
+    0.5443
+   ],
+   "why": "m2, guess. 0.5 to 1.1 times the side area. Split over 4 places along her, so turning is slowed too"
+  },
+  "cda_up": {
+   "value": 0.3639,
+   "why": "m2, guess. belfy3d.py's 0.17 for a 0.231 m2 top, scaled to this top"
+  },
+  "crawl": {
+   "value": [
+    0.0,
+    0.02
+   ],
+   "why": "m/s, body.json, guess"
+  },
+  "yaw_rub": {
+   "value": [
+    1.0,
+    3.0
+   ],
+   "why": "body.json, guess. Times belfy3d.py's DISC, on top of the sideways drag"
+  },
+  "parts": {
+   "value": [
+    [
+     "front sensor",
+     1.5,
+     0.68,
+     0.0,
+     -0.03
+    ],
+    [
+     "chip and buzzer",
+     5.3,
+     0.1,
+     0.0,
+     -0.24
+    ],
+    [
+     "booster, switch, cards",
+     4.0,
+     0.05,
+     0.0,
+     -0.24
+    ],
+    [
+     "wire",
+     6.35,
+     0.05,
+     0.0,
+     -0.19
+    ],
+    [
+     "tape and solder",
+     3.65,
+     0.0,
+     0.0,
+     -0.12
+    ],
+    [
+     "2 motors",
+     8.9,
+     -0.4,
+     0.14,
+     -0.13
+    ],
+    [
+     "2 fins",
+     3.5,
+     -0.4,
+     0.14,
+     -0.2184
+    ],
+    [
+     "motor legs",
+     1.1,
+     -0.4,
+     0.14,
+     -0.13
+    ],
+    [
+     "tail fan",
+     1.2672,
+     -0.78,
+     0.0,
+     0.0
+    ],
+    [
+     "2 side motors, cards, legs",
+     11.6,
+     0.15,
+     0.19,
+     -0.13
+    ],
+    [
+     "2 side fins",
+     3.8,
+     0.15,
+     0.28,
+     -0.22
+    ],
+    [
+     "height sensor",
+     1.0,
+     0.0,
+     0.0,
+     -0.24
+    ],
+    [
+     "battery",
+     8.2,
+     0.2452,
+     0.0,
+     -0.245
+    ]
+   ],
+   "why": "name, grams, x, y, z. Middle of seal/weigh.py's guesses. Places are my picks. The battery slides until she's level"
+  },
+  "weight_below_lift_m": {
+   "value": 0.1758,
+   "why": "worked out, parts only"
+  },
+  "righting": {
+   "value": 0.1038,
+   "why": "N m for each radian of tip, worked out. Same for nod and roll"
+  },
+  "battery_off_m": {
+   "value": [
+    -0.01,
+    0.01
+   ],
+   "why": "guess, how well he can level her by hand"
+  },
+  "row_hinge": {
+   "value": [
+    -0.4,
+    0.14,
+    -0.13
+   ],
+   "why": "left one, the right is its mirror. Near the tail, like a seal's hind flippers"
+  },
+  "row_blade": {
+   "value": [
+    0.0,
+    0.7071,
+    -0.7071
+   ],
+   "why": "way the hind flipper points at rest"
+  },
+  "row_shaft": {
+   "value": [
+    0.0,
+    0.7071,
+    0.7071
+   ],
+   "why": "way the motor's shaft points. The fin swings to the front and back"
+  },
+  "fin_long_wide": {
+   "value": [
+    0.22,
+    0.15
+   ],
+   "why": "m, today's flipper. Same motor load as today, 38% of its limit at normal power and 63% at full (seal/motor.txt)"
+  },
+  "fin_hub": {
+   "value": 0.015,
+   "why": "m from shaft to fin, body.json"
+  },
+  "fin_swing": {
+   "value": 0.6981,
+   "why": "rad each way at full power, body.json"
+  },
+  "quick_part": {
+   "value": 0.25,
+   "why": "share of the beat, seal/RULE.md. Main's chip may still say 0.35, which pushes less"
+  },
+  "beat": {
+   "value": 1.2,
+   "why": "flaps a second, body.json"
+  },
+  "plate": {
+   "value": [
+    0.85,
+    2.0
+   ],
+   "why": "guess, body.json"
+  },
+  "fold": {
+   "value": [
+    0.7,
+    1.0
+   ],
+   "why": "guess, body.json"
+  },
+  "give": {
+   "value": [
+    0.0,
+    0.1
+   ],
+   "why": "worked out as about 0 for a stiff body, because the fins push level with her middle. The 0.1 is a guess for a bendy spine. Let the simulator rock her, and use this only for bending"
+  },
+  "tail_fan": {
+   "value": [
+    -0.7,
+    0.16,
+    0.22
+   ],
+   "why": "where it starts, length, height. One thin sheet standing up, two hind flippers pressed together. It fights the sideways swing. Drag 1.5 times its area for sideways air (guess)"
+  },
+  "nose_sensor": {
+   "value": [
+    0.68,
+    0.0,
+    -0.03
+   ],
+   "why": "my pick, just under the front seam, looking straight ahead"
+  },
+  "eyes": {
+   "value": [
+    [
+     0.546,
+     0.09,
+     0.1238
+    ],
+    [
+     0.546,
+     -0.09,
+     0.1238
+    ]
+   ],
+   "why": "for the artist, my pick. Slide them onto the skin"
+  },
+  "lift_hinge": {
+   "value": [
+    0.15,
+    0.19,
+    -0.13
+   ],
+   "why": "left one. These are the big side fins. They flap up and down to hold her height"
+  },
+  "lift_blade": {
+   "value": [
+    0.0,
+    0.866,
+    -0.5
+   ],
+   "why": "way it points at rest, 30 degrees down, 0.79 m wide. While the side fins cross a door frame the motor hangs them 75 degrees down, about 5 s, and she can't hold her height for those seconds"
+  },
+  "lift_shaft": {
+   "value": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "why": "along her body, so the fin beats up and down"
+  },
+  "lift_push_g": {
+   "value": [
+    [
+     0.36,
+     0.45,
+     0.43
+    ],
+    [
+     0.36,
+     0.63,
+     0.94
+    ]
+   ],
+   "why": "both fins, full power, down then up, for weak, middle and strong grip. Worked out with the body swinging back. The 30 degree droop is already in it"
+  }
+ },
+ "spare": {
+  "name": {
+   "value": "b2. a with a tail fan only",
+   "why": "row in SHAPE.md"
+  },
+  "balloon_middles": {
+   "value": [
+    [
+     0.2712,
+     0.0,
+     0.0
+    ],
+    [
+     -0.2712,
+     0.0,
+     0.0
+    ]
+   ],
+   "why": "worked out from her real 28 inch balloons, body-1228/roads.py"
+  },
+  "balloon_half_sizes": {
+   "value": [
+    [
+     0.2712,
+     0.2712,
+     0.1625
+    ],
+    [
+     0.2712,
+     0.2712,
+     0.1625
+    ]
+   ],
+   "why": "worked out from her real 28 inch balloons, body-1228/roads.py. Half length, half width, half height"
+  },
+  "size": {
+   "value": [
+    1.205,
+    0.6123,
+    0.325
+   ],
+   "why": "worked out. Length, width in a door, height of the balloons only"
+  },
+  "lift_g": {
+   "value": [
+    52.2987
+   ],
+   "why": "measured, 52.3 g for the two"
+  },
+  "spare_g": {
+   "value": [
+    0.7507,
+    4.716,
+    8.6822
+   ],
+   "why": "worked out, seal/weigh.py's own guesses. Low, middle, high of 200,000 draws. Filled with clay under the belly, or taken off, until she floats"
+  },
+  "foil_g": {
+   "value": [
+    29.7,
+    29.7
+   ],
+   "why": "worked out, 37.4 g a square metre"
+  },
+  "air_pushed_aside_kg": {
+   "value": 0.131,
+   "why": "worked out, inside size times 1.2 kg/m3. She weighs this when she floats, foil and helium included"
+  },
+  "mass_ahead": {
+   "value": [
+    0.1444,
+    0.1559
+   ],
+   "why": "kg, with dragged air. Lamb's egg sum, 30% either way is a guess because two pillows aren't one egg"
+  },
+  "mass_side": {
+   "value": [
+    0.1738,
+    0.2104
+   ],
+   "why": "kg, same way"
+  },
+  "mass_up": {
+   "value": [
+    0.2455,
+    0.3435
+   ],
+   "why": "kg, same way"
+  },
+  "munk": {
+   "value": "turning push = (mass_ahead - mass_side) x speed ahead x speed sideways",
+   "why": "worked out. It pushes her sideways to the air. Draw the two masses with the same dice. Also add mass_side x sideways speed x turn rate to the push ahead, and take mass_ahead x speed ahead x turn rate from the push sideways"
+  },
+  "inertia_yaw": {
+   "value": [
+    0.0123,
+    0.0133
+   ],
+   "why": "kg m2. Foil, helium, parts and dragged air worked out. The gap is air stuck to the skin, a guess"
+  },
+  "inertia_pitch": {
+   "value": 0.016,
+   "why": "kg m2, worked out"
+  },
+  "inertia_roll": {
+   "value": 0.004,
+   "why": "kg m2, worked out"
+  },
+  "cda_ahead": {
+   "value": [
+    0.0554,
+    0.1246
+   ],
+   "why": "m2, guess. body.json's 0.08 to 0.22 split into skin rubbing and front, scaled to this front"
+  },
+  "cda_side": {
+   "value": [
+    0.1385,
+    0.3046
+   ],
+   "why": "m2, guess. 0.5 to 1.1 times the side area. Give each balloon half, at its own middle, so turning is slowed too"
+  },
+  "cda_up": {
+   "value": 0.34,
+   "why": "m2, guess. belfy3d.py's 0.17 for a 0.231 m2 top, scaled to this top"
+  },
+  "crawl": {
+   "value": [
+    0.0,
+    0.02
+   ],
+   "why": "m/s, body.json, guess"
+  },
+  "yaw_rub": {
+   "value": [
+    1.0,
+    3.0
+   ],
+   "why": "body.json, guess. Times belfy3d.py's DISC, on top of the sideways drag"
+  },
+  "parts": {
+   "value": [
+    [
+     "front sensor",
+     1.5,
+     0.5225,
+     0.0,
+     -0.03
+    ],
+    [
+     "chip and buzzer",
+     5.3,
+     0.1,
+     0.0,
+     -0.1775
+    ],
+    [
+     "booster, switch, cards",
+     4.0,
+     0.05,
+     0.0,
+     -0.1775
+    ],
+    [
+     "wire",
+     6.35,
+     0.05,
+     0.0,
+     -0.1275
+    ],
+    [
+     "tape and solder",
+     3.65,
+     0.0,
+     0.0,
+     -0.0887
+    ],
+    [
+     "2 motors",
+     8.9,
+     0.0,
+     0.14,
+     0.0
+    ],
+    [
+     "2 fins",
+     3.5,
+     0.0,
+     0.14,
+     -0.0884
+    ],
+    [
+     "motor legs",
+     1.1,
+     0.0,
+     0.14,
+     0.0
+    ],
+    [
+     "wheel and wire, half of it in the air",
+     1.2,
+     0.0,
+     0.0,
+     -0.1775
+    ],
+    [
+     "spine rod",
+     2.15,
+     0.0,
+     0.0,
+     -0.02
+    ],
+    [
+     "tail fan",
+     0.7776,
+     -0.6025,
+     0.0,
+     0.0
+    ],
+    [
+     "battery",
+     8.2,
+     -0.1662,
+     0.0,
+     -0.1825
+    ]
+   ],
+   "why": "name, grams, x, y, z. Middle of seal/weigh.py's guesses. Places are my picks. The battery slides until she's level"
+  },
+  "weight_below_lift_m": {
+   "value": 0.1049,
+   "why": "worked out, parts only"
+  },
+  "righting": {
+   "value": 0.048,
+   "why": "N m for each radian of tip, worked out. Same for nod and roll"
+  },
+  "battery_off_m": {
+   "value": [
+    -0.01,
+    0.01
+   ],
+   "why": "guess, how well he can level her by hand"
+  },
+  "row_hinge": {
+   "value": [
+    0.0,
+    0.14,
+    0.0
+   ],
+   "why": "left one, the right is its mirror. In the notch where the two balloons meet, so the fin has room to swing"
+  },
+  "row_blade": {
+   "value": [
+    0.0,
+    0.7071,
+    -0.7071
+   ],
+   "why": "way the fin points at rest, out and 45 degrees down. That keeps her 0.61 m wide"
+  },
+  "row_shaft": {
+   "value": [
+    0.0,
+    0.7071,
+    0.7071
+   ],
+   "why": "way the motor's shaft points. The fin swings to the front and back"
+  },
+  "fin_long_wide": {
+   "value": [
+    0.22,
+    0.15
+   ],
+   "why": "m, today's flipper. Same motor load as today, 38% of its limit at normal power and 63% at full (seal/motor.txt)"
+  },
+  "fin_hub": {
+   "value": 0.015,
+   "why": "m from shaft to fin, body.json"
+  },
+  "fin_swing": {
+   "value": 0.6981,
+   "why": "rad each way at full power, body.json"
+  },
+  "quick_part": {
+   "value": 0.25,
+   "why": "share of the beat, seal/RULE.md. Main's chip may still say 0.35, which pushes less"
+  },
+  "beat": {
+   "value": 1.2,
+   "why": "flaps a second, body.json"
+  },
+  "plate": {
+   "value": [
+    0.85,
+    2.0
+   ],
+   "why": "guess, body.json"
+  },
+  "fold": {
+   "value": [
+    0.7,
+    1.0
+   ],
+   "why": "guess, body.json"
+  },
+  "give": {
+   "value": [
+    0.0,
+    0.1
+   ],
+   "why": "worked out as about 0 for a stiff body, because the fins push level with her middle. The 0.1 is a guess for a bendy spine. Let the simulator rock her, and use this only for bending"
+  },
+  "tail_fan": {
+   "value": [
+    -0.5425,
+    0.12,
+    0.18
+   ],
+   "why": "where it starts, length, height. One thin sheet standing up, two hind flippers pressed together. It fights the sideways swing. Drag 1.5 times its area for sideways air (guess)"
+  },
+  "nose_sensor": {
+   "value": [
+    0.5225,
+    0.0,
+    -0.03
+   ],
+   "why": "my pick, just under the front seam, looking straight ahead"
+  },
+  "eyes": {
+   "value": [
+    [
+     0.4231,
+     0.09,
+     0.0894
+    ],
+    [
+     0.4231,
+     -0.09,
+     0.0894
+    ]
+   ],
+   "why": "for the artist, my pick. Slide them onto the skin"
+  },
+  "wheel": {
+   "value": [
+    1.0,
+    1.2,
+    0.0
+   ],
+   "why": "g for the wheel, g for the wire, and x. 1 g card wheel on a wire under her middle. She's set 0.5 g light and it holds her height (seal/RESULTS.md, simulated on the old body)"
+  },
+  "spine": {
+   "value": [
+    0.0,
+    0.0,
+    -0.02,
+    0.5425,
+    0.002
+   ],
+   "why": "middle, length, thickness. A 2 mm carbon rod from middle to middle, 2.7 g worked out. He doesn't own one"
+  }
+ }
+}

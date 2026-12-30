@@ -9,12 +9,9 @@ import numpy as np
 import warp as wp
 
 from belfy3d import (
-    ARM,
     BEAT,
     DT,
     EYE,
-    HALF,
-    HANGS,
     HERE,
     SHARE,
     SWING,
@@ -24,7 +21,9 @@ from belfy3d import (
     R,
 )
 from scene import LOOKS, Scene
+from seal import BODIES
 
+PREVIEW = "Shape preview: she still flies like the round body"
 MOVES = ("resting", "going forward", "backing up", "turning left", "turning right")
 KNOBS = {
     "speed": ("Play speed (x real life)", 1, 30, 10),
@@ -37,6 +36,11 @@ DRAWN = (
     "In the picture: the purple line is where she has been. The green cross is the height she aims for. The see-through cone is what her "
     "sensor looks at: red is close, blue is far, grey is no reading. Near walls and the ceiling are left out so you can see in, but she can "
     "still bump into them. Dark blocks marked solid are filled in, she can't go there."
+)
+SHAPE = (
+    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json, and nobody has built or flown it. Her hind fins move with the round "
+    "body's flippers. Her side fins copy them and don't lift her. Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
+    "She can poke through walls and furniture. Tick the box above to see the round body she really flies as."
 )
 GUESSES = (
     "Guesses, not measured on the real Belfy: how tall and where the furniture is, warmer air up high helps hold her level, and her weight, "
@@ -52,17 +56,19 @@ def turned(q, v):
 
 
 class Show:
-    def __init__(self, viewer, row):
-        self.viewer, self.row, self.asked = viewer, row, set()
+    def __init__(self, viewer, row, body="today"):
+        self.viewer, self.row, self.asked, self.preview, self.her = viewer, row, set(), body != "today", BODIES[body]()
         self.knob, self.chip, self.facts = {k: float(v[3]) for k, v in KNOBS.items()}, False, []
         self.near, self.framed, self.real, self.opened = 0, None, None, False
         self.proof = False
-        viewer.renderer.set_title("Belfy flight simulation, NVIDIA Newton")
+        viewer.renderer.set_title(f"{PREVIEW if self.preview else 'Belfy flight simulation'}, NVIDIA Newton")
         viewer.register_ui_callback(self.panel, "panel")
         self.begin()
 
     def panel(self, ui):
         ui.text_wrapped("Her own trained brain is flying her right now. Nothing is recorded. This is a simulation: the real Belfy has never flown.")
+        if self.preview:
+            ui.text_wrapped(f"{PREVIEW}.")
         facts = list(self.facts)
         if self.real is not None and self.real < 0.9 * self.knob["speed"]:
             facts.append(("Play speed", f"{self.real:.1f}x, the computer is busy"))
@@ -85,9 +91,10 @@ class Show:
         _, self.chip = ui.checkbox("Her chip's flap timing (35%)", self.chip)
         self.asked |= {word for word in ("Push her", "Next home", "Start again") if ui.button(word)}
         ui.separator()
-        ui.text_wrapped(DRAWN)
-        ui.separator()
-        ui.text_wrapped(GUESSES)
+        ui.text_wrapped(SHAPE if self.preview else DRAWN)
+        if not self.preview:
+            ui.separator()
+            ui.text_wrapped(GUESSES)
 
     def begin(self):
         self.crew = Belfys([self.row], furniture=1)
@@ -100,7 +107,7 @@ class Show:
         model.shape_color.assign(np.tile(np.float32(LOOKS["proof"][0]), (len(hers), 1)))
         self.viewer.set_model(model)
         self.viewer.show_visual, self.framed, self.fresh = False, None, True
-        self.scene = Scene(self.viewer, self.crew.home[0], model, self.crew.boxes[0], self.crew.things[0])
+        self.scene = Scene(self.viewer, self.crew.home[0], model, self.crew.boxes[0], self.crew.things[0], self.her)
 
     def knobs(self):
         crew = self.crew
@@ -152,17 +159,15 @@ class Show:
         whole = wp.quat(*map(float, q))
         self.scene.physics(self.proof, at, whole)
         viewer.log_state(crew.now)
-        for name, side, power in (("left", 1, crew.left[0]), ("right", -1, crew.right[0])):
-            swing = wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), float(SWING * power * saw))
-            self.scene.place(name, [(at + turned(q, (0, side * ARM, -HANGS)), whole * swing)])
-        self.scene.place("body", [(at, whole)])
-        for name, z in (("head", HALF), ("belly", -HALF)):
-            self.scene.place(name, [(at + turned(q, (0, 0, z)), whole)])
+        for name, (spot, _, axis) in self.her.items():
+            power = (crew.left if name.startswith("left") else crew.right)[0]
+            swing = wp.quat_from_axis_angle(wp.vec3(*map(float, axis)), float(SWING * power * saw)) if axis is not None else wp.quat_identity()
+            self.scene.place(name, [(at + turned(q, spot), whole * swing)])
         front, dip = float(crew.front[0]), math.radians(self.knob["down"])
         sees = 0 < front < 3
         color = (0.82, 0.36, 0.22) if sees and front < 0.9 else (0.16, 0.5, 0.58) if sees else (0.5, 0.56, 0.62)
         eye = wp.vec3(*map(float, at + turned(q, (R, 0, EYE))))
-        self.scene.beam(eye, whole * wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), dip), front if sees else 3.0, color, self.trail, self.aim)
+        self.scene.beam(eye, whole * wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), dip), 0.0 if self.preview else front if sees else 3.0, color, self.trail, self.aim)
         up = turned(q, (0, 0, 1))
         nod, fast = math.degrees(math.acos(min(1.0, up[2]))), float(np.hypot(*speed[:2]) * 100)
         for name, value in (("Height, m", at[2]), ("Speed, cm a second", fast), ("Nod, degrees", nod), ("Front sensor, m (3 is no reading)", min(front, 3.0) if sees else 3.0)):
@@ -184,8 +189,9 @@ class Show:
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("--row", type=int, default=0)
+    ask.add_argument("--body", choices=BODIES, default="today")
     said = ask.parse_args()
-    show = Show(newton.viewer.ViewerGL(width=1600, height=900, vsync=True), said.row)
+    show = Show(newton.viewer.ViewerGL(width=1600, height=900, vsync=True), said.row, said.body)
     owed, before, flown, since = 0.0, time.perf_counter(), 0, time.perf_counter()
     while show.viewer.is_running():
         now = time.perf_counter()
