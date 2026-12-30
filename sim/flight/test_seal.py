@@ -8,6 +8,7 @@ import pytest
 
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
+import live
 import scene
 import seal
 
@@ -33,6 +34,14 @@ def test_the_seal_is_as_big_as_shape_json_says(name):
     assert abs(x - s["nose_sensor"][0]) < 0.025 and abs(y) < 0.001 and abs(z - s["nose_sensor"][2]) < 0.001
     assert near[near[:, 2] < -0.012][:, 0].max() < x
 
+    at = {part: spot for part, _, *spot in s["parts"]}
+    chip = next(mesh[0] for look, mesh in drawn["body"][1] if look == "board")
+    battery = max((mesh[0] for look, mesh in drawn["body"][1] if look == "steel"), key=lambda p: np.ptp(p[:, 0]))
+    for part, p in (("chip and buzzer", chip), ("battery", battery)):
+        off = np.abs((p.min(0) + p.max(0)) / 2 - at[part]).max()
+        print(f"{part}: {off * 100:.2f} cm from shape.json's spot")
+        assert off < 0.005, part
+
     start, long, tall = s["tail_fan"]
     tail = np.concatenate([mesh[0] for look, mesh in drawn["body"][1] if look == "fin"])
     assert np.allclose((tail[:, 0].min(), np.ptp(tail[:, 2])), (start - long, tall), atol=0.001)
@@ -51,6 +60,53 @@ def test_the_seal_is_as_big_as_shape_json_says(name):
             assert (np.cross(np.array(s[f"{job}_shaft"]), s[f"{job}_blade"]) * way @ np.cross(turns, blade)) > 0.99
     tip = s["row_hinge"][1] + s["row_blade"][1] * (s["fin_hub"] + s["fin_long_wide"][0])
     assert abs(2 * tip - s["size"][1]) < 0.001
+
+
+@pytest.mark.parametrize("name", ["main", "spare"])
+def test_nothing_hides_her_smile(name):
+    drawn = seal.BODIES[name]()
+    spot, [(_, (points, _, _, uvs))], _ = drawn.get("balloon") or drawn["balloon front"]
+    points, picture = points + spot, scene.face()
+    front = points[:, 0].max()
+    across, down = (uvs * (1, -1) + (0, 1)).T * [[picture.shape[1]], [picture.shape[0]]]
+    ink = picture[down.astype(int), across.astype(int)].max(1) < 60
+    across, down = np.abs(across - picture.shape[1] / 2), down - picture.shape[0] / 2
+    eyes = points[ink & (across > 45) & (down < 12)]
+    mouth = points[ink & (across < 50) & (down > 55)]
+    rim = points[-4 * 865 :]
+    ahead = np.concatenate([rim, *(mesh[0] for _, mesh in drawn["body"][1])])
+    ahead = ahead[(ahead[:, 0] > front - 0.1) & (np.abs(ahead[:, 1]) < np.abs(mouth[:, 1]).max() + 0.01)]
+    print(f"{name} mouth: {len(mouth)} spots, lowest {mouth[:, 2].min() * 100:.1f} cm, rim's highest wave {rim[:, 2].max() * 100:.1f} cm")
+    assert len(mouth) > 20 and mouth[:, 0].min() > front - 0.1 and eyes[:, 0].min() > front - 0.25
+    assert eyes[:, 2].min() > mouth[:, 2].max()
+    assert mouth[:, 2].min() > rim[:, 2].max()
+    for tilt in np.radians((0, 15)):
+        height = np.array((-np.sin(tilt), 0, np.cos(tilt)))
+        print(f"  from {np.degrees(tilt):.0f} degrees up: {((mouth @ height).min() - (ahead @ height).max()) * 100:.1f} cm clear")
+        assert (mouth @ height).min() > (ahead @ height).max()
+
+
+@pytest.mark.parametrize(("name", "says", "never"), [("main", "hind fins", "wheel"), ("spare", "wheel on a wire is only drawn", "Her hind fins")])
+def test_the_window_says_what_is_only_drawn(name, says, never, monkeypatch):
+    said = []
+
+    class Panel:
+        def text_wrapped(self, words):
+            said.append(words)
+
+        def __getattr__(self, tool):
+            return lambda *a: (False, a[1]) if tool in ("checkbox", "slider_float") else False
+
+    class Window:
+        renderer = type("Bar", (), {"set_title": lambda self, words: None})()
+
+        def register_ui_callback(self, *a):
+            pass
+
+    monkeypatch.setattr(live.Show, "begin", lambda show: None)
+    live.Show(Window(), 7, name).panel(Panel())
+    words = " ".join(said)
+    assert "Shape preview: she still flies like the round body" in words and says in words and never not in words
 
 
 def test_the_seals_foil_holds_as_much_as_the_plan():

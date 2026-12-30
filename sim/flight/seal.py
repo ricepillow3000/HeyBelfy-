@@ -21,7 +21,7 @@ from scene import (
 )
 
 FINGERS = ((0.95, -0.55), (0.92, -0.05), (0.84, 0.35), (0.72, 0.66), (0.56, 0.9))
-PRINT, SLIDE = np.array((2045, 824)) / 1200, np.array((0, 0.066))
+PRINT, SLIDE = np.array((2045, 824)) / 1200, np.array((0, 0.082))
 
 
 def fat(u):
@@ -30,7 +30,7 @@ def fat(u):
 
 
 def long_balloon(s):
-    """Today's foil, pleats and rim, pulled out to the seal's length. The face is laid around the nose, halfway between straight on and wrapped, and a little higher so her sensor fits under it."""
+    """Today's foil, pleats and rim, pulled out to the seal's length. The face is laid around the nose, halfway between straight on and wrapped, and higher so the rim and her sensor sit under her smile."""
     half, (points, _, tris, _) = np.array(s["balloon_half_sizes"][0]), balloon()
     points = points / (R, R, HALF)
     size = np.linalg.norm(points, axis=1, keepdims=True)
@@ -99,7 +99,7 @@ def lying(role):
         out["balloon"] = (0, 0, 0), [("face", long_balloon(s))], None
     else:
         points, normals, tris, uvs = balloon()
-        out["balloon front"] = s["balloon_middles"][0], [("face", (points, normals, tris, (uvs - 0.6 * SLIDE / PRINT).clip(0.01, 0.99)))], None
+        out["balloon front"] = s["balloon_middles"][0], [("face", (points, normals, tris, (uvs - SLIDE / PRINT).clip(0.01, 0.99)))], None
         out["balloon back"] = s["balloon_middles"][1], [("foil", (points, normals, tris))], None
     parts = [
         *tail(s), *nose(ahead + 0.005, glass), *moved(chip(0), brain), *moved(battery(0), power), *moved(booster(0), boost),

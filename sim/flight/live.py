@@ -37,9 +37,13 @@ DRAWN = (
     "sensor looks at: red is close, blue is far, grey is no reading. Near walls and the ceiling are left out so you can see in, but she can "
     "still bump into them. Dark blocks marked solid are filled in, she can't go there."
 )
+FINS = {
+    "main": "Her hind fins move with the round body's flippers. Her side fins copy them and don't lift her.",
+    "spare": "Her two side fins move with the round body's flippers, and she has no hind fins. The wheel on a wire is only drawn, the simulator doesn't have it.",
+}
 SHAPE = (
-    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json, and nobody has built or flown it. Her hind fins move with the round "
-    "body's flippers. Her side fins copy them and don't lift her. Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
+    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json, and nobody has built or flown it. {} "
+    "Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
     "She can poke through walls and furniture. Tick the box above to see the round body she really flies as."
 )
 GUESSES = (
@@ -57,7 +61,7 @@ def turned(q, v):
 
 class Show:
     def __init__(self, viewer, row, body="today"):
-        self.viewer, self.row, self.asked, self.preview, self.her = viewer, row, set(), body != "today", BODIES[body]()
+        self.viewer, self.row, self.asked, self.preview, self.her = viewer, row, set(), FINS.get(body), BODIES[body]()
         self.knob, self.chip, self.facts = {k: float(v[3]) for k, v in KNOBS.items()}, False, []
         self.near, self.framed, self.real, self.opened = 0, None, None, False
         self.proof = False
@@ -91,7 +95,7 @@ class Show:
         _, self.chip = ui.checkbox("Her chip's flap timing (35%)", self.chip)
         self.asked |= {word for word in ("Push her", "Next home", "Start again") if ui.button(word)}
         ui.separator()
-        ui.text_wrapped(SHAPE if self.preview else DRAWN)
+        ui.text_wrapped(SHAPE.format(self.preview) if self.preview else DRAWN)
         if not self.preview:
             ui.separator()
             ui.text_wrapped(GUESSES)
