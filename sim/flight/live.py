@@ -40,9 +40,10 @@ DRAWN = (
 )
 GUESSES = (
     "Guesses, not measured on the real Belfy: how tall and where the furniture is, warmer air up high helps hold her level, and her weight, "
-    "drag and flipper grip. Design ideas, only drawn: her printed face, the puffy seal shape of her flippers (the simulator flies plain flat "
-    "rectangles, 22 by 15 cm: the same length and area, but these are 19 cm at their widest) and the thin struts that hold her sensor. Rugs, books and handles are only looks. "
-    "The first build on paper is different: one 36 inch balloon, and a sensor that tips 16.5 degrees down."
+    "drag and flipper grip. Design ideas, only drawn: her printed face, the puffy seal shape of her flippers (the simulator's are flat "
+    "22 by 15 cm: same length and area, but drawn up to 19 cm wide) and the thin struts that hold her sensor. Rugs, books and handles are only looks. "
+    "In the simulator her flippers can pass through furniture. "
+    "The first build on paper differs: one 36 inch balloon and a sensor tipped 16.5 degrees down."
 )
 
 

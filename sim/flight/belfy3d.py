@@ -384,7 +384,7 @@ class Belfys:
             old = np.arange(4 + corners.shape[2]) < 4 + self.home[:, 4:5]
             paint[old] = np.pad(exam["shine"], ((0, 0), (0, 40)))[:, : paint.shape[1]][old]
         self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(paint, dtype=float)
-        seen = [wp.array([len(boxes) for boxes in self.boxes], dtype=int), *(wp.array(c, dtype=wp.vec3) for c in corners)]
+        self.seen = [wp.array([len(boxes) for boxes in self.boxes], dtype=int), *(wp.array(c, dtype=wp.vec3) for c in corners)]
         self.knob = np.array([B["share"], B["beat"], 0, 0, 0, 0], np.float32)
         self.set(layers=0.5)
         self.knobs, self.power, self.dt = wp.array(self.knob, dtype=float), B["power"], DT / substeps
@@ -404,7 +404,7 @@ class Belfys:
                 if flat:
                     wp.launch(hold_level, dim=n, inputs=[self.now.body_q, self.now.body_qd, self.aim])
         with wp.ScopedCapture() as see:
-            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, 1 if flat else high, *seen]
+            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, 1 if flat else high, *self.seen]
             wp.launch(nose_sees, dim=n, inputs=[*given, self.saw])
         self.step, self.see = step.graph, see.graph
         self.look()

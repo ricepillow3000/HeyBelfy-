@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+wp = pytest.importorskip("warp", reason="needs Newton and her homes, see README.md")
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
 import scene
@@ -86,3 +87,16 @@ def test_her_drawing_is_her_size():
         assert abs(p[:, 2].max() + HUB) < 1e-6 and abs(p[:, 2].min() + HUB + LONG) < 1e-6
     ends = np.concatenate([mesh[0] for look, mesh in scene.body() if look == "dark"])
     assert np.abs(ends[ends[:, 0] > R - 0.001][:, 2].mean() - EYE) < 0.001 and abs(ends[:, 0].max() - R) < 0.001
+
+
+def test_one_home_after_another_and_she_still_sees_right():
+    wrong = []
+    for row in range(7, 91, 7):
+        crew = Belfys([row], furniture=1)
+        for _ in range(4):
+            crew.one_look(np.ones(1, int))
+            sees = crew.saw.numpy()
+            crew.others = [wp.full(size, 1, dtype=int) for size in range(1, 400)]
+            wp.capture_launch(crew.see)
+            wrong.append(np.abs(crew.saw.numpy() - sees).max() > 0.001)
+    assert not any(wrong), f"new arrays changed what she sees in {sum(wrong)} of {len(wrong)} looks"
