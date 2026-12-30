@@ -1,4 +1,4 @@
-"""Flies the saved brain on the exam trips in Newton. python score3d.py level --trim -0.1"""
+"""Flies a saved brain on the exam trips in Newton. python score3d.py mega-still_1 --trim -0.1 --label heavy"""
 
 import argparse
 import json
@@ -10,7 +10,8 @@ import numpy as np
 from belfy3d import HERE, Belfys, Brain
 
 ask = argparse.ArgumentParser()
-ask.add_argument("name")
+ask.add_argument("brain")
+ask.add_argument("--label", default="still", help="names the score file")
 ask.add_argument("--trips", type=int, default=1200)
 ask.add_argument("--flat", action="store_true")
 ask.add_argument("--trim", type=float, default=0.0)
@@ -18,7 +19,6 @@ ask.add_argument("--layers", type=float, default=0.5)
 ask.add_argument("--down", type=float, default=0.0)
 ask.add_argument("--air", type=float, default=0.0)
 ask.add_argument("--height", type=float, default=1.4)
-ask.add_argument("--brain", default="mega-still_1")
 ask.add_argument("--body", nargs="*", default=[], help="name=value, the same for every trip")
 said = ask.parse_args()
 
@@ -40,5 +40,5 @@ out = vars(said) | {
     "minutes": (time.perf_counter() - began) / 60,
 }
 (HERE / "scores").mkdir(exist_ok=True)
-(HERE / "scores" / f"{said.name}.json").write_text(json.dumps(out | {"trips_rooms": rooms.tolist()}))
+(HERE / "scores" / f"{said.brain}_{said.label}.json").write_text(json.dumps(out | {"trips_rooms": rooms.tolist()}))
 print(json.dumps(out))

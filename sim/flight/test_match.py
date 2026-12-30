@@ -123,7 +123,7 @@ def test_warm_air_brings_her_back_to_her_height():
         crew.fly(np.zeros(crew.n, int))
     off = np.abs(crew.places()[:, 2] - began)
     print(f"10 cm too high, and after 40 seconds the worst one is {off.max() * 100:.1f} cm off")
-    assert off.max() < 0.1
+    assert off.max() < 0.08
 
 
 def test_her_low_weight_pulls_her_upright():

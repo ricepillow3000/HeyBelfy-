@@ -142,6 +142,9 @@ class Practice:
 
 
 def practise(name, seed, moves, crew=4096, start="nose_3", **fixed):
+    kept = HERE / f"p_{name}_{seed}.json"
+    if kept.exists():
+        raise SystemExit(f"{kept.name} is already a finished brain. Pick a new name or seed.")
     torch.manual_seed(seed)
     net = Net().to(CARD).load(HERE / f"p_{start}.json")
     work, done, began = Practice(net, Crew("practice", crew, seed, **fixed)), 0, time.perf_counter()
@@ -157,7 +160,7 @@ def practise(name, seed, moves, crew=4096, start="nose_3", **fixed):
         )
         print(f"{spent:6.1f} s {done / 1e6:6.2f} million moves, {practised}", flush=True)
     note = {"name": name, "seed": seed, "moves": done, "seconds": spent, "crew": crew, "start": start, "fixed": fixed}
-    net.save(HERE / f"p_{name}_{seed}.json", note)
+    net.save(kept, note)
     print(f"{done / spent:,.0f} moves a second, {torch.cuda.max_memory_allocated() / 1e9:.2f} GB at most")
 
 

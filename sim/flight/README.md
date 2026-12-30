@@ -29,11 +29,11 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 |---|---|---|
 | Watch her fly | `python live.py --row 7` | Newton |
 | Score a brain | `python score.py mega-still_1` | `sim/.venv` |
-| Score it in 3D | `python score3d.py still` | Newton |
+| Score it in 3D | `python score3d.py mega-still_1` | Newton |
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
 
-Before you practise, plan the idea in the score book, `sim/python/score_book.py`.
+Before the first practice, add this simulator to the score book with `sim/python/score_book.py world`. Then plan each idea there first.
 
 ## What her best brain scores
 
@@ -52,5 +52,5 @@ New rooms found in a 10 minute trip. A pilot that knows the map finds 1.97.
 - **Moving air.** The 3D one lets air carry her along. The fast one doesn't yet, so trust 3D for that.
 - **Her real speed and turning.** We need to film the real Belfy and fit the numbers.
 - **Her nodding.** The 3D one shows about 7 times less nodding than our other sums do, so don't use it to say how nodding blurs her sensor.
-- **Bumps.** In 3D she bounces off walls a little (9 to 16% of her speed). That's a leftover of the engine, not a measured number.
+- **Bumps.** In 3D she bounces off walls a little (9 to 16% of her speed at 6 cm/s). That's a leftover of the engine, not a measured number.
 - **Her real chip.** With her chip program as it is today and today's laptop program, the same brain finds about 0.3 rooms, not 1.7. Letting her rest after each minute brings it to about 1.1.

@@ -77,3 +77,12 @@ def test_another_group_size_is_refused(work, monkeypatch):
     with pytest.raises(ValueError):
         work.learn(flown, begun, judge_only=False)
     assert torch.equal(before, weights(work))
+
+
+def test_a_finished_brain_is_never_saved_over(tmp_path, monkeypatch):
+    done = tmp_path / "p_best_1.json"
+    done.write_text("finished")
+    monkeypatch.setattr(practise, "HERE", tmp_path)
+    with pytest.raises(SystemExit, match="already"):
+        practise.practise("best", 1, 1)
+    assert done.read_text() == "finished"
