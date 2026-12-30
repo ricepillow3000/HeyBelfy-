@@ -99,6 +99,8 @@ What on edge would break:
 
 `flap_ideas.py` works these out. **Every speed here is worked out at full power, none is measured.** Her normal power is 60%, which is about half as fast. The motor column is how much of its top speed the motor needs. All of these can still back her up.
 
+**Newer:** her chip now has the sharper push, 25%. Every "today" in this file was worked out with the old 35%. Don't add the wider swing or the faster flapping on top of it: the motor would need 85% or 93% of its top speed. In the table test below, half a turn now takes about 24 s.
+
 | Change | Top speed | Push when still | Motor | What would change |
 |---|---|---|---|---|
 | Today's flap | 5.1 cm/s | 1.6 mN | 44% | |

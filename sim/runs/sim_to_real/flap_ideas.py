@@ -28,10 +28,10 @@ IDEAS = {"today's flap": TODAY,
          "flap: 15 cm tall": TODAY._replace(tall=0.15),
          "flap: 20 cm long, build this first": BUILD_FIRST,
          "flap: 25 cm long, hides sensor 2": TODAY._replace(long=0.25),
-         "chip: swing 55 degrees each way": TODAY._replace(swing=55),
-         "chip: flap 1.8 times a second": TODAY._replace(hz=1.8),
-         "chip: push for 25% of the stroke": TODAY._replace(fast=0.25),
-         "20 cm long, and push for 25%": BUILD_FIRST._replace(fast=0.25)}
+         "old push, swing 55 degrees each way": TODAY._replace(swing=55, fast=0.35),
+         "old push, flap 1.8 times a second": TODAY._replace(hz=1.8, fast=0.35),
+         "old push, 35% of the stroke": TODAY._replace(fast=0.35),
+         "20 cm long, and push for 35%": BUILD_FIRST._replace(fast=0.35)}
 
 
 def motor_share(flap):

@@ -4,7 +4,7 @@ extends Node3D
 const MODEL := "res://models/belfy_parts.glb"
 const CORNERS := ["front_left", "front_right", "back_left", "back_right"]
 const FLAP_HZ := 1.2
-const POWER_SHARE := 0.35
+const POWER_SHARE := 0.25
 const REAR_LAG := 0.25
 const RAMP_PER_S := 1.5
 const SERVO_DIR := [1, -1, 1, -1]

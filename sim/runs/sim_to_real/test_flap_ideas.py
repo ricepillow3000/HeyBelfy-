@@ -35,8 +35,8 @@ def test_her_flaps_here_use_the_chips_own_numbers():
 def test_the_push_standing_still_matches_a_sum_done_by_hand():
     size = balance.LAYOUT["flap"]
     near, far = size["starts_m"], size["starts_m"] + size["long_m"]
-    fast, slow = (2 * math.radians(40) * 1.2 / share for share in (0.35, 0.65))
-    one_flap = 0.5 * 1.2 * 1.2 * size["tall_m"] * (far**3 - near**3) / 3 * (0.35 * fast**2 - 0.65 * slow**2)
+    fast, slow = (2 * math.radians(40) * 1.2 / share for share in (0.25, 0.75))
+    one_flap = 0.5 * 1.2 * 1.2 * size["tall_m"] * (far**3 - near**3) / 3 * (0.25 * fast**2 - 0.75 * slow**2)
     straight = math.sin(math.radians(50)) * math.sin(math.radians(40)) / math.radians(40)
     assert push(TODAY, 0) == pytest.approx(4 * one_flap * straight, rel=0.01)
 
@@ -48,8 +48,8 @@ def test_the_rear_flaps_push_a_quarter_stroke_after_the_front_ones_like_in_the_o
 
 
 def test_the_motors_have_speed_to_spare():
-    assert motor_share(TODAY) == pytest.approx(0.44, abs=0.005)
-    assert motor_share(TODAY._replace(fast=0.25)) == pytest.approx(0.62, abs=0.005)
+    assert motor_share(TODAY) == pytest.approx(0.62, abs=0.005)
+    assert motor_share(TODAY._replace(fast=0.35)) == pytest.approx(0.44, abs=0.005)
     assert max(map(motor_share, IDEAS.values())) < 0.8
 
 
@@ -79,4 +79,4 @@ def test_a_hanging_stick_settles_where_the_push_runs_out_and_half_a_turn_fits_in
     settled, half_turn = stick(TODAY)
     weak = TODAY._replace(swing=0.6 * TODAY.swing)
     assert abs(push(weak, settled, at=ARM_AT)) < 0.03 * push(weak, 0, at=ARM_AT)
-    assert 38 < half_turn < 46 < flap_ideas.CLIP
+    assert 21 < half_turn < 27 < flap_ideas.CLIP
