@@ -1,17 +1,20 @@
 import itertools
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import pytest
 import sim_brain
-from sim_brain import BRAIN, TICK, Body, Brain, Pilot, words
+from sim_brain import BRAIN, REPO, TICK, Body, Brain, Pilot, words
 
 FAR = {"mode": "manual", "forward_mm": 9999, "angled_mm": 9999, "tof_ok": [1, 1]}
 NO_LEFT = {**FAR, "tof_ok": [1, 0]}
 ALWAYS_FORWARD = SimpleNamespace(reset=lambda: None, observe=lambda look: look, pick=lambda look: 1)
 BOARD_STOPS_AFTER_S = 0.5
+CHIP = (REPO / "hardware/prototype-1/firmware/belfy_pico/belfy_pico.ino").read_text(encoding="utf-8")
+TIRED = {**FAR, "mode": "idle", "why": re.search(r'FLIGHT_MS\) stopFor\("(.+)"\)', CHIP)[1]}
 
 
 @pytest.fixture
@@ -220,3 +223,61 @@ def test_a_wall_ahead_changes_what_she_does(pico, tmp_path):
         play(pico, pilot, [{**FAR, "forward_mm": front}] * 20)
         flights.append([line[1] for line in fly(pilot, tmp_path / name)])
     assert flights[0] != flights[1]
+
+
+def test_when_her_60_seconds_are_up_she_rests_6_s_and_flies_on(pico, tmp_path, monkeypatch):
+    clock = SimpleNamespace(now=100.0, flown=0.0, still=0.0, looks=0)
+    monkeypatch.setattr(sim_brain, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+
+    def on_status():
+        clock.now += TICK
+        clock.looks += 1
+        if pico.heard and pico.heard[-1] != "stop":
+            clock.flown, clock.still, pico.state = clock.flown + TICK, 0, FAR
+        else:
+            clock.still += TICK
+        if clock.still > 5.7:
+            clock.flown = 0
+        if clock.flown > 60:
+            pico.state = TIRED
+        if clock.looks == 500:
+            pilot.closing.set()
+
+    pico.on_status = on_status
+    log = fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    told = [(go, len(list(same))) for go, same in itertools.groupby(pico.heard)]
+    assert [go for go, _ in told] == ["forward", "stop"] * 3
+    assert all(6 <= n * TICK <= 6.7 for _, n in told[1:4:2])
+    shown = [line[-1].split()[4:9].index("1") for line in log[1:]]
+    heard = [int(go == "forward") for go in pico.heard]
+    assert [a for a, _ in itertools.groupby(shown)] == [1, 0] * 2 + [1]
+    assert shown.count(0) == heard[:len(shown)].count(0) + 2
+
+
+def test_an_old_note_about_60_seconds_does_not_hold_her_back(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=False, tick=0)
+    play(pico, pilot, [TIRED] * 6)
+    log = fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    assert all(line[-1].split()[5] == "1" for line in log[1:])
+
+
+def test_the_window_says_she_will_flap_again_by_herself(pico):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    for state in (FAR, TIRED):
+        pico.state = state
+        pilot.sense()
+        pilot.send(1)
+    assert "Resting" in words(pilot) and "flap again by herself" in words(pilot)
+
+
+def test_only_her_60_seconds_make_her_rest(pico, tmp_path):
+    pilot = Pilot(Body(pico.host), flaps=True, tick=0)
+    sent = play(pico, pilot, [FAR, {**FAR, "mode": "idle", "why": "told to stop"}, FAR, FAR])
+    fly(pilot, tmp_path / "trip.log", ALWAYS_FORWARD)
+    assert sent() == [["forward"]] * 4
+
+
+def test_her_rest_is_longer_than_her_board_needs():
+    needs, ramp = (float(re.search(name + r" = ([\d.]+)", CHIP)[1]) for name in ("REST_MS", "RAMP_PER_S"))
+    assert sim_brain.REST_S > needs / 1000 + 1 / ramp + 0.1
