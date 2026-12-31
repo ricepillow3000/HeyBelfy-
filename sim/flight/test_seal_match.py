@@ -4,6 +4,7 @@ The limits were set before these flights: exam bodies 600 to 799 and practice ho
 Every planted mistake at the end must break at least one check.
 """
 
+import functools
 import re
 
 import numpy as np
@@ -12,6 +13,7 @@ import pytest
 torch = pytest.importorskip("torch", reason="needs the graphics card version of torch")
 
 import bodies
+import practise
 import score
 from bodies import BACK, CARD, FORWARD, HERE, LEFT, Crew
 from brain import Net
@@ -29,7 +31,7 @@ def put(crew, saved, start, home, minutes=1e5, push=0.0, wheel=0.0):
             getattr(body, name)[:] = card(saved[f"body_{name}"])
     body.mass[:], body.mass_side[:] = card(saved["body_moves"][:, :2]).T
     body.cda[:], body.cda_side[:] = card(saved["body_drags"][:, :2]).T
-    body.inertia[:], body.wheel[:], body.air[:] = card(saved["body_spin"][:, 2]), wheel, 0
+    body.inertia[:], body.wheel[:], body.air[:] = card(saved["body_spin"][:, 2]), wheel, float(saved.get("wind", 0))
     for name, value in crew.fixed.items():
         if name in crew.drawn:
             getattr(body, name)[:] = value
@@ -40,9 +42,14 @@ def put(crew, saved, start, home, minutes=1e5, push=0.0, wheel=0.0):
         crew.now.vx[:], crew.now.vy[:] = 0.08, push
 
 
+@functools.cache
+def flown_path(name, kind):
+    return dict(np.load(HERE / f"seal3d_{name}_{kind}.npz"))
+
+
 def flight(name, kind, **change):
     """The 3D path and the fast one, each as x, y, heading, sensor, left, right, escape for every look."""
-    saved = dict(np.load(HERE / f"seal3d_{name}_{kind}.npz"))
+    saved = flown_path(name, kind)
     world = {} if saved["chip"] else {"stop": 0.0, "slow": 0.0}
     still = {"recoil": 0.0, "recoil_turn": 0.0} if kind == "locked" else {}
     n = len(saved["home"])
@@ -53,11 +60,12 @@ def flight(name, kind, **change):
     for move in saved["plan"]:
         crew.fly(crew.moves.new_full((n,), int(move)))
         now = crew.now
-        path.append(torch.stack([now.x, now.y, now.heading, now.front, now.left, now.right, now.escape]).cpu().numpy())
-        touched.append(crew.out.touches.cpu().numpy() > 0)
-        hard.append(crew.out.hits.cpu().numpy() > 0)
+        path.append(torch.stack([now.x, now.y, now.heading, now.front, now.left, now.right, now.escape]))
+        touched.append(crew.out.touches > 0)
+        hard.append(crew.out.hits > 0)
     felt = saved["felt"]
-    ours = {"path": np.array(path), "touched": np.logical_or.accumulate(touched), "hard": np.logical_or.accumulate(hard)}
+    path, touched, hard = (torch.stack(each).cpu().numpy() for each in (path, touched, hard))
+    ours = {"path": path, "touched": np.logical_or.accumulate(touched), "hard": np.logical_or.accumulate(hard)}
     return {"path": saved["path"], "touched": felt > 0, "hard": felt > 0.06}, ours
 
 
@@ -83,7 +91,7 @@ def share(what, theirs, ours, most=0.10):
 
 def same_path(**change):
     far, turned, seen = 0, 0, []
-    for name in ("ahead", "turn", "bend", "slip", "door", "wall"):
+    for name in ("ahead", "turn", "bend", "slip", "door", "wall", "air"):
         theirs, ours = flight(name, "locked", **change)
         a, b = theirs["path"], ours["path"]
         same = (np.abs(a[:, 4:6] - b[:, 4:6]).sum(1) < 1e-3) & (a[:, 6] <= 0) & (b[:, 6] <= 0)
@@ -149,66 +157,74 @@ def wall(**change):
     share("hit the wall hard", theirs["hard"][-1], ours["hard"][-1])
 
 
-def rooms_seen(home, start_room, x, y, turn, hull):
+def rooms_seen(home, start_room, *path, hull):
     """New rooms with all of her out of the doorway, counted the same way for both simulators."""
+    home, start_room, x, y, turn = (torch.as_tensor(part, dtype=torch.float64, device=CARD) for part in (home, start_room, *path))
     boxes = lambda first, many: home[:, first : first + 4 * many].reshape(-1, many, 4)
-    gap = lambda x, y, box: np.hypot(x - x.clip(box[:, 0], box[:, 2]), y - y.clip(box[:, 1], box[:, 3]))
-    c, s, blocked, room = np.cos(turn), np.sin(turn), np.zeros(x.shape, bool), np.full(x.shape, -1)
+    gap = lambda x, y, box: torch.hypot(x - x.clamp(box[:, 0], box[:, 2]), y - y.clamp(box[:, 1], box[:, 3]))
+    c, s, blocked, room = turn.cos(), turn.sin(), torch.zeros_like(x, dtype=torch.bool), torch.full_like(x, -1)
     for k in range(3):
         there = boxes(152, 3)[:, k]
         for at, off, wide in hull:
             blocked |= (there[:, 2] > 0) & (gap(x + at * c - off * s, y + at * s + off * c, there) < wide - 0.001)
     for k in range(4, -1, -1):
         inside = (home[:, 147 + k] >= 0) & (gap(x, y, boxes(127, 5)[:, k]) == 0)
-        room = np.where(inside, home[:, 147 + k], room)
-    room = np.where(blocked, -1, room)
-    return np.stack([(room == k).any(0) & (start_room != k) for k in range(4)]).sum(0)
+        room = torch.where(inside, home[:, 147 + k], room)
+    room[blocked] = -1
+    return torch.stack([(room == k).any(0) & (start_room != k) for k in range(4)]).sum(0).cpu().numpy()
+
+
+@functools.cache
+def flown_in_3d(kind, fan):
+    """The 8 saved sets of trips behind each other, and the rooms she found in each."""
+    sets = [dict(np.load(HERE / f"seal3d_homes_{kind}{'' if fan else '_nofan'}_{dice}.npz")) for dice in range(8)]
+    rooms = []
+    for one in sets:
+        x, y = one["millimetres"].transpose(1, 0, 2) / 1000.0
+        rooms.append(rooms_seen(one["home"], one["begun"][:, 3], x, y, one["facing"], hull=bodies.SHAPES["seal"]["hull"]))
+    each_trip = [name for name in sets[0] if name.startswith("body_")] + ["home", "begun", "which"]
+    return {name: np.concatenate([one[name] for one in sets]) for name in each_trip}, np.array(rooms, float)
 
 
 @torch.no_grad()
 def trips(kind, fan, **change):
-    """Today's brain in 600 homes, 4 sensor dice each side: rooms in 3D, here, and by fly.cu's own count."""
+    """Today's brain in 600 homes, 8 sensor dice each side: rooms in 3D, here, and by fly.cu's own count."""
     whole = bodies.SHAPES["seal"]["hull"]
     hull = change.pop("hull", whole if fan else [one for one in whole if one[0] > FAN])
     change = ({"recoil": 0.0, "recoil_turn": 0.0} if kind == "locked" else {}) | change
-    net, theirs, ours, counted = Net().load(HERE / "p_mega-still_1.json").to(CARD), [], [], []
-    for dice in range(4):
-        saved = dict(np.load(HERE / f"seal3d_homes_{kind}{'' if fan else '_nofan'}_{dice}.npz"))
-        n, (x, y) = len(saved["home"]), saved["millimetres"].transpose(1, 0, 2) / 1000.0
-        at_start = saved["begun"][:, 3]
-        theirs.append(rooms_seen(saved["home"], at_start, x, y, saved["facing"].astype(float), whole))
-        crew = Crew("practice", n, dice, looks_a_move=1, shape="seal", hull=hull, **change)
-        put(crew, saved, saved["begun"], saved["which"], minutes=10)
-        memory, path, news = Net.blank(n), torch.zeros(2000, 3, n, device=CARD), torch.zeros(n, device=CARD)
-        for look in range(2000):
-            if look % 4 == 0:
-                will, memory = net.think(crew.looks, memory)
-            crew.fly(will.argmax(1))
-            news += crew.out.news
-            path[look] = torch.stack([crew.now.x, crew.now.y, crew.now.heading])
-        ours.append(rooms_seen(saved["home"], at_start, *path.cpu().numpy().transpose(1, 0, 2).astype(float), hull))
-        counted.append(news.cpu().numpy())
-    return tuple(np.array(one, float) for one in (theirs, ours, counted))
+    saved, theirs = flown_in_3d(kind, fan)
+    n, net = len(saved["home"]), Net().load(HERE / "p_mega-still_1.json").to(CARD)
+    crew = Crew("practice", n, 0, looks_a_move=1, shape="seal", hull=hull, **change)
+    put(crew, saved, saved["begun"], saved["which"], minutes=10)
+    memory, path, news = Net.blank(n), torch.zeros(2000, 3, n, device=CARD), torch.zeros(n, device=CARD)
+    for look in range(2000):
+        if look % 4 == 0:
+            will, memory = net.think(crew.looks, memory)
+        crew.fly(will.argmax(1))
+        news += crew.out.news
+        path[look] = torch.stack([crew.now.x, crew.now.y, crew.now.heading])
+    path, ours = path.transpose(0, 1), []
+    for some in np.split(np.arange(n), len(theirs)):
+        ours.append(rooms_seen(saved["home"][some], saved["begun"][some, 3], *path[..., some], hull=hull))
+    return theirs, np.array(ours, float), news.cpu().numpy().reshape(theirs.shape)
 
 
 def homes(**change):
     for kind, most in (("locked", 0.05), ("free", 0.15)):
         with_fan, without = trips(kind, True, **change), trips(kind, False, **change)
         for words, (theirs, ours, counted) in (("", with_fan), (", fan passes through things", without)):
-            gap = ours.mean() - theirs.mean()
-            print(f"{kind} 3D{words}: {theirs.mean():.3f} rooms, fast {ours.mean():.3f}, by itself {counted.mean():.3f}, limit {most}")
+            each = (ours - theirs).mean(0)
+            gap, doubt = each.mean(), 1.96 * each.std(ddof=1) / len(each) ** 0.5
+            print(f"{kind} 3D{words}: {theirs.mean():.3f} rooms, fast {ours.mean():.3f}, gap {gap:+.3f} +-{doubt:.3f}, by itself {counted.mean():.3f}, limit {most}")
             assert abs(gap) <= most, "rooms a trip"
             assert (ours != counted).mean() < 0.005, "fly.cu counts rooms another way"
         assert with_fan[0].mean() < without[0].mean()
         assert with_fan[1].mean() < without[1].mean()
 
 
-def starts(shape="seal", **change):
-    n = 65_536
-    crew = Crew("practice", n, 0, shape=shape, **change)
-    crew.begin(torch.ones(n, dtype=torch.bool))
-    lost = crew.out.over > 0
-    now, home = crew.now, crew.home[crew.now.home.long()]
+def room_left(crew, shape):
+    """Metres between each Belfy's skin and the nearest wall or box. Below 0 she's inside it."""
+    n, now, home = crew.n, crew.now, crew.home[crew.now.home.long()]
     c, s, least = now.heading.cos(), now.heading.sin(), torch.full((n,), 9.0, device=CARD)
     box, solid = home[:, 7:127].reshape(n, 30, 4), torch.arange(30, device=CARD) < home[:, 4:5]
     for at, off, wide in bodies.SHAPES[shape]["hull"]:
@@ -217,9 +233,52 @@ def starts(shape="seal", **change):
         aside, along = (p[:, None] - p[:, None].clamp(box[..., k], box[..., k + 2]) for k, p in enumerate((x, y)))
         boxes = torch.where(solid, torch.hypot(aside, along), 9.0).min(1).values
         least = torch.minimum(least, torch.minimum(walls, boxes) - wide)
+    return least
+
+
+def door_widths(home):
+    doors = home[:, 152:].reshape(-1, 3, 4)
+    return (doors[..., 2:] - doors[..., :2]).amax(2)
+
+
+def starts(shape="seal", **change):
+    n = 65_536
+    crew = Crew("practice", n, 0, shape=shape, **change)
+    crew.begin(torch.ones(n, dtype=torch.bool))
+    lost, least = crew.out.over > 0, room_left(crew, shape)
     print(f"{shape}: {lost.float().mean():.3%} of new trips have no place to start, the tightest other one has {least[~lost].min() * 100:.1f} cm")
     assert lost.float().mean() < 0.01
     assert least[~lost].min() > 0
+
+
+def never_in_a_wall(shape="seal", **change):
+    n, deepest = 8192, 0
+    for pilot in ("left", "random"):
+        crew = Crew("practice", n, 47, shape=shape, **{"air": 0.0} | change)
+        crew.begin(torch.ones(n, dtype=torch.bool))
+        torch.manual_seed(4)
+        inside = 0
+        for _ in range(300):
+            crew.fly((torch.rand(n, device=CARD) * 5).long() if pilot == "random" else crew.moves.new_full((n,), LEFT))
+            left = torch.where(crew.out.over > 0, 9.0, room_left(crew, shape))
+            deepest, inside = min(deepest, left.min().item()), inside + (left < -0.002).sum().item()
+        print(f"{shape}, {pilot}: {inside} of {300 * n} moves end over 2 mm inside a wall, deepest so far {-deepest * 1000:.1f} mm")
+    assert deepest > -0.002, "a move ends inside a wall"
+
+
+def the_wheel_holds_the_floor(**change):
+    """She sits still for a minute while the air slides past at 2 cm/s, with the wheel down and with no wheel."""
+    drift = []
+    for wheel in (WHEEL, 0.0):
+        crew = Crew("score_0.71", 200, 0, shape="seal", **{"air": 0.02, "carry": 0.0, "wheel": wheel, "missed": 0.0} | change)
+        crew.home[:] = torch.tensor([200.0, 200.0, 1, 1, *[0] * 160], device=CARD)
+        crew.sit_exam()
+        crew.now.x[:], crew.now.y[:] = 100, 100
+        for _ in range(50):
+            crew.fly(crew.moves.new_zeros(200))
+        drift.append(torch.hypot(crew.now.x - 100, crew.now.y - 100).median().item())
+    print(f"a minute of air at 2 cm/s: she drifts {drift[0]:.3f} m with the wheel, {drift[1]:.3f} m without")
+    assert drift[0] < drift[1] / 2, "the wheel rubs the air"
 
 
 def judge_knows_the_walls(**change):
@@ -234,7 +293,7 @@ def judge_knows_the_walls(**change):
     assert np.allclose([ahead, left, back, right], [1.6 - 0.5424, 1.5 - 0.359, 1.4 - 0.6625, 1.5 - 0.359], atol=0.002)
 
 
-CHECKS = (same_path, speed_stop_and_back, half_turn, slip, door, wall, judge_knows_the_walls, homes, starts)
+CHECKS = (same_path, speed_stop_and_back, half_turn, slip, door, wall, judge_knows_the_walls, starts, never_in_a_wall, the_wheel_holds_the_floor, homes)
 
 
 @pytest.mark.parametrize("check", CHECKS)
@@ -247,6 +306,36 @@ def test_the_exam_leaves_out_trips_she_cannot_start():
     print(f"{gone[0].sum()} of 1,200 exam trips have no way of facing that fits her")
     assert (gone[0] == gone[1]).all()
     assert 0 < gone[0].sum() < 240
+
+
+def test_the_pup_never_ends_a_move_in_a_wall():
+    never_in_a_wall("pup")
+
+
+def test_her_exam_has_doors_she_fits_through():
+    old, new = (np.load(HERE / f"homes_{name}.npz") for name in ("score_0.71", score.EXAMS["seal"]))
+    widths, she = door_widths(torch.from_numpy(new["home"])), max(bodies.across(shape) for shape in ("seal", "pup"))
+    print(f"she's {she:.3f} m wide, and the narrowest door in her exam is {widths[widths > 0].min():.3f} m")
+    assert widths[widths > 0].min() > she + 0.05
+    assert all((old[name] == new[name]).all() for name in old.files if name.startswith("exam_"))
+    tight, roomy = (np.nanmean(score.trips("map", name, shape="seal", air=0.0)[0]) for name in ("score_0.71", score.EXAMS["seal"]))
+    print(f"a pilot that knows the map finds {tight:.2f} rooms behind 0.71 m doors and {roomy:.2f} in her own exam")
+    assert roomy > 3 * tight
+
+
+@pytest.mark.parametrize("shape", ["seal", "pup"])
+def test_she_only_practises_where_the_doors_let_her_through(shape):
+    crew = Crew("practice", 8192, 0, shape=shape)
+    crew.begin(torch.ones(8192, dtype=torch.bool))
+    widths = door_widths(crew.home[crew.now.home.long()])
+    print(f"narrowest practice door {widths[widths > 0].min():.2f} m")
+    assert widths[widths > 0].min() > 0.75
+
+
+def test_the_pup_waits_for_her_3d_flights(tmp_path, monkeypatch):
+    monkeypatch.setattr(practise, "HERE", tmp_path)
+    with pytest.raises(SystemExit, match="3D"):
+        practise.practise("never", 1, 1, shape="pup")
 
 
 def test_her_exam_bodies_are_seal_bodies():
@@ -304,7 +393,24 @@ PLANTS = {
     "a fan that doesn't touch": lambda: (without(-1, FAN), []),
     "a touch that never turns her": lambda: ({}, [("lever / body.inertia", "0 * lever")]),
     "rooms counted by her middle": lambda: ({}, [("at_door(now, door)", "gap(now.x, now.y, door) < RADIUS - 0.001f")]),
+    "a stuck body keeps her new heading": lambda: ({}, [("now.heading = facing, now.spin = 0;", "now.spin = 0;")]),
+    "air that carries her backwards": lambda: ({}, [("wind_x = now.vx - ax, wind_y = now.vy - ay", "wind_x = ax - now.vx, wind_y = ay - now.vy")]),
+    "moving air that doesn't carry her": lambda: ({"carry": 0.0}, []),
+    "a wheel that rubs the air": lambda: ({}, [("hypotf(now.vx, now.vy) + 0.002f", "hypotf(u, w) + 0.002f"), ("rubs * (now.vx * c + now.vy * s)", "rubs * u"), ("rubs * (now.vy * c - now.vx * s)", "rubs * w")]),
     "the judge is told the round body's walls": lambda: ({}, [("far - skin(k)", "far - RADIUS")]),
+}
+
+QUICKEST = {
+    "rooms counted by her middle": homes,
+    "a stuck body keeps her new heading": never_in_a_wall,
+    "a wheel that rubs the air": the_wheel_holds_the_floor,
+    "the judge is told the round body's walls": judge_knows_the_walls,
+    "a wheel that never rubs": speed_stop_and_back,
+    "a wheel that rubs 4 times more": speed_stop_and_back,
+    "fins that don't touch": door,
+    "a fan that doesn't touch": judge_knows_the_walls,
+    "a touch that never turns her": door,
+    "no recoil": speed_stop_and_back,
 }
 
 
@@ -317,7 +423,7 @@ def test_planted_mistakes_are_caught(name, monkeypatch):
         code = code.replace(old, new) if old else swapped(code)
     monkeypatch.setattr(bodies, "FLIGHT", code)
     caught = []
-    for check in CHECKS:
+    for check in sorted(CHECKS, key=lambda check: check is not QUICKEST.get(name)):
         try:
             check(**change)
         except AssertionError as failed:

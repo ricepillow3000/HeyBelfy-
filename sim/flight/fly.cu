@@ -365,8 +365,8 @@ __device__ void fly_a_step(Now& now, const Body& body, const Home& home, float t
   float hit = 0;
   float ax = now.vx - body.air * cosf(way) - gust_x * part * step;
   float ay = now.vy - body.air * sinf(way) - gust_y * part * step;
-  swim(now, body, ax, ay, gust_x, gust_y, step);
   float x = now.x, y = now.y, facing = now.heading;
+  swim(now, body, ax, ay, gust_x, gust_y, step);
   now.x += now.vx * step;
   now.y += now.vy * step;
   out.touches += touch(now, body, home, hit);

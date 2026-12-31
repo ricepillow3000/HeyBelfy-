@@ -11,6 +11,7 @@ from brain import Net
 
 STILL = {"never": IDLE, "forward": FORWARD}
 PILOTS = (*STILL, "map")
+EXAMS = {"round": "score_0.71", "seal": "score_0.80", "pup": "score_0.80"}
 
 
 def map_pilot(crew):
@@ -46,13 +47,13 @@ def trips(name, homes, roll=0, shape="round", **fixed):
 if __name__ == "__main__":
     ask = argparse.ArgumentParser()
     ask.add_argument("names", nargs="+")
-    ask.add_argument("--homes", default="score_0.71")
+    ask.add_argument("--homes", help="score_0.71 for the round body, and the same homes with 0.80 m doors for the long ones")
     ask.add_argument("--air", type=float, default=0.0)
     ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, the same for every trip")
     ask.add_argument("--shape", choices=SHAPES, default="round")
     said = ask.parse_args()
     for name in said.names:
-        rooms, hits = trips(name, said.homes, shape=said.shape, **{"air": said.air} | told_body(said.body))
+        rooms, hits = trips(name, said.homes or EXAMS[said.shape], shape=said.shape, **{"air": said.air} | told_body(said.body))
         started = np.isfinite(rooms)
         off = np.where(started, rooms - rooms[started].mean(), 0).reshape(400, 3).sum(1)
         reach = 1.96 * math.sqrt(400 / 399 * (off**2).sum()) / started.sum()

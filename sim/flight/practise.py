@@ -142,6 +142,8 @@ class Practice:
 
 
 def practise(name, seed, moves, crew=4096, start="nose_3", shape="round", **fixed):
+    if shape == "pup":
+        raise SystemExit("The pup hasn't flown in 3D yet, so nobody practises on her. Fly her there first.")
     kept = HERE / f"p_{name}_{seed}.json"
     if kept.exists():
         raise SystemExit(f"{kept.name} is already a finished brain. Pick a new name or seed.")

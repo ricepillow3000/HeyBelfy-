@@ -48,25 +48,28 @@ Before the first practice, add this simulator to the score book with `sim/python
 Belfy is now a seal lying down. The fast simulator knows her in two shapes, and both sit at the end of `body.json`:
 
 - **`seal`** is the two balloons flat, nose to tail, with a fin on each side and a tail fan. This one has flown in 3D.
-- **`pup`** is the look John picked, with one balloon leaning back as her head. Her numbers are only worked out on paper. Fly her in 3D before you practise a brain on her.
+- **`pup`** is the look John picked, with one balloon leaning back as her head. Her numbers are only worked out on paper, so `practise.py` says no to her until she's flown in 3D.
 
 Leave `--shape` out and you get the round body, the same as before to the last digit.
 
 She's 1.2 m long and 0.72 m wide with her fins, so she swings, slips sideways and catches on doors. On 200 bodies nobody tuned on, the fast one and the 3D one agree within 4% on speed, turning, backing up and stopping. After a touch they part ways a bit: 6 cm and 2 degrees at a wall.
 
-With today's brain in 600 three room homes, fast against 3D:
+With today's brain in 600 three room homes, 8 sensor dice a side, fast against 3D:
 
 | | 3D | Fast |
 |---|---|---|
 | Held level | 0.57 rooms | 0.52 |
-| Free to wobble | 0.55 rooms | 0.50 |
-| Free to wobble, tail fan passes through things | 0.83 rooms | 0.91 |
+| Free to wobble | 0.56 rooms | 0.51 |
+| Free to wobble, tail fan passes through things | 0.86 rooms | 0.91 |
 
 - **Her tail fan catches on things.** Both simulators treat it as a stiff board, and nobody has measured how much real film bends.
 - **A brain's score only counts from free 3D.** The fast one can't wobble.
-- **The saved exam is nearly impossible for her.** Every door in it is 0.71 m wide and she's 0.72 m. A pilot that knows the map finds 0.11 rooms there, against 1.97 for the round body. She needs an exam with wider doors before anyone scores a new brain.
+- **The fast one is a bit too hard on her at doors.** Held level it finds 0.046 +-0.021 rooms fewer than 3D. The limit is 0.05, so with other dice it can land on either side.
+- **She has her own exam, `homes_score_0.80.npz`.** It's the same homes, starts and bodies with 0.80 m doors, and `score.py --shape seal` picks it for you. The old doors are 0.71 m and she's 0.72 m, so she only gets through them crooked. A pilot that knows the map finds 0.11 rooms behind the old doors and 0.44 behind these. For an easier one, add `--homes score_0.90`. Neither file is in the vault download yet.
+- **New trips skip homes with doors too narrow for her.** That leaves 1,200 of the 1,800 practice homes.
 - **171 of the 1,200 exam trips start where she can't fit**, so `score.py --shape seal` leaves them out for every brain.
-- **In moving air, keep the wheel out of the comparison.** The 3D one rubs it against the air, not the floor.
+- **Moving air carries her along** unless you say `carry=0`. In 5 cm/s air she stays within 2 cm of the 3D one after a minute, with no wheel. Leave the wheel out of that comparison, because the 3D one rubs it against the air, not the floor.
+- **With the wheel on and random buttons**, the middle body's nose ends up 18 degrees off the 3D one after a minute, and she's 9 cm away. So a new brain's score has to come from free 3D.
 - The long body's 3D code isn't in this folder yet. `test_seal_match.py` reads its saved flights, `seal3d_*.npz`, and fails without them.
 
 ## What her best brain scores

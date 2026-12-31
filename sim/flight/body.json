@@ -1,7 +1,7 @@
 {
  "about": "Every number the tiny simulator uses, in this one place. One value is fixed. [low, high] is drawn again for each trip.",
  "flight": {
-  "value": "1ffca388fc33",
+  "value": "122fc18fa57c",
   "why": "the fingerprint of fly.cu, so the score book sees when the flying changes"
  },
  "mass": {
@@ -448,6 +448,10 @@
     "value": 0.5225,
     "why": "m from her middle to her sensor. sealbody/shape.json, spare"
    },
+   "carry": {
+    "value": 1.0,
+    "why": "moving air carries her along, as it does in the 3D body. Without it the two were 2 m apart after a minute in 5 cm/s air"
+   },
    "hull": {
     "value": [
      [
@@ -617,6 +621,10 @@
    "nose": {
     "value": 0.392,
     "why": "m, her sensor, under her chin. sealbody/two/shape_change.json"
+   },
+   "carry": {
+    "value": 1.0,
+    "why": "moving air carries her along, as it does in the 3D body. Without it the two were 2 m apart after a minute in 5 cm/s air"
    },
    "hull": {
     "value": [

@@ -37,6 +37,12 @@ def told_body(words):
     return {name: [*map(float, value.split(","))] if "," in value else float(value) for name, value in pairs}
 
 
+def across(shape):
+    """How wide she is, fins and all, m."""
+    hull = SHAPES[shape].get("hull", [[0, 0, NUMBERS["radius"]]])
+    return 2 * max(abs(off) + wide for _, off, wide in hull)
+
+
 class Table:
     """One row for each Belfy and a name for each column. fly.cu sees the same rows as structs."""
 
@@ -92,7 +98,8 @@ class Program:
 
 
 class Crew:
-    """n Belfys, each in a home of her own. Name any number from body.json to fix it, like air=0.0 or rub=0.3.
+    """n Belfys, each in a home of her own. New trips skip homes with a door less than 2 cm wider than she is.
+    Name any number from body.json to fix it, like air=0.0 or rub=0.3.
     shape is round, seal or pup."""
 
     def __init__(self, homes, n, seed, looks_a_move=4, shape="round", **fixed):
@@ -106,6 +113,9 @@ class Crew:
         self.saved = np.load(HERE / f"homes_{homes}.npz")
         self.home, self.first, self.way = (torch.from_numpy(self.saved[k]).to(CARD) for k in ("home", "first", "way"))
         self.starts = torch.from_numpy(self.saved["starts"]).to(CARD) if "starts" in self.saved else None
+        doors = self.home[:, 152:].reshape(-1, 3, 4)
+        doors = (doors[..., 2:] - doors[..., :2]).amax(2)
+        self.roomy = ((doors == 0) | (doors > across(shape) + 0.02)).all(1).nonzero()[:, 0]
         ends = [numbers[name] for name in (*self.drawn, *PAINTS)]
         ends = [end if isinstance(end, list) else [end, end] for end in ends]
         self.low, self.high = torch.tensor(ends, device=CARD).T
@@ -145,7 +155,7 @@ class Crew:
     def draw(self, who, lesson):
         n, who = self.n, who.to(CARD)[:, None]
         lesson = torch.full((n,), len(LESSONS) - 1, device=CARD) if lesson is None else lesson
-        home = torch.randint(self.starts.shape[0], (n,), device=CARD)
+        home = self.roomy[torch.randint(len(self.roomy), (n,), device=CARD)]
         spot = torch.randint(self.starts.shape[2], (n,), device=CARD)
         x, y, aim, room = self.starts[home, lesson, spot].T
         facing, seconds = torch.tensor(LESSONS, device=CARD)[lesson].T
