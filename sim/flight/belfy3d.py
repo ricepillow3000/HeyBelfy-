@@ -207,7 +207,7 @@ def leaves(at: float, way: float, high: float):
 
 
 @wp.kernel
-def nose_sees(
+def one_ray(
     q: wp.array[wp.transform],
     homes: wp.array2d[float],
     shine: wp.array2d[float],
@@ -217,58 +217,65 @@ def nose_sees(
     count: wp.array[int],
     low: wp.array2d[wp.vec3],
     top: wp.array2d[wp.vec3],
-    saw: wp.array[wp.vec2],
+    rays: wp.array2d[wp.vec4],
 ):
-    i = wp.tid()
+    i, r = wp.tid()
     turn = wp.transform_get_rotation(q[i])
     dip = knobs[LOOKS_DOWN]
     at = wp.transform_point(q[i], wp.vec3(R - 0.001, 0.0, EYE))
+    off = SIDE * ((2.0 * float(r % 27) + 1.0) / 27.0 - 1.0)
+    tip = SIDE * ((2.0 * float(r // 27) + 1.0) / float(high) - 1.0)
+    spread = wp.where(high == 1, SIDE * SIDE / 3.0, tip * tip)
+    d = wp.normalize(wp.vec3(1.0, off * SLANT, tip * SLANT))
+    d = wp.vec3(d[0] * wp.cos(dip) + d[2] * wp.sin(dip), d[1], d[2] * wp.cos(dip) - d[0] * wp.sin(dip))
+    d = wp.quat_rotate(turn, d)
+    dx = wp.where(wp.abs(d[0]) < 1e-9, 1e-9, d[0])
+    dy = wp.where(wp.abs(d[1]) < 1e-9, 1e-9, d[1])
+    dz = wp.where(wp.abs(d[2]) < 1e-9, 1e-9, d[2])
+    across = leaves(at[0], dx, homes[i, 0])
+    along = leaves(at[1], dy, homes[i, 1])
+    rise = leaves(at[2], dz, ROOM)
+    far = wp.min(across, along)
+    square = wp.where(across < along, wp.abs(dx), wp.abs(dy))
+    lit = wp.where(across < along, wp.where(dx > 0.0, shine[i, 1], shine[i, 0]), wp.where(dy > 0.0, shine[i, 3], shine[i, 2]))
+    if rise < far:
+        far = rise
+        square = wp.abs(dz)
+        lit = wp.where(dz > 0.0, shine[i, 0], FLOOR_SHINE)
+    for k in range(count[i]):
+        a = (low[i, k][0] - at[0]) / dx
+        c = (top[i, k][0] - at[0]) / dx
+        e = (low[i, k][1] - at[1]) / dy
+        g = (top[i, k][1] - at[1]) / dy
+        h = (low[i, k][2] - at[2]) / dz
+        j = (top[i, k][2] - at[2]) / dz
+        in_x = wp.min(a, c)
+        in_y = wp.min(e, g)
+        in_z = wp.min(h, j)
+        near = wp.max(wp.max(in_x, in_y), in_z)
+        if near <= wp.min(wp.min(wp.max(a, c), wp.max(e, g)), wp.max(h, j)) and near >= 0.0 and near < far:
+            far = near
+            square = wp.where(in_z == near, wp.abs(dz), wp.where(in_x > in_y, wp.abs(dx), wp.abs(dy)))
+            lit = shine[i, 4 + k]
+    share = 1.0 - b.edge[i] * (off * off + spread)
+    close = wp.max(far, NEAR)
+    back = PHOTONS * b.strength[i] * lit * square * share / (close * close)
+    rays[i, r] = wp.vec4(share, back, far, lit)
+
+
+@wp.kernel
+def nose_sees(rays: wp.array2d[wp.vec4], b: Body, saw: wp.array[wp.vec2]):
+    i = wp.tid()
     view = wp.float32(0.0)
     signal = wp.float32(0.0)
     pull = wp.float32(0.0)
     glow = wp.float32(0.0)
-    for r in range(27 * high):
-        off = SIDE * ((2.0 * float(r % 27) + 1.0) / 27.0 - 1.0)
-        tip = SIDE * ((2.0 * float(r // 27) + 1.0) / float(high) - 1.0)
-        spread = wp.where(high == 1, SIDE * SIDE / 3.0, tip * tip)
-        d = wp.normalize(wp.vec3(1.0, off * SLANT, tip * SLANT))
-        d = wp.vec3(d[0] * wp.cos(dip) + d[2] * wp.sin(dip), d[1], d[2] * wp.cos(dip) - d[0] * wp.sin(dip))
-        d = wp.quat_rotate(turn, d)
-        dx = wp.where(wp.abs(d[0]) < 1e-9, 1e-9, d[0])
-        dy = wp.where(wp.abs(d[1]) < 1e-9, 1e-9, d[1])
-        dz = wp.where(wp.abs(d[2]) < 1e-9, 1e-9, d[2])
-        across = leaves(at[0], dx, homes[i, 0])
-        along = leaves(at[1], dy, homes[i, 1])
-        rise = leaves(at[2], dz, ROOM)
-        far = wp.min(across, along)
-        square = wp.where(across < along, wp.abs(dx), wp.abs(dy))
-        lit = wp.where(across < along, wp.where(dx > 0.0, shine[i, 1], shine[i, 0]), wp.where(dy > 0.0, shine[i, 3], shine[i, 2]))
-        if rise < far:
-            far = rise
-            square = wp.abs(dz)
-            lit = wp.where(dz > 0.0, shine[i, 0], FLOOR_SHINE)
-        for k in range(count[i]):
-            a = (low[i, k][0] - at[0]) / dx
-            c = (top[i, k][0] - at[0]) / dx
-            e = (low[i, k][1] - at[1]) / dy
-            g = (top[i, k][1] - at[1]) / dy
-            h = (low[i, k][2] - at[2]) / dz
-            j = (top[i, k][2] - at[2]) / dz
-            in_x = wp.min(a, c)
-            in_y = wp.min(e, g)
-            in_z = wp.min(h, j)
-            near = wp.max(wp.max(in_x, in_y), in_z)
-            if near <= wp.min(wp.min(wp.max(a, c), wp.max(e, g)), wp.max(h, j)) and near >= 0.0 and near < far:
-                far = near
-                square = wp.where(in_z == near, wp.abs(dz), wp.where(in_x > in_y, wp.abs(dx), wp.abs(dy)))
-                lit = shine[i, 4 + k]
-        share = 1.0 - b.edge[i] * (off * off + spread)
-        close = wp.max(far, NEAR)
-        back = PHOTONS * b.strength[i] * lit * square * share / (close * close)
-        view += share
-        signal += back
-        pull += back * far
-        glow += lit * share
+    for r in range(rays.shape[1]):
+        ray = rays[i, r]
+        view += ray[0]
+        signal += ray[1]
+        pull += ray[1] * ray[2]
+        glow += ray[3] * ray[0]
     pull = pull / view
     signal = signal / view + b.smudge[i]
     sun = b.light[i] * glow / view / WHITE
@@ -421,9 +428,12 @@ class Belfys:
                 self.now, self.then = self.then, self.now
                 if flat:
                     wp.launch(hold_level, dim=n, inputs=[self.now.body_q, self.now.body_qd, self.aim])
+        high = 1 if flat else high
+        self.rays = wp.zeros((n, 27 * high), dtype=wp.vec4)
         with wp.ScopedCapture() as see:
-            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, 1 if flat else high, *self.seen]
-            wp.launch(nose_sees, dim=n, inputs=[*given, self.saw])
+            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, high, *self.seen]
+            wp.launch(one_ray, dim=self.rays.shape, inputs=[*given, self.rays])
+            wp.launch(nose_sees, dim=n, inputs=[self.rays, self.body, self.saw])
         self.step, self.see = step.graph, see.graph
         self.look()
         self.remember(IDLE, self.front, first=True)
