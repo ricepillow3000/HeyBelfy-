@@ -12,7 +12,7 @@ import scene
 import two
 from belfy3d import LONG, SWING, WIDE
 
-PLAN = {"head": ((0.195, 0, 0.05), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "droop": 60, "hind": (0.13, 0.17), "long": 0.99, "wider": (0.065, 0.035)}
+PLAN = {"head": ((0.195, 0, 0.05), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "droop": 60, "hind": (0.13, 0.17), "hind_lean": 30, "long": 0.99, "wider": (0.065, 0.035)}
 WEIGHED = 52.3
 GRAMS = {
     "chip, buzzer": (5.3, 5.3), "front sensor": (1.5, 1.5), "2 motors": (8.8, 9.0), "2 motor cards": (1, 2), "battery": (8.2, 8.2), "booster": (0.7, 1),
@@ -23,9 +23,9 @@ ROD, STICK = (1.3 / 0.54, 3.0 / 0.54), (1.13, 1.38)
 RIBBED, FILM = (24, 48), (8, 12)
 
 
-def sticks(drawn, thick):
-    """Both ends of every straight dark rod this thick."""
-    tubes = [mesh[0] for look, mesh in drawn["body"][1] if look == "dark" and len(mesh[0]) == 44]
+def sticks(drawn, thick, kind="dark"):
+    """Both ends of every straight rod of this kind and thickness."""
+    tubes = [mesh[0] for look, mesh in drawn["body"][1] if look == kind and len(mesh[0]) == 44]
     return [(m[0], m[-1]) for m in tubes if abs(np.linalg.norm(m[11] - m[0]) - thick) < 1e-5]
 
 
@@ -191,6 +191,28 @@ def test_the_rod_touches_both_balloons_and_everything_hangs_on_something():
     print(f"tail stick {np.linalg.norm(tail[1] - tail[0]) * 100:.1f} cm long, {taped * 100:.0f} cm of it within 5 mm of her foil, ends {np.linalg.norm(tail[1] - foil['body'][np.linalg.norm(foil['body'] - tail[1], axis=1).argmin()]) * 100:.1f} cm off it")
     assert gap.min() > -0.01 and taped > 0.1
     assert all(np.linalg.norm(m[0] - tail[1], axis=1).min() < 0.01 for look, m in drawn["body"][1] if look == "fin")
+
+
+def test_her_hind_flippers_lean_apart_like_a_v():
+    hind = [mesh[0] for look, mesh in two.BODIES["spare"]()["body"][1] if look == "fin"]
+    leans = []
+    for film in hind:
+        _, y, z = np.linalg.svd(film - film.mean(0), full_matrices=False)[2][2]
+        leans.append(np.degrees(np.arctan2(-z * np.sign(y), abs(y))))
+    print("hind flippers lean, degrees from standing up, left is plus:", np.round(leans, 1))
+    assert len(hind) == 2 and np.allclose(sorted(leans), (-PLAN["hind_lean"], PLAN["hind_lean"]), atol=1)
+
+
+def test_a_motor_leg_goes_from_the_rod_to_each_motor():
+    drawn = two.BODIES["spare"]()
+    a, b = spine(drawn)
+    legs = sticks(drawn, 0.0014, "paper")
+    print("motor legs, cm:", [round(np.linalg.norm(foot - top) * 100, 1) for foot, top in legs])
+    assert len(legs) == 2
+    for way in (1, -1):
+        motor = np.array(PLAN["hinge"]) * (1, way, 1)
+        foot, top = min(legs, key=lambda leg: np.linalg.norm(leg[1] - motor))
+        assert np.linalg.norm(top - motor) < 0.005 and a[0] < foot[0] < b[0] and np.linalg.norm((foot - a)[1:]) < 0.005
 
 
 def test_her_resting_fins_fold_back_in_the_window(monkeypatch):
