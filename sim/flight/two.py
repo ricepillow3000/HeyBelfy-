@@ -33,7 +33,7 @@ SEAL = {
     "hind": (0.13, 0.17, 30),
     "sensor": -0.105,
     "face": -0.03,
-    "wider": 0.065,
+    "wider": (0.065, 0.035),
     "whisker": (0.10, 0.04),
     "spots": 60,
 }
@@ -71,9 +71,9 @@ def stick(s):
     return spot - lap / 2 * way, spot + (lap / 2 + bare) * way
 
 
-def own(s, y):
+def own(s, y, low):
     """Where to read today's face for a spot this far from her nose. Her eyes and cheeks sit wider, her nose and smile stay."""
-    return np.sign(y) * np.maximum(np.minimum(abs(y), 0.0375), abs(y) - s["wider"])
+    return np.sign(y) * np.maximum(np.minimum(abs(y), 0.0375), abs(y) - np.where(low - s["face"] > -0.0142, *s["wider"]))
 
 
 def skins(s):
@@ -101,7 +101,7 @@ def skins(s):
     dome = scene.HALF * np.sqrt(np.clip(1 - (y**2 + low**2) / R**2, 0, 1))
     head = np.stack([low, y, np.where(across < 1, -dome, dome)], -1)
     printed = np.full((1200, 2400, 3), 255.0)
-    u, w = high / 2 - (low - s["face"]) * 1200, wide / 2 + own(s, y) * 1200
+    u, w = high / 2 - (low - s["face"]) * 1200, wide / 2 + own(s, y, low) * 1200
     on = (across < 1) & (abs(low - s["face"]) < 0.24)
     printed[on] = plain[u[on].astype(int).clip(0, high - 1), w[on].astype(int)]
     shy = (across < 1) * (np.hypot(y / 0.23, (low - s["face"] + 0.01) / 0.17) < 1)

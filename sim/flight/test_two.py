@@ -12,7 +12,7 @@ import scene
 import two
 from belfy3d import LONG, SWING, WIDE
 
-PLAN = {"head": ((0.195, 0, 0.05), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "droop": 60, "hind": (0.13, 0.17), "long": 0.99, "wider": 0.065}
+PLAN = {"head": ((0.195, 0, 0.05), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "droop": 60, "hind": (0.13, 0.17), "long": 0.99, "wider": (0.065, 0.035)}
 WEIGHED = 52.3
 GRAMS = {
     "chip, buzzer": (5.3, 5.3), "front sensor": (1.5, 1.5), "2 motors": (8.8, 9.0), "2 motor cards": (1, 2), "battery": (8.2, 8.2), "booster": (0.7, 1),
@@ -129,7 +129,7 @@ def test_her_own_face_is_on_the_front_and_nothing_covers_it():
     ahead = np.flatnonzero((flat[:, 2] < -0.02) & (np.hypot(flat[:, 0], flat[:, 1]) < 0.24))
     down, across = ((1 - uvs[ahead, 1]) * picture.shape[0]).astype(int), (uvs[ahead, 0] * picture.shape[1]).astype(int)
     shown = (picture[down, across] < 60).all(1)
-    want = (today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + (flat[ahead, 1] - np.sign(flat[ahead, 1]) * np.clip(abs(flat[ahead, 1]) - 0.0375, 0, PLAN["wider"])) * 1200).astype(int)] < 60).all(1)
+    want = (today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + (flat[ahead, 1] - np.sign(flat[ahead, 1]) * np.clip(abs(flat[ahead, 1]) - 0.0375, 0, np.where(flat[ahead, 0] + 0.03 > -0.0142, *PLAN["wider"]))) * 1200).astype(int)] < 60).all(1)
     print(f"dark dots of her face: {want.sum()} in today's print, {shown.sum()} drawn, {(want & shown).sum()} in the same spot")
     assert want.sum() > 500 and (want ^ shown).sum() < 0.05 * want.sum()
     ink = points[ahead[shown]][::5]
