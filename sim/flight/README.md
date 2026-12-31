@@ -9,7 +9,8 @@ Everything here is a simulation. The real Belfy hasn't flown yet, and most of he
 | `fly.cu`, `bodies.py`, `body.json` | The fast simulator: x, y and heading for thousands of Belfys at once |
 | `practise.py`, `brain.py` | Her practice and her brain |
 | `score.py`, `speed.py` | The exam of 1,200 saved trips, and how fast it runs |
-| `belfy3d.py` | The same body in 3D, with height, tilt, floor and ceiling |
+| `test_seal_match.py` | Does the long seal fly like she did in 3D, and does every planted mistake get caught? |
+| `belfy3d.py` | The round body in 3D, with height, tilt, floor and ceiling |
 | `score3d.py` | The same exam in 3D |
 | `live.py`, `scene.py` | The live window |
 | `flat_path.py`, `test_match.py` | Do the two simulators fly the same path? |
@@ -34,11 +35,39 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
 | Fly by her real chip's rules | add `--body share=0.35 rest=5`, or tick the box in the window | `score.py`, `score3d.py`, `practise.py` |
+| Fly the long seal | add `--shape seal`, or `--shape pup` | `score.py`, `practise.py` |
+| Check the seal matches 3D | `python -m pytest test_seal_match.py` | `sim/.venv` |
 | Let moving air carry her | add `--body carry=1` | `score.py`, `practise.py` |
 
 Run `python flat_path.py` with `sim/.venv` once before `test_match.py`. It makes the three paths that test needs.
 
 Before the first practice, add this simulator to the score book with `sim/python/score_book.py world`. Then plan each idea there first.
+
+## The long seal
+
+Belfy is now a seal lying down. The fast simulator knows her in two shapes, and both sit at the end of `body.json`:
+
+- **`seal`** is the two balloons flat, nose to tail, with a fin on each side and a tail fan. This one has flown in 3D.
+- **`pup`** is the look John picked, with one balloon leaning back as her head. Her numbers are only worked out on paper. Fly her in 3D before you practise a brain on her.
+
+Leave `--shape` out and you get the round body, the same as before to the last digit.
+
+She's 1.2 m long and 0.72 m wide with her fins, so she swings, slips sideways and catches on doors. On 200 bodies nobody tuned on, the fast one and the 3D one agree within 4% on speed, turning, backing up and stopping. After a touch they part ways a bit: 6 cm and 2 degrees at a wall.
+
+With today's brain in 600 three room homes, fast against 3D:
+
+| | 3D | Fast |
+|---|---|---|
+| Held level | 0.57 rooms | 0.52 |
+| Free to wobble | 0.55 rooms | 0.50 |
+| Free to wobble, tail fan passes through things | 0.83 rooms | 0.91 |
+
+- **Her tail fan catches on things.** Both simulators treat it as a stiff board, and nobody has measured how much real film bends.
+- **A brain's score only counts from free 3D.** The fast one can't wobble.
+- **The saved exam is nearly impossible for her.** Every door in it is 0.71 m wide and she's 0.72 m. A pilot that knows the map finds 0.11 rooms there, against 1.97 for the round body. She needs an exam with wider doors before anyone scores a new brain.
+- **171 of the 1,200 exam trips start where she can't fit**, so `score.py --shape seal` leaves them out for every brain.
+- **In moving air, keep the wheel out of the comparison.** The 3D one rubs it against the air, not the floor.
+- The long body's 3D code isn't in this folder yet. `test_seal_match.py` reads its saved flights, `seal3d_*.npz`, and fails without them.
 
 ## What her best brain scores
 

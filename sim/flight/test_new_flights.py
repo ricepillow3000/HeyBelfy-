@@ -22,14 +22,14 @@ def two_rooms():
     return {"home": np.float32([home]), "first": np.int64([[0, len(x), 0, 0]]), "way": np.uint16(way), "starts": starts}
 
 
-@pytest.fixture(scope="module")
-def work(tmp_path_factory):
+@pytest.fixture(scope="module", params=["round", "seal"])
+def work(request, tmp_path_factory):
     folder = tmp_path_factory.mktemp("homes")
     np.savez(folder / "homes_tiny.npz", **two_rooms())
     torch.manual_seed(1)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(bodies, "HERE", folder)
-        ready = practise.Practice(Net().to(CARD), Crew("tiny", 1024, 1))
+        ready = practise.Practice(Net(2 * (request.param == "seal")).to(CARD), Crew("tiny", 1024, 1, shape=request.param))
     for _ in range(4):
         ready.learn(*ready.fly(), judge_only=False)
     return ready

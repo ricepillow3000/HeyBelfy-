@@ -1,5 +1,6 @@
-"""How many moves a second she flies with random moves. python speed.py"""
+"""How many moves a second she flies with random moves. python speed.py [seal]"""
 
+import sys
 import time
 
 import torch
@@ -10,7 +11,7 @@ MOVES = 200
 
 if __name__ == "__main__":
     for n in (1024, 4096, 16384, 65536):
-        crew, rates = Crew("practice", n, seed=0), []
+        crew, rates = Crew("practice", n, seed=0, shape=(sys.argv + ["round"])[1]), []
         for _ in range(4):
             crew.begin(torch.ones(n, dtype=torch.bool))
             torch.cuda.synchronize()

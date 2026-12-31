@@ -12,10 +12,11 @@ SIZE, MOVES, BODY = 128, 5, 25
 
 
 class Net(nn.Module):
-    def __init__(self):
+    def __init__(self, more=0):
+        """more is how many extra body numbers the judge is told. The long seal has 2."""
         super().__init__()
         self.eye, self.cell, self.will = nn.Linear(LOOKS, SIZE), nn.LSTM(SIZE, SIZE), nn.Linear(2 * SIZE, MOVES)
-        told = TOLD + BODY + 10 + SIZE
+        told = TOLD + BODY + more + 10 + SIZE
         self.worth = nn.Sequential(
             nn.Linear(told, SIZE), nn.Tanh(), nn.Linear(SIZE, SIZE), nn.Tanh(), nn.Linear(SIZE, 1)
         )

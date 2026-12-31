@@ -1,11 +1,12 @@
-"""Scores a brain on the saved exam trips. python score.py never forward map calm_1 [--homes score_0.71] [--air 0.0] [--body share=0.35 rest=5]"""
+"""Scores a brain on the saved exam trips. python score.py never forward map calm_1 [--homes score_0.71] [--air 0.0] [--body share=0.35 rest=5] [--shape seal]"""
 
 import argparse
 import math
 
+import numpy as np
 import torch
 
-from bodies import CARD, FORWARD, HERE, IDLE, LEFT, RIGHT, Crew, told_body
+from bodies import CARD, FORWARD, HERE, IDLE, LEFT, RIGHT, SHAPES, Crew, told_body
 from brain import Net
 
 STILL = {"never": IDLE, "forward": FORWARD}
@@ -19,10 +20,12 @@ def map_pilot(crew):
 
 
 @torch.no_grad()
-def trips(name, homes, roll=0, **fixed):
-    """Rooms and hard hits of every trip. roll picks the sensor's dice, the trips stay the same."""
-    crew = Crew(homes, 1200, roll, **fixed)
+def trips(name, homes, roll=0, shape="round", **fixed):
+    """Rooms and hard hits of every trip. roll picks the sensor's dice, the trips stay the same.
+    A trip where the long seal fits no way round isn't a number, and it's the same ones for every brain."""
+    crew = Crew(homes, 1200, roll, shape=shape, **fixed)
     crew.sit_exam()
+    left_out = torch.where(crew.out.over > 0, torch.nan, 0.0)
     net = None if name in PILOTS else Net().load(HERE / f"p_{name}.json").to(CARD)
     memory = Net.blank(crew.n)
     rooms, hits = torch.zeros(crew.n, device=CARD), torch.zeros(crew.n, device=CARD)
@@ -37,7 +40,7 @@ def trips(name, homes, roll=0, **fixed):
         crew.fly(moves)
         rooms += crew.out.news
         hits += crew.out.hits
-    return rooms.cpu().numpy(), hits.cpu().numpy()
+    return (rooms + left_out).cpu().numpy(), (hits + left_out).cpu().numpy()
 
 
 if __name__ == "__main__":
@@ -46,10 +49,13 @@ if __name__ == "__main__":
     ask.add_argument("--homes", default="score_0.71")
     ask.add_argument("--air", type=float, default=0.0)
     ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, the same for every trip")
+    ask.add_argument("--shape", choices=SHAPES, default="round")
     said = ask.parse_args()
     for name in said.names:
-        rooms, hits = trips(name, said.homes, **{"air": said.air} | told_body(said.body))
-        reach = 1.96 * rooms.reshape(400, 3).mean(1).std(ddof=1) / math.sqrt(400)
+        rooms, hits = trips(name, said.homes, shape=said.shape, **{"air": said.air} | told_body(said.body))
+        started = np.isfinite(rooms)
+        off = np.where(started, rooms - rooms[started].mean(), 0).reshape(400, 3).sum(1)
+        reach = 1.96 * math.sqrt(400 / 399 * (off**2).sum()) / started.sum()
         print(
-            f"{name:9s} air {said.air:.2f} rooms {rooms.mean():.3f} +-{reach:.3f} hard hits {hits.sum():.0f} in {len(rooms)}"
+            f"{name:9s} air {said.air:.2f} rooms {rooms[started].mean():.3f} +-{reach:.3f} hard hits {hits[started].sum():.0f} in {started.sum()}"
         )

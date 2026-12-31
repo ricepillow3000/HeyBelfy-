@@ -1,7 +1,7 @@
 {
  "about": "Every number the tiny simulator uses, in this one place. One value is fixed. [low, high] is drawn again for each trip.",
  "flight": {
-  "value": "11a1fa50ff10",
+  "value": "1ffca388fc33",
   "why": "the fingerprint of fly.cu, so the score book sees when the flying changes"
  },
  "mass": {
@@ -360,5 +360,370 @@
  "rest": {
   "value": 0.0,
   "why": "s she has to lie still before her chip lets her fly again. 0 is the original, with no stop at all. Her chip says 5, belfy_pico.ino REST_MS"
+ },
+ "seal": {
+  "value": {
+   "mass": {
+    "value": [
+     0.1444,
+     0.1559
+    ],
+    "why": "kg, ahead, with dragged air. Guess. sealbody/shape.json, spare: an egg's sum, 30% either way, because two pillows aren't one egg"
+   },
+   "mass_side": {
+    "value": [
+     0.1738,
+     0.2104
+    ],
+    "why": "kg, sideways, same way. It shares the dice of mass"
+   },
+   "cda": {
+    "value": [
+     0.0554,
+     0.1246
+    ],
+    "why": "m2, drag ahead. Guess. sealbody/shape.json, spare: the round body's guess split into skin and front, scaled to this front"
+   },
+   "cda_side": {
+    "value": [
+     0.1385,
+     0.3046
+    ],
+    "why": "m2, drag sideways. Guess. sealbody/shape.json, spare: 0.5 to 1.1 times her side"
+   },
+   "inertia": {
+    "value": [
+     0.0123,
+     0.0133
+    ],
+    "why": "kg m2, turning weight. Worked out, sealbody/shape.json, spare. The gap is air stuck to her skin, a guess"
+   },
+   "give": {
+    "value": [
+     0.0,
+     0.1
+    ],
+    "why": "share of the flapping lost to a bendy joint. Guess, sealbody/shape.json, spare"
+   },
+   "wheel": {
+    "value": [
+     9.81e-05,
+     0.0003924
+    ],
+    "why": "N, rubbing of the 1 g card wheel on the floor. Guess. 0.05 of the 0.2 to 0.8 g that rests on it. A rug rubs more"
+   },
+   "recoil": {
+    "value": 0.05,
+    "why": "share of the swing lost because each stroke kicks her back. Worked out: fitted to 200 bodies in 3D, held on 200 others"
+   },
+   "recoil_turn": {
+    "value": 0.06,
+    "why": "the same in a turn"
+   },
+   "arm": {
+    "value": 0.25306,
+    "why": "m from her middle to where each side fin pushes. sealbody/shape.json, spare"
+   },
+   "lean": {
+    "value": 0.70711,
+    "why": "how much of a fin's width points sideways. Her fins hang 45 degrees down"
+   },
+   "fan": {
+    "value": 0.0216,
+    "why": "m2, her tail fan. sealbody/shape.json, spare"
+   },
+   "fan_at": {
+    "value": -0.6025,
+    "why": "m ahead of her middle, so it's behind"
+   },
+   "drag_front": {
+    "value": 0.2712,
+    "why": "m. Half her drag sits at the middle of each balloon, so her ends slow a turn"
+   },
+   "drag_back": {
+    "value": -0.2712,
+    "why": "m, the back balloon"
+   },
+   "nose": {
+    "value": 0.5225,
+    "why": "m from her middle to her sensor. sealbody/shape.json, spare"
+   },
+   "hull": {
+    "value": [
+     [
+      0.2712,
+      0,
+      0.2712
+     ],
+     [
+      -0.2712,
+      0,
+      0.2712
+     ],
+     [
+      -0.6525,
+      0,
+      0.01
+     ],
+     [
+      0,
+      0.339,
+      0.02
+     ],
+     [
+      0,
+      -0.339,
+      0.02
+     ],
+     [
+      0,
+      0.3,
+      0.02
+     ],
+     [
+      0,
+      -0.3,
+      0.02
+     ],
+     [
+      0,
+      0.26,
+      0.02
+     ],
+     [
+      0,
+      -0.26,
+      0.02
+     ],
+     [
+      0,
+      0.22,
+      0.02
+     ],
+     [
+      0,
+      -0.22,
+      0.02
+     ],
+     [
+      0,
+      0.18,
+      0.02
+     ],
+     [
+      0,
+      -0.18,
+      0.02
+     ],
+     [
+      0,
+      0.14,
+      0.02
+     ],
+     [
+      0,
+      -0.14,
+      0.02
+     ]
+    ],
+    "why": "m, circles as ahead, left, radius: 2 balloons, the end of her tail fan, 6 on each side fin. She's 0.72 m wide"
+   }
+  },
+  "why": "The lying down body: two 28 inch balloons flat, nose to tail, a fin each side and a tail fan. These lie over the numbers above when you ask for shape seal. She has flown in 3D and never for real"
+ },
+ "pup": {
+  "value": {
+   "mass": {
+    "value": [
+     0.1618,
+     0.1883
+    ],
+    "why": "kg, ahead. Guess. sealbody/two/shape_change.json: 131 g of air pushed aside, plus 0.7 to 1.3 times 34% of it dragged along"
+   },
+   "mass_side": {
+    "value": [
+     0.1911,
+     0.2427
+    ],
+    "why": "kg, sideways, same way with 66%"
+   },
+   "cda": {
+    "value": [
+     0.0703,
+     0.1797
+    ],
+    "why": "m2, drag ahead. Guess, worked out the seal's way for her bigger round front, 0.219 m2"
+   },
+   "cda_side": {
+    "value": [
+     0.1461,
+     0.3213
+    ],
+    "why": "m2, drag sideways. Guess. 0.5 to 1.1 times her side, 0.292 m2"
+   },
+   "inertia": {
+    "value": [
+     0.0088,
+     0.0098
+    ],
+    "why": "kg m2. Worked out: her balloons and air 0.0069, her parts 0.0018, and the seal's 0.0002 to 0.0012 of stuck air"
+   },
+   "give": {
+    "value": [
+     0.0,
+     0.1
+    ],
+    "why": "guess, the same as the seal"
+   },
+   "wheel": {
+    "value": [
+     9.81e-05,
+     0.0003924
+    ],
+    "why": "N, guess, the same as the seal"
+   },
+   "recoil": {
+    "value": 0.05,
+    "why": "guess, the same as the seal. Fit it again when the pup flies in 3D"
+   },
+   "recoil_turn": {
+    "value": 0.06,
+    "why": "the same in a turn"
+   },
+   "arm": {
+    "value": 0.25,
+    "why": "m. Hinge 0.17 out, fin 60 degrees down"
+   },
+   "lean": {
+    "value": 0.86603,
+    "why": "her fins hang 60 degrees down"
+   },
+   "fan": {
+    "value": 0.0169,
+    "why": "m2, what her two hind flippers count for. sealbody/two/shape_change.json"
+   },
+   "fan_at": {
+    "value": -0.631,
+    "why": "m, the middle of her hind flippers"
+   },
+   "drag_front": {
+    "value": 0.195,
+    "why": "m, the middle of her head balloon"
+   },
+   "drag_back": {
+    "value": -0.215,
+    "why": "m, the middle of her body balloon"
+   },
+   "nose": {
+    "value": 0.392,
+    "why": "m, her sensor, under her chin. sealbody/two/shape_change.json"
+   },
+   "hull": {
+    "value": [
+     [
+      0.195,
+      0,
+      0.199
+     ],
+     [
+      0.195,
+      0.072,
+      0.199
+     ],
+     [
+      0.195,
+      -0.072,
+      0.199
+     ],
+     [
+      -0.215,
+      0,
+      0.2712
+     ],
+     [
+      -0.708,
+      0.06,
+      0.01
+     ],
+     [
+      -0.708,
+      0.02,
+      0.01
+     ],
+     [
+      -0.708,
+      -0.02,
+      0.01
+     ],
+     [
+      -0.708,
+      -0.06,
+      0.01
+     ],
+     [
+      0.08,
+      0.3325,
+      0.02
+     ],
+     [
+      0.08,
+      -0.3325,
+      0.02
+     ],
+     [
+      0.08,
+      0.2925,
+      0.02
+     ],
+     [
+      0.08,
+      -0.2925,
+      0.02
+     ],
+     [
+      0.08,
+      0.2525,
+      0.02
+     ],
+     [
+      0.08,
+      -0.2525,
+      0.02
+     ],
+     [
+      0.08,
+      0.2125,
+      0.02
+     ],
+     [
+      0.08,
+      -0.2125,
+      0.02
+     ],
+     [
+      0.08,
+      0.1725,
+      0.02
+     ],
+     [
+      0.08,
+      -0.1725,
+      0.02
+     ],
+     [
+      0.08,
+      0.1325,
+      0.02
+     ],
+     [
+      0.08,
+      -0.1325,
+      0.02
+     ]
+    ],
+    "why": "m, circles: 3 for her tipped head, 1 for her body, 4 at the ends of her hind flippers, 6 on each side fin"
+   }
+  },
+  "why": "The seal pup John picked on 30 December 2026: one balloon flat, the other leaning back as her head. Everything is worked out on paper. She hasn't flown in 3D yet, so don't practise a brain on her before she has"
  }
 }

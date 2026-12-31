@@ -1,6 +1,6 @@
 """Practice from a saved brain, all of it on the graphics card.
 
-python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--body air=0.0 share=0.35]"""
+python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--body air=0.0 share=0.35] [--shape seal]"""
 
 import argparse
 import time
@@ -8,7 +8,7 @@ import time
 import torch
 from torch import nn
 
-from bodies import CARD, DRAWN, HERE, LESSONS, Crew, told_body
+from bodies import CARD, HERE, LESSONS, MORE, SHAPES, Crew, told_body
 from brain import SIZE, Net
 
 LENGTH, GAMMA, SMOOTH, PASSES, TOGETHER = 64, 0.995, 0.95, 4, 256
@@ -36,7 +36,7 @@ class Practice:
         self.lesson, self.memory = torch.zeros(n, dtype=torch.long, device=CARD), Net.blank(n)
         self.trip_rooms, self.whole = torch.zeros(n, device=CARD), torch.zeros(n, device=CARD)
         self.tally = torch.zeros(4, device=CARD)
-        low, high = crew.low[: len(DRAWN) - 1], crew.high[: len(DRAWN) - 1]
+        low, high = crew.low[: crew.judged], crew.high[: crew.judged]
         self.low, self.span = low, (high - low).clamp(min=1e-6)
         self.start_trips(torch.ones(n, dtype=torch.bool, device=CARD))
         crew.now.steps += (torch.rand(n, device=CARD) * crew.now.last_step).floor()
@@ -52,7 +52,7 @@ class Practice:
 
     def known(self):
         """What only the judge of her moves is told: the way to go, the walls, the wind and her own body."""
-        crew, body = self.crew, (self.crew.body.rows[:, :-1] - self.low) / self.span
+        crew, body = self.crew, (self.crew.body.rows[:, : self.crew.judged] - self.low) / self.span
         return torch.cat([crew.told, crew.looks[:, -FIRST_LOOK:], body], 1).clamp(-5, 5)
 
     @torch.no_grad()
@@ -141,13 +141,13 @@ class Practice:
         self.adam.step()
 
 
-def practise(name, seed, moves, crew=4096, start="nose_3", **fixed):
+def practise(name, seed, moves, crew=4096, start="nose_3", shape="round", **fixed):
     kept = HERE / f"p_{name}_{seed}.json"
     if kept.exists():
         raise SystemExit(f"{kept.name} is already a finished brain. Pick a new name or seed.")
     torch.manual_seed(seed)
-    net = Net().to(CARD).load(HERE / f"p_{start}.json")
-    work, done, began = Practice(net, Crew("practice", crew, seed, **fixed)), 0, time.perf_counter()
+    net = Net(len(MORE) if SHAPES[shape] else 0).to(CARD).load(HERE / f"p_{start}.json")
+    work, done, began = Practice(net, Crew("practice", crew, seed, shape=shape, **fixed)), 0, time.perf_counter()
     while done < moves:
         for group in work.adam.param_groups:
             group["lr"].fill_(RATE * max(1 - done / moves, 0.1))
@@ -159,7 +159,7 @@ def practise(name, seed, moves, crew=4096, start="nose_3", **fixed):
             f"{rooms / max(trips, 1):.3f} rooms a trip in {trips:.0f}, {hits / flown * 1e6:.0f} hard hits a million"
         )
         print(f"{spent:6.1f} s {done / 1e6:6.2f} million moves, {practised}", flush=True)
-    note = {"name": name, "seed": seed, "moves": done, "seconds": spent, "crew": crew, "start": start, "fixed": fixed}
+    note = {"name": name, "seed": seed, "moves": done, "seconds": spent, "crew": crew, "start": start, "shape": shape, "fixed": fixed}
     net.save(kept, note)
     print(f"{done / spent:,.0f} moves a second, {torch.cuda.max_memory_allocated() / 1e9:.2f} GB at most")
 
@@ -172,5 +172,6 @@ if __name__ == "__main__":
     ask.add_argument("--crew", type=int, default=4096)
     ask.add_argument("--start", default="nose_3")
     ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, or name=low,high")
+    ask.add_argument("--shape", choices=SHAPES, default="round")
     said = ask.parse_args()
-    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, **told_body(said.body))
+    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, said.shape, **told_body(said.body))
