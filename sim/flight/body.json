@@ -1,7 +1,7 @@
 {
  "about": "Every number the tiny simulator uses, in this one place. One value is fixed. [low, high] is drawn again for each trip.",
  "flight": {
-  "value": "81c783d1cb83",
+  "value": "11a1fa50ff10",
   "why": "the fingerprint of fly.cu, so the score book sees when the flying changes"
  },
  "mass": {
@@ -348,5 +348,17 @@
  "zeros": {
   "value": 0.0,
   "why": "share of readings that come back as a false 0. Guess. Nobody has measured it"
+ },
+ "carry": {
+  "value": 0.0,
+  "why": "how much moving air pushes her along as it speeds up and turns, times her moving weight. 0 is the original, 1 is what belfy3d.py does"
+ },
+ "tired": {
+  "value": 60.0,
+  "why": "s of flying before her chip stops her, belfy_pico.ino FLIGHT_MS. Only counts when rest isn't 0"
+ },
+ "rest": {
+  "value": 0.0,
+  "why": "s she has to lie still before her chip lets her fly again. 0 is the original, with no stop at all. Her chip says 5, belfy_pico.ino REST_MS"
  }
 }

@@ -1,4 +1,4 @@
-"""Once the learning list is recorded, learn() must refuse anything it would ignore."""
+"""Once the learning list is recorded, learn() must refuse anything it would ignore. And her chip's rest after 60 seconds."""
 
 import pytest
 
@@ -8,7 +8,7 @@ import numpy as np
 
 import bodies
 import practise
-from bodies import CARD, Crew
+from bodies import CARD, IDLE, LEFT, Crew
 from brain import Net
 
 
@@ -86,3 +86,36 @@ def test_a_finished_brain_is_never_saved_over(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="already"):
         practise.practise("best", 1, 1)
     assert done.read_text() == "finished"
+
+
+def flaps(tmp_path, monkeypatch, moves, **world):
+    """Which tenths of a second her flippers push, and which looks tell her brain she's idle."""
+    np.savez(tmp_path / "homes_tiny.npz", **two_rooms())
+    monkeypatch.setattr(bodies, "HERE", tmp_path)
+    crew = Crew("tiny", 64, 1, looks_a_move=1, late=0.05, missed=0.0, air=0.0, **world)
+    crew.begin(torch.ones(64, dtype=torch.bool))
+    pushing, idle = [], []
+    for move in moves:
+        crew.fly(torch.full((64,), move, device=CARD))
+        pushing.append(torch.maximum(crew.now.left.abs(), crew.now.right.abs()) >= 0.02)
+        idle.append(crew.looks[:, -6] == 1)
+    return torch.stack(pushing).cpu().numpy(), torch.stack(idle).cpu().numpy()
+
+
+def test_she_rests_after_a_minute_and_her_brain_is_told(tmp_path, monkeypatch):
+    pushing, idle = flaps(tmp_path, monkeypatch, [LEFT] * 230, rest=5)
+    assert pushing[:200].all()
+    assert not pushing[202:217].any()
+    assert idle[202:217].all()
+    assert pushing[220:].all()
+
+
+def test_a_rest_she_takes_herself_counts(tmp_path, monkeypatch):
+    pushing, _ = flaps(tmp_path, monkeypatch, [LEFT] * 100 + [IDLE] * 20 + [LEFT] * 195, rest=5)
+    assert pushing[121:].all()
+
+
+def test_without_the_rest_she_flies_on(tmp_path, monkeypatch):
+    pushing, idle = flaps(tmp_path, monkeypatch, [LEFT] * 230)
+    assert pushing.all()
+    assert not idle.any()

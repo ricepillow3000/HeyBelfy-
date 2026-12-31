@@ -10,14 +10,14 @@ import pytest
 
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
-from belfy3d import HERE, Belfys
+from belfy3d import HERE, B, Belfys
 
-FLAT = np.load(HERE / "flat_path.npz")
-LONGEST = np.argsort(-FLAT["free"].sum(0), kind="stable")[:200]
+STILL, CARRIED, STROKE = (np.load(HERE / f"flat_{name}.npz") for name in ("path", "air", "stroke"))
 
 
-def gaps(**change):
-    crew = Belfys(LONGEST, flat=True, jitter=0.0, missed=0.0)
+def gaps(saved=STILL, air=0.0, share=B["share"], **change):
+    longest = np.argsort(-saved["free"].sum(0), kind="stable")[:200]
+    crew = Belfys(longest, flat=True, air=air, share=share, jitter=0.0, missed=0.0)
     for name, times in change.items():
         if name == "inertia":
             crew.model.body_inertia.assign(crew.model.body_inertia.numpy() * times)
@@ -25,10 +25,10 @@ def gaps(**change):
         else:
             getattr(crew.body, name).assign(getattr(crew.body, name).numpy() * times)
     far, turned, seen, calm = [], [], [], []
-    for k, move in enumerate(FLAT["plan"]):
+    for k, move in enumerate(saved["plan"]):
         crew.one_look(np.full(crew.n, move))
         x, y, _, _, _, qz, qw = crew.places().T
-        flat = {name: FLAT[name][k][LONGEST] for name in ("x", "y", "heading", "front", "left", "right")}
+        flat = {name: saved[name][k][longest] for name in ("x", "y", "heading", "front", "left", "right")}
         off = np.degrees(2 * np.arctan2(qz, qw) - flat["heading"])
         far.append(np.hypot(x - flat["x"], y - flat["y"]))
         turned.append(np.abs((off + 180) % 360 - 180))
@@ -36,13 +36,14 @@ def gaps(**change):
         seen.append(np.where(both, np.abs(crew.front - flat["front"]), 0))
         same = np.abs(crew.left - flat["left"]) + np.abs(crew.right - flat["right"]) < 1e-3
         calm.append((crew.escape <= 0) & same)
-    free = FLAT["free"][:, LONGEST] & np.logical_and.accumulate(calm)
+    free = saved["free"][:, longest] & np.logical_and.accumulate(calm)
     print(f"compared {free.sum() * 0.3 / 60:.0f} minutes of flight, {int(free[-1].sum())} of {crew.n} trips for the whole minute")
     return [np.where(free, part, 0) for part in (np.array(far), np.array(turned), np.array(seen))]
 
 
-def test_same_path_as_the_flat_simulator():
-    far, turned, _ = gaps()
+@pytest.mark.parametrize(("path", "air", "share"), [(STILL, 0.0, 0.25), (CARRIED, 0.05, 0.25), (STROKE, 0.0, 0.35)], ids=["still air", "moving air", "her chip's stroke"])
+def test_same_path_as_the_flat_simulator(path, air, share):
+    far, turned, _ = gaps(path, air, share)
     print(f"worst gap {far.max() * 100:.2f} cm, middle trip {np.median(far.max(0)) * 100:.2f} cm, worst turn {turned.max():.2f} degrees")
     assert far.max() < 0.03
     assert turned.max() < 2
@@ -111,6 +112,20 @@ def test_free_belfy_turns_like_the_locked_one():
     locked, free = turned_a_while(True), turned_a_while(False)
     print(f"turning: locked {np.median(locked):.3f} rad/s, free {np.median(free):.3f}, worst gap {np.abs(free / locked - 1).max():.1%}")
     assert np.abs(free / locked - 1).max() < 0.05
+
+
+@pytest.mark.parametrize("where", [{"flat": True, "open_air": True}, {"furniture": 1}])
+def test_she_rests_after_a_minute_in_3d_too(where):
+    crew, pushing, idle = Belfys(np.arange(50), missed=0.0, rest=5, **where), [], []
+    for _ in range(230):
+        crew.one_look(np.full(crew.n, 3))
+        pushing.append(np.maximum(np.abs(crew.left), np.abs(crew.right)) >= 0.02)
+        idle.append(crew.looks[:, -6] == 1)
+    pushing, idle = np.array(pushing), np.array(idle)
+    assert pushing[:200].all()
+    assert not pushing[202:217].any()
+    assert idle[202:217].all()
+    assert pushing[220:].all()
 
 
 def test_warm_air_brings_her_back_to_her_height():

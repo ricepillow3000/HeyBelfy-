@@ -40,6 +40,7 @@ LOOKS = {
     "rug": ((0.72, 0.68, 0.63), 1, 0, None),
     "proof": ((0.93, 0.36, 0.1), 1, 0, None),
     "servo": ((0.16, 0.3, 0.6), 0.4, 0, None),
+    "marker": ((0.95, 0.1, 0.5), 1, 0, None),
 }
 SPINES = {
     "brick": (0.56, 0.37, 0.32), "sand": (0.74, 0.67, 0.55), "teal": (0.4, 0.51, 0.52), "navy": (0.31, 0.36, 0.45),
@@ -661,6 +662,7 @@ class Scene:
         self.cone, tris = cone, [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (1, 3, 2), (1, 4, 3)]
         self.moving["cone"] = [self.mesh("/her/cone", cone, np.tile((0, 0, 1), (5, 1)), tris, "ink", hidden=True)]
         self.moving["cone"][0][2].backface_culling = False
+        self.moving["marker"] = [self.mesh("/her/marker", *tube([(0, 0, 0.1), (0, 0, 0.45)], np.array([0, 0.005, 0.13, 0])[:, None, None]), "marker", hidden=True)]
 
     def mesh(self, name, points, normals, tris, look, uvs=None, hidden=False):
         color, rough, metal, how = LOOKS[look]

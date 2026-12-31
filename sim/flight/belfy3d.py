@@ -48,11 +48,11 @@ def lay(box, side, x0, x1, y0, y1):
     return box[0] + x0, box[1] + y0, box[0] + x1, box[1] + y1
 
 
-def low_things(home):
-    """Low furniture where the floor is free: (name, footprint, side). Sofa and table in the biggest room, bed in the next."""
+def low_things(home, start):
+    """Low furniture where the floor is free and she doesn't start: (name, footprint, side). Sofa and table in the biggest room, bed in the next."""
     taken = home[7 : 7 + 4 * int(home[4])].reshape(-1, 4).astype(float)
     doors = home[152:164].reshape(-1, 4).astype(float)
-    doors = doors[doors[:, 2] > doors[:, 0]] + (-0.6, -0.6, 0.6, 0.6)
+    doors = np.vstack([doors[doors[:, 2] > doors[:, 0]] + (-0.6, -0.6, 0.6, 0.6), (*start[:2] - 0.3, *start[:2] + 0.3)])
     rooms = home[127:147].reshape(-1, 4)[home[147:152] >= 0].astype(float)
     rooms = rooms[np.argsort(-np.prod(rooms[:, 2:] - rooms[:, :2], axis=1), kind="stable")]
     dice, out = np.random.default_rng(np.round(home * 100).astype(np.int64) + 1000), []
@@ -330,6 +330,7 @@ class Belfys:
 
     def __init__(self, rows, flat=False, seed=0, substeps=10, height=1.4, air=0.0, high=7, open_air=False, furniture=0, **fixed):
         wp.config.quiet = True
+        share, self.rest = (fixed.pop(name, B[name]) for name in ("share", "rest"))
         saved = np.load(HERE / "homes_score_0.71.npz")
         self.rows, self.n, self.flat, self.air = np.asarray(rows), len(rows), flat, air
         self.home = saved["home"][self.rows]
@@ -340,7 +341,7 @@ class Belfys:
             self.home[:, :2] = 200
             self.exam["start"] = np.tile(np.float32([100, 100, 0, 0]), (self.n, 1))
         n, exam, self.dice = self.n, self.exam, np.random.default_rng(seed)
-        self.things = [low_things(home) if furniture else [] for home in self.home]
+        self.things = [low_things(home, start) if furniture else [] for home, start in zip(self.home, exam["start"], strict=True)]
         self.boxes = [solids(home, things) for home, things in zip(self.home, self.things, strict=True)]
         low = PARTS * HANGS / exam["mass"]
         rock = exam["mass"] * HALF**2 + 0.5 * exam["inertia"] + PARTS * HANGS**2 - exam["mass"] * low**2
@@ -385,11 +386,11 @@ class Belfys:
             paint[old] = np.pad(exam["shine"], ((0, 0), (0, 40)))[:, : paint.shape[1]][old]
         self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(paint, dtype=float)
         self.seen = [wp.array([len(boxes) for boxes in self.boxes], dtype=int), *(wp.array(c, dtype=wp.vec3) for c in corners)]
-        self.knob = np.array([B["share"], B["beat"], 0, 0, 0, 0], np.float32)
+        self.knob = np.array([share, B["beat"], 0, 0, 0, 0], np.float32)
         self.set(layers=0.5)
         self.knobs, self.power, self.dt = wp.array(self.knob, dtype=float), B["power"], DT / substeps
         zero = np.zeros(n, np.float32)
-        self.left, self.right, self.escape, self.side, self.heard, self.quiet = (zero.copy() for _ in range(6))
+        self.left, self.right, self.escape, self.side, self.heard, self.quiet, self.flown, self.rested = (zero.copy() for _ in range(8))
         self.on, self.steps, self.toss = np.zeros(n, int), 0, np.ones(n)
         self.rooms, self.been = np.zeros(n, int), 2 ** exam["start"][:, 3].astype(int)
         self.looks = np.zeros((n, 40), np.float32)
@@ -440,11 +441,15 @@ class Belfys:
         self.left = self.left + np.clip(np.clip(ahead + turn, -1, 1) - self.left, -most, most)
         self.right = self.right + np.clip(np.clip(ahead - turn, -1, 1) - self.right, -most, most)
 
+    def tired(self):
+        """Her chip stops her after 60 s of flying, until she has lain still for rest seconds. 0 turns that off."""
+        return (self.rest > 0) & (self.flown * DT > B["tired"] + 0.01)
+
     def tick(self, move, k, lost):
         """One tenth of a second: the chip decides, she flies, she looks."""
         late = (self.exam["late"] / DT).astype(int)
         wait = self.exam["late"] - late * DT
-        quiet = self.quiet * DT > B["silent"] - 0.01
+        quiet = (self.quiet * DT > B["silent"] - 0.01) | self.tired()
         move, self.on = np.where(quiet, IDLE, move), np.where(quiet, IDLE, self.on)
         hears = lambda later: np.where(self.heard + k * DT + later < B["silent"], self.on, IDLE)
         was = np.where(~lost & (k > late), move, hears(0))
@@ -453,6 +458,9 @@ class Belfys:
         self.escape, self.side = np.where(backs, B["escape_steps"], self.escape), np.where(backs, self.toss, self.side)
         self.ramp(was, wait)
         self.ramp(then, DT - wait)
+        up = (was != IDLE) | (then != IDLE) | (np.maximum(np.abs(self.left), np.abs(self.right)) >= 0.02)
+        self.rested = np.where(up, 0, self.rested + 1)
+        self.flown = np.where(self.rested * DT > self.rest + 0.01, 0, self.flown + up)
         self.escape = self.escape - 1
         self.knob[CLOCK] = self.steps * DT
         self.knobs.assign(self.knob)
@@ -481,7 +489,7 @@ class Belfys:
 
     def one_look(self, move):
         """Three tenths of a second, the time between two of the brain's looks."""
-        move, before = np.asarray(move), self.front
+        move, before = np.where(self.tired(), IDLE, move), self.front
         lost, go = self.dice.random(self.n) < self.exam["missed"], move
         for k in range(3):
             go = self.tick(go, k, lost)
