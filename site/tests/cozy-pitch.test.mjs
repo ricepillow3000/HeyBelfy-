@@ -169,7 +169,7 @@ test('room.riv and the still time machine are exactly what their builder makes',
 });
 
 test('John 2026-12-23, and John 2026-12-30: the alarm words only promise what the window does, that she cannot do it yet comes first, and nobody can pick a time here', () => {
-  assert.match(words(windowOf('mornings')), /she can't do this yet\.[\s\S]*no off button on your phone\. go find belfy\.[\s\S]*ring the alarm/);
+  assert.match(words(windowOf('mornings')), /she can't do this yet\.[\s\S]*no off button on your phone\. tap belfy's head\.[\s\S]*ring the alarm/);
   assert.doesNotMatch(words(html), /pick a time/);
 });
 

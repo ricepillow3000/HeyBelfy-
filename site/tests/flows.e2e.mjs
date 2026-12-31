@@ -274,7 +274,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
     await scrolled(page);
     const rung = await alarmNow(page);
     check(`${say} the phone rings, shakes and flashes, the waves beep, and she hides in a new spot, tucked behind something`, rung.state === 'ringing' && rung.spot !== last && rung.home <= 1 && rung.clip !== 'none' && ['flash', 'shake', 'beep'].every((n) => rung.moves.includes(n)) && rung.light === 'none', JSON.stringify([last, rung]));
-    check(`${say} a screen reader hears where she hides and that she is awake`, rung.name === `Belfy hiding behind the ${rung.spot}: tap to stop the alarm` && rung.line === "it's ringing! find belfy and tap her." && rung.mood === 'awake', JSON.stringify(rung));
+    check(`${say} a screen reader hears where she hides and that she is awake`, rung.name === `Belfy hiding behind the ${rung.spot}: tap her head to stop the alarm` && rung.line === "it's ringing! find belfy and tap her head." && rung.mood === 'awake', JSON.stringify(rung));
     check(`${say} at least 44 by 44px of her can be tapped`, rung.tap.wide >= 44 && rung.tap.tall >= 44, JSON.stringify(rung.tap));
     if (w <= 430) check(`${say} the room and the phone are both on the screen, with no sideways scroll`, rung.both && !rung.sideways, JSON.stringify(rung));
     await click(page, '.alarm-phone');

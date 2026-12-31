@@ -7,13 +7,13 @@ import { createSound, wire } from '../sound.js';
 import { PHOTO, SPOTS, at, belfy, fill, length, moves, part, parts, style, visit } from './alarm-room.mjs';
 
 const SAYS = {
-  idle: "no off button on your phone. go find belfy.",
-  ringing: "it's ringing! find belfy and tap her.",
+  idle: "no off button on your phone. tap belfy's head.",
+  ringing: "it's ringing! find belfy and tap her head.",
   nope: 'nope, no off button here. go find belfy!',
   quiet: "it's quiet. press ring the alarm.",
   found: "you found her! ring it again and she'll hide somewhere new.",
 };
-const hiding = (spot) => `Belfy hiding behind the ${spot}: tap to stop the alarm`;
+const hiding = (spot) => `Belfy hiding behind the ${spot}: tap her head to stop the alarm`;
 const OUT = 'Belfy out of hiding: tap to give her a squish';
 const mornings = () => html.match(/<article class="tile tile-alarm[\s\S]*?<\/article>/)[0].replaceAll('&#39;', "'");
 const everywhere = (check) => { for (const wide of Object.keys(PHOTO).map(Number)) for (const spot of SPOTS) for (const motion of [true, false]) check(at(wide, { spot, motion }), `${spot} at ${wide}${motion ? '' : ' with reduced motion'}`); };

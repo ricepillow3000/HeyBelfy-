@@ -427,10 +427,10 @@ document.querySelector('.ring-btn').addEventListener('click', () => {
     const spots = ['door', 'bed', 'wall'].filter((spot) => spot !== bedroom.dataset.spot);
     const spot = spots[Math.floor(Math.random() * spots.length)];
     bedroom.dataset.spot = spot;
-    alarm('ringing', `Belfy hiding behind the ${spot}: tap to stop the alarm`);
+    alarm('ringing', `Belfy hiding behind the ${spot}: tap her head to stop the alarm`);
     pulse(bubble, 'poked', 'poke');
   }
-  line.textContent = "it's ringing! find belfy and tap her.";
+  line.textContent = "it's ringing! find belfy and tap her head.";
   bedroom.scrollIntoView({ block: 'nearest' });
 });
 document.querySelector('.alarm-phone').addEventListener('click', () => {
