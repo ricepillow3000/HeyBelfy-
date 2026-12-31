@@ -221,7 +221,7 @@ def test_her_resting_fins_fold_back_in_the_window(monkeypatch):
     nothing = MagicMock()
     show = live.Show(nothing, 7, "spare")
     show.scene, show.crew, show.move, show.trail, show.aim = MagicMock(), MagicMock(), [0], [], 1.2
-    show.scene.place = lambda name, spots: placed.update({name: spots[0]})
+    show.scene.place = lambda name, spots, *rest: placed.update({name: spots[0]})
     crew = show.crew
     crew.steps, crew.knob, crew.left, crew.right, crew.front, crew.escape, crew.rooms, crew.home = 0, np.ones(99) * 0.25, np.zeros(1), np.zeros(1), np.ones(1), np.zeros(1), np.zeros(1), np.ones((1, 9))
     crew.now.body_qd.numpy.return_value = np.zeros((1, 6))
@@ -239,6 +239,42 @@ def test_she_still_floats_with_everything_added():
     spare = lift - sum(dice.uniform(*k, n) for k in parts.values())
     print({k: np.round(v, 2).tolist() for k, v in parts.items()}, f"spare {np.percentile(spare, (5, 50, 95)).round(2)} g, floats in {(spare > 0).mean():.1%}")
     assert (spare > 0).mean() >= 0.9
+
+
+@pytest.mark.parametrize(("says", "never"), [("wheel on a wire is only drawn", "Her hind fins"), ("her two balloon seal pup: the two balloons she already has", "Her hind fins")])
+def test_the_window_says_what_is_only_drawn(says, never, monkeypatch):
+    said = []
+
+    class Panel:
+        def text_wrapped(self, words):
+            said.append(words)
+
+        def __getattr__(self, tool):
+            return lambda *a: (False, a[1]) if tool in ("checkbox", "slider_float") else False
+
+    class Window:
+        renderer = type("Bar", (), {"set_title": lambda self, words: None})()
+
+        def register_ui_callback(self, *a):
+            pass
+
+    monkeypatch.setattr(live.Show, "begin", lambda show: None)
+    live.Show(Window(), 7, "spare").panel(Panel())
+    words = " ".join(said)
+    assert "Shape preview: she still flies like the round body" in words and says in words and never not in words
+
+
+def test_todays_belfy_looks_the_same():
+    want = {
+        "head": (226368, 37640.28775, 163269.940618), "belly": (226368, 37640.28775, 163269.940618), "body": (3916, 1023.480495, 2572.434144),
+        "left": (9084, 796.242519, 5517.605044), "right": (9084, 795.789896, 5530.60081),
+    }
+    drawn = two.BODIES["today"]()
+    assert set(drawn) == set(want) and next(iter(two.BODIES)) == "today"
+    for name, (_, meshes, _) in drawn.items():
+        sizes = [np.abs(np.concatenate([mesh[k] for _, mesh in meshes])).sum() for k in (0, 1)]
+        assert np.allclose((sum(len(mesh[2]) for _, mesh in meshes), *sizes), want[name], rtol=1e-9)
+    assert np.allclose(drawn["left"][0], (0, scene.ARM, -scene.HANGS)) and drawn["left"][2] == (0, 1, 0)
 
 
 def test_nobody_gets_the_seal_without_asking(monkeypatch):

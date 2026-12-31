@@ -16,9 +16,10 @@ from scene import (
     motor,
     nose,
     rod,
+    todays,
 )
-from seal import BODIES, FINGERS, axes, moved, turned
 
+FINGERS = ((0.95, -0.55), (0.92, -0.05), (0.84, 0.35), (0.72, 0.66), (0.56, 0.9))
 SEAL = {
     "front": (0.195, 0.05, 122),
     "back": (-0.215, -0.03, 0),
@@ -38,6 +39,21 @@ SEAL = {
     "spots": 60,
 }
 INK = np.array((92, 98, 124))
+
+
+def turned(mesh, axes):
+    return mesh[0] @ axes.T, mesh[1] @ axes.T, *mesh[2:]
+
+
+def moved(parts, at):
+    points = np.concatenate([mesh[0] for _, mesh in parts])
+    by = np.array(at) - (points.min(0) + points.max(0)) / 2
+    return [(look, (mesh[0] + by, *mesh[1:])) for look, mesh in parts]
+
+
+def axes(blade, chord):
+    """The flipper's own axes: through the film, across it, and back up to the motor."""
+    return np.stack([np.cross(chord, -blade), chord, -blade], 1)
 
 
 def nose_up(degrees):
@@ -254,4 +270,4 @@ def drawn(s=SEAL):
     } | fins
 
 
-BODIES["spare"] = drawn
+BODIES = {"today": todays, "spare": drawn}

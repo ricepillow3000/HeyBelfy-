@@ -44,7 +44,7 @@ FINS = {
 SHAPE = (
     "In the picture: the seal pup, only drawn. Her sizes come from two.py, and nobody has built or flown her. {} "
     "Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
-    "She can poke through walls and furniture. Pick another view above to see the round body she really flies as."
+    "She can poke through walls and furniture. Leave out --body spare to see the round body she really flies as."
 )
 GUESSES = (
     "Without her chip's rules she never rests and her quick stroke is 25%. Her real chip stops her each minute and uses 35%, and "
