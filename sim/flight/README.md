@@ -31,6 +31,7 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | Score a brain | `python score.py mega-still_1` | `sim/.venv` |
 | Score it in 3D | `python score3d.py mega-still_1` | Newton |
 | The same with low furniture | `python score3d.py mega-still_1 --label furniture --body furniture=1` | Newton |
+| Score a few brains in one go, much quicker, same scores | `python score3d.py mega-still_1 mega-still_2 mega-still_3` | Newton |
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
 | Fly by her real chip's rules | add `--body share=0.35 rest=5`, or tick the box in the window | `score.py`, `score3d.py`, `practise.py` |

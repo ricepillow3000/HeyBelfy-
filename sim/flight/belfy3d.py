@@ -325,10 +325,27 @@ def furnish(b, home, boxes, cfg):
         b.add_shape_box(-1, xform=wp.transform(middle, wp.quat_identity()), **half, cfg=how, color=color)
 
 
-class Belfys:
-    """One Belfy for each row of the saved exam: her home, her start and her own drawn body."""
+class Dice:
+    """Random numbers for a run shared by several brains. Each brain's block gets what a run of its own, from the same seed, would draw."""
 
-    def __init__(self, rows, flat=False, seed=0, substeps=10, height=1.4, air=0.0, high=7, open_air=False, furniture=0, **fixed):
+    def __init__(self, seed, parts):
+        self.one, self.parts = np.random.default_rng(seed), parts
+
+    def random(self, n):
+        return np.tile(self.one.random(n // self.parts), self.parts)
+
+    def standard_normal(self, shape):
+        many, n = shape
+        return np.tile(self.one.standard_normal((many, n // self.parts)), (1, self.parts))
+
+
+class Belfys:
+    """One Belfy for each row of the saved exam: her home, her start and her own drawn body.
+
+    parts splits the run into that many equal blocks of rows, one per brain. Each block gets the random numbers a run of its own would get.
+    """
+
+    def __init__(self, rows, flat=False, seed=0, parts=1, substeps=10, height=1.4, air=0.0, high=7, open_air=False, furniture=0, **fixed):
         wp.config.quiet = True
         share, self.rest = (fixed.pop(name, B[name]) for name in ("share", "rest"))
         saved = np.load(HERE / "homes_score_0.71.npz")
@@ -340,7 +357,7 @@ class Belfys:
             self.home = self.home * 0
             self.home[:, :2] = 200
             self.exam["start"] = np.tile(np.float32([100, 100, 0, 0]), (self.n, 1))
-        n, exam, self.dice = self.n, self.exam, np.random.default_rng(seed)
+        n, exam, self.dice = self.n, self.exam, Dice(seed, parts)
         self.things = [low_things(home, start) if furniture else [] for home, start in zip(self.home, exam["start"], strict=True)]
         self.boxes = [solids(home, things) for home, things in zip(self.home, self.things, strict=True)]
         low = PARTS * HANGS / exam["mass"]
@@ -381,7 +398,7 @@ class Belfys:
         for i, boxes in enumerate(self.boxes):
             corners[:, i, : len(boxes)] = boxes[:, :3], boxes[:, 3:]
         if furniture:
-            paint = np.random.default_rng(seed + 1).uniform(*B["things"], (n, 4 + corners.shape[2]))
+            paint = np.tile(np.random.default_rng(seed + 1).uniform(*B["things"], (n // parts, 4 + corners.shape[2])), (parts, 1))
             old = np.arange(4 + corners.shape[2]) < 4 + self.home[:, 4:5]
             paint[old] = np.pad(exam["shine"], ((0, 0), (0, 40)))[:, : paint.shape[1]][old]
         self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(paint, dtype=float)
