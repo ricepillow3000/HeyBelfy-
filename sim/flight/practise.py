@@ -8,7 +8,7 @@ import time
 import torch
 from torch import nn
 
-from bodies import CARD, DRAWN, HERE, LESSONS, Crew, told_body
+from bodies import CARD, DRAWN, HERE, LESSONS, TOLD, Crew, told_body
 from brain import SIZE, Net
 
 LENGTH, GAMMA, SMOOTH, PASSES, TOGETHER = 64, 0.995, 0.95, 4, 256
@@ -27,10 +27,14 @@ def record(call):
 class Practice:
     """One round is LENGTH moves for everybody. A trip that ends waits for the next round to start again."""
 
-    def __init__(self, net, crew):
-        self.net, self.crew, n = net, crew, crew.n
+    def __init__(self, net, crew, calm=0, guess=0):
+        self.net, self.crew, self.calm, self.guess, n = net, crew, calm, guess, crew.n
+        self.parts = list(net.parameters())
+        if guess:
+            self.says = nn.Linear(2 * SIZE, TOLD).to(CARD)
+            self.parts += self.says.parameters()
         rate = torch.tensor(RATE, device=CARD)
-        self.adam = torch.optim.Adam(net.parameters(), rate, eps=1e-5, fused=True, capturable=True)
+        self.adam = torch.optim.Adam(self.parts, rate, eps=1e-5, fused=True, capturable=True)
         self.rounds, self.flight, self.update = 0, None, None
         self.order = torch.zeros(PASSES, n, dtype=torch.long, device=CARD)
         self.lesson, self.memory = torch.zeros(n, dtype=torch.long, device=CARD), Net.blank(n)
@@ -49,6 +53,8 @@ class Practice:
         for part in self.memory:
             part *= ~over[:, None]
         self.crew.begin(over, self.lesson)
+        if self.calm:
+            self.crew.body.air *= ~(over & (torch.rand(self.crew.n, device=CARD) < self.calm))
 
     def known(self):
         """What only the judge of her moves is told: the way to go, the walls, the wind and her own body."""
@@ -105,7 +111,7 @@ class Practice:
     def learn(self, flown, begun, judge_only):
         for order in self.order:
             order.copy_(torch.randperm(self.crew.n, device=CARD))
-        ready = self.flight and len(self.adam.state) == len(list(self.net.parameters()))
+        ready = self.flight and len(self.adam.state) == len(self.parts)
         if judge_only or not ready:
             self.learn_round(flown, begun, judge_only)
             return
@@ -127,6 +133,9 @@ class Practice:
         both, _ = self.net.remember(some["looks"], tuple(memory[:, part].contiguous() for memory in begun))
         worth = self.net.worth(torch.cat([some["known"], both[..., SIZE:].detach()], 2))[..., 0]
         loss = 0.5 * (share * (worth - some["aim"]).square()).sum()
+        if self.guess:
+            missed = (self.says(both.detach() if judge_only else both) - some["known"][..., :TOLD]).square().mean(2)
+            loss = loss + self.guess * (share * missed).sum()
         if not judge_only:
             will = self.net.will(both).log_softmax(2)
             better = some["better"] - (share * some["better"]).sum()
@@ -137,11 +146,11 @@ class Practice:
             loss = loss + CURIOUS * (share * (will.exp() * will).sum(2)).sum()
         self.adam.zero_grad()
         loss.backward()
-        nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)
+        nn.utils.clip_grad_norm_(self.parts, 0.5)
         self.adam.step()
 
 
-def practise(name, seed, moves, crew=4096, start="nose_3", marks=(), **fixed):
+def practise(name, seed, moves, crew=4096, start="nose_3", marks=(), calm=0, guess=0, **fixed):
     kept = HERE / f"p_{name}_{seed}.json"
     if kept.exists():
         raise SystemExit(f"{kept.name} is already a finished brain. Pick a new name or seed.")
@@ -149,7 +158,7 @@ def practise(name, seed, moves, crew=4096, start="nose_3", marks=(), **fixed):
     net, marks = Net().to(CARD), sorted(marks)
     if start != "blank":
         net.load(HERE / f"p_{start}.json")
-    work, done, began = Practice(net, Crew("practice", crew, seed, **fixed)), 0, time.perf_counter()
+    work, done, began = Practice(net, Crew("practice", crew, seed, **fixed), calm, guess), 0, time.perf_counter()
     while done < moves:
         while marks and done >= marks[0] * 1e6:
             spent = time.perf_counter() - began
@@ -165,6 +174,7 @@ def practise(name, seed, moves, crew=4096, start="nose_3", marks=(), **fixed):
         )
         print(f"{spent:6.1f} s {done / 1e6:6.2f} million moves, {practised}", flush=True)
     note = {"name": name, "seed": seed, "moves": done, "seconds": spent, "crew": crew, "start": start, "fixed": fixed}
+    note |= {"calm": calm, "guess": guess}
     net.save(kept, note)
     print(f"{done / spent:,.0f} moves a second, {torch.cuda.max_memory_allocated() / 1e9:.2f} GB at most")
 
@@ -178,5 +188,8 @@ if __name__ == "__main__":
     ask.add_argument("--start", default="nose_3", help="a saved brain, or blank for one that knows nothing")
     ask.add_argument("--marks", type=float, nargs="*", default=[], help="also keep the brain at these millions of moves")
     ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, or name=low,high")
+    ask.add_argument("--calm", type=float, default=0.0, help="share of trips with no moving air at all")
+    ask.add_argument("--guess", type=float, default=0.0, help="how much guessing the judge's notes counts")
     said = ask.parse_args()
-    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, said.marks, **told_body(said.body))
+    extra = {"calm": said.calm, "guess": said.guess}
+    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, said.marks, **extra, **told_body(said.body))
