@@ -20,16 +20,20 @@ from scene import (
 from seal import BODIES, FINGERS, axes, moved, turned
 
 SEAL = {
-    "front": (0.195, 0.055, 122),
+    "front": (0.195, 0.05, 122),
     "back": (-0.215, -0.03, 0),
-    "battery": -0.18,
-    "rump": (0.9, 0.10, 0.02),
+    "rod": (-0.24, 0.30),
+    "battery": -0.225,
+    "booster": -0.06,
+    "chip": 0.028,
+    "stick": (0.75, 0.12, 0.05),
     "hinge": (0.08, 0.17, -0.13),
     "droop": 60,
     "parked": 40,
-    "hind": (0.15, 0.125, 30),
+    "hind": (0.13, 0.17, 30),
     "sensor": -0.105,
     "face": -0.03,
+    "wider": 0.065,
     "whisker": (0.10, 0.04),
     "spots": 60,
 }
@@ -54,42 +58,22 @@ def placed(where):
     return points @ turn.T + (where[0], 0, where[1]), normals @ turn.T, tris, uvs
 
 
-def film(grid):
-    """An open piece of thin film over a grid of points, drawn on both sides."""
-    m, n = grid.shape[:2]
-    way = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0)).reshape(-1, 3)
-    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
-    a = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)).ravel()
-    tris = np.concatenate(
-        [np.stack([a, a + 1, a + n + 1], 1), np.stack([a, a + n + 1, a + n], 1)]
-    )
-    points = grid.reshape(-1, 3)
-    return (
-        np.concatenate([points, points]),
-        np.concatenate([way, -way]),
-        np.concatenate([tris, tris[:, ::-1] + m * n]),
-    )
-
-
-def rump(s):
-    """A film cone that carries the back balloon on into a thin tail."""
-    start, past, thin = s["rump"]
+def stick(s):
+    """Her tail stick, taped along the underside of the body balloon. Where it starts, and where the hind flippers sit on its end."""
+    back, lap, bare = s["stick"]
     x, z, tip = s["back"]
-    turn, t = np.linspace(0, 2 * np.pi, 97), np.linspace(0, 1, 30)[:, None]
-    ring = np.sqrt(1 - start**2)
-    side, high = (
-        (ring * 1.01 * k) * (1 - t) ** 1.35 + thin * (1 - (1 - t) ** 1.35)
-        for k in (R, scene.HALF)
-    )
-    grid = np.stack(
-        [
-            -start * R - ((1 - start) * R + past) * t + 0 * turn,
-            side * np.sin(turn),
-            high * np.cos(turn),
-        ],
-        -1,
-    )
-    return film(grid @ nose_up(tip).T + (x, 0, z))
+    spot = np.array((-back * R, 0, -np.sqrt(1 - back**2) * scene.HALF))
+    square = np.array((spot[0] / R**2, 0, spot[2] / scene.HALF**2))
+    square /= np.linalg.norm(square)
+    way = np.array((square[2], 0, -square[0]))
+    spot, square, way = (k @ nose_up(tip).T for k in (spot, square, way))
+    spot = spot + (x, 0, z) + 0.001 * square
+    return spot - lap / 2 * way, spot + (lap / 2 + bare) * way
+
+
+def own(s, y):
+    """Where to read today's face for a spot this far from her nose. Her eyes and cheeks sit wider, her nose and smile stay."""
+    return np.sign(y) * np.maximum(np.minimum(abs(y), 0.0375), abs(y) - s["wider"])
 
 
 def skins(s):
@@ -117,7 +101,7 @@ def skins(s):
     dome = scene.HALF * np.sqrt(np.clip(1 - (y**2 + low**2) / R**2, 0, 1))
     head = np.stack([low, y, np.where(across < 1, -dome, dome)], -1)
     printed = np.full((1200, 2400, 3), 255.0)
-    u, w = high / 2 - (low - s["face"]) * 1200, wide / 2 + y * 1200
+    u, w = high / 2 - (low - s["face"]) * 1200, wide / 2 + own(s, y) * 1200
     on = (across < 1) & (abs(low - s["face"]) < 0.24)
     printed[on] = plain[u[on].astype(int).clip(0, high - 1), w[on].astype(int)]
     shy = (across < 1) * (np.hypot(y / 0.23, (low - s["face"] + 0.01) / 0.17) < 1)
@@ -178,14 +162,16 @@ def whiskers(s, head):
     return out
 
 
-def hind(s, end):
-    """Two hind flippers trailing close together, each leaning out from the other so they show from the side and from above."""
+def hind(s):
+    """Two hind flippers on the end of the tail stick, close together, each leaning out from the other so they show from the side and from above."""
     long, wide, lean = s["hind"]
+    start, end = stick(s)
+    ahead, _, down = (start - end) / np.linalg.norm(start - end)
     out = []
     for way in (1, -1):
         a = np.radians(lean)
         blade, chord = (
-            np.array((-0.985, way * 0.12, 0.12)),
+            np.array((-ahead, way * 0.12, -down)),
             np.array((0, way * np.sin(a), np.cos(a))),
         )
         chord -= blade * (chord @ blade) / (blade @ blade)
@@ -207,31 +193,29 @@ def drawn(s=SEAL):
     both = np.concatenate([head[0], tail_[0]])
     spine = both[:, 2].min() - 0.002
     floor = spine - 0.008
-    power = s["battery"]
+    power, middle = s["battery"], (s["front"][0] + s["back"][0]) / 2
     ahead = head[0][
         (abs(head[0][:, 2] - s["sensor"]) < 0.012) & (abs(head[0][:, 1]) < 0.02), 0
     ].max()
-    cone = rump(s)
-    end = cone[0][29 * 97 : 30 * 97].mean(0) + (0.02, 0, 0)
     parts = [
-        ("foil", cone),
-        *hind(s, end),
+        rod("dark", 0.0005, *stick(s)),
+        *hind(s),
         *whiskers(s, head[0]),
         *nose(ahead + 0.005, s["sensor"]),
-        *moved(chip(0), (0.10, 0, floor)),
+        *moved(chip(0), (s["chip"], 0, floor)),
         *moved(battery(0), (power, 0, floor)),
-        *moved(booster(0), (0.05, 0, floor)),
-        rod("dark", 0.001, (s["back"][0] - 0.1, 0, spine), (s["front"][0] + 0.13, 0, spine)),
-        rod("dark", 0.001, (0, 0, spine), (0, 0, -1.38)),
-        rod("paper", 0.02, (0, -0.0006, -1.38), (0, 0.0006, -1.38)),
+        *moved(booster(0), (s["booster"], 0, floor)),
+        rod("dark", 0.001, (s["rod"][0], 0, spine), (s["rod"][1], 0, spine)),
+        rod("dark", 0.001, (middle, 0, spine), (middle, 0, -1.38)),
+        rod("paper", 0.02, (middle, -0.0006, -1.38), (middle, 0.0006, -1.38)),
     ]
-    run = np.linspace(0.12, ahead, 40)
+    run = np.linspace(s["chip"] + 0.02, ahead, 40)
     chin = [min(under(both, x) - 0.002, s["sensor"]) for x in run]
     parts += [
         rod(look, 0.0008, *np.stack([run, 0 * run + 0.002 * (k - 1.5), chin], 1))
         for k, look in enumerate(("red", "dark", "yellow", "servo"))
     ]
-    run = np.linspace(power + 0.02, 0.05, 40)
+    run = np.linspace(power + 0.02, s["booster"], 40)
     parts += [
         rod(look, 0.0008, *((x, y, max(under(both, x) - 0.002, floor)) for x in run))
         for y, look in ((0.002, "red"), (-0.002, "dark"))
@@ -258,7 +242,7 @@ def drawn(s=SEAL):
             (look, (points + hinge, normals, tris)),
             rod("paper", 0.0014, (hinge[0], 0, spine), hinge),
         ]
-        path = droop((0.05, way * 0.015, floor), hinge, 0.01)
+        path = droop((s["chip"], way * 0.015, floor), hinge, 0.01)
         parts += [
             rod(look, 0.0008, *(path + (0.002 * k, 0, 0)))
             for k, look in enumerate(("yellow", "red", "dark"))

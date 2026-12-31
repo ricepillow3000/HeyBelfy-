@@ -1,5 +1,7 @@
 """Her two balloon seal is drawn at its real size, shows her own face, and still floats with everything added. Run: python -m pytest test_two.py"""
 
+from unittest.mock import MagicMock
+
 import numpy as np
 import pytest
 
@@ -10,14 +12,77 @@ import scene
 import two
 from belfy3d import LONG, SWING, WIDE
 
-PLAN = {"head": ((0.195, 0, 0.055), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "hind": (0.15, 0.125), "long": 1.10}
+PLAN = {"head": ((0.195, 0, 0.05), 122), "body": ((-0.215, 0, -0.03), 0), "hinge": (0.08, 0.17, -0.13), "droop": 60, "hind": (0.13, 0.17), "long": 0.99, "wider": 0.065}
 WEIGHED = 52.3
 GRAMS = {
-    "chip, buzzer, front sensor": (6.8, 6.8), "2 motors": (8.8, 9.0), "2 motor cards": (1, 2), "battery": (8.2, 8.2), "booster": (0.7, 1),
+    "chip, buzzer": (5.3, 5.3), "front sensor": (1.5, 1.5), "2 motors": (8.8, 9.0), "2 motor cards": (1, 2), "battery": (8.2, 8.2), "booster": (0.7, 1),
     "switch and small parts": (1.3, 2), "tape": (2, 4), "solder": (0.3, 1), "side fins": (3.1, 3.9), "wire": (3.7, 9), "motor legs": (0.6, 1.6),
-    "spine rod": (1.3, 3), "wheel and its wire": (1.95, 2.35), "tape for the cone": (0.1, 0.2), "whiskers": (0.03, 0.08), "spots": (0.05, 0.12), "lift lost where the balloons press": (0.06, 0.08),
+    "wheel and its wire": (1.95, 2.35), "tape for the tail stick": (0.1, 0.2), "whiskers": (0.03, 0.08), "spots": (0.05, 0.12),
 }
+ROD, STICK = (1.3 / 0.54, 3.0 / 0.54), (1.13, 1.38)
 RIBBED, FILM = (24, 48), (8, 12)
+
+
+def sticks(drawn, thick):
+    """Both ends of every straight dark rod this thick."""
+    tubes = [mesh[0] for look, mesh in drawn["body"][1] if look == "dark" and len(mesh[0]) == 44]
+    return [(m[0], m[-1]) for m in tubes if abs(np.linalg.norm(m[11] - m[0]) - thick) < 1e-5]
+
+
+def spine(drawn):
+    return next((a, b) for a, b in sticks(drawn, 0.001) if abs(a[2] - b[2]) < 0.01)
+
+
+def spot_of(drawn, parts):
+    """The middle of a part, found by its shape, wherever it hangs."""
+    print_ = lambda mesh: np.sort(np.linalg.norm(mesh[0] - mesh[0].mean(0), axis=1))
+    look, want = parts[0][0], print_(parts[0][1])
+    return [m[0].mean(0) for k, m in drawn["body"][1] if k == look and len(m[0]) == len(want) and np.allclose(print_(m), want, atol=1e-6)]
+
+
+def pressed():
+    """Grams of lift she loses where her two balloons push into each other."""
+    dice = np.random.default_rng(1).uniform(-1, 1, (1_000_000, 3)) * (two.R, two.R, scene.HALF)
+    egg = lambda points: (points / (two.R, two.R, scene.HALF)) ** 2 @ np.ones(3) < 1
+    inside = dice[egg(dice)] @ two.nose_up(PLAN["head"][1]).T + PLAN["head"][0]
+    return float(egg(own(inside, *PLAN["body"])).mean()) * 54.6 * 1.017
+
+
+def weights(drawn):
+    """Every gram of parts she can float in, low and high. What her drawn film and rods weigh comes from their drawn size."""
+    body = drawn["body"][1]
+    flat, cone = (sum(spread(m) for look, m in body if look == kind) for kind in ("fin", "foil"))
+    a, b = spine(drawn)
+    parts = GRAMS | {"spine rod": tuple(k * np.linalg.norm(b - a) for k in ROD), "hind flippers": tuple(k * flat for k in RIBBED), "tail cone": tuple(k * cone for k in FILM), "lift lost where the balloons press": (pressed(),) * 2}
+    return parts | {"tail stick": tuple(k * sum(np.linalg.norm(b - a) for a, b in sticks(drawn, 0.0005)) for k in STICK)}
+
+
+def wired(drawn):
+    return [m[0] for look, m in drawn["body"][1] if look in ("red", "dark", "yellow", "servo") and len(m[0]) > 44 and np.ptp(m[0][11:22], 0).max() < 0.0017]
+
+
+def length(wire):
+    return np.linalg.norm(np.diff(wire[::11], axis=0), axis=1).sum()
+
+
+def wire_run(drawn):
+    return float(sum(length(m) for m in wired(drawn)))
+
+
+def loads(drawn):
+    """Middle grams and place of everything that hangs on her, read off the drawing. A pair counts at one side's spot."""
+    grams, body = {k: sum(v) / 2 for k, v in weights(drawn).items()}, drawn["body"][1]
+    middle = np.mean([np.array(PLAN[k][0]) for k in ("head", "body")], 0)
+    (a, b), at = spine(drawn), lambda parts: np.abs(spot_of(drawn, parts)).mean(0) * np.sign(np.mean(spot_of(drawn, parts), 0) + (0, 1, 0))
+    string = next(a for a, b in sticks(drawn, 0.001) if b[2] < -1)
+    wires = wired(drawn)
+    film = np.concatenate([m[0] for look, m in body if look == "fin"]).mean(0)
+    fins = next(spot + np.concatenate([m[0] for look, m in meshes if look == "fin"]).mean(0) for name, (spot, meshes, _) in drawn.items() if name == "left row")
+    rows = [("chip and buzzer", grams["chip, buzzer"], at(scene.chip(0))), ("booster, switch, cards", grams["booster"] + grams["switch and small parts"] + grams["2 motor cards"], at(scene.booster(0))), ("battery", 8.2, at(scene.battery(0))),
+            ("front sensor", 1.5, at(scene.nose(0, 0)[1:])), ("2 motors", grams["2 motors"], at([scene.motor(0, 1, 0)])), ("motor legs", grams["motor legs"], (at([scene.motor(0, 1, 0)]) + (0, 0, a[2])) * (1, 0.5, 0.5)), ("2 fins", grams["side fins"], fins),
+            ("wire", grams["wire"], np.average([m.mean(0) for m in wires], 0, [length(m) for m in wires])), ("tape and solder", grams["tape"] + grams["solder"], (middle[0], 0, a[2] / 2)), ("wheel and wire, half of it in the air", 1.2, string), ("spine rod", grams["spine rod"], (a + b) / 2), ("hind flippers", grams["hind flippers"], film)]
+    rows += [("tail stick", grams["tail stick"] + grams["tape for the tail stick"], (a + b) / 2) for a, b in sticks(drawn, 0.0005)]
+    return middle, [(name, g, *map(float, spot)) for name, g, spot in rows]
 
 
 def spread(mesh):
@@ -40,6 +105,9 @@ def test_the_balloons_and_fins_are_their_real_size():
         spot, meshes, _ = drawn[f"{side} row"]
         fin = next(mesh for look, mesh in meshes if look == "fin")
         assert np.allclose(spot, np.array(PLAN["hinge"]) * (1, way, 1)) and abs(spread(fin) / (LONG * WIDE) - 1) < 0.02
+        blade, shaft = np.array((0, way * np.cos(np.radians(PLAN["droop"])), -np.sin(np.radians(PLAN["droop"])))), np.array(drawn[f"{side} row"][2])
+        assert abs((fin[0] @ blade).min() - two.HUB) < 0.001 and abs((fin[0] @ blade).max() - two.HUB - LONG) < 0.001 and abs(fin[0][:, 0]).max() < 0.01
+        assert np.allclose(shaft, np.cross(blade, (way, 0, 0)) * way) or np.allclose(shaft, -np.cross(blade, (way, 0, 0)) * way)
         assert (fin[0][:, 1] * way > -0.08).all() and fin[0][:, 2].min() < -0.1
     hind = [mesh for look, mesh in drawn["body"][1] if look == "fin"]
     long, wide = PLAN["hind"]
@@ -48,7 +116,10 @@ def test_the_balloons_and_fins_are_their_real_size():
     every = np.concatenate([mesh[0] + spot for spot, meshes, _ in drawn.values() for look, mesh in meshes if look != "slate"])
     size = np.ptp(every[every[:, 2] > -0.6], 0)
     print("all of her, m:", size.round(2))
-    assert abs(size[0] - PLAN["long"]) < 0.02 and size[1] < 0.75
+    d = np.radians(PLAN["droop"])
+    flown = 2 * (PLAN["hinge"][1] + (two.HUB + LONG) * np.cos(d) + WIDE / 2 * np.sin(d))
+    print(f"width with her fins out: drawn {size[1]:.3f}, the flat fins the flight sums use {flown:.3f} m")
+    assert abs(size[0] - PLAN["long"]) < 0.02 and abs(size[1] - flown) < 0.01 and flown < 0.75
 
 
 def test_her_own_face_is_on_the_front_and_nothing_covers_it():
@@ -58,7 +129,7 @@ def test_her_own_face_is_on_the_front_and_nothing_covers_it():
     ahead = np.flatnonzero((flat[:, 2] < -0.02) & (np.hypot(flat[:, 0], flat[:, 1]) < 0.24))
     down, across = ((1 - uvs[ahead, 1]) * picture.shape[0]).astype(int), (uvs[ahead, 0] * picture.shape[1]).astype(int)
     shown = (picture[down, across] < 60).all(1)
-    want = (today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + flat[ahead, 1] * 1200).astype(int)] < 60).all(1)
+    want = (today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + (flat[ahead, 1] - np.sign(flat[ahead, 1]) * np.clip(abs(flat[ahead, 1]) - 0.0375, 0, PLAN["wider"])) * 1200).astype(int)] < 60).all(1)
     print(f"dark dots of her face: {want.sum()} in today's print, {shown.sum()} drawn, {(want & shown).sum()} in the same spot")
     assert want.sum() > 500 and (want ^ shown).sum() < 0.05 * want.sum()
     ink = points[ahead[shown]][::5]
@@ -87,13 +158,61 @@ def test_a_whole_flap_and_the_parked_fins_miss_her():
                 assert turned[:, 0].mean() < spot[0] - 0.05
 
 
+def test_she_hangs_level_under_the_middle_of_her_two_balloons():
+    middle, rows = loads(two.BODIES["spare"]())
+    grams = np.array([r[1] for r in rows])
+    at = np.array([r[2:] for r in rows])
+    low = grams @ at / grams.sum() - middle
+    print(f"parts {grams.sum():.1f} g, {low[0] * 1000:.1f} mm ahead of the lift and {-low[2]:.3f} m under it, tips her {np.degrees(np.arctan2(low[0], -low[2])):.2f} degrees nose down")
+    assert abs(np.degrees(np.arctan2(low[0], -low[2]))) < 0.5 and low[2] < -0.1
+
+
+def test_the_rod_touches_both_balloons_and_everything_hangs_on_something():
+    drawn = two.BODIES["spare"]()
+    foil = {name: drawn[part][1][0][1][0] for part, name in (("balloon front", "head"), ("balloon back", "body"))}
+    a, b = spine(drawn)
+    for name, points in foil.items():
+        near = points[abs(points[:, 1]) < 0.03]
+        low = near[near[:, 2].argmin()]
+        print(f"rod is {(low[2] - a[2]) * 1000:.1f} mm under her {name}, and goes on {(low[0] - a[0]) * 100:.1f} and {(b[0] - low[0]) * 100:.1f} cm past that spot")
+        assert 0 < low[2] - a[2] < 0.004 and min(low[0] - a[0], b[0] - low[0]) > 0.02
+    for parts in (scene.chip(0), scene.battery(0), scene.booster(0)):
+        (spot,) = spot_of(drawn, parts)
+        assert a[0] < spot[0] < b[0] and abs(spot[1]) < 0.03 and 0 < a[2] - spot[2] < 0.015
+    motors = spot_of(drawn, [scene.motor(0, 1, 0)])
+    assert len(motors) == 2 and all(np.linalg.norm(m - np.array(PLAN["hinge"]) * (1, way, 1)) < 0.01 for m, way in zip(motors, (1, -1), strict=True))
+    (tail,) = sticks(drawn, 0.0005)
+    along = np.linspace(*tail, 200)
+    gap = np.linalg.norm(own(along, *PLAN["body"]) / (two.R, two.R, scene.HALF), axis=1) - 1
+    taped = (gap * 0.15 < 0.005).sum() / 200 * np.linalg.norm(tail[1] - tail[0])
+    print(f"tail stick {np.linalg.norm(tail[1] - tail[0]) * 100:.1f} cm long, {taped * 100:.0f} cm of it within 5 mm of her foil, ends {np.linalg.norm(tail[1] - foil['body'][np.linalg.norm(foil['body'] - tail[1], axis=1).argmin()]) * 100:.1f} cm off it")
+    assert gap.min() > -0.01 and taped > 0.1
+    assert all(np.linalg.norm(m[0] - tail[1], axis=1).min() < 0.01 for look, m in drawn["body"][1] if look == "fin")
+
+
+def test_her_resting_fins_fold_back_in_the_window(monkeypatch):
+    placed, turn = {}, (0.0, 0.0, 0.0, 1.0)
+    monkeypatch.setattr(live.Show, "begin", lambda show: None)
+    nothing = MagicMock()
+    show = live.Show(nothing, 7, "spare")
+    show.scene, show.crew, show.move, show.trail, show.aim = MagicMock(), MagicMock(), [0], [], 1.2
+    show.scene.place = lambda name, spots: placed.update({name: spots[0]})
+    crew = show.crew
+    crew.steps, crew.knob, crew.left, crew.right, crew.front, crew.escape, crew.rooms, crew.home = 0, np.ones(99) * 0.25, np.zeros(1), np.zeros(1), np.ones(1), np.zeros(1), np.zeros(1), np.ones((1, 9))
+    crew.now.body_qd.numpy.return_value = np.zeros((1, 6))
+    show.move_her(np.zeros(3), turn)
+    for side in ("left", "right"):
+        film = next(mesh[0] for look, mesh in show.her[f"{side} row"][1] if look == "fin")
+        back = np.mean([live.turned(placed[f"{side} row"][1], p)[0] for p in film[::50]])
+        print(f"{side} fin rests with its middle {back * 100:.1f} cm ahead of its motor")
+        assert -0.12 < back < -0.05
+
+
 def test_she_still_floats_with_everything_added():
-    meshes, n, dice = two.BODIES["spare"]()["body"][1], 200_000, np.random.default_rng(7)
-    flat, cone = sum(spread(m) for look, m in meshes if look == "fin"), sum(spread(m) for look, m in meshes if look == "foil")
-    parts = GRAMS | {"hind flippers": tuple(k * flat for k in RIBBED), "tail cone": tuple(k * cone for k in FILM)}
+    n, dice, parts = 200_000, np.random.default_rng(7), weights(two.BODIES["spare"]())
     lift = WEIGHED + dice.normal(0, 0.5, n) + 105.8 * dice.triangular(-0.03, 0, 0.03, n) - 0.37 * dice.uniform(-3, 3, n)
     spare = lift - sum(dice.uniform(*k, n) for k in parts.values())
-    print(f"hind flippers {parts['hind flippers']}, cone {parts['tail cone']}, spare {np.percentile(spare, (5, 50, 95)).round(2)} g, floats in {(spare > 0).mean():.1%}")
+    print({k: np.round(v, 2).tolist() for k, v in parts.items()}, f"spare {np.percentile(spare, (5, 50, 95)).round(2)} g, floats in {(spare > 0).mean():.1%}")
     assert (spare > 0).mean() >= 0.9
 
 
