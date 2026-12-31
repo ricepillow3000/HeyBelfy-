@@ -22,14 +22,17 @@ def two_rooms():
     return {"home": np.float32([home]), "first": np.int64([[0, len(x), 0, 0]]), "way": np.uint16(way), "starts": starts}
 
 
-@pytest.fixture(scope="module")
-def work(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("homes")
+def new_practice(folder, **options):
     np.savez(folder / "homes_tiny.npz", **two_rooms())
     torch.manual_seed(1)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(bodies, "HERE", folder)
-        ready = practise.Practice(Net().to(CARD), Crew("tiny", 1024, 1))
+        return practise.Practice(Net().to(CARD), Crew("tiny", 1024, 1), **options)
+
+
+@pytest.fixture(scope="module")
+def work(tmp_path_factory):
+    ready = new_practice(tmp_path_factory.mktemp("homes"))
     for _ in range(4):
         ready.learn(*ready.fly(), judge_only=False)
     return ready
@@ -43,6 +46,20 @@ def test_her_own_flights_still_teach_her(work):
     before = weights(work)
     work.learn(*work.fly(), judge_only=False)
     assert not torch.equal(before, weights(work))
+
+
+def test_guessing_leaves_her_flying_alone_until_she_may_learn(tmp_path):
+    work = new_practice(tmp_path, guess=0.5)
+    flying, says = [name for name, _ in work.net.named_parameters() if "worth" not in name], work.says.weight.clone()
+    before = {name: work.net.get_parameter(name).clone() for name in flying}
+    work.learn(*work.fly(), judge_only=True)
+    assert not torch.equal(says, work.says.weight)
+    assert all(torch.equal(before[name], work.net.get_parameter(name)) for name in flying)
+
+
+def test_the_asked_share_of_trips_is_still(tmp_path):
+    air = new_practice(tmp_path, calm=0.33).crew.body.air
+    assert 0.25 < (air == 0).float().mean() < 0.41
 
 
 def test_other_flights_are_refused(work):
