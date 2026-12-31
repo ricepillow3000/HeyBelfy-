@@ -1,7 +1,7 @@
 {
  "about": "Every number the tiny simulator uses, in this one place. One value is fixed. [low, high] is drawn again for each trip.",
  "flight": {
-  "value": "11a1fa50ff10",
+  "value": "e88b7b7c3413",
   "why": "the fingerprint of fly.cu, so the score book sees when the flying changes"
  },
  "mass": {

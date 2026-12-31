@@ -127,28 +127,34 @@ __device__ bool fits(const Now& now, const Home& home) {
   return ok;
 }
 
-__device__ float cast(float x, float y, float dx, float dy, const Home& home, unsigned boxes, int& seen,
-                    float& square) {
-  dx = fabsf(dx) < 1e-9f ? 1e-9f : dx;
-  dy = fabsf(dy) < 1e-9f ? 1e-9f : dy;
-  float ix = 1 / dx, iy = 1 / dy;
-  float across = fmaxf(-x * ix, (home.wide - x) * ix);
-  float along = fmaxf(-y * iy, (home.deep - y) * iy);
-  float best = fminf(across, along);
-  square = across < along ? fabsf(dx) : fabsf(dy);
-  seen = across < along ? dx > 0 : 2 + (dy > 0);
+template <int N>
+__device__ void cast(float x, float y, float* dx, float* dy, const Home& home, unsigned boxes, float* best, int* seen,
+                     float* square) {
+  #pragma unroll
+  for (int i = 0; i < N; i++) {
+    dx[i] = fabsf(dx[i]) < 1e-9f ? 1e-9f : dx[i];
+    dy[i] = fabsf(dy[i]) < 1e-9f ? 1e-9f : dy[i];
+    float ix = 1 / dx[i], iy = 1 / dy[i];
+    float across = fmaxf(-x * ix, (home.wide - x) * ix), along = fmaxf(-y * iy, (home.deep - y) * iy);
+    best[i] = fminf(across, along);
+    square[i] = across < along ? fabsf(dx[i]) : fabsf(dy[i]);
+    seen[i] = across < along ? dx[i] > 0 : 2 + (dy[i] > 0);
+  }
   for (; boxes; boxes &= boxes - 1) {
     int k = __ffs(boxes) - 1;
-    const Box& box = home.box[k];
-    float a = (box.x0 - x) * ix, b = (box.x1 - x) * ix, c = (box.y0 - y) * iy, d = (box.y1 - y) * iy;
-    float in_x = fminf(a, b), in_y = fminf(c, d), near = fmaxf(in_x, in_y), out = fminf(fmaxf(a, b), fmaxf(c, d));
-    if (near <= out && near >= 0 && near < best) {
-      best = near;
-      square = in_x > in_y ? fabsf(dx) : fabsf(dy);
-      seen = 4 + k;
+    const Box box = home.box[k];
+    #pragma unroll
+    for (int i = 0; i < N; i++) {
+      float ix = 1 / dx[i], iy = 1 / dy[i];
+      float a = (box.x0 - x) * ix, b = (box.x1 - x) * ix, c = (box.y0 - y) * iy, d = (box.y1 - y) * iy;
+      float in_x = fminf(a, b), in_y = fminf(c, d), near = fmaxf(in_x, in_y), out = fminf(fmaxf(a, b), fmaxf(c, d));
+      if (near <= out && near >= 0 && near < best[i]) {
+        best[i] = near;
+        square[i] = in_x > in_y ? fabsf(dx[i]) : fabsf(dy[i]);
+        seen[i] = 4 + k;
+      }
     }
   }
-  return best;
 }
 
 __device__ unsigned in_view(float x, float y, float c, float s, float slant, const Home& home) {
@@ -168,16 +174,24 @@ __device__ Reading nose(const Now& now, const Body& body, const Home& home, cons
   float x = now.x + (RADIUS - 0.001f) * c, y = now.y + (RADIUS - 0.001f) * s;
   float view = 0, signal = 0, pull = 0, glow = 0, side = sqrtf(0.5f), slant = tanf(CORNER);
   unsigned boxes = in_view(x, y, c, s, side * slant, home);
+  float dx[RAYS], dy[RAYS], far[RAYS], square[RAYS];
+  int seen[RAYS];
+  #pragma unroll
   for (int i = 0; i < RAYS; i++) {
-    float off = side * ((2 * i + 1) / (float)RAYS - 1), tilt = off * slant, square;
-    float share = side * (1 - body.edge * (off * off + side * side / 3)), straight = 1 / sqrtf(1 + tilt * tilt);
-    int seen;
-    float far = cast(x, y, (c - s * tilt) * straight, (s + c * tilt) * straight, home, boxes, seen, square);
-    float close = fmaxf(far, NEAR_M), back = PHOTONS * body.strength * shine[seen] * square * share / (close * close);
+    float tilt = side * ((2 * i + 1) / (float)RAYS - 1) * slant, straight = 1 / sqrtf(1 + tilt * tilt);
+    dx[i] = (c - s * tilt) * straight;
+    dy[i] = (s + c * tilt) * straight;
+  }
+  cast<RAYS>(x, y, dx, dy, home, boxes, far, seen, square);
+  #pragma unroll
+  for (int i = 0; i < RAYS; i++) {
+    float off = side * ((2 * i + 1) / (float)RAYS - 1);
+    float share = side * (1 - body.edge * (off * off + side * side / 3)), close = fmaxf(far[i], NEAR_M);
+    float back = PHOTONS * body.strength * shine[seen[i]] * square[i] * share / (close * close);
     view += share;
     signal += back;
-    pull += back * far;
-    glow += shine[seen] * share;
+    pull += back * far[i];
+    glow += shine[seen[i]] * share;
   }
   pull /= view;
   signal = signal / view + body.smudge;
@@ -318,9 +332,9 @@ struct Ways {
 };
 
 __device__ void tell(const Now& now, const Body& body, const Home& home, const Ways& ways, float* told) {
-  float c = cosf(now.heading), s = sinf(now.heading), square;
+  float c = cosf(now.heading), s = sinf(now.heading);
   float way = wind_way(now, body, now.steps * DT) - now.heading;
-  int room = ways.next_room(now, home), seen;
+  int room = ways.next_room(now, home);
   float ahead = now.vx * c + now.vy * s, aside = now.vy * c - now.vx * s, backing = fmaxf(now.escape, 0) / 12;
   float motion[8] = {ahead * 10, aside * 10, now.spin / 0.3f, now.left, now.right, backing * now.side,
                      body.air * cosf(way) * 20, body.air * sinf(way) * 20};
@@ -337,11 +351,11 @@ __device__ void tell(const Now& now, const Body& body, const Home& home, const W
       told[spot++] = dy * c - dx * s;
     }
   }
-  for (int k = 0; k < 8; k++) {
-    float turn = now.heading + k * PI / 4;
-    float far = cast(now.x, now.y, cosf(turn), sinf(turn), home, (1u << (int)home.boxes) - 1, seen, square);
-    told[15 + k] = fminf(far - RADIUS, 2) / 2;
-  }
+  float dx[8], dy[8], far[8], square[8];
+  int seen[8];
+  for (int k = 0; k < 8; k++) dx[k] = cosf(now.heading + k * PI / 4), dy[k] = sinf(now.heading + k * PI / 4);
+  cast<8>(now.x, now.y, dx, dy, home, (1u << (int)home.boxes) - 1, far, seen, square);
+  for (int k = 0; k < 8; k++) told[15 + k] = fminf(far[k] - RADIUS, 2) / 2;
   told[23] = 1 - now.steps / now.last_step;
   told[24] = room >= 0;
 }
@@ -358,7 +372,7 @@ extern "C" __global__ void fly(int crew, int looks_a_move, int starting, const l
     return;
   }
   Body body = bodies[me];
-  const Home& home = homes[(int)now.home];
+  const Home home = homes[(int)now.home];
   Ways ways = {map, first + (int)now.home * 4, (int)home.rows, (int)home.columns};
   Out out = {};
   float *looks = all_looks + me * LOOKS, *told = all_told + me * TOLD;
