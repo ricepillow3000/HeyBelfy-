@@ -11,8 +11,8 @@ pytest.importorskip("newton", reason="needs Newton and her homes, see README.md"
 import newton
 
 import scene
-from belfy3d import EYE, HALF, HUB, LONG, LOW, ROOM, WIDE, Belfys, R, lay
-from live import Show
+from belfy3d import EYE, HALF, HERE, HUB, LONG, LOW, ROOM, WIDE, Belfys, R, lay, low_things
+from live import Show, turned
 
 
 def covers(points, low, high, flat):
@@ -62,6 +62,20 @@ def test_she_never_starts_inside_low_furniture():
         high.append(crew.places()[:, 2])
     print(f"first 5 seconds: {np.min(high):.2f} to {np.max(high):.2f} m high")
     assert np.abs(np.array(high) - 1.4).max() < 0.05
+
+
+def test_no_low_furniture_starts_within_her_radius_in_any_home():
+    saved = np.load(HERE / "homes_score_0.71.npz")
+    worst, where = 9.0, (0, "")
+    for i, (home, start) in enumerate(zip(saved["home"], saved["exam_start"], strict=True)):
+        for name, box, side in low_things(home, start):
+            for x0, x1, y0, y1, _, _ in LOW[name][2]:
+                corners = np.array(lay(box, side, x0, x1, y0, y1)).reshape(2, 2)
+                away = np.maximum(np.maximum(corners.min(0) - start[:2], start[:2] - corners.max(0)), 0)
+                if np.linalg.norm(away) < worst:
+                    worst, where = float(np.linalg.norm(away)), (i, name)
+    print(f"all {len(saved['home'])} homes: the nearest low thing to a start is {worst:.3f} m away, a {where[1]} in home {where[0]}, and she is {R:.3f} m wide")
+    assert worst >= R
 
 
 def test_her_sensor_sees_the_low_furniture_where_it_is_drawn():
@@ -169,5 +183,25 @@ def test_the_window_flies_her_chips_rules_and_says_when_she_rests(window):
         said.append("chip" in dict(show.facts)["Doing"])
         resting.append(bool(show.crew.tired()[0]))
     assert show.crew.knob[0] == np.float32(0.35)
+    assert show.crew.rest == 5
     assert any(resting)
     assert said == resting
+
+
+@pytest.mark.parametrize("row", [31, 60, 346])
+def test_see_her_face_really_shows_her_face(window, row):
+    show = window(row)
+    show.near, off, above = 2, [], []
+    for _ in range(4):
+        for _ in range(20):
+            show.fly()
+        show.framed = None
+        show.draw()
+        at, q = show.place[:3], show.place[3:]
+        nose = turned(q, (1, 0, 0))
+        way = np.array([*map(float, show.viewer.camera.pos)]) - (at + turned(q, (0, 0, HALF)) + R * nose)
+        far = np.linalg.norm(way)
+        off.append(math.degrees(math.acos(np.clip(way @ nose / far, -1, 1))))
+        above.append(math.degrees(math.asin(way[2] / far)))
+    print(f"home {row}: the camera sits {min(off):.0f} to {max(off):.0f} degrees off her nose, {min(above):.0f} to {max(above):.0f} degrees above her")
+    assert max(off) < 40
