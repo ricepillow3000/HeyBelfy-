@@ -21,7 +21,7 @@ from belfy3d import (
     R,
 )
 from scene import LOOKS, Scene
-from two import BODIES, IDEAS
+from two import BODIES, SEAL
 
 PREVIEW = "Shape preview: she still flies like the round body"
 MOVES = ("resting", "going forward", "backing up", "turning left", "turning right")
@@ -39,11 +39,10 @@ DRAWN = (
 )
 FINS = {
     "main": "Her hind fins move with the round body's flippers. Her side fins copy them and don't lift her.",
-    "spare": "Her two side fins move with the round body's flippers, and she has no hind fins. The wheel on a wire is only drawn, the simulator doesn't have it.",
+    "spare": "This is her two balloon seal: the two balloons she already has, one lying flat as her body and one leaning back as her head. Her side fins move with the round body's flippers, and fold back when they rest. Her hind flippers only trail. The wheel on a wire is only drawn, the simulator doesn't have it.",
 }
-FINS |= dict.fromkeys(IDEAS, "Her two side fins move with the round body's flippers. Her hind flippers only trail. The wheel on a wire is only drawn, the simulator doesn't have it.")
 SHAPE = (
-    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json or two.py, and nobody has built or flown it. {} "
+    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json for the long balloon and two.py for the two balloons, and nobody has built or flown it. {} "
     "Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
     "She can poke through walls and furniture. Tick the box above to see the round body she really flies as."
 )
@@ -62,7 +61,7 @@ def turned(q, v):
 
 class Show:
     def __init__(self, viewer, row, body="today"):
-        self.viewer, self.row, self.asked, self.preview, self.her = viewer, row, set(), FINS.get(body), BODIES[body]()
+        self.viewer, self.row, self.asked, self.preview, self.her, self.parked = viewer, row, set(), FINS.get(body), BODIES[body](), math.radians(SEAL["parked"]) * (body == "spare")
         self.knob, self.chip, self.facts = {k: float(v[3]) for k, v in KNOBS.items()}, False, []
         self.near, self.framed, self.real, self.opened = 0, None, None, False
         self.proof = False
@@ -166,7 +165,7 @@ class Show:
         viewer.log_state(crew.now)
         for name, (spot, _, axis) in self.her.items():
             power = (crew.left if name.startswith("left") else crew.right)[0]
-            swing = wp.quat_from_axis_angle(wp.vec3(*map(float, axis)), float(SWING * power * saw)) if axis is not None else wp.quat_identity()
+            swing = wp.quat_from_axis_angle(wp.vec3(*map(float, axis)), float(SWING * power * saw + self.parked * max(0, 1 - abs(power) / 0.2))) if axis is not None else wp.quat_identity()
             self.scene.place(name, [(at + turned(q, spot), whole * swing)])
         front, dip = float(crew.front[0]), math.radians(self.knob["down"])
         sees = 0 < front < 3

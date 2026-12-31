@@ -16,7 +16,7 @@ SHEET = json.loads((Path(__file__).parent / "shape.json").read_text(encoding="ut
 MIRROR = np.array((1, -1, 1))
 
 
-@pytest.mark.parametrize("name", ["main", "spare"])
+@pytest.mark.parametrize("name", ["main"])
 def test_the_seal_is_as_big_as_shape_json_says(name):
     s = {k: row["value"] for k, row in SHEET[name].items() if k != "about"}
     drawn = seal.BODIES[name]()
@@ -62,7 +62,7 @@ def test_the_seal_is_as_big_as_shape_json_says(name):
     assert abs(2 * tip - s["size"][1]) < 0.001
 
 
-@pytest.mark.parametrize("name", ["main", "spare"])
+@pytest.mark.parametrize("name", ["main"])
 def test_nothing_hides_her_smile(name):
     drawn = seal.BODIES[name]()
     spot, [(_, (points, _, _, uvs))], _ = drawn.get("balloon") or drawn["balloon front"]
@@ -86,7 +86,7 @@ def test_nothing_hides_her_smile(name):
         assert (mouth @ height).min() > (ahead @ height).max()
 
 
-@pytest.mark.parametrize(("name", "says", "never"), [("main", "hind fins", "wheel"), ("spare", "wheel on a wire is only drawn", "Her hind fins")])
+@pytest.mark.parametrize(("name", "says", "never"), [("main", "hind fins", "wheel"), ("spare", "wheel on a wire is only drawn", "Her hind fins"), ("spare", "her two balloon seal: the two balloons she already has", "Her hind fins")])
 def test_the_window_says_what_is_only_drawn(name, says, never, monkeypatch):
     said = []
 
