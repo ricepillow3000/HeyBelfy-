@@ -45,6 +45,7 @@ SPINES = {
     "brick": (0.56, 0.37, 0.32), "sand": (0.74, 0.67, 0.55), "teal": (0.4, 0.51, 0.52), "navy": (0.31, 0.36, 0.45),
     "moss": (0.49, 0.51, 0.41), "bone": (0.84, 0.82, 0.76), "ash": (0.57, 0.57, 0.58),
 }
+PRINTS = {}
 LOOKS |= {name: (color, 0.85, 0, None) for name, color in SPINES.items()}
 FIRST = 9
 FINISHES = (("oak", "cream"), ("walnut", "cream"), ("oak", "sage"), ("walnut", "slate"))
@@ -608,7 +609,7 @@ def outlines(model):
 
 class Scene:
     def __init__(self, viewer, home, model, boxes, things, her):
-        self.viewer, self.boxes, self.prints = viewer, boxes.astype(float), pictures() | {"floor": planks(home, things)}
+        self.viewer, self.boxes, self.prints = viewer, boxes.astype(float), pictures() | PRINTS | {"floor": planks(home, things)}
         self.wide, self.deep, self.sides = float(home[0]), float(home[1]), []
         view, corners = viewer.renderer, [(x, y) for x in (-1, 1) for y in (-1, 1)]
         boxes = home[7 + 4 * int(home[5]) : 7 + 4 * int(home[4])].reshape(-1, 4), home[7 : 7 + 4 * int(home[5])].reshape(-1, 4)

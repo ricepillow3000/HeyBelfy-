@@ -21,7 +21,7 @@ from belfy3d import (
     R,
 )
 from scene import LOOKS, Scene
-from seal import BODIES
+from two import BODIES, IDEAS
 
 PREVIEW = "Shape preview: she still flies like the round body"
 MOVES = ("resting", "going forward", "backing up", "turning left", "turning right")
@@ -41,8 +41,9 @@ FINS = {
     "main": "Her hind fins move with the round body's flippers. Her side fins copy them and don't lift her.",
     "spare": "Her two side fins move with the round body's flippers, and she has no hind fins. The wheel on a wire is only drawn, the simulator doesn't have it.",
 }
+FINS |= dict.fromkeys(IDEAS, "Her two side fins move with the round body's flippers. Her hind flippers only trail. The wheel on a wire is only drawn, the simulator doesn't have it.")
 SHAPE = (
-    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json, and nobody has built or flown it. {} "
+    "In the picture: the lying seal body, only drawn. Its sizes come from shape.json or two.py, and nobody has built or flown it. {} "
     "Her sensor's cone is left out, because the simulator's sensor isn't at this nose. "
     "She can poke through walls and furniture. Tick the box above to see the round body she really flies as."
 )
