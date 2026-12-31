@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, outsideMedia, offDesk, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
+import { at, length, part, style } from './alarm-room.mjs';
 import { resolve, ratio, palette } from './colour.mjs';
 
 const desk = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
@@ -83,7 +84,15 @@ test('no word on the page is smaller than 14px, except the 13px small print on t
 test('words that are drawn as pictures keep a size you can read, at every width and height: the bad day label, the alarm clock and the dark mode words', () => {
   const sizes = (end) => rulesIn(css).flatMap((r) => r.sels.filter((s) => end.test(s)).flatMap((s) => Object.entries(r.decls).filter(([k]) => /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|aspect-ratio|scale|zoom|transform|padding.*|grid-template.*)$/.test(k)).map(([k, v]) => `${s} ${k}:${v}`)));
   assert.deepEqual(sizes(/\.label$/), ['.label width:auto', '.label height:2.75rem'], 'bad day is 44px tall');
-  assert.deepEqual(sizes(/\.clock(?:-row| img)?$/), ['.clock-row grid-template-columns:128fr 764fr 86fr', '.clock-row width:min(24rem,100%)', '.clock img width:100%', '.clock img height:auto'], 'the clock fills its 24rem row, John 2026-12-28: make the 7am more readable');
+  for (const wide of [320, 375, 820, 1440]) {
+    const now = at(wide);
+    const [phone, clock, art] = [part('alarm-phone'), part('clock'), part('clock').kids[0]];
+    const across = length(style(phone, now).width, now.photo, phone, now);
+    const time = length(style(art, now).width, length(style(clock, now).width, across, clock, now), art, now);
+    assert.ok(across >= (wide < 1280 ? 192 : 160), `${wide}: his phone is ${across}px wide`);
+    assert.ok(time >= (wide < 1280 ? 135 : 112) && time <= across * 0.75, `${wide}: the 7:00 is ${time.toFixed(1)}px wide on its screen, John 2026-12-28: make the 7am more readable`);
+    assert.equal(style(art, now).height, 'auto', 'and keeps its shape');
+  }
   assert.deepEqual(sizes(/\.to-(?:dark|light)$|\.mode-switch (?:img|>\s*img)$/), [], 'the dark mode words show at their own size');
   const drawn = [...html.matchAll(/<img class="to-(\w+)" src="[^"]+" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1));
   assert.deepEqual(drawn, [['dark', '62', '17'], ['light', '67', '23']]);

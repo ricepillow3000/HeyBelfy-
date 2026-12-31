@@ -264,17 +264,14 @@ const drag = (win) => {
   });
 };
 
-const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && (!names || [].concat(names).includes(a.animationName)));
+const finite = (el, names) => el.getAnimations({ subtree: true }).filter((a) => a.animationName && a.timeline === document.timeline && a.effect.getComputedTiming().iterations < Infinity && [].concat(names).includes(a.animationName));
 const ACTS = ['nudge', 'hello', 'lookout'];
-const OWNED = { ringing: ['wake', 'dawn', 'flash', 'shake', 'beep'] };
-const started = new WeakMap();
-const pulse = (el, name, keyframes = OWNED[name]) => {
+const pulse = (el, name, keyframes) => {
   const running = finite(el, keyframes);
-  if (running.length) return [...new Set([...(started.get(el) ?? []), ...running])].forEach((a) => { a.currentTime = 0; });
+  if (running.length) return running.forEach((a) => { a.currentTime = 0; });
   if (el.classList.contains(name)) return;
   el.classList.add(name);
-  started.set(el, finite(el, keyframes));
-  Promise.allSettled(started.get(el).map((a) => a.finished)).then(() => el.classList.remove(name));
+  Promise.allSettled(finite(el, keyframes).map((a) => a.finished)).then(() => el.classList.remove(name));
 };
 addEventListener('click', (e) => {
   const toy = e.target.closest('.prop, .time-machine, .px-seal, .toy, .gif');
@@ -415,18 +412,34 @@ bubble.addEventListener('click', () => {
   pulse(bubble, 'poked', 'poke');
 });
 const scene = document.querySelector('.ring-scene');
-document.querySelector('.ring-btn').addEventListener('click', () => {
-  const calm = !matchMedia('(prefers-reduced-motion: no-preference)').matches;
-  if (calm) scene.classList.toggle('woke');
-  pulse(scene, 'ringing');
-  pulse(bubble, 'poked', 'poke');
-  awake = calm ? scene.classList.contains('woke') : true;
+const bedroom = document.querySelector('.tile-alarm .place');
+const hider = document.querySelector('.tile-alarm .belfy-px');
+const line = document.querySelector('.alarm-say');
+const ringing = () => scene.dataset.alarm === 'ringing';
+const alarm = (state, label) => {
+  scene.dataset.alarm = state;
+  hider.setAttribute('aria-label', label);
+  awake = ringing();
   feel();
-  const ringing = finite(scene, OWNED.ringing);
-  if (ringing.length) Promise.allSettled(ringing.map((a) => a.finished)).then(() => {
-    awake = false;
-    feel();
-  });
+};
+document.querySelector('.ring-btn').addEventListener('click', () => {
+  if (!ringing()) {
+    const spots = ['door', 'bed', 'wall'].filter((spot) => spot !== bedroom.dataset.spot);
+    const spot = spots[Math.floor(Math.random() * spots.length)];
+    bedroom.dataset.spot = spot;
+    alarm('ringing', `Belfy hiding behind the ${spot}: tap her head to stop the alarm`);
+    pulse(bubble, 'poked', 'poke');
+  }
+  line.textContent = "it's ringing! find belfy and tap her head.";
+  bedroom.scrollIntoView({ block: 'nearest' });
+});
+document.querySelector('.alarm-phone').addEventListener('click', () => {
+  line.textContent = ringing() ? 'nope, no off button here. go find belfy!' : "it's quiet. press ring the alarm.";
+});
+hider.addEventListener('click', () => {
+  if (!ringing()) return;
+  alarm('found', 'Belfy out of hiding: tap to give her a squish');
+  line.textContent = "you found her! ring it again and she'll hide somewhere new.";
 });
 
 const page = document.documentElement;

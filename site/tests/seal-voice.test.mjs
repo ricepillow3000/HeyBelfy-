@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { html, js } from './source.mjs';
 import { createSound, table } from '../sound.js';
 import { FakeCtx, Osc, Buf, Gain, memory } from './fake-audio.mjs';
+import { visit } from './alarm-room.mjs';
 
 test('Belfy never says her own name: "Bel!" and "Fy!" appear nowhere on the page, in its code or in its sounds', () => {
   const sound = createSound.toString();
@@ -27,8 +28,8 @@ const voice = (name) => {
   return { oscs, freqs, span, peak, nodes };
 };
 
-test('the voices are closed mouth hums: WebAudio sines only, a low soft range, short and gentle', () => {
-  for (const name of ['hum', 'call']) {
+test('the one hum left is a closed mouth hum: WebAudio sines only, a low soft range, short and gentle', () => {
+  for (const name of ['hum']) {
     const v = voice(name);
     assert.ok(v.oscs.length >= 1, `${name} has a voice`);
     assert.ok(v.oscs.every((o) => o.type === 'sine'), `${name} is pure sine hum, no square beeps, no triangle bite`);
@@ -40,13 +41,16 @@ test('the voices are closed mouth hums: WebAudio sines only, a low soft range, s
   assert.doesNotMatch(createSound.toString(), /988|1319|1175/, 'the old four note Bel Fy tune is gone');
 });
 
-test('both hums rise, and the alarm hum climbs in three steps', () => {
+test('the hum rises, a happy hum', () => {
   const rises = (o) => { const f = o.frequency.calls.map((c) => c[1]); return f.at(-1) > f[0]; };
-  for (const name of ['hum', 'call']) assert.ok(voice(name).oscs.every(rises), `${name} only rises: a happy hum`);
-  const firsts = (name) => voice(name).oscs.filter((_, i) => i % 2 === 0).map((o) => o.frequency.calls[0][1]);
-  assert.deepEqual(firsts('call'), [...firsts('call')].sort((a, b) => a - b), 'the alarm hum starts each step higher than the last');
+  assert.ok(voice('hum').oscs.every(rises));
 });
 
-test('pressing ring the alarm plays the seal call, not a beep', () => {
-  assert.ok(table.some(([ev, sel, name]) => ev === 'click' && sel === '.ring-btn' && name === 'call'));
+test('John 2026-12-30, "the alarm will play on your phone": pressing ring the alarm makes the phone ring, not the seal: no hum plays and no seal call is left', () => {
+  assert.deepEqual(table.filter(([, sel, name]) => /ring-btn|alarm-phone|belfy/.test(sel) || name === 'call'), []);
+  const v = visit();
+  v.press('ring');
+  assert.equal(v.rings, 1, 'the phone rings');
+  assert.equal(v.ctx.nodes.filter((n) => n instanceof Osc && !(n instanceof Buf)).length, 0, 'and nobody hums');
+  assert.equal('call' in v.engine, false);
 });

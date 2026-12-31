@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, css, js } from './source.mjs';
-import { declared, rulesIn, anim } from './css.mjs';
+import { declared, rulesIn } from './css.mjs';
 import { boot, node, flush } from './boot.mjs';
+import { at, moves, part } from './alarm-room.mjs';
 import { sayingYes } from './mail-lookup.mjs';
 import site from '../worker.js';
 import { createSound, table } from '../sound.js';
@@ -15,7 +16,7 @@ const has = (sel, name) => new RegExp(`\\.${name}(?![\\w-])`).test(sel);
 
 test('B1: one class name, one meaning: every class app.js pulses only animates and never moves a box', () => {
   const names = new Set([...js.matchAll(/pulse\([^,()]+(?:\([^)]*\))?,\s*'([\w-]+)'(?:,\s*'[\w-]+')?\)/g)].map((m) => m[1]));
-  for (const n of ['hop', 'ringing', 'poked']) assert.ok(names.has(n), `app.js pulses ${n}`);
+  for (const n of ['hop', 'squish', 'poked']) assert.ok(names.has(n), `app.js pulses ${n}`);
   for (const name of names) {
     for (const r of rulesIn()) {
       for (const sel of r.sels.filter((s) => has(s, name))) {
@@ -77,12 +78,12 @@ test('G1: sending the form never saves a join day, trapped or not, and the page 
   assert.doesNotMatch(js, /\.ignored/, 'the page never reads a flag from the reply');
 });
 
-test('M61: the ringing clock flashes once and not more', () => {
-  const rule = rulesIn(css).find((r) => r.sels.includes('.ringing .clock'));
-  const parts = rule.decls.animation.split(/\s+(?![^(]*\))/);
-  assert.equal(anim('.ringing .clock', css).infinite, false);
-  assert.ok(!parts.some((t) => /^\d+$/.test(t) || /^infinite$/.test(t)), `no repeat count in ${rule.decls.animation}`);
-  assert.equal(rule.decls['animation-iteration-count'], undefined);
+test('M61, and John 2026-12-30: the 7:00 flashes slowly while it rings, about once a second and never more than 3 times, and does not flash at all before or after', () => {
+  const flashes = (alarm) => moves(part('clock'), at(1440, { alarm })).filter((m) => m.name === 'flash');
+  assert.equal(flashes('ringing').length, 1);
+  assert.ok(flashes('ringing')[0].endless, 'until she is found');
+  assert.ok(flashes('ringing')[0].ms >= 700, `one flash every ${flashes('ringing')[0].ms}ms`);
+  assert.deepEqual([flashes('idle'), flashes('found')], [[], []]);
 });
 
 const NAVY = 'opacity(.5) drop-shadow(0 0 0 #000080) drop-shadow(0 0 0 #000080)';

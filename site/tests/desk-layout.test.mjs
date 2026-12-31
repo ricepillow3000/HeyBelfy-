@@ -70,10 +70,15 @@ test('John 2026-12-23: on a laptop the pitch windows fill both columns under the
   assert.equal(area('.tile-ask').top, 9, 'the ask is the last window');
 });
 
-test('John 2026-12-23: on a laptop the bedroom art gets a big slot beside its words, and the desk, hallway and shelf share one row of three equal windows', () => {
+test('John 2026-12-23: on a laptop the bedroom art gets a big slot beside its words and the phone (John 2026-12-30), and the desk, hallway and shelf share one row of three equal windows', () => {
   const bedroom = declared('.tile-alarm .tile-body', desk);
   assert.equal(bedroom.display, 'grid');
-  assert.ok(rem(tracks(bedroom['grid-template-columns'])[1]) >= 30, 'the art is as wide as a whole column, never squeezed');
+  const across = tracks(bedroom['grid-template-columns']);
+  assert.equal(across.length, 3, 'the words, the phone and the room');
+  assert.ok(rem(across.at(-1)) >= 30, 'the art is as wide as a whole column, never squeezed');
+  const [top, left, bottom] = declared('.tile-alarm .place', desk)['grid-area'].split('/').map(Number);
+  assert.deepEqual([top, left], [1, 3], 'the room is the big slot, from the top');
+  assert.ok(bottom === -1 || bottom === tracks(bedroom['grid-template-rows']).length + 1, 'to the bottom');
   const day = declared('.day', desk);
   assert.deepEqual([day.display, day['grid-template-columns'], declared('.day .tile', desk)['grid-column']], ['grid', 'repeat(3,minmax(0,1fr))', 'auto']);
   const row = html.slice(html.indexOf('<div class="day">'), html.indexOf('<article class="tile tile-who'));

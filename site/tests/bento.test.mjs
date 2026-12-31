@@ -4,6 +4,7 @@ import { html, css, sections, blocks } from './source.mjs';
 import { declared, declaredAt, rulesIn } from './css.mjs';
 import { resolve, ratio } from './colour.mjs';
 import { table } from '../sound.js';
+import { visit } from './alarm-room.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet')?.html ?? '';
 const tiles = [...meet.matchAll(/<article class="tile ([^"]*)"([^>]*)>([\s\S]*?)<\/article>/g)].map((m) => ({ cls: m[1].split(/\s+/), attrs: m[2], body: m[3] }));
@@ -63,14 +64,16 @@ test('John 2026-12-27: no window, card, button, toy or sticker has a soft shadow
   assert.equal(css.match(/drop-shadow\(/g).length, 2, 'and no other shadow hides outside a plain rule');
 });
 
-test('John 2026-12-27: the buttons in the cards are his drawings, each still makes its own sound, and no sound or style waits for a card button that is gone', () => {
+test('John 2026-12-27: the buttons in the cards are his drawings, each still makes its own sound (John 2026-12-30: the alarm button makes the phone ring instead of a sound of its own), and no sound or style waits for a card button that is gone', () => {
   const cards = meet + html.match(/<div class="tile tile-ask[\s\S]*?<\/section>/)[0];
   const drawn = [...cards.matchAll(/<(a|button) class="(drawn[^"]*)"[^>]*><img[^>]*alt="([^"]+)"/g)].map(([, tag, cls, alt]) => [tag, cls, alt]);
   assert.deepEqual(drawn, [['button', 'drawn ring-btn', 'ring the alarm'], ['a', 'drawn drawn-notes', 'read our notes'], ['a', 'drawn', 'join the waitlist']]);
   const at = (part) => table.findIndex(([ev, sel]) => ev === 'click' && sel.split(', ').includes(part));
-  assert.equal(table[at('.ring-btn')][2], 'call');
+  assert.equal(at('.ring-btn'), -1, 'the phone rings, so its button has no sound of its own');
+  const v = visit();
+  v.press('ring');
+  assert.equal(v.rings, 1, 'and pressing it is heard');
   assert.equal(table[at('a[href]')][2], 'tap');
-  assert.ok(at('.ring-btn') < at('a[href]'), 'the alarm call still wins for its own button');
   assert.doesNotMatch(cards, /class="[^"]*\bbevel\b/);
   assert.deepEqual(table.map(([, sel]) => sel).filter((sel) => /\.tile \.bevel|\.button\b/.test(sel)), [], 'sound.js: no gray button is left in a card and no .button on this page');
   assert.deepEqual(rulesIn().flatMap((r) => r.sels).filter((s) => /^\.(cue|tile[\w-]*) \.bevel/.test(s)), [], 'style.css');
