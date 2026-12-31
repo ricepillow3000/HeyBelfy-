@@ -53,7 +53,7 @@ New rooms found in a 10 minute trip. A pilot that knows the map finds 1.97.
 
 ## What it can't tell us yet
 
-- **Her height.** Just 0.1 g too heavy or too light and she leaves her height.
+- **Her height.** Just 0.1 g too heavy or too light and she leaves her height. With furniture on and air moving at 5 cm/s, 141 of 1,200 trips also went more than 5 cm off her height, mostly after she touched a TV.
 - **Moving air.** The 3D one lets air carry her along. The fast one only does with `carry=1`, and then the two fly the same path within 1 cm. How air really moves in a home is still a guess.
 - **Her real speed and turning.** We need to film the real Belfy and fit the numbers.
 - **Her nodding.** The 3D one shows about 7 times less nodding than our other sums do, so don't use it to say how nodding blurs her sensor.
