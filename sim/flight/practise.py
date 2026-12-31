@@ -1,6 +1,6 @@
 """Practice from a saved brain, all of it on the graphics card.
 
-python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--body air=0.0 share=0.35]"""
+python practise.py NAME SEED [--moves 12] [--crew 4096] [--start nose_3] [--marks 0 1 3] [--body air=0.0 share=0.35]"""
 
 import argparse
 import time
@@ -141,14 +141,19 @@ class Practice:
         self.adam.step()
 
 
-def practise(name, seed, moves, crew=4096, start="nose_3", **fixed):
+def practise(name, seed, moves, crew=4096, start="nose_3", marks=(), **fixed):
     kept = HERE / f"p_{name}_{seed}.json"
     if kept.exists():
         raise SystemExit(f"{kept.name} is already a finished brain. Pick a new name or seed.")
     torch.manual_seed(seed)
-    net = Net().to(CARD).load(HERE / f"p_{start}.json")
+    net, marks = Net().to(CARD), sorted(marks)
+    if start != "blank":
+        net.load(HERE / f"p_{start}.json")
     work, done, began = Practice(net, Crew("practice", crew, seed, **fixed)), 0, time.perf_counter()
     while done < moves:
+        while marks and done >= marks[0] * 1e6:
+            spent = time.perf_counter() - began
+            net.save(HERE / f"p_{name}_{seed}_at{marks.pop(0):g}.json", {"moves": done, "seconds": spent, "start": start})
         for group in work.adam.param_groups:
             group["lr"].fill_(RATE * max(1 - done / moves, 0.1))
         work.learn(*work.fly(), judge_only=done < JUDGE_FIRST)
@@ -170,7 +175,8 @@ if __name__ == "__main__":
     ask.add_argument("seed", type=int)
     ask.add_argument("--moves", type=float, default=12, help="in millions")
     ask.add_argument("--crew", type=int, default=4096)
-    ask.add_argument("--start", default="nose_3")
+    ask.add_argument("--start", default="nose_3", help="a saved brain, or blank for one that knows nothing")
+    ask.add_argument("--marks", type=float, nargs="*", default=[], help="also keep the brain at these millions of moves")
     ask.add_argument("--body", nargs="*", default=[], help="name=value from body.json, or name=low,high")
     said = ask.parse_args()
-    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, **told_body(said.body))
+    practise(said.name, said.seed, said.moves * 1e6, said.crew, said.start, said.marks, **told_body(said.body))
