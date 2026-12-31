@@ -16,6 +16,7 @@ from belfy3d import (
     HALF,
     HANGS,
     HERE,
+    ROOM,
     SHARE,
     SWING,
     B,
@@ -33,9 +34,17 @@ KNOBS = {
     "warm": ("Warmer air up high (C per m)", 0, 2, 0.5),
     "down": ("Sensor looks down (degrees)", 0, 20, 0),
 }
+DRAWN = (
+    "The pink arrow points down at her. The purple line is where she has been. The green cross is the height she aims for. The see-through "
+    "cone is her sensor: red is close, blue is far, grey is no reading. Near walls and the ceiling are left out, but she can still bump "
+    "into them."
+)
 GUESSES = (
-    "Guesses, not measured on the real Belfy: all furniture is 1.9 m tall, warmer air up high helps hold her level, "
-    "and her weight, drag and flipper grip. The wood, paint, books, handles and thin sticks are only looks."
+    "Without her chip's rules she never rests and her quick stroke is 25%. Her real chip stops her each minute and uses 35%, and "
+    "this brain never practised that. Guesses, not measured: the furniture, warmer air up high, moving air (here it "
+    "blows straight through walls), and her weight, drag and flipper grip. Design ideas, only drawn: her printed face, the thin struts and "
+    "her flippers' seal shape (flat 22 by 15 cm in the simulator, drawn up to 19 cm wide). Rugs, books and handles are only looks. "
+    "Her flippers can pass through furniture. The first build on paper differs: one 36 inch balloon and a sensor tipped 16.5 degrees down."
 )
 
 
@@ -47,7 +56,7 @@ class Show:
     def __init__(self, viewer, row):
         self.viewer, self.row, self.asked = viewer, row, set()
         self.knob, self.chip, self.facts = {k: float(v[3]) for k, v in KNOBS.items()}, False, []
-        self.near, self.framed, self.real, self.opened = False, None, None, False
+        self.near, self.framed, self.real, self.opened = 0, None, None, False
         self.proof = False
         viewer.renderer.set_title("Belfy flight simulation, NVIDIA Newton")
         viewer.register_ui_callback(self.panel, "panel")
@@ -63,7 +72,7 @@ class Show:
             ui.same_line(110)
             ui.text(value)
         ui.separator()
-        for word, near in (("Whole home", False), ("Follow her", True)):
+        for word, near in (("Whole home", 0), ("Follow her", 1), ("See her face", 2)):
             if ui.radio_button(word, self.near == near):
                 self.near, self.framed = near, None
             ui.same_line()
@@ -74,13 +83,15 @@ class Show:
         for k, (label, low, high, _) in KNOBS.items():
             ui.text(label)
             _, self.knob[k] = ui.slider_float(f"##{k}", self.knob[k], low, high, "%.2f")
-        _, self.chip = ui.checkbox("Her chip's flap timing (35%)", self.chip)
+        _, self.chip = ui.checkbox("Her chip's rules (35% stroke, 5 s rests)", self.chip)
         self.asked |= {word for word in ("Push her", "Next home", "Start again") if ui.button(word)}
+        ui.separator()
+        ui.text_wrapped(DRAWN)
         ui.separator()
         ui.text_wrapped(GUESSES)
 
     def begin(self):
-        self.crew = Belfys([self.row])
+        self.crew = Belfys([self.row], furniture=1)
         self.brain = Brain(HERE / "p_mega-still_1.json", 1)
         self.place, self.drawn = self.crew.places()[0], None
         self.trail, self.move, self.look = [self.place[:3]], np.zeros(1, int), 0
@@ -90,12 +101,13 @@ class Show:
         model.shape_color.assign(np.tile(np.float32(LOOKS["proof"][0]), (len(hers), 1)))
         self.viewer.set_model(model)
         self.viewer.show_visual, self.framed, self.fresh = False, None, True
-        self.scene = Scene(self.viewer, self.crew.home[0], model)
+        self.scene = Scene(self.viewer, self.crew.home[0], model, self.crew.boxes[0], self.crew.things[0])
 
     def knobs(self):
         crew = self.crew
         crew.air = self.knob["air"] / 100
         crew.set(self.knob["trim"], self.knob["warm"], self.knob["down"], 0.35 if self.chip else B["share"])
+        crew.rest = 5 if self.chip else B["rest"]
         asked, self.asked = self.asked, set()
         if "Push her" in asked:
             speed = crew.now.body_qd.numpy()
@@ -116,13 +128,14 @@ class Show:
     def draw(self):
         viewer, at, q = self.viewer, self.place[:3], self.place[3:]
         viewer.begin_frame(self.crew.steps * DT)
-        if self.drawn != (self.crew.steps, self.knob["down"]):
-            self.drawn = self.crew.steps, self.knob["down"]
+        if self.drawn != (self.crew.steps, self.knob["down"], self.near):
+            self.drawn = self.crew.steps, self.knob["down"], self.near
             self.move_her(at, q)
         shape = viewer.camera.width / viewer.camera.height
         if self.near:
             ahead = turned(q, (1, 0, 0))
-            self.scene.follow(at, math.atan2(ahead[1], ahead[0]), self.framed is None)
+            facing, face = math.atan2(ahead[1], ahead[0]), {"far": 2.1, "tilts": (8, 16, 26, 38, 52, 66, 82)}
+            self.scene.follow(at, facing + math.pi * (self.near == 2), self.framed is None, **face if self.near == 2 else {})
         elif self.framed != shape:
             self.scene.overview()
         self.framed = shape
@@ -138,15 +151,16 @@ class Show:
         speed = crew.now.body_qd.numpy()[0]
         phase, share = clock * crew.knob[BEAT] % 1, crew.knob[SHARE]
         saw = 1 - 2 * phase / share if phase < share else -1 + 2 * (phase - share) / (1 - share)
-        whole, flippers = wp.quat(*map(float, q)), []
+        whole = wp.quat(*map(float, q))
         self.scene.physics(self.proof, at, whole)
         viewer.log_state(crew.now)
-        for side, power in ((1, crew.left[0]), (-1, crew.right[0])):
-            swing = float(SWING * power * saw)
-            flippers.append((at + turned(q, (0, side * ARM, -HANGS)), whole * wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), swing)))
-        self.scene.place("flipper", flippers)
+        for name, side, power in (("left", 1, crew.left[0]), ("right", -1, crew.right[0])):
+            swing = wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), float(SWING * power * saw))
+            self.scene.place(name, [(at + turned(q, (0, side * ARM, -HANGS)), whole * swing)])
         self.scene.place("body", [(at, whole)])
-        self.scene.place("balloon", [(at + turned(q, (0, 0, z)), whole) for z in (HALF, -HALF)])
+        self.scene.place("marker", [((at[0], at[1], ROOM), wp.quat_identity())], float(self.near == 0))
+        for name, z in (("head", HALF), ("belly", -HALF)):
+            self.scene.place(name, [(at + turned(q, (0, 0, z)), whole)])
         front, dip = float(crew.front[0]), math.radians(self.knob["down"])
         sees = 0 < front < 3
         color = (0.82, 0.36, 0.22) if sees and front < 0.9 else (0.16, 0.5, 0.58) if sees else (0.5, 0.56, 0.62)
@@ -156,7 +170,7 @@ class Show:
         nod, fast = math.degrees(math.acos(min(1.0, up[2]))), float(np.hypot(*speed[:2]) * 100)
         for name, value in (("Height, m", at[2]), ("Speed, cm a second", fast), ("Nod, degrees", nod), ("Front sensor, m (3 is no reading)", min(front, 3.0) if sees else 3.0)):
             viewer.log_scalar(name, float(value))
-        doing = "backing away from a wall" if crew.escape[0] > 0 else MOVES[int(self.move[0])]
+        doing = "resting, her chip says so" if crew.tired()[0] else "backing away from a wall" if crew.escape[0] > 0 else MOVES[int(self.move[0])]
         found, all_rooms = 1 + int(crew.rooms[0]), int(crew.home[0, 6])
         self.facts = [
             ("Time in air", f"{int(clock) // 60} min {int(clock) % 60:02d} s"),

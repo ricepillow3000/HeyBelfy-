@@ -21,10 +21,16 @@ PRINT = hashlib.sha256("".join(FLIGHT.split()).encode()).hexdigest()[:12]
 if NUMBERS.pop("flight") != PRINT:
     raise SystemExit(f"fly.cu changed. Put {PRINT} beside flight in body.json, and give the score book a new world")
 DRAWN = [name for name, value in NUMBERS.items() if isinstance(value, list) and name not in PAINTS] + ["missed"]
-NOW = ["x", "y", "vx", "vy", "heading", "spin", "left", "right", "escape", "side", "toss", "steps", "on", "heard", "quiet", "close", "front", "been", "last_step", "home"]
+NOW = ["x", "y", "vx", "vy", "heading", "spin", "left", "right", "escape", "side", "toss", "steps", "on", "heard", "quiet", "close", "front", "been", "last_step", "home", "flown", "rested"]
 OUT = ["pay", "news", "hits", "touches", "over"]
 EVEN_ON_A_LOG = ("light", "around")
 LESSONS = ((0.5, 120), (1.0, 180), (2.0, 300), (math.pi, 450), (math.pi, 600))
+
+
+def told_body(words):
+    """share=0.35 fixes a number, air=0,0.1 draws it again for each trip."""
+    pairs = (word.split("=") for word in words)
+    return {name: [*map(float, value.split(","))] if "," in value else float(value) for name, value in pairs}
 
 
 class Table:

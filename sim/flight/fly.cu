@@ -211,18 +211,27 @@ __device__ float wind_way(const Now& now, const Body& body, float turned_at) {
 }
 
 __device__ void fly_a_step(Now& now, const Body& body, const Home& home, float turned_at, Out& out) {
-  float way = wind_way(now, body, turned_at), push, twist;
+  float way = wind_way(now, body, turned_at), push, twist, gust_x = 0, gust_y = 0;
+  if (CARRY > 0) {
+    Now later = now;
+    later.steps += 1;
+    way = wind_way(now, body, now.steps * DT);
+    float next = wind_way(later, body, later.steps * DT);
+    gust_x = CARRY * body.air * (cosf(next) - cosf(way)) / DT;
+    gust_y = CARRY * body.air * (sinf(next) - sinf(way)) / DT;
+  }
   const int parts = (int)SUB;
   const float step = DT / parts;
   for (int part = 0; part < parts; part++) {
   float hit = 0;
-  float ax = now.vx - body.air * cosf(way), ay = now.vy - body.air * sinf(way);
+  float ax = now.vx - body.air * cosf(way) - gust_x * part * step;
+  float ay = now.vy - body.air * sinf(way) - gust_y * part * step;
   flippers(now, body, ax * cosf(now.heading) + ay * sinf(now.heading), push, twist);
   now.spin += (twist - spin_drag(now.spin, body.yaw)) / body.inertia * step;
   now.heading -= now.spin * step;
   float drag = 0.6f * body.cda * DRAG_AT / (DRAG_AT + body.crawl) * (hypotf(ax, ay) + body.crawl);
-  now.vx += (push * cosf(now.heading) - drag * ax) / body.mass * step;
-  now.vy += (push * sinf(now.heading) - drag * ay) / body.mass * step;
+  now.vx += ((push * cosf(now.heading) - drag * ax) / body.mass + gust_x) * step;
+  now.vy += ((push * sinf(now.heading) - drag * ay) / body.mass + gust_y) * step;
   float x = now.x, y = now.y;
   now.x += now.vx * step;
   now.y += now.vy * step;
@@ -233,13 +242,16 @@ __device__ void fly_a_step(Now& now, const Body& body, const Home& home, float t
   now.steps += 1;
 }
 
+__device__ bool tired(const Now& now) { return REST > 0 && now.flown * DT > TIRED + 0.01f; }
+
 __device__ void one_look(Now& now, const Body& body, const Home& home, const float* shine, int move, Dice& dice,
                          Out& out, float* looks) {
+  if (tired(now)) move = IDLE;
   int late = (int)(body.late / DT), go = move;
   float wait = body.late - late * DT, before = now.front, turned_at = now.steps * DT;
   bool lost = dice.uniform() < body.missed;
   for (int k = 0; k < STEPS; k++) {
-    if (now.quiet * DT > SILENT - 0.01f) go = now.on = IDLE;
+    if (now.quiet * DT > SILENT - 0.01f || tired(now)) go = now.on = IDLE;
     int was = !lost && k > late ? go : now.heard + k * DT < SILENT ? (int)now.on : IDLE;
     int next = !lost && k >= late ? go : now.heard + k * DT + wait < SILENT ? (int)now.on : IDLE;
     if ((next != IDLE || was != IDLE) && now.close < STOP && now.escape <= 0) {
@@ -248,6 +260,9 @@ __device__ void one_look(Now& now, const Body& body, const Home& home, const flo
     }
     ramp(now, was, wait);
     ramp(now, next, DT - wait);
+    bool up = was != IDLE || next != IDLE || fmaxf(fabsf(now.left), fabsf(now.right)) >= 0.02f;
+    now.rested = up ? 0 : now.rested + 1;
+    now.flown = now.rested * DT > REST + 0.01f ? 0 : now.flown + up;
     now.escape -= 1;
     fly_a_step(now, body, home, turned_at, out);
     look(now, body, home, shine, dice);
