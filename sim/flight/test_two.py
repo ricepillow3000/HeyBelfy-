@@ -128,10 +128,13 @@ def test_her_own_face_is_on_the_front_and_nothing_covers_it():
     picture, today, flat = scene.PRINTS[look].astype(int), scene.face().astype(int), own(points, *PLAN["head"])
     ahead = np.flatnonzero((flat[:, 2] < -0.02) & (np.hypot(flat[:, 0], flat[:, 1]) < 0.24))
     down, across = ((1 - uvs[ahead, 1]) * picture.shape[0]).astype(int), (uvs[ahead, 0] * picture.shape[1]).astype(int)
-    shown = (picture[down, across] < 60).all(1)
-    want = (today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + (flat[ahead, 1] - np.sign(flat[ahead, 1]) * np.clip(abs(flat[ahead, 1]) - 0.0375, 0, np.where(flat[ahead, 0] + 0.03 > -0.0142, *PLAN["wider"]))) * 1200).astype(int)] < 60).all(1)
+    seen, printed = picture[down, across], today[(today.shape[0] / 2 - (flat[ahead, 0] + 0.03) * 1200).astype(int).clip(0, today.shape[0] - 1), (today.shape[1] / 2 + (flat[ahead, 1] - np.sign(flat[ahead, 1]) * np.clip(abs(flat[ahead, 1]) - 0.0375, 0, np.where(flat[ahead, 0] + 0.03 > -0.0142, *PLAN["wider"]))) * 1200).astype(int)]
+    shown, want = (seen < 60).all(1), (printed < 60).all(1)
+    pink, cheeks = (np.ptp(k, 1) > 60 for k in (seen, printed))
     print(f"dark dots of her face: {want.sum()} in today's print, {shown.sum()} drawn, {(want & shown).sum()} in the same spot")
     assert want.sum() > 500 and (want ^ shown).sum() < 0.05 * want.sum()
+    print(f"pink dots of her cheeks: {cheeks.sum()} wanted, {(pink ^ cheeks).sum()} in the wrong spot")
+    assert cheeks.sum() > 500 and (pink ^ cheeks).sum() < 0.05 * cheeks.sum()
     ink = points[ahead[shown]][::5]
     assert ink[:, 0].min() > 0.2
     others = np.concatenate([points[-4 * 865 :], drawn["balloon back"][1][0][1][0], *(mesh[0] for _, mesh in drawn["body"][1])])
