@@ -52,6 +52,8 @@ If the window says "Mic off", run the middle line again, then start her again.
 
 A small window opens. Say "Hey Belfy" loudly or clap: she chirps and wiggles. Hold w/a/s/d to drive, r to wander on her own for a minute, space to STOP. Today the laptop reacts to any loud call, not the exact words. Real word spotting comes later.
 
+Each time you start it, she gets a new file in `laptop/flights`. It holds the time, how far the wall is, her battery number, her flap power and every button you press. Open it in Excel after you close the window. No sound is saved, and the files stay on your computer.
+
 ## Try her trained brain
 
 ```
