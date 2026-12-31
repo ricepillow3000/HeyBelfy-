@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("newton", reason="needs Newton and her homes, see README.md")
 
-from belfy3d import HERE, B, Belfys
+from belfy3d import HERE, SHARE, B, Belfys
 
 STILL, CARRIED, STROKE = (np.load(HERE / f"flat_{name}.npz") for name in ("path", "air", "stroke"))
 
@@ -47,6 +47,15 @@ def test_same_path_as_the_flat_simulator(path, air, share):
     print(f"worst gap {far.max() * 100:.2f} cm, middle trip {np.median(far.max(0)) * 100:.2f} cm, worst turn {turned.max():.2f} degrees")
     assert far.max() < 0.03
     assert turned.max() < 2
+
+
+def test_furniture_keeps_her_chips_stroke_and_the_walls_paint():
+    crew = Belfys(np.arange(0, 1200, 300), furniture=1, share=0.35)
+    paint, old = crew.shine.numpy(), crew.exam["shine"]
+    worst = max(np.abs(paint[i, : 4 + n] - old[i, : 4 + n]).max() for i, n in enumerate(crew.home[:, 4].astype(int)))
+    print(f"with furniture on, the stroke is {crew.knob[SHARE]} and the walls' paint moved by at most {worst}")
+    assert crew.knob[SHARE] == np.float32(0.35)
+    assert worst == 0
 
 
 def test_locked_belfy_stays_upright_after_bumps():

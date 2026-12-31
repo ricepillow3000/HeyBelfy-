@@ -134,7 +134,7 @@ class Show:
         shape = viewer.camera.width / viewer.camera.height
         if self.near:
             ahead = turned(q, (1, 0, 0))
-            facing, face = math.atan2(ahead[1], ahead[0]), {"far": 2.1, "tilts": (8, 16, 26, 38, 52, 66, 82)}
+            facing, face = math.atan2(ahead[1], ahead[0]), {"far": 2.1, "tilts": (8, 16, 26)}
             self.scene.follow(at, facing + math.pi * (self.near == 2), self.framed is None, **face if self.near == 2 else {})
         elif self.framed != shape:
             self.scene.overview()

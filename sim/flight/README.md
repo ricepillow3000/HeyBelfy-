@@ -33,6 +33,7 @@ The 3D part needs its own Python 3.12 with `newton` 1.9.0, `pyglet`, `imgui-bund
 | The same with low furniture | `python score3d.py mega-still_1 --label furniture --body furniture=1` | Newton |
 | Check the two match | `python -m pytest test_match.py` | Newton |
 | Practise | `python practise.py NAME SEED` | `sim/.venv` |
+| Watch her learn from nothing | `python practise.py blank-long 4 --moves 150 --start blank --marks 0 3 10 25 50 100 --body air=0.0`, then `python watch.py blank-long 4` and open `scores/blank-long.html` | `sim/.venv` |
 | Fly by her real chip's rules | add `--body share=0.35 rest=5`, or tick the box in the window | `score.py`, `score3d.py`, `practise.py` |
 | Let moving air carry her | add `--body carry=1` | `score.py`, `practise.py` |
 
