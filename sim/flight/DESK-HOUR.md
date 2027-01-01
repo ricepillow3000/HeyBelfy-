@@ -126,14 +126,14 @@ The script reads two times from each twist: how long she takes to slow to half s
 
 Don't do this one yet. She also has to pass [PARTS-DAY](../../hardware/prototype-1/PARTS-DAY.md) parts 1 to 8 first.
 
-1. Load the board program with `POWER_SHARE` 0.35, the one on main.
+1. In the board program on main, change `POWER_SHARE` from 0.25 to 0.35 and load it. That is her old push.
 2. Tape an X on the floor, with 2.5 m clear in front.
 3. Hold her still above the X.
 4. Let go and hold `w` for 30 seconds.
 5. Measure from the X to the floor under her middle.
 6. Do that 3 times.
-7. Load the one with 0.25 (draft PR 326) and do it 6 times.
-8. Load 0.35 again and do it 3 more times.
+7. Change it back to 0.25, the new push on main, load it and do it 6 times.
+8. Load 0.35 again and do it 3 more times. Put 0.25 or 0.35 back at the end, whichever went further.
 
 | | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
