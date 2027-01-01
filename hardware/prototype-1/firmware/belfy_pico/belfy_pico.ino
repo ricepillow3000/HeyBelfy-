@@ -30,7 +30,7 @@
 #include <VL53L1X.h>
 #include "secrets.h"  // copy secrets.example.h to secrets.h and put your Wi-Fi in it
 
-const char *PROGRAM_VERSION = "2026-12-26";
+const char *PROGRAM_VERSION = "2026-12-30";
 
 // ---------- Pins (see ../../wiring.md) ----------
 const int SERVO_PIN[4] = {10, 11, 12, 13};  // GP10 front-left, GP11 front-right, GP12 rear-left, GP13 rear-right
@@ -46,7 +46,7 @@ int SERVO_CENTER_US[4] = {1500, 1500, 1500, 1500};  // "flap straight out"
 int SERVO_DIR[4] = {+1, -1, +1, -1};                // flip one if that flap pushes the wrong way
 const int SERVO_SWING_US = 400;      // swing each side of center (about 40 degrees)
 const float FLAP_HZ = 1.2f;          // flaps per second
-const float POWER_SHARE = 0.35f;     // share of each flap spent on the fast push
+const float POWER_SHARE = 0.25f;     // share of each flap spent on the fast push
 const float REAR_LAG = 0.25f;        // rear flaps lag the front by this share of a flap
 const float RAMP_PER_S = 1.5f;       // how fast power changes, so nothing jerks
 

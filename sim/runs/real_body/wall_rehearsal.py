@@ -16,7 +16,8 @@ results file is named after the program, the body and the beams, and it never wr
 to fly the same three again, and give BODY_MODEL a new name when you change her body.
 
 Guesses, drawn anew for every body seed:
-  PUSH_MN          both flaps at power 0.6, standing still. About 0.8, from the two flap sums of 26 December 2026
+  PUSH_MN          both flaps at power 0.6, standing still. About 0.8, from the two flap sums of 26 December 2026,
+                   for a quick push that takes 0.35 of the flap. A quicker one pushes harder by itself
   BACK_SHARE       how hard backward flaps push next to forward ones
   SLOW_DRAG_SHARE  the linear drag, next to the one Georgia Tech measured on a blimp her size (sim_to_real/FLIGHT.md)
   DRAGGED_AIR      the share of her own air she drags along, 30 to 45%. balloon.py says 35% flying edge first, as she does
@@ -60,7 +61,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "python"), str(HERE.parent / "sim_to_real")]
 
-from flight import BELFY, DISPLACED, FAST_SHARE, FLAP_HZ, SWING
+from flight import BELFY, DISPLACED, FLAP_HZ, SWING
 from real_body import BODY, BODY_R, GENTLE, shaken
 from twin_room import SIGNAL_FAIL, VALID
 from wasm_pico import FIRMWARE, Firmware, build
@@ -83,7 +84,7 @@ SPIN_DRAG = {"square": (0.0002, 0.002), "linear": (0.00004, 0.00086)}
 BATTERY_V, WIDE_HALF_DEG = 3.62, 9.5
 SERVO_US_PER_S = 6000
 RAD_PER_US = SWING / 400
-FAST, SLOW = 1 / FAST_SHARE, 1 / (1 - FAST_SHARE)
+FAST, SLOW = 1 / 0.35, 1 / 0.65
 HONEST = "Simulator only, still air, her push and turning are guesses."
 
 

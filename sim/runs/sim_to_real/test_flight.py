@@ -46,7 +46,7 @@ def test_swapping_left_and_right_flies_the_mirror_path():
 
 
 def test_the_flaps_push_forward_and_push_less_the_faster_she_goes():
-    pushes = [flight.push(speed)[0] for speed in (0, 0.05, 0.10)]
+    pushes = [flight.push(speed)[0] for speed in (0, 0.05, 0.15)]
     assert pushes[0] > pushes[1] > 0 > pushes[2]
 
 

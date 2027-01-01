@@ -558,7 +558,7 @@ def test_a_reply_cut_at_any_byte_is_logged_as_lost_and_a_whole_one_never_is(tmp_
     proxy.shutdown()
     proxy.server_close()
     listener.close()
-    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    lines = sorted((json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()), key=lambda line: line["t"])
     assert len(lines) == len(cuts)
     for (reply, cut), line, (code, text) in zip(cuts, lines, got):
         whole = int(reply[9:12]), reply.split(b"\r\n\r\n")[1]
