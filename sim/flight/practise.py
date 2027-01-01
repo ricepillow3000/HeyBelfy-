@@ -54,7 +54,9 @@ class Practice:
             part *= ~over[:, None]
         self.crew.begin(over, self.lesson)
         if self.calm:
-            self.crew.body.air *= ~(over & (torch.rand(self.crew.n, device=CARD) < self.calm))
+            moving = ~(over & (torch.rand(self.crew.n, device=CARD) < self.calm))
+            self.crew.body.air *= moving
+            self.crew.told[:, 6:8] *= moving[:, None]
 
     def known(self):
         """What only the judge of her moves is told: the way to go, the walls, the wind and her own body."""
