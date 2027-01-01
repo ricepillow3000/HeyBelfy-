@@ -59,7 +59,7 @@ All simulated. She has never flown. Every row flies by her real chip's rules.
 - **Hard hits:** no more than our limit allows, but at 5 cm/s she still has about 3 a trip.
 - **Big if:** if the real Belfy turns much slower than our simulator says, the new brain loses to the old one in still air. Nobody has measured her turning, so film that first. We keep the old brain as a spare.
 
-**Her seal swim looks promising.** It's a new stroke and glide, flown by a simple program, not a brain. In a fresh judge's flights she got through a doorway in still air at least 95 times in 100 at every weight. In air moving at 5 cm/s it was 2.5 in 100 at best. The judge hasn't given a final verdict yet, and the code isn't here yet.
+**Her seal swim passed.** It's a new stroke and glide, flown by a simple program, not a brain. In a fresh judge's flights she got through a doorway in still air at least 95 times in 100 at every weight. In air moving at 5 cm/s it was 2.5 in 100 at best. Floating is tight too: 0.02 g more weight would fail it. The code isn't here yet.
 
 **Older scores, with a faster stroke her chip doesn't use:** 1.69 in the fast simulator and 1.68 in 3D, in still air.
 

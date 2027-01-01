@@ -62,6 +62,14 @@ def test_the_asked_share_of_trips_is_still(tmp_path):
     assert 0.25 < (air == 0).float().mean() < 0.41
 
 
+def test_the_first_notes_of_a_still_trip_show_no_wind(tmp_path):
+    crew = new_practice(tmp_path, calm=0.33).crew
+    wind, still = crew.told[:, 6:8], crew.body.air == 0
+    assert still.any() and not still.all()
+    assert (wind[still] == 0).all()
+    assert torch.allclose(wind[~still].norm(dim=1), 20 * crew.body.air[~still], rtol=1e-3)
+
+
 def test_other_flights_are_refused(work):
     (flown, begun), before = work.fly(), weights(work)
     with pytest.raises(ValueError):

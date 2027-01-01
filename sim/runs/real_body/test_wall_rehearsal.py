@@ -44,11 +44,11 @@ def test_backing_off_before_she_came_under_90_cm_does_not_count():
     assert not score([150, 95, 110, 85, 90], False, False)["passed"]
 
 
-def moved_cm(seed, air, way, pair):
+def moved_cm(seed, air, way, pair, quick=0.35):
     balloon = Balloon(seed, air, 150)
     for k in range(1000):
         phase = (0.175 + 0.012 * k) % 1
-        stroke = 1 - 2 * phase / 0.35 if phase < 0.35 else 2 * (phase - 0.35) / 0.65 - 1
+        stroke = 1 - 2 * phase / quick if phase < quick else 2 * (phase - quick) / (1 - quick) - 1
         us = [1500] * 4
         for flap in pair:
             us[flap] += round((-1) ** flap * way * 240 * stroke)
@@ -67,6 +67,11 @@ def test_backward_flaps_never_push_harder_than_forward_ones(air):
     for seed in SEEDS:
         ahead, back = moved_cm(seed, air, 1, FRONT), -moved_cm(seed, air, -1, FRONT)
         assert 0 < back <= ahead + 1e-6, seed
+
+
+@pytest.mark.parametrize("air", AIRS)
+def test_a_quicker_push_moves_her_farther(air):
+    assert moved_cm(SEEDS[0], air, 1, FRONT, quick=0.25) > 1.3 * moved_cm(SEEDS[0], air, 1, FRONT)
 
 
 def turning(balloon, seconds):

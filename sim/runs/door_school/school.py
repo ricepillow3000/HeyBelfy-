@@ -578,7 +578,10 @@ def main(argv=None):
     elif said.do == "score":
         score(said.out, said.players, said.powers, said.doors, seeds, said.air, said.trips, not said.drawn, said.forget)
     else:
-        learn(*order(said), said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json")
+        out = said.out or HERE / "saved" / "paddles" / f"{said.senses}{'_copy' * (said.copy > 0)}{'_guess' * (said.guess > 0)}_{said.seed}.json"
+        if out.exists() or out.with_suffix(".tmp").exists():
+            raise SystemExit(f"{out.stem} is already saved in {out.parent}. Pick a new name with --out, or another seed, so no brain is lost")
+        learn(*order(said), out)
 
 
 if __name__ == "__main__":

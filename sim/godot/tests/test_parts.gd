@@ -26,7 +26,7 @@ func _initialize() -> void:
 				back[i] += 1 if push > 0 else 0
 				fastest[i] = maxf(fastest[i], push)
 			before = now
-		check(back.all(func(n): return absf(float(n) / STEPS - 0.35) < 0.01), "%s: every flap sweeps against her travel for 35%% of the flap, the fast part (%s)" % [side[1], back])
+		check(back.all(func(n): return absf(float(n) / STEPS - 0.25) < 0.01), "%s: every flap sweeps against her travel for 25%% of the flap, the fast part (%s)" % [side[1], back])
 	var spread := _swing(parts, 1.0)
 	check(spread.all(func(a): return absf(a - 80.0) < 1.0), "full power swings each flap 40 degrees each way (%s)" % [spread])
 	check(_swing(parts, 0.4).all(func(a): return absf(a - 32.0) < 1.0), "wander power, 0.4, swings them 16 degrees each way")
