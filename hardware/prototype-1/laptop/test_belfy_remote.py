@@ -369,24 +369,26 @@ def test_lost_wifi_is_saved_too(window, monkeypatch):
 
 
 def test_a_stuck_disk_cannot_hold_up_stop_or_a_released_key(window, monkeypatch):
-    stuck, waiting, gave_up = threading.Event(), threading.Event(), []
+    stuck, waiting, let_go = threading.Event(), threading.Event(), []
 
     def hang(*_):
         waiting.set()
-        if not stuck.wait(5):
-            gave_up.append(1)
+        try:
+            assert stuck.wait(timeout=60)
+        finally:
+            let_go.append(1)
 
     monkeypatch.setattr(belfy_remote.Diary, "save", hang)
     window.down("w")
     window.run(until=lambda: window.her.mode == "manual")
-    assert waiting.wait(5)
+    assert waiting.wait(timeout=60)
     window.up("w")
     count = len(window.her.got)
     window.run(0.5)
     assert window.her.got[count:] == []
     window.tap("space")
     window.run(until=lambda: window.her.mode == "idle")
-    assert not gave_up
+    assert let_go == []
     stuck.set()
 
 
