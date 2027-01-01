@@ -1,3 +1,4 @@
+import csv
 import json
 import queue
 import sys
@@ -66,7 +67,7 @@ class Window:
 
     def thread(self, target, **options):
         thread = threading.Thread(target=target, **options)
-        if target is not belfy_remote.listen:
+        if target is not belfy_remote.listen and getattr(target, "__func__", None) is not belfy_remote.Diary.write:
             self.sending.append(thread)
         return thread
 
@@ -83,7 +84,11 @@ class Window:
     def title(self, *_):
         pass
 
-    protocol = title
+    def protocol(self, _, do):
+        self.close = do
+
+    def destroy(self):
+        pass
 
     def mainloop(self):
         pass
@@ -137,7 +142,8 @@ class Window:
 
 
 @pytest.fixture
-def window(monkeypatch):
+def window(monkeypatch, tmp_path):
+    monkeypatch.setattr(belfy_remote, "FLIGHTS", tmp_path / "flights")
     her = Her()
     threading.Thread(target=her.serve_forever, daemon=True).start()
     window = Window(her)
@@ -328,6 +334,96 @@ def test_the_window_says_why_she_stopped_when_her_board_tells(window, extra, las
     assert [text for text in window.said if text.startswith("mode")][-1].splitlines()[-1] == last
 
 
+def saved(window):
+    window.close()
+    files = list(belfy_remote.FLIGHTS.glob("*.csv"))
+    assert len(files) == 1
+    with files[0].open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_every_answer_and_press_is_saved_as_it_happens(window):
+    window.her.extra = {"forward_mm": 812, "battery_v": 3.9, "power_left": 0.6, "why": "told, to stop"}
+    window.run(1.5)
+    window.noise()
+    window.tap("w")
+    window.tap("STOP")
+    rows = saved(window)
+    assert [row["event"] for row in rows if row["event"] != "numbers"] == ["wander", "heard you", "forward", "stop"]
+    numbers = [row for row in rows if row["event"] == "numbers"][-1]
+    assert [numbers[k] for k in ("mode", "forward_mm", "battery_v", "power_left", "why")] == ["wander", "812", "3.9", "0.6", "told, to stop"]
+    assert all(row["time"] for row in rows)
+
+
+def test_a_held_key_is_saved_once(window):
+    for _ in range(10):
+        window.down("w")
+        window.run(0.05)
+    assert [row["event"] for row in saved(window)].count("forward") == 1
+
+
+def test_lost_wifi_is_saved_too(window, monkeypatch):
+    monkeypatch.setattr(belfy_remote.Belfy, "status", lambda self: None)
+    window.run(1.0)
+    assert saved(window)[-1]["event"] == "no answer"
+
+
+def test_a_stuck_disk_cannot_hold_up_stop_or_a_released_key(window, monkeypatch):
+    stuck, waiting, let_go = threading.Event(), threading.Event(), []
+
+    def hang(*_):
+        waiting.set()
+        try:
+            assert stuck.wait(timeout=60)
+        finally:
+            let_go.append(1)
+
+    monkeypatch.setattr(belfy_remote.Diary, "save", hang)
+    window.down("w")
+    window.run(until=lambda: window.her.mode == "manual")
+    assert waiting.wait(timeout=60)
+    window.up("w")
+    count = len(window.her.got)
+    window.run(0.5)
+    assert window.her.got[count:] == []
+    window.tap("space")
+    window.run(until=lambda: window.her.mode == "idle")
+    assert let_go == []
+    stuck.set()
+
+
+def test_a_file_open_in_excel_loses_nothing_and_is_told_once(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(belfy_remote, "FLIGHTS", tmp_path)
+    monkeypatch.setattr(belfy_remote, "TRY_AGAIN_S", 0.01)
+    real, tries = belfy_remote.Diary.save, []
+
+    def locked(self, row):
+        tries.append(row)
+        if 1 < len(tries) < 5:
+            raise PermissionError("open in Excel")
+        real(self, row)
+
+    monkeypatch.setattr(belfy_remote.Diary, "save", locked)
+    diary = belfy_remote.Diary()
+    for event in ("wander", "stop", "hello"):
+        diary.add(event)
+    diary.close(10)
+    with next(tmp_path.glob("*.csv")).open(encoding="utf-8", newline="") as f:
+        assert [row["event"] for row in csv.DictReader(f)] == ["wander", "stop", "hello"]
+    assert capsys.readouterr().out.count("Can't save") == 1
+
+
+def test_two_starts_in_the_same_second_keep_both_files(monkeypatch, tmp_path):
+    monkeypatch.setattr(belfy_remote, "FLIGHTS", tmp_path)
+    monkeypatch.setattr(belfy_remote.time, "strftime", lambda _: "2027-01-01_10-00-00")
+    for _ in range(2):
+        diary = belfy_remote.Diary()
+        diary.add("stop")
+        diary.close(10)
+    files = list(tmp_path.glob("*.csv"))
+    assert len(files) == 2 and all(len(f.read_text().splitlines()) == 2 for f in files)
+
+
 @pytest.mark.parametrize("opens", [False, True])
 def test_a_mic_that_wont_open_or_dies_is_not_called_on(monkeypatch, opens):
     class Broken(Exception):
@@ -349,7 +445,7 @@ def test_a_mic_that_wont_open_or_dies_is_not_called_on(monkeypatch, opens):
 
     monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(InputStream=Mic, PortAudioError=Broken))
     said = []
-    belfy_remote.listen(None, SimpleNamespace(config=lambda text: said.append(text)))
+    belfy_remote.listen(None, SimpleNamespace(config=lambda text: said.append(text)), None)
     assert [text.split(":")[0] for text in said] == ["Mic on"] * opens + ["Mic off"]
 
 
