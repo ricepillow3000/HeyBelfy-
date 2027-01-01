@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, css, sections, motion } from './source.mjs';
-import { declared, declaredAt, rulesIn } from './css.mjs';
+import { html, css, sections } from './source.mjs';
+import { declared, declaredAt } from './css.mjs';
+import { at, moves, parts } from './alarm-room.mjs';
 
 const meet = sections().find((s) => s.cls === 'meet').html;
 const cards = [...meet.matchAll(/<article class="tile (tile-[\w-]+)([^"]*)"/g)].map(([, name, rest]) => ({ name, wide: rest.includes('tile-wide') }));
@@ -38,14 +39,10 @@ test('John 2026-12-23: the new pitch cards have room to breathe and no holes: a 
   assert.equal(declaredAt('.tile-wide', 23.4)['grid-column'], undefined, 'one column on a phone');
 });
 
-test('John 2026-12-23, she never talks and the rooms are photos: ringing the alarm is easy to find and loud to see: a big drawn button, and while it rings the clock face flashes, the clock shakes, the waves beep and the photo gets light', () => {
+test('John 2026-12-23, she never talks and the rooms are photos: ringing the alarm is easy to find and loud to see: a big drawn button, and while it rings the 7:00 flashes, the phone shakes and the waves beep (John 2026-12-30)', () => {
   const [, w, h] = html.match(/<button class="drawn ring-btn" type="button"><img src="img\/ring-alarm\.svg" width="(\d+)" height="(\d+)" alt="ring the alarm"><\/button>/);
   assert.ok(len(declared('.ring-btn').width) >= 200, 'as wide as the join in the form');
   assert.ok((len(declared('.ring-btn').width) * h) / w >= 44, 'and tall enough for a thumb');
-  const clock = rulesIn(motion).find((r) => r.sels.includes('.ringing .clock'));
-  assert.match(clock.decls.animation, /flash \.6s steps\(1\)/, 'the clock face flashes');
-  assert.match(clock.decls.animation, /shake \.6s steps\(1\)/, 'and the whole clock shakes');
-  assert.match(declared('.ringing .waves', motion).animation, /^beep /);
-  assert.match(declared('.ringing .room', motion).animation, /^dawn /);
-  assert.equal(rulesIn(motion).find((r) => r.sels.some((s) => s.startsWith('.tile-alarm:has'))), undefined, 'the whole card stays still');
+  const loud = parts.flatMap((n) => moves(n, at(1440, { alarm: 'ringing' })).filter((m) => m.name !== 'bob').map((m) => [n.attrs.class, m.name]));
+  assert.deepEqual(loud, [['waves l', 'beep'], ['alarm-phone', 'shake'], ['clock', 'flash'], ['waves r', 'beep']], 'the phone is loud, and the whole card stays still');
 });

@@ -36,6 +36,7 @@ SINGLES = {
     "time-machine": ("time machine", "time-machine"),
     "gif": ("demos", "gif"),
     "ring-btn": ("demos", "ring-alarm"),
+    "alarm-phone": ("demos", "alarm-phone"),
     "belfy-px": ("demos", "pixel-belfy"),
     "phone": ("demos", "phone"),
     "px-seal": ("toys", "pixel-seal"),

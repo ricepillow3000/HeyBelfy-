@@ -4,7 +4,7 @@ const BUSY = 8;
 const HUM = 0.05;
 
 export const createSound = (Ctx, store) => {
-  let ctx, master, noise, recent = [];
+  let ctx, master, noise, bell, recent = [];
   const hush = () => {
     if (!noise) {
       noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
@@ -68,6 +68,16 @@ export const createSound = (Ctx, store) => {
     for (const o of drone) o.stop(ctx.currentTime + 0.1);
     drone = [];
   };
+  const ringtone = () => {
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, rate * 1.6, rate);
+    buffer.getChannelData(0).forEach((_, i, d) => {
+      const at = (i / rate) % 0.5;
+      const level = i < rate ? Math.max(0, Math.min(1, at / 0.02, (0.35 - at) / 0.05)) : 0;
+      d[i] = 0.2 * level * (Math.sin(at * 880 * 2 * Math.PI) + Math.sin(at * 1100 * 2 * Math.PI));
+    });
+    return buffer;
+  };
   const mm = (t, from, to, len, peak = 0.3) => {
     tone('sine', [[from, 0], [to, len]], t, len + 0.1, peak, 0.05);
     tone('sine', [[from * 2, 0], [to * 2, len]], t, len + 0.1, peak * 0.2, 0.05);
@@ -80,11 +90,6 @@ export const createSound = (Ctx, store) => {
     winbtn: [0.08, (t) => {
       tone('square', [[1500, 0], [900, 0.03]], t, 0.04, 0.2);
       tone('square', [[1100, 0], [700, 0.03]], t + 0.05, 0.04, 0.14);
-    }],
-    call: [0.8, (t) => {
-      mm(t, 250, 300, 0.14);
-      mm(t + 0.22, 300, 360, 0.14);
-      mm(t + 0.44, 360, 440, 0.3, 0.28);
     }],
     hum: [0.15, (t) => mm(t, 320, 390, 0.12, 0.28)],
     chime: [1, (t) => {
@@ -122,6 +127,20 @@ export const createSound = (Ctx, store) => {
     if (ctx.state !== 'running') ctx.resume().then(buzz);
     else buzz();
   };
+  engine.ring = (on) => {
+    if (on === Boolean(bell)) return;
+    if (on) {
+      engine.prepare();
+      bell = ctx.createBufferSource();
+      bell.buffer = ringtone();
+      bell.loop = true;
+      bell.connect(master);
+      bell.start();
+    } else {
+      bell.stop();
+      bell = null;
+    }
+  };
   engine.toggle = () => {
     muted = !muted;
     try { store.setItem(KEY, muted ? 'off' : 'on'); } catch {}
@@ -144,7 +163,6 @@ const press = (sel, name) => [['pointerdown', sel, name, mouse], ['click', sel, 
 export const table = [
   ['click', '.speaker', 'toggle'],
   ['click', '.start', 'swoosh'],
-  ['click', '.ring-btn', 'call'],
   ['click', '.time-machine', 'hum'],
   ['click', '.toy', 'pick'],
   ['click', '.phone', 'pick'],
@@ -177,6 +195,12 @@ export const wire = (doc, engine, Watch) => {
       if (row) engine[row[2]](...(row[3]?.(e) ?? []));
       sync();
     });
+  }
+  const scene = doc.querySelector('.ring-scene');
+  if (scene) {
+    const ring = () => engine.ring(scene.dataset.alarm === 'ringing' && !doc.hidden);
+    new Watch(ring).observe(scene, { attributes: true, attributeFilter: ['data-alarm'] });
+    doc.addEventListener('visibilitychange', ring);
   }
   for (const note of doc.querySelectorAll('.form-note')) {
     new Watch(() => ({ ok: engine.chime, error: engine.boop })[note.dataset.state]?.())

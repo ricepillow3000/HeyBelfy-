@@ -6,10 +6,10 @@ import { js as appSource } from './source.mjs';
 const PROTECT_SELECTORS = appSource.match(/const PROTECT = '([^']+)'/)[1];
 const PIECES = appSource.match(/const PIECES = '([^']+)'/)[1];
 
-const anim = (name) => ({ animationName: name, currentTime: 9, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}) });
+const anim = (name) => ({ [name.startsWith('--') ? 'transitionProperty' : 'animationName']: name, currentTime: 9, effect: { getComputedTiming: () => ({ iterations: 1 }) }, finished: new Promise(() => {}) });
 
-test('John 2026-12-23: tapping a little Belfy squishes her, starts her act over only once it is done (2026-12-24, no jumping mid-move), and never restarts her alarm flight', () => {
-  const [flight, squish, act] = ['wake', 'squish', 'nudge'].map(anim);
+test('John 2026-12-23: tapping a little Belfy squishes her, starts her act over only once it is done (2026-12-24, no jumping mid-move), and never restarts her move out of hiding (John 2026-12-30)', () => {
+  const [flight, squish, act] = ['--lift', 'squish', 'nudge'].map(anim);
   const px = node({ getAnimations: () => [flight, squish, act] });
   const env = boot({});
   const click = { target: { closest: (sel) => (sel === '.belfy-px' ? px : null) }, detail: 1 };
@@ -34,19 +34,6 @@ test('a press that was a drag does not stop the next press from hopping: the mov
   assert.equal(prop.classList.contains('hop'), true, 'the next press hops');
 });
 
-test('John 2026-12-23: with reduced motion pressing ring the alarm brings Belfy out into a bright bedroom at once and a second press puts it back; with motion on the animation does it instead', () => {
-  for (const [motion, expected] of [[false, [true, false]], [true, [false, false]]]) {
-    const scene = node({ getAnimations: () => [] });
-    const button = node();
-    const bubble = node({ getAnimations: () => [] });
-    boot({ motion, pieces: { '.ring-scene': scene, '.ring-btn': button, '.win-logo': bubble } });
-    button.fire('click', {});
-    const first = scene.classList.contains('woke');
-    button.fire('click', {});
-    assert.deepEqual([first, scene.classList.contains('woke')], expected, `motion ${motion}`);
-  }
-});
-
 test('John 2026-12-23, with the time machine in place of the phone: a clipping dropped on the words is moved to the nearest free spot, and it keeps clear of the letter, the byline, headings, inputs, his drawn buttons, the see how it works link and the made by strip', async () => {
   const { js } = await import('./source.mjs');
   const protect = js.match(/const PROTECT = '([^']+)'/)[1];
@@ -63,17 +50,6 @@ test('John 2026-12-23, with the time machine in place of the phone: a clipping d
   stick.fire('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 470, clientY: 340 });
   stick.fire('pointerup', { pointerId: 1 });
   assert.equal(stick.style.inset, '192px auto auto 400px', 'pushed up by the smallest move, 8px clear of the letter');
-});
-
-test('with reduced motion pressing ring the alarm calls her awake while she sits at the pillow and lets the mood go when she goes back', () => {
-  const bubble = node({ getAnimations: () => [], dataset: {} });
-  const scene = node({ getAnimations: () => [] });
-  const button = node();
-  boot({ motion: false, pieces: { '.win-logo': bubble, '.ring-scene': scene, '.ring-btn': button } });
-  button.fire('click', {});
-  assert.equal(bubble.dataset.mood, 'awake', 'awake at the pillow');
-  button.fire('click', {});
-  assert.notEqual(bubble.dataset.mood, 'awake', 'and not awake once she is back');
 });
 
 const rectOf = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });

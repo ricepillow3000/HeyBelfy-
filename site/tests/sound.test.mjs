@@ -13,7 +13,7 @@ const html = read('index.html');
 const css = read('style.css');
 const src = read('sound.js');
 
-const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop', 'call'];
+const NAMES = ['tap', 'swoosh', 'pick', 'winbtn', 'hum', 'chime', 'boop'];
 const rig = (stored) => {
   const mine = [];
   const Mine = class extends FakeCtx { constructor() { super(); mine.push(this); } };
@@ -35,8 +35,8 @@ const play = (r, name) => {
   r.engine[name]();
 };
 
-test('the engine makes these sounds and no others, so no sound is left behind by a piece that is gone', () => {
-  assert.deepEqual(Object.keys(rig().engine).filter((k) => !['prepare', 'unlock', 'toggle'].includes(k)).sort(), [...NAMES].sort());
+test('the engine makes these sounds, the ring of the phone (John 2026-12-30) and no others, so no sound is left behind by a piece that is gone', () => {
+  assert.deepEqual(Object.keys(rig().engine).filter((k) => !['prepare', 'unlock', 'toggle', 'ring'].includes(k)).sort(), [...NAMES].sort());
 });
 
 test('nothing makes a sound before the first gesture', () => {
@@ -159,9 +159,11 @@ test('many different sounds in one second are capped', () => {
     play(r, n);
     if (r.ctx().nodes.length > before) played++;
   }
-  assert.ok(played > 0 && played <= 8, `at most 8 sounds start per second, got ${played}`);
-  assert.equal(played, 8, 'all eight fit, so the next one is the ninth');
-  r.ctx().currentTime += 0.5;
+  assert.equal(played, NAMES.length, 'all seven fit');
+  r.ctx().currentTime += 0.2;
+  play(r, 'pick');
+  assert.ok(added(r).length > 0, 'and so does the eighth, so the next one is the ninth');
+  r.ctx().currentTime += 0.3;
   play(r, 'tap');
   assert.equal(added(r).length, 0, 'the ninth in the same second is dropped, though its own gap is over');
   r.ctx().currentTime += 1;
@@ -197,9 +199,9 @@ const one = (n, c) => {
 const hits = (n, sel) => sel.split(',').some((part) => { const [last, ...ups] = part.trim().split(/\s+/).reverse(); return one(n, last) && ups.every((u) => n.up.some((a) => one(a, u))); });
 const dom = parse();
 
-test('every interactable element in index.html is wired to a sound, except the seals, which are silent (John 2026-12-24)', () => {
+test('every interactable element in index.html is wired to a sound, except the seals, which are silent (John 2026-12-24), and the alarm, where the phone rings by itself (John 2026-12-30)', () => {
   const touchable = ['a[href]', 'button', 'input', '.window-bar i'];
-  const playsNothingHere = '.song,.win-logo,.belfy-px,.gif,.stick';
+  const playsNothingHere = '.song,.win-logo,.belfy-px,.gif,.stick,.ring-btn,.alarm-phone';
   const missing = [];
   for (const n of dom) {
     if (n.up.some((a) => a.classes.includes('hp')) || hits(n, playsNothingHere)) continue;
@@ -235,7 +237,7 @@ const house = () => {
   const notes = [{ dataset: {} }, { dataset: {} }];
   const els = { '.speaker': { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } } };
   const doc = { addEventListener: (t, f, c) => (on[t] ??= []).push({ f, c }), removeEventListener: (t, f, c) => { on[t] = (on[t] ?? []).filter((l) => !(l.f === f && l.c === c)); }, querySelector: (s) => els[s], querySelectorAll: (s) => (s === '.form-note' ? notes : []) };
-  const engine = { prepare: () => calls.push(['prepare']), unlock: () => calls.push(['unlock']), toggle: () => { muted = !muted; calls.push(['toggle']); }, get muted() { return muted; } };
+  const engine = { prepare: () => calls.push(['prepare']), unlock: () => calls.push(['unlock']), toggle: () => { muted = !muted; calls.push(['toggle']); }, ring() {}, get muted() { return muted; } };
   for (const n of NAMES) engine[n] = (...a) => calls.push([n, ...a]);
   wire(doc, engine, Watch);
   const fire = (t, e) => (on[t] ?? []).forEach(({ f }) => f(e));
@@ -427,7 +429,7 @@ const offsets = (name) => {
 };
 
 test('multi-part sounds start their parts at the right moments', () => {
-  assert.deepEqual(offsets('call'), [0, 0, 220, 220, 440, 440], 'hm, hm, hmmm');
+  assert.deepEqual(offsets('hum'), [0, 0], 'one hmm');
   assert.deepEqual(offsets('chime'), [0, 130, 130]);
   assert.deepEqual(offsets('winbtn'), [0, 50]);
 });

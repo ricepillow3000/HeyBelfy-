@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { html, css, motion } from './source.mjs';
 import { declared, keyframes } from './css.mjs';
 import { boot, node } from './boot.mjs';
+import { at, moves, parts } from './alarm-room.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PAGES = ['index.html', 'privacy.html', 'terms.html', 'confirm.html'];
@@ -127,15 +128,15 @@ test('John 2026-12-27, "put this in the privacy or terms area": one short line s
   }
 });
 
-test('John 2026-12-27, "replace the alarm with this design, but make sure it works" and "make it look like all our other button designs": his clock and his two waves in the same clean pen and flat colour as the buttons, his box turns pink inside his lines when it rings, and the waves still beep', () => {
-  const row = html.match(/<div class="clock-row" aria-hidden="true">[\s\S]*?<\/div>/)[0];
-  assert.deepEqual([...row.matchAll(/src="img\/([\w-]+)\.svg"/g)].map((m) => m[1]), ['wave-left', 'clock', 'wave-right']);
-  assert.doesNotMatch(row, /<svg|7:00/);
+test('John 2026-12-27, "replace the alarm with this design, but make sure it works" and "make it look like all our other button designs": his clock and his two waves in the same clean pen and flat colour as the buttons, his box turns pink inside his lines when it rings, and the waves still beep (John 2026-12-30: his 7:00 sits on the screen of the phone he drew)', () => {
+  const row = html.match(/<div class="clock-row">[\s\S]*?<\/div>/)[0];
+  assert.deepEqual([...row.matchAll(/src="img\/([\w-]+\.\w+)"/g)].map((m) => m[1]), ['wave-left.svg', 'phone-blank.webp', 'clock.svg', 'wave-right.svg']);
+  assert.doesNotMatch(row, /<svg|>[^<]*7:00/, 'the time is his drawing, never typed');
   const gaps = (name) => read(`img/${name}.svg`).split('M').length;
   assert.ok(gaps('clock') > 45 && gaps('wave-left') > 8, 'John 2026-12-28: make the 7am look like mine, with his scribbles inside the letters, not solid black');
   for (const name of ['clock', 'wave-left', 'wave-right']) assert.match(read(`img/${name}.svg`), /^<svg[^>]*><path fill="#38415F"/, 'John 2026-12-28: make sure the 7am is readable, so a solid shape sits behind his scribbles');
-  assert.equal(declared('.ringing .clock', motion).animation, 'flash .6s steps(1),shake .6s steps(1)');
-  assert.equal(declared('.ringing .waves', motion).animation, 'beep .3s steps(1) 2');
+  const loud = parts.flatMap((n) => moves(n, at(1440, { alarm: 'ringing' })).map((m) => m.name)).filter((name) => name !== 'bob');
+  assert.deepEqual(loud, ['beep', 'shake', 'flash', 'beep']);
   assert.deepEqual(keyframes('flash').map((k) => k.decls), [{ '--face': 'var(--pink)' }]);
   const face = declared('.clock::before');
   assert.match(face.background, /^var\(--face,#[0-9A-F]{6}\)$/);

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { html, css, motion, outsideMedia } from './source.mjs';
+import { PHOTO, SPOTS, at, belfy, moves, part, style } from './alarm-room.mjs';
 import { declared, declaredAt, keyframes } from './css.mjs';
 import { ratio, resolve } from './colour.mjs';
 import { boot, node } from './boot.mjs';
@@ -10,18 +11,18 @@ const ROOMS = ['bed', 'desk', 'door', 'shelf'];
 const cards = [...html.matchAll(/<article class="tile tile-(?:alarm|study|checkin|cheer)\b[^>]*>([\s\S]*?)<\/article>/g)].map((m) => m[1]);
 const ALARM = [
   '<img class="waves l" src="img/wave-left.svg" width="128" height="214" alt="">',
+  '<img src="img/phone-blank.webp" width="296" height="380" alt="">',
   '<img src="img/clock.svg" width="764" height="210" alt="">',
   '<img class="waves r" src="img/wave-right.svg" width="86" height="238" alt="">',
   '<img src="img/ring-alarm.svg" width="466" height="102" alt="ring the alarm">',
 ];
 const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, 'x').trim().split(/\s+/).filter(Boolean).length;
 const spots = (d) => [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
-const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
 
-test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one room photo, one short line about her and one small Belfy you can tap, acting out that line (2026-12-27: she is his drawing, and the mornings card also holds his alarm)', () => {
+test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one room photo, one short line about her and one small Belfy you can tap, acting out that line (2026-12-27: she is his drawing, and the mornings card also holds his alarm; 2026-12-30: on the phone he drew)', () => {
   assert.equal(cards.length, 4);
   cards.forEach((body, i) => {
-    assert.deepEqual(body.match(/<img\b[^>]*>/g), [
+    assert.deepEqual(body.match(/<img\b[^>]*>/g).map((img) => (img.includes('phone-blank') ? img.replace(' loading="lazy"', '').replace(' decoding="async"', '') : img)), [
       `<img class="room" src="img/place-${ROOMS[i]}.webp" width="1120" height="672" alt="" loading="lazy" decoding="async">`,
       '<img src="img/belfy-small.svg" width="204" height="204" alt="" decoding="async">',
       ...(i ? [] : ALARM),
@@ -37,31 +38,6 @@ test('John 2026-12-23: mornings, then desk, hallway and shelf. Each card is one 
 test('no app screen is left in the cards: no timer ring, no start focus button, no check in chips or face readout, no song player, no sticky note', () => {
   assert.equal(cards.length, 4);
   for (const body of cards) assert.doesNotMatch(body, /timer-btn|data-toggle|class="ring"|class="seg"|class="choices"|class="chips"|class="replies"|class="mood-face|class="cassette"|alarm-mood|class="song"|class="sticky"|start focus|how are you doing|amazing|heavy/);
-});
-
-test('John 2026-12-23: ringing the alarm brightens the bedroom photo like dawn, then it goes back by itself, with motion allowed only', () => {
-  assert.equal(declared('.ringing .room', motion).animation, 'dawn 3.6s ease-in-out');
-  const frames = keyframes('dawn');
-  const edges = frames.filter(({ at }) => at.includes(0) || at.includes(100));
-  assert.deepEqual(edges.flatMap(({ at, decls }) => at.map((stop) => [stop, decls.filter])), [[0, 'none'], [100, 'none']], 'it starts and ends as the plain photo');
-  const middle = frames.filter((frame) => !edges.includes(frame));
-  assert.ok(middle.length > 0, 'the photo changes in between');
-  for (const { at, decls } of middle) assert.equal(decls.filter, declared('.woke .room', reduced).filter, `at ${at}% it is as bright as the still version`);
-  const plain = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
-  assert.doesNotMatch(plain, /\.room[^{]*\{[^}]*animation/, 'nothing moves without motion');
-});
-
-test('John 2026-12-23: with reduced motion the first press keeps the bedroom photo bright and the second press turns it back', () => {
-  const scene = node();
-  const ring = node();
-  boot({ motion: false, pieces: { '.ring-scene': scene, '.ring-btn': ring } });
-  const light = () => (scene.classList.contains('woke') ? declared('.woke .room', reduced).filter : declared('.room').filter);
-  assert.equal(light(), undefined, 'the plain photo at first');
-  ring.fire('click');
-  assert.equal(light(), 'brightness(1.35)');
-  ring.fire('click');
-  assert.equal(light(), undefined, 'the plain photo again');
-  assert.match(html, /<div class="tile-body ring-scene">[\s\S]*?src="img\/place-bed\.webp"[\s\S]*?class="drawn ring-btn"/, 'the bedroom photo and the button share one scene');
 });
 
 test('John 2026-12-23: each photo runs edge to edge in its card, with no padding around it, and the bad day label stays readable on any colour', () => {
@@ -97,15 +73,15 @@ test('John 2026-12-23: every room photo shows in its own shape at any width: the
 });
 
 const WIDE = {
-  320: { days: 145, bed: 254, day: 254 },
-  375: { days: 177, bed: 309, day: 309 },
-  820: { days: 435, bed: 754, day: 348 },
-  1440: { days: 261, bed: 496, day: 287.3 },
+  320: { days: 145, bed: PHOTO[320], day: 254 },
+  375: { days: 177, bed: PHOTO[375], day: 309 },
+  820: { days: 435, bed: PHOTO[820], day: 348 },
+  1440: { days: 261, bed: PHOTO[1440], day: 287.3 },
 };
 const wideAt = (screen, name) => WIDE[screen][{ good: 'days', bad: 'days', bed: 'bed' }[name] ?? 'day'];
 const HIGH = 96;
 const SHADOW = declared('.belfy-px::after').top;
-const places = [...html.matchAll(/<div class="place" style="([^"]*)"><img class="room" src="img\/place-(\w+)\.webp"[\s\S]*?<\/div>/g)].map(([, style, name]) => {
+const places = [...html.matchAll(/<div class="place"(?: data-spot="door")? style="([^"]*)"><img class="room" src="img\/place-(\w+)\.webp"[\s\S]*?<\/div>/g)].map(([, style, name]) => {
   const vars = Object.fromEntries(style.split(';').filter(Boolean).map((d) => d.split(':')));
   return { name, act: vars['--act'], vars: { ...vars, '--unit': '160' }, cell: declared('.belfy-px') };
 });
@@ -165,57 +141,52 @@ const edges = ({ x, y, size, turn, grow }, bob) => {
   const [xs, ys] = [0, 1].map((k) => spun.map((spot) => spot[k]));
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 };
-const scenes = () => places.flatMap((place) => (place.name === 'bed' ? [[place, 'wake']] : [[place, place.act]]));
+const morning = () => SPOTS.flatMap((spot) => ['ringing', 'found'].map((alarm) => {
+  const { x, y, wide: size, shadow } = belfy({ ...at(1440, { spot, alarm }), photo: 160 });
+  return { time: `${alarm}, ${spot}`, x, y, size, shadow: shadow.at, turn: 0, grow: 1, hidden: !shadow.shows };
+}));
+const scenes = () => places.map((place) => [place, place.name === 'bed' ? 'mornings' : place.act, place.name === 'bed' ? morning() : [...film(place), ...film(place, place.act)]]);
 
 test('John 2026-12-23: Belfy stays inside her photo through her whole act at 320, 375, 820 and 1440 wide, with her gentle bob on top (2026-12-27: his drawing is the only picture of her)', () => {
   assert.deepEqual(places.map((p) => [p.name, p.act]), [['bad', 'near'], ['bed', undefined], ['desk', 'nudge'], ['door', 'hello'], ['shelf', 'lookout']]);
   assert.ok(drawn.length > 400 && corners.length > 50, 'her drawing was read');
   const out = [];
-  for (const [place, act] of scenes()) {
+  for (const [place, act, frames] of scenes()) {
     const wide = +place.vars['--unit'];
-    const frames = [...film(place), ...film(place, act)];
     for (const screen of Object.keys(WIDE)) {
       const pixel = wideAt(screen, place.name) / wide;
       let worst = { past: 0 };
-      for (const frame of frames) for (const bob of act === 'wake' ? [0] : [0, 3.2 / pixel]) {
+      for (const frame of frames) for (const bob of [0, 3.2 / pixel]) {
         const box = edges(frame, bob);
         for (const [side, past] of [['left', -box.left], ['top', -box.top], ['right', box.right - wide], ['bottom', box.bottom - HIGH]]) if (past > worst.past) worst = { side, past, time: frame.time };
       }
-      if (worst.past > 0.01) out.push(`${place.name} ${act} at ${screen}: ${(worst.past * pixel).toFixed(1)}px past the ${worst.side} edge at ${worst.time}%`);
+      if (worst.past > 0.01) out.push(`${place.name} ${act} at ${screen}: ${(worst.past * pixel).toFixed(1)}px past the ${worst.side} edge at ${worst.time}`);
     }
   }
   assert.deepEqual(out, []);
 });
 
-test('John 2026-12-23: while she lifts, her shadow stays on the floor line of the photo', () => {
+test('John 2026-12-23: while she lifts, her shadow stays on the floor line of the photo (2026-12-30: and where something hides the floor under her, she has none)', () => {
   const off = [];
-  for (const [place, act] of scenes()) {
+  for (const [place, act, all] of scenes()) {
     const floor = +place.vars['--floor'];
-    const frames = [...film(place), ...film(place, act)];
-    if (act) assert.ok(frames.some((frame) => frame.lift > 2), `${place.name}: she does lift`);
+    const frames = all.filter((frame) => !frame.hidden);
+    assert.equal(all.length - frames.length, place.name === 'bed' ? 2 : 0, `${place.name}: only on the bed and by the wall is the floor hidden`);
+    if (act && place.name !== 'bed') assert.ok(frames.some((frame) => frame.lift > 2), `${place.name}: she does lift`);
     const strays = frames.map((frame) => ({ time: frame.time, by: frame.shadow - floor })).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
-    if (Math.abs(strays[0].by) > 0.5) off.push(`${place.name} ${act}: the shadow is ${Math.abs(strays[0].by).toFixed(1)} units ${strays[0].by < 0 ? 'above' : 'below'} the floor line at ${strays[0].time}%`);
+    if (Math.abs(strays[0].by) > 0.5) off.push(`${place.name} ${act}: the shadow is ${Math.abs(strays[0].by).toFixed(1)} units ${strays[0].by < 0 ? 'above' : 'below'} the floor line at ${strays[0].time}`);
   }
   assert.deepEqual(off, []);
 });
 
-test('John 2026-12-23: every small Belfy is at least 44 by 44px to tap at 320, 375, 820 and 1440 wide, through her whole act and while she hides in the bedroom', () => {
+test('John 2026-12-23: every small Belfy is at least 44 by 44px to tap at 320, 375, 820 and 1440 wide, through her whole act (2026-12-30: find-belfy checks every hiding place in the bedroom)', () => {
   const extra = parseFloat(declared('.belfy-px::before').inset) * -16;
   assert.ok(extra > 0, 'her tap area is bigger than she looks');
-  const hidden = declared('.tile-alarm .belfy-px:not(:focus-visible)')['clip-path'].match(/^inset\((-?[\d.]+)% (-?[\d.]+)% (-?[\d.]+)% (-?[\d.]+)%\)$/).slice(1).map((n) => n / 100);
   const small = [];
-  for (const { place, frames, screen } of scenes().flatMap(([place, act]) => {
-    const frames = [...film(place), ...film(place, act)];
-    return Object.keys(WIDE).map((screen) => ({ place, frames, screen }));
-  })) {
+  for (const { place, frames, screen } of scenes().flatMap(([place, , frames]) => Object.keys(WIDE).map((screen) => ({ place, frames, screen })))) {
     const pixel = wideAt(screen, place.name) / +place.vars['--unit'];
     const open = Math.min(...frames.map((frame) => frame.size * pixel + extra * 2));
     if (open < 44) small.push(`${place.name} at ${screen}: ${open.toFixed(1)}px`);
-    if (place.name !== 'bed') continue;
-    const size = frames[0].size * pixel;
-    const [top, right, bottom, left] = hidden.map((cut) => Math.min(extra, -cut * size));
-    const [w, h] = [size + left + right, size + top + bottom];
-    if (Math.min(w, h) < 44) small.push(`bed while she hides at ${screen}: ${w.toFixed(1)} by ${h.toFixed(1)}px`);
   }
   assert.deepEqual(small, []);
 });
@@ -223,7 +194,7 @@ test('John 2026-12-23: every small Belfy is at least 44 by 44px to tap at 320, 3
 test('John 2026-12-23: each act plays 3 times once its window is on screen, the one who comes close to you only once, and a tap plays a finished one again, but never that one, which would jump back', () => {
   assert.equal(declared('.in .belfy-px', motion).animation, 'var(--act,none) var(--pace,5s) ease-in-out .8s 3 both');
   assert.equal(declared('.visit .belfy-px', motion)['animation-iteration-count'], '1');
-  assert.equal(declared('.ringing .belfy-px', motion).animation, 'wake 3.6s ease-in-out');
+  for (const alarm of ['idle', 'ringing', 'found']) assert.deepEqual(moves(part('belfy-px'), at(1440, { alarm })).filter((m) => m.name !== 'none'), [], `mornings has no act, she hides (John 2026-12-30): ${alarm}`);
   const effect = { getComputedTiming: () => ({ iterations: 3 }) };
   for (const { act } of places.filter((p) => p.act)) {
     const playing = { animationName: act, effect, currentTime: 9000, playState: 'finished', finished: new Promise(() => {}) };
@@ -235,18 +206,21 @@ test('John 2026-12-23: each act plays 3 times once its window is on screen, the 
   }
 });
 
-test('John 2026-12-23: with reduced motion she stays still, and only the alarm button moves her, straight to her spot inside the bedroom photo', () => {
+test('John 2026-12-23: with reduced motion she stays still, and only finding her (John 2026-12-30) moves her, straight to her spot inside the bedroom photo', () => {
   const plain = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, '');
   assert.notEqual(plain, css);
   assert.doesNotMatch(plain, /\.belfy-px[^{}]*\{[^}]*animation/, 'no act without motion');
   const movers = [...plain.replace(/@keyframes [^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{};]+)\{[^{}]*--(?:dx-act|lift|turn):[^{}]*\}/g)].map((m) => m[1].trim());
-  assert.deepEqual(movers.filter((sel) => !sel.startsWith('@') && sel !== ':root'), ['.tile-alarm .woke .belfy-px']);
+  const [mover, ...more] = movers.filter((sel) => !sel.startsWith('@') && sel !== ':root');
+  assert.match(mover, /data-alarm=.?found.*\.belfy-px$/);
+  assert.deepEqual(more, [], 'and nothing else moves her');
   for (const prop of ['--dx-act', '--lift', '--turn']) assert.match(css, new RegExp(`@property ${prop}\\{[^}]*initial-value:0(?:px|deg)\\}`), `${prop} rests at zero`);
-  const bed = places.find((p) => p.name === 'bed');
-  const woke = declared('.tile-alarm .woke .belfy-px', reduced);
-  assert.equal(woke['clip-path'], 'none', 'and she is not cut by the door any more');
-  const vars = { ...bed.vars, '--u': `(${bed.cell['--u']})` };
-  assert.deepEqual([+vars['--bx'] + measure(woke['--dx-act'], vars), +vars['--by'] - measure(woke['--lift'], vars)], [+vars['--px'], +vars['--py']]);
+  const { vars } = places.find((p) => p.name === 'bed');
+  for (const spot of SPOTS) {
+    const now = { ...at(1440, { spot, alarm: 'found', motion: false }), photo: 160 };
+    assert.equal(style(part('belfy-px'), now)['clip-path'], 'none', `${spot}: and nothing cuts her any more`);
+    assert.deepEqual([belfy(now).x, belfy(now).y].map(Math.round), [+vars['--px'], +vars['--py']], spot);
+  }
 });
 
 test('the phone alarm panel is trimmed to 8px of padding above and below and 8px between its parts', () => {

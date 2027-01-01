@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, js } from './source.mjs';
 
-const BED = 'she\'d hide and hum to wake you up';
+const BED = 'you\'d have to find her to stop it';
 const DESK = 'she\'d nudge you to take a break';
 
-test('the bedroom and desk lines say what she really does: she hides in your room, and she checks in then does her own thing', () => {
+test('the bedroom and desk lines say what she would really do: she turns off your alarm (John 2026-12-30), and she checks in then does her own thing', () => {
   assert.match(html, new RegExp(`<h3 id="alarm-title">${BED}</h3>`));
   assert.match(html, new RegExp(`<h3 id="desk-title">${DESK}</h3>`));
   assert.doesNotMatch(html.slice(html.indexOf('id="meet"')), /hums you awake|keeps you company/);

@@ -30,8 +30,8 @@ test('the headline sells a companion, not just an alarm', () => {
   assert.doesNotMatch(h1, /alarm clock/i, 'the alarm is one feature, keep it out of the h1');
 });
 
-test('John 2026-12-23: the page names what she does: floats and keeps you company, hums, cheers you on, watches over the room', () => {
-  for (const word of [/floating robot seal that keeps you company/i, /hear her hum/i, /cheers? you on/i, /keep out of your way/i]) assert.match(text, word);
+test('John 2026-12-23: the page names what she does: floats and keeps you company, turns off your alarm (John 2026-12-30), cheers you on, watches over the room', () => {
+  for (const word of [/floating robot seal that keeps you company/i, /you'd have to find her to stop it/i, /cheers? you on/i, /keep out of your way/i]) assert.match(text, word);
   assert.doesNotMatch(text, /small nudges/i, 'the slogan is cut');
 });
 

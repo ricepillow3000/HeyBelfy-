@@ -44,7 +44,7 @@ test('John 2026-12-23, with the time machine in place of the phone: every other 
   const rows = all.filter((t) => inNav(t, 'start-menu'));
   assert.deepEqual(rows.map((t) => [t.tag, t.cls.join(' ')]), ['', 'task', 'task', 'task', '', 'task', 'task', 'task'].map((cls) => ['a', cls]));
   for (const t of rows) assert.match(html.slice(t.at), /^<a[^>]*><img src="img\/menu-[\w-]+\.svg" width="24" height="24" alt="" decoding="async"><span>/, t.text);
-  const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('phone') && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-(video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|swimseal)|moves="gif\/alarm-moves\.webp)"/.test(t.attrs)));
+  const wrong = all.filter((t) => !rows.includes(t) && !t.cls.includes('drawn') && !t.cls.includes('bevel') && !(['start', 'quick'].includes(t.cls[0]) && inNav(t, 'taskbar') && !inNav(t, 'start-menu')) && !t.cls.includes('win-logo') && !t.cls.includes('bar-btn') && !t.cls.includes('belfy-px') && !t.cls.includes('phone') && !(t.cls[0] === 'alarm-phone' && /^<button[^>]*><img src="img\/phone-blank\.webp"/.test(html.slice(t.at))) && !t.cls.includes('toy') && !t.cls.includes('stick') && !t.cls.includes('time-machine') && !t.cls.includes('mode-switch') && !(t.cls[0] === 'gif' && /data-(video="gif\/(babyseal|harbor|sandseal|furpup|ribbonpup|spottedpup|hoodedpup|swimseal)|moves="gif\/alarm-moves\.webp)"/.test(t.attrs)));
   assert.deepEqual(wrong.map((t) => `${t.tag} ${t.text || t.attrs.trim().slice(0, 50)}`), []);
   assert.ok(!all.some((t) => t.cls.includes('drawn') && t.cls.includes('bevel')), 'a button is a drawing or a bevel, never both');
 });
@@ -171,7 +171,7 @@ const spill = (sel) => {
 test('every size set on a button, tab, menu link, pop-up close or switch is at least 44px to tap, so a squeezed one is caught; John 2026-12-27, "make the bottom bar exactly like this": on the laptop desk only the thin bar is less, never under 24px, and the start menu rows, which are exactly 36px', () => {
   const worn = new Set(everything().filter(isButton).flatMap((t) => t.cls));
   for (const c of ['google', 'see-how', 'wordmark']) worn.add(c);
-  for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'song', 'play', 'time-machine', 'gif', 'toy', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
+  for (const c of ['bevel', 'drawn', 'speaker', 'task', 'start', 'quick', 'ring-btn', 'alarm-phone', 'song', 'play', 'time-machine', 'gif', 'toy', 'mode-switch']) assert.ok(worn.has(c), `.${c} is on the page`);
   const thin = blocks(css, '@media (min-width:80rem) and (min-height:35rem)').join('\n');
   const last = (sel) => sel.trim().split(/\s+/).at(-1);
   let looked = 0;

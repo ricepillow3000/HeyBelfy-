@@ -53,9 +53,11 @@ test('John 2026-12-27, "make the bottom bar exactly like this": the bar stays ca
   for (const r of rulesIn(css)) if (r.sels.some((s) => /\.(taskbar|start|quick|speaker|grip|tray|tray-clock)(?![\w-])/.test(s))) assert.equal(r.decls.animation, undefined, `${r.sels.join()} stays still`);
 });
 
-test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink', () => {
+test('John 2026-12-23: only three kinds of thing loop on the whole page: Belfy herself, one gentle bob she shares with the little Belfys in the rooms, and the seal blink. John 2026-12-30: his phone loops too, but only while it rings, until you find her', () => {
   const loops = rulesIn(css).filter((r) => /infinite/.test(JSON.stringify(r.decls))).flatMap((r) => r.sels.map((sel) => [sel, anim(sel).name]));
-  assert.deepEqual(loops.sort(), [['.belfy-px img', 'bob'], ['.eye', 'blink'], ['.win-logo', 'bob']]);
+  const ringing = loops.filter(([sel]) => /data-alarm=.?ringing/.test(sel));
+  assert.deepEqual(loops.filter((one) => !ringing.includes(one)).sort(), [['.belfy-px img', 'bob'], ['.eye', 'blink'], ['.win-logo', 'bob']]);
+  assert.deepEqual(ringing.map(([, name]) => name).sort(), ['beep', 'flash', 'shake'], 'nothing else loops while it rings');
   assert.equal(count(css, /infinite/g), loops.length, 'no loop hides anywhere else');
   assert.match(css, /\.eye\{animation:blink 6s var\(--blink,0s\) infinite\}/, 'the seal blink runs only until its Rive file takes over');
   assert.doesNotMatch(css, /@keyframes (float|drift|bars|waves|ticker)\b/, 'the old loops are gone');

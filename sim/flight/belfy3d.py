@@ -2,6 +2,7 @@
 
 Her sizes, chip and sensor come from body.json.
 flat=True locks height and nod, so she can be compared with our flat simulator, fly.cu.
+furniture=1 adds a sofa, tables, a TV and a bed at guessed heights. The exam leaves it off, so its scores stay the same.
 """
 
 import json
@@ -25,6 +26,74 @@ NEAR, PHOTONS, WHITE, SPADS, TARGET = (B[k] for k in ("near_m", "photons", "whit
 STRAY_FLOOR, LEAST, GATE, STILL, SHOT, STRAY = (B[k] for k in ("floor", "least", "gate_m", "still_mm", "shot", "stray"))
 FEELS = ["mass", "cda", "crawl", "inertia", "yaw", "plate", "give", "fold", "strength", "smudge", "light", "glare", "gain", "offset", "edge", "jitter"]
 SHARE, BEAT, TRIM, LAYERS, CLOCK, LOOKS_DOWN = range(6)
+
+LOW = {
+    "sofa": (1.7, 0.85, ((0, 1.7, 0, 0.85, 0, 0.42), (0, 1.7, 0, 0.24, 0.42, 0.85), (0, 0.16, 0.24, 0.85, 0.42, 0.62), (1.54, 1.7, 0.24, 0.85, 0.42, 0.62))),
+    "coffee": (0.9, 0.5, ((0, 0.9, 0, 0.5, 0.37, 0.42), (0.06, 0.1, 0.04, 0.46, 0, 0.37), (0.8, 0.84, 0.04, 0.46, 0, 0.37))),
+    "table": (1.2, 0.75, ((0, 1.2, 0, 0.75, 0.71, 0.75), (0.08, 0.13, 0.06, 0.69, 0, 0.71), (1.07, 1.12, 0.06, 0.69, 0, 0.71))),
+    "bench": (0.95, 0.32, ((0, 0.95, 0, 0.32, 0.41, 0.45), (0.06, 0.1, 0.03, 0.29, 0, 0.41), (0.85, 0.89, 0.03, 0.29, 0, 0.41))),
+    "tv": (1.4, 0.38, ((0, 1.4, 0, 0.38, 0, 0.45), (0.15, 1.25, 0.14, 0.19, 0.45, 1.1))),
+    "bed": (1.4, 2.0, ((0, 1.4, 0.05, 2.0, 0, 0.55), (0, 1.4, 0, 0.05, 0, 1.0))),
+}
+
+
+def lay(box, side, x0, x1, y0, y1):
+    """From a thing's own back left corner to the home. side is where its front looks: 0 is -x, 1 is +x, 2 is -y, 3 is +y."""
+    if side == 0:
+        return box[2] - y1, box[1] + x0, box[2] - y0, box[1] + x1
+    if side == 1:
+        return box[0] + y0, box[1] + x0, box[0] + y1, box[1] + x1
+    if side == 2:
+        return box[0] + x0, box[3] - y1, box[0] + x1, box[3] - y0
+    return box[0] + x0, box[1] + y0, box[0] + x1, box[1] + y1
+
+
+def low_things(home, start):
+    """Low furniture where the floor is free and she doesn't start: (name, footprint, side). Sofa and table in the biggest room, bed in the next."""
+    taken = home[7 : 7 + 4 * int(home[4])].reshape(-1, 4).astype(float)
+    doors = home[152:164].reshape(-1, 4).astype(float)
+    doors = np.vstack([doors[doors[:, 2] > doors[:, 0]] + (-0.6, -0.6, 0.6, 0.6), (*start[:2] - 0.3, *start[:2] + 0.3)])
+    rooms = home[127:147].reshape(-1, 4)[home[147:152] >= 0].astype(float)
+    rooms = rooms[np.argsort(-np.prod(rooms[:, 2:] - rooms[:, :2], axis=1), kind="stable")]
+    dice, out = np.random.default_rng(np.round(home * 100).astype(np.int64) + 1000), []
+
+    def fits(box, room, gap):
+        near = lambda rows, by: ((box[0] < rows[:, 2] + by) & (box[2] > rows[:, 0] - by) & (box[1] < rows[:, 3] + by) & (box[3] > rows[:, 1] - by)).any()
+        inside = box[0] >= room[0] and box[1] >= room[1] and box[2] <= room[2] and box[3] <= room[3]
+        return inside and not near(taken, 0.03) and not near(doors, 0) and not (out and near(np.array([b for _, b, _ in out]), gap))
+
+    def put(name, room, sides=(0, 1, 2, 3), at_wall=True):
+        w, d, _ = LOW[name]
+        spots = []
+        for side in sides:
+            sx, sy = (d, w) if side < 2 else (w, d)
+            xs, ys = (np.arange(room[k] + 0.02, room[k + 2] - size - 0.01, 0.1) for k, size in ((0, sx), (1, sy)))
+            if at_wall and side < 2:
+                xs = [room[2] - d - 0.02 if side == 0 else room[0] + 0.02]
+            elif at_wall:
+                ys = [room[3] - d - 0.02 if side == 2 else room[1] + 0.02]
+            boxes = [(x, y, x + sx, y + sy) for x in xs for y in ys]
+            spots += [(box, side) for box in boxes if fits(lay(box, side, 0, w, 0, d + 0.6 * at_wall), room, 0.4)]
+        if spots:
+            box, side = spots[dice.integers(len(spots))]
+            out.append((name, box, side))
+            return box, side
+
+    def beside(name, box, side, x, y, room):
+        w, d, _ = LOW[name]
+        spot = lay(box, side, x, x + w, y, y + d)
+        if fits(spot, room, 0.1):
+            out.append((name, spot, side))
+
+    for room, names in zip(rooms, (("sofa", "tv", "table"), ("bed",), ("table",), ("bed",)), strict=False):
+        for name in names:
+            found = put(name, room, at_wall=name != "table")
+            if found and name == "sofa":
+                beside("coffee", *found, 0.4, 1.2, room)
+            elif found and name == "table":
+                beside("bench", *found, 0.125, 0.87, room)
+                beside("bench", *found, 0.125, -0.44, room)
+    return out
 
 
 @wp.struct
@@ -138,66 +207,75 @@ def leaves(at: float, way: float, high: float):
 
 
 @wp.kernel
-def nose_sees(
+def one_ray(
     q: wp.array[wp.transform],
     homes: wp.array2d[float],
     shine: wp.array2d[float],
     b: Body,
     knobs: wp.array[float],
     high: int,
-    saw: wp.array[wp.vec2],
+    count: wp.array[int],
+    low: wp.array2d[wp.vec3],
+    top: wp.array2d[wp.vec3],
+    rays: wp.array2d[wp.vec4],
 ):
-    i = wp.tid()
+    i, r = wp.tid()
     turn = wp.transform_get_rotation(q[i])
     dip = knobs[LOOKS_DOWN]
     at = wp.transform_point(q[i], wp.vec3(R - 0.001, 0.0, EYE))
+    off = SIDE * ((2.0 * float(r % 27) + 1.0) / 27.0 - 1.0)
+    tip = SIDE * ((2.0 * float(r // 27) + 1.0) / float(high) - 1.0)
+    spread = wp.where(high == 1, SIDE * SIDE / 3.0, tip * tip)
+    d = wp.normalize(wp.vec3(1.0, off * SLANT, tip * SLANT))
+    d = wp.vec3(d[0] * wp.cos(dip) + d[2] * wp.sin(dip), d[1], d[2] * wp.cos(dip) - d[0] * wp.sin(dip))
+    d = wp.quat_rotate(turn, d)
+    dx = wp.where(wp.abs(d[0]) < 1e-9, 1e-9, d[0])
+    dy = wp.where(wp.abs(d[1]) < 1e-9, 1e-9, d[1])
+    dz = wp.where(wp.abs(d[2]) < 1e-9, 1e-9, d[2])
+    across = leaves(at[0], dx, homes[i, 0])
+    along = leaves(at[1], dy, homes[i, 1])
+    rise = leaves(at[2], dz, ROOM)
+    far = wp.min(across, along)
+    square = wp.where(across < along, wp.abs(dx), wp.abs(dy))
+    lit = wp.where(across < along, wp.where(dx > 0.0, shine[i, 1], shine[i, 0]), wp.where(dy > 0.0, shine[i, 3], shine[i, 2]))
+    if rise < far:
+        far = rise
+        square = wp.abs(dz)
+        lit = wp.where(dz > 0.0, shine[i, 0], FLOOR_SHINE)
+    for k in range(count[i]):
+        a = (low[i, k][0] - at[0]) / dx
+        c = (top[i, k][0] - at[0]) / dx
+        e = (low[i, k][1] - at[1]) / dy
+        g = (top[i, k][1] - at[1]) / dy
+        h = (low[i, k][2] - at[2]) / dz
+        j = (top[i, k][2] - at[2]) / dz
+        in_x = wp.min(a, c)
+        in_y = wp.min(e, g)
+        in_z = wp.min(h, j)
+        near = wp.max(wp.max(in_x, in_y), in_z)
+        if near <= wp.min(wp.min(wp.max(a, c), wp.max(e, g)), wp.max(h, j)) and near >= 0.0 and near < far:
+            far = near
+            square = wp.where(in_z == near, wp.abs(dz), wp.where(in_x > in_y, wp.abs(dx), wp.abs(dy)))
+            lit = shine[i, 4 + k]
+    share = 1.0 - b.edge[i] * (off * off + spread)
+    close = wp.max(far, NEAR)
+    back = PHOTONS * b.strength[i] * lit * square * share / (close * close)
+    rays[i, r] = wp.vec4(share, back, far, lit)
+
+
+@wp.kernel
+def nose_sees(rays: wp.array2d[wp.vec4], b: Body, saw: wp.array[wp.vec2]):
+    i = wp.tid()
     view = wp.float32(0.0)
     signal = wp.float32(0.0)
     pull = wp.float32(0.0)
     glow = wp.float32(0.0)
-    for r in range(27 * high):
-        off = SIDE * ((2.0 * float(r % 27) + 1.0) / 27.0 - 1.0)
-        tip = SIDE * ((2.0 * float(r // 27) + 1.0) / float(high) - 1.0)
-        spread = wp.where(high == 1, SIDE * SIDE / 3.0, tip * tip)
-        d = wp.normalize(wp.vec3(1.0, off * SLANT, tip * SLANT))
-        d = wp.vec3(d[0] * wp.cos(dip) + d[2] * wp.sin(dip), d[1], d[2] * wp.cos(dip) - d[0] * wp.sin(dip))
-        d = wp.quat_rotate(turn, d)
-        dx = wp.where(wp.abs(d[0]) < 1e-9, 1e-9, d[0])
-        dy = wp.where(wp.abs(d[1]) < 1e-9, 1e-9, d[1])
-        dz = wp.where(wp.abs(d[2]) < 1e-9, 1e-9, d[2])
-        across = leaves(at[0], dx, homes[i, 0])
-        along = leaves(at[1], dy, homes[i, 1])
-        rise = leaves(at[2], dz, ROOM)
-        far = wp.min(across, along)
-        square = wp.where(across < along, wp.abs(dx), wp.abs(dy))
-        lit = wp.where(across < along, wp.where(dx > 0.0, shine[i, 1], shine[i, 0]), wp.where(dy > 0.0, shine[i, 3], shine[i, 2]))
-        if rise < far:
-            far = rise
-            square = wp.abs(dz)
-            lit = wp.where(dz > 0.0, shine[i, 0], FLOOR_SHINE)
-        for k in range(int(homes[i, 4])):
-            tall = wp.where(k < int(homes[i, 5]), ROOM, TALL)
-            a = (homes[i, 7 + 4 * k] - at[0]) / dx
-            c = (homes[i, 9 + 4 * k] - at[0]) / dx
-            e = (homes[i, 8 + 4 * k] - at[1]) / dy
-            g = (homes[i, 10 + 4 * k] - at[1]) / dy
-            h = -at[2] / dz
-            j = (tall - at[2]) / dz
-            in_x = wp.min(a, c)
-            in_y = wp.min(e, g)
-            in_z = wp.min(h, j)
-            near = wp.max(wp.max(in_x, in_y), in_z)
-            if near <= wp.min(wp.min(wp.max(a, c), wp.max(e, g)), wp.max(h, j)) and near >= 0.0 and near < far:
-                far = near
-                square = wp.where(in_z == near, wp.abs(dz), wp.where(in_x > in_y, wp.abs(dx), wp.abs(dy)))
-                lit = shine[i, 4 + k]
-        share = 1.0 - b.edge[i] * (off * off + spread)
-        close = wp.max(far, NEAR)
-        back = PHOTONS * b.strength[i] * lit * square * share / (close * close)
-        view += share
-        signal += back
-        pull += back * far
-        glow += lit * share
+    for r in range(rays.shape[1]):
+        ray = rays[i, r]
+        view += ray[0]
+        signal += ray[1]
+        pull += ray[1] * ray[2]
+        glow += ray[3] * ray[0]
     pull = pull / view
     signal = signal / view + b.smudge[i]
     sun = b.light[i] * glow / view / WHITE
@@ -228,15 +306,26 @@ class Brain:
         return (np.concatenate([eye, self.kept], 1) @ w["will.weight"].T + w["will.bias"]).argmax(1)
 
 
-def furnish(b, home, cfg):
-    wide, deep, boxes, walls = float(home[0]), float(home[1]), int(home[4]), int(home[5])
+def solids(home, things):
+    """Every box in her way, lowest corner then highest: walls, 1.9 m furniture, then the low things."""
+    n, walls = int(home[4]), int(home[5])
+    rows = [(*b[:2], 0, *b[2:], ROOM if k < walls else TALL) for k, b in enumerate(home[7 : 7 + 4 * n].reshape(-1, 4))]
+    for name, box, side in things:
+        for x0, x1, y0, y1, z0, z1 in LOW[name][2]:
+            a, b, c, d = lay(box, side, x0, x1, y0, y1)
+            rows.append((a, b, z0, c, d, z1))
+    return np.array(rows, np.float32).reshape(-1, 6)
+
+
+def furnish(b, home, boxes, cfg):
+    wide, deep, walls = float(home[0]), float(home[1]), int(home[5])
     clear = cfg.copy()
     clear.is_visible = False
     rows = [(-0.1, -0.1, 0, deep + 0.1), (wide, -0.1, wide + 0.1, deep + 0.1), (0, -0.1, wide, 0), (0, deep, wide, deep + 0.1)]
     rows = [(*side, 0, ROOM, clear, (0.9, 0.88, 0.95)) for side in rows]
     rows += [(0, 0, wide, deep, -0.1, 0, cfg, (0.93, 0.9, 0.84)), (0, 0, wide, deep, ROOM, ROOM + 0.1, clear, (1.0, 1.0, 1.0))]
-    for k, box in enumerate(home[7 : 7 + 4 * boxes].reshape(-1, 4)):
-        rows.append((*box, 0, ROOM if k < walls else TALL, cfg, (0.72, 0.68, 0.84) if k < walls else (0.8, 0.62, 0.45)))
+    for k, (x0, y0, z0, x1, y1, z1) in enumerate(boxes):
+        rows.append((x0, y0, x1, y1, z0, z1, cfg, (0.72, 0.68, 0.84) if k < walls else (0.8, 0.62, 0.45)))
     for x0, y0, x1, y1, z0, z1, how, color in rows:
         middle = wp.vec3(float(x0 + x1) / 2, float(y0 + y1) / 2, float(z0 + z1) / 2)
         half = {"hx": float(x1 - x0) / 2, "hy": float(y1 - y0) / 2, "hz": float(z1 - z0) / 2}
@@ -246,8 +335,9 @@ def furnish(b, home, cfg):
 class Belfys:
     """One Belfy for each row of the saved exam: her home, her start and her own drawn body."""
 
-    def __init__(self, rows, flat=False, seed=0, substeps=10, height=1.4, air=0.0, high=7, open_air=False, **fixed):
+    def __init__(self, rows, flat=False, seed=0, substeps=10, height=1.4, air=0.0, high=7, open_air=False, furniture=0, **fixed):
         wp.config.quiet = True
+        share, self.rest = (fixed.pop(name, B[name]) for name in ("share", "rest"))
         saved = np.load(HERE / "homes_score_0.71.npz")
         self.rows, self.n, self.flat, self.air = np.asarray(rows), len(rows), flat, air
         self.home = saved["home"][self.rows]
@@ -258,6 +348,8 @@ class Belfys:
             self.home[:, :2] = 200
             self.exam["start"] = np.tile(np.float32([100, 100, 0, 0]), (self.n, 1))
         n, exam, self.dice = self.n, self.exam, np.random.default_rng(seed)
+        self.things = [low_things(home, start) if furniture else [] for home, start in zip(self.home, exam["start"], strict=True)]
+        self.boxes = [solids(home, things) for home, things in zip(self.home, self.things, strict=True)]
         low = PARTS * HANGS / exam["mass"]
         rock = exam["mass"] * HALF**2 + 0.5 * exam["inertia"] + PARTS * HANGS**2 - exam["mass"] * low**2
         cfg = newton.ModelBuilder.ShapeConfig(density=0.0, mu=0.0, mu_torsional=0.0, mu_rolling=0.0, gap=0.02)
@@ -279,7 +371,7 @@ class Belfys:
                 one.add_shape_ellipsoid(seal, xform=at, rx=R, ry=R, rz=HALF, cfg=cfg, color=color)
             at = wp.transform(wp.vec3(0.0, 0.0, -HANGS - 0.115), wp.quat_identity())
             one.add_shape_box(seal, xform=at, hx=0.03, hy=0.05, hz=0.115, cfg=belly)
-            furnish(one, self.home[i], cfg)
+            furnish(one, self.home[i], self.boxes[i], cfg)
             whole.add_world(one)
         self.model = whole.finalize()
         self.pipe = newton.CollisionPipeline(self.model, broad_phase="explicit", rigid_contact_max=max(24 * n, 1000))
@@ -292,12 +384,20 @@ class Belfys:
         self.flaps, self.wind, self.gust = wp.zeros(n, dtype=wp.vec2), wp.zeros(n, dtype=wp.vec3), wp.zeros(n, dtype=wp.vec3)
         self.saw, self.low = wp.zeros(n, dtype=wp.vec2), wp.array(low, dtype=float)
         self.aim = wp.full(n, height, dtype=float)
-        self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(exam["shine"], dtype=float)
-        self.knob = np.array([B["share"], B["beat"], 0, 0, 0, 0], np.float32)
+        corners, paint = np.zeros((2, n, max(map(len, self.boxes), default=0) + 1, 3), np.float32), exam["shine"]
+        for i, boxes in enumerate(self.boxes):
+            corners[:, i, : len(boxes)] = boxes[:, :3], boxes[:, 3:]
+        if furniture:
+            paint = np.random.default_rng(seed + 1).uniform(*B["things"], (n, 4 + corners.shape[2]))
+            old = np.arange(4 + corners.shape[2]) < 4 + self.home[:, 4:5]
+            paint[old] = np.pad(exam["shine"], ((0, 0), (0, 40)))[:, : paint.shape[1]][old]
+        self.homes, self.shine = wp.array(self.home, dtype=float), wp.array(paint, dtype=float)
+        self.seen = [wp.array([len(boxes) for boxes in self.boxes], dtype=int), *(wp.array(c, dtype=wp.vec3) for c in corners)]
+        self.knob = np.array([share, B["beat"], 0, 0, 0, 0], np.float32)
         self.set(layers=0.5)
         self.knobs, self.power, self.dt = wp.array(self.knob, dtype=float), B["power"], DT / substeps
         zero = np.zeros(n, np.float32)
-        self.left, self.right, self.escape, self.side, self.heard, self.quiet = (zero.copy() for _ in range(6))
+        self.left, self.right, self.escape, self.side, self.heard, self.quiet, self.flown, self.rested = (zero.copy() for _ in range(8))
         self.on, self.steps, self.toss = np.zeros(n, int), 0, np.ones(n)
         self.rooms, self.been = np.zeros(n, int), 2 ** exam["start"][:, 3].astype(int)
         self.looks = np.zeros((n, 40), np.float32)
@@ -311,9 +411,12 @@ class Belfys:
                 self.now, self.then = self.then, self.now
                 if flat:
                     wp.launch(hold_level, dim=n, inputs=[self.now.body_q, self.now.body_qd, self.aim])
+        high = 1 if flat else high
+        self.rays = wp.zeros((n, 27 * high), dtype=wp.vec4)
         with wp.ScopedCapture() as see:
-            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, 1 if flat else high]
-            wp.launch(nose_sees, dim=n, inputs=[*given, self.saw])
+            given = [self.now.body_q, self.homes, self.shine, self.body, self.knobs, high, *self.seen]
+            wp.launch(one_ray, dim=self.rays.shape, inputs=[*given, self.rays])
+            wp.launch(nose_sees, dim=n, inputs=[self.rays, self.body, self.saw])
         self.step, self.see = step.graph, see.graph
         self.look()
         self.remember(IDLE, self.front, first=True)
@@ -348,11 +451,15 @@ class Belfys:
         self.left = self.left + np.clip(np.clip(ahead + turn, -1, 1) - self.left, -most, most)
         self.right = self.right + np.clip(np.clip(ahead - turn, -1, 1) - self.right, -most, most)
 
+    def tired(self):
+        """Her chip stops her after 60 s of flying, until she has lain still for rest seconds. 0 turns that off."""
+        return (self.rest > 0) & (self.flown * DT > B["tired"] + 0.01)
+
     def tick(self, move, k, lost):
         """One tenth of a second: the chip decides, she flies, she looks."""
         late = (self.exam["late"] / DT).astype(int)
         wait = self.exam["late"] - late * DT
-        quiet = self.quiet * DT > B["silent"] - 0.01
+        quiet = (self.quiet * DT > B["silent"] - 0.01) | self.tired()
         move, self.on = np.where(quiet, IDLE, move), np.where(quiet, IDLE, self.on)
         hears = lambda later: np.where(self.heard + k * DT + later < B["silent"], self.on, IDLE)
         was = np.where(~lost & (k > late), move, hears(0))
@@ -361,6 +468,9 @@ class Belfys:
         self.escape, self.side = np.where(backs, B["escape_steps"], self.escape), np.where(backs, self.toss, self.side)
         self.ramp(was, wait)
         self.ramp(then, DT - wait)
+        up = (was != IDLE) | (then != IDLE) | (np.maximum(np.abs(self.left), np.abs(self.right)) >= 0.02)
+        self.rested = np.where(up, 0, self.rested + 1)
+        self.flown = np.where(self.rested * DT > self.rest + 0.01, 0, self.flown + up)
         self.escape = self.escape - 1
         self.knob[CLOCK] = self.steps * DT
         self.knobs.assign(self.knob)
@@ -389,7 +499,7 @@ class Belfys:
 
     def one_look(self, move):
         """Three tenths of a second, the time between two of the brain's looks."""
-        move, before = np.asarray(move), self.front
+        move, before = np.where(self.tired(), IDLE, move), self.front
         lost, go = self.dice.random(self.n) < self.exam["missed"], move
         for k in range(3):
             go = self.tick(go, k, lost)

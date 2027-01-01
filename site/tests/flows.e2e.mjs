@@ -219,6 +219,26 @@ const squashes = async (page, i, act) => {
   return flat;
 };
 
+const alarmNow = (page) => page.evaluate(() => {
+  const [scene, place, px, room, phone, clock] = ['.ring-scene', '.tile-alarm .place', '.tile-alarm .belfy-px', '.tile-alarm .room', '.alarm-phone', '.clock'].map((q) => document.querySelector(q));
+  const p = place.getBoundingClientRect();
+  const r = px.getBoundingClientRect();
+  const css = getComputedStyle(px);
+  const off = (x, y) => Math.round(Math.hypot((r.left + r.width / 2 - p.left) / p.width * 160 - css.getPropertyValue(x), (r.top + r.height / 2 - p.top) / p.width * 160 - css.getPropertyValue(y)));
+  const bar = document.querySelector('.taskbar').getBoundingClientRect().top;
+  const seen = (el) => { const b = el.getBoundingClientRect(); return b.top >= -1 && b.bottom <= bar + 1; };
+  const hits = [];
+  for (let x = r.left - 30; x <= r.right + 30; x += 2) for (let y = r.top - 30; y <= r.bottom + 30; y += 2) if (px.contains(document.elementFromPoint(x, y))) hits.push([x, y]);
+  const [xs, ys] = [0, 1].map((k) => hits.map((spot) => spot[k]));
+  const [left, right, top, bottom] = hits.length ? [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] : [0, 0, 0, 0];
+  return {
+    state: scene.dataset.alarm, spot: place.dataset.spot, line: document.querySelector('.alarm-say').textContent, name: px.getAttribute('aria-label'), mood: document.querySelector('.status .mood').textContent,
+    home: off('--bx', '--by'), out: off('--px', '--py'), clip: css.clipPath, light: getComputedStyle(room).filter, face: getComputedStyle(clock).getPropertyValue('--face').trim(),
+    moves: scene.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.animationName !== 'bob').map((a) => a.animationName ?? a.transitionProperty).sort(),
+    tap: { x: (left + right) / 2, y: (top + bottom) / 2, wide: right - left + 2, tall: bottom - top + 2 }, both: seen(place) && seen(phone), sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  };
+});
+
 for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
   const tag = `${w}`;
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' });
@@ -245,46 +265,47 @@ for (const [w, h] of [[1440, 900], [1024, 768], [375, 812], [360, 740]]) {
 
   await centre(page, '.ring-btn');
   await settled(page);
-  await page.evaluate(() => {
-    window.peek = (at) => {
-      const px = document.querySelector('.tile-alarm .belfy-px');
-      const room = document.querySelector('.tile-alarm .room');
-      const moves = document.querySelector('.ring-scene').getAnimations({ subtree: true });
-      for (const move of moves) if (at && ['wake', 'dawn'].includes(move.animationName)) move.currentTime = at;
-      px.scrollIntoView({ block: 'center', behavior: 'instant' });
-      const p = px.parentElement.getBoundingClientRect();
-      const r = px.getBoundingClientRect();
-      const css = getComputedStyle(px);
-      const off = (x, y) => Math.round(Math.hypot((r.left + r.width / 2 - p.left) / p.width * 160 - css.getPropertyValue(x), (r.top + r.height / 2 - p.top) / p.width * 160 - css.getPropertyValue(y)));
-      return { whole: px.contains(document.elementFromPoint(r.left + r.width * 0.8, r.top + r.height / 2)), home: off('--bx', '--by'), out: off('--px', '--py'), light: getComputedStyle(room).filter, moves: moves.filter((m) => m.playState === 'running').map((m) => m.animationName), mood: document.querySelector('.status .mood').textContent };
-    };
-  });
-  const ring = async () => {
-    await centre(page, '.ring-btn');
-    await page.evaluate(() => { window.rung = null; addEventListener('click', () => { window.rung = window.peek(1500); }, { once: true }); });
+  const rest = await alarmNow(page);
+  check(`${tag} John 2026-12-30: the window is quiet when you arrive, and she peeks out from behind the door`, rest.state === 'idle' && rest.spot === 'door' && rest.home <= 1 && rest.clip !== 'none' && rest.moves.length === 0, JSON.stringify(rest));
+  let last = rest.spot;
+  for (let round = 1; round <= 6; round++) {
+    const say = `${tag} John 2026-12-30, round ${round}:`;
     await click(page, '.ring-btn');
-    return page.evaluate(() => window.rung);
-  };
-  const rest = await page.evaluate(() => window.peek());
-  const rung = await ring();
-  check(`${tag} John 2026-12-23, the rooms are photos now: ring flashes and shakes the clock and brightens the bedroom photo like dawn`, ['flash', 'shake', 'dawn'].every((n) => rung.moves.includes(n)) && rest.light === 'none' && parseFloat(rung.light.slice(11)) > 1.2, JSON.stringify([rest, rung]));
-  check(`${tag} John 2026-12-23, "she\'d hide and hum to wake you up": at rest her side is tucked behind the door frame, and while it rings all of her floats out to her spot`, !rest.whole && rest.home <= 1 && rung.whole && rung.out <= 2, JSON.stringify([rest, rung]));
-  check(`${tag} ring: a screen reader hears that Belfy is awake`, rung.mood === 'awake', rung.mood);
-  await page.evaluate(() => { for (const a of document.querySelector('.clock').getAnimations()) a.finish(); });
-  const again = await ring();
-  check(`${tag} ring: a second press after the clock flash is over flashes the clock again`, again.moves.includes('flash') && again.moves.includes('dawn'), again.moves.join());
-  const ended = await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 }).then(() => true, () => false);
-  const over = await page.evaluate(() => window.peek());
-  check(`${tag} ring: when it ends the photo is back to how it was and she slips back behind the door frame`, ended && over.light === 'none' && !over.whole && over.home <= 1, JSON.stringify(over));
+    await scrolled(page);
+    const rung = await alarmNow(page);
+    check(`${say} the phone rings, shakes and flashes, the waves beep, and she hides in a new spot, tucked behind something`, rung.state === 'ringing' && rung.spot !== last && rung.home <= 1 && rung.clip !== 'none' && ['flash', 'shake', 'beep'].every((n) => rung.moves.includes(n)) && rung.light === 'none', JSON.stringify([last, rung]));
+    check(`${say} a screen reader hears where she hides and that she is awake`, rung.name === `Belfy hiding behind the ${rung.spot}: tap her head to stop the alarm` && rung.line === "it's ringing! find belfy and tap her head." && rung.mood === 'awake', JSON.stringify(rung));
+    check(`${say} at least 44 by 44px of her can be tapped`, rung.tap.wide >= 44 && rung.tap.tall >= 44, JSON.stringify(rung.tap));
+    if (w <= 430) check(`${say} the room and the phone are both on the screen, with no sideways scroll`, rung.both && !rung.sideways, JSON.stringify(rung));
+    await click(page, '.alarm-phone');
+    const nope = await alarmNow(page);
+    await click(page, '.ring-btn');
+    const again = await alarmNow(page);
+    check(`${say} tapping the phone or pressing ring again never stops it and never moves her`, [nope, again].every((s) => s.state === 'ringing' && s.spot === rung.spot && s.home <= 1) && nope.line === 'nope, no off button here. go find belfy!' && again.line === rung.line, JSON.stringify([rung, nope, again]));
+    if (round % 2) await page.mouse.click(again.tap.x, again.tap.y);
+    else {
+      await page.locator('.tile-alarm .belfy-px').focus();
+      await page.keyboard.press('Enter');
+    }
+    await settled(page);
+    const found = await alarmNow(page);
+    check(`${say} ${round % 2 ? 'tapping' : 'Enter on'} her stops it, all of her comes out, and it says you found her`, found.state === 'found' && found.out <= 1 && found.clip === 'none' && found.moves.length === 0 && found.line.startsWith('you found her!') && found.mood !== 'awake', JSON.stringify(found));
+    last = found.spot;
+  }
+  await click(page, '.ring-btn');
+  await after(page, 5000);
+  check(`${tag} John 2026-12-30: five seconds later it still rings, only she stops it`, (await alarmNow(page)).state === 'ringing');
   const squished = await page.evaluate(() => {
-    const scene = document.querySelector('.ring-scene');
-    scene.querySelector('.belfy-px').click();
+    const [scene, px] = ['.ring-scene', '.tile-alarm .belfy-px'].map((q) => document.querySelector(q));
+    px.click();
+    px.click();
     const before = scene.getAnimations({ subtree: true }).map((a) => a.animationName);
-    scene.querySelector('.ring-btn').click();
-    return { before, after: scene.getAnimations({ subtree: true }).map((a) => a.animationName) };
+    document.querySelector('.ring-btn').click();
+    return { before, after: scene.getAnimations({ subtree: true }).map((a) => a.animationName), state: scene.dataset.alarm };
   });
-  check(`${tag} ring: pressing the alarm mid squish rings, and the ring takes over from her squish`, squished.before.includes('squish') && squished.after.includes('wake') && !squished.after.includes('squish'), JSON.stringify(squished));
-  await page.waitForFunction(() => !document.querySelector('.ring-scene').classList.contains('ringing'), null, { timeout: 8000 });
+  check(`${tag} ring: pressing the alarm mid squish still rings`, squished.before.includes('squish') && squished.after.includes('shake') && squished.state === 'ringing', JSON.stringify(squished));
+  await page.evaluate(() => document.querySelector('.tile-alarm .belfy-px').click());
+  await settled(page);
   check(`${tag} ring: no page error`, errors.length === 0, errors.join('|'));
 
   for (let i = 0; i < 5; i++) {
@@ -651,13 +672,42 @@ for (const [w, h] of [[320, 640], [360, 640], [375, 667], [390, 664]]) {
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.loops = new Set();
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop) window.loops.add(this); return start.apply(this, a); };
+    AudioBufferSourceNode.prototype.stop = function (...a) { window.loops.delete(this); return stop.apply(this, a); };
+  });
+  await page.goto(base);
+  const loops = async (want) => { await page.waitForFunction((want) => window.loops.size === want, want, { timeout: 3000 }).catch(() => {}); return page.evaluate(() => window.loops.size); };
+  const hide = (on) => page.evaluate((on) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+  const heard = [await loops(0)];
+  await click(page, '.ring-btn');
+  heard.push(await loops(1));
+  await click(page, '.ring-btn');
+  await click(page, '.alarm-phone');
+  heard.push(await loops(1));
+  await hide(true);
+  heard.push(await loops(0));
+  await hide(false);
+  heard.push(await loops(1));
+  const { tap } = await alarmNow(page);
+  await page.mouse.click(tap.x, tap.y);
+  heard.push(await loops(0));
+  check('1440 John 2026-12-30: one ring is heard while the phone rings, none in a hidden tab, and none once she is found', heard.join() === '0,1,1,0,1,0', heard.join());
+  await context.close();
+}
+
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
   await page.goto(base);
   const state = await page.evaluate(() => {
     const px = document.querySelector('.ring-scene .belfy-px');
     px.click();
     const squishing = px.getAnimations({ subtree: true }).some((a) => a.animationName === 'squish');
     document.querySelector('.ring-btn').click();
-    return { squishing, ringing: document.querySelector('.ring-scene').classList.contains('ringing') };
+    return { squishing, ringing: document.querySelector('.ring-scene').dataset.alarm === 'ringing' };
   });
   check('1440 pressing the alarm while bedroom Belfy squishes still rings it', state.squishing && state.ringing, JSON.stringify(state));
   await context.close();
@@ -670,14 +720,17 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 568]]) {
   const rooms = await page.evaluate(() => [...document.querySelectorAll('.belfy-px')].map((px) => { const r = px.getBoundingClientRect(); const p = px.parentElement.getBoundingClientRect(); return { name: px.getAttribute('aria-label'), inside: r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1, still: px.getAnimations({ subtree: true }).length === 0 }; }));
   check(`${w}x${h} John 2026-12-23, reduced motion: five little Belfys, each with her own label, sit still inside their photos`, rooms.length === 5 && new Set(rooms.map((r) => r.name)).size === 5 && rooms.every((r) => r.inside && r.still), JSON.stringify(rooms));
   await centre(page, '.ring-btn');
-  const look = () => page.evaluate(() => ({ belfy: getComputedStyle(document.querySelector('.tile-alarm .belfy-px')).clipPath, spot: (() => { const px = document.querySelector('.tile-alarm .belfy-px'); const p = px.parentElement.getBoundingClientRect(); const r = px.getBoundingClientRect(); const css = getComputedStyle(px); return Math.round(Math.hypot((r.left + r.width / 2 - p.left) / p.width * 160 - css.getPropertyValue('--px'), (r.top + r.height / 2 - p.top) / p.width * 160 - css.getPropertyValue('--py'))); })(), light: getComputedStyle(document.querySelector('.tile-alarm .room')).filter, mood: document.querySelector('.status .mood').textContent, moving: document.querySelector('.ring-scene').getAnimations({ subtree: true }).length }));
-  const before = await look();
+  const before = await alarmNow(page);
   await click(page, '.ring-btn');
-  const on = await look();
-  check(`${w}x${h} John 2026-12-23, reduced motion: pressing the alarm keeps the bedroom photo bright, shows all of Belfy at her spot, says she is awake and moves nothing`, before.light === 'none' && before.belfy !== 'none' && on.belfy === 'none' && on.spot <= 2 && on.light === 'brightness(1.35)' && on.mood === 'awake' && on.moving === 0, JSON.stringify([before, on]));
-  await click(page, '.ring-btn');
-  const off = await look();
-  check(`${w}x${h} John 2026-12-23, reduced motion: a second press turns the photo, her hiding place and her mood back`, JSON.stringify(off) === JSON.stringify(before), JSON.stringify([before, off]));
+  const on = await alarmNow(page);
+  check(`${w}x${h} John 2026-12-30, reduced motion: pressing the alarm rings, she hides in a new spot, the 7:00 stays pink, and nothing moves`, before.state === 'idle' && on.state === 'ringing' && on.spot !== before.spot && on.home <= 1 && on.clip !== 'none' && on.face !== before.face && on.moves.length === 0 && on.mood === 'awake', JSON.stringify([before, on]));
+  if (w <= 430) check(`${w}x${h} John 2026-12-30, reduced motion: the room and the phone are both on the screen while it rings, with no sideways scroll`, on.both && !on.sideways, JSON.stringify(on));
+  await click(page, '.alarm-phone');
+  await centre(page, '.tile-alarm .place');
+  const still = await alarmNow(page);
+  await page.mouse.click(still.tap.x, still.tap.y);
+  const found = await alarmNow(page);
+  check(`${w}x${h} John 2026-12-30, reduced motion: the phone does not stop it, tapping her does, and all of her is at her spot at once`, still.state === 'ringing' && found.state === 'found' && found.out <= 1 && found.clip === 'none' && found.moves.every((m) => m === 'tap-blink') && found.face === before.face && found.mood !== 'awake', JSON.stringify([still, found]));
   await context.close();
 }
 
